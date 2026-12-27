@@ -51,6 +51,14 @@ double-click zooms in instead of resetting the view as the panel help says
 and the non-GitHub package starts off-screen in the unknown cluster and cannot be made visible by zooming out
 ([issue #7230](https://github.com/Aquaticats/Monochromatic/issues/7230)).
 
+## Start time
+
+Each run bundles the page's program with Rolldown,
+which is most of the command's work:
+it took about 49 to 51 times the processor time of an empty Node program on 2026-12-26.
+Moving that bundle into the build is not planned:
+the command costs under a second and a person starts it now and then.
+
 ## Usage
 
 ```sh

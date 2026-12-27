@@ -63,18 +63,15 @@ use crate::reading_the_configuration::configuration_as_written::LineLayout;
 use crate::reading_the_configuration::configuration_mistakes::Notice;
 
 /// What:
-/// Import the resolved template pieces and their expansion.
+/// Import the shared rewrite template.
 /// Why:
 /// A rewrite keeps its checked template so applying it cannot fail.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ResolvedTemplatePart, expandResolvedTemplate } from './filling_matched_text_into_a_rewrite.ts';
+/// import { Template } from '@monochromatic-dev/rewrite-template';
 /// ```
-use crate::reading_the_configuration::filling_matched_text_into_a_rewrite::{
-    ResolvedTemplatePart,
-    expand_resolved_template,
-};
+use monochromatic_rewrite_template::Template;
 
 /// The name `gcloud`'s account value has in a rewrite's `value`.
 pub const GCLOUD_ACCOUNT_VALUE: &str = "account";
@@ -126,14 +123,14 @@ pub struct Configuration {
 
 /// What:
 /// A rewrite ready to run.
-/// `with_template` is the resolved template,
+/// `template` holds the resolved capture references,
 /// so applying it cannot fail.
 /// Why:
 /// Replacing every match needs the compiled pattern and the text to put in each time.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CompiledRewrite = { value?: string; replace: RegExp; replaceText: string; template: ResolvedTemplatePart[] };
+/// type CompiledRewrite = { value?: string; replace: RegExp; replaceText: string; template: Template };
 /// ```
 #[derive(Clone, Debug)]
 pub struct CompiledRewrite {
@@ -146,7 +143,7 @@ pub struct CompiledRewrite {
     /// for messages and tests.
     pub replace_text: String,
     /// The template with every group name turned into its number.
-    pub template: Vec<ResolvedTemplatePart>,
+    pub template: Template,
 }
 
 /// What:
@@ -170,7 +167,7 @@ impl CompiledRewrite {
     /// let copiedUntil = 0;
     /// for (const match of text.matchAll(rewrite.replace)) {
     ///   result += text.slice(copiedUntil, match.index);
-    ///   result += expandResolvedTemplate(rewrite.template, match);
+    ///   result += rewrite.template.expand(match);
     ///   copiedUntil = match.index + match[0].length;
     /// }
     /// result += text.slice(copiedUntil);
@@ -217,7 +214,7 @@ impl CompiledRewrite {
             let whole: regex::Match<'_> =
                 captures.get(0).expect("group 0 is always the whole match");
             result.push_str(&text[copied_until..whole.start()]);
-            result.push_str(&expand_resolved_template(&self.template, &captures));
+            result.push_str(&self.template.expand(&captures));
             copied_until = whole.end();
         }
         result.push_str(&text[copied_until..]);

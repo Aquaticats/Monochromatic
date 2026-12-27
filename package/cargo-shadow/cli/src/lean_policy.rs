@@ -139,27 +139,79 @@ pub const IN_TREE_PROFILE_CAP_BYTES: u64 = 12 * GIB;
 /// rounded up.
 pub const HOST_PROFILE_CAP_BYTES: u64 = 24 * GIB;
 
-/// The pause between two passes of the systemd user service:
-/// sixty seconds.
+/// The shortest pause between two passes of the systemd user service:
+/// sixty seconds,
+/// and the pause between two restarts when a pass found nothing.
 /// Measured 2026-11-11 on this machine with the release binary,
 /// best and median of five runs each:
 /// a pass over a world with nothing at all to clean cost 0.052 s best and 0.054 s median,
 /// and the same pass over 500 in-tree profile directories it kept cost 0.177 s,
-/// 0.25 ms per profile directory,
-/// so a minute keeps that loop at work under a thousandth of the time,
-/// where systemd's default restart delay of 100 ms would put it at work about a third of the time
-/// (`0.054 / (0.054 + 0.1)`).
-/// On this machine a pass that finds nothing is not short:
-/// it pays the machine-wide listings the README records,
-/// 398 s for the run records (2026-11-08),
-/// 334 s for Podman and 880 s to list 68,755 profile directories (2026-11-10),
-/// so an idle pass costs at least 27 minutes here and the pause is a twenty-seventh of the shortest one.
+/// 0.25 ms per profile directory.
+/// Measured on the owner's computer on 2026-12-26 and 27
+/// (journal of `cargo-shadow-lean.service`):
+/// a pass took 10 to 44 minutes with the units pass reading 4,806 unchanged profile directories,
+/// so a fixed minute between passes kept the service reading almost without a pause.
+/// The service therefore waits `pause_after_pass_seconds` after each pass,
+/// which is this minimum plus nine times the pass's own duration while room is ample,
+/// and the README says how it is applied.
 /// The owner,
 /// 2026-11-11:
 /// "Make the cleanups a systemd service that runs continuously",
 /// and the volume had 6.5 MB free that day hours before the daily pass,
 /// so the pause is a minute rather than the hours between the timer's passes it replaced.
 pub const PAUSE_BETWEEN_PASSES_SECONDS: u64 = 60;
+
+/// The longest pause between two passes while room is ample:
+/// fifteen minutes.
+/// A pass over unchanged profile directories took 21 s for its useful part on 2026-12-27,
+/// so one pass each quarter of an hour costs under three percent,
+/// and an ended build waits no longer than that before the whole-folder step sees it.
+/// Without the bound a half-hour pass would leave the service blind to every build folder that ends in the next
+/// four and a half hours,
+/// which is slower than the cleanup this repository asks for.
+pub const MAX_PAUSE_BETWEEN_PASSES_SECONDS: u64 = 15 * 60;
+
+/// What:
+/// `pub fn pause_after_pass_seconds(pass_seconds: u64, room_short: bool) -> u64` is the pause the service keeps after a pass.
+/// Why:
+/// While room is ample the cleanup works at most a tenth of the time,
+/// bounded at `MAX_PAUSE_BETWEEN_PASSES_SECONDS` so an ended build waits at most a quarter of an hour;
+/// when room is short a step is never put off and the pause stays the minimum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const pauseAfterPassSeconds = (passSeconds: number, roomShort: boolean): number => roomShort ? PAUSE_BETWEEN_PASSES_SECONDS : Math.min(MAX_PAUSE_BETWEEN_PASSES_SECONDS, Math.max(PAUSE_BETWEEN_PASSES_SECONDS, passSeconds * 9));
+/// ```
+pub fn pause_after_pass_seconds(
+    pass_seconds: u64,
+    room_short: bool,
+) -> u64 {
+    if room_short {
+        return PAUSE_BETWEEN_PASSES_SECONDS;
+    }
+    return PAUSE_BETWEEN_PASSES_SECONDS
+        .max(pass_seconds.saturating_mul(9))
+        .min(MAX_PAUSE_BETWEEN_PASSES_SECONDS);
+}
+
+/// What:
+/// `pub fn service_sleep_after_pass_seconds(pass_seconds: u64, room_short: bool) -> u64` is the sleep `lean run` adds after a service pass.
+/// Why:
+/// The unit's `RestartSec` already waits `PAUSE_BETWEEN_PASSES_SECONDS` before restarting,
+/// so only the part of the pause above that minimum is slept here,
+/// and a crash still keeps the unit's own minute before it is restarted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const serviceSleepAfterPassSeconds = (passSeconds: number, roomShort: boolean): number => pauseAfterPassSeconds(passSeconds, roomShort) - PAUSE_BETWEEN_PASSES_SECONDS;
+/// ```
+pub fn service_sleep_after_pass_seconds(
+    pass_seconds: u64,
+    room_short: bool,
+) -> u64 {
+    return pause_after_pass_seconds(pass_seconds, room_short)
+        .saturating_sub(PAUSE_BETWEEN_PASSES_SECONDS);
+}
 
 /// The longest a whole `cargo-shadow lean run` may take:
 /// five hours.

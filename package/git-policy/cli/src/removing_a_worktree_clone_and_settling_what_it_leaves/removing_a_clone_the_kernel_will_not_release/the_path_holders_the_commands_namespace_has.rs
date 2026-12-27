@@ -206,7 +206,7 @@ impl APathHolderTheCommandsNamespaceHas {
 ///  `exe`,
 ///  `fd` and `ns/mnt` are refused with `EACCES` for a program that hides itself from every reader
 ///  (`PR_SET_DUMPABLE` 0,
-///  measured on this host in `extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`),
+///  measured on this host in `removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs`),
 ///  so such a process travels as a blind spot and never as a process that holds nothing.
 ///
 /// In TS you'd write (pseudocode):

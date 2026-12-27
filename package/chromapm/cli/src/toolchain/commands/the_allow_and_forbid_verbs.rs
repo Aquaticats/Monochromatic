@@ -29,7 +29,7 @@ use super::super::scope::{
     ScopeKind,
 };
 /// Imports the checked list read from `super::super::the_folders_a_checkout_adds_to_path`.
-use super::super::the_folders_a_checkout_adds_to_path::read_list;
+use super::super::the_folders_a_checkout_adds_to_path::reading_a_list_that_is_there::read_list;
 /// Imports the allowed copy write and removal from `super::super::the_lists_a_person_allowed`.
 use super::super::the_lists_a_person_allowed::{
     allow_list,

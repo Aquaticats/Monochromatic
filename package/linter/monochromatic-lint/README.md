@@ -270,6 +270,7 @@ or `null` for a rule that has no fix.
   removes or rewrites a token,
   or joins two lines the author wrote apart.
   These are `markdown/commands-show-output`,
+  `markdown/no-emphasis-as-heading`,
   `markdown/no-trailing-punctuation`,
   `markdown/no-bare-urls`,
   `markdown/fenced-code-language`,
@@ -3013,7 +3014,7 @@ Files that select this rule are checked on one thread after the other files.
 Implemented checks cover heading increments,
 single top-level titles,
 duplicate headings within textual ancestor scopes,
-emphasis-only headings,
+section titles hidden in prose or lists,
 trailing heading punctuation,
 prompt-only shell examples,
 fence languages,
@@ -3025,6 +3026,48 @@ The rules share one native Markdown/MDX parse and retain authored UTF-8 byte ran
 MDX expression,
 JSX,
 and ESM subtrees are not prose-rule inputs.
+
+### Section titles in prose and lists
+
+`markdown/no-emphasis-as-heading` checks both ways a topic can disappear from the document outline.
+It reports a whole bold prose line,
+even a full sentence or a list item.
+It also reports a leading bold label separated from its explanation by a colon,
+a separating dash or a line break.
+Keep ordinary emphasis inside a sentence,
+as in `- **Run** the installer.`
+For a step or a warning,
+rewrite the sentence so that only the words needing emphasis are bold.
+The existing italic check still allows punctuated sentences and list items.
+
+In either a numbered or a bulleted list,
+the rule also reports sibling items that each open with a one-line title paragraph without sentence-ending punctuation
+and explain it in another paragraph.
+The items need not be adjacent.
+Checkboxes are exempt from this test.
+The bold check still applies to them.
+An unpunctuated step with a paragraph of instructions can look like a topic.
+Write the step as a complete sentence to keep its place in the procedure.
+
+Only `--fix-content` promotes clear cases to headings.
+For example,
+under `## Install`,
+`- **Linux:** Use the package manager.` and `- **Windows:** Run the installer.`
+can become `### Linux` and `### Windows`,
+each followed by its sentence.
+A uniform bullet list of plain titles with separate explanatory paragraphs can be converted together too.
+The fixer looks for plain titles and single-line explanations ending in sentence punctuation at the end of a section.
+It preserves the wording.
+It leaves an uncertain section boundary,
+duplicate titles,
+complete bold warnings,
+quotations,
+numbered lists,
+checkboxes and mixed or nested lists for manual editing.
+Without a parent heading the rule reports the problem and leaves the level to the author.
+Under a level-six heading it neither reports nor fixes a missing child heading.
+
+### Other Markdown repairs
 
 Fixes preserve surrounding authored syntax.
 Punctuation edits consume complete escapes and character references.

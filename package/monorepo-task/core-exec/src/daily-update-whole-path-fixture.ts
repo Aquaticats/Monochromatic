@@ -57,6 +57,7 @@ import {
   readTextOrEmpty,
   type RecordedCommit,
 } from './daily-update-whole-path-recorded-state-fixture.ts';
+import { GUARDRAIL_BUNDLE_FILE, } from './daily-update-whole-path-checkout-programs-fixture.ts';
 import {
   layOutRepository,
   put,
@@ -64,11 +65,6 @@ import {
 } from './daily-update-whole-path-repository-fixture.ts';
 import { layOutNightBefore, } from './daily-update-whole-path-night-before-fixture.ts';
 import { layOutStartedPrograms, } from './daily-update-whole-path-started-programs-fixture.ts';
-import {
-  FAKE_CARGO_SHADOW,
-  FAKE_PANTS,
-  FAKE_PNPM,
-} from './daily-update-whole-path-scripts-fixture.ts';
 
 /**
  A call the stand-in `gh` received; defined in `daily-update-whole-path-fixture-types.ts`.
@@ -280,23 +276,8 @@ export async function runWholePath({
   await Promise.all([
     putExecutable({
       directory: bin,
-      name: 'pants',
-      content: FAKE_PANTS,
-    },),
-    putExecutable({
-      directory: bin,
       name: 'gh',
       content: FAKE_GH,
-    },),
-    putExecutable({
-      directory: bin,
-      name: 'cargo-shadow',
-      content: FAKE_CARGO_SHADOW,
-    },),
-    putExecutable({
-      directory: bin,
-      name: 'pnpm',
-      content: FAKE_PNPM,
     },),
     ...pluginBundlesFixture.artifact === undefined
       ? []
@@ -415,14 +396,9 @@ export async function runWholePath({
     ),),
     mvmCalls: parseMvmCalls(await readTextOrEmpty(mvmFixture.mvmLog,),),
     systemdRunCalls: parseSystemdRunCalls(await readTextOrEmpty(mvmFixture.systemdRunLog,),),
-    launcherBundleText: await readTextOrEmpty(join(
+    pluginBundleText: await readTextOrEmpty(join(
       root,
-      'package',
-      'environment',
-      'launcher',
-      'bundle',
-      'node',
-      'bin.mjs',
+      GUARDRAIL_BUNDLE_FILE,
     ),),
   };
 }

@@ -194,7 +194,17 @@ fn sweep_one_clone_once(
             ) {
                 Ok(Some(line)) => debug(TAG, line.as_str()),
                 Ok(None) => {}
-                Err(said) => warn(TAG, said.as_str()),
+                Err(said) => {
+                    warn(TAG, said.as_str());
+                    // What: the reason is also sent to the journal as an entry.
+                    // Why:  ZED redirects this program's standard error to /dev/null, so a warning alone never reaches the journal a person reads.
+                    let _sent: bool =
+                        crate::waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::client_journal::record_entry(
+                            crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority::Warning,
+                            said.as_str(),
+                            &[],
+                        );
+                }
             }
         }
         drop(answer_claim);

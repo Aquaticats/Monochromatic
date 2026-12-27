@@ -77,14 +77,10 @@ steps 3 and 5.
   (the owner,
   2026-12-06:
   "Retry until it lands (Recommended)").
-  GitHub's `releases/latest` can still name the previous release for some seconds after a publish,
-  so one update right away can find nothing new,
-  as in publish run 47641525550.
-  Each run starts `aquati.cat-sysupdate.service`,
-  so only that unit runs `systemd-sysupdate`,
-  and succeeds once `/srv/aquati.cat/releases` holds the build;
-  until then systemd runs it again 15 seconds later,
-  eight runs at most.
+  It retries the update until `/srv/aquati.cat/releases` holds that build;
+  each run starts `aquati.cat-sysupdate.service`,
+  so only that unit runs `systemd-sysupdate`.
+  The reason for the retry and its timing are in [The update that retries until the release lands][webhook-retry].
 - `signature-check/`:
   one file signed with that key,
   its `SHA256SUMS` and the detached signature,
@@ -96,3 +92,6 @@ A new signing key
 (every two years,
 issue #6907) replaces `import-pubring.pgp` and `signature-check/`.
 The other three change only with the design.
+
+[webhook-retry]:
+  ../HANDOVER.origin-webhook-setup.md#the-update-that-retries-until-the-release-lands

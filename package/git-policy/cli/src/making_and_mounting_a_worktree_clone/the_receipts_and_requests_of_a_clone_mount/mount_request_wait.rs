@@ -1,9 +1,8 @@
 //! What:
-//!  The wrapper's wait for the receipt that answers one request:
-//!  the standing of a receipt it finds,
-//!  the mount-request deadline,
-//!  the bounded poll,
-//!  and the timeout report that shows the last observation and the request.
+//!  The wrapper's bounded wait for the receipt that answers one request:
+//!  its provisional deadline,
+//!  the poll loop,
+//!  and the blocking-pool read of the receipt file.
 //! Why:
 //!  The design waits on a monotonic deadline and bounded waits,
 //!  requires a matching receipt to be confirmed by the caller's own mount view,
@@ -24,25 +23,30 @@
 //! const receipt = waitForAnswer(folder, request, PROVISIONAL_MOUNT_REQUEST_DEADLINE);
 //! ```
 
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::{
-    BlockingJobError,
-    run_blocking_job,
-};
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::CloneMountReceipt;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::{
-    NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT,
-    RESULTS_DIRECTORY,
-    ReceiptsRefusal,
-};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
 use super::the_request_a_clone_receipt_answers::{
     MountRequest,
     ReceiptStanding,
-    StaleReason,
     standing_of,
 };
 use super::unanswered_requests_during_a_wait::RecordedWait;
-use std::path::PathBuf;
+use super::the_words_of_a_receipt_wait::{
+    LastObservation,
+    TAG,
+    WaitRefusal,
+    tell_once_why,
+    timeout_report,
+};
+use super::whether_the_pool_or_the_root_half_still_works::{
+    A_FEW_SECONDS,
+    LivenessRead,
+    TheRequestsLiveness,
+    read_the_requests_liveness,
+    the_ceiling_words,
+};
 use std::time::Duration;
 
 /// What:
@@ -74,138 +78,6 @@ pub const PROVISIONAL_MOUNT_REQUEST_DEADLINE: Duration = Duration::from_millis(3
 ///  and a fixed small interval keeps the account's CPU use bounded without a synthetic-load test.
 pub const MOUNT_REQUEST_POLL_INTERVAL: Duration = Duration::from_millis(50);
 
-/// The boot unit can finish long before a ZFS event reaches the handler.
-/// Match the root decision to this request even when the journal has no service field.
-pub(crate) const MOUNT_EVENT_JOURNAL: &str = "For event decisions run `journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0` as an administrator and match the dataset and time.";
-
-/// What:
-///  Advice shared by the caller watching a slot and the callers waiting for a receipt.
-///
-/// Why:
-///  A request can outlive its command even if writing the local record failed.
-///  Only a build that offers recorded work to the commit server can promise that trigger.
-pub(crate) const NEXT_RETRY_AFTER_A_DEADLINE: &str = if cfg!(all(
-    target_os = "linux",
-    feature = "zfs-lost-event-nudge"
-)) {
-    " If the request is still in `zfs-unanswered-requests`, the next Git command in this repository that the wrapper forwards after the retry gap can ask the running commit server for another sweep. With no Git commands there is no periodic retry."
-} else {
-    ""
-};
-
-/// What:
-///  What the wait last saw when its deadline passed,
-///  where it saw anything.
-/// Why:
-///   "The handler filed another request's result" and "the results directory
-///  is not there yet" send a person to different places,
-///  and neither is an answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type LastObservation = { kind: 'absent-directory'; path } | { kind: 'stale'; reason };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum LastObservation {
-    /// The results directory was not there,
-    /// which on a fresh boot is what a request's first wait finds.
-    AbsentDirectory {
-        /// The directory's path.
-        path: PathBuf,
-    },
-    /// A receipt was on the file and is another request's answer.
-    Stale(StaleReason),
-}
-
-impl LastObservation {
-    /// The observation in words.
-    pub fn word(&self) -> String {
-        return match self {
-            LastObservation::AbsentDirectory {
-                path,
-            } => {
-                format!(
-                    "The results directory {} was not there at the deadline, so the handler had filed nothing yet.",
-                    path.display()
-                )
-            }
-            LastObservation::Stale(reason) => format!(
-                "The last receipt on the file is not this request's answer: {}.",
-                reason.word()
-            ),
-        };
-    }
-}
-
-/// What:
-///  Why a wait ended without an answer.
-/// Why:
-///   A timeout and a refused directory are different answers,
-///  and the timeout must retain the request and what it last saw,
-///  so a person can tell "the handler has not filed" from "the handler filed another request's result".
-///  An absent results directory is not a refusal:
-///  the first request after a boot meets no directory at all,
-///  and a wait that refused at once would never see the handler file its first answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type WaitRefusal = { kind: 'timed-out'; last?; request } | { kind: 'receipts'; refusal } | { kind: 'unread' };
-/// ```
-#[derive(Debug, Eq, PartialEq)]
-pub enum WaitRefusal {
-    /// The deadline passed with no matching receipt.
-    TimedOut {
-        /// The request that was waited for.
-        request: Box<MountRequest>,
-        /// What the wait last saw,
-        /// where it saw anything.
-        last: Option<LastObservation>,
-        /// The deadline,
-        /// in milliseconds.
-        deadline_millis: u128,
-    },
-    /// The receipts directory or a file could not be used.
-    Receipts(ReceiptsRefusal),
-    /// The read of one receipt could not be given to the blocking pool.
-    Unread {
-        /// Why the pool gave no value.
-        refusal: BlockingJobError,
-    },
-}
-
-impl WaitRefusal {
-    /// The refusal in words,
-    /// naming the request,
-    /// the last observation and the way to inspect the handler.
-    pub fn message(&self) -> String {
-        return match self {
-            WaitRefusal::Receipts(refusal) => refusal.message(),
-            WaitRefusal::Unread {
-                refusal,
-            } => format!(
-                "no receipt could be read because the read could not be given to the blocking pool ({refusal}), so the requested operation was not confirmed in the caller's view. Nothing was matched, mounted or unmounted on a receipt. Ways forward: check the process limit (`ulimit -u`) and the control group's `pids.max`, then read the receipt files under {RESULTS_DIRECTORY}. {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}."
-            ),
-            WaitRefusal::TimedOut {
-                request,
-                last,
-                deadline_millis,
-            } => {
-                let operation: &str = request.operation.word();
-                let observed: String = match last {
-                    Some(observation) => observation.word(),
-                    None => String::from("No receipt was on the file at the deadline."),
-                };
-                format!(
-                    "no result for this request was filed within {deadline_millis} milliseconds, so the {operation} was not confirmed in the caller's view. The request is operation `{operation}` under nonce {} for dataset GUID {} in boot {}. {observed} A deadline is not cancellation: the durable request stays on the clone and a later sweep may still act on it, so inspect before writing another request.{NEXT_RETRY_AFTER_A_DEADLINE} Ways forward: read the receipt files under {RESULTS_DIRECTORY}, one per clone dataset and named for that dataset's GUID, and check the slot's mount state before resuming the command that requested this {operation}. {MOUNT_EVENT_JOURNAL} {NO_DOCTOR_LINE_AND_NO_INSTALLED_UNIT}; do not retry a conflicting request until the clone's intent and mount state have been verified.",
-                    request.nonce.as_str(),
-                    request.dataset.file_name(),
-                    request.boot
-                )
-            }
-        };
-    }
-}
-
 /// What:
 ///  Wait for the receipt that answers `request` until `deadline` passes.
 /// Why:
@@ -227,7 +99,14 @@ pub async fn wait_for_answer(
     request: &MountRequest,
     deadline: Duration,
 ) -> Result<CloneMountReceipt, WaitRefusal> {
-    return wait_for_recorded_answer(folder, request, deadline, None).await;
+    return wait_for_bounded_answer(
+        folder,
+        request,
+        deadline,
+        None,
+        &TheRequestsLiveness::dead(),
+    )
+    .await;
 }
 
 /// What:
@@ -240,31 +119,142 @@ pub async fn wait_for_answer(
 /// ```ts
 /// const answer = await waitForRecordedAnswer(receipts, request, deadline, pending);
 /// ```
+#[cfg(test)]
 pub(crate) async fn wait_for_recorded_answer(
     folder: &ReceiptsFolder,
     request: &MountRequest,
     deadline: Duration,
+    pending: Option<RecordedWait>,
+) -> Result<CloneMountReceipt, WaitRefusal> {
+    return wait_for_bounded_answer(
+        folder,
+        request,
+        deadline,
+        pending,
+        &TheRequestsLiveness::dead(),
+    )
+    .await;
+}
+
+/// What:
+///  The recorded-answer wait that goes on while the request is alive,
+///  for the removal and its reversal.
+/// Why:
+///  A request whose pool is writing or whose root pass runs is still answered later,
+///  so the wait ends on its receipt and not on a clock alone.
+///
+/// # Errors
+/// The receipts directory or a file could not be used,
+/// the read could not be given to the blocking pool,
+/// or the wait ended with no matching receipt.
+pub(crate) async fn wait_for_recorded_answer_while_alive(
+    folder: &ReceiptsFolder,
+    request: &MountRequest,
+    deadline: Duration,
+    pending: Option<RecordedWait>,
+    liveness: &TheRequestsLiveness<'_>,
+) -> Result<CloneMountReceipt, WaitRefusal> {
+    return wait_for_bounded_answer(folder, request, deadline, pending, liveness).await;
+}
+
+/// What:
+///  The one poll loop,
+///  bounded by `deadline` alone or extended while the request is alive.
+/// Why:
+///  One loop keeps the receipt reading,
+///  the stale observation and the warning line the same for every caller.
+async fn wait_for_bounded_answer(
+    folder: &ReceiptsFolder,
+    request: &MountRequest,
+    deadline: Duration,
     mut pending: Option<RecordedWait>,
+    liveness: &TheRequestsLiveness<'_>,
 ) -> Result<CloneMountReceipt, WaitRefusal> {
     let started: tokio::time::Instant = tokio::time::Instant::now();
     let mut last: Option<LastObservation> = None;
+    let mut told_why: bool = false;
     loop {
+        let now: Duration = started.elapsed();
+        if now >= liveness.ceiling {
+            let why: String = the_ceiling_words(liveness);
+            return Err(timeout_report(request, last, deadline, now, why));
+        }
         // The read is raced against what is left of the deadline, so a read the filesystem holds past its time answers the
         // report rather than the wait: a job of the blocking pool cannot be cancelled, so dropping its handle only stops this
         // wait from hearing it, which is what a deadline asks for.
-        let read = read_the_receipt(folder, request, pending.take(), started, deadline);
-        let observation = match remaining(started.elapsed(), deadline) {
+        let read = read_the_receipt(folder, request);
+        let answer = match remaining(now, deadline) {
+            // A read at the deadline still wins, as it did before: an answer filed at that instant is the answer.
             None => read.await?,
-            Some(left) => tokio::select! {
-                biased;
-                outcome = read => outcome?,
-                () = tokio::time::sleep(left) => return Err(timeout_report(request, last, deadline)),
-            },
+            Some(left) => {
+                let until_ceiling: Duration = liveness.ceiling.saturating_sub(now);
+                tokio::select! {
+                    biased;
+                    outcome = read => outcome?,
+                    () = tokio::time::sleep(left.min(until_ceiling)) => {
+                        let ended: Duration = started.elapsed();
+                        if ended >= liveness.ceiling {
+                            let why: String = the_ceiling_words(liveness);
+                            return Err(timeout_report(request, last, deadline, ended, why));
+                        }
+                        let looked: LivenessRead = read_the_requests_liveness(liveness);
+                        match looked {
+                            LivenessRead::Alive {
+                                why,
+                            } => {
+                                tell_once_why(&mut told_why, ended, request, why.as_str());
+                                continue;
+                            }
+                            LivenessRead::NotAlive {
+                                why,
+                            } => return Err(timeout_report(request, last, deadline, ended, why)),
+                        }
+                    }
+                }
+            }
         };
-        pending = observation.pending;
-        match observation.answer {
+        if started.elapsed() >= A_FEW_SECONDS
+            && !told_why
+            && let LivenessRead::Alive {
+                why,
+            } = read_the_requests_liveness(liveness)
+        {
+            tell_once_why(&mut told_why, started.elapsed(), request, why.as_str());
+        }
+        // The recorded wait stays with this loop for the whole wait: the update runs on the blocking pool and never
+        // inside the read future that a deadline sleep can drop.
+        let elapsed: Duration = started.elapsed();
+        let recorded: Option<RecordedWait> = pending.take();
+        let kept = run_blocking_job(move || {
+            let mut held: Option<RecordedWait> = recorded;
+            if let Some(mut filed) = held.take() {
+                match &answer {
+                    Ok(Some(ReceiptStanding::Answer(_))) => filed.answered(),
+                    Ok(_)
+                    | Err(ReceiptsRefusal::DirectoryAbsent {
+                        ..
+                    }) => {
+                        filed.still_waiting(elapsed);
+                        held = Some(filed);
+                    }
+                    Err(_) => {}
+                }
+            }
+            return (answer, held);
+        })
+        .await;
+        let (read_outcome, pending_after) = match kept {
+            Ok(outcome) => outcome,
+            Err(refusal) => {
+                return Err(WaitRefusal::Unread {
+                    refusal,
+                });
+            }
+        };
+        pending = pending_after;
+        match read_outcome {
             Ok(Some(standing)) => match standing {
-                ReceiptStanding::Answer(answer) => return Ok(answer),
+                ReceiptStanding::Answer(found) => return Ok(found),
                 ReceiptStanding::Stale(reason) => {
                     crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                         TAG,
@@ -289,8 +279,23 @@ pub(crate) async fn wait_for_recorded_answer(
             }
             Err(refusal) => return Err(WaitRefusal::Receipts(refusal)),
         }
-        let Some(left) = remaining(started.elapsed(), deadline) else {
-            return Err(timeout_report(request, last, deadline));
+        let left: Duration = match remaining(started.elapsed(), deadline) {
+            Some(left) => left,
+            None => {
+                let ended: Duration = started.elapsed();
+                if ended >= liveness.ceiling {
+                    let why: String = the_ceiling_words(liveness);
+                    return Err(timeout_report(request, last, deadline, ended, why));
+                }
+                match read_the_requests_liveness(liveness) {
+                    LivenessRead::Alive {
+                        ..
+                    } => MOUNT_REQUEST_POLL_INTERVAL,
+                    LivenessRead::NotAlive {
+                        why,
+                    } => return Err(timeout_report(request, last, deadline, ended, why)),
+                }
+            }
         };
         tokio::time::sleep(MOUNT_REQUEST_POLL_INTERVAL.min(left)).await;
     }
@@ -311,75 +316,28 @@ pub(crate) async fn wait_for_recorded_answer(
 async fn read_the_receipt(
     folder: &ReceiptsFolder,
     request: &MountRequest,
-    mut pending: Option<RecordedWait>,
-    started: tokio::time::Instant,
-    deadline: Duration,
-) -> Result<Observation, WaitRefusal> {
+) -> Result<Result<Option<ReceiptStanding>, ReceiptsRefusal>, WaitRefusal> {
     #[cfg(test)]
     count_the_read();
     let holder: ReceiptsFolder = folder.clone();
     let expected = request.clone();
     let outcome = run_blocking_job(move || {
-        let answer = match holder.read(expected.dataset) {
+        return match holder.read(expected.dataset) {
             Ok(found) => match found {
                 Some(receipt) => Ok(Some(standing_of(&expected, &receipt))),
                 None => Ok(None),
             },
             Err(refusal) => Err(refusal),
         };
-        if let Some(mut filed) = pending.take() {
-            match &answer {
-                Ok(Some(ReceiptStanding::Answer(_))) => filed.answered(),
-                Ok(_)
-                | Err(ReceiptsRefusal::DirectoryAbsent {
-                    ..
-                }) => {
-                    let elapsed = started.elapsed();
-                    if elapsed < deadline {
-                        filed.still_waiting(elapsed);
-                    }
-                    pending = Some(filed);
-                }
-                Err(_) => {}
-            }
-        }
-        return Observation {
-            answer,
-            pending,
-        };
     })
     .await;
     return match outcome {
-        Ok(observation) => Ok(observation),
+        Ok(answer) => Ok(answer),
         Err(refusal) => Err(WaitRefusal::Unread {
             refusal,
         }),
     };
 }
-
-/// Carry the one-shot retry with the read that decides it.
-/// Reading the receipt and changing the private record both belong on the blocking pool.
-struct Observation {
-    answer: Result<Option<ReceiptStanding>, ReceiptsRefusal>,
-    pending: Option<RecordedWait>,
-}
-
-/// The deadline's report for `request`,
-/// with what the wait last saw.
-fn timeout_report(
-    request: &MountRequest,
-    last: Option<LastObservation>,
-    deadline: Duration,
-) -> WaitRefusal {
-    return WaitRefusal::TimedOut {
-        request: Box::new(request.clone()),
-        last,
-        deadline_millis: deadline.as_millis(),
-    };
-}
-
-/// The log tag of every decision this module takes.
-const TAG: &str = "mountRequestWait";
 
 /// What:
 ///  How long one wait may still sleep,

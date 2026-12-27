@@ -66,6 +66,40 @@ pub(crate) fn average_bit_rate(
     return Some(format!("{} kbps", group_thousands(rate as u64)));
 }
 
+/// Writes a bit rate in kbps from bits per second.
+pub(crate) fn bit_rate_bits_text(bits_per_second: u64) -> Option<String> {
+    let rate = (bits_per_second as f64 / MILLIS_PER_SECOND).round();
+    if !rate.is_finite() || rate < 0.0 {
+        return None;
+    }
+    return Some(format!("{} kbps", group_thousands(rate as u64)));
+}
+
+/// Writes the sound track's own bit rate when its header fixes it without reading the track through.
+/// PCM's rate follows from its sample rate,
+/// channel count and bit depth;
+/// compressed track rates are absent from
+/// the headers this reader sees.
+pub(crate) fn pcm_bit_rate_bps(
+    codec: AudioCodecId,
+    sample_rate: Option<u32>,
+    channels: Option<usize>,
+    bits_per_sample: Option<u32>,
+) -> Option<u64> {
+    let rate = u64::from(sample_rate?);
+    let channel_count = channels? as u64;
+    let bits = u64::from(bits_per_sample?);
+    if rate == 0 || channel_count == 0 || bits == 0 {
+        return None;
+    }
+    let registered = symphonia::default::get_codecs().get_audio_decoder(codec)?;
+    let short = registered.codec.info.short_name;
+    if !short.starts_with("pcm") || short == "pcm_alaw" || short == "pcm_mulaw" {
+        return None;
+    }
+    return Some(rate * channel_count * bits);
+}
+
 /// Writes a whole number with commas every three digits.
 pub(crate) fn group_thousands(value: u64) -> String {
     let digits = value.to_string();

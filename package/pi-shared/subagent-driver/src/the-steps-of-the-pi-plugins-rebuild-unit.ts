@@ -13,22 +13,24 @@
  */
 
 import {
+  COMMAND_MILLISECONDS,
+  type HeldUnits,
+  heldUnits,
+  resetTheLastRun,
+  runOrExplain,
+  stopTheUnit,
+  theLingeringAnswerOf,
+  theManagerStillHoldsThese,
+  theOlderWordsSentence,
+  waitForTheManagerToLetGo,
+} from '@monochromatic-dev/installing-a-user-unit-core-ts/ts';
+import {
   mkdir,
   rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { complaintOf, } from './reading-the-main-checkout-before-a-refresh.ts';
-import {
-  COMMAND_MILLISECONDS,
-  heldUnits,
-  resetTheLastRun,
-  runOrExplain,
-  theManagerStillHoldsThese,
-  theWatchRunsWithTheOlderWords,
-  waitForTheManagerToLetGo,
-  type HeldUnits,
-} from './a-manager-command-of-the-pi-plugins-rebuild-unit.ts';
 import type { RunCommand, } from './run-command.ts';
 import type {
   RemovalStep,
@@ -40,7 +42,6 @@ import {
   PATH_UNIT_NAME,
   SERVICE_UNIT_NAME,
 } from './the-pi-plugins-rebuild-unit.ts';
-import { theLingeringAnswerOf, } from './when-the-manager-next-reads-its-unit-files.ts';
 
 //region What each step is given
 
@@ -95,18 +96,15 @@ async function letGoOfAnyCopyTheManagerHolds({
   }
   // The state of a service's last run keeps its unit loaded, and so does a run that is going: clearing the first and stopping the
   // watch is what lets the manager unload both units by itself, which is the state in which it reads the files again.
-  await resetTheLastRun({ run, },);
+  await resetTheLastRun({
+    run,
+    unitName: SERVICE_UNIT_NAME,
+  },);
   // The stop's own answer is not read: a manager that holds the service alone has no path unit to stop and says so, and what matters
   // is whether it lists either unit afterwards, which the wait asks.
-  await run({
-    command: 'systemctl',
-    words: [
-      '--user',
-      '--no-ask-password',
-      'stop',
-      PATH_UNIT_NAME,
-    ],
-    timeoutMilliseconds: COMMAND_MILLISECONDS,
+  await stopTheUnit({
+    run,
+    unitName: PATH_UNIT_NAME,
   },);
   return await waitForTheManagerToLetGo({
     unitNames,
@@ -251,7 +249,12 @@ export async function installTheUnits({
       return 1;
     }
     report(
-      theWatchRunsWithTheOlderWords({
+      theOlderWordsSentence({
+        runs: {
+          now: 'the watch runs again, with the OLDER words the manager holds as it read them',
+          consequence: 'a move of main still starts a rebuild',
+          written: 'the file this install wrote is read',
+        },
         heldLines: stillHeldLines,
         lingering,
       },),
@@ -342,7 +345,10 @@ export async function removeTheUnits({
   const enabledSomewhere = (enabled.status === 0) || (enabledWord === 'disabled');
   // The state of a service's last run keeps its unit loaded, and a unit the manager holds is a copy it will not read again: clearing
   // that state and the enablement is what lets it unload both units by itself.
-  await resetTheLastRun({ run, },);
+  await resetTheLastRun({
+    run,
+    unitName: SERVICE_UNIT_NAME,
+  },);
   /**
    What the manager answered about disabling the path unit, which a unit that was never installed answers with a refusal and no unit file
    to disable; the files are removed either way, because a watch that refused to stop is no reason to leave them behind.

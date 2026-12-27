@@ -117,14 +117,11 @@ an unavailable or malformed reading is never treated as an allowance loss.
 
 Ember (`vercel-ai-gateway/meta/muse-ember-1.1`) is the last member in that record,
 asked after every other member refuses whatever the refusal was.
-The owner's correction of 2026-12-19:
-"Still wrong.
-I meant put Ember as the last member in the pool so we never run out of concurrency."
 The expiry order above never moves Ember:
 it stays last whatever order the other members take.
-Vercel is the route because two trial runs met no rate limit there
-where the same model through Vertex met 72;
-its window and prices are read from Pi's catalog at run time and never typed here.
+Its route and window are the pool list's,
+and the owner's correction of 2026-12-19 is recorded with them
+([`package/pi-shared/model-pool`](../../../package/pi-shared/model-pool/README.md#monochromatic-devpi-shared-model-pool)).
 
 NeuralWatt's member runs the `flex-10` tier of its flex lane since 2026-12-15,
 and its standard lane is no member since that day.

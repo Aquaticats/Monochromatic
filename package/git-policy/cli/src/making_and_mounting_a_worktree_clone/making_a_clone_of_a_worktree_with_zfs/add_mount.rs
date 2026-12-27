@@ -27,7 +27,19 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::a
     mount_identity_of,
 };
 /// Recovery advice shared with commands that wait for a receipt.
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::mount_request_wait::{MOUNT_EVENT_JOURNAL, NEXT_RETRY_AFTER_A_DEADLINE};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::the_words_of_a_receipt_wait::{
+    MOUNT_EVENT_JOURNAL,
+    NEXT_RETRY_AFTER_A_DEADLINE,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::{
+    A_FEW_SECONDS,
+    LivenessRead,
+    TheRequestsLiveness,
+    read_the_requests_liveness,
+    the_ceiling_words,
+    the_pool_of_a_clone_dataset,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use std::path::Path;
 use std::time::{
     Duration,
@@ -129,12 +141,38 @@ pub struct MountedHere {
 pub fn wait_for_the_mount(
     slot: &Path,
     clone: &str,
-    mut still_waiting: impl FnMut(Duration),
+    still_waiting: impl FnMut(Duration),
 ) -> Result<MountedHere, String> {
-    let bound: Duration = the_mount_wait();
+    return wait_for_the_mount_with(
+        slot,
+        clone,
+        still_waiting,
+        &TheRequestsLiveness::live(the_pool_of_a_clone_dataset(clone)),
+        the_mount_wait(),
+    );
+}
+
+/// What:
+///  The wait over a given liveness probe and bound.
+/// Why:
+///  A control hands in a stand-in pool file and a short bound,
+///  so it sees the wait go on past its deadline while the clone's pool writes slowly
+///  and end at it with the words that name both dead states.
+///
+/// # Errors
+/// The deadline passed while the request was dead,
+/// or the slot cannot be opened.
+pub(super) fn wait_for_the_mount_with(
+    slot: &Path,
+    clone: &str,
+    mut still_waiting: impl FnMut(Duration),
+    liveness: &TheRequestsLiveness<'_>,
+    bound: Duration,
+) -> Result<MountedHere, String> {
     let started: Instant = Instant::now();
-    let mut last: String = String::from("the slot could not be examined");
-    while started.elapsed() < bound {
+    let mut told_why: bool = false;
+    let mut last: String;
+    loop {
         match one_look(slot, clone) {
             Ok(Some(mount)) => {
                 return Ok(MountedHere {
@@ -146,12 +184,50 @@ pub fn wait_for_the_mount(
             Err(reason) => last = reason,
         }
         let elapsed = started.elapsed();
-        if elapsed < bound {
-            still_waiting(elapsed);
+        still_waiting(elapsed);
+        if elapsed >= liveness.ceiling {
+            let why: String = the_ceiling_words(liveness);
+            return Err(format!(
+                "{} {why}.",
+                the_missing_mount_at_the_deadline(slot, clone, &last, elapsed)
+            ));
         }
-        std::thread::sleep(POLL_INTERVAL.min(bound.saturating_sub(started.elapsed())));
+        if elapsed >= A_FEW_SECONDS
+            && !told_why
+            && let LivenessRead::Alive {
+                why,
+            } = read_the_requests_liveness(liveness)
+        {
+            told_why = true;
+            warn(
+                "worktreeAddMountWait",
+                format!(
+                    "the add's wait for the mount at {} goes on after {} s: {why}; it ends when the clone is mounted or the pool's slow write group and root's pass are over",
+                    slot.display(),
+                    elapsed.as_secs()
+                )
+                .as_str(),
+            );
+        }
+        let pause: Duration = if elapsed < bound {
+            POLL_INTERVAL.min(bound.saturating_sub(elapsed))
+        } else {
+            match read_the_requests_liveness(liveness) {
+                LivenessRead::Alive {
+                    ..
+                } => POLL_INTERVAL,
+                LivenessRead::NotAlive {
+                    why,
+                } => {
+                    return Err(format!(
+                        "{} {why}.",
+                        the_missing_mount_at_the_deadline(slot, clone, &last, elapsed)
+                    ));
+                }
+            }
+        };
+        std::thread::sleep(pause);
     }
-    return Err(the_missing_mount_at_the_deadline(slot, clone, &last, bound));
 }
 
 /// What:

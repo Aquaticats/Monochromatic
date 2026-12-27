@@ -5,26 +5,14 @@ not topic;
 The reasoning behind a rule goes in [`AGENTS.md` philosophy](doc/philosophy/agents.md).
 
 TAG:
-Every rule starts with a stable `[A-Z0-9]{3}` code and a colon,
-unique across `AGENTS.md`,
-skills,
-and package docs;
-never tag headings,
+Start each rule with a stable uppercase code and a colon.
+Never tag headings,
 code fences,
 or the title.
 
 RLM:
-Limit rules to 200 Unicode grapheme clusters each.
 Broken caveman English is fine.
-Count inner spaces,
-newlines.
-Skip leading code,
-colon,
-indentation,
-Markdown link targets.
-Too long:
-split,
-new tag.
+Split an overlong rule into separate rules with their own tags.
 
 SKX:
 In a skill,
@@ -39,8 +27,7 @@ never cite another rule's code or rely on a term only another rule defines.
 Citing paths and docs is fine.
 
 NCD:
-Check both forbidden-strings appendixes.
-Choose an unused code that hints at its rule.
+Choose a code that hints at its rule.
 Reject unrelated first readings like acronyms,
 products,
 words or an external prefix followed by digits.
@@ -887,10 +874,8 @@ run `git remote set-url --push origin DISABLED`;
 never in any `git worktree add` folder of this repo.
 
 WTU:
-Keep every worktree of this repository,
-Git's own or a Btrfs or ZFS clone,
-under `.claude/worktrees/` in the main checkout,
-and name that place in designs and briefs.
+Designs and briefs put Git worktrees and Btrfs or ZFS clones of this repository
+under `.claude/worktrees/` in the main checkout.
 
 BOP:
 The `bash-output-filter` hook alters command output,
@@ -1021,17 +1006,11 @@ test those with moderately dangerous ones.
 FDL:
 `find` deletions:
 list matches with `-print`,
-then delete exactly those paths in a separate command;
-never combine `-delete` with `-prune`.
+then delete exactly those paths in a separate command.
 
 RLW:
-Deletions as issued (`rm`,
-`rmdir`,
-`unlink`,
-`shred`,
-`find -delete`) never contain variables (`$HOME`,
-`${DIR}`):
-write every path literally.
+In shells without a deletion guard,
+write every deletion path literally.
 
 VKI:
 Synthetic key input:
@@ -1048,9 +1027,8 @@ Add one if none fits;
 tests may use `node`.
 
 RSC:
-A `BUILD` target of kind `run_shell_command` or `system_binary` runs with `pants --no-pantsd run <target>`.
-`export-codegen` runs nothing for it,
-so the `pants` on the search path refuses it.
+When selecting targets through globs or macros,
+run each `run_shell_command` or `system_binary` with `pants --no-pantsd run <target>`.
 
 CM5:
 Find tasks in `BUILD` files.
@@ -1136,6 +1114,14 @@ HOM:
 Take the current user's paths from an injected home or the runtime's homedir,
 never a hardcoded username or `/home`;
 environment-sensitive tests inject disposable homes.
+
+4SH:
+Every tool of ours [works in fish](doc/decision/every-tool-of-ours-works-in-fish-bash-zsh-and-pwsh-and-installs-its-own-hook.md),
+bash,
+zsh (current stable) and pwsh 7+;
+build what is missing.
+One with a hook puts it into every start file itself:
+never hand a person a line to paste.
 
 SCR:
 Never write bash or PowerShell scripts or extra task-script files beside a package.
@@ -1826,8 +1812,7 @@ and "to" for ranges.
 Hyphenated compounds and CLI `--flags` are fine.
 
 WR3:
-For emphasis use only **bold**,
-inline.
+For emphasis use only **bold**.
 
 WR4:
 Write a numeral only where the exact value is the claim or the reader acts on it (versions,
@@ -1878,22 +1863,20 @@ two spaces after `1.`,
 one after `10.`.
 
 MD3:
-Give fenced code blocks a language tag and a file-path comment.
+Give fenced code blocks a file-path comment.
 
 MD4:
 Link the subject directly.
 Use reference-style links for repeated URLs and relative links for internal docs.
 
 MD5:
-No tables (pipe or HTML);
-use headings or lists.
+Use headings or lists in place of HTML tables.
 
 MD6:
 Headings are ATX (`#`),
 sentence case,
-at most 4 levels,
 after a blank line.
-Standalone titles and labeled points become headings with prose.
+Keep steps and checklists as lists.
 
 MD8:
 Hard wraps fall only between whole inline spans:
@@ -2029,10 +2012,7 @@ never the commit that writes the label.
 
 CLG:
 Never bypass `git-policy-cli` guards preemptively.
-Stage only explicit,
-task-scoped paths,
-never in bulk,
-and never commit without paths.
+Stage only paths belonging to the task.
 Use `--no-enforce-*` only when no scoped pathspec fits.
 
 CPN:

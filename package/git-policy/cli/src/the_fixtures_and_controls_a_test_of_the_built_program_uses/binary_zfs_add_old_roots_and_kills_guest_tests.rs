@@ -31,6 +31,8 @@ use super::{
     POLL,
     PROOF_RETRY_BASE,
     WAIT,
+    assert_ignored_node_modules_usable,
+    assert_last_line_says_what_the_worktree_has,
     guest,
     output_of_the_started_child,
     spawn_owned,
@@ -38,6 +40,7 @@ use super::{
     this_boot,
     wait_for_the_capture_hold_serving_the_handler,
     wait_for_waiting_change,
+    write_ignored_node_modules,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::read_capture;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
@@ -419,6 +422,7 @@ fn a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_i
     let _restore = fixture.shared_restore(Some("refusing-root-half"));
     let name: &str = "refusing-root-half";
     fixture.clear_the_slot(name);
+    let _ignored = write_ignored_node_modules(&fixture);
     let old_snapshot = Rc::new(RefCell::new(None));
     let old_clone = Rc::new(RefCell::new(None));
     let seen_snapshot = Rc::clone(&old_snapshot);
@@ -444,6 +448,7 @@ fn a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_i
         "the line names the root half's refusal: {said}"
     );
     let record: BindingRecord = assert_good_worktree(&fixture, name);
+    assert_ignored_node_modules_usable(&fixture, name);
     assert_ne!(
         *old_snapshot.borrow(),
         record.origin_snapshot_guid,
@@ -472,6 +477,7 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
     let _restore = fixture.shared_restore(Some("silent-root-half"));
     let name: &str = "silent-root-half";
     fixture.clear_the_slot(name);
+    let _ignored = write_ignored_node_modules(&fixture);
     let old_snapshot_name = Rc::new(RefCell::new(String::new()));
     let old_clone = Rc::new(RefCell::new(None));
     let seen_snapshot_name = Rc::clone(&old_snapshot_name);
@@ -497,33 +503,65 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
     assert_eq!(fixture.porcelain(name), "", "the worktree is clean");
     let snapshot_name: String = old_snapshot_name.borrow().clone();
     let clone_name: String = fixture.clone(name);
-    let mut snapshot_stands: bool = fixture.snapshot_stands(snapshot_name.as_str());
-    let mut clone_stands: bool = fixture.dataset_stands(clone_name.as_str());
     let started: std::time::Instant = std::time::Instant::now();
-    while snapshot_stands != clone_stands && started.elapsed() < WAIT {
-        std::thread::sleep(POLL);
-        snapshot_stands = fixture.snapshot_stands(snapshot_name.as_str());
-        clone_stands = fixture.dataset_stands(clone_name.as_str());
-    }
-    println!(
-        "SILENT-ROOT-HALF snapshot_stands={snapshot_stands} clone_stands={clone_stands} stderr={said}"
-    );
-    assert_eq!(
-        snapshot_stands, clone_stands,
-        "the unanswered attempt's snapshot and clone stay together or the commit service removes both"
-    );
-    assert!(
-        said.contains("commit service"),
-        "the add says the attempt is left to the commit service: {said}"
-    );
-    if snapshot_stands {
+    let both_stood_at_the_look: bool = loop {
+        let snapshot_stands: bool = fixture.snapshot_stands(snapshot_name.as_str());
+        let clone_stands: bool = fixture.dataset_stands(clone_name.as_str());
+        if snapshot_stands != clone_stands {
+            assert!(
+                started.elapsed() < WAIT,
+                "the unanswered attempt's snapshot and clone went apart: snapshot_stands={snapshot_stands} clone_stands={clone_stands}"
+            );
+            std::thread::sleep(POLL);
+            continue;
+        }
+        if !snapshot_stands {
+            println!(
+                "SILENT-ROOT-HALF snapshot_stands={snapshot_stands} clone_stands={clone_stands} stderr={said}"
+            );
+            break false;
+        }
+        // What: the clone's own guid, read while it still answers; the commit service may destroy it at any moment.
+        // Why:  a clone that went between the listing and this read is the commit service's ending, which the test accepts once the snapshot goes too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answer = zfsGetGuid(clone);
+        // if (!answer.ok) continue;
+        // ```
+        let guid_output: Output =
+            fixture.zfs(&["get", "-H", "-o", "value", "guid", clone_name.as_str()]);
+        if !guid_output.status.success() {
+            assert!(
+                started.elapsed() < WAIT,
+                "the unanswered attempt's snapshot and clone stay together or the commit service removes both: snapshot_stands={snapshot_stands} clone_stands={clone_stands} guid_refusal={}",
+                String::from_utf8_lossy(guid_output.stderr.as_slice())
+            );
+            std::thread::sleep(POLL);
+            continue;
+        }
+        let live_guid: String = String::from_utf8_lossy(guid_output.stdout.as_slice())
+            .trim()
+            .to_string();
+        println!(
+            "SILENT-ROOT-HALF snapshot_stands={snapshot_stands} clone_stands={clone_stands} stderr={said}"
+        );
         assert_eq!(
-            Some(fixture.dataset_guid(clone_name.as_str())),
+            Some(live_guid),
             old_clone
                 .borrow()
                 .map(|guid| return guid.file_name().to_string()),
             "the clone that stands is the unanswered attempt's own"
         );
+        break true;
+    };
+    assert!(
+        said.contains("commit service"),
+        "the add says the attempt is left to the commit service: {said}"
+    );
+    assert_ignored_node_modules_usable(&fixture, name);
+    assert_last_line_says_what_the_worktree_has(said.as_str());
+    if both_stood_at_the_look {
         assert!(
             said.contains("asked the commit service to look through"),
             "the attempt still standing is one the commit service was asked to look through: {said}"
@@ -1830,5 +1868,81 @@ fn the_same_add_after_the_proof_fallback_before_checkout_keeps_a_person_file_and
     fixture.clear_the_slot(name);
     fixture.restore_the_proof_retry_file();
     fixture.write_the_cache_pin();
+    _restore.forget();
+}
+
+/// Remove a blocker file where the root half must make its folders,
+/// so the next arm starts clean.
+struct FolderBlocker {
+    path: PathBuf,
+}
+
+impl Drop for FolderBlocker {
+    fn drop(&mut self) {
+        let _removed: std::io::Result<()> = std::fs::remove_file(self.path.as_path());
+    }
+}
+
+/// A root half that cannot make its new folders files the refusal where the add reads it,
+/// so the add stops in today's order at once and prints the failed path and AppArmor's rules.
+#[test]
+fn a_root_half_that_cannot_make_its_folders_files_the_refusal_and_the_add_stops_at_once() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("folder-refusal"));
+    let name: &str = "folder-refusal";
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let blocked: PathBuf = PathBuf::from(ORIGIN_SNAPSHOT_MOUNTS_FOLDER);
+    if let Ok(metadata) = std::fs::symlink_metadata(blocked.as_path()) {
+        if metadata.is_dir() {
+            std::fs::remove_dir_all(blocked.as_path())
+                .expect("the old origin snapshots folder is removed");
+        } else {
+            std::fs::remove_file(blocked.as_path()).expect("the old blocker file is removed");
+        }
+    }
+    if let Some(parent) = blocked.parent() {
+        std::fs::create_dir_all(parent).expect("the sweep base folder is made");
+    }
+    std::fs::write(blocked.as_path(), b"not a folder\n")
+        .expect("the blocker stands where the folder goes");
+    let _blocker: FolderBlocker = FolderBlocker {
+        path: blocked.clone(),
+    };
+    let started: std::time::Instant = std::time::Instant::now();
+    let output: Output = fixture.run_add_with_the_real_handler(name);
+    let elapsed: std::time::Duration = started.elapsed();
+    let said: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(output.stdout.as_slice()),
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert!(
+        output.status.success(),
+        "the add finishes in today's order: {said}"
+    );
+    assert!(
+        elapsed < std::time::Duration::from_secs(15),
+        "the add stops at once and does not wait twenty seconds for an absent answer ({} ms): {said}",
+        elapsed.as_millis()
+    );
+    assert!(
+        said.contains("the root half refused the origin snapshot mount request"),
+        "the add's line names the refusal: {said}"
+    );
+    assert!(
+        said.contains(blocked.to_str().expect("a text path")),
+        "the add's line names the path that could not be made: {said}"
+    );
+    assert!(
+        said.contains("AppArmor"),
+        "the add's line names AppArmor's local rules as one thing to look at: {said}"
+    );
+    let _record: BindingRecord = assert_good_worktree(&fixture, name);
+    drop(_blocker);
+    fixture.clear_the_slot(name);
     _restore.forget();
 }

@@ -512,6 +512,8 @@ The owner chose its shape "As drafted" the same day
 section `Conditional segments, the configuration's shape, how a built-in is made, and reserved rows`).
 What it leaves out is not chosen,
 and no code reads it.
+The [current template syntax](../decision/javascript-style-rewrite-templates.md) replaces the draft's `$1`
+with `${match[1]}` in the version rewrite.
 
 ```jsonc
 // ~/.config/monochromatic-dev/async-prompt/prompt.jsonc

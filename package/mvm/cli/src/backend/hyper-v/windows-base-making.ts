@@ -137,7 +137,7 @@ export async function makeWindowsBase({
   /**
    File name of this base.
    */
-  const fileName = baseFileNameAtWindows(new Date(now,),);
+  const fileName = baseFileNameAtWindows({ madeAt: new Date(now,), },);
   /**
    Final base path on the host.
    */

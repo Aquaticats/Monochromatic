@@ -52,6 +52,10 @@ use std::path::PathBuf;
 /// ```
 use regex::Regex;
 
+/// Output patterns follow the same capture naming rules as rewrites,
+/// even though they have no replacement template to compile.
+use monochromatic_rewrite_template::validate_capture_names;
+
 /// Import the notice type and the segment label helper.
 /// Why:
 /// Every wrong field is reported with the file and the segment it is in.
@@ -260,6 +264,14 @@ fn compile_output_pattern(
     // ```
     match Regex::new(&sourced.value) {
         Ok(pattern) => {
+            if let Err(message) = validate_capture_names(&pattern) {
+                notices.push(Notice {
+                    path: sourced.source,
+                    rule: Some(segment_rule(segment_name)),
+                    message: format!("output-pattern \"{}\": {message}", sourced.value),
+                });
+                return None;
+            }
             // What:
             // `Some(...)` wraps the compiled pattern as the present case of `Option`.
             // Why:

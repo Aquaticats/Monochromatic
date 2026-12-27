@@ -8,7 +8,8 @@ then 2026-12-10 in `c84ebee5c0`.
 `package/git-policy/cli/src/native/commit/prepare_work_spans.rs` keeps one `static` ledger for the whole process:
 every preparation notes its named steps into it,
 and every timing record empties it.
-`cargo test --lib` runs the crate's tests as threads of one process,
+Under `cargo test --lib` the crate's tests share one process
+([how the tests run](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#tests-hold-as-threads-of-one-process)),
 so the steps one test's preparation notes land in another test's drain.
 
 ## Symptom
@@ -78,8 +79,8 @@ because a control that owns its process can no longer lose its steps to them.
 
 ## The fix
 
-Each of the five controls runs its body in a child of the test binary
-(`testing/process_wide_state_child_test_support.rs`),
+Each of the five controls runs its body in a child of its own
+([how the child helper works](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#nothing-a-test-changes-may-be-process-wide)),
 the same answer issues 6487,
 6492,
 6495 and 6498 gave for the process's blocking room,
@@ -271,16 +272,17 @@ and `source_guard/no_control_reads_the_commit_ledgers` `ok. 3 passed; 0 failed`.
 
 ## What this page does not cover
 
-`commit::commit_index::tests::interactive_selection_succeeds_without_changes` runs `git add --interactive`,
-which reads the standard input the test run inherits and printed its `What now>` prompt once without ever ending,
-so the run's own watchdog aborted the whole module run after 120 s with 229 tests passed and no `test result` line.
+`commit::commit_index::tests::interactive_selection_succeeds_without_changes` hung on
+`git add --interactive`'s prompt because it inherited the run's standard input,
+and the watchdog aborted the module before a `test result` line.
 That is a second defect:
 the control needs a process whose standard input is not the run's,
 which the same child helper gives.
-It is recorded here because it hid the counts in section `What this page does not cover`.
+It is recorded here because it hid the counts in this page.
 Issue 6510 fixed it by running both selection controls' bodies in that child,
-and `doc/troubleshooting/git-policy-cli-interactive-selection-control-reads-the-run-terminal.md`
-carries the measurements and the guard.
+and [its note](git-policy-cli-interactive-selection-control-reads-the-run-terminal.md#symptom) carries the symptom,
+the cause,
+the measurements and the guard.
 
 The child that hang left behind is worth its own line:
 the watchdog aborted the test process,

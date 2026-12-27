@@ -30,10 +30,7 @@ import {
   SWEEP_TIMEOUT_MS,
   visibleTrackTitles,
 } from './music-folder-cache-probes.ts';
-import {
-  waitForLogLines,
-  waitForMeasuringToEnd,
-} from './music-folder-cache-waits-on-the-app-log.ts';
+import { waitForMeasuringToEnd, } from './music-folder-cache-waits-on-the-app-log.ts';
 import { expectTrackTitles, } from './music-folder-cache-titles.ts';
 import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 
@@ -48,8 +45,8 @@ const FACTS_WAIT_MS = 20_000;
 const FACTS_POLL_MS = 100;
 
 /**
- Plants files of an earlier version's private cache in a device's config folder: the legacy plain cache file the app
- deletes on start, and a placeholder in the encrypted peak-cache folder that cannot be opened without a secret.
+ Plants files of an earlier version's private cache in a device's config folder: a legacy plain cache file the player no
+ longer reads or deletes, and a placeholder in the encrypted peak-cache folder that cannot be opened without a secret.
  
  @param xdg - device's scratch XDG root
  
@@ -74,8 +71,8 @@ async function plantEarlierVersionPrivateCache(xdg: string,): Promise<void> {
     ),
     { recursive: true, },
   );
-  // Stand-in for the legacy plain cache file the app deletes on start; the real encrypted earlier-version cache cannot
-  // be produced without this device's keystore secret.
+  // Stand-in for the legacy plain cache file an earlier version wrote; the player carries nothing over from it. The real
+  // encrypted earlier-version cache cannot be produced without this device's keystore secret.
   await writeFile(
     join(
       config,
@@ -136,10 +133,6 @@ export async function runPrivateCacheRemearStep(
    */
   let measured = 0;
   /**
-   Whether the app logged that it deleted the earlier-version plain cache file.
-   */
-  let legacyDeleted = false;
-  /**
    Launch on the fresh library with the planted earlier-version private cache.
    */
   await using session = await startCacheSession({
@@ -147,12 +140,6 @@ export async function runPrivateCacheRemearStep(
     library,
     device: deviceD,
     label: 'cache-d-1',
-  },);
-  legacyDeleted = await waitForLogLines({
-    session,
-    text: 'deleted legacy plain peak cache file',
-    atLeast: 1,
-    timeoutMs: 5_000,
   },);
   await waitForMeasuringToEnd({
     session,
@@ -212,10 +199,6 @@ export async function runPrivateCacheRemearStep(
           what: 'no-carry-over list',
         },);
         expect({
-          condition: legacyDeleted,
-          message: 'the app did not report deleting the earlier-version plain private cache file',
-        },);
-        expect({
           condition: measured === expectedPaths.length,
           message: `the no-carry-over launch measured ${String(measured,)} distinct tracks, expected all ${
           String(expectedPaths.length,)
@@ -240,7 +223,7 @@ export async function runPrivateCacheRemearStep(
       title: 'the levels of the tracks measured anew land in the music folder\'s facts file, not carried over from the private cache',
       body: async function levelsLand(): Promise<string> {
       /**
-       Levels of the re-measured tracks, failing clearly until the measured-levels task lands.
+       Levels of the re-measured tracks, failing clearly when any is missing.
        */
         const levels = requireLevelsInFacts({
           facts,

@@ -6,8 +6,8 @@
 
 import {
   INSTALL_TIMEOUT_MS,
-  launcherExec,
   pantsTask,
+  programCommand,
   type UpdateCommand,
   UPDATE_CATALOG_BRANCH_REVISIONS_PROGRAM,
 } from './daily-update-plan-shapes.ts';
@@ -24,7 +24,7 @@ import {
  */
 export function cargoUpdateCommands(): readonly UpdateCommand[] {
   return [
-    launcherExec({
+    programCommand({
       words: [
         'node',
         UPDATE_CATALOG_BRANCH_REVISIONS_PROGRAM,
@@ -35,7 +35,7 @@ export function cargoUpdateCommands(): readonly UpdateCommand[] {
       task: 'sync:files',
       timeoutMs: INSTALL_TIMEOUT_MS,
     },),
-    launcherExec({
+    programCommand({
       words: [
         'cargo-shadow',
         'update',

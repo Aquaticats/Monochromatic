@@ -422,8 +422,8 @@ export function systemdRunArguments(
       : [],
     ...options.bindPaths
       ?.map(function bindPath(path,) {
-      return `--property=BindPaths=${path}`;
-    },)
+        return `--property=BindPaths=${path}`;
+      },)
       ?? [],
     ...Object.entries(environment,)
       .map(function setenv([key, value,]: EnvironmentEntry,): string {

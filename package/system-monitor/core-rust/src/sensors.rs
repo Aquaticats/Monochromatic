@@ -311,7 +311,7 @@ fn first_graph(
         Unit::Celsius => ("temperature", "temp", Shows::Temperature),
         Unit::TurnsPerMinute => ("fan", "fans", Shows::Fan),
         Unit::Watts => ("power", "power", Shows::Power),
-        _ if label == Some(MEMORY_CLOCK) => ("memory clock", "mem clock", Shows::MemoryClock),
+        _ if label == Some(MEMORY_CLOCK) => ("memory-clock", "mem clock", Shows::MemoryClock),
         _ => ("clock", "clock", Shows::Clock),
     };
     return FirstGraph {

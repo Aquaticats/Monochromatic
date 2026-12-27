@@ -57,6 +57,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
+    DatasetReader,
+    ListedChild,
+    ReadFailure,
+};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::{
     origin_properties,
     stats,
@@ -227,6 +232,74 @@ impl ScriptedPool {
             }
         }
         return None;
+    }
+}
+
+/// What:
+///  A scripted pool read as a dataset reader that proves one clone's absence.
+/// Why:
+///  The proof's absence read asks the kernel's dataset reader trait,
+///  and the scripted pool already answers through the removal pool trait;
+///  a separate reader keeps the two methods named `identity` apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const probe = new ScriptedDatasetProbe(pool);
+/// ```
+pub struct ScriptedDatasetProbe<'a> {
+    pool: &'a ScriptedPool,
+}
+
+impl<'a> ScriptedDatasetProbe<'a> {
+    /// Read the absence proof's answers from one scripted pool.
+    pub fn of(pool: &'a ScriptedPool) -> ScriptedDatasetProbe<'a> {
+        return ScriptedDatasetProbe {
+            pool,
+        };
+    }
+}
+
+impl DatasetReader for ScriptedDatasetProbe<'_> {
+    fn identity(
+        &self,
+        dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        let Some(found) = self.pool.identity_at(dataset) else {
+            return Err(ReadFailure {
+                said: format!("no scripted dataset named `{dataset}`"),
+                errno: Some(libc::ENOENT),
+            });
+        };
+        return Ok(DatasetIdentity {
+            stats: found.stats,
+            properties: found.properties.clone(),
+        });
+    }
+
+    fn next_child(
+        &self,
+        parent: &str,
+        cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        let prefix: String = format!("{parent}/");
+        let children: Vec<&str> = self
+            .pool
+            .identities
+            .iter()
+            .map(|(name, _identity)| return name.as_str())
+            .filter(|name| {
+                return name.starts_with(prefix.as_str()) && !name[prefix.len()..].contains('/');
+            })
+            .collect();
+        let index: usize = cursor as usize;
+        let Some(name) = children.get(index) else {
+            return Ok(None);
+        };
+        return Ok(Some(ListedChild {
+            name: String::from(*name),
+            cursor: index as u64 + 1,
+            identity: None,
+        }));
     }
 }
 

@@ -252,7 +252,7 @@ impl Page {
         };
         return Choices {
             count: graphs.len(),
-            spare: spare(&self.arrangement, &self.selected()).len(),
+            spare: spare(&self.arrangement, &self.selected(), &self.known).len(),
             why_not_merge: why_not_merge(&lines),
             pieces,
             why_not_stack: Self::why_none(&stackable, drawn),
@@ -286,7 +286,7 @@ impl Page {
     pub fn take_selected_apart(&mut self) {
         let ids: Vec<i32> = self.selected();
         let old: Arrangement = self.arrangement.clone();
-        let mut selected: Vec<i32> = take_apart(&mut self.arrangement, &ids);
+        let mut selected: Vec<i32> = take_apart(&mut self.arrangement, &ids, &self.known);
         self.remember(old);
         // Graphs with a single line stay as they are, and stay selected.
         selected.extend(ids);
@@ -376,9 +376,34 @@ impl Page {
         let ids: Vec<i32> = self.selected();
         self.is_selecting = ids.is_empty();
         let old: Arrangement = self.arrangement.clone();
-        let copies: Vec<i32> = duplicate(&mut self.arrangement, &ids);
+        let copies: Vec<i32> = duplicate(&mut self.arrangement, &ids, &self.known);
         self.remember(old);
         self.select_these(&copies);
+    }
+
+    /// The names of the selected graphs in the settings file,
+    /// in the order of the page.
+    pub fn names_of_selected(&self) -> Vec<String> {
+        let mut names: Vec<String> = Vec::new();
+        for graph in self.chosen() {
+            names.push(graph.name.clone());
+        }
+        return names;
+    }
+
+    /// What:
+    ///     Says that the names of the selected graphs were copied.
+    /// Why:
+    ///     Nothing on the page shows it.
+    pub fn tell_about_copied_names(&mut self) {
+        let names: Vec<String> = self.names_of_selected();
+        // `[only]` matches a list with exactly one element.
+        let text: String = match &names[..] {
+            [] => return,
+            [only] => format!("Copied \"{only}\""),
+            _ => format!("Copied {} names", names.len()),
+        };
+        self.tell(text, false);
     }
 
     /// Takes the selected graphs off the page.
@@ -388,7 +413,7 @@ impl Page {
         let ids: Vec<i32> = self.selected();
         let old: Arrangement = self.arrangement.clone();
         // Copies are gone, and the others are only hidden.
-        let copies: Vec<i32> = spare(&old, &ids);
+        let copies: Vec<i32> = spare(&old, &ids, &self.known);
         let mut hidden: Vec<String> = Vec::new();
         let mut removed: Vec<String> = Vec::new();
         for graph in &old.graphs {
@@ -399,7 +424,9 @@ impl Page {
                 hidden.push(title);
             }
         }
-        put_away(&mut self.arrangement, &ids);
+        put_away(&mut self.arrangement, &ids, &self.known);
+        // The page is what the settings file will say at the next start, from now on.
+        self.arrangement.learn(&self.known);
         self.remember_and_tell(old, put_away_text(&hidden, &removed));
     }
 

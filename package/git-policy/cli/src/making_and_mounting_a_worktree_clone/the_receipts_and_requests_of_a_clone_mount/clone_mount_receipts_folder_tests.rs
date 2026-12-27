@@ -713,3 +713,38 @@ fn every_refusal_carries_the_way_forward() {
         "no sentence claims a later step installs it: {message}"
     );
 }
+
+/// An origin snapshot refusal can be filed in the clone mount results folder under its own name,
+/// and it reads back without answering the dataset's clone mount receipt.
+#[test]
+fn an_origin_snapshot_answer_is_filed_and_read_under_its_own_name() {
+    let folder: ReceiptsFolder = live_folder("receipts-origin-snapshot");
+    let mut refusal: CloneMountReceipt = receipt();
+    refusal.outcome = ReceiptOutcome::Refused;
+    refusal.mount = None;
+    refusal.failed_step = Some(String::from("places"));
+    refusal.said = Some(String::from(
+        "the folder could not be made: Permission denied",
+    ));
+    folder
+        .publish_origin_snapshot_answer(&refusal)
+        .expect("the origin snapshot answer is filed");
+    assert!(
+        folder.read(control_guid()).expect("read").is_none(),
+        "the clone mount receipt name stays empty"
+    );
+    assert_eq!(
+        folder.latest_receipt_millis(),
+        None,
+        "an older reader scanning dataset GUID names ignores the suffixed answer"
+    );
+    let read: CloneMountReceipt = folder
+        .read_origin_snapshot_answer(control_guid())
+        .expect("read")
+        .expect("the origin snapshot answer reads back");
+    assert_eq!(read, refusal);
+    let path: PathBuf = folder
+        .directory()
+        .join(ReceiptsFolder::origin_snapshot_entry_name(control_guid()));
+    assert!(path.is_file(), "the answer is filed under its own name");
+}

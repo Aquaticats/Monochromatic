@@ -51,6 +51,7 @@ fn kept_written_after_the_claim_notice(
     destination: &Path,
     source_root: &Path,
     kept: &[Vec<u8>],
+    kept_existing_differences: bool,
 ) -> String {
     let mut named: Vec<String> = Vec::new();
     for path in kept.iter().take(NOTICE_PATHS) {
@@ -74,8 +75,13 @@ fn kept_written_after_the_claim_notice(
     let them: &str = if one { "it" } else { "them" };
     let holds: &str = if one { "holds it" } else { "holds them" };
     let wrote: &str = if one { "wrote it" } else { "wrote them" };
+    let reason: String = if kept_existing_differences {
+        format!("the worktree already held {them} and this copy keeps what stands there")
+    } else {
+        format!("something {wrote} there after the ignored-state copy was claimed")
+    };
     return format!(
-        "monochromatic-git-policy-cli: kept {} ignored {noun} in {} as that worktree {holds}, because something {wrote} there after the ignored-state copy was claimed: {}{more}. Nothing was copied over {them} from {}, and the rest of the copy was installed.\n",
+        "monochromatic-git-policy-cli: kept {} ignored {noun} in {} as that worktree {holds}, because {reason}: {}{more}. Nothing was copied over {them} from {}, and the rest of the copy was installed.\n",
         kept.len(),
         quote(destination.to_string_lossy().as_ref()),
         named.join(", "),
@@ -109,6 +115,7 @@ pub(crate) fn the_lines_a_finished_copy_says(
         destination,
         source_root,
         installed.kept.as_slice(),
+        installed.kept_existing_differences,
     )];
     lines.extend(left_out_notices(source_root, left));
     return lines;

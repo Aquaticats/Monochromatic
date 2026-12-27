@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-async-prompt"
-version = "0.1.0-alpha.12"
+version = "0.1.0-alpha.13"
 authors = ["Aquaticat"]
 categories = ["command-line-utilities"]
 edition = "2024"
@@ -52,6 +52,9 @@ clap = { workspace = true, features = ["derive"] }
 # Reads the configuration files (`.jsonc`) into the types of
 # src/reading_the_configuration/configuration_as_written.rs.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1", features = ["serde"] }
+
+# Checks capture names and compiles the shared rewrite.with grammar.
+monochromatic-rewrite-template = { path = "../../rewrite-template/core-rust", version = "=0.1.0-alpha.1" }
 
 # Parses the JSON manifests of a package (src/reading_the_versions_of_c_gradle_terraform_and_package/reading_versions_from_json_manifests.rs).
 serde_json = { workspace = true }
