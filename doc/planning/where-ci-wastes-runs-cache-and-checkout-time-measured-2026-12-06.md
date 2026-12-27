@@ -1472,12 +1472,11 @@ and no review by another vendor has read it.
 The owner's answers of 2026-12-06T18:54Z are built here:
 "Exempt the two (Recommended)" and "Keep building (Recommended)".
 `package/monorepo-task/core-exec/src/ci-push-checks-lint-exemptions.ts`
-(renamed `package/monorepo-task/core-exec/src/ci-push-checks-lint-judgement.ts` on 2026-12-27,
-when the exemption was removed)
 holds exactly two families as data,
 each with the condition that matches it,
 the records that decide it and what removes it,
 and the lint step prints every finding the linter wrote and then decides its own status from them.
+Renamed to `package/monorepo-task/core-exec/src/ci-push-checks-lint-judgement.ts` on 2026-12-27.
 
 - `core/processing-failure` whose message starts `rust/avoidable-closure could not check this package:`,
   while `dylint_linting` 6.4.0 does not compile on the nightly `toolchain.lock.json` pins
@@ -1555,10 +1554,9 @@ The fourth already answered 1 before the change,
 because any linter red was a step red,
 and it stays as the guard that one error finding outside the families still fails.
 With them,
-`ci-push-checks-lint-exemptions.unit.test.ts`
-(named `ci-push-checks-lint-judgement.unit.test.ts` since 2026-12-27)
-holds 13 cases over the reader,
-the two families and the judgement.
+`ci-push-checks-lint-exemptions.unit.test.ts` holds 13 cases over the reader,
+the two families and the judgement;
+that file is `ci-push-checks-lint-judgement.unit.test.ts` since 2026-12-27.
 
 Open:
 - No run of `push-checks.yml` has exercised the step on GitHub.
