@@ -163,23 +163,32 @@ The page scrolls.
 
 ## Arranging the page
 
-Selecting works as in the file view of Dolphin,
+A click on a graph selects nothing at first,
+because most of the time a person only looks.
+Once a graph is selected,
+selecting works as in the file view of Dolphin,
 KDE's file manager.
 Dolphin has no resizing,
 merging or moving between items,
 so those follow this program's own rules.
 
 - Select:
-  click one graph,
+  click the mark in the lower left corner of a graph,
+  which shows under the pointer,
   Ctrl+click to add or take away,
   Shift+click for all in between,
   or drag a box from the space between graphs.
+  While anything is selected,
+  a plain click on another graph selects that one instead.
+  A click between graphs selects nothing again.
   The space bar turns on selecting with plain clicks.
 - Move:
-  drag a graph.
+  drag a graph,
+  selected or not.
   A bar shows where it goes.
 - Resize:
-  drag the lower right corner.
+  drag the lower right corner,
+  selected or not.
   A size is a number of twelfths of the window,
   and keeps that share when the window changes.
   There is no least size,
@@ -246,6 +255,7 @@ so those follow this program's own rules.
   The title of the window and the menu button say that it stands still.
 
 The menu opens with the right button,
+which selects the graph under it,
 with the button at the upper right,
 with F10 or with the menu key.
 Everything in it and everything above works with the keyboard alone:
@@ -337,14 +347,13 @@ Measured on 2026-12-27 on a computer with 32 processor threads and two AMD graph
 which was busy with other work,
 in a hidden session of KWin,
 from the start of the program to the picture with all of its 107 graphs:
-104 ms in the middle of 15 starts,
-94 ms at best and 556 ms at worst.
-Version 0.1.0 took 500 ms,
-431 ms and 1,118 ms,
+105 ms in the middle of 15 starts,
+86 ms at best and 281 ms at worst.
+Version 0.1.0 took 460 ms,
+411 ms and 1,606 ms,
 in turns with it.
-An hour later more other work was going on,
-and the published 0.2.0 took 231 ms in the middle of 15 starts,
-110 ms at best and 363 ms at worst.
+When far more other work went on,
+0.2.0 took 231 ms in the middle.
 [Where the time goes](design/README.md#the-launch).
 
 ## How it is drawn
