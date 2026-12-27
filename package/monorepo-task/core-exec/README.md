@@ -3079,6 +3079,10 @@ Otherwise,
 including when one address matched nothing while another ran,
 each task in the call runs once more alone,
 so the red task is named with its own output and a task that ran nothing becomes red with `its test task ran no target`.
+When the call failed and every task then passes alone,
+the task Pants named as failed stays red:
+it shares something with the others or judges by time,
+and a pass alone would hide that until the next run.
 
 Tasks that cannot share a call run alone,
 each with its reason in

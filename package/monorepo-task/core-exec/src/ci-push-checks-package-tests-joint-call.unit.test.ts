@@ -287,6 +287,45 @@ await describe({
           },
         },),
         it({
+          name: 'stays red for a task that fails beside the others and passes alone',
+          fn: async () => {
+            /**
+             What became of the package.
+             */
+            const outcome = onlyOutcome(await testPackages({
+              folders: ['package/call/one',],
+              cwd: '/nowhere',
+              needsOf: async function nothing() {
+                return NO_NEEDS;
+              },
+              targetsOf: targetsOf(THREE_SMALL_TASKS,),
+              runTest: async function unit() {
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              runTestTasks: async function together() {
+                return {
+                  status: 1,
+                  output: 'ProcessExecutionFailure: Process \'the `adhoc_tool` at package/call/one:lint.beta\' failed with exit code 1.\n',
+                };
+              },
+              runTestTask: async function alone(): Promise<PackageTestRun> {
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },),);
+            expect(outcome.verdict,).toBe('failed',);
+            expect(outcome.redTasks,).toStrictEqual(['//package/call/one:lint:beta',],);
+            expect(outcome.reason,).toContain('passed alone',);
+          },
+        },),
+        it({
           name: 'does not let an address that matches nothing hide behind the addresses that ran',
           fn: async () => {
             /**

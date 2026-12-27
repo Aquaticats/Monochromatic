@@ -265,7 +265,26 @@ export async function judgedJointTasksOf({
     },),);
   }
   /* oxlint-enable eslint/no-await-in-loop */
-  return runs;
+  if ((run.status === 0) || runs.some(function isRed(judged: JudgedRun,): boolean {
+    return judged.reason !== '';
+  },)) return runs;
+  /**
+   The tasks Pants names as failed in the joint call, or all of them when it names only a step one runs after.
+   */
+  const named = tasks.filter(function isNamed(task: string,): boolean {
+    return run.output
+      .includes(`at ${taskTargetAddressOf({ task, },)}' failed`,);
+  },);
+  // A pass alone after a failure beside the others is no pass: the next run would meet the same.
+  return (named.length === 0 ? tasks : named).map(function redTogether(task: string,): JudgedRun {
+    return judgedRunOf({
+      run,
+      reason: `${task}: it failed beside the package's other small tasks and passed alone, so they share something it reads `
+        + 'or writes, or it judges by time; mend that, or name it with its reason in '
+        + 'ci-push-checks-package-tests-serial-tasks.data.ts',
+      task,
+    },);
+  },);
 }
 
 //endregion Judging one run
