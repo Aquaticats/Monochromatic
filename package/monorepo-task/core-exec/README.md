@@ -2276,17 +2276,29 @@ no reviewer from another vendor has read it.
 - A download of the repository that stays under 1 MB each second for a minute is ended and started again,
   three times at most,
   because one crawling connection held a machine for 11 minutes where others needed 39 seconds.
+  Every workflow that checks out sets the two values at its top level,
+  with a short comment pointing to the reason in `push-checks.yml`;
+  the hand-start input `no-enforce-download-speed` stays in `push-checks.yml` alone.
+  `scorecard.yml` sets them on its checkout step,
+  because the Scorecard API refuses the results of a workflow that sets `env` at its top level or on that job
+  ([its restrictions](https://github.com/ossf/scorecard-action#workflow-restrictions)).
   On a connection that is always slow all three tries end with "Operation too slow" and the job is red.
   Let it take as long as it needs with
   `gh workflow run push-checks.yml --ref <branch> --field no-enforce-download-speed=true`,
   or for every run,
   pushes and pull requests included,
   with `gh variable set NO_ENFORCE_DOWNLOAD_SPEED --body true`.
+  A job whose checkout has `filter` or `sparse-checkout` sets the limit to `0` with its reason:
+  it asks for its files after the fetch,
+  which the checkout action tries only once.
   The jobs `plan`,
   `quick`,
-  `windows-firewall-tests` and `status` have no such limit:
-  they ask for their files after the fetch,
-  which the checkout action tries only once.
+  `windows-firewall-tests` and `status` set the limit to `0` at job level:
+  `plan` and `quick` set it on their first manual try and start over without it,
+  since they download every file that way.
+  `src/every-checkout-has-the-download-limit.unit.test.ts` holds every workflow to the rule,
+  with a `0` and its reason as the exception,
+  and names the workflow or job that breaks it.
 - A run started by hand has a group of its own since 2026-12-25,
   so several on one branch work at the same time:
   each was asked for its own checks,
