@@ -147,12 +147,12 @@ exported);
 past the cap the oldest buffered record is dropped,
 and once every sink has answered one `warn` record naming the dropped count is written to every available sink.
 
-- **console**:
+- console:
    formats as `[level] [ISO timestamp] message`;
   maps levels to corresponding `console.*` methods,
   falls back to `console.log` for a missing level method,
   and writes `debug` to `process.stderr` when `process.stderr.write` is available
-- **file**:
+- file:
   Node.js only.
   `createFileSink({ directory })` selects an explicit destination;
   otherwise `MONOCHROMATIC_LOG_DIRECTORY` selects it for default loggers too.
@@ -185,7 +185,7 @@ and once every sink has answered one `warn` record naming the dropped count is w
   retention ownership,
   platform locations,
   and verification.
-- **IndexedDB**:
+- IndexedDB:
    browser only;
    buffers records through the same shared policy and flush triggers as the
   sessionStorage sink and stores each newline-joined JSONL batch as one
@@ -208,7 +208,7 @@ and once every sink has answered one `warn` record naming the dropped count is w
    staged stream content only becomes the file on a close a crash never performs,
    which is why the IndexedDB sink holds the default persistent-browser slot instead
    ([the decision](DECISIONS.md#indexeddb-takes-the-default-persistent-browser-slot-from-opfs-2026-07-22) has the measurements)
-- **sessionStorage**:
+- sessionStorage:
    available wherever `globalThis.sessionStorage` exists (browsers,
    Node,
    Deno);
@@ -229,7 +229,7 @@ and once every sink has answered one `warn` record naming the dropped count is w
   10 MiB on Deno),
    evicting its oldest batches first and reclaiming further space reactively
   if the real store still overflows
-- **localStorage**:
+- localStorage:
    available wherever `globalThis.localStorage` round-trips (browsers,
    Deno,
    Node launched with `--localstorage-file`;
@@ -243,14 +243,12 @@ and once every sink has answered one `warn` record naming the dropped count is w
    just under 10 MiB on Deno);
    the one web storage sink whose records remain inspectable after tab close
   or a full browser restart
-- **stderr**:
-   writes every unsuppressed record to `process.stderr` in the console sink's
-   `[level] [ISO timestamp] message` shape,
-   with the same verbose and `MONOCHROMATIC_WARN`
-   rules and control-character neutralization;
+- stderr:
+   writes every unsuppressed record to `process.stderr` in the console sink's `[level] [ISO timestamp] message` shape,
+   with the same verbose and `MONOCHROMATIC_WARN` rules and control-character neutralization;
    `createStderrSink()` lets a CLI that prints its result on stdout keep its
    reasoning off stdout without hand-rolling a `Logger`
-- **noop**:
+- noop:
    discards all records;
    a stand-in that disables logging without removing log calls
 
