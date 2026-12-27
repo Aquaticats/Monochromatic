@@ -594,8 +594,7 @@ fn the_lock_going_during_the_wait_ends_it_by_the_removal_event_before_the_bound(
 ///  and the merge finishes once that lock goes.
 /// Why:
 ///  `git update-index` takes the lock after the merge's own look,
-///  so a brief live Git lock in that window made the
-///  saved merge fail;
+///  so a brief live Git lock in that window made the saved merge fail;
 ///  the second look lets it finish without a second command.
 ///
 /// In TS you'd write (pseudocode):

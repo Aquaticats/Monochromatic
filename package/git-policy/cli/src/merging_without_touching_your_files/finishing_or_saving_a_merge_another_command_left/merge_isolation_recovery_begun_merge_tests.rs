@@ -52,8 +52,7 @@ use std::path::PathBuf;
 /// Why:
 ///  A held commit left its changed file in the worktree and is not on the branch yet;
 ///  when a live Git lock kept that commit from settling,
-///  the worktree file equalled the saved merge's content while the
-///  index still held the branch's old entry.
+///  the worktree file equalled the saved merge's content while the index still held the branch's old entry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
