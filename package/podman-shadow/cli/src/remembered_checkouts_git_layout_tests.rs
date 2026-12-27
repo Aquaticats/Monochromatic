@@ -112,11 +112,14 @@ fn an_ordinary_repository_is_found_from_its_subfolder() {
     make_repository(&main);
     let subfolder: PathBuf = main.join("src").join("inside");
     std::fs::create_dir_all(&subfolder).expect("subfolder");
-    let main: PathBuf = canonical(&main);
-    assert_eq!(main_checkout_of(&main), Some(main.clone()));
+    let resolved_main: PathBuf = canonical(&main);
+    assert_eq!(
+        main_checkout_of(&resolved_main),
+        Some(resolved_main.clone())
+    );
     assert_eq!(
         main_checkout_of(&subfolder),
-        Some(main.clone()),
+        Some(resolved_main.clone()),
         "subfolder"
     );
 }
@@ -167,22 +170,30 @@ fn a_worktree_of_a_bare_repository_is_its_own_checkout_beside_and_inside_it() {
         &bare,
         &["worktree", "add", "--detach", "--quiet", text(&inside)],
     );
-    let beside: PathBuf = canonical(&beside);
-    let inside: PathBuf = canonical(&inside);
-    assert_eq!(main_checkout_of(&beside), Some(beside.clone()), "beside");
-    assert_eq!(main_checkout_of(&inside), Some(inside.clone()), "inside");
-    let subfolder: PathBuf = beside.join("src");
+    let resolved_beside: PathBuf = canonical(&beside);
+    let resolved_inside: PathBuf = canonical(&inside);
+    assert_eq!(
+        main_checkout_of(&resolved_beside),
+        Some(resolved_beside.clone()),
+        "beside"
+    );
+    assert_eq!(
+        main_checkout_of(&resolved_inside),
+        Some(resolved_inside.clone()),
+        "inside"
+    );
+    let subfolder: PathBuf = resolved_beside.join("src");
     std::fs::create_dir_all(&subfolder).expect("subfolder");
     assert_eq!(
         main_checkout_of(&subfolder),
-        Some(beside.clone()),
+        Some(resolved_beside.clone()),
         "subfolder of a bare worktree"
     );
     let state: PathBuf = root.path().join("state");
-    remember_checkout(&state, &beside).expect("remember the bare worktree");
+    remember_checkout(&state, &resolved_beside).expect("remember the bare worktree");
     let records = read_remembered_checkouts(&state).expect("read records");
     assert_eq!(records.len(), 1, "{records:?}");
-    assert_eq!(records[0].folder, beside);
+    assert_eq!(records[0].folder, resolved_beside);
 }
 
 #[test]
@@ -219,14 +230,17 @@ fn a_submodule_is_its_own_checkout() {
             "sub",
         ],
     );
-    let module: PathBuf = parent.join("sub");
-    let module: PathBuf = canonical(&module);
-    let inside: PathBuf = module.join("src");
+    let module_folder: PathBuf = parent.join("sub");
+    let resolved_module: PathBuf = canonical(&module_folder);
+    let inside: PathBuf = resolved_module.join("src");
     std::fs::create_dir_all(&inside).expect("inside the submodule");
-    assert_eq!(main_checkout_of(&module), Some(module.clone()));
+    assert_eq!(
+        main_checkout_of(&resolved_module),
+        Some(resolved_module.clone())
+    );
     assert_eq!(
         main_checkout_of(&inside),
-        Some(module.clone()),
+        Some(resolved_module.clone()),
         "subfolder of a submodule"
     );
 }

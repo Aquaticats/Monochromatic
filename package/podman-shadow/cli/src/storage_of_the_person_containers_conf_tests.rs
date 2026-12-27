@@ -189,20 +189,20 @@ fn every_containers_conf_setting_that_moves_storage_or_names_a_remote_is_no() {
 fn a_containers_conf_that_cannot_be_read_or_is_too_large_is_no() {
     let root: tempfile::TempDir = scratch();
     let missing: PathBuf = root.path().join("missing.conf");
-    let facts: StorageFacts = facts_with(vec![(
+    let missing_facts: StorageFacts = facts_with(vec![(
         String::from("CONTAINERS_CONF_OVERRIDE"),
         path_text(&missing),
     )]);
     assert!(
-        !judge_storage(&["run", "alpine"], &facts, usual_manager().as_ref()),
+        !judge_storage(&["run", "alpine"], &missing_facts, usual_manager().as_ref()),
         "a missing file"
     );
     let folder: PathBuf = root.path().join("a-folder");
     std::fs::create_dir_all(&folder).expect("folder");
-    let facts: StorageFacts =
+    let folder_facts: StorageFacts =
         facts_with(vec![(String::from("CONTAINERS_CONF"), path_text(&folder))]);
     assert!(
-        !judge_storage(&["run", "alpine"], &facts, usual_manager().as_ref()),
+        !judge_storage(&["run", "alpine"], &folder_facts, usual_manager().as_ref()),
         "a folder instead of a file"
     );
     let large_path: PathBuf = root.path().join("large.conf");
@@ -212,22 +212,22 @@ fn a_containers_conf_that_cannot_be_read_or_is_too_large_is_no() {
     }
     large.push('\n');
     std::fs::write(&large_path, large).expect("write the large file");
-    let facts: StorageFacts = facts_with(vec![(
+    let large_facts: StorageFacts = facts_with(vec![(
         String::from("CONTAINERS_CONF_OVERRIDE"),
         path_text(&large_path),
     )]);
     assert!(
-        !judge_storage(&["run", "alpine"], &facts, usual_manager().as_ref()),
+        !judge_storage(&["run", "alpine"], &large_facts, usual_manager().as_ref()),
         "a file over the small size bound"
     );
     let invalid_path: PathBuf = root.path().join("invalid.conf");
     std::fs::write(&invalid_path, [0xff_u8, 0xfe_u8, b'\n']).expect("write invalid UTF-8");
-    let facts: StorageFacts = facts_with(vec![(
+    let invalid_facts: StorageFacts = facts_with(vec![(
         String::from("CONTAINERS_CONF"),
         path_text(&invalid_path),
     )]);
     assert!(
-        !judge_storage(&["run", "alpine"], &facts, usual_manager().as_ref()),
+        !judge_storage(&["run", "alpine"], &invalid_facts, usual_manager().as_ref()),
         "a file that is not UTF-8"
     );
 }
