@@ -37,6 +37,7 @@ import {
   emptyLibrarySteps,
   narrowSteps,
   playerAndSearchSteps,
+  settingsViewsSteps,
   shortSteps,
   templateNoneSteps,
   twoPaneSteps,
@@ -134,9 +135,10 @@ function session(
 }
 
 /**
- Every session the desktop capture runs, in order: the two-pane window in both schemes, the empty library, the narrow
- window, the three other shapes with their player and Search, the accent row, the template editor over the loose-only
- library, and the trash confirmation in both schemes.
+ Every session the desktop capture runs, in order: the two-pane window in both schemes, the taller two-pane window with
+ the Settings-list views, the empty library, the narrow window, the three other shapes with their player and Search,
+ the accent row, the template editor over the loose-only library in the taller two-pane window, and the trash
+ confirmation in both schemes.
 
  The two-pane window comes first in each scheme, because its views are the ones the README shows first. The trash
  sessions come last, because each takes a file out of the copy of the library it opened.
@@ -149,6 +151,15 @@ export const SESSIONS: readonly CaptureSession[] = [
       scheme,
       library: 'gallery',
       steps: twoPaneSteps(),
+    },);
+  },),
+  ...SCHEMES.map(function twoPaneTallOf(scheme,) {
+    return session({
+      label: `two-pane-tall-${scheme}`,
+      shape: 'two-pane-tall',
+      scheme,
+      library: 'gallery',
+      steps: settingsViewsSteps(),
     },);
   },),
   ...SCHEMES.map(function emptyOf(scheme,) {
@@ -226,7 +237,7 @@ export const SESSIONS: readonly CaptureSession[] = [
   ...SCHEMES.map(function templateNoneOf(scheme,) {
     return session({
       label: `template-none-${scheme}`,
-      shape: 'two-pane',
+      shape: 'two-pane-tall',
       scheme,
       library: 'loose',
       steps: templateNoneSteps(),

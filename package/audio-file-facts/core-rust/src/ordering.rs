@@ -179,6 +179,15 @@ fn bit_rates(
         };
         return ("Unknown".to_string(), Some(file_text));
     }
+    if let Some(present) = facts
+        && let Some(bits_per_second) = present.sound_bit_rate_bps
+    {
+        let text = match bit_rate_bits_text(bits_per_second) {
+            Some(text) => text,
+            None => "Unknown".to_string(),
+        };
+        return (text, None);
+    }
     let bit_rate = match (app.size_bytes, duration_secs) {
         (Some(size_bytes), Some(seconds)) => {
             let mut picture_bytes: usize = 0;

@@ -289,11 +289,10 @@ and about two thirds of a second lie between its announcement and that.
   at once and again within half a second.
   A card is matched under `/storage` and under `/mnt`,
   since Android lists a file of the app under either.
-- **Less is open in the first place:**
+- Less is open in the first place:
   the playing track and,
   once it is whole,
-  the track that follows are read ahead into memory and
-  each is closed once it is there whole,
+  the track that follows are read ahead into memory and each is closed once it is there whole,
   through [`package/file-read-ahead`](../../file-read-ahead/core-rust/README.md),
   and so is a track of a chosen folder being measured,
   where the memory limit for track levels leaves room
@@ -303,8 +302,7 @@ and about two thirds of a second lie between its announcement and that.
   so a card holds no second open file while the first is read;
   a file with a moving picture in its container gets at most a stretch of 6.5 seconds ahead of the place heard,
   never more than the room (the largest measured slow-drive wait,
-  the desktop README's
-  `A folder being read for the first time`),
+  the desktop README's `A folder being read for the first time`),
   and the next film gets the same bound,
   while a song with a still cover keeps the whole room;
   the next track takes the room the playing one leaves and is refused when memory is short,
@@ -351,7 +349,7 @@ and about two thirds of a second lie between its announcement and that.
   74.0 and 74.7 ms before and 3.2,
   3.3 and 6.4 ms after,
   three runs each.
-- **What is heard:**
+- What is heard:
   a track that is whole in memory goes on to its end.
   Any other pauses at the last sound heard and keeps its place,
   with no message:
@@ -375,7 +373,7 @@ and about two thirds of a second lie between its announcement and that.
   and pressing Play asks again should the provider have stayed silent.
   Facts that could not be written are written,
   and tracks passed over are measured.
-- **An eject that does not happen**
+- An eject that does not happen
   (the volume is still mounted a few seconds later) opens the track again and goes on playing if it was playing.
 - **A track still opening** when the card leaves fails as the folder's,
   and the track that was playing keeps its place.
@@ -1565,7 +1563,8 @@ The row moves whole:
 its box,
 its fill,
 its state layers,
-its ring and its tap target go with its text,
+its ring,
+its divider line and its tap target go with its text,
 so a title is never drawn inside its neighbour's row and a tap on a title always hits its own row.
 Which row hops is decided by its **text** (D130):
 the strip is as tall as the gap between the band's bottom edge and the crossing row's highest text,
@@ -1626,6 +1625,9 @@ field,
 field rows and reset button are numbered the same way),
 and `theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
 ([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)).
+`theTemplateEditorFieldDividerFollowsItsRow` and `theTemplateEditorPreviewDividerFollowsItsRow`
+pin the editor's row dividers to their rows,
+and the track menu's group dividers and the alphabet rail's section hairlines take the same row offset.
 The message without tracks is covered by `theMessageHopsTheHinge` in `PlayerWithoutTracksWiringTest`.
 The feedback overlay
 ([`FeedbackOverlay.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FeedbackOverlay.kt)),
@@ -1633,7 +1635,7 @@ and the track menu
 ([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)),
 move their text out of the band too,
 but no case renders either of them in a band:
-the class holds six cases,
+the class holds eight cases,
 and none of them draws the overlay or the menu.
 The menu draws in a popup window of its own,
 so the band is first said in that window's pixels
@@ -1974,8 +1976,7 @@ and a late provider answer only releases what arrives;
 `MediaExtractor` is no longer used for this dialog.
 A quick read opens with everything in the list;
 a slow read opens tall with `Reading the file…` while the read runs,
-then fills the groups without moving
-the dialog,
+then fills the groups without moving the dialog,
 while later measurements change only their own rows and keep the scroll place.
 Facts are cells with the label above the value,
 both start aligned.
@@ -1999,14 +2000,12 @@ row menu and feedback timers.
 ### A second crate through UniFFI
 
 The existing generator serves every UniFFI crate in the Android Rust crate,
-so File details' facts surface is the
-pattern the next one follows.
+so File details' facts surface is the pattern the next one follows.
 The crate enables `uniffi` behind its own feature in its `Cargo.toml`,
 with the pinned `uniffi` workspace dependency and `uniffi::setup_scaffolding!()` behind the same feature.
 It owns a `uniffi.toml` whose `[bindings.kotlin]` sets `package_name` for its generated package,
 `android = true`,
-`java_8_compatible = true` and the existing
-`loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"`.
+`java_8_compatible = true` and the existing `loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"`.
 The Android Rust crate depends on it with `features = ["uniffi"]`;
 `build.rs`'s `generate_scaffolding()` then includes its JNI exports,
 and Gradle's `generateUniffiKotlin` task discovers the crate and its `uniffi.toml` through `cargo metadata` and its

@@ -1,45 +1,38 @@
 # What the desktop player did on Windows when its sound output and a USB stick vanished, tried in a guest on 2026-12-25
 
-**Written by Claude.**
+This is **written by Claude**.
 Unapproved and non-final.
 What holds now stands in the [desktop app's README](../../package/music-player/desktop-app/README.md#a-pulled-out-output).
 
 ## Round 1: 2026-12-25
 
-**Written by Claude.**
+This is **written by Claude**.
 Unapproved and non-final.
 A Windows Server 2025 Standard Evaluation guest (4 vCPUs,
 6 GiB,
 `windows-desktop` image,
-Administrator in session 1) on this computer's
-libvirt,
+Administrator in session 1) on this computer's libvirt,
 with two QEMU USB audio cards (`usb-audio`,
-one the USB headset)
-as outputs and a QEMU USB disk (`usb-storage`,
+one the USB headset) as outputs and a QEMU USB disk (`usb-storage`,
 NTFS,
-24 silent WAV files of
-120 seconds at E:)
+24 silent WAV files of 120 seconds at E:)
 as the stick.
-The player was the release `x86_64`
-Windows build of the branch merged with `main` at `9326636c539`
+The player was the release `x86_64` Windows build of the branch merged with `main` at `9326636c539`
 (sha256 `4d7e58ebb00d6b0f98f83862c4c9e697456d3cebec4652ee6959f876468256f1`).
 Times are the guest's UTC log times;
-the host's QMP calls give the moment
-the device was pulled or plugged.
+the host's QMP calls give the moment the device was pulled or plugged.
 
 - Playing,
   USB headset pulled with another output present
   (detach 01:13:48.921):
-  `cpal stream error error=The stream configuration is no longer valid and must be rebuilt.`
-  at 01:13:49.327638,
+  `cpal stream error error=The stream configuration is no longer valid and must be rebuilt.` at 01:13:49.327638,
   `what became of the sound output note=1 pulled=true` at 01:13:49.327884,
   `paused: the sound output was pulled out` at 01:13:49.327899,
   `playing` false at position 18.503492 at 01:13:49.329923,
   `the sound output was lost` at 01:13:49.336587,
   and `the sound output is open` at 01:13:50.438481 on the remaining output (1.10 s).
   The window showed paused at 0:18 and no message;
-  Play at 01:15:17.627614
-  went on at 18.503492.
+  Play at 01:15:17.627614 went on at 18.503492.
 - Playing,
   USB headset pulled with no other output
   (detach 01:16:05.980):
@@ -48,8 +41,7 @@ the device was pulled or plugged.
   `note=2 pulled=true` at 01:16:06.227565,
   `paused: the sound output was pulled out` at 01:16:06.227585 at 4.803492,
   `the sound output was lost` at 01:16:06.230478,
-  then `the sound output did not open cause=audio error: no default output device`
-  at 01:16:07.313301,
+  then `the sound output did not open cause=audio error: no default output device` at 01:16:07.313301,
   07.516381,
   07.720044,
   08.134212,
@@ -67,15 +59,13 @@ the device was pulled or plugged.
   `note=2 pulled=true` at 01:20:02.416800,
   `the sound output was lost` at 01:20:02.417050,
   `playing` stayed false at 6.003492,
-  and refusals of `no default output device`
-  ran 01:20:03.476902 to 06.787903.
+  and refusals of `no default output device` ran 01:20:03.476902 to 06.787903.
   Still paused,
   no message.
 - Playing,
   another output chosen while the old one stays
   (default set at 01:22:08.743):
-  `cpal stream error error=The stream configuration is no longer valid and must be rebuilt.`
-  at 01:22:10.699761,
+  `cpal stream error error=The stream configuration is no longer valid and must be rebuilt.` at 01:22:10.699761,
   `note=1 pulled=false` at 01:22:10.700840,
   `the sound output was lost` at 01:22:10.700935,
   `the sound output is open` at 01:22:11.758455,
@@ -94,14 +84,12 @@ the device was pulled or plugged.
 - Playing,
   Windows Audio service restarted
   (restart at 01:25:16.639):
-  `cpal stream error error=Failed to get current padding: Element not found.`
-  at 01:25:17.578344,
+  `cpal stream error error=Failed to get current padding: Element not found.` at 01:25:17.578344,
   `the sound output was lost` at 01:25:17.578429,
   `the sound output is open` at 01:25:18.801777,
   no pause line,
   playing stayed true.
-  A second playing run (restart at 01:28:22.794) instead logged
-  `note=2 pulled=true` at 01:28:24.588183 and
+  A second playing run (restart at 01:28:22.794) instead logged `note=2 pulled=true` at 01:28:24.588183 and
   `paused: the sound output was pulled out` at 01:28:24.588193,
   pausing at 6.603492;
   the first retry at 01:28:25.678272 failed with
@@ -122,14 +110,11 @@ the device was pulled or plugged.
   (Eject invoked 01:31:08.027760):
   `notice=UnmountRequested { mount_point: "E:\", system_waits: true, ... }` at 01:31:08.052149,
   `the drive is leaving; letting go of it root=E:\Music` at 01:31:08.052482,
-  `let go of the drive; answering the system clear=true still_open=0 microseconds=781`
-  at 01:31:08.052949;
+  `let go of the drive; answering the system clear=true still_open=0 microseconds=781` at 01:31:08.052949;
   the drive was gone within 0.5 s;
   `Removed { mount_point: "E:\" }` at 01:31:08.797146
-  and `the opened folder is gone; the list and the music in memory stay root=E:\Music`
-  at 01:31:08.797975.
-  The window showed "1 of 24 · Folder not there" and kept playing
-  from memory at 93.9 s;
+  and `the opened folder is gone; the list and the music in memory stay root=E:\Music` at 01:31:08.797975.
+  The window showed "1 of 24 · Folder not there" and kept playing from memory at 93.9 s;
   track 01 ended at 01:31:35 and track 02 played from memory.
 - Stick plugged in again at the same letter while playing
   (replug at 01:31:40.041):
@@ -141,8 +126,7 @@ the device was pulled or plugged.
 - Stick pulled without ejecting while a song played (detach 01:32:38.968):
   `Removed { mount_point: "E:\" }` at 01:32:39.120727 (no `UnmountRequested`),
   `the drive is leaving; letting go of it root=E:\Music` at 01:32:39.121748,
-  `the opened folder is gone; the list and the music in memory stay root=E:\Music`
-  at 01:32:39.121779;
+  `the opened folder is gone; the list and the music in memory stay root=E:\Music` at 01:32:39.121779;
   playback went on from memory and track 03 started at 01:35:35.612400.
 
 Faults this showed,
@@ -155,26 +139,22 @@ mends not made in this run:
   the smallest mend is to pass an unreadable list as unknown and not pulled out,
   with a test that an unreadable list pauses nothing.
 - After an Audio service restart or a default change,
-  opening the default
-  output through cpal's virtual default handle failed with
-  `Cannot change thread mode after it is set` (cpal 0.18.2's default-device
-  activation after endpoint notifications,
+  opening the default output through cpal's virtual default handle failed with
+  `Cannot change thread mode after it is set` (cpal 0.18.2's default-device activation after endpoint notifications,
   cpal issue 1402).
-  Resolving the current default to its concrete endpoint and opening that
-  avoids the failure;
+  Resolving the current default to its concrete endpoint and opening that avoids the failure;
   the retry loop hid it when the next attempt landed.
 
 Not tried in this run:
 pulling while measuring,
 the stick's eject while measuring,
 plugging in at another letter,
-starting the player before and after the stick is
-plugged in,
+starting the player before and after the stick is plugged in,
 paused stick cases,
 
 ## Round 3: 2026-12-26
 
-**Written by Claude.**
+This is **written by Claude**.
 Unfinished at the 2026-12-26 run deadline.
 The same Windows Server 2025 guest,
 this time a fresh VM mp-headphones-usb-r3 with two QEMU USB audio cards,
@@ -182,8 +162,7 @@ was given the branch build from run 51888525018
 (sha256 b97bd8d8d86dba3e3cfd8a7eefbd337cbac37db164d7db268a067a4dd1f07650,
 built from commit d18419e before the last small edit to default-change reading).
 Times are the guest's UTC log times;
-"to open" is from the `the sound output was lost`
-line to the next `the sound output is open` line.
+"to open" is from the `the sound output was lost` line to the next `the sound output is open` line.
 
 - Playing,
   Windows Audio service restarted three times:
@@ -218,8 +197,7 @@ line to the next `the sound output is open` line.
   the service was stopped at 03:31:08.711 while playing;
   `note=1 pulled=false`,
   `note=2 pulled=false` and lost at 03:31:09.448341;
-  `CloseMainWindow()` was sent at 03:31:12.823 and the process was still present
-  at 03:31:20.974,
+  `CloseMainWindow()` was sent at 03:31:12.823 and the process was still present at 03:31:20.974,
   with the log ending at the lost line.
   Not diagnosed before the deadline.
 - Headset pulled with and without another output,
@@ -240,24 +218,21 @@ was not rebuilt or tried.
 
 ## Round 4: 2026-12-26
 
-**Written by Claude.**
+This is **written by Claude**.
 Unfinished at the 2026-12-26 wall-clock deadline;
 the four headset cases were taken over by another job,
 so no headset result is recorded here.
 
 - Windows build of commit `290898b9b55`
   (run 51894258834,
-  sha256 bb01b527a808873ec1752d76caed14d073f8bc09a4b14d7f132d751d26644945)
-  succeeded;
+  sha256 bb01b527a808873ec1752d76caed14d073f8bc09a4b14d7f132d751d26644945) succeeded;
   its Clippy step failed on three `shadow-reuse` errors,
   mended in `26546a19364`.
-- Quit while the audio service was stopped
-  was never at fault:
+- Quit while the audio service was stopped was never at fault:
   round 3's `CloseMainWindow()` came from another session
   and returned `False`,
   closing nothing.
-  From the window's own session the process was gone in
-  68 ms with the service stopped and the close sent at once,
+  From the window's own session the process was gone in 68 ms with the service stopped and the close sent at once,
   72 ms with the service stopped for two seconds,
   76 ms with the service stopped for two seconds and restarted 0.2 s after the close,
   132 ms and 146 ms with the service running.

@@ -139,8 +139,7 @@ Generate the side files in this order:
 - `node analysis/tags-sweep.ts` writes `out/tags-full.jsonl`.
 - `pants --no-pantsd run //package/music-player/truepeak-core.bench:run -- /path/to/tracks-fine.jsonl --bones out/flac-profiles.jsonl`
   writes `out/flac-profiles.jsonl` through `truepeak_core::flac_bones_profile`.
-- `node analysis/bones-extract.ts` writes `out/byte-profiles.jsonl` for every lossy track in
-  `out/tracks-fine.jsonl`.
+- `node analysis/bones-extract.ts` writes `out/byte-profiles.jsonl` for every lossy track in `out/tracks-fine.jsonl`.
 
 `out/metadata.jsonl` is the provenance side file the scripts that split safe provenance read (`path`,
 `lossless`,
