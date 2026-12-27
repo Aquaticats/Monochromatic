@@ -48,6 +48,8 @@ adhoc_tool(
         "tabletop-hinge-band-frames-2026-12-03.md",
         "../sound-output-recovery/Cargo.toml",
         "../sound-output-recovery/src/**",
+        "../../audio-file-facts/core-rust/Cargo.toml",
+        "../../audio-file-facts/core-rust/src/**",
         "../../file-read-ahead/core-rust/Cargo.toml",
         "../../file-read-ahead/core-rust/src/**",
         "../../sound-engine/core-rust/Cargo.lock",

@@ -1269,16 +1269,20 @@ fun playerHost(
     val mediaStoreTrash: TrashMediaStoreRequest? = LocalTrashMediaStoreRequest.current
     /** Track whose context menu is open, bound to its URI at open time, or null when no menu is open. */
     var menuTarget: TrackMenuTarget? by remember { mutableStateOf<TrackMenuTarget?>(null) }
-    /**
-     * What: Keep the track the user inspected until the popup is dismissed.
-     * Why: Playback and rescans may change which item occupies the menu's row.
-     *
-     * In TS you'd write (pseudocode):
-     * ```ts
-     * const [detailsTrack, setDetailsTrack] = useState<Track | null>(null);
-     * ```
-     */
-    var detailsTrack: Track? by remember { mutableStateOf<Track?>(null) }
+    /** URI of the inspected track, saved so a fold change keeps the dialog open. */
+    var detailsUri: String? by rememberSaveable { mutableStateOf<String?>(null) }
+    /** Display path of the inspected track, saved beside its URI. */
+    var detailsPath: String? by rememberSaveable { mutableStateOf<String?>(null) }
+    /** URI read once so the null check narrows the value for the saved path on the next line. */
+    val openDetailsUri: String? = detailsUri
+    /** Display path read once so the null check narrows the value. */
+    val openDetailsPath: String? = detailsPath
+    /** Track whose File details dialog is open, rebuilt from the saved address and path. */
+    val detailsTrack: Track? = if (openDetailsUri != null && openDetailsPath != null) {
+        Track(uri = openDetailsUri, displayPath = openDetailsPath)
+    } else {
+        null
+    }
     /** Window-space bounds of the row that opened the menu, or null when no row has reported its bounds. */
     var menuAnchor: MenuAnchorRect? by remember { mutableStateOf<MenuAnchorRect?>(null) }
 
@@ -1683,7 +1687,10 @@ fun playerHost(
             TrackMenuAction.SHUFFLE_FROM_HERE -> rowNow(controller = controller, target = target)?.let { row ->
                 shuffleFromHere(controller = controller, indexInLibrary = row)
             }
-            TrackMenuAction.DETAILS -> detailsTrack = target.track
+            TrackMenuAction.DETAILS -> {
+                detailsUri = target.track.uri
+                detailsPath = target.track.displayPath
+            }
             TrackMenuAction.SHOW_IN_FILE_MANAGER ->
                 attempt(name) { showInFileManager(context = context, track = target.track) }
             TrackMenuAction.COPY_FILENAME -> attempt(name) { copyFilename(context = context, track = target.track) }
@@ -2240,7 +2247,10 @@ fun playerHost(
                         }
                         // Key the live measure by the inspected URI even after playback advances.
                         detailsTrack?.let { track ->
-                            fileDetailsDialog(track, state.measures[track.uri]) { detailsTrack = null }
+                            fileDetailsDialog(track, state.measures[track.uri], crease) {
+                                detailsUri = null
+                                detailsPath = null
+                            }
                         }
                         /** Track whose context menu is open in this frame, or null when no menu is shown. */
                         val openTarget: TrackMenuTarget? = menuTarget

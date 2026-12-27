@@ -24,7 +24,7 @@
 /// Why:
 ///     The version check must open a newer database read-only and leave it alone,
 ///     each answer's vectors and cost row must commit in one transaction,
-///     and the version 1 to 2 upgrade must move rows atomically.
+///     and the older-schema upgrade must move rows atomically.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -108,70 +108,14 @@ pub const DATABASE_FILE_NAME: &str = "index.sqlite";
 ///     stored in SQLite's `user_version`.
 /// Why:
 ///     A database made by a newer build has a higher number and is refused before any write;
-///     version 2 uses an ordinary rowid table for vectors so a vector keeps its bytes compact.
+///     version 3 keeps each rerank model and instruction once in a small key table
+///     and stores the score table as a WITHOUT ROWID table keyed by that number and both hashes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SCHEMA_VERSION = 2;
+/// const SCHEMA_VERSION = 3;
 /// ```
-pub const SCHEMA_VERSION: i64 = 2;
-
-/// What:
-///     The SQL that creates every table of schema version 2.
-/// Why:
-///     A new database and an upgraded version 1 database must agree on every table,
-///     and the ordinary rowid tables keep each vector and score out of overflow pages.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SCHEMA_SQL = `CREATE TABLE ...;`;
-/// ```
-const SCHEMA_SQL: &str = "CREATE TABLE IF NOT EXISTS vectors (
-    id INTEGER PRIMARY KEY,
-    model TEXT NOT NULL,
-    text_sha256 BLOB NOT NULL,
-    vector BLOB NOT NULL,
-    UNIQUE (model, text_sha256)
-);
-CREATE TABLE IF NOT EXISTS requests (
-    id INTEGER PRIMARY KEY,
-    requested_at TEXT NOT NULL,
-    model TEXT NOT NULL,
-    text_count INTEGER NOT NULL,
-    tokens INTEGER NOT NULL,
-    us_dollars REAL NOT NULL
-);
-CREATE TABLE IF NOT EXISTS rerank_scores (
-    id INTEGER PRIMARY KEY,
-    model TEXT NOT NULL,
-    instruction TEXT NOT NULL,
-    query_sha256 BLOB NOT NULL,
-    document_sha256 BLOB NOT NULL,
-    score REAL NOT NULL,
-    UNIQUE (model, instruction, query_sha256, document_sha256)
-);";
-
-/// What:
-///     The SQL that moves the version 1 vector rows into the version 2 ordinary table.
-/// Why:
-///     Version 1 stored vectors in a WITHOUT ROWID table whose rows overflowed into large pages;
-///     the upgrade copies every vector and then drops the old table.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const UPGRADE_VECTORS_SQL = `CREATE TABLE vectors_v2 ...; INSERT INTO vectors_v2 ...; DROP TABLE vectors; ALTER TABLE vectors_v2 RENAME TO vectors;`;
-/// ```
-const UPGRADE_VECTORS_SQL: &str = "CREATE TABLE vectors_v2 (
-    id INTEGER PRIMARY KEY,
-    model TEXT NOT NULL,
-    text_sha256 BLOB NOT NULL,
-    vector BLOB NOT NULL,
-    UNIQUE (model, text_sha256)
-);
-INSERT INTO vectors_v2 (model, text_sha256, vector)
-    SELECT model, text_sha256, vector FROM vectors;
-DROP TABLE vectors;
-ALTER TABLE vectors_v2 RENAME TO vectors;";
+pub const SCHEMA_VERSION: i64 = 3;
 
 /// What:
 ///     The instruction beside the journal and synchronous pragmas.
@@ -311,23 +255,6 @@ fn schema_version(
 }
 
 /// What:
-///     One vector ready to store with the hash of its passage text.
-/// Why:
-///     The request transaction pairs each validated vector with the hash of the text it answers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type StoredVector = { textSha256: Uint8Array; vectorBytes: Uint8Array };
-/// ```
-pub(crate) struct StoredVector {
-    /// The 32-byte SHA-256 of the passage text this vector belongs to.
-    pub text_sha256: [u8; 32],
-    /// The 1024 signed bytes from `Vectors::bytes_of`,
-    /// kept as unsigned bytes for SQLite's blob type.
-    pub vector_bytes: Vec<u8>,
-}
-
-/// What:
 ///     One open SQLite database with its path for error messages.
 /// Why:
 ///     Lookups read stored hashes and scores before any request,
@@ -361,7 +288,7 @@ pub(crate) struct VectorStore {
 /// Why:
 ///     The estimate reads only and creates nothing,
 ///     while a paid run opens the same file for writing,
-///     upgrades version 1 and initializes the first schema.
+///     upgrades older versions and initializes the first schema.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -457,10 +384,11 @@ impl VectorStore {
     /// What:
     ///     Opens the database for writing,
     ///     applying write-ahead logging,
-    ///     creating schema version 2 when the file is new and upgrading version 1 in place.
+    ///     creating schema version 3 when the file is new and upgrading version 1 or 2 in place.
     /// Why:
     ///     The embedding and score commands commit answers only after the version check has passed,
-    ///     while a version 1 file keeps every vector and cost row and gets compact vectors.
+    ///     while an older file keeps every vector and cost row,
+    ///     gets compact vectors from version 1 and leaves its old score rows out.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -534,57 +462,99 @@ impl VectorStore {
             "cannot set synchronous=NORMAL",
         )?;
         if version == 0 {
-            // `CREATE TABLE IF NOT EXISTS` creates the three version 2 tables on the first run.
+            // `CREATE TABLE IF NOT EXISTS` creates the version 3 tables on the first run.
             Self::retry_while_busy(
                 || {
-                    connection.execute_batch(SCHEMA_SQL)?;
+                    connection.execute_batch(vector_store_upgrade::SCHEMA_SQL)?;
                     return connection.pragma_update(None, "user_version", SCHEMA_VERSION);
                 },
                 path,
                 command,
                 "cannot create the database schema",
             )?;
-        } else if version == 1 {
-            // The migration and the new score table commit together, so a stop at any moment leaves version 1 whole.
+        } else if version < SCHEMA_VERSION {
+            // Old score rows are left out on purpose:
+            // they belong to paragraphs and to instructions this version stops asking,
+            // and nothing reads them again.
+            // The migration commits as one transaction, so a stop at any moment leaves the old version whole.
             let transaction = connection.transaction().map_err(|error| {
-                return format!(
-                    "{}: cannot start the schema version 2 upgrade: {error}; check that the file is writable and not locked, then run duplicate-prose {command} again",
-                    path.display()
+                return vector_store_upgrade::upgrade_failure(
+                    error,
+                    path,
+                    command,
+                    "cannot start the schema version 3 upgrade",
                 );
             })?;
-            transaction.execute_batch(UPGRADE_VECTORS_SQL).map_err(|error| {
-                return format!(
-                    "{}: cannot move the version 1 vectors into the version 2 table: {error}; check that the file is intact or move it aside, then run duplicate-prose {command} again",
-                    path.display()
-                );
-            })?;
-            transaction.execute_batch(SCHEMA_SQL).map_err(|error| {
-                return format!(
-                    "{}: cannot create the version 2 score table: {error}; check that the file is intact or move it aside, then run duplicate-prose {command} again",
-                    path.display()
-                );
-            })?;
+            if version == 1 {
+                transaction
+                    .execute_batch(vector_store_upgrade::UPGRADE_VECTORS_SQL)
+                    .map_err(|error| {
+                        return vector_store_upgrade::upgrade_failure(
+                            error,
+                            path,
+                            command,
+                            "cannot move the version 1 vectors into the current table",
+                        );
+                    })?;
+            }
+            transaction
+                .execute_batch(vector_store_upgrade::DROP_OLD_SCORES_SQL)
+                .map_err(|error| {
+                    return vector_store_upgrade::upgrade_failure(
+                        error,
+                        path,
+                        command,
+                        "cannot remove the old score table during the schema version 3 upgrade",
+                    );
+                })?;
+            transaction
+                .execute_batch(vector_store_upgrade::SCHEMA_SQL)
+                .map_err(|error| {
+                    return vector_store_upgrade::upgrade_failure(
+                        error,
+                        path,
+                        command,
+                        "cannot create the version 3 score tables",
+                    );
+                })?;
             transaction
                 .pragma_update(None, "user_version", SCHEMA_VERSION)
                 .map_err(|error| {
-                    return format!(
-                        "{}: cannot record the schema version 2 upgrade: {error}; check that the file is intact or move it aside, then run duplicate-prose {command} again",
-                        path.display()
+                    return vector_store_upgrade::upgrade_failure(
+                        error,
+                        path,
+                        command,
+                        "cannot record the schema version 3 upgrade",
                     );
                 })?;
             transaction.commit().map_err(|error| {
-                return format!(
-                    "{}: cannot commit the schema version 2 upgrade: {error}; check that the file is writable and not locked, then run duplicate-prose {command} again",
-                    path.display()
+                return vector_store_upgrade::upgrade_failure(
+                    error,
+                    path,
+                    command,
+                    "cannot commit the schema version 3 upgrade",
                 );
             })?;
-            // `VACUUM` gives the freed pages of the old table back; it is crash-safe and runs after the commit.
+            // `VACUUM` gives the freed pages of the old score table back to the disk; it is crash-safe and runs after the commit.
             connection.execute_batch("VACUUM").map_err(|error| {
-                return format!(
-                    "{}: cannot compact the database after the version 2 upgrade: {error}; check that the disk has free space and the file is not locked, then run duplicate-prose {command} again",
-                    path.display()
+                return vector_store_upgrade::upgrade_failure(
+                    error,
+                    path,
+                    command,
+                    "cannot compact the database after the schema version 3 upgrade",
                 );
             })?;
+            // `PRAGMA wal_checkpoint(TRUNCATE)` copies the compacted pages from the write-ahead log into the main file and shortens the file.
+            connection
+                .execute_batch("PRAGMA wal_checkpoint(TRUNCATE)")
+                .map_err(|error| {
+                    return vector_store_upgrade::upgrade_failure(
+                        error,
+                        path,
+                        command,
+                        "cannot shorten the database file after the schema version 3 upgrade",
+                    );
+                })?;
         }
         return Ok(VectorStore {
             connection,
@@ -606,6 +576,28 @@ impl VectorStore {
 /// ```
 #[path = "embedding_store.rs"]
 pub(crate) mod embedding_store;
+/// What:
+///     The SQL strings and error text that create schema version 3 and upgrade older tables.
+/// Why:
+///     They live in their own file so this file stays under the repository code-line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // vector_store_upgrade.ts exports the schema SQL strings and upgradeFailure.
+/// ```
+#[path = "vector_store_upgrade.rs"]
+mod vector_store_upgrade;
+/// What:
+///     Re-exports the vector row type beside the embedding methods that store it.
+/// Why:
+///     `embeddings.rs` and the store tests name `crate::vector_store::StoredVector`
+///     because the type belongs to the store even though its definition moved to save code lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export type { StoredVector } from './embedding_store.ts';
+/// ```
+pub(crate) use self::embedding_store::StoredVector;
 /// What:
 ///     The rerank-score table access methods that live beside the open logic.
 /// Why:

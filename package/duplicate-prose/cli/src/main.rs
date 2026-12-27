@@ -1,6 +1,6 @@
 //! What:
 //!     Starts the `duplicate-prose` command,
-//!     runs the `passages` scan,
+//!     runs the `places` scan,
 //!     the `embed` step or the `score` step,
 //!     and reports failures on standard error with a nonzero exit status.
 //! Why:
@@ -25,20 +25,20 @@ mod command_line;
 /// Why:
 ///     The subcommand enum is parsed through this trait.
 use clap::Parser;
-/// Import the library functions that run the passage scan,
+/// Import the library functions that run the place scan,
 /// the embedding step and the scoring step.
 /// What:
-///     `list_passages` checks settings and tracked files and writes JSON lines to any writer,
-///     `embed_passages` stores missing Voyage vectors,
-///     and `score_passages` scores nearest passage pairs with Voyage's rerankers.
+///     `list_places` checks settings and tracked files and writes JSON lines to any writer,
+///     `embed_places` stores missing Voyage vectors,
+///     and `score_places` scores nearest place pairs with Voyage's rerankers.
 /// Why:
 ///     The binary supplies standard output as the writer and prints each error text to standard error.
 use monochromatic_duplicate_prose::{
-    check_passages,
-    embed_passages,
-    list_passages,
-    report_passages,
-    score_passages,
+    check_places,
+    embed_places,
+    list_places,
+    report_places,
+    score_places,
 };
 /// Import the standard stream handles and the write macros.
 /// What:
@@ -46,7 +46,7 @@ use monochromatic_duplicate_prose::{
 ///     `Write` is their trait,
 ///     and `writeln!` writes one formatted line.
 /// Why:
-///     Passage records go to standard output,
+///     Place records go to standard output,
 /// and every diagnostic goes to standard error.
 ///
 /// In TS you'd write (pseudocode):
@@ -73,7 +73,7 @@ use std::process::ExitCode;
 /// What:
 ///     Entry point of the `duplicate-prose` executable.
 /// Why:
-///     It parses the subcommand and returns success only when the scan writes every passage.
+///     It parses the subcommand and returns success only when the scan writes every place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,7 +84,7 @@ fn main() -> ExitCode {
     let cli = command_line::Cli::parse();
     // `match` runs the chosen subcommand.
     return match cli.command {
-        command_line::Command::Passages => run_passages(),
+        command_line::Command::Places => run_places(),
         command_line::Command::Embed {
             estimate,
         } => run_embed(estimate),
@@ -111,21 +111,21 @@ fn main() -> ExitCode {
 }
 
 /// What:
-///     Runs the `passages` scan with standard output and standard error.
+///     Runs the `places` scan with standard output and standard error.
 /// Why:
 ///     Keeping the stream handling beside the error reporting makes failures plain and logs go only to stderr.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runPassages(): number { try { listPassages(stdout); return 0 } catch (error) { stderr.write(...); return 1 } }
+/// function runPlaces(): number { try { listPlaces(stdout); return 0 } catch (error) { stderr.write(...); return 1 } }
 /// ```
-fn run_passages() -> ExitCode {
+fn run_places() -> ExitCode {
     // `io::stdout()` gives the process's standard output handle.
     let stdout = io::stdout();
     // `lock()` borrows the handle exclusively for the whole scan, avoiding a lock per line.
     let mut output = stdout.lock();
-    // `list_passages` returns the first failure as a message naming the file and the fix.
-    if let Err(message) = list_passages(&mut output) {
+    // `list_places` returns the first failure as a message naming the file and the fix.
+    if let Err(message) = list_places(&mut output) {
         // `io::stderr()` gives the diagnostic stream, kept separate from the JSON lines.
         let stderr = io::stderr();
         // `lock()` borrows the diagnostic stream for the one message.
@@ -144,15 +144,15 @@ fn run_passages() -> ExitCode {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runEmbed(estimate: boolean): number { try { embedPassages(stdout, estimate); return 0 } catch (error) { stderr.write(...); return 1 } }
+/// function runEmbed(estimate: boolean): number { try { embedPlaces(stdout, estimate); return 0 } catch (error) { stderr.write(...); return 1 } }
 /// ```
 fn run_embed(estimate: bool) -> ExitCode {
     // `io::stdout()` gives the process's standard output handle.
     let stdout = io::stdout();
     // `lock()` borrows the handle for the command's summary lines.
     let mut output = stdout.lock();
-    // `embed_passages` prints the estimate and stores missing vectors, returning the first failure.
-    if let Err(message) = embed_passages(&mut output, estimate) {
+    // `embed_places` prints the estimate and stores missing vectors, returning the first failure.
+    if let Err(message) = embed_places(&mut output, estimate) {
         // `io::stderr()` gives the diagnostic stream, kept separate from the summary.
         let stderr = io::stderr();
         // `lock()` borrows the diagnostic stream for the one message.
@@ -171,7 +171,7 @@ fn run_embed(estimate: bool) -> ExitCode {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runScore(estimate: boolean, threads: number, requestsAtOnce: number): number { try { scorePassages(stdout, estimate, threads, requestsAtOnce); return 0 } catch (error) { stderr.write(...); return 1 } }
+/// function runScore(estimate: boolean, threads: number, requestsAtOnce: number): number { try { scorePlaces(stdout, estimate, threads, requestsAtOnce); return 0 } catch (error) { stderr.write(...); return 1 } }
 /// ```
 fn run_score(
     estimate: bool,
@@ -182,8 +182,8 @@ fn run_score(
     let stdout = io::stdout();
     // `lock()` borrows the handle for the command's summary lines.
     let mut output = stdout.lock();
-    // `score_passages` prints the estimate and stores missing rerank scores, returning the first failure.
-    if let Err(message) = score_passages(&mut output, estimate, threads, requests_at_once) {
+    // `score_places` prints the estimate and stores missing rerank scores, returning the first failure.
+    if let Err(message) = score_places(&mut output, estimate, threads, requests_at_once) {
         // `io::stderr()` gives the diagnostic stream, kept separate from the summary.
         let stderr = io::stderr();
         // `lock()` borrows the diagnostic stream for the one message.
@@ -202,7 +202,7 @@ fn run_score(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runCheck(base: string, json: boolean, estimate: boolean, threads: number, requestsAtOnce: number): number { try { checkPassages(stdout, base, json, estimate, threads, requestsAtOnce); return 0 } catch (error) { stderr.write(...); return 1 } }
+/// function runCheck(base: string, json: boolean, estimate: boolean, threads: number, requestsAtOnce: number): number { try { checkPlaces(stdout, base, json, estimate, threads, requestsAtOnce); return 0 } catch (error) { stderr.write(...); return 1 } }
 /// ```
 fn run_check(
     base: &str,
@@ -215,9 +215,8 @@ fn run_check(
     let stdout = io::stdout();
     // `lock()` borrows the handle for the whole check.
     let mut output = stdout.lock();
-    // `check_passages` prints the estimate or shown pairs, returning the first failure.
-    if let Err(message) =
-        check_passages(&mut output, base, json, estimate, threads, requests_at_once)
+    // `check_places` prints the estimate or shown pairs, returning the first failure.
+    if let Err(message) = check_places(&mut output, base, json, estimate, threads, requests_at_once)
     {
         // `io::stderr()` gives the diagnostic stream, kept separate from the check output.
         let stderr = io::stderr();
@@ -237,7 +236,7 @@ fn run_check(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runReport(from: number, json: boolean, all: boolean, limit: number | undefined, paths: string[]): number { try { reportPassages(stdout, from, json, all, limit, paths); return 0 } catch (error) { stderr.write(...); return 1 } }
+/// function runReport(from: number, json: boolean, all: boolean, limit: number | undefined, paths: string[]): number { try { reportPlaces(stdout, from, json, all, limit, paths); return 0 } catch (error) { stderr.write(...); return 1 } }
 /// ```
 fn run_report(
     from: f64,
@@ -250,8 +249,8 @@ fn run_report(
     let stdout = io::stdout();
     // `lock()` borrows the handle for the whole report.
     let mut output = stdout.lock();
-    // `report_passages` prints the report or returns the first failure as a message.
-    if let Err(message) = report_passages(&mut output, from, json, all, limit, paths) {
+    // `report_places` prints the report or returns the first failure as a message.
+    if let Err(message) = report_places(&mut output, from, json, all, limit, paths) {
         // `io::stderr()` gives the diagnostic stream, kept separate from the report lines.
         let stderr = io::stderr();
         // `lock()` borrows the diagnostic stream for the one message.

@@ -1080,10 +1080,13 @@ fn empty_fresh_results_clear_the_folders_kept_values() {
         Some("fast"),
         "a non-empty fresh result stays as the kept value"
     );
-    // `processes_in_group` checks no process of the worker's group remains.
-    assert!(
-        processes_in_group(group).is_empty(),
-        "the worker group is gone after the natural end"
+    // `wait_for` waits until no process of the worker's group remains: the worker removes its folder first and ends after.
+    wait_for(
+        "the worker group is gone after the natural end",
+        Duration::from_secs(10),
+        || {
+            return processes_in_group(group).is_empty();
+        },
     );
     // `close_input` lets the waiting shell finish, and `wait` reaps it.
     shell.close_input();

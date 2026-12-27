@@ -29,14 +29,14 @@ and then publishes exactly those files.
     ```
 
     A new version needs no such command:
-    raise `version` in `package/system-monitor/app/Cargo.toml`
-    to a plain one like `0.2.0`
-    (the run refuses `0.2.0-alpha.1`,
-    and marks every release as a pre-release anyway),
+    raise `version` in `package/system-monitor/app/Cargo.toml`,
     run `cargo update --workspace` in that folder,
     because the build refuses a lock file that does not match,
     and merge both files to `main`.
     That merge starts the release.
+    The version is a plain one like `0.2.0`:
+    the run refuses `0.2.0-alpha.1`,
+    and marks every release as a pre-release anyway.
 2.  Wait until the job `checked` asks for an approval.
     A failed test or build ends the run before that,
     and nothing is published.

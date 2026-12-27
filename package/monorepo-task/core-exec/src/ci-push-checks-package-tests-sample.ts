@@ -24,7 +24,6 @@ import {
   PACKAGE_TEST_RUNNER_NEEDS,
 } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import {
-  DEFAULT_TESTED_PACKAGE_MILLISECONDS,
   TESTED_PACKAGE_MILLISECONDS,
 } from './ci-push-checks-tested-package-times.data.ts';
 import {
@@ -41,6 +40,13 @@ export type { SampleProfile, } from './ci-push-checks-package-tests-targets.ts';
  The package that holds the programs running the tests, always tested when one of them changes.
  */
 export const CORE_EXEC_PACKAGE_FOLDER = 'package/monorepo-task/core-exec';
+
+/**
+ What a package costs a sample while no list holds a measured time of it: more than any measured one, so it is chosen only
+ where nothing measured fills the way. A plan's default is short, and `package/system-monitor/app`, new and taken for 20
+ seconds, was the cheap crate of the closure sample in run 52058591799 and took nine minutes of it.
+ */
+export const UNMEASURED_SAMPLE_COST: number = Number.MAX_SAFE_INTEGER;
 
 /**
  The ways of running a package's checks that `ci-push-checks-package-tests-one-package.ts` tells apart: its type check,
@@ -128,7 +134,7 @@ export type TestRunSample = {
  */
 function measuredMillisecondsOf(folder: string,): number {
   return TESTED_PACKAGE_MILLISECONDS.get(folder,)
-    ?? DEFAULT_TESTED_PACKAGE_MILLISECONDS;
+    ?? UNMEASURED_SAMPLE_COST;
 }
 
 /**

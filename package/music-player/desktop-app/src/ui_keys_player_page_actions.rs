@@ -219,6 +219,7 @@ fn step_folder(
     };
     match chosen {
         Some(()) => {
+            crate::ui_file_details::cancel_pending();
             crate::ui_wire::mark_user_acted();
             crate::ui_wire::send_shown_page(host);
             project(window);
@@ -262,6 +263,7 @@ pub(crate) fn reveal_playing_folder(window: &AppWindow) {
 /// with nothing playing there is no row to reveal,
 /// so the list keeps its position.
 fn show_playing_page(request: ScrollRequest) {
+    crate::ui_file_details::cancel_pending();
     {
         let mut state = write_screen();
         state.picker_open = false;

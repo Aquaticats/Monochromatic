@@ -1,20 +1,20 @@
 //! What:
 //!     The `check` command:
-//!     it reads the current passages once,
-//!     finds the passages a change touches,
+//!     it reads the current places once,
+//!     finds the places a change touches,
 //!     embeds texts without a vector,
-//!     searches the nearest neighbours of touched passages only,
-//!     scores those pairs with both rerankers,
-//!     and prints the pairs whose deciding score is high enough.
+//!     searches the ten nearest neighbours of touched places only,
+//!     scores those pairs with all three steps of the method for places,
+//!     and prints the pairs from the shared rule cut-off up.
 //! Why:
-//!     A check shows which passages of a change say what another file already says,
+//!     A check shows which places of a change say what another file already says,
 //!     reports them without ever blocking a commit,
 //!     and reuses the stored answers of `embed` and `score`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // check.ts
-//! // checkPassages(output, base, json, estimateOnly, threads, requestsAtOnce): void
+//! // checkPlaces(output, base, json, estimateOnly, threads, requestsAtOnce): void
 //! ```
 
 /// Import the set of equal-text hashes.
@@ -42,22 +42,22 @@ use std::collections::HashSet;
 /// ```
 use std::io::Write;
 
-/// Import the touched-passage finder.
+/// Import the touched-place finder.
 /// What:
-///     `touched_passages` compares changed files with the merge base;
-///     its sibling is the passage scan.
+///     `touched_places` compares changed files with the merge base;
+///     its sibling is the place scan.
 /// Why:
-///     The whole check works on the one listed passage list and marks its touched positions.
+///     The whole check works on the one listed place list and marks its touched positions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { touchedPassages } from './checkChange.ts';
+/// import { touchedPlaces } from './checkChange.ts';
 /// ```
-use crate::check_change::touched_passages;
+use crate::check_change::touched_places;
 /// Import the estimate writer.
 /// What:
 ///     `write_check_estimate` prints the touched count,
-///     missing texts and pair costs;
+///     missing texts and the three step costs;
 ///     its sibling is the real pair output.
 /// Why:
 ///     `--estimate` stops after this output without a key or a write.
@@ -84,34 +84,22 @@ use crate::check_output::{
     write_no_touched,
     write_shown_pairs,
 };
-/// Import the shown-pair filter and passage conversion.
+/// Import the shown-pair filter and place conversion.
 /// What:
-///     `shown_pairs` applies the showing cut-off and dismissals,
-///     and `passages_of_index` builds the report passages for identifiers;
-///     their siblings are the check settings.
+///     `shown_pairs` applies the shared rule cut-off and dismissals,
+///     and `places_of_index` builds the report places for identifiers;
+///     their siblings are the shared place rule settings.
 /// Why:
 ///     The command prints only pairs the filter keeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { passagesOfIndex, shownPairs } from './checkPairs.ts';
+/// import { placesOfIndex, shownPairs } from './checkPairs.ts';
 /// ```
 use crate::check_pairs::{
-    passages_of_index,
+    places_of_index,
     shown_pairs,
 };
-/// Import the named check threshold used by the real run.
-/// What:
-///     `CHECK_SECOND_MODEL_THRESHOLD` is 0.55 from the plan;
-///     its sibling `CHECK_SHOW_THRESHOLD` is used by the filter.
-/// Why:
-///     The real run asks the second model from this named threshold.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CHECK_SECOND_MODEL_THRESHOLD } from './check_settings.ts';
-/// ```
-use crate::check_settings::CHECK_SECOND_MODEL_THRESHOLD;
 /// Import the summary flush helper.
 /// What:
 ///     `flush_summary` flushes the check output before the command ends;
@@ -148,103 +136,93 @@ use crate::embeddings::store_missing_vectors;
 /// import { readDismissals } from './reportIgnore.ts';
 /// ```
 use crate::report_ignore::read_dismissals;
-/// Import the current passage scan record.
+/// Import the current place scan record.
 /// What:
-///     `CurrentPassages` holds the checkout root,
-///     the never-compared pairs and the report passages;
+///     `CurrentPlaces` holds the checkout root,
+///     the never-compared pairs and the report places;
 ///     its sibling is the report command.
 /// Why:
 ///     Pair identifiers and dismissed report groups use the report's scan shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { CurrentPassages } from './reportPassages.ts';
+/// import type { CurrentPlaces } from './reportPlaces.ts';
 /// ```
-use crate::report_passages::CurrentPassages;
-/// Import the reranker contract names.
+use crate::report_places::CurrentPlaces;
+/// Import the reranker endpoint contract.
 /// What:
-///     `RERANK_LITE_MODEL`,
-///     `RERANK_INSTRUCTED_MODEL`,
-///     `RERANK_INSTRUCTION`,
-///     `VOYAGE_RERANK_ENDPOINT_ENV` and `VOYAGE_RERANK_URL` name the requests;
-///     their siblings are the request limits.
+///     `VOYAGE_RERANK_ENDPOINT_ENV` and `VOYAGE_RERANK_URL` name the rerank address override and default;
+///     their siblings are the model names and request limits.
 /// Why:
 ///     The command sends the same rerank requests as `score`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION, RERANK_LITE_MODEL, VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_RERANK_URL } from './rerank_api.ts';
+/// import { VOYAGE_RERANK_ENDPOINT_ENV, VOYAGE_RERANK_URL } from './rerankApi.ts';
 /// ```
 use crate::rerank_api::{
-    RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
-    RERANK_LITE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_RERANK_URL,
 };
-/// Import the steps from the listed passages to candidate pairs.
+/// Import the steps from the listed places to candidate pairs.
 /// What:
-///     `list_passages` scans once into a `ListedPassages`,
-///     `texts_without_vector` finds missing texts,
-///     `build_passage_index` loads stored vectors;
-///     its sibling `compute_candidate_pairs_for_passages` searches only touched passages.
+///     `compute_candidate_pairs_for_places` searches only the touched places' neighbours;
+///     its sibling `compute_candidate_pairs` searches every place for `score`.
 /// Why:
-///     The run embeds and compares the same one list of passages.
+///     The run embeds and compares the same one list of places.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { computeCandidatePairsForPassages } from './scoring_candidates.ts';
+/// import { computeCandidatePairsForPlaces } from './scoringCandidates.ts';
 /// ```
-use crate::scoring_candidates::compute_candidate_pairs_for_passages;
+use crate::scoring_candidates::compute_candidate_pairs_for_places;
 /// Import the scoring index steps.
 /// What:
-///     `build_passage_index` loads stored vectors,
-///     `list_passages` scans once and `texts_without_vector` finds missing texts;
+///     `build_place_index` loads stored vectors,
+///     `list_places` scans once and `texts_without_vector` finds missing texts;
 ///     their siblings are the request planners.
 /// Why:
-///     The run embeds and compares the same one list of passages.
+///     The run embeds and compares the same one list of places.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPassageIndex, listPassages, textsWithoutVector } from './scoring_index.ts';
+/// import { buildPlaceIndex, listPlaces, textsWithoutVector } from './scoringIndex.ts';
 /// ```
 use crate::scoring_index::{
-    build_passage_index,
-    list_passages,
+    build_place_index,
+    list_places,
     texts_without_vector,
 };
-/// Import the request planners for both model phases.
+/// Import the three phase planners.
 /// What:
-///     `plan_lite_directions` finds missing first-model directions,
-///     and `build_phase_tasks` groups directions under Voyage limits;
-///     their siblings are the direction lookups.
+///     `plan_lite_phase`,
+///     `plan_instructed_phase` and `plan_statement_phase` find the missing directions of each step;
+///     their siblings are the request builders.
 /// Why:
-///     The command plans the same two phases as `score`.
+///     The command asks the three steps of the method for places for the touched pairs only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPhaseTasks, planLiteDirections } from './scoringRequests.ts';
+/// import { planInstructedPhase, planLitePhase, planStatementPhase, type PhasePlan } from './scoringPlan.ts';
 /// ```
-use crate::scoring_requests::{
-    build_phase_tasks,
-    plan_lite_directions,
+use crate::scoring_plan::{
+    PhasePlan,
+    plan_instructed_phase,
+    plan_lite_phase,
+    plan_statement_phase,
 };
-/// Import the score setup helpers.
+/// Import the score setup helper that builds free equal-text rows.
 /// What:
-///     `identical_text_scores` builds free equal-text rows,
-///     and `plan_instructed_reading` finds missing second-model directions;
-///     their siblings are the price formatter and equal-text constant.
+///     `identical_text_scores` builds free score rows for equal texts;
+///     its sibling `price_description` formats a price line.
 /// Why:
 ///     Equal texts cost no request and stored answers are never asked again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { identicalTextScores, planInstructedReading } from './scoringSetup.ts';
+/// import { identicalTextScores } from './scoringSetup.ts';
 /// ```
-use crate::scoring_setup::{
-    identical_text_scores,
-    plan_instructed_reading,
-};
+use crate::scoring_setup::identical_text_scores;
 /// Import the worker and writer runner.
 /// What:
 ///     `RerankRunner` sends requests on worker threads and commits answers in batches;
@@ -258,6 +236,21 @@ use crate::scoring_setup::{
 /// import { RerankRunner } from './scoringWorkers.ts';
 /// ```
 use crate::scoring_workers::RerankRunner;
+/// Import the shared statement index builder.
+/// What:
+///     `build_statement_index` cuts every place into statements once and shares equal texts;
+///     its sibling is the statement planner.
+/// Why:
+///     Step 5 must not copy a statement's text once per pair.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildStatementIndex, type StatementIndex } from './statementIndex.ts';
+/// ```
+use crate::statement_index::{
+    StatementIndex,
+    build_statement_index,
+};
 /// Import the checkout root lookup.
 /// What:
 ///     `repository_root` finds the checkout root from the current folder;
@@ -322,9 +315,9 @@ use crate::voyage_connection::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function checkPassages(output, base, json, estimateOnly, threads, requestsAtOnce): void
+/// function checkPlaces(output, base, json, estimateOnly, threads, requestsAtOnce): void
 /// ```
-pub fn check_passages<W: Write>(
+pub fn check_places<W: Write>(
     output: &mut W,
     base: &str,
     json: bool,
@@ -346,12 +339,12 @@ pub fn check_passages<W: Write>(
     }
     // `repository_root` finds the checkout root for Git, dismissals and the database path.
     let root = repository_root()?;
-    // `list_passages` reads every tracked Markdown file once and keeps that one passage list.
-    let listed = list_passages()?;
-    // `touched_passages` marks the positions whose text the change brings to their file.
-    let touched: Vec<usize> = touched_passages(&listed, root.as_path(), base)?;
+    // `list_places` reads every tracked Markdown file once and keeps that one place list.
+    let listed = list_places()?;
+    // `touched_places` marks the positions whose paragraphs the change brings to their file.
+    let touched: Vec<usize> = touched_places(&listed, root.as_path(), base)?;
     if touched.is_empty() {
-        // `write_no_touched` prints the one line that says the change touched no passage.
+        // `write_no_touched` prints the one line that says the change touched no place.
         write_no_touched(output, json)?;
         flush_summary(output, "check")?;
         return Ok(());
@@ -378,8 +371,8 @@ pub fn check_passages<W: Write>(
             store_missing_vectors(missing.as_slice(), database_file.as_path(), "check")?.us_dollars;
     }
     drop(missing);
-    let index = build_passage_index(listed, "check")?;
-    let pairs = compute_candidate_pairs_for_passages(&index, touched.as_slice(), threads)?;
+    let index = build_place_index(listed, "check")?;
+    let pairs = compute_candidate_pairs_for_places(&index, touched.as_slice(), threads)?;
     // `HashSet::new()` collects the distinct hashes of equal-text pairs.
     let mut identical_hashes: HashSet<[u8; 32]> = HashSet::new();
     for pair in pairs.iter() {
@@ -390,45 +383,32 @@ pub fn check_passages<W: Write>(
         }
     }
     let free_scores = identical_text_scores(&identical_hashes);
-    let lite_plan = {
-        // `open_existing_read_only` reads stored scores without writing.
-        let read_store: Option<VectorStore> =
-            VectorStore::open_existing_read_only(database_file.as_path(), "check")?;
-        match read_store.as_ref() {
-            Some(open) => {
-                let mut lookup = open.prepare_score_lookup()?;
-                plan_lite_directions(&index, pairs.as_slice(), lookup.as_mut(), RERANK_LITE_MODEL)?
-            }
-            None => plan_lite_directions(&index, pairs.as_slice(), None, RERANK_LITE_MODEL)?,
-        }
-    };
-    let lite_tasks = build_phase_tasks(
+    let statements: StatementIndex = build_statement_index(&index);
+    // The three phase plans answer both what the run must send and whether a key is needed.
+    let lite_phase: PhasePlan =
+        plan_lite_phase(database_file.as_path(), &index, pairs.as_slice(), "check")?;
+    let pre_instructed: PhasePlan = plan_instructed_phase(
+        database_file.as_path(),
         &index,
-        lite_plan.directions.as_slice(),
-        RERANK_LITE_MODEL,
-        "",
-    );
-    // `Option<Vec<...>>` holds the instructed directions planned before a runner exists when no lite task remains.
-    let mut instructed_directions: Option<Vec<(usize, usize)>> = None;
-    // `bool` records whether the second model has work even when the first model has none.
-    let mut needs_instructed: bool = false;
-    if lite_tasks.is_empty() {
-        let directions = plan_instructed_reading(
-            database_file.as_path(),
-            &index,
-            pairs.as_slice(),
-            CHECK_SECOND_MODEL_THRESHOLD,
-            "check",
-            false,
-        )?;
-        needs_instructed = !directions.is_empty();
-        instructed_directions = Some(directions);
-    }
-    let needs_runner: bool = !lite_tasks.is_empty() || needs_instructed || !free_scores.is_empty();
+        pairs.as_slice(),
+        false,
+        "check",
+    )?;
+    let pre_statements: PhasePlan = plan_statement_phase(
+        database_file.as_path(),
+        &index,
+        &statements,
+        pairs.as_slice(),
+        false,
+        "check",
+    )?;
+    let needs_network: bool = !lite_phase.tasks.is_empty()
+        || !pre_instructed.tasks.is_empty()
+        || !pre_statements.tasks.is_empty();
+    let needs_runner: bool = needs_network || !free_scores.is_empty();
     if needs_runner {
-        let has_network_tasks: bool = !lite_tasks.is_empty() || needs_instructed;
         // `read_api_key` is only needed when a worker will send a request.
-        let key: String = if has_network_tasks {
+        let key: String = if needs_network {
             read_api_key("check")?
         } else {
             String::new()
@@ -442,8 +422,8 @@ pub fn check_passages<W: Write>(
         }
         // `Option<String>` holds the first phase error until every worker and writer has stopped.
         let mut phase_error: Option<String> = None;
-        if !lite_tasks.is_empty() {
-            if let Err(message) = runner.run_phase(lite_tasks, &index) {
+        if !lite_phase.tasks.is_empty() {
+            if let Err(message) = runner.run_phase(lite_phase.tasks, &index, Some(&statements)) {
                 phase_error = Some(message);
             }
             if phase_error.is_none()
@@ -453,27 +433,45 @@ pub fn check_passages<W: Write>(
             }
         }
         if phase_error.is_none() {
-            let directions_result: Result<Vec<(usize, usize)>, String> =
-                match instructed_directions.take() {
-                    Some(directions) => Ok(directions),
-                    None => plan_instructed_reading(
-                        database_file.as_path(),
-                        &index,
-                        pairs.as_slice(),
-                        CHECK_SECOND_MODEL_THRESHOLD,
-                        "check",
-                        false,
-                    ),
-                };
-            match directions_result {
-                Ok(directions) => {
-                    let instructed_tasks = build_phase_tasks(
-                        &index,
-                        directions.as_slice(),
-                        RERANK_INSTRUCTED_MODEL,
-                        RERANK_INSTRUCTION,
-                    );
-                    if let Err(message) = runner.run_phase(instructed_tasks, &index) {
+            let instructed_result: Result<PhasePlan, String> = plan_instructed_phase(
+                database_file.as_path(),
+                &index,
+                pairs.as_slice(),
+                false,
+                "check",
+            );
+            match instructed_result {
+                Ok(instructed_phase) => {
+                    if !instructed_phase.tasks.is_empty() {
+                        if let Err(message) =
+                            runner.run_phase(instructed_phase.tasks, &index, Some(&statements))
+                        {
+                            phase_error = Some(message);
+                        } else if let Err(message) = runner.flush() {
+                            phase_error = Some(message);
+                        }
+                    }
+                }
+                Err(message) => {
+                    phase_error = Some(message);
+                }
+            }
+        }
+        if phase_error.is_none() {
+            let statement_result: Result<PhasePlan, String> = plan_statement_phase(
+                database_file.as_path(),
+                &index,
+                &statements,
+                pairs.as_slice(),
+                false,
+                "check",
+            );
+            match statement_result {
+                Ok(statement_phase) => {
+                    if !statement_phase.tasks.is_empty()
+                        && let Err(message) =
+                            runner.run_phase(statement_phase.tasks, &index, Some(&statements))
+                    {
                         phase_error = Some(message);
                     }
                 }
@@ -488,12 +486,12 @@ pub fn check_passages<W: Write>(
         }
         spent += totals_result?.us_dollars;
     }
-    // `passages_of_index` builds the report passages with the same indexes as the index positions.
-    let passages = passages_of_index(&index);
-    let current = CurrentPassages {
+    // `places_of_index` builds the report places with the same indexes as the index positions.
+    let places = places_of_index(&index);
+    let current = CurrentPlaces {
         root,
         never_compared_pairs: index.never_compared_pairs.clone(),
-        passages,
+        places,
     };
     let shown = shown_pairs(
         &index,
@@ -504,7 +502,7 @@ pub fn check_passages<W: Write>(
         database_file.as_path(),
     )?;
     write_checked(output, touched.len(), shown.len(), spent, json)?;
-    write_shown_pairs(output, current.passages.as_slice(), shown.as_slice(), json)?;
+    write_shown_pairs(output, &index, shown.as_slice(), json)?;
     flush_summary(output, "check")?;
     return Ok(());
 }

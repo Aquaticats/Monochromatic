@@ -5,6 +5,9 @@
 Status:
 built and in use,
 released as an alpha on GitHub since 2026-12-26.
+Since 2026-12-27 the tool compares whole places instead of single paragraphs:
+"The method for places" describes it,
+and the sections on the first version stay as its record.
 
 ## What the owner decided
 
@@ -605,15 +608,44 @@ What these numbers leave out:
 
 - Two places that share one point only count as neither wrong nor missed.
 - Repeats beyond the ten nearest places are not measured.
-- The first run over the repository costs about 17 US dollars at list price:
+- The first run over the repository was expected to cost about 17 US dollars at list price:
   5.0 for the first pass,
   4.2 for the second,
   7.3 for the statements and 0.8 for the vectors.
   Asking `rerank-3` for the statements as well would make it about 45,
   for 3.0 instead of 4.0 percent wrong at 95 percent found.
 
-Nothing of this is in the tool yet;
-only the minimum of 40 words is.
+### The finished tool against the judged pairs
+
+The first full run ended on 2026-12-27T00:30:54-05:00.
+
+- It compared 204345 pairs.
+  56093 went on after the first step and 42589 after the second.
+- It cost 17.05 US dollars at list price,
+  took 54 minutes on a busy computer and used 463 MB of memory at its peak.
+- The report has 9919 groups with 13088 places in 2022 files.
+  It takes 11 seconds and 266 MB.
+
+1207 judged pairs of the samples two to five still have the same text on both sides.
+A pair counts as shown when both places stand in one group,
+also when only other places of the group connect them.
+
+- The tool treats 1189 of them as the measuring scripts did.
+- On the clear cases 4.6 percent of what it shows is wrong and it finds 96.0 percent.
+  Drawing the pairs again gives 2.7 to 6.8 and 92.0 to 99.3.
+- By Sonnet's answers alone it is 9.4 percent wrong and 90.1 percent found,
+  by DeepSeek's alone 7.6 and 90.2.
+- Of what it shows,
+  21 percent is mostly the same for both judges,
+  and in 88 percent both see at least one shared point.
+
+The rule was fitted on these same pairs,
+so the test with samples it had not seen,
+4.0 percent wrong and 96.0 percent found,
+says more about new text.
+That test counted five pairs of the website's Catalan and English pages as found;
+the settings leave such pairs out,
+and the numbers of the tool do not hold them.
 
 ### Whether another Voyage model finds more
 
@@ -703,5 +735,7 @@ A record that must keep the words of its day gets a link or a dismissal with its
 
 ## Open
 
-- The cut-offs rest on 34 real and 74 false pairs that Claude judged alone.
+- The rule and its cut-offs rest on 1524 pairs that two models judged,
+  Claude Sonnet and DeepSeek.
+  No person judged any.
 - `rerank-2.5` is listed by Voyage as an older model.

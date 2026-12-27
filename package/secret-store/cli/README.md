@@ -339,9 +339,11 @@ If a folder comes first in which your programs can write,
 one of them could put a false `secret` there and get what you type.
 `secret doctor` names the folder,
 and the line that puts `/usr/local/bin` in front.
-In a terminal that `secret init` prepared this cannot happen,
-so nothing is said there.
 That line has to stay below every other line that changes `PATH`.
+It is only a warning:
+`secret` never changes the order of your folders,
+and if you put another `secret` in front,
+that is the one that starts.
 
 ## When a program does not work
 
