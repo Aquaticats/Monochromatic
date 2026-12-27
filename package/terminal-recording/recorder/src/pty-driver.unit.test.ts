@@ -203,11 +203,11 @@ await describe({
               pty: fake.pty,
               sleep: clock.sleep,
             },);
-            fake.emitData('\u001b[?1h\u001b=READY\u001b[6n',);
-            fake.emitData('\u001b[1;1H',);
+            fake.emitData('\u001B[?1h\u001B=READY\u001B[6n',);
+            fake.emitData('\u001B[1;1H',);
             const exit = await running;
             expect(exit.exitCode,).toBe(0,);
-            expect(fake.writes[0],).toBe('\u001b[1;6R',);
+            expect(fake.writes[0],).toBe('\u001B[1;6R',);
             expect(fake.writes.slice(1,).join('',),).toBe('exit\r',);
           },
         },),
@@ -229,10 +229,10 @@ await describe({
               pty: fake.pty,
               sleep: clock.sleep,
             },);
-            fake.emitData('ab\u001b[',);
+            fake.emitData('ab\u001B[',);
             expect(fake.writes,).toEqual([],);
             fake.emitData('6n',);
-            expect(fake.writes,).toEqual(['\u001b[1;3R',],);
+            expect(fake.writes,).toEqual(['\u001B[1;3R',],);
             fake.emitExit({ exitCode: 0, },);
             await running;
           },
