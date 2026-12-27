@@ -41,6 +41,8 @@ mod tag_gathering;
 /// tags,
 /// pictures and chapters from a source.
 mod reading;
+/// Captures the header once and recovers WAV RIFF INFO tags.
+mod wave_info;
 /// Builds the finished rows in D188 order.
 mod ordering;
 

@@ -44,7 +44,7 @@ fn flac_reads_vorbis_comments_picture_and_sound() {
     assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Flac Song"));
     assert_eq!(find_row(&groups, "", "Track").map(row_text), Some("4 of 12"));
     assert_eq!(find_row(&groups, "Sound", "Format").map(row_text), Some("FLAC, 16-bit"));
-    assert_eq!(find_row(&groups, "Sound", "Sample rate").map(row_text), Some("48000 Hz"));
+    assert_eq!(find_row(&groups, "Sound", "Sample rate").map(row_text), Some("48,000 Hz"));
     assert_eq!(find_row(&groups, "Sound", "Channels").map(row_text), Some("2 (stereo)"));
     assert_eq!(find_row(&groups, "Sound", "Duration").map(row_text), Some("0:02"));
     assert_eq!(find_row(&groups, "File", "Encoder").map(row_text), Some("Test Enc"));
@@ -73,7 +73,7 @@ fn wav_reads_riff_info_tags() {
     assert_eq!(find_row(&groups, "", "Album").map(row_text), Some("Wav Album"));
     assert_eq!(find_row(&groups, "", "Genre").map(row_text), Some("Jazz"));
     assert_eq!(find_row(&groups, "Sound", "Format").map(row_text), Some("WAV, 16-bit"));
-    assert_eq!(find_row(&groups, "Sound", "Sample rate").map(row_text), Some("44100 Hz"));
+    assert_eq!(find_row(&groups, "Sound", "Sample rate").map(row_text), Some("44,100 Hz"));
     assert_eq!(find_row(&groups, "File", "Encoder").map(row_text), Some("Wav Enc"));
     assert_eq!(find_row(&groups, "Comments and lyrics", "Comment").map(row_text), Some("Hello"));
 }
@@ -85,22 +85,22 @@ fn mp3_reads_id3v2_id3v1_and_ape() {
     let mut file = id3v2_file(&[
         ("TIT2", "Mp3 Song"),
         ("TPE1", "Mp3 Artist"),
-        ("TALB", "Mp3 Album"),
         ("TPE2", "Mp3 AA"),
         ("TRCK", "4/12"),
         ("TYER", "2020"),
         ("TCON", "Pop"),
     ]);
-    file.extend_from_slice(&mp3_frame());
+    file.extend_from_slice(&mp3_frames());
     file.extend_from_slice(&ape_tag(&[
         ("CUSTOM_APE", "Ape Value"),
         ("ReplayGain_Track_Gain", "-6.0 dB"),
     ]));
-    file.extend_from_slice(&id3v1_tag("Mp3 Song", "Mp3 Artist", "Mp3 Album", "2020", 4));
+    file.extend_from_slice(&id3v1_tag("Mp3 Song Cut", "Mp3 Artist Cut", "Mp3 Album", "2020", 4));
     let facts = read_facts(Box::new(Cursor::new(file)), Some("mp3")).expect("mp3 reads");
     let groups = ordered_groups(Some(&facts), &app_for_tests());
     assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Mp3 Song"));
     assert_eq!(find_row(&groups, "", "Artist").map(row_text), Some("Mp3 Artist"));
+    assert_eq!(find_row(&groups, "", "Album").map(row_text), Some("Mp3 Album"));
     assert_eq!(find_row(&groups, "", "Track").map(row_text), Some("4 of 12"));
     assert_eq!(find_row(&groups, "Sound", "Format").map(row_text), Some("MP3"));
     assert_eq!(find_row(&groups, "Levels written in the file", "ReplayGain track gain").map(row_text), Some("-6.0 dB"));
@@ -127,7 +127,7 @@ fn mkv_reads_matroska_tags() {
     let groups = ordered_groups(Some(&facts), &app_for_tests());
     assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Mkv Song"));
     assert_eq!(find_row(&groups, "", "Artist").map(row_text), Some("Mkv Artist"));
-    assert_eq!(find_row(&groups, "Sound", "Sample rate").map(row_text), Some("48000 Hz"));
+    assert_eq!(find_row(&groups, "Sound", "Sample rate").map(row_text), Some("48,000 Hz"));
     assert_eq!(find_row(&groups, "Sound", "Channels").map(row_text), Some("2 (stereo)"));
 }
 
@@ -145,7 +145,7 @@ fn a_header_read_does_not_read_the_whole_file() {
     let facts = read_facts(Box::new(source), Some("flac")).expect("flac reads");
     let read = counter.load(Ordering::Relaxed);
     assert!(read < original_len + 4096, "read {read} bytes");
-    assert!(!facts.tag_records.is_empty());
+    assert!(!facts.prepared.recording.is_empty());
 }
 
 /// A tag text over the kept limit is left out and the rest of the file still reads.

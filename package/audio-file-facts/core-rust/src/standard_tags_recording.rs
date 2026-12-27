@@ -5,30 +5,30 @@ use crate::standard_tag_entry::{
     Section,
     StandardEntry,
     entry,
+    plain,
 };
+use symphonia::core::meta::StandardTag;
 /// Standard tags whose home is the recording part;
 /// others return `None`.
-pub(crate) fn standard_tag_in_recording(
-    standard: &symphonia::core::meta::StandardTag,
-) -> Option<StandardEntry> {
+pub(crate) fn standard_tag_in_recording(standard: &StandardTag) -> Option<StandardEntry> {
     return match standard {
-        symphonia::core::meta::StandardTag::Album(v) => Some(entry(Section::Recording, "Album", v.to_string(), false, Part::Plain)),
-        symphonia::core::meta::StandardTag::AlbumArtist(v) => Some(entry(Section::Recording, "Album artist", v.to_string(), false, Part::Plain)),
-        symphonia::core::meta::StandardTag::Artist(v) => Some(entry(Section::Recording, "Artist", v.to_string(), false, Part::Plain)),
-        symphonia::core::meta::StandardTag::DiscNumber(v) => Some(entry(Section::Recording, "Disc", v.to_string(), false, Part::DiscNumber)),
-        symphonia::core::meta::StandardTag::DiscTotal(v) => Some(entry(Section::Recording, "Disc", v.to_string(), false, Part::DiscTotal)),
-        symphonia::core::meta::StandardTag::Genre(v) => Some(entry(Section::Recording, "Genre", v.to_string(), false, Part::Plain)),
-        symphonia::core::meta::StandardTag::RecordingDate(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(3))),
-        symphonia::core::meta::StandardTag::RecordingTime(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(4))),
-        symphonia::core::meta::StandardTag::RecordingYear(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(1))),
-        symphonia::core::meta::StandardTag::ReleaseDate(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(5))),
-        symphonia::core::meta::StandardTag::ReleaseTime(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(6))),
-        symphonia::core::meta::StandardTag::ReleaseYear(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(2))),
-        symphonia::core::meta::StandardTag::TrackNumber(v) => Some(entry(Section::Recording, "Track", v.to_string(), false, Part::TrackNumber)),
-        symphonia::core::meta::StandardTag::TrackSubtitle(v) => Some(entry(Section::Recording, "Subtitle", v.to_string(), false, Part::Plain)),
-        symphonia::core::meta::StandardTag::TrackTitle(v) => Some(entry(Section::Recording, "Title", v.to_string(), false, Part::Plain)),
-        symphonia::core::meta::StandardTag::TrackTotal(v) => Some(entry(Section::Recording, "Track", v.to_string(), false, Part::TrackTotal)),
-        symphonia::core::meta::StandardTag::Version(v) => Some(entry(Section::Recording, "Version", v.to_string(), false, Part::Plain)),
+        StandardTag::Album(v) => plain(Section::Recording, "Album", v.to_string()),
+        StandardTag::AlbumArtist(v) => plain(Section::Recording, "Album artist", v.to_string()),
+        StandardTag::Artist(v) => plain(Section::Recording, "Artist", v.to_string()),
+        StandardTag::DiscNumber(v) => Some(entry(Section::Recording, "Disc", v.to_string(), false, Part::DiscNumber)),
+        StandardTag::DiscTotal(v) => Some(entry(Section::Recording, "Disc", v.to_string(), false, Part::DiscTotal)),
+        StandardTag::Genre(v) => plain(Section::Recording, "Genre", v.to_string()),
+        StandardTag::RecordingDate(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(3))),
+        StandardTag::RecordingTime(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(4))),
+        StandardTag::RecordingYear(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(1))),
+        StandardTag::ReleaseDate(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(5))),
+        StandardTag::ReleaseTime(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(6))),
+        StandardTag::ReleaseYear(v) => Some(entry(Section::Recording, "Date", v.to_string(), false, Part::Date(2))),
+        StandardTag::TrackNumber(v) => Some(entry(Section::Recording, "Track", v.to_string(), false, Part::TrackNumber)),
+        StandardTag::TrackSubtitle(v) => plain(Section::Recording, "Subtitle", v.to_string()),
+        StandardTag::TrackTitle(v) => plain(Section::Recording, "Title", v.to_string()),
+        StandardTag::TrackTotal(v) => Some(entry(Section::Recording, "Track", v.to_string(), false, Part::TrackTotal)),
+        StandardTag::Version(v) => plain(Section::Recording, "Version", v.to_string()),
         _ => None,
     };
 }

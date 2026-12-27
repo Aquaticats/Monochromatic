@@ -1,6 +1,8 @@
 //! Rows collected by label:
 //! duplicate values stand once and different values share one row.
 
+/// Import the map from label to row entry.
+use std::collections::HashMap;
 /// Import the public row type.
 use crate::public_types::FactRow;
 /// Import the text cleaner.
@@ -28,6 +30,8 @@ struct RowValue {
 pub(crate) struct RowBag {
     /// Rows in first-seen order.
     entries: Vec<RowValue>,
+    /// Position of each label in `entries`.
+    by_label: HashMap<String, usize>,
 }
 
 /// Collecting values into a row per label.
@@ -36,7 +40,13 @@ impl RowBag {
     pub(crate) fn new() -> RowBag {
         return RowBag {
             entries: Vec::new(),
+            by_label: HashMap::new(),
         };
+    }
+
+    /// Says whether a row with this label already has a value.
+    pub(crate) fn has_label(&self, label: &str) -> bool {
+        return self.by_label.contains_key(label);
     }
 
     /// Adds a value under its label,
@@ -46,23 +56,24 @@ impl RowBag {
         if cleaned.is_empty() {
             return;
         }
-        for entry in self.entries.iter_mut() {
-            if entry.label == label {
-                if !entry.values.contains(&cleaned) {
-                    entry.values.push(cleaned);
-                }
-                if stands_below {
-                    entry.stands_below = true;
-                }
-                return;
+        if let Some(index) = self.by_label.get(label) {
+            let entry = &mut self.entries[*index];
+            if !entry.values.contains(&cleaned) {
+                entry.values.push(cleaned);
             }
+            if stands_below {
+                entry.stands_below = true;
+            }
+            return;
         }
+        let index = self.entries.len();
         self.entries.push(RowValue {
             label: label.to_string(),
             values: vec![cleaned],
             stands_below,
             rank: None,
         });
+        self.by_label.insert(label.to_string(), index);
     }
 
     /// Adds a dated value,
@@ -72,31 +83,32 @@ impl RowBag {
         if cleaned.is_empty() {
             return;
         }
-        for entry in self.entries.iter_mut() {
-            if entry.label == label {
-                match entry.rank {
-                    Some(existing) if existing > rank => return,
-                    Some(existing) if existing == rank => {
-                        if !entry.values.contains(&cleaned) {
-                            entry.values.push(cleaned);
-                        }
-                        return;
-                    }
-                    _ => {
-                        entry.rank = Some(rank);
-                        entry.values.clear();
+        if let Some(index) = self.by_label.get(label) {
+            let entry = &mut self.entries[*index];
+            match entry.rank {
+                Some(existing) if existing > rank => return,
+                Some(existing) if existing == rank => {
+                    if !entry.values.contains(&cleaned) {
                         entry.values.push(cleaned);
-                        return;
                     }
+                    return;
+                }
+                _ => {
+                    entry.rank = Some(rank);
+                    entry.values.clear();
+                    entry.values.push(cleaned);
+                    return;
                 }
             }
         }
+        let index = self.entries.len();
         self.entries.push(RowValue {
             label: label.to_string(),
             values: vec![cleaned],
             stands_below: false,
             rank: Some(rank),
         });
+        self.by_label.insert(label.to_string(), index);
     }
 
     /// Turns the collected rows into finished rows,
@@ -114,9 +126,13 @@ impl RowBag {
         });
         let mut rows: Vec<FactRow> = Vec::new();
         for entry in ordered {
+            let mut value = entry.values.join("; ");
+            if !entry.stands_below {
+                value = value.replace('\n', " ");
+            }
             rows.push(FactRow {
                 label: entry.label.clone(),
-                value: entry.values.join("; "),
+                value,
                 stands_below_its_label: entry.stands_below,
             });
         }

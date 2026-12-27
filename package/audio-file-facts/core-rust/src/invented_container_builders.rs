@@ -102,7 +102,9 @@ pub(crate) fn mkv_file() -> Vec<u8> {
     simple_title.extend_from_slice(&ebml_string(&[0x44, 0x87], "Mkv Song"));
     let mut simple_artist = ebml_string(&[0x45, 0xA3], "ARTIST");
     simple_artist.extend_from_slice(&ebml_string(&[0x44, 0x87], "Mkv Artist"));
-    let mut tag_payload = ebml(&[0x67, 0xC8], &simple_title);
+    let targets = ebml(&[0x63, 0xC0], &ebml_uint(&[0x68, 0xCA], 30));
+    let mut tag_payload = targets;
+    tag_payload.extend_from_slice(&ebml(&[0x67, 0xC8], &simple_title));
     tag_payload.extend_from_slice(&ebml(&[0x67, 0xC8], &simple_artist));
     let tags = ebml(&[0x12, 0x54, 0xC3, 0x67], &ebml(&[0x73, 0x73], &tag_payload));
     let cluster = ebml(&[0x1F, 0x43, 0xB6, 0x75], &[]);

@@ -99,7 +99,7 @@ impl TimeASide for TagArms {
 fn a_thousand_tags_read_and_ordered_within_a_bounded_ratio() {
     let file = thousand_tag_file();
     let facts = read_facts(Box::new(Cursor::new(file.clone())), Some("flac")).expect("reads");
-    assert_eq!(facts.tag_records.len(), THOUSAND_TAGS);
+    assert_eq!(facts.prepared.other.len(), THOUSAND_TAGS);
     let app = app_for_speed();
     let groups = ordered_groups(Some(&facts), &app);
     let other = groups
