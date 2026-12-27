@@ -1,10 +1,11 @@
 /**
  How long each container task took on a hosted runner, which sizes the matrix jobs of the container tests check: the
- `container-test-time` lines of manual runs of `.github/workflows/push-checks.yml` on 2026-12-24 and 2026-12-25, each on a
- runner that had built nothing. The scanner's tasks and those of `zfs/request-to-openzfs-kernel-device` are from the
- nightly run 52099269565 of 2026-12-27. A task that was red when it was measured may take longer once it passes. A time
- covers the task and what was needed first that no earlier task of the same job had done, so the first task of a package carries its images, and `test.processors` carries the run of
- `test.processors.slice`. A task no run has measured counts as {@link DEFAULT_CONTAINER_TEST_MILLISECONDS}.
+ `container-test-time` lines of manual runs of `.github/workflows/push-checks.yml` on 2026-12-24 and 2026-12-25, each
+ on a runner that had built nothing. The scanner's tasks and those of `zfs/request-to-openzfs-kernel-device` are from
+ the nightly run 52099269565 of 2026-12-27. A task that was red when it was measured may take longer once it passes. A
+ time covers the task and what was needed first that no earlier task of the same job had done, so the first task of a
+ package carries its images, and `test.processors` carries the run of `test.processors.slice`. A task no run has
+ measured counts as {@link DEFAULT_CONTAINER_TEST_MILLISECONDS}.
 
  @module
  */
