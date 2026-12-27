@@ -323,13 +323,13 @@ export async function uncoveredRustToolRowsOf({ repositoryRoot, }: { readonly re
    The rows the cached tasks start.
    */
   const started = new Set<string>();
-  for (const name of CACHED_TASK_NAMES) {
+  for (const taskName of CACHED_TASK_NAMES) {
     /**
      The task's inline script.
      */
     const script = scriptOfTask({
       targets,
-      name,
+      name: taskName,
     },);
     for (const group of scriptGroupsOf({ script, },)) {
       for (const word of group) {
@@ -342,9 +342,13 @@ export async function uncoveredRustToolRowsOf({ repositoryRoot, }: { readonly re
     }
     for (const match of script.matchAll(CARGO_SUBCOMMAND,)) {
       /**
+       The match's named groups.
+       */
+      const { groups, } = match;
+      /**
        The Cargo subcommand the script starts.
        */
-      const subcommand = match.groups?.subcommand ?? '';
+      const subcommand = groups === undefined ? '' : (groups.subcommand ?? '');
       /**
        The row of the Cargo subcommand the script starts.
        */
@@ -353,13 +357,17 @@ export async function uncoveredRustToolRowsOf({ repositoryRoot, }: { readonly re
     }
     for (const match of script.matchAll(ENV_READ,)) {
       /**
+       The match's named groups.
+       */
+      const { groups, } = match;
+      /**
        The environment variable the script reads.
        */
-      const name = match.groups?.name ?? '';
+      const variableName = groups === undefined ? '' : (groups.name ?? '');
       /**
        The row whose environment declares the variable the script reads.
        */
-      const row = rowsOfEnv.get(name,);
+      const row = rowsOfEnv.get(variableName,);
       if (row !== undefined) started.add(row,);
     }
   }
