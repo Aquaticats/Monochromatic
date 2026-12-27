@@ -71,6 +71,8 @@ In the last two recordings `duplicate-prose score` ran before the first prompt.
   It names the files it generates from others,
   and those are left out:
   a copy that is made from its source cannot drift from it.
+  A repository without a `file-enforcer` configuration has no such files,
+  and nothing needs to be set up there.
 - A file `duplicate-prose.config.jsonc` in the repository's top folder
   ("Settings file").
   This one leaves nothing out:

@@ -4,6 +4,8 @@
 //! Why:
 //!     A generated copy such as `CLAUDE.md` repeats its source and must not be compared with it,
 //!     and the scan may never go on without the list.
+//!     Only a repository without a `file-enforcer` configuration has no list,
+//!     because nothing in it is generated.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -100,13 +102,11 @@ pub(crate) fn whole_file_generated_paths(root: &Path) -> Result<BTreeSet<String>
             );
         })?;
     if !output.status.success() {
-        let stderr: String = String::from_utf8_lossy(output.stderr.as_slice())
-            .trim()
-            .to_string();
-        return Err(format!(
-            "{COMMAND}: exited with status {}: {stderr}; fix file-enforcer outputs so it lists the generated paths, then run duplicate-prose again",
-            output.status
-        ));
+        return paths_of_a_failed_run(
+            String::from_utf8_lossy(output.stdout.as_slice()).as_ref(),
+            String::from_utf8_lossy(output.stderr.as_slice()).as_ref(),
+            output.status.to_string().as_str(),
+        );
     }
     // `String::from_utf8` checks that stdout is UTF-8 text before line parsing.
     let stdout: String = String::from_utf8(output.stdout).map_err(|error| {
@@ -115,6 +115,60 @@ pub(crate) fn whole_file_generated_paths(root: &Path) -> Result<BTreeSet<String>
         );
     })?;
     return parse_outputs_lines(stdout.as_str());
+}
+
+/// What:
+///     The `code` of the error line `file-enforcer` prints when no configuration stands in the folder or above it.
+/// Why:
+///     This one failure means that nothing is generated,
+///     and every other failure means that the list is unknown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_CONFIGURATION_CODE = 'config-missing';
+/// ```
+const NO_CONFIGURATION_CODE: &str = "config-missing";
+
+/// What:
+///     Answers for a `file-enforcer outputs` run that failed:
+///     no generated paths when the repository has no `file-enforcer` configuration,
+///     and otherwise the error with the reason the command gave.
+/// Why:
+///     `file-enforcer` prints its reason as a JSON line on standard output,
+///     so an error built from standard error alone names no reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pathsOfAFailedRun(stdout: string, stderr: string, status: string): Set<string>
+/// ```
+fn paths_of_a_failed_run(
+    stdout: &str,
+    stderr: &str,
+    status: &str,
+) -> Result<BTreeSet<String>, String> {
+    // Standard error is the reason until an error line gives a better one.
+    let mut reason: String = stderr.trim().to_string();
+    for line in stdout.lines() {
+        // A line that is no JSON says nothing about the reason and is passed over.
+        let Ok(value) = serde_json::from_str::<Value>(line) else {
+            continue;
+        };
+        if value.get("type").and_then(Value::as_str) != Some("error") {
+            continue;
+        }
+        if value.get("code").and_then(Value::as_str) == Some(NO_CONFIGURATION_CODE) {
+            return Ok(BTreeSet::new());
+        }
+        if let Some(message) = value.get("message").and_then(Value::as_str) {
+            reason = message.to_string();
+        }
+    }
+    if reason.is_empty() {
+        reason = "it gave no reason".to_string();
+    }
+    return Err(format!(
+        "{COMMAND}: exited with status {status}: {reason}; fix file-enforcer outputs so it lists the generated paths, then run duplicate-prose again"
+    ));
 }
 
 /// What:
