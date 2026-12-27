@@ -319,7 +319,7 @@ ten-second windows:
    `controller_quit_tests::a_quit_keeps_the_levels_measured_until_then_and_the_place`,
    `engine_quit_tests::a_quit_on_a_drive_that_answers_ends_within_the_waits_it_had`
    and `engine_quit_tests::a_drive_that_hangs_in_one_read_ends_the_process_in_time`.
-   **Written by Claude.**
+   This is **written by Claude**.
 
 The desktop's current-track worker at normal priority is off this list:
 the figures ask for no change.
