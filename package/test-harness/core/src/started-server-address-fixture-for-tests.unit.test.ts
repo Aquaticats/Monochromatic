@@ -41,6 +41,20 @@ await describe({
       },
     },),
     it({
+      name: 'names the line it read when what follows the words is no address',
+      fn: async () => {
+        const output = Readable.from(['starting\n', 'Listening on undefined\n',],);
+        let refusal = '';
+        try {
+          await addressPrintedAfter({ output, words: 'Listening on ', },);
+        }
+        catch (error) {
+          refusal = String(error,);
+        }
+        expect(refusal,).toContain('Listening on undefined',);
+      },
+    },),
+    it({
       name: 'refuses with everything printed when the output ends first',
       fn: async () => {
         const output = Readable.from(['starting\n', 'no port for you\n',],);

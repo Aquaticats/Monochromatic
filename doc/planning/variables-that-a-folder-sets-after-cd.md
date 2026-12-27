@@ -114,6 +114,82 @@ and after leaving it is what it was before.
   and only that one.
   So a worktree has its own.
 
+## What a value can be
+
+```jsonc
+// ~/work/some-project/.folder-variables.jsonc
+{
+  "HCLOUD_LOCATION": "nbg1",
+  "TEST_DATABASE": "app_${USER}",
+  "KUBECONFIG": "${configDir}/kubeconfig.yaml",
+  "NODE_OPTIONS": { "append": "--max-old-space-size=4096", "separator": " " }
+}
+```
+
+**Inserting**
+(the owner chose "Variables and folder" on 2026-12-27).
+A file that several people or worktrees share cannot know who uses it and where it is.
+
+- `${NAME}` is a variable as it was before the project,
+  and `${configDir}` is always the folder that holds the project's file.
+  The owner chose that name,
+  as it "avoids mistaking it for a PROJECT or some other env var",
+  and TypeScript has
+  [the same one](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html)
+  for the folder of a `tsconfig.json`.
+  Other variables of the same file are not seen,
+  and nothing carries over from one project into the next.
+- There are no commands,
+  functions or default values.
+  A dollar sign means something only before a brace,
+  and `$${NAME}` stands for the text `${NAME}`.
+- **The pattern checks the finished value.**
+  Otherwise a project could copy a key into a variable that goes somewhere else.
+- When a variable to insert is not there,
+  nothing is set and the terminal says which one is missing.
+- Messages show the text of the file and never what was inserted,
+  except for the folder of the project.
+- The line that would allow a value has a gap for each inserted variable,
+  such as `app_<what USER may be>`,
+  and never `.*`.
+  Copied as it is,
+  it allows nothing,
+  so the person has to think about what belongs there.
+- A value is worked out on entering.
+  A later change of the inserted variable counts after the next `cd` into the project.
+
+**Appending**
+(the owner asked "Should we only support append but not prepend?",
+and Claude agreed).
+
+- `append` puts a text behind what is there,
+  with the `separator` between them:
+  a space,
+  a colon,
+  a comma or a semicolon.
+  When the variable was empty or not there,
+  the text stands alone,
+  because an empty part means the current folder in some lists of folders.
+- **The pattern checks only the new text.**
+  `NODE_OPTIONS` is why:
+  `--max-old-space-size` sets the memory,
+  and `--import` in the same variable runs code.
+  With `--max-old-space-size=[0-9]+` a person allows the one and not the other.
+- On leaving,
+  only that text is taken out,
+  also when something else was added meanwhile.
+- There is no `prepend`.
+  In a list of options the last one counts,
+  so an appended one takes effect.
+  In a list of folders the first one counts,
+  so the person's own stay in front.
+- Who needs the front inserts the variable,
+  as in `"${configDir}/lib:${PKG_CONFIG_PATH}"`,
+  and then has to write a pattern for the whole value.
+  The owner wants that effort:
+  "because prepending is arguably more risky here
+  and this would make writing more intentional and knowledge-driven."
+
 ## What `folder-variables doctor` says
 
 The name is the one that `secret doctor` and `wfwc doctor` have,

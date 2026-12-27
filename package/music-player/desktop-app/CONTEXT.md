@@ -84,14 +84,10 @@ only the Selected Track can need explicit repair when its file moved.
 
 ## Platform deltas (Android)
 
-- **Source Root** on Android is resolved dynamically rather than stored:
-   a held SAF document-tree grant,
-   else the device-wide MediaStore collection,
-   else empty.
-- A **Track** on Android is identified by a content URI,
-   not a filesystem path.
-- **Live Updating** on Android happens on app foreground and at launch,
-   not in real time.
+On Android a **Source Root** is found at run time instead of stored,
+a **Track** is identified by a content URI instead of a path,
+and **Live Updating** happens when the app comes to the foreground and at launch instead of in real time.
+[The Android glossary](../android-app/CONTEXT.md#language-android-specific-referents) defines each.
 
 ## Example dialogue
 

@@ -16,13 +16,20 @@ Design and decisions:
 
 ## The C library the Linux archive needs
 
-The GNU Linux archives of `cargo-shadow` (`linux-x64` and `linux-arm64`) need glibc 2.39 or newer,
-and Alpine and other musl systems use its static `musl` archives (`linux-x64-musl` and `linux-arm64-musl`).
-See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-c-library-the-linux-archive-needs) for the container and checks behind them.
+The two GNU Linux archives of this tool (`linux-x64` and `linux-arm64`)
+are built on the Ubuntu 24.04 runners of its release job,
+so they are linked against glibc 2.39 and start on a host with glibc 2.39 or newer
+(`doc/decision/container-base-distro.md`,
+section "Shipped release binaries keep their glibc floor",
+which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc 2.39).
 
+On Alpine and other musl systems,
+use the static `musl` archives for `linux-x64-musl` and `linux-arm64-musl`.
 The first release with both static archives is `0.1.5-alpha.48`.
-If your lock selects an older version,
+Older versions ship GNU archives only.
+If your lock selects one of those versions,
 run `chromapm update cargo:monochromatic-cargo-shadow` before installing.
+See [the published versions and checks](../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md).
 
 ## Why it exists
 
@@ -3324,8 +3331,8 @@ as the user and never as root,
 after `GRACE_SECONDS` (seven days).
 What Podman leaves behind (containers,
 images,
-volumes and pause processes) is removed by `podman-lean`
-(`package/podman/lean`),
+volumes and pause processes) is removed by `podman-shadow lean`
+(`package/podman-shadow/cli/src/lean`),
 not by this program.
 A `rust-toolchain` file pins what rustup reads from it,
 in both file names and in both of its forms:
@@ -4515,7 +4522,7 @@ they judge every file the walk answers.
 The comparison is what closed the blindness the release read of 0.1.5-alpha.11 found (Medium 4,
 2026-11-27):
 the splits moved lean code into `lean_build_folders`,
-`lean_podman_cleanup` (since moved to `package/podman/lean`),
+`lean_podman_cleanup` (since moved to `package/podman-shadow/cli/src/lean/podman_cleanup`),
 `lean_removal` and `lean_run`,
 and a guard that listed `src` itself kept reading 30 files while 18 more,
 2,174 lines,

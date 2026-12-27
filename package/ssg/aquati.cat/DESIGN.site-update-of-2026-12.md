@@ -1970,15 +1970,12 @@ and the owner's own `publish:verify` in step 19 is the check that closes it.
 
 ### The build release, and why it is not in this repository
 
-This repository has immutable releases on
-(`gh api repos/Aquaticats/Monochromatic/immutable-releases` answered `{"enabled":true}` at 2026-12-02T23:36-05:00,
-recorded in the decisions file,
-ninth round),
+This repository has immutable releases on,
 so no release here can gain or replace files,
-and "latest" here is whichever package release was made last
-(`monochromatic-cargo-shadow-v0.1.5-alpha.34` at 2026-12-03T03:56:41Z,
-same record).
-So the build goes to `Aquaticats/aquati.cat-builds`,
+and "latest" here is whichever package release was made last;
+[Decisions of the ninth round, on where the server reads builds][decision-ninth]
+records the measurements and the decision.
+The build goes to `Aquaticats/aquati.cat-builds`,
 one release per publish,
 always its latest,
 immutable releases on there too (`D9`).
@@ -3739,3 +3736,5 @@ Limits:
   `monochromatic-lint.config.jsonc:258-266`.
 
 [oidc-aws]: https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws
+[decision-ninth]:
+  TODO.site-update-decisions-and-open-questions.md#decisions-of-the-ninth-round-on-where-the-server-reads-builds
