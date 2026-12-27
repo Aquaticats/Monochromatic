@@ -534,14 +534,22 @@ fn read_a_plan(
     // Why: the reader's size bound must refuse a file that grows after the look, not only one already past it.
     #[cfg(test)]
     play_before_the_plans_bytes_are_read(path);
-    // Planted fault for the control run: read the plan past its limit with no bound.
-    let mut file = file;
-    let mut bytes: Vec<u8> = Vec::new();
-    {
-        use std::io::Read;
-        let _ = file.read_to_end(&mut bytes);
-    }
-    let _ = read_bounded;
+    let bytes: Vec<u8> = match read_bounded(file, PLAN_READ_MAXIMUM_BYTES) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
+            return Err(unreadable(
+                path,
+                format!("it holds more bytes than this reader reads ({PLAN_READ_MAXIMUM_BYTES})")
+                    .as_str(),
+            ));
+        }
+        Err(error) => {
+            return Err(unreadable(
+                path,
+                format!("it could not be read ({error})").as_str(),
+            ));
+        }
+    };
     if !bytes.starts_with(PLAN_HEADER.as_bytes()) {
         return Err(unreadable(
             path,
