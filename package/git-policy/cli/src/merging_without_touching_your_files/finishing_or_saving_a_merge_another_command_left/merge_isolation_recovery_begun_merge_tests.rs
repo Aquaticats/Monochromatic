@@ -740,8 +740,9 @@ fn a_branch_that_moves_before_the_install_look_leaves_a_saved_merge_waiting_and_
         .expect("nothing was written, so the person's command goes on");
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
     let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
-    assert!(
-        matches!(outcomes[0].action, MergeRecoveryAction::IndexHeld(_)),
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::DeferredRefused,
         "the saved merge waits whole: {outcomes:?} {text}"
     );
     assert!(
