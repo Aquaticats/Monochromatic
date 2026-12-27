@@ -248,6 +248,7 @@ fn a_header_read_does_not_read_the_whole_file() {
     let source = CountingSource {
         inner: Cursor::new(file),
         read_bytes: Arc::clone(&counter),
+        seek_count: Arc::new(AtomicUsize::new(0)),
     };
     let facts = read_facts(Box::new(source), Some("flac")).expect("flac reads");
     let read = counter.load(Ordering::Relaxed);

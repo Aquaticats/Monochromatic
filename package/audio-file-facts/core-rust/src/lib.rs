@@ -17,6 +17,8 @@ mod pair_rows;
 mod picture_facts;
 /// The public row and facts types.
 mod public_types;
+/// Gives well-known raw tag names their standard meanings.
+mod raw_tag_meanings;
 /// Reads the header,
 /// tags,
 /// pictures and chapters from a source.
@@ -43,7 +45,7 @@ mod standard_tags_release;
 mod tag_gathering;
 /// The tags read from every metadata revision.
 mod tags;
-/// Captures the header once and recovers WAV RIFF INFO tags.
+/// Walks WAV chunks before the probe for RIFF INFO and id3 tags.
 mod wave_info;
 /// The words and number formats shared by the package.
 mod words;
@@ -96,3 +98,7 @@ mod speed_tests;
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+/// Tests of WAV chunk walking and its read and seek counts.
+#[cfg(test)]
+#[path = "wave_tests.rs"]
+mod wave_tests;
