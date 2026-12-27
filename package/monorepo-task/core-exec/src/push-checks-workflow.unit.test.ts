@@ -94,8 +94,7 @@ const GATE_RUN = 'node package/monorepo-task/core-exec/src/ci-push-checks-job-ga
  The checks whose command for a person is not the line their step runs: the scan and the manifest policy are run through
  the installed Git wrapper, since their steps read the runner's variables and a secret, the Kotlin linter's tests are
  run through their task, since their step writes the run's summary page, the Oxlint, closure rule, package tests, browser
- tests and Rust tests checks are run one named package at a time, and the Windows firewall tests are run one crate at a time, since their
- step switches the runner's firewall on.
+ tests and Rust tests checks are run one named package at a time, and the Windows crate tests are run one crate at a time, since the firewall tests add rules to the runner's firewall.
  */
 const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'forbidden-strings',
@@ -110,6 +109,7 @@ const NOT_THE_STEPS_OWN_COMMAND: ReadonlySet<string> = new Set([
   'container-tests',
   'fuzz',
   'music-player-desktop-tests',
+  'windows-crate-tests',
   'windows-firewall-tests',
 ]);
 /**
@@ -1381,7 +1381,7 @@ await describe({
                   || (check.id === 'browser-tests') || (check.id === 'rust-lint') || (check.id === 'rust-tests')
                   || (check.id === 'container-tests') || (check.id === 'fuzz')
                   || (check.id === 'guard-inspections')
-                  || (check.id === 'windows-firewall-tests')) {
+                  || (check.id === 'windows-crate-tests') || (check.id === 'windows-firewall-tests')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green
                   // outcome.

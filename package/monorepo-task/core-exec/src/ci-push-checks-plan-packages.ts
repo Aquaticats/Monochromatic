@@ -50,10 +50,8 @@ import type {
   SampleProfile,
   TestablePackages,
 } from './ci-push-checks-package-tests-targets.ts';
-import {
-  decideWindowsFirewallCheck,
-  WINDOWS_FIREWALL_CHECK_ID,
-} from './ci-push-checks-windows-firewall-selection.ts';
+import { windowsCrateTestGroupOf, } from './ci-push-checks-windows-crate-tests-groups.data.ts';
+import { decideWindowsCrateTestsCheck, } from './ci-push-checks-windows-crate-tests-selection.ts';
 import type { RunKind, } from './ci-push-checks-decision.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
@@ -299,12 +297,16 @@ export function packagePlannerOf({
       matrixOf: rustLintShardMatrixOf,
     },);
   }
-  if (id === WINDOWS_FIREWALL_CHECK_ID) {
+  /**
+   This check's group, when it runs crates on Windows.
+   */
+  const windowsGroup = windowsCrateTestGroupOf({ id, },);
+  if (windowsGroup.present) {
     return present({
       decision: async function decideWindows(): Promise<PackageDecision> {
-        return await decideWindowsFirewallCheck({
+        return await decideWindowsCrateTestsCheck({
           ...run,
-          cargoFolders,
+          group: windowsGroup.value,
           headCommit,
           textAt,
         },);

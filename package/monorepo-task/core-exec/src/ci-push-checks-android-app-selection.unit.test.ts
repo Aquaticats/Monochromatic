@@ -228,6 +228,7 @@ await describe({
                 'music-player-desktop-tests',
                 'oxlint-packages',
                 'rust-lint',
+                'windows-crate-tests',
                 'windows-firewall-tests',
               ],);
           },

@@ -434,6 +434,13 @@ jobs:
       check-windows-firewall-tests-carry: ${{ steps.plan.outputs.check-windows-firewall-tests-carry }}
       check-windows-firewall-tests-fail: ${{ steps.plan.outputs.check-windows-firewall-tests-fail }}
       check-windows-firewall-tests-reason: ${{ steps.plan.outputs.check-windows-firewall-tests-reason }}
+      check-windows-crate-tests-runs: ${{ steps.plan.outputs.check-windows-crate-tests-runs }}
+      check-windows-crate-tests-since: ${{ steps.plan.outputs.check-windows-crate-tests-since }}
+      check-windows-crate-tests-packages: ${{ steps.plan.outputs.check-windows-crate-tests-packages }}
+      check-windows-crate-tests-record: ${{ steps.plan.outputs.check-windows-crate-tests-record }}
+      check-windows-crate-tests-carry: ${{ steps.plan.outputs.check-windows-crate-tests-carry }}
+      check-windows-crate-tests-fail: ${{ steps.plan.outputs.check-windows-crate-tests-fail }}
+      check-windows-crate-tests-reason: ${{ steps.plan.outputs.check-windows-crate-tests-reason }}
     steps:
       - name: Take the checkout the last plan left
 # A Namespace machine keeps the folder on its cache volume, so a plan fetches only what is new: the job took 10 seconds
@@ -562,6 +569,9 @@ jobs:
       - name: record windows-firewall-tests ci-push-checks-windows-firewall-tests-v1 ${{ steps.plan.outputs.check-windows-firewall-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-windows-firewall-tests-carry != '' }}
         run: echo windows-firewall-tests carried forward its last pass at this commit
+      - name: record windows-crate-tests ci-push-checks-windows-crate-tests-v1 ${{ steps.plan.outputs.check-windows-crate-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-windows-crate-tests-carry != '' }}
+        run: echo windows-crate-tests carried forward its last pass at this commit
       - name: record oxlint-packages ci-push-checks-oxlint-packages-v6 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
         run: echo oxlint-packages carried forward its last pass at this commit
@@ -2409,7 +2419,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 # The crates, the programs of the steps, the actions and Cargo's configuration. A crate that comes to depend on a folder
-# outside this list makes the test of the sparse list in ci-push-checks-windows-firewall.unit.test.ts fail.
+# outside this list makes the test of the sparse list in ci-push-checks-windows-crate-tests-selection.unit.test.ts fail.
           sparse-checkout: |
             .cargo/
             .github/actions/
@@ -2436,10 +2446,81 @@ jobs:
         continue-on-error: true
         env:
           PACKAGES: ${{ needs.plan.outputs.check-windows-firewall-tests-packages }}
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-changed.ts
+          SWITCH_FIREWALL_ON: 'true'
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-windows-crate-tests-changed.ts
       - name: record windows-firewall-tests ci-push-checks-windows-firewall-tests-v1 ${{ steps.windows-firewall-tests.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-windows-firewall-tests-record != 'never' && needs.plan.outputs.check-windows-firewall-tests-runs == 'true' && steps.windows-firewall-tests.outputs.record-state != '' }}
         run: echo The Windows firewall tests check recorded its state at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  windows-crate-tests:
+    concurrency:
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'windows-crate-tests') }}
+      cancel-in-progress: false
+      queue: max
+    name: Windows crate tests
+    needs: plan
+# The tests of package/putting-a-hook-into-every-shell/core-rust and package/async-prompt/cli, whose Windows tests run
+# nowhere else. The plan selects the crates a push can have changed and the red ones, so this Windows job starts on the
+# push and never on the daily run. Unlike the firewall job, its step leaves the runner's firewall as it is.
+    if: ${{ !cancelled() && needs.plan.outputs.check-windows-crate-tests-runs == 'true' }}
+    runs-on: windows-latest
+# The timeout is set from the measured time of the first run of this job.
+    timeout-minutes: 30
+# This checkout asks for the files only after its fetch, and the action tries no such request again.
+    env:
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
+    outputs:
+      windows-crate-tests-outcome: ${{ steps.windows-crate-tests.outcome }}
+    steps:
+      # Tracked paths are longer than Windows takes by default (doc/troubleshooting/depot-windows-long-path-checkout.md).
+      - name: Let Git write long paths
+        run: git config --global core.longpaths true
+      - name: Check out what this job reads
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+# The crates and every crate they use, the programs of the steps, the actions and Cargo's configuration. A crate that
+# comes to depend on a folder outside this list makes the test of the sparse list in
+# ci-push-checks-windows-crate-tests-selection.unit.test.ts fail.
+          sparse-checkout: |
+            .cargo/
+            .github/actions/
+            chromapm.lock.json
+            package/async-prompt/cli/
+            package/download-retry/core/
+            package/jsonc-edit/core-rust/
+            package/monorepo-task/core-exec/src/
+            package/putting-a-hook-into-every-shell/core-rust/
+            package/rewrite-template/core-rust/
+            package/speed-comparison-in-turns/core-rust/
+            package/time-growth-with-input-size/core-rust/
+          sparse-checkout-cone-mode: false
+      - name: Set up node
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+      - name: Install cargo-nextest at the version the lock records
+# `bash` puts Git's curl, sha256sum, tar and cygpath on PATH for the program.
+        shell: bash
+        run: node package/monorepo-task/core-exec/src/windows-nextest-setup.ts
+# No `if`: it runs only when every setup step passed, so a failed setup records nothing and the next push tries again.
+      - name: Test the selected Windows crates
+        id: windows-crate-tests
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.plan.outputs.check-windows-crate-tests-packages }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-windows-crate-tests-changed.ts
+      - name: record windows-crate-tests ci-push-checks-windows-crate-tests-v1 ${{ steps.windows-crate-tests.outputs.record-state }}
+        if: ${{ !cancelled() && needs.plan.outputs.check-windows-crate-tests-record != 'never' && needs.plan.outputs.check-windows-crate-tests-runs == 'true' && steps.windows-crate-tests.outputs.record-state != '' }}
+        run: echo The Windows crate tests check recorded its state at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -2535,6 +2616,7 @@ jobs:
       - semantic-bridge-macos
       - semantic-bridge-windows
       - windows-firewall-tests
+      - windows-crate-tests
       - start-publish-after-package-tests
       - start-publish-after-the-other-package-checks
 # It runs whatever the others concluded, because that is the whole point of it: every job hands its results here, also a
@@ -2614,6 +2696,8 @@ jobs:
           SEMANTIC_BRIDGE_WINDOWS_OUTPUTS: ${{ toJSON(needs.semantic-bridge-windows.outputs) }}
           WINDOWS_FIREWALL_TESTS_RESULT: ${{ needs.windows-firewall-tests.result }}
           WINDOWS_FIREWALL_TESTS_OUTPUTS: ${{ toJSON(needs.windows-firewall-tests.outputs) }}
+          WINDOWS_CRATE_TESTS_RESULT: ${{ needs.windows-crate-tests.result }}
+          WINDOWS_CRATE_TESTS_OUTPUTS: ${{ toJSON(needs.windows-crate-tests.outputs) }}
           START_PUBLISH_AFTER_PACKAGE_TESTS_RESULT: ${{ needs.start-publish-after-package-tests.result }}
           START_PUBLISH_AFTER_THE_OTHER_PACKAGE_CHECKS_RESULT: ${{ needs.start-publish-after-the-other-package-checks.result }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-status.ts

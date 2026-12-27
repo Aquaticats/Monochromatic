@@ -148,6 +148,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     'cd package/windows-firewall/<crate> && cargo nextest run --locked --no-fail-fast (for each crate the log of the check step names, on a throwaway Windows with its firewall on, since the tests add firewall rules)',
   ],
   [
+    'windows-crate-tests',
+    'cd package/<crate> && cargo nextest run --locked --no-fail-fast (for each crate the log of the check step names, on a throwaway Windows whose firewall stays as it is)',
+  ],
+  [
     'package-test-kinds',
     `SINCE=${SINCE_PLACEHOLDER} ${RUN_OWN_PROGRAM}package-test-kinds.ts`,
   ],

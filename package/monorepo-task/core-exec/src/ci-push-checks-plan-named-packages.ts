@@ -31,6 +31,7 @@ import {
 import { RUST_TESTS_CHECK_ID, } from './ci-push-checks-rust-tests-check.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
+import { WINDOWS_CRATE_TEST_GROUPS, } from './ci-push-checks-windows-crate-tests-groups.data.ts';
 import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 
 //region What can be named
@@ -109,6 +110,14 @@ export function nameablePackagesOf({
       RUST_LINT_CHECK_ID,
       new Set(rustLintCratesOf({ cargoFolders, },),),
     ],
+    ...WINDOWS_CRATE_TEST_GROUPS.map(function windowsCrateGroupOf(
+      group,
+    ): readonly [string, ReadonlySet<string>] {
+      return [
+        group.id,
+        new Set(group.crates,),
+      ];
+    },),
   ],);
 }
 

@@ -909,6 +909,7 @@ await describe({
               'rust-tests',
               'semantic-bridge-macos',
               'semantic-bridge-windows',
+              'windows-crate-tests',
               'windows-firewall-tests',
             ],);
             for (const job of allJobs()) expect(job,).not.toBe('quick',);

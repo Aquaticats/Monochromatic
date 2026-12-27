@@ -780,11 +780,12 @@ await describe({
              81 has no answer file, so every read of it fails.
              */
             /**
-             The checks of another system that no push starts, so no push run holds a pass for them. The Windows firewall
-             tests are the one check of another system a push does start.
+             The checks of another system that no push starts, so no push run holds a pass for them. The Windows crate tests
+             are the two checks of another system a push does start.
              */
             const otherSystems = CHECK_CATALOGUE.filter(function isOtherSystem(check,): boolean {
-              return (check.platform !== 'linux') && (check.id !== 'windows-firewall-tests');
+              return (check.platform !== 'linux')
+                && (!['windows-crate-tests', 'windows-firewall-tests',].includes(check.id,));
             },);
             /**
              The checks whose carry steps the newer run lists as skipped, each under the marker it has today.
