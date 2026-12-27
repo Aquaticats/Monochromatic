@@ -15,6 +15,7 @@ import {
 import type { CreateAnswerRead, } from './create-answer.ts';
 import { GCLOUD_CREATE_TIMEOUT_MS, } from './create-limits.ts';
 import type { GcloudCreateAttempt, } from './create-size.ts';
+import { sendGcloudWriteUntilItAnswers, } from './gcloud-write-until-it-answers.ts';
 import { maskGcloudText, } from './masking.ts';
 import {
   runGcloud,
@@ -87,6 +88,8 @@ export function snapshotLabels(): string {
  Deletes a temporary snapshot quietly, logging rather than throwing when the
  cleanup fails.
 
+ @param deadlineMs - milliseconds one delete try may take
+
  @param name - snapshot name to delete
 
  @param project - project the command runs in
@@ -99,10 +102,12 @@ export function snapshotLabels(): string {
  ```
  */
 export async function deleteSnapshotQuietly({
+  deadlineMs = DELETE_TIMEOUT_MS,
   name,
   project,
   rl,
 }: {
+  readonly deadlineMs?: number;
   readonly name: string;
   readonly project: GcloudProject;
   readonly rl: {
@@ -111,9 +116,10 @@ export async function deleteSnapshotQuietly({
   };
 },): Promise<void> {
   /**
-   What the snapshot delete command answered.
+   What the snapshot delete command answered, asked again when Google gave no
+   answer and settled by the snapshots listing at the bound.
    */
-  const answer = await runGcloud({
+  const answer = await sendGcloudWriteUntilItAnswers({
     args: [
       'compute',
       'snapshots',
@@ -122,9 +128,15 @@ export async function deleteSnapshotQuietly({
       '--quiet',
       ...project.projectArgs,
     ],
-    deadlineMs: DELETE_TIMEOUT_MS,
+    confirmGone: {
+      kind: 'snapshots',
+      name,
+    },
+    deadlineMs,
+    project,
+    what: `deleting temporary snapshot ${name}`,
   },);
-  if ((answer.timedOut) || ((answer.status !== undefined) && (answer.status !== 0))) {
+  if ((answer.timedOut) || (answer.status !== 0)) {
     /**
      The delete command's masked words.
      */
@@ -132,10 +144,16 @@ export async function deleteSnapshotQuietly({
       project: project.id,
       text: `${answer.stderr}${answer.stdout}`.trim(),
     },);
+    /**
+     Whether the delete stayed without an answer, so the snapshot may still stand.
+     */
+    const unanswered = (answer.timedOut) || (answer.apiUnanswered === true);
     rl.info(
       `deleting the temporary snapshot ${name} failed: ${
-        answer.timedOut ? 'it did not finish before its deadline' : `it exited ${String(answer.status,)}`
-      }${(said === '') ? '' : `: ${said}`}`,
+        answer.timedOut
+          ? 'it did not finish before its deadline'
+          : ((answer.apiUnanswered === true) ? 'the request got no answer' : `it exited ${String(answer.status,)}`)
+      }${(said === '') ? '' : `: ${said}`}${unanswered ? `; the snapshot ${name} may still stand` : ''}`,
     );
   }
 }

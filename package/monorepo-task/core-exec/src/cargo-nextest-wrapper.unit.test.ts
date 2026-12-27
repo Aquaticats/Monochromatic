@@ -47,6 +47,14 @@ process.exit(Number(process.env.STAND_IN_STATUS ?? 0));
 const PROGRAM_NAME = 'cargo-nextest';
 
 /**
+ What every run call gains so that a hanging test is ended and named.
+ */
+const HANGING_TEST_LIMIT = [
+  '--tool-config-file',
+  `ci-push-checks:${fileURLToPath(new URL('cargo-nextest-wrapper-ends-a-hanging-test.toml', import.meta.url,),)}`,
+] as const;
+
+/**
  Options a run can name to decide how many failures it reports.
  */
 const FAIL_FAST_OPTIONS = [
@@ -204,6 +212,7 @@ await describe({
           'nextest',
           'run',
           '--no-fail-fast',
+          ...HANGING_TEST_LIMIT,
           '--filter-expr',
           'test(a b)',
         ],);
@@ -219,11 +228,11 @@ await describe({
           args: ['run', '--lib',],
         },);
         expect(result.status,).toBe(0,);
-        expect(result.recorded,).toStrictEqual(['run', '--no-fail-fast', '--lib',],);
+        expect(result.recorded,).toStrictEqual(['run', '--no-fail-fast', ...HANGING_TEST_LIMIT, '--lib',],);
       },
     },),
     ...FAIL_FAST_OPTIONS.map(option => it({
-      name: `passes a run naming ${option} unchanged`,
+      name: `leaves a run naming ${option} its own choice`,
       fn: async function leavesOption() {
         await using scratch = await usingTempDirectory({ prefix: 'cargo-nextest-wrapper-', },);
         const result = await runWrapper({
@@ -231,7 +240,7 @@ await describe({
           args: ['nextest', 'run', option, '--lib',],
         },);
         expect(result.status,).toBe(0,);
-        expect(result.recorded,).toStrictEqual(['nextest', 'run', option, '--lib',],);
+        expect(result.recorded,).toStrictEqual(['nextest', 'run', ...HANGING_TEST_LIMIT, option, '--lib',],);
       },
     },),),
     ...OTHER_CALLS.map(call => it({
@@ -282,7 +291,7 @@ await describe({
           realOnPath: false,
         },);
         expect(result.status,).toBe(0,);
-        expect(result.recorded,).toStrictEqual(['nextest', 'run', '--no-fail-fast',],);
+        expect(result.recorded,).toStrictEqual(['nextest', 'run', '--no-fail-fast', ...HANGING_TEST_LIMIT,],);
       },
     },),
     it({
@@ -296,7 +305,7 @@ await describe({
           homeBinOnPath: false,
         },);
         expect(result.status,).toBe(0,);
-        expect(result.recorded,).toStrictEqual(['nextest', 'run', '--no-fail-fast',],);
+        expect(result.recorded,).toStrictEqual(['nextest', 'run', '--no-fail-fast', ...HANGING_TEST_LIMIT,],);
       },
     },),
     it({

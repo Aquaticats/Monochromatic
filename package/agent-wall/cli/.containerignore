@@ -10,3 +10,10 @@
 !hosts/**/*.json
 !hosts/**/*.ts
 !hosts/**/*.md
+!README.md
+!LICENSES/
+!LICENSES/*.txt
+!asset/
+!asset/readme/
+!asset/readme/*.cast
+!asset/readme/*.svg

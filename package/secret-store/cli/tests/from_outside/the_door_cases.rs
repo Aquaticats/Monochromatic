@@ -70,6 +70,17 @@ use secret_store::starting_programs::{
 };
 
 /// What:
+/// The lock that the door takes on its certificate folder.
+/// Why:
+/// The test checks that a running door holds it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lockCertificateFolderForItsDoor } from '@monochromatic-dev/secret-store-cli/ts';
+/// ```
+use secret_store::certificate_folder_of_a_container::locks_and_stale_folders_of_certificates::lock_certificate_folder_for_its_door;
+
+/// What:
 /// The soft and hard open file limits for the bounded door test.
 /// Why:
 /// A hard limit of 32 leaves four connections after the helper's rest,
@@ -161,6 +172,10 @@ pub fn run_the_world(folder_text: &str) {
         started.success,
         "the door command failed: {}",
         String::from_utf8_lossy(&started.stderr)
+    );
+    assert!(
+        lock_certificate_folder_for_its_door(&certificates_folder(&folder, first.pid)).is_err(),
+        "the door holds the lock on its certificate folder while it runs"
     );
     check_the_helpers(&sentinel, port);
     check_not_connect(&folder, &service, first.pid, port);

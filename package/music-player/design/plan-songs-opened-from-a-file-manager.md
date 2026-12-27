@@ -972,7 +972,7 @@ no library file,
 no facts file,
 no place written into any music folder.
 
-**Least code (Written by Claude):**
+**Least code** (Written by Claude):
 feed the list the walk would have given into the same preparation,
 with the file name as the shown path.
 Everything that works on the queue needs no change.
