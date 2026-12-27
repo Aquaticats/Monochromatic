@@ -11,7 +11,6 @@
 //! function heldCommitWaitingForThisBranch(input): Held | undefined;
 //! ```
 
-use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
 use crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle;
 use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::Session;
@@ -62,16 +61,10 @@ pub(crate) fn held_commit_waiting_for_this_branch(input: &IsolatedMergeInput<'_>
     let branch: String = String::from_utf8_lossy(named.stdout.as_slice())
         .trim()
         .to_owned();
-    let (settled, _damaged) = held_commit_settle::all(&session.context, git_dir, Clearing::Proved);
-    for (earlier, outcome) in settled {
-        if earlier.reference.bytes() != branch.as_bytes() {
-            continue;
-        }
-        if let Settled::WaitsForLocks(locks) = outcome {
-            let mut held = earlier;
-            held.locks = locks;
-            return Some(held);
-        }
-    }
-    return None;
+    return held_commit_settle::waiting_for_target(
+        &session.context,
+        git_dir,
+        branch.as_str(),
+        Clearing::Proved,
+    );
 }

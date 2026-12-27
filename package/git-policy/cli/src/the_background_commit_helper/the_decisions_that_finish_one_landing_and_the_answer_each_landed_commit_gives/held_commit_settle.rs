@@ -410,6 +410,26 @@ fn one_for(
 /// ```ts
 /// for (const held of await list(gitDir)) results.push([held, settleOne(held, clearing)]);
 /// ```
+pub fn waiting_for_target(
+    git: &GitContext,
+    git_dir: &Path,
+    target: &str,
+    clearing: Clearing,
+) -> Option<Held> {
+    let (settled, _damaged) = all(git, git_dir, clearing);
+    for (earlier, outcome) in settled {
+        if earlier.reference.bytes() != target.as_bytes() {
+            continue;
+        }
+        if let Settled::WaitsForLocks(locks) = outcome {
+            let mut held = earlier;
+            held.locks = locks;
+            return Some(held);
+        }
+    }
+    return None;
+}
+
 pub fn all(
     git: &GitContext,
     git_dir: &Path,

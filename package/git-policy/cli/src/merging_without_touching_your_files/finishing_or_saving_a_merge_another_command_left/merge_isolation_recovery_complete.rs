@@ -243,7 +243,7 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
         }
         // A reference lock that refused the branch write is a wait with the install put back, never a stop that leaves the
         //  merge partly installed; put back the branch's own content and then the person's captured work.
-        if put_the_install_back_awaiting(place, root, intent, changes, out).await? {
+        if put_the_install_back_awaiting(place, root, record, intent, changes, out).await? {
             return Ok(Installed::IndexHeld);
         }
         // The index and every file of the merge are in place and the branch did not move.

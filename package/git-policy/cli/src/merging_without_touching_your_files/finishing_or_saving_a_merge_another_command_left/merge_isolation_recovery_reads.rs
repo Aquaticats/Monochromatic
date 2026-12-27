@@ -354,30 +354,6 @@ pub(crate) async fn is_ancestor_awaiting(
 }
 
 /// What:
-///  Whether a held commit record of this worktree names `target`.
-/// Why:
-///  A merge saved behind a held commit must wait whole while nothing of itself is installed,
-///  because installing it and moving the branch first would put the merge ahead of the held commit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const heldNamesTarget = (gitDir, target) => listHeldRecords(gitDir).some((held) => held.reference === target);
-/// ```
-pub(crate) fn a_held_commit_of_this_worktree_names(
-    git_dir: &Path,
-    target: &str,
-) -> bool {
-    let (records, _damaged) =
-        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(git_dir);
-    for held in records {
-        if held.reference.bytes() == target.as_bytes() {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
 ///  Whether a reference lock that can refuse a write of `target` stands now.
 /// Why:
 ///  A branch write another program's lock refuses is a wait with the install put back,

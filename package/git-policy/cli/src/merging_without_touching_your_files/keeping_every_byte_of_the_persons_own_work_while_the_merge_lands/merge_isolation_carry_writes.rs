@@ -261,6 +261,9 @@ pub(crate) async fn write_steps_awaiting<W: std::io::Write + ?Sized>(
     if let Some(marks) = batch.marks() {
         reach_mark(marks.index, None)?;
     }
+    if batch == Batch::Restore {
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("merge-put-back-index-written");
+    }
     let mut wrote_a_file: bool = false;
     let mut written: u64 = 0;
     let mut changed: Vec<Vec<u8>> = Vec::new();
