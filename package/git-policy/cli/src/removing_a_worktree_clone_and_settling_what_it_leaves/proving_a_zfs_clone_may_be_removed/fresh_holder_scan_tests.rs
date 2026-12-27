@@ -209,6 +209,9 @@ fn a_clear_scan_prints_nothing() {
 #[test]
 fn only_the_matching_unmount_can_name_the_other_namespaces_tasks() {
     let mut scan = a_scan();
+    // The two reports each read the program's name of this task, and a kernel worker changes its name while it runs: only a
+    // process of this control answers both reads alike.
+    scan.holders[0].task = PathBuf::from(format!("/proc/{}", std::process::id()));
     let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("unmount-scan-for-the-receipt");
     let owner = std::fs::metadata(&root)
         .expect("the temporary result folder")
