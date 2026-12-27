@@ -72,11 +72,36 @@ await describe({
           },
         },),
         it({
+          name: 'gives pwsh its own executable, command, profile folder and start file',
+          fn: async () => {
+            const entry = recordedShellOf('pwsh',);
+            expect(entry.name,).toBe('pwsh',);
+            expect(entry.executable,).toBe('/usr/local/bin/pwsh',);
+            expect(entry.command.startsWith('XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh ',),)
+              .toBe(true,);
+            expect(entry.command,).toContain('-NoLogo',);
+            expect(entry.command,).toContain('-Interactive',);
+            const [startup,] = entry.startupFiles;
+            expect(startup?.relativePath,).toBe(
+              'recording-pwsh/powershell/Microsoft.PowerShell_profile.ps1',
+            );
+            expect(startup?.content,).toContain('function prompt',);
+            expect(startup?.content,).toContain('recorder@recording:');
+            expect(startup?.content,).toContain('-PredictionSource None',);
+            expect(startup?.content,).toContain('-HistorySaveStyle SaveNothing',);
+            expect(startup?.content,).toContain('Remove-Item Env:XDG_CONFIG_HOME');
+            expect(startup?.content,).toContain(
+              '$HOME/.config/powershell/Microsoft.PowerShell_profile.ps1',
+            );
+          },
+        },),
+        it({
           name: 'lists every supported shell with one or more start files of its own',
           fn: async () => {
             expect(RECORDED_SHELL_NAMES,).toContain('bash',);
             expect(RECORDED_SHELL_NAMES,).toContain('fish',);
             expect(RECORDED_SHELL_NAMES,).toContain('zsh',);
+            expect(RECORDED_SHELL_NAMES,).toContain('pwsh',);
             for (const name of RECORDED_SHELL_NAMES) {
               const entry = recordedShellOf(name,);
               expect(entry.startupFiles.length,).toBeGreaterThan(0,);
