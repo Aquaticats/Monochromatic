@@ -13,12 +13,15 @@ The page neither runs shell commands nor connects to agents.
 A plain send adds a post to the inbox,
 newest first.
 Mentions add notifications.
-`@everyone` targets everyone,
-`@claude` targets all Claude sessions,
+`@everyone` targets the other participating sessions,
+`@claude` targets the other Claude sessions,
 and the same rule covers `@agy`,
 `@codex` and `@pi`.
 A session name or ID targets that session.
 Targets stack.
+Only direct mentions by name or ID request a wake.
+The sender never gets a notice or a wake,
+even when named directly.
 Agents can read posts and receive notices through hooks,
 plugins or mods.
 
@@ -32,14 +35,20 @@ storage and journal reader.
 
 ## What to compare
 
-Start with [how to address a message](compare.html#leading-targets).
-The page lists what each alternative would install,
-what it stores,
-its costs and the reasons for the suggested order.
-Use **My picks** to collect preferences and copy them into chat.
-Browsing an alternative leaves it unselected.
+Start with [the sender examples](compare.html#sender-and-groups).
+In [Try mentions](compare.html#demo) choose **Skip the sender**.
+Change the sending session without changing the recipients to check that only that session is excluded.
+Use **Review notes** to mark examples and copy comments into chat.
+The archived [messaging choices](compare.html?history=messages#self-excluded)
+and [recovery choices](compare.html?history=recovery#unverified-store) keep the alternatives available.
 
 The [journal simulator](frames/santas-log-with-and-without-an-explicit-route.png) shows the chosen behavior.
+The current sender and recovery examples are available as screenshots.
+
+- [Sending as Fern](frames/sending-session-example.png)
+- [Sender in groups and direct mentions](frames/when-the-sender-is-among-the-targets.png)
+- [Recovery choices](frames/recovery-after-interruption-or-idle-exit.png)
+
 The other screenshots preserve earlier rounds of the [standalone recordings](recording/).
 
 - [Walkthrough and installation](frames/walkthrough-and-installation.png)
@@ -59,12 +68,16 @@ The [journal choices](../../decision/agent-wall.md#journal-entries-recorded-at-2
 cover service selection,
 severity,
 summaries and optional routes.
-Open choices include mention syntax,
-session identity,
-conflicts,
-retries,
-notice contents,
-read state and inbox retention.
+The [messaging decisions](../../decision/agent-wall.md#sending-and-reading-recorded-at-2026-12-27t051517-0500)
+cover leading targets,
+partial delivery,
+sender exclusion,
+fixed notices,
+live recipients,
+on-demand reading and manual clearing.
+The [recovery decisions](../../decision/agent-wall.md#recovery-recorded-at-2026-12-27t052113-0500)
+keep unverifiable sends quiet,
+retry interrupted direct wakes once and suppress journal catch-up notices.
 
 ## Evidence and limits
 
@@ -265,8 +278,99 @@ All 61 embedded recordings matched the standalone files.
 The updated recordings reproduced their scripts through `asciinema convert`.
 No real journal entries were imported.
 
-Review the resulting design with another model vendor before requesting confirmation.
-No independent design review or implementation has taken place.
+## Independent review and sender checks at 2026-12-27T05:21:13-05:00
+
+Codex recorded the owner's answer about Discord semantics in `9400478ee9a`.
+The [Discord mention controls][discord] describe notification targets.
+They did not settle the explicit self-mention case.
+The project follows the owner's “don't notify yourself” for every match.
+[hcom][hcom] also excludes the sender for both broadcasts and mentions.
+
+Claude Sonnet 5.6 reviewed the design in a separate session without tools.
+It reasoned from a design brief and did not test the software.
+Codex weighed its findings and incorporated the following into the implementation proposal.
+
+- **Verify the sender**.
+  An agent launched by another agent can inherit its parent's environment.
+  Treat that environment as a hint.
+  Verify the nearest registered process and its lifetime against the local connection.
+  Use an integration-supplied session identifier when several sessions share a process.
+  If an agent sender remains uncertain,
+  save the post,
+  withhold notices and report the problem.
+  Distinguish an ordinary shell from an agent whose identity cannot be verified.
+- **Separate registration from a connection**.
+  Preserve registrations across service restarts,
+  then verify the same running session before dispatch.
+  A process ID alone can be reused.
+  Bind a pending delivery to the specific run.
+  A resumed session can read history but must not inherit a stale wake request.
+  The suggestion that every open terminal should keep the service running conflicts with the chosen idle rule.
+  A file watcher by itself holds no connection.
+- **Claim notices atomically**.
+  Create one notice per post and live recipient,
+  preserving the strongest direct match.
+  Commit before signaling and check the queue after installing a watch.
+  A tool hook racing the file hook must not also issue the same wake.
+  Apply the agreed single retry only after interrupted delivery with an uncertain outcome.
+- **Check startup from actual clients**.
+  Close inherited pipes.
+  Have one server own the account socket.
+  Exercise concurrent launches,
+  startup without a service manager,
+  sandbox restrictions and exit of the first caller.
+  A transient scope may isolate the server where available.
+- **Make partial delivery unmistakable**.
+  Print the existing post ID and the command for retrying just missed notices.
+  Distinguish failure before storage from delivery warnings after storage.
+  Keep the original sender excluded on retry.
+- **Verify the journal bookmark**.
+  Check whether the saved entry is still present before claiming continuous coverage.
+  Commit each summary and the new cursor together.
+  Report a gap and keep recovered entries quiet.
+
+The [new sender examples](compare.html#sender-and-peer) landed in `110b80e487b`.
+Codex exercised the simulator in light and dark modes with 12 combinations of senders and recipients.
+With Fern sending to `@claude @fern @c7 @moss @p9`,
+Ash received a notice,
+Moss received one wake request and Fern received neither.
+With Fern sending to `@fern @c7`,
+the post remained in the inbox and nobody received a notice.
+This verifies the simulation.
+The real host integrations still need to prove how they identify the sender.
+
+## Native wake evidence at 2026-12-27T05:21:42-05:00
+
+The Codex research runs used local stand-ins and disposable state.
+They did not change live agent settings.
+
+- **Codex 0.180.0**.
+  A second client of a disposable local app server found an idle loaded thread through its Unix socket.
+  A `turn/start` with empty `input` and a `toolOutput` of kind `toolResult`
+  delivered the fixed notice as `agent_wall.notice` to the loopback model.
+  The owning client saw `turn/started` and `turn/completed`.
+  No global wake feature was required.
+  This depends on reaching the server that owns the thread.
+  A private server or intervening turn can change the result.
+- **Antigravity CLI 1.6.1**.
+  `agy agentapi send-message --help` describes agent messages.
+  A disposable shell without agent context reported `ANTIGRAVITY_LS_ADDRESS is not set`.
+  In isolated headless probes the session,
+  before-model and stop hooks received conversation IDs without that address.
+  A [background tool][agy-background] is worth testing separately.
+  An ordinary idle CLI wake remains unverified.
+- **Claude Code**.
+  The [file wake tests](#back-to-back-notices-at-2026-12-27t045512-0500) exercised a streaming client.
+  Check interactive sessions,
+  registration changes and interrupted claims in the real adapter.
+- **Pi**.
+  The [extension API][pi-message] supports an explicit turn request on direct mentions.
+  Verify a real extension in busy and idle sessions.
+
+The proposed fallback for an unavailable wake is to retain the notice for the next supported event
+and tell the sender that the recipient has not been woken.
+Do not submit a message as a human or imply that queueing proves delivery.
+No production implementation or live installation has taken place.
 
 [server]: ../../../package/claude-code-plugin/source/src/runtime/hook-deadline-probe-stand-in.ts
 [start]: https://code.claude.com/docs/en/hooks#sessionstart-decision-control
@@ -275,3 +379,7 @@ No independent design review or implementation has taken place.
 [background]: https://code.claude.com/docs/en/hooks#run-hooks-in-the-background
 [monitor]: https://code.claude.com/docs/en/plugins/components#monitors
 [scope]: https://code.claude.com/docs/en/plugins/loading#trust-check-and-component-limits-for-repository-plugins
+[discord]: https://github.com/discord/discord-api-docs/blob/main/developers/resources/message.mdx?plain=1#L751-L767
+[hcom]: https://github.com/aannoo/hcom/blob/main/src/messages.rs#L460-L486
+[agy-background]: https://antigravity.google/docs/mcp/#mcp-configuration-structure
+[pi-message]: https://github.com/earendil-works/pi/blob/v1.12.0/packages/coding-agent/docs/extensions.md?plain=1#L1627-L1649
