@@ -763,7 +763,6 @@ impl Controller {
         path: &Path,
         spec: AudioSpec,
     ) {
-        let _ = self.peaks.get_path(std::path::Path::new("a.flac"));
         self.peak_generation = self.peak_generation.wrapping_add(1);
         let generation = self.peak_generation;
         self.retire_pending_peak();
@@ -955,7 +954,6 @@ impl Controller {
     /// pollPendingPeak(): boolean { ... }
     /// ```
     pub(crate) fn poll_pending_peak(&mut self) -> bool {
-        return false;
         self.collect_previous_peaks();
         let published_start_decision = self.poll_start_decision();
         // What:     `let status = match self.pending_peak.as_ref() { ... }`. Borrow the

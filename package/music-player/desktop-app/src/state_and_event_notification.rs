@@ -241,9 +241,6 @@ impl StateAndEventNotifier {
         state: LastingState,
         words: NotificationWords,
     ) {
-        std::thread::sleep(
-            std::time::Duration::from_secs(9),
-        );
         self.thread.send(worker::Input::Began(state, words));
     }
 

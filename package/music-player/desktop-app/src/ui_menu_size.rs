@@ -286,7 +286,7 @@ pub(crate) fn ask(
         return None;
     }
     // `recv_timeout` waits at most this long for the one answer.
-    return match answers.recv() {
+    return match answers.recv_timeout(wait) {
         Ok(words) => words,
         Err(_not_yet) => {
             state_cell().borrow_mut().awaited = Some(answers);

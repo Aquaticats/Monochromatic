@@ -43,12 +43,11 @@ impl MusicFolderLibrary {
         wake: thread::Thread,
         previous: Option<MusicFolderLibrary>,
     ) -> MusicFolderLibrary {
-        drop(previous);
         // `#[cfg(test)] None` passes the test hooks' argument only in a test build.
         return Self::start(
             request,
             wake,
-            None,
+            previous,
             #[cfg(test)]
             None,
         );

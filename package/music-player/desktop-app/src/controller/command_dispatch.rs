@@ -58,14 +58,6 @@ impl Controller {
         &mut self,
         command: Command,
     ) {
-        if matches!(
-            &command,
-            Command::OpenRoot { .. } | Command::TogglePlay | Command::Next
-        ) {
-            std::thread::sleep(
-                std::time::Duration::from_secs(9),
-            );
-        }
         // What:     `match command { ... }`. Dispatch on the command variant (exhaustive
         //           over every `Command`).
         // Why:      Each command does a different thing.

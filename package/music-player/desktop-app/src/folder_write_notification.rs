@@ -193,11 +193,27 @@ fn help_page_command(url: &str) -> std::process::Command {
 /// function runOnAThread(command: Command): Promise<void> | undefined
 /// ```
 fn run_on_a_thread(mut command: std::process::Command) -> Option<std::thread::JoinHandle<()>> {
-    match command.status() {
-        Ok(status) => tracing::info!(%status, "help page opener ended"),
-        Err(error) => tracing::warn!(%error, "could not start the help page opener"),
-    }
-    return Some(std::thread::spawn(|| {}));
+    // `move` hands the command to the thread.
+    let spawned = std::thread::Builder::new()
+        // `to_owned` makes the text the builder keeps.
+        .name("help-page".to_owned())
+        .spawn(move || {
+            // `match` takes the two outcomes: the program ran and ended, or it could not be started.
+            match command.status() {
+                Ok(status) => tracing::info!(%status, "help page opener ended"),
+                Err(error) => tracing::warn!(%error, "could not start the help page opener"),
+            }
+        });
+    // `match`: `Ok` is a running thread, `Err` is the system's refusal.
+    return match spawned {
+        // `Some`: here is the handle.
+        Ok(thread) => Some(thread),
+        Err(error) => {
+            tracing::warn!(%error, "no thread could be started for the help page opener");
+            // `None`: there is none.
+            None
+        }
+    };
 }
 
 /// What:
@@ -261,17 +277,23 @@ impl FolderWriteNotifier {
         folder: &Path,
         notice: &FolderWriteFailureNotice,
     ) {
-        if folder.ends_with("wedged") {
-            std::thread::sleep(
-                std::time::Duration::from_secs(9),
-            );
-            return;
-        }
-        if !folder.ends_with("action") {
-            return;
-        }
+        // What:     `folder.to_path_buf()` copies the folder path into the message to the thread.
+        // Why:      the caller may drop its path before the thread handles the report.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const copy = folder;
+        // ```
+        let copied = folder.to_path_buf();
+        // What:     `thread.send(Input::Report { ... })` queues the folder and cloned notice.
+        // Why:      `notice.clone()` copies the decided text into the worker's message.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // thread.send({ kind: "report", folder: copy, notice });
+        // ```
         self.thread.send(worker::Input::Report {
-            folder: folder.to_path_buf(),
+            folder: copied,
             notice: notice.clone(),
         });
     }
