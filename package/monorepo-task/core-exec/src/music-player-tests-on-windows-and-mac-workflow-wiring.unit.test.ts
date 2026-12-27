@@ -456,7 +456,7 @@ await describe({
             expect(macClippy,).toContain(`inputs.alpha != 'true'`,);
             expect(macClippy,).toContain(`inputs.tests_only == 'true'`,);
             expect(macClippy,).toContain('working-directory: package/music-player/desktop-app',);
-            expect(macClippy,).toContain('cargo clippy --locked --target "$TARGET" --all-targets -- -D warnings',);
+            expect(macClippy,).toContain('rustup component add clippy && cargo clippy --locked --target "$TARGET" --all-targets -- -D warnings',);
             expect(DESKTOP_ACTION.indexOf('Run the tests of the packages the app is built from (macOS, tests only)'),)
               .toBeLessThan(DESKTOP_ACTION.indexOf('Run Clippy on the macOS code (tests only)'),);
             expect(DESKTOP_ACTION.indexOf('Run Clippy on the macOS code (tests only)'),)

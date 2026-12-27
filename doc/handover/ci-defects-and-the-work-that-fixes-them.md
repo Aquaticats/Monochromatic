@@ -179,11 +179,8 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
   `chromapm` and `monochromatic-lint` need a runner of that system,
   and the others name a dependency that compiles only for one system,
   or a session changing the crate.
-  The music player on macOS is linted since 2026-12-27T16:46:11Z
-  by the macOS leg of `.github/workflows/music-player-tests-on-windows-and-mac.yml`:
-  `cargo clippy --locked --target "$TARGET" --all-targets -- -D warnings` took 18.7 s in run 52139164381,
-  in the target directory the tests built);
-  its `rust-macos-clippy` entry stays because Clippy for macOS from Linux fails in `opusic-sys`'s C build.
+  The macOS code of the music player is linted by the macOS leg of
+  `.github/workflows/music-player-tests-on-windows-and-mac.yml`.
   Open for the rest.
 
 ## Packages without the right kinds of tests

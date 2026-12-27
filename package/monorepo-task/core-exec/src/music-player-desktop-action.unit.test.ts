@@ -206,30 +206,6 @@ await describe({
           },
         },),
         it({
-          name: 'installs clippy with the toolchain on a Mac, where the tests leg lints the crate',
-          fn: async function installsClippyOnMac() {
-            await using fixture = await createStepFixture();
-            await fixture.writeLock({ tools: { rust: { version: 'nightly-2026-12-17', }, }, },);
-            await fixture.writeProgram({
-              name: 'rustup',
-              source: recorder('rustup', 'process.exit(0);',),
-            },);
-            await fixture.writeProgram({
-              name: 'rustc',
-              source: recorder('rustc', String.raw`if (process.argv.includes("-vV")) process.stdout.write("host: aarch64-apple-darwin\n");`,),
-            },);
-            const run = await runDesktop({
-              fixture,
-              step: 'install-toolchain',
-              extra: { TARGET: 'aarch64-apple-darwin', },
-            },);
-            expect(run.status,).toBe(0,);
-            expect(await recordsOf(fixture, 'rustup',),).toEqual([
-              ['toolchain', 'install', 'nightly-2026-12-17', '--profile', 'minimal', '--component', 'clippy', '--target', 'aarch64-apple-darwin', '--no-self-update',],
-            ],);
-          },
-        },),
-        it({
           name: 'adds the GNU host suffix after publishing the base version and fails on a host mismatch',
           fn: async function gnuSuffixAndHost() {
             await using fixture = await createStepFixture();
