@@ -2339,9 +2339,12 @@ so which of the two branches was made from the other decides what landed:
    and which is neither the branch that received the merge nor collected by the same merge,
    is still built on:
    its worktree stays and the reason names that other branch;
+   a branch whose work already landed on main or on the receiving branch does not count,
+   nor does any branch once main holds the tip,
+   since every branch made from main then contains it,
+   nor does one moved onto the same tip;
    [Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md`
-   lists the branches that do not count,
-   such as one holding only an earlier commit of it or one moved onto the same tip;
+   lists every branch that does not count;
 - the other way round,
    `git merge <base>` in a branch made from `<base>` only brings the branch up to date,
    so the base's worktree and branches made from the base beside it stay;
@@ -2520,8 +2523,7 @@ while Git's own sentence for a refusal stands in the service's journal.
 A kept worktree is recorded in `monochromatic-git-policy-cli/kept-landed-worktrees`,
 and a later landed-worktree sweep tries it again with the same checks once its blocker is gone;
 an ordinary Git command never tries it again.
-[Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md`
-gives the sweep record,
+[Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md` gives the sweep record,
 what a service killed while holding it leaves
 and how two merges that bring in the same branches at the same tips share one piece of work.
 Either way,
@@ -2673,8 +2675,7 @@ because fetching that commit again costs nothing;
 every other line,
 including one from a path on this computer and one that cannot be read or understood,
 stays and is asked of as before.
-[Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md`
-lists every name,
+[Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md` lists every name,
 says how a detached `HEAD` and a stopped `git notes merge` are read in both reference stores,
 and gives how the reflog expiry is asked of Git and why a log or an answer it cannot pair keeps the worktree.
 A commit nothing else reaches is what `git gc --prune=now` would take,
@@ -4955,8 +4956,7 @@ nothing in this release settles it:
 keep the plan's file and read it,
 because it may be the only record of what the destruction took,
 and the slot keeps refusing the next add while it stands.
-[The settling command](SPEC.md#the-settling-command) in `SPEC.md`
-gives the refusal messages,
+[The settling command](SPEC.md#the-settling-command) in `SPEC.md` gives the refusal messages,
 the order of the command's six reads and every refusal by name.
 
 #### The boot and shutdown units, and the one root mode that writes them
@@ -7013,10 +7013,12 @@ in which somebody began to work again,
 or that fails any other condition of the sweep.
 What it removed or left is named on the person's next command,
 and a kept worktree is tried again by a later sweep once its blocker is gone.
+When no service can be reached the merge prints one line and returns,
+and the worktrees stay until a later command wakes a service.
 [Git work a removal never destroys](SPEC.md#git-work-a-removal-never-destroys) in `SPEC.md`
 gives every condition of the examination,
 the notices,
-the retry and what happens when no service can be reached.
+the retry and what a service killed while holding the sweep leaves.
 See "What a worktree snapshot holds,
 and when the wrapper removes one".
 
@@ -7619,13 +7621,11 @@ naming the wrapper and every Git it started,
 each with the birth identity,
 boot ID,
 PID namespace and machine ID that the commit service's index lock marker already uses.
-A lock is cleared when its PID file names a number no live process has,
-that file is bound to this lock by its own birth being strictly later than the lock's or by carrying
-the lock's own birth stamp beside a record of this repository naming that number,
-every record of this repository naming that number is a process of this boot,
-this PID namespace and this machine that has ended,
+The wrapper clears a stale lock once it proves its holder gone:
+every record of this repository naming the number the PID file carries is a process that has ended,
+the PID file is tied to the lock,
 the file sits on a local file system,
-and the kernel's own read lease says nothing can write into it.
+and the kernel's read lease says nothing can write into it.
 A file system that records no birth time proves no order at all and keeps the lock,
 and a lock whose PID file carries the lock's own stamp and which no record explains is kept,
 which is every lock a program other than this wrapper left.
@@ -8283,8 +8283,7 @@ what happens to a name already taken and when the command stops before Git runs.
 
 #### A kept reference is pruned by age and by size
 
-A reference under `refs/cli-git/kept/` is removed by the wrapper itself once it is worth nothing,
-because nothing else would ever remove it and the objects it holds would pin space for ever
+A reference under `refs/cli-git/kept/` is removed by the wrapper itself once it is worth nothing
 (owner,
 2026-11-12:
 "Keep the reference,
@@ -8322,17 +8321,18 @@ Before a reference goes,
 the wrapper writes one line about it to `<common Git directory>/monochromatic-git-policy-cli-kept-references.jsonl`
 with the time,
 the reference,
-the commit,
-the batch and whether it was the name beside the batch's own,
-the worktree the commit was built in,
-its age and the reason.
+the commit and the reason,
+and keeps the time the reference was written beside it in
+`<common Git directory>/monochromatic-git-policy-cli/kept-references/`.
 Nothing else remembers that commit afterwards,
 so that line is what a person reads to find out what went.
-The time a reference was written is kept beside it in
-`<common Git directory>/monochromatic-git-policy-cli/kept-references/`;
-one an earlier release wrote has no record,
+A reference an earlier release wrote has no such record,
 and the first pass that lists it dates it,
 so it is never pruned before it has been listed for the whole age limit.
+[The wrapper's pruning rules and values](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md`
+give every field of the line,
+the record beside the reference,
+and why both are written before the reference goes.
 
 `git monochromatic-git-policy-cli kept-references` lists every kept reference with its commit,
 its age,
@@ -10570,8 +10570,7 @@ a `.cache` directory other than the one in the repository root,
 and `incremental` and `zig-global-cache` below a `target` directory;
 and the records of earlier runs,
 such as `mutants.out` and `test-results`.
-[The leave-out rule](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md`
-lists every name,
+[The leave-out rule](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md` lists every name,
 says why the repository root's `.cache` is copied,
 and names the `COPY_RUN_RECORDS` constant.
 A linked or bare source copies everything it ignores except its nested registered worktrees,
