@@ -101,6 +101,7 @@ export async function trimDesktopTargetDirectory(): Promise<void> {
     'monochromatic_trash_and_put_back-*',
     'libmonochromatic_trash_and_put_back-*',
     'monochromatic-trash-and-put-back-*',
+    'monochromatic-show-in-file-manager-*',
     'paired_text-*',
     'paired-text-*',
     'libpaired_text-*',

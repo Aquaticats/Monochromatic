@@ -39,6 +39,10 @@ Nemo,
 Thunar,
 Caja and other file managers serve that interface,
 and the file manager decides whether to reuse an open window.
+When more than one file manager offers this name (for example Strata and Dolphin beside one another),
+the one that already owns the name on the session bus answers,
+and when none does the session bus's activation picks among the installed `.service` files,
+so the player never chooses.
 
 Inside a Flatpak (`/.flatpak-info` exists) the sandbox may not call `org.freedesktop.FileManager1`.
 The crate instead calls `org.freedesktop.portal.OpenURI.OpenDirectory` on `org.freedesktop.portal.Desktop` with a descriptor to the file,
