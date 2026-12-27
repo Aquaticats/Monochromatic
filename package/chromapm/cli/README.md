@@ -4445,7 +4445,7 @@ from one list in the code.
   as `cargo-shadow` keeps for its build folder:
   a file of its own listing the mount points this tool has seen a file system at,
   so that a folder the mount table does not name and that file does would be read as a file system that is away.
-  The owner chose the answer above instead
+  The owner chose to record the lock instead
   ([the owner's answer](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#how-mpm-shadow-closes-the-state-of-a-mounted-config-folder-that-is-away-the-owners-answer)).
   This tool keeps no such file;
   the record it keeps names the locks a run read or wrote,
@@ -5369,7 +5369,8 @@ as the headings of this section describe.
 #### The order
 
 After its own newest copy is installed,
-`install` re-points links in known places that target an old copy to the managed copy,
+`install` re-points links in known places (`~/.local/bin`,
+every checkout's `.cache/*-bin` and the global farm) that target an old copy to the managed copy,
 then removes the old copy and its cargo record,
 printing each action
 ([the owner's choice and cost](../../../doc/decision/file-enforcer-rust-rewrite.md#toolchain-mpm-shadow)).
