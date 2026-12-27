@@ -8412,7 +8412,9 @@ a removal goes without a force in the four states where the files are clean and 
 and the other five stay refused
 (the question is in `doc/handover/questions-for-the-owner.md`,
 "Nine shapes Git removes without a force and the wrapper's cleanliness proof refuses";
-the answer is carried by the round's brief until the coordinating session records it).
+the answer is recorded in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A worktree removal follows Git without a force in four states: \"Follow Git for four\"").
 A removal without a force refuses at least what Git's own removal refuses.
 Which of the states Git's own removal deletes without a force are passed here is
 the owner's answer and not this proof's own reading:
@@ -8644,9 +8646,7 @@ which this release's management grammar admits.
 A removal whose plan has head `owed` cannot be cancelled,
 and `cancel-worktree-removal` says plainly that this removal cannot be cancelled.
 
-A removal's plan whose head is `owed` records a clone whose folder and Git entry are already gone
-and whose destruction waits for the last copy of its mount.
-The commit service takes that plan up after its upkeep and destroys the clone when the last copy is gone.
+The commit service takes an owed plan up after its upkeep and destroys the clone when the last copy is gone.
 It destroys the clone's live snapshots newer than its own creation transaction group,
 not the snapshot names the plan recorded,
 because hourly snapshots can rotate while the clone waits,
@@ -9393,19 +9393,13 @@ a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
 and a holder of a kind the table does not end by ending its blockers) and ends nothing.
-A read the holder scan could not finish is not one of them:
-by the owner's answer of 2026-12-01 no unfinished read of the scan stops a two-force removal,
-at either placement,
-and the report prints how many reads were unfinished
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"One answer of 2026-12-01:
-no unfinished read of the holder scan stops a two-force removal").
 Those are the reads `the_tasks_the_act_weighs`
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`)
 makes,
 with no never-end set,
 requester or plan,
 which is what lets them run before the unmount as well as after the plan.
+A read the holder scan could not finish makes none of these refusals.
 A two-force removal therefore reads this account's holders twice before the unmount
 and once after the plan.
 One scan of the mount namespaces answers the two positions before the unmount,
@@ -9667,17 +9661,8 @@ The executable therefore builds the arm itself and threads it down every frame o
 and the seam it travels by lives in `foundation`
 (`src/the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/the_holders_a_forced_removal_hands_over.rs`),
 which every one of those frames already names.
-The count reaches the arm in three places,
-and only two forces reach it at all:
-`the_read_and_its_refusals_before_the_locks_answer`,
-before the entry answers a person's lock and asks the root handler for the unmount,
-and `end_the_holders_the_read_passed`,
-after the last refusal the removal can make from a read and before that request,
-both over the holders one fresh scan saw;
-and `before_the_removal_acts` once,
-after the entry unmounted the clone and wrote the plan,
-and before this removal's first destroy,
-over the holders a second fresh scan saw.
+Only two forces reach the arm at all:
+the count reaches it at the two positions before the unmount and at `before_the_removal_acts` after the plan.
 At one force or none the removal's entry stops at those holders after the plan,
 with the sentence that says the clone stays unmounted and names `cancel-worktree-removal`,
 and the root handler's unmount turn has already refused a holder its own scan named
@@ -12829,7 +12814,8 @@ The propagation service's reload reaches the step as well,
 because that service asks the boot gate to reload,
 and the gate's `ExecReload=` runs `boot-reconcile`.
 
-An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared.
+An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared,
+as the real-pool trial showed.
 A checkout an older boot made private is made shared here,
 so it changes over at the next root run or boot:
 
@@ -12871,6 +12857,7 @@ so it changes over at the next root run or boot:
   the act that refused and the kernel's error number.
   A refusal files no receipt and still writes the record,
   and the writer reads its own record back before it calls the write done.
+  `doctor` will print it beside the live tag once its line is wired.
 
 When root's copy of the program is older than `0.6.1-alpha.110`,
 a private checkout refused by an attach or reported by `doctor` names that copy and the commands that replace it first,
@@ -12885,6 +12872,7 @@ slave and unbindable,
 and one that is not the checkout's,
 each driven through the step as root,
 beside the measurement of the provisional systemd trigger the accepted design asks for.
+This release ships neither the trigger nor its findings.
 
 #### Which ZFS events run a sweep
 
@@ -20389,18 +20377,12 @@ and otherwise the wrapper says what it found and prints the command that clears 
 - "You should (almost) never be waiting."
 - "Invoke real git as rarely as possible."
 - "Fix even pre-existing issues of the pkgs you own."
-- Git's own file-system monitor is off in the person's global configuration,
-  by the owner's decision of 2026-11-03
-  (see the README section "Git's own fsmonitor";
-  `git monochromatic-git-policy-cli doctor` says so),
-  and the Git the wrapper starts for its own work passes `-c core.fsmonitor=false`
-  (owner decision,
-  2026-11-10;
-  see "Real Git starts with traditional hooks off").
-  Nothing here sets,
+- Nothing here sets,
   unsets or pins `core.fsmonitor`,
   and no tier of the judgement counts the daemon's descriptors
-  or working directory as evidence of anything.
+  or working directory as evidence of anything
+  (the person's own configuration and the wrapper's Git are in
+  "Real Git starts with traditional hooks off" and the README section "Git's own fsmonitor").
 
 #### What Git guarantees about who holds a lock
 
@@ -21289,33 +21271,21 @@ and its queries.
 A command the person typed is forwarded and keeps the person's setting.
 Git's own file-watching daemon registers a watch on every directory of the work tree before it answers,
 and a Git that reads the index waits for it for up to `fsmonitor.startTimeout` (60 s by default),
-so a commit step must not depend on the daemon being there or starting;
-two steps of one commit waited 60 s each for it
+so a commit step must not depend on the daemon being there or starting
 (`doc/troubleshooting/git-fsmonitor-daemon-start-wait.md`).
 A program `core.fsmonitor` names is not reached by the hooks path or by any event switch
 (measured on Git 2.56.0,
 including with `hook.fsmonitor-watchman.enabled=false`),
 which is why the setting itself is passed.
-Owner decisions,
-in order,
-quoted with the date each was superseded:
-"To stop the fsmonitor program - we don't need to."
-(kept the wrapper from stopping the monitor;
-superseded 2026-11-03),
-"If git's fsmonitor is fundamentally broken and cannot be easily or meaningfully worked around,
-disable git's fsmonitor globally entirely and make doctor say so."
-(2026-11-03;
-recorded in `README.md`,
-"Git's own fsmonitor"),
-and,
-asked "Should the wrapper switch fsmonitor off for its own internal Git commands only?",
-"B:
-off for internal Git (Recommended)" (2026-11-10;
-`package/git-policy/cli/README.md`,
-"The wrapper's own Git and fsmonitor";
-that questions-file section left for it on 2026-11-19;
-this amends the decision of 2026-11-03,
-which stands for the person's own Git).
+The owner decided on 2026-11-10 that the wrapper's own Git passes `-c core.fsmonitor=false`
+(recorded under "Switch it off for the wrapper's own Git only (adopted 2026-11-10)" in
+`doc/troubleshooting/git-fsmonitor-daemon-start-wait.md`;
+that questions-file section left for it on 2026-11-19),
+which amends the decision of 2026-11-03 that stands for the person's own Git
+(recorded under "Disable the built-in monitor globally (adopted)" in the same document).
+The owner's first answer,
+"To stop the fsmonitor program - we don't need to.",
+kept the wrapper from stopping the monitor until the decision of 2026-11-03 superseded it.
 So the setting is off in the person's global configuration,
 `git monochromatic-git-policy-cli doctor` says so,
 and the wrapper still neither starts nor stops a monitor daemon.
@@ -23405,9 +23375,12 @@ and cannot be disabled or assigned a severity through repository config.
   (`git commit --message <text> -- <paths>`).
   The staging start whose words this reads runs under the C locale,
   so the finding appears whatever language the person's shell asks for,
-  and a token that itself holds Git's closing wording is named whole
+  and a token that itself holds Git's closing wording
+  (`x' did not match any files`) is named whole,
+  because only a wording that ends Git's line closes the refusal
   (`commit_pathspec_matching_nothing.rs`,
-  `private_index_request.rs`).
+  `private_index_request.rs`,
+  `caller_pathspec_request`).
   Every other failure of that staging start keeps its engine-failure report
   (issue 6283).
   The twenty commits that stopped inside that staging on 2026-11-10,
@@ -26367,7 +26340,8 @@ reset,
 clean,
 init) should drop `--quiet` too.
 No such run carries `--quiet` or `-q` where the option only hides messages or progress.
-Git's words are not discarded with the capture of the run:
+Git's words are not discarded with the capture of the run
+(`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/inner_git_words.rs`):
 the service records them as one entry at priority `info` in its log,
 which is the file of the worktree's service beside its address and a line in the journal
 under the identifier every entry of the service carries,
@@ -27556,14 +27530,8 @@ and stay;
 a program that is a hook event is switched off.
 `core.fsmonitor` is among them,
 and the wrapper's own Git passes `-c core.fsmonitor=false` rather than relying on the person's setting;
-a command the person typed keeps it:
-it is off in the person's global configuration
-(owner decisions,
-2026-11-03 and 2026-11-10,
-the later one asking "Should the wrapper switch fsmonitor off for its own internal Git commands only?"
-and answering "B:
-off for internal Git (Recommended)"),
-and `git monochromatic-git-policy-cli doctor` says so.
+a command the person typed keeps it
+("Real Git starts with traditional hooks off" states the decisions and the configuration).
 The configuration file has no command or executable field
 ([`Configuration`](README.md#configuration) in `README.md`),
 and a `postCommit` key is a configuration error
@@ -27827,19 +27795,9 @@ For injected commit-only semantics:
     A pathspec whose elements match no entry of the private index is refused as native Git refuses it:
     the `git add --update` start fails before anything lands,
     and its "pathspec ... did not match any files" sentence is reported as
-    the `explicit-path-commit/pathspec-matches-nothing` finding (see "Core finding event"),
-    which names the token the caller wrote and,
-    when that token begins with a hyphen,
-    says that options belong before `--` (`git commit --message <text> -- <paths>`).
-    A token that itself holds Git's closing wording
-    (`x' did not match any files`) is named whole,
-    because only a wording that ends Git's line closes the refusal.
-    Every other failure of that start stays an engine failure (`commit_pathspec_matching_nothing.rs`;
-    issue 6283).
-    The start whose sentence this is runs under `LC_ALL=C`,
-    so the reading holds under any locale the person's shell asks for
-    (`private_index_request.rs`,
-    `caller_pathspec_request`).
+    the `explicit-path-commit/pathspec-matches-nothing` finding,
+    which names the token the caller wrote and gives the `--` advice
+    (see [Core finding event](#core-finding-event)).
     An empty pathspec file stages nothing,
     as native Git commits nothing for one.
     A pathspec file with more bytes than one command line may carry is passed as a file with `git add --update`,
@@ -30897,9 +30855,6 @@ stops the command with an `engine-failure` event with code `content-unavailable`
 whose message names the real Git and the remedy (point the wrapper at a working Git,
 then run the command again).
 Read-only commands are never checked.
-The constant moves with the test image's Git:
-when the gate image's `git` package moves to a newer release,
-the constant is raised to it with the first gate run on that release.
 Code written while the minimum was 2.55.0 assumed no feature introduced after 2.55.0,
 and no test now runs on an older Git,
 so behavior on one is untested.

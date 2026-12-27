@@ -21,6 +21,14 @@ export component GraphMenu inherits Rectangle {
     width: 0px;
     height: 0px;
 
+    // Slint reaches the clipboard only through a text that a person could select.
+    names := TextInput {
+        visible: false;
+        accessible-role: none;
+        read-only: true;
+        text: Arranging.choices.names;
+    }
+
     area := ContextMenuArea {
         width: 0px;
         height: 0px;
@@ -119,6 +127,16 @@ export component GraphMenu inherits Rectangle {
                     + "  (Delete)";
                 enabled: Arranging.choices.count > 0;
                 activated => { Arranging.put-away(); }
+            }
+            MenuItem {
+                title: Arranging.choices.count > 1 ? "Copy " + Arranging.choices.count + " names for the settings file"
+                    : "Copy name for the settings file";
+                enabled: Arranging.choices.count > 0;
+                activated => {
+                    names.select-all();
+                    names.copy();
+                    Arranging.tell-about-copied-names();
+                }
             }
             MenuSeparator { }
             Menu {
