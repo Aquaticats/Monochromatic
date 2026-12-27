@@ -64,20 +64,6 @@ function daemonHasEnded(daemon: BackgroundProgram,): boolean {
 }
 
 /**
- Ends a wait for a condition that never ends by itself.
-
- @returns False always
-
- @example
- ```ts
- neverEnded(); // false
- ```
- */
-function neverEnded(): boolean {
-  return false;
-}
-
-/**
  The null sink this step creates before the suite starts, under a name no other step reuses.
  */
 const RELEASE_SINK_NAME = 'music_player_e2e_release';
@@ -110,29 +96,17 @@ export async function startAudio(
   /**
    The daemons, in the order their sockets appear.
    */
-  const daemons: readonly (readonly [
-    string,
-    string
-  ])[] = [
-    [
-      'pipewire',
-      'pipewire'
-    ],
-    [
-      'pipewire-pulse',
-      'pipewire-pulse'
-    ],
-    [
-      'wireplumber',
-      'wireplumber'
-    ],
+  const daemons: readonly string[] = [
+    'pipewire',
+    'pipewire-pulse',
+    'wireplumber',
   ];
   /**
    What was started, ended by the caller when the step ends.
    */
   const started: BackgroundProgram[] = [];
   try {
-    for (const [program, logName,] of daemons) {
+    for (const program of daemons) {
       /**
        The daemon started in this pass.
        */
@@ -142,7 +116,7 @@ export async function startAudio(
         env,
         log: join(
           out,
-          `${logName}.log`,
+          `${program}.log`,
         ),
       },);
       started.push(daemon,);
@@ -294,7 +268,6 @@ export async function createReleaseSink(env: Readonly<Record<string, string>>,):
         || `exit ${String(attempt.status,)}`;
       return attempt.status === 0;
     },
-    ended: neverEnded,
     deadline: 20_000,
   },);
   if (!madeDefault) {

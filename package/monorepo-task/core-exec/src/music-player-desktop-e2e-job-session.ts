@@ -59,20 +59,6 @@ async function runUserManagerProbe(env: Readonly<Record<string, string>>,): Prom
 }
 
 /**
- Ends a wait for a condition that never ends by itself.
-
- @returns False always
-
- @example
- ```ts
- neverEnded(); // false
- ```
- */
-function neverEnded(): boolean {
-  return false;
-}
-
-/**
  Whether a path is a socket.
 
  @param path - Path to inspect
@@ -172,7 +158,6 @@ export async function bringUpUserSession(): Promise<Record<string, string>> {
     holds: async function busSocketThere(): Promise<boolean> {
       return await isSocket(bus,);
     },
-    ended: neverEnded,
     deadline: 60_000,
   },);
   if (!appeared) {

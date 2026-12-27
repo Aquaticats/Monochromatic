@@ -43,7 +43,8 @@ export type BackgroundProgram = {
 
  @param holds - What is waited for
 
- @param ended - Whether the program that would make it hold has ended, which ends the wait
+ @param ended - Whether the program that would make it hold has ended, which ends the wait; when left out, nothing
+   ends the wait early
 
  @param deadline - How long to wait, in milliseconds
 
@@ -61,7 +62,7 @@ export async function waitFor(
     deadline,
   }: {
     readonly holds: () => Promise<boolean>;
-    readonly ended: () => boolean;
+    readonly ended?: () => boolean;
     readonly deadline: number;
   },
 ): Promise<boolean> {
@@ -73,7 +74,7 @@ export async function waitFor(
     // oxlint-disable-next-line eslint/no-await-in-loop -- one look at a time, a pause between them
     if (await holds())
       return true;
-    if (ended())
+    if (ended?.() === true)
       return false;
     // oxlint-disable-next-line eslint/no-await-in-loop -- the pause between two looks
     await setTimeout(LOOK_MILLISECONDS,);

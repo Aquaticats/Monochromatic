@@ -28,18 +28,6 @@ export function failedCheckLines(output: string,): readonly string[] {
 }
 
 /**
- The suite's closing summary line, when it printed one.
-
- @param output - The suite's combined output
-
- @returns The summary line such as `152 passed, 0 failed, 1 not injectable; 298.0 s`, or the empty string
-
- @example
- ```ts
- const line = summaryLineOf('152 passed, 0 failed, 1 not injectable; 298.0 s\n',);
- ```
- */
-/**
  Whether a line opens with one run of ASCII digits and the passed marker.
 
  @param line - One line of the suite's output

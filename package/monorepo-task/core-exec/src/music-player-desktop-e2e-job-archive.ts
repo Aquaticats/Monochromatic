@@ -354,9 +354,6 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
     },),);
   }
   /**
-   The program inside the unpacked tree.
-   */
-  /**
    The downloaded archive's file name.
    */
   const archiveName = basename(promised.url,);
