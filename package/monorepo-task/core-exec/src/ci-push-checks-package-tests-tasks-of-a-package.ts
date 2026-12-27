@@ -144,6 +144,10 @@ export type PackageTasks = {
    The tasks that must run alone rather than in the one Pants call of the package, by task reference, with why.
    */
   readonly serialTaskReasons: ReadonlyMap<string, string>;
+  /**
+   The normalized Pants addresses of each task and the targets of the same package it runs after, by task reference.
+   */
+  readonly taskReachedAddresses: ReadonlyMap<string, readonly string[]>;
 };
 
 /**
@@ -339,6 +343,10 @@ export function packageTasksOf({
    The tasks that must run alone, with why.
    */
   const serialTaskReasons = new Map<string, string>();
+  /**
+   The normalized Pants addresses each task and its same-package dependencies name.
+   */
+  const taskReachedAddresses = new Map<string, readonly string[]>();
   for (const target of targetNames) {
     /**
      The task reference the target names.
@@ -363,6 +371,16 @@ export function packageTasksOf({
         reason,
       );
     }
+    taskReachedAddresses.set(
+      task,
+      [...ownTargetsRunBy({
+        targets,
+        name: target,
+        folder,
+      },),].map(function addressOfReached(name: string,): string {
+        return `${folder}:${name}`;
+      },),
+    );
   }
   return {
     unitTestTask: targetNames.includes(UNIT_TEST_TARGET,) ? packageUnitTestTaskOf({ folder, },) : '',
@@ -403,6 +421,7 @@ export function packageTasksOf({
       && typeCheck.value
         .printsWhatItWrote,
     serialTaskReasons,
+    taskReachedAddresses,
   };
 }
 

@@ -163,6 +163,65 @@ await describe({
           },
         },),
         it({
+          name: 'passes a task whose completed line an earlier Pants call printed, so Pants may cache it out of the joint call',
+          fn: async () => {
+            /**
+             The lines the runner printed.
+             */
+            const printed: string[] = [];
+            /**
+             The single task calls made.
+             */
+            const singleCalls: string[] = [];
+            /**
+             What became of the package.
+             */
+            const outcome = onlyOutcome(await testPackages({
+              folders: ['package/call/one',],
+              cwd: '/nowhere',
+              needsOf: async function nothing() {
+                return NO_NEEDS;
+              },
+              targetsOf: targetsOf(THREE_SMALL_TASKS,),
+              runTest: async function unit() {
+                return {
+                  status: 0,
+                  output: 'Completed: Running the `adhoc_tool` at package/call/one:test.scripts (0.7s)\n',
+                };
+              },
+              runTestTasks: async function together() {
+                return {
+                  status: 0,
+                  output: [
+                    'Completed: Running the `adhoc_tool` at package/call/one:lint.alpha (0.3s)',
+                    'Completed: Running the `adhoc_tool` at package/call/one:lint.beta (0.4s)',
+                  ].join('\n',),
+                };
+              },
+              runTestTask: async function alone({ task, },) {
+                singleCalls.push(task,);
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function print(line: string,) {
+                printed.push(line,);
+              },
+              printError: function ignore() {},
+            },),);
+            expect(outcome.verdict,).toBe('passed',);
+            expect(singleCalls,).toStrictEqual([],);
+            expect(printed.filter(function isTaskTime(line: string,): boolean {
+              return line.startsWith('task-time ',);
+            },),).toStrictEqual([
+              'task-time //package/call/one:lint:alpha 300',
+              'task-time //package/call/one:lint:beta 400',
+              'task-time //package/call/one:test:scripts 700',
+            ],);
+          },
+        },),
+        it({
           name: 'runs each task alone when the joint call is red, so the red task is named with its own output',
           fn: async () => {
             /**

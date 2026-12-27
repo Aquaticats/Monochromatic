@@ -9,7 +9,10 @@
 
 import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
 import { filePartCommandOf, } from './ci-push-checks-package-test-files-run.ts';
-import { completedTaskMillisecondsOf, } from './ci-push-checks-package-tests-joint-call.ts';
+import {
+  completedTargetMillisecondsOf,
+  taskTargetAddressOf,
+} from './ci-push-checks-package-tests-joint-call.ts';
 import {
   failingLinesOf,
   PANTS_RAN_NOTHING,
@@ -188,13 +191,17 @@ async function judgedTestTaskOf({
 }
 
 /**
- Runs a package's other tasks together in one Pants call, reading each task's time from Pants' own completed line. A
- call that is red, or that printed no completed line for one of its addresses, runs each task once more alone so the
- culprit is named with its own output and its time is measured on its own.
+ Runs a package's other tasks together in one Pants call, reading each task's time from Pants' own completed lines. A
+ call that is red, or that printed no completed line for a task or any target it runs after, runs each task once more
+ alone so the culprit is named with its own output and its time is measured on its own.
 
  @param folder - the package
 
  @param tasks - the task references to run together
+
+ @param earlierOutputs - what the package's earlier Pants calls printed, for tasks they ran and Pants cached
+
+ @param taskReachedAddresses - the normalized Pants addresses each task and its same-package dependencies name
 
  @param tools - what the shard checks with
 
@@ -202,16 +209,20 @@ async function judgedTestTaskOf({
 
  @example
  ```ts
- await judgedJointTasksOf({ folder: 'package/a/core', tasks: ['//package/a/core:test:scripts'], tools });
+ await judgedJointTasksOf({ folder: 'package/a/core', tasks: ['//package/a/core:test:scripts'], earlierOutputs: [], taskReachedAddresses: new Map(), tools });
  ```
  */
 async function judgedJointTasksOf({
   folder,
   tasks,
+  earlierOutputs,
+  taskReachedAddresses,
   tools,
 }: {
   readonly folder: string;
   readonly tasks: readonly string[];
+  readonly earlierOutputs: readonly string[];
+  readonly taskReachedAddresses: ReadonlyMap<string, readonly string[]>;
   readonly tools: RunTools;
 },): Promise<readonly JudgedRun[]> {
   /**
@@ -223,34 +234,83 @@ async function judgedJointTasksOf({
     cwd: tools.cwd,
   },);
   /**
-   Milliseconds each task took, from Pants' own completed lines.
+   Milliseconds each target took in the joint call, from Pants' own completed lines.
    */
-  const times = completedTaskMillisecondsOf({
-    output: run.output,
-    tasks,
-  },);
+  const jointCompleted = completedTargetMillisecondsOf({ output: run.output, },);
+  /**
+   Milliseconds each target took in the package's earlier calls, from Pants' own completed lines.
+   */
+  const earlierCompleted = new Map<string, number>();
+  for (const earlierOutput of earlierOutputs) {
+    for (const [address, milliseconds,] of completedTargetMillisecondsOf({ output: earlierOutput, },)) {
+      if (!earlierCompleted.has(address,)) {
+        earlierCompleted.set(
+          address,
+          milliseconds,
+        );
+      }
+    }
+  }
+  /**
+   The normalized Pants addresses one task and its same-package dependencies name.
+   */
+  function reachedAddressesOf(task: string,): readonly string[] {
+    return taskReachedAddresses.get(task,)
+      ?? [taskTargetAddressOf({ task, },),];
+  }
+  /**
+   Whether Pants printed a completed line in either call for one task or one of the targets it runs after.
+   */
+  function ranInACall(task: string,): boolean {
+    return reachedAddressesOf(task,)
+      .some(function hasCompleted(address: string,): boolean {
+        return jointCompleted.has(address,) || earlierCompleted.has(address,);
+      },);
+  }
+  /**
+   Milliseconds Pants reported for one task, or the sum of its completed dependencies when Pants cached its own line.
+   */
+  function millisecondsOfTask(task: string,): number {
+    /**
+     The task's own normalized Pants address.
+     */
+    const own = taskTargetAddressOf({ task, },);
+    /**
+     The task's own time from the joint call or an earlier call, when Pants printed it.
+     */
+    const ownMilliseconds = jointCompleted.get(own,)
+      ?? earlierCompleted.get(own,);
+    if (ownMilliseconds !== undefined) return ownMilliseconds;
+    /**
+     Sum of the task's dependencies' times Pants printed.
+     */
+    const total = { milliseconds: 0, };
+    for (const address of reachedAddressesOf(task,)) {
+      if (address === own) continue;
+      /**
+       The dependency's time from the joint call or an earlier call.
+       */
+      const dependencyMilliseconds = jointCompleted.get(address,)
+        ?? earlierCompleted.get(address,);
+      if (dependencyMilliseconds !== undefined) total.milliseconds += dependencyMilliseconds;
+    }
+    return total.milliseconds;
+  }
   /**
    Whether the call printed Pants' line that it ran no target.
    */
   const ranNothing = run.output
     .includes(PANTS_RAN_NOTHING,);
   /**
-   Whether every task printed a completed line and the call passed.
+   Whether the call passed and every task or a target it runs after has a completed line.
    */
   const passed = (run.stoppedAfterMilliseconds === undefined)
     && (run.status === 0)
     && (!ranNothing)
-    && tasks.every(function ran(task: string,): boolean {
-      return times.has(task,);
-    },);
+    && tasks.every(ranInACall,);
   if (passed) {
     return tasks.map(function passedTask(task: string,): JudgedRun {
-      /**
-       Milliseconds Pants reported for the task.
-       */
-      const milliseconds = times.get(task,)
-        ?? 0;
-      tools.print(`task-time ${task} ${String(milliseconds,)}`,);
+      tools.print(`task-time ${task} ${String(millisecondsOfTask(task,),)}`,);
       return judgedRunOf({
         run: {
           status: 0,
@@ -361,6 +421,8 @@ async function judgedPartOf({
 
  @param serialTaskReasons - the tasks that run alone, by task reference
 
+ @param taskReachedAddresses - the normalized Pants addresses each task and its same-package dependencies name
+
  @param tools - what the shard checks with
 
  @param unitTestFiles - the part's files when this runs one part of the package's unit test files
@@ -394,6 +456,7 @@ export async function judgedRunsOf({
   testTasks,
   lintTasks,
   serialTaskReasons = new Map(),
+  taskReachedAddresses = new Map(),
   tools,
   unitTestFiles,
   otherWork = true,
@@ -407,6 +470,7 @@ export async function judgedRunsOf({
   readonly testTasks: readonly string[];
   readonly lintTasks?: readonly string[];
   readonly serialTaskReasons?: ReadonlyMap<string, string>;
+  readonly taskReachedAddresses?: ReadonlyMap<string, readonly string[]>;
   readonly tools: RunTools;
   readonly unitTestFiles?: readonly string[];
   readonly otherWork?: boolean;
@@ -416,6 +480,10 @@ export async function judgedRunsOf({
    */
   const runs: JudgedRun[] = [];
   /**
+   What the package's earlier Pants calls printed, for tasks they ran and Pants cached.
+   */
+  const earlierOutputs: string[] = [];
+  /**
    Runs the type check, when there is one and this part does that work.
    */
   async function checkTypes(): Promise<void> {
@@ -424,6 +492,7 @@ export async function judgedRunsOf({
      What the type check left.
      */
     const run = await tools.runTypeCheck(typeCheckTask,);
+    earlierOutputs.push(run.output,);
     runs.push(judgedRunOf({
       run,
       reason: typeCheckRedReasonOf({
@@ -443,6 +512,7 @@ export async function judgedRunsOf({
         folder,
         cwd: tools.cwd,
       },);
+      earlierOutputs.push(run.output,);
       runs.push(judgedRunOf({
         run,
         reason: redReasonOf({ run, },),
@@ -530,6 +600,8 @@ export async function judgedRunsOf({
     const jointRuns = await judgedJointTasksOf({
       folder,
       tasks: jointTasks,
+      earlierOutputs,
+      taskReachedAddresses,
       tools,
     },);
     runs.push(...jointRuns,);
@@ -539,6 +611,7 @@ export async function judgedRunsOf({
      What the window test left.
      */
     const run = await tools.runWindowTest(windowTestTask,);
+    earlierOutputs.push(run.output,);
     runs.push(judgedRunOf({
       run,
       reason: windowTestRedReasonOf({ run, },),
@@ -552,6 +625,8 @@ export async function judgedRunsOf({
     const jointRuns = await judgedJointTasksOf({
       folder,
       tasks: jointTasks,
+      earlierOutputs,
+      taskReachedAddresses,
       tools,
     },);
     runs.push(...jointRuns,);

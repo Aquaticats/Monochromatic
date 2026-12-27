@@ -1,9 +1,9 @@
 /**
- Reads the time of each task from the output of one Pants call that ran several of a package's tasks.
+ Reads the time of each target from the output of one Pants call that ran several of a package's tasks.
 
  Pants prints one completed line per target as `Completed: Running the `adhoc_tool` at <address> (<duration>)`, which
- the joint call reads so each task keeps its own measured time. An address the call did not print a completed line for
- ran nothing, which a green status does not show when another address matched.
+ the joint call reads so each task keeps its own measured time. Pants may leave a cached or empty wrapper target out of
+ the lines, so the caller looks for the task itself or one of the targets it runs after.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -52,6 +52,22 @@ const MILLISECONDS_PER_HOUR = 3_600_000;
  */
 function normalizedAddressOf(address: string,): string {
   return address.startsWith('//',) ? address.slice('//'.length,) : address;
+}
+
+/**
+ The Pants address one task reference names, without its leading double slash.
+
+ @param task - a task reference such as `//package/a/b:test:scripts`
+
+ @returns the normalized Pants address, as `package/a/b:test.scripts`
+
+ @example
+ ```ts
+ taskTargetAddressOf({ task: '//package/a/b:test:scripts' }); // 'package/a/b:test.scripts'
+ ```
+ */
+export function taskTargetAddressOf({ task, }: { readonly task: string; },): string {
+  return normalizedAddressOf(pantsTargetAddressOf({ task, },),);
 }
 
 /**
@@ -107,45 +123,26 @@ function millisecondsOfPantsDuration(text: string,): number {
 }
 
 /**
- Milliseconds of each task in a Pants call's output, from the completed line naming its address.
+ Milliseconds of each target in a Pants call's output, from the completed line naming its address.
 
  @param output - everything the call printed
 
- @param tasks - the task references in the call
-
- @returns each task's milliseconds, absent for a task whose address printed no completed line
+ @returns each normalized Pants address with its milliseconds
 
  @example
  ```ts
- completedTaskMillisecondsOf({
+ completedTargetMillisecondsOf({
    output: 'Completed: Running the `adhoc_tool` at package/a/b:test.x (0.3s)\n',
-   tasks: ['//package/a/b:test:x'],
-}).get('//package/a/b:test:x'); // 300
+ }).get('package/a/b:test.x'); // 300
  ```
  */
-export function completedTaskMillisecondsOf({
+export function completedTargetMillisecondsOf({
   output,
-  tasks,
 }: {
   readonly output: string;
-  readonly tasks: readonly string[];
 },): ReadonlyMap<string, number> {
   /**
-   Each task by its normalized Pants address.
-   */
-  const taskByAddress = new Map<string, string>();
-  for (const task of tasks) {
-    /**
-     The Pants address the task reference names, without its leading double slash.
-     */
-    const address = normalizedAddressOf(pantsTargetAddressOf({ task, },),);
-    taskByAddress.set(
-      address,
-      task,
-    );
-  }
-  /**
-   Times found, by task reference.
+   Times found, by normalized Pants address.
    */
   const times = new Map<string, number>();
   for (const line of output.split('\n',)) {
@@ -178,11 +175,6 @@ export function completedTaskMillisecondsOf({
       openAt,
     ),);
     /**
-     The task this line names, or nothing for another target.
-     */
-    const task = taskByAddress.get(address,);
-    if (task === undefined) continue;
-    /**
      Where the duration ends.
      */
     const closeAt = line.indexOf(
@@ -191,19 +183,19 @@ export function completedTaskMillisecondsOf({
     );
     if (closeAt === (-1)) continue;
     /**
-     Milliseconds the line states for the task.
+     The duration text between the completed line's parentheses.
      */
     const duration = line.slice(
       openAt + DURATION_OPEN.length,
       closeAt,
     );
     /**
-     Milliseconds the duration names, or the sentinel for text that is no duration.
+     Milliseconds the duration names, or `NaN` for text that is no duration.
      */
     const milliseconds = millisecondsOfPantsDuration(duration,);
     if (!Number.isNaN(milliseconds,)) {
       times.set(
-        task,
+        address,
         Math.round(milliseconds,),
       );
     }
