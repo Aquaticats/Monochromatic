@@ -216,8 +216,10 @@ at least 4 times today."
 ## 5c. Device layouts were judged in a stretched preview
 
 **What happened.**
-The file-options preview stretched a 411×923 layout to fill a large window.
-The user saw a distorted render and reasonably asked whether it had been checked.
+The file-options preview stretched a 411×923 or an 852×883 layout to fill a large window.
+The user saw a distorted render,
+said "they don't look alright",
+and reasonably asked whether it had been checked.
 **The rule.**
 Every device candidate renders inside a fixed device-size frame
 that scales to fit (see unf-f,

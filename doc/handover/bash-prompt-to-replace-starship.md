@@ -102,6 +102,12 @@ the screen differences and the Ctrl+C fault stayed.
 It ran under `tmux` in a container,
 not in OdyTTY.
 
+## Installed rewrite syntax, 2026-12-27T04:12:17-05:00
+
+The installed programs now use [the shared template syntax](../decision/javascript-style-rewrite-templates.md).
+The default account mask is `${first}*(x${middle.length})${last}`.
+The versions and `${len:name}` syntax in the record dated 2026-12-21 are historical.
+
 ## State on 2026-12-21
 
 Merged into `main`:
