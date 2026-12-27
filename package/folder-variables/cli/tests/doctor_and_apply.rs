@@ -10,7 +10,6 @@
 
 mod common;
 
-use std::fs;
 use std::path::PathBuf;
 use std::process::{
     Command,
@@ -276,11 +275,13 @@ fn a_literal_sensitive_name_counts_and_a_prepend_is_refused_with_a_way_out() {
 
 #[test]
 fn config_dir_is_the_folder_and_a_misspelling_is_told_the_right_one() {
-    let world: World = world(Some(r#"{
+    let world: World = world(Some(
+        r#"{
       "allowed": [
         { "name": ["KUBECONFIG"], "value": [".*/home/.*/kube[.]yaml"], "in": ["~/work/.*"] }
       ]
-    }"#));
+    }"#,
+    ));
     let project: PathBuf = folder(&world, "work/proj");
     write_project(
         &project,
