@@ -22,22 +22,22 @@ which is why the report said "sometimes".
 
 ## Decisions
 
--   **Long quotes get a uniform multi-line slot.**
+-   Long quotes get a uniform multi-line slot.
     Not truncation,
     not a font shrink,
     not a horizontal marquee,
     and not rewriting the quotes.
--   **Quote text is fixed.**
+-   Quote text is fixed.
     The layout absorbs whatever length it is given.
     A layout that only works for the current nine strings would break the next time a quote is added,
     and `TODO.generalize-ssg.md:34-36` plans to make `tickerQuotes` site-configurable.
--   **320px is the supported floor.**
+-   320px is the supported floor.
 -   **`prefers-reduced-motion: reduce` is handled**,
     which the ticker never did.
     The animation pauses on a single quote rather than swapping quotes instantly,
     because an instant swap is still auto-updating content the visitor cannot pause,
     so it would not discharge WCAG 2.2.2.
--   **No media query and no container query.**
+-   No media query and no container query.
     All nine quotes share one CSS grid cell,
     so the slot is the tallest quote's wrapped height at the current width,
     computed by layout.
@@ -45,8 +45,8 @@ which is why the report said "sometimes".
     and the result holds for any font,
     any width,
     and any quote set.
--   **One shared timeline,
-    per-quote `animation-delay`.**
+-   One shared timeline,
+    per-quote `animation-delay`.
     Every delay is negative,
     which seeks each quote into an already-running cycle.
     That is what lets `animation-play-state: paused` freeze each quote exactly
@@ -55,8 +55,8 @@ which is why the report said "sometimes".
 -   **A `random()` seed rotates the starting quote per load**,
     registered through `@property` so engines without `random()` fall back to its
     `initial-value` and start at the first quote.
--   **Graceful degradation,
-    no script.**
+-   Graceful degradation,
+    no script.
     No JS fallback for the randomness.
     `shuffle-children` earned its script because quiz question order is functional;
     a footer joke starting in the same place is not a defect.
@@ -65,22 +65,22 @@ which is why the report said "sometimes".
 
 ## Rejected alternatives
 
--   **Hard one line with `text-overflow: ellipsis`.**
+-   Hard one line with `text-overflow: ellipsis`.
     The two longest quotes are the two with the best payload.
--   **Natural per-quote height.**
+-   Natural per-quote height.
     Needs runtime measurement or a jumping footer height.
--   **Horizontal marquee.**
+-   Horizontal marquee.
     A full redesign,
     slow to read,
     and an accessibility liability.
--   **Shortening the quotes.**
+-   Shortening the quotes.
     Moves the threshold instead of solving the general case.
 -   **A hidden sizer element** holding a copy of the longest quote,
     which would have let the existing translate-the-track mechanism stay.
     Rejected because it pins correctness to a build-time guess about which string wraps tallest,
     which is not the same as longest by character count,
     and because generalize-ssg will hand those strings to site config.
--   **Container query with `ch` breakpoints.**
+-   Container query with `ch` breakpoints.
     Measured as workable:
     `ch` inside `@container` resolves against the container's own font,
     so a 300px container at `font-size: 32px` did not match
@@ -133,21 +133,21 @@ Forcing the seed to 8 selects the 103-character quote and renders all three line
 
 Recorded so a future session does not re-derive them.
 
--   **A bare `random()` is per-element,
-    not shared.**
+-   A bare `random()` is per-element,
+    not shared.
     The omitted key means `auto`,
     which the specification defines as `element-scoped property-index-scoped`.
     `shuffle-children`'s per-child intent was right all along.
--   **`cssRandom` emitted a stale grammar.**
+-   `cssRandom` emitted a stale grammar.
     See `doc/troubleshooting/css-random.md`.
     That was a prerequisite fix,
     not scope creep,
     because the accepted design needs a working `random()` helper.
--   **The `1rem` gutter does not cost a line at 320px.**
+-   The `1rem` gutter does not cost a line at 320px.
     An earlier claim that it "will likely push an extra line" was arithmetic,
     not measurement,
     and measurement contradicted it.
--   **The media-versus-container question should never have been asked.**
+-   The media-versus-container question should never have been asked.
     Neither is needed.
 
 ## Commits

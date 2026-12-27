@@ -137,7 +137,7 @@ and the same cap did not reproduce it later.
 
 ## Cause and fix
 
-- **A run's wall clock and a test's wait were the same 60 s.**
+- A run's wall clock and a test's wait were the same 60 s.
   The driver counts the wall clock from before Pi starts,
   so start-up is inside it;
   a test that waited 60 s for an event was racing the limit that ends the run.
@@ -155,7 +155,7 @@ and the same cap did not reproduce it later.
   that 300 s is enough for every host,
   only that it is far above the events a test
   waits for and that a run which truly hangs still ends either at that bound or at the test's own outer deadline.
-- **A stalled delivery was asserted through a wall clock shorter than start-up.**
+- A stalled delivery was asserted through a wall clock shorter than start-up.
   The event that matters is the bound the watch asks for when it delivers,
   which is no more than what the run has left.
   A new test in
@@ -169,7 +169,7 @@ and the same cap did not reproduce it later.
   only that the claim is now measured at the seam and the failure paths around it (a refused message,
   an unreadable entry,
   a named pipe) stay covered end to end.
-- **A run whose wall clock ended before Pi's first event was asked to abort.**
+- A run whose wall clock ended before Pi's first event was asked to abort.
   The teardown aborts only a Pi the record holds at work,
   and the wall-clock test could not know Pi had started a turn inside a 1 s limit on a slow host.
   The abort is now asserted on a run the test ends with its stop file after the feed has
@@ -179,7 +179,7 @@ and the same cap did not reproduce it later.
   the wall clock reason and a recorded Pi exit.
   Not claimed:
   that the composition of the two is the same single test.
-- **A recovering retry was written after the settle it answers.**
+- A recovering retry was written after the settle it answers.
   The record takes an error as the run's own only when Pi settles on it,
   so a settle between the error and the retry leaves the failure standing until the retry's reply clears it,
   and a watch that looks in that gap ends the run.
@@ -192,7 +192,7 @@ and the same cap did not reproduce it later.
   Not claimed:
   that real Pi never settles before an automatic retry;
   no evidence either way was gathered.
-- **Pi's leaving got 1.5 s per stage.**
+- Pi's leaving got 1.5 s per stage.
   The tests about Pi leaving on its own terms now leave the bound the driver ships (5 s);
   the 1.5 s bound stays only where the stage bound is the subject (a Pi that ignores its
   input closing or its first signal,
@@ -203,15 +203,15 @@ and the same cap did not reproduce it later.
   including 10 percent of one processor,
   so this raise is the driver's own shipped bound applied to the tests,
   not a measured defect.
-- **An answer that must arrive and a report the connection makes had 10 s.**
+- An answer that must arrive and a report the connection makes had 10 s.
   Both are now 60 s;
   they cost nothing unless the connection itself is broken.
   No failure was reproduced for either.
-- **The feed's open failure had 5 s.**
+- The feed's open failure had 5 s.
   It is an in-process open;
   the wait is now 60 s and names what never appeared.
   No failure was reproduced for it.
-- **A killed driver reported a null exit status.**
+- A killed driver reported a null exit status.
   `exitOf` now names the signal in the text a failing test prints,
   so a test the outer deadline killed says so.
 
@@ -410,7 +410,7 @@ From lines 46408 to 46408 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Two more runs ended at 16:19.**
+- Two more runs ended at 16:19.
   The author of the push of a branch that is not checked out ended its thirteenth run at `a38c6dbcc7` and reports it **incomplete**:
   of the review's findings the first,
   fourth,
@@ -2498,10 +2498,8 @@ and so is every test file's bound:
 the cause was the plan and the bounds were the detectors that found it.
 
 Amended 2026-12-17T02:45:00-05:00:
-the quota reader moved from `mise.toml` to
-`package/monorepo-task/cli/src/processor-allowance.ts`,
-and its upward walk now takes the smallest finite quota at or above the cgroup
-rather than the nearest one.
+the quota reader moved from `mise.toml` to `package/monorepo-task/cli/src/processor-allowance.ts`,
+and its upward walk now takes the smallest finite quota at or above the cgroup rather than the nearest one.
 The root `task.ts`,
 the shared prelude,
 `task-dispatch.ts`,
@@ -2514,8 +2512,7 @@ the shared prelude,
   and `cpu.stat` and `memory.events` rule out a throttle of that length and any memory pressure,
   but the stall itself was not traced.
 - `task.ts` at the repository root and the package fanout this round left on
-  `availableParallelism()` now call the shared reader that the amendment of
-  2026-12-17 names.
+  `availableParallelism()` now call the shared reader that the amendment of 2026-12-17 names.
 - These are one machine's figures.
   Another package's suite has other file counts and other caps,
   and a run capped at 1000 percent plans 10 workers by the same reading.
@@ -2524,14 +2521,11 @@ the shared prelude,
 
 This section records the state before 2026-12-17,
 when `wallClockMillisecondsToReach` and the sizing run still existed;
-the section
-"A wall clock that reaches its own run's line,
-seen on 2026-11-16 and mended on 2026-12-17"
-records their removal.
+the section "A wall clock that reaches its own run's line,
+seen on 2026-11-16 and mended on 2026-12-17" records their removal.
 The named control
 `sizes the wall clock from a run that shows its wait although a planted pause outlasts the work it left behind`
-was replaced that day by
-`reaches its wait behind a planted pause on a longer clock whose work still outlasts it`.
+was replaced that day by `reaches its wait behind a planted pause on a longer clock whose work still outlasts it`.
 
 This section answers issue 6416 for one case,
 `ends a run at its wall clock while the build it left still runs, and says on the feed what it waited for`
@@ -2886,11 +2880,9 @@ stopped the test's row and a real start before Pi ran.
 a timeout prints the store,
 attempt,
 cause and pause on the driver's standard error,
-waits
-`START_PAUSE_MILLISECONDS`,
+waits `START_PAUSE_MILLISECONDS`,
 reads once more,
-and still throws `SecretEnvironmentUnreadableError` when the second read
-also fails;
+and still throws `SecretEnvironmentUnreadableError` when the second read also fails;
 a failure that is no timeout stops at once.
 Neither bound was resized,
 and the owner's open question in `doc/handover/questions-for-the-owner.md`

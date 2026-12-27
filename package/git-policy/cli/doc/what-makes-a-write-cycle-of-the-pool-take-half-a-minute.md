@@ -114,8 +114,7 @@ and had the three prewarm items before it,
 while the subvolume deletion still stood as the one item left.
 The subvolume deletion at 17:11:45 reported that the worktree was left in place.
 So the work in 17:08:45 to 17:11:26 was the prewarm items.
-What a prewarm item does is copy source build directories into the new worktree's
-build directories,
+What a prewarm item does is copy source build directories into the new worktree's build directories,
 file by file,
 through `copy_file_exclusive`
 (`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_file_copying.rs:129`),
@@ -221,8 +220,7 @@ decref_no_entry                 4    162474250
 The watch read `/proc/spl/kstat/zfs/zpcachyos/txgs` every two seconds
 for half an hour,
 recorded every committed cycle,
-and kept each cycle whose `stime` reached 3 s
-together with the process I/O counters that grew during it
+and kept each cycle whose `stime` reached 3 s together with the process I/O counters that grew during it
 and the `/proc/spl/kstat/zfs/brtstats` deltas.
 The watch ran in a systemd-run user scope from 17:24:52 to 17:54:54:
 
@@ -592,8 +590,7 @@ with the service's `write_bytes` up 26,707,241,839 bytes in it.
 
 A guest of the `cachyos-7.3.5-1-zfs-2.4.4` template was created for this measurement
 and destroyed through `mvm` when the measurement ended;
-`mvm --backend libvirt list --prefix why-txg-` then said
-`no VM begins this round's prefix`.
+`mvm --backend libvirt list --prefix why-txg-` then said `no VM begins this round's prefix`.
 
 ```sh
 # guest creation and destruction commands at 2026-12-24T17:28:33-05:00 and 17:44:18-05:00
@@ -869,8 +866,7 @@ while the plain-copy and small-file arms moved no BRT counter,
 and the first cycle after each clone tree was freed and settled took 0.0 ms of `stime`.
 Cloning 1,000 distinct blocks costs 42 ms of sync for 1.2 MiB of metadata written (experiment 2),
 where writing 1,000 blocks plainly costs 210 ms for 32 MiB.
-For the host's 17:25 cycle of 38.7 s
-the watch observed 984,756 BRT addref entries
+For the host's 17:25 cycle of 38.7 s the watch observed 984,756 BRT addref entries
 (`addref_entry_on_disk=841791` plus `addref_entry_not_on_disk=142965`).
 At 41.7 ms per 1,000 blocks that is 41 s of sync work,
 which is the same order as the 38.7 s the pool reported.
@@ -974,7 +970,7 @@ which is the work the guest's 42 ms and 22 ms per 1,000 blocks measure.
 
 ## Other causes weighed
 
-- **The ZFS snapshot timer.**
+- The ZFS snapshot timer.
   The system journal shows the `Snapshot ZFS Pool` timer running every 15 minutes:
   at 17:00 it took 56 s,
   at 17:15 it took 3.2 s,
@@ -985,8 +981,7 @@ which is the work the guest's 42 ms and 22 ms per 1,000 blocks measure.
   six seconds before txg 968165 began at 17:30:06,
   and the other slow cycles fall between runs.
   A long snapshot run can stretch a cycle beside it,
-  but these 15-minute runs do not explain
-  the 17:08:48 add or the watch's slow cycles.
+  but these 15-minute runs do not explain the 17:08:48 add or the watch's slow cycles.
 
 ```sh
 # system journal, 2026-12-24T17:00:00 to 17:55:00
@@ -1015,7 +1010,7 @@ journalctl --no-hostname --output=short-iso-precise \
 2026-12-24T17:45:06.144184-05:00 sanoid[335706]: INFO: pruning snapshots...
 2026-12-24T17:45:06.146561-05:00 systemd[1]: sanoid-prune.service: Deactivated successfully.
 ```
-- **A dataset or many files being destroyed.**
+- A dataset or many files being destroyed.
   The journal line at 17:08:45 named three prewarm items and one `subvolume-delete`;
   the round ending at 17:11:26 had only the `subvolume-delete` left,
   and the 17:11:45 line says the worktree could not be deleted and stayed in place.
@@ -1030,15 +1025,14 @@ journalctl --no-hostname --output=short-iso-precise \
   txg 968419 had 318,377),
   so worktree removal with cloned build folders is a second way the pool can be stretched,
   separate from the prewarm's addrefs.
-- **The drive being slow at that moment.**
+- The drive being slow at that moment.
   The host cycle 968078 wrote 1,544.7 MiB in 38.7 s (about 40 MiB/s)
-  while the guest's plain copy wrote 325.5 MiB in 2.1 s of sync (about 155 MiB/s)
-  with the same recordsize,
+  while the guest's plain copy wrote 325.5 MiB in 2.1 s of sync (about 155 MiB/s) with the same recordsize,
   compression and encryption.
   The time tracked the count of BRT addrefs (984,756 in that cycle),
   not the bytes written,
   and the drive wrote far less than it can in 38.7 s.
-- **Encryption and compression.**
+- Encryption and compression.
   Both the clone arms and the plain-copy arm ran in the same guest dataset with
   `encryption aes-256-gcm` and `compression zstd-3`.
   The plain-copy arm of the same bytes took 2.1 s of `stime` over its cycles;
@@ -1049,9 +1043,8 @@ journalctl --no-hostname --output=short-iso-precise \
   (`module/zfs/zfs_vnops.c:1688` to `:1696`);
   the source and worktree datasets here share one `keyguid`,
   as the guest printed for its snapshot-clone pair.
-- **`cargo-shadow` deleting build folders or a slow test run.**
-  The journal's `cargo-shadow` test starts at 17:06:16 and 17:07:06 wrote under
-  `/mnt/encrypted`,
+- `cargo-shadow` deleting build folders or a slow test run.
+  The journal's `cargo-shadow` test starts at 17:06:16 and 17:07:06 wrote under `/mnt/encrypted`,
   which `findmnt` reports as btrfs on `/dev/mapper/crypt_sda`,
   not the ZFS pool.
 
@@ -1072,8 +1065,7 @@ TARGET         SOURCE                FSTYPE
 ```
   Deleting build folders that hold cloned files inside a worktree would still be
   a clone-free cost like the guest's `FREE_10_CLONED_TREES_10000_REFS` arm;
-  no journal line in the 17:08 to 17:12 window names a `cargo-shadow` command
-  in a ZFS worktree.
+  no journal line in the 17:08 to 17:12 window names a `cargo-shadow` command in a ZFS worktree.
 
 ## How many of the filled folders are used
 
@@ -1088,7 +1080,7 @@ Of the worktrees between two and twenty-three hours old,
 ten were drawn at random,
 and `cargo metadata` named the build folder of each of their workspaces.
 The service had filled 38 of them.
-**One was used.**
+One was used.
 
 - `package/git-policy/cli.container-tests`:
   used once in 9 fillings,

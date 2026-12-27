@@ -20,7 +20,7 @@ import {
   VIEWS,
 } from './capture-plan.ts';
 import { playingSteps, } from './capture-step-playing.ts';
-import { narrowSteps, twoPaneSteps, } from './capture-step-sessions.ts';
+import { narrowSteps, settingsViewsSteps, twoPaneSteps, } from './capture-step-sessions.ts';
 import { expectedImages, imagesNeedingDisplayWidth, SESSIONS, } from './capture-sessions.ts';
 import { SHAPES, } from './window-shapes.ts';
 
@@ -285,7 +285,7 @@ await describe({
           },
         },),
         it({
-          name: 'shows the two-pane library, the Text size page, the Memory page and a wrapped heading',
+          name: 'shows the two-pane library, the copy notice, File details and a wrapped heading',
           fn: async () => {
             const shots = twoPaneSteps()
               .filter(function isShot(step,): step is Extract<ReturnType<typeof twoPaneSteps>[number], { does: 'shot' }> {
@@ -299,10 +299,6 @@ await describe({
               'menu',
               'hints',
               'search',
-              'settings',
-              'text-size',
-              'memory',
-              'licenses',
               'copy',
               'details',
               'details-scrolled',
@@ -313,6 +309,25 @@ await describe({
               'paused',
               'wrapped',
             ],);
+          },
+        },),
+        it({
+          name: 'shoots the Settings-list views in the taller two-pane window, with the Text size, Memory and Licenses pages',
+          fn: async () => {
+            const shots = settingsViewsSteps()
+              .filter(function isShot(step,): step is Extract<ReturnType<typeof settingsViewsSteps>[number], { does: 'shot' }> {
+                return step.does === 'shot';
+              },)
+              .map(function viewOf(step,) {
+                return step.view;
+              },);
+            expect(shots,).toEqual([
+              'settings',
+              'text-size',
+              'memory',
+              'licenses',
+            ],);
+            expect(SHAPES['two-pane-tall'].heightCss - SHAPES['two-pane'].heightCss,).toBe(116,);
           },
         },),
       ],

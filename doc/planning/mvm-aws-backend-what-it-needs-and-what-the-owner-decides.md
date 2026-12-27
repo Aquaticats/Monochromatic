@@ -35,14 +35,14 @@ That was so on 2026-12-24 at about 23:20-05:00.
 Decisions made for Google Cloud and for `mvm` as a whole hold here too,
 so nobody is asked again:
 
-- **The cheapest machine that is free is taken.**
+- The cheapest machine that is free is taken.
   AWS gets a price like every other provider and wins when it is cheaper.
-- **Work that can run in a container runs in a container.**
+- Work that can run in a container runs in a container.
   The backend brings a container route (Fargate) and a machine route.
-- **A machine goes as soon as it is idle,
-  and a stored image after 24 hours.**
-- **Spot first,
-  then a kind that cannot be taken back.**
+- A machine goes as soon as it is idle,
+  and a stored image after 24 hours.
+- Spot first,
+  then a kind that cannot be taken back.
 - **`mvm` calls the provider's own command** (`aws`,
   as it calls `gcloud`),
   which keeps the sign-in;
@@ -117,8 +117,7 @@ and its way out
 
 - A machine has to fetch from GitHub,
   which answers only on IPv4.
-  A public address costs
-  [0.005 USD an hour](https://aws.amazon.com/vpc/pricing/) while the machine runs.
+  A public address costs [0.005 USD an hour](https://aws.amazon.com/vpc/pricing/) while the machine runs.
   A NAT gateway costs 0.050 USD an hour with its address,
   whether used or not,
   about 36 USD a month in each region,
@@ -237,7 +236,7 @@ What was chosen and why stands in the decision file once the backend is on `main
 
 ## What the owner decides
 
-1.  **How `mvm` signs in.**
+1.  How `mvm` signs in.
     - [IAM Identity Center](https://docs.aws.amazon.com/singlesignon/latest/userguide/permissionsetsconcept.html):
       a sign-in in the browser that can hold for up to 90 days,
       with a set of permissions that covers only what `mvm` does,
@@ -257,7 +256,7 @@ What was chosen and why stands in the decision file once the backend is on `main
     and up to how many processors.
 3.  **Whether `mvm` may make and keep the free standing things** that "What stands in the account" names,
     as it does with the routers at Google.
-4.  **Whether jobs may rent there without a question each time.**
+4.  Whether jobs may rent there without a question each time.
     The standing yes of 2026-12-20 names Google Cloud only.
 
 ## Rounds
@@ -266,7 +265,7 @@ Each is one task with its own check.
 Everything but the last line of each is shown with a stand-in for the `aws` command;
 the last line waits for the owner's sign-in.
 
-1.  **Asking Amazon.**
+1.  Asking Amazon.
     The one place that runs `aws`;
     a plain answer when nobody is signed in;
     what the account may use,
@@ -277,7 +276,7 @@ the last line waits for the owner's sign-in.
     as a file the sign-in is set up from.
     Shown for real:
     `mvm --backend aws sizes`.
-2.  **A machine.**
+2.  A machine.
     Made,
     reached,
     given files,

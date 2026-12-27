@@ -486,7 +486,7 @@ The ZFS route runs `zfsSnapshot`,
 `zfsMount` and `zfsFill` in a loop
 (`package/git-policy/cli/src/the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/add_proof_attempts.rs:109`).
 
-- **`zfsSnapshot`**:
+- `zfsSnapshot`:
   `step_snapshot` calls `snapshot_the_checkout`
   (`package/git-policy/cli/src/extra_working_folders_for_one_project/what_one_zfs_add_asks_the_pool_proves_and_writes_down/add_route_steps_snapshot_and_capture.rs:45`,
   `add_zfs.rs:194`) which sends the snapshot request through the opened ZFS device
@@ -497,7 +497,7 @@ The ZFS route runs `zfsSnapshot`,
   `dsl_sync_task_common` ends in `txg_wait_synced`
   (`module/zfs/dsl_synctask.c:101`).
   The snapshot therefore waits for the transaction group it was assigned to reach disk.
-- **`zfsClone`**:
+- `zfsClone`:
   `step_clone` calls `clone_the_origin` (`add_route_steps.rs:59`,
   `add_zfs.rs:236`) which sends the clone request (`add_zfs.rs:254`).
   OpenZFS runs `dsl_sync_task` in `dsl_dataset_clone` (`module/zfs/dsl_dataset.c:3413`),
@@ -524,11 +524,11 @@ The ZFS route runs `zfsSnapshot`,
   `:704`).
   Every other writer that needs a transaction in that interval is throttled by the same open
   group and dirty-data limits described above.
-- **`zfsMount`**:
+- `zfsMount`:
   the add writes a mount request and waits for the root handler's receipt
   (`add_zfs.rs:370`);
   this is a mount and does not itself call a ZFS sync task.
-- **`zfsFill`**:
+- `zfsFill`:
   prove,
   leave outs,
   private index,
@@ -758,15 +758,15 @@ and the records give it no measured commit benefit.
 Only reading was allowed on this computer,
 so none of these ran on the real pool.
 
-1.  **Separate branch write from index update.**
+1.  Separate branch write from index update.
     The service's journald answered line already carries `ref_ms`,
     `index_update_ms`,
     `objects_ms` and `journal_ms`,
     which the client's JSONL record does not.
     Replay one real commit in a careful kill-safe fixture or read that
     line in a guest to see whether the 00:26:40 `lockHoldMs` of 22,109 ms is `ref_ms` or `index_update_ms`.
-2.  **Pool sync beside a commit,
-    with a positive control.**
+2.  Pool sync beside a commit,
+    with a positive control.
     In a guest with a file-backed ZFS pool of the same OpenZFS version,
     alternate:
     a commit alone;
@@ -776,8 +776,8 @@ so none of these ran on the real pool.
     If the add with the sync lengthens the commit but the
     add with the sync replaced by waiting for the clone's own group does not,
     option C is confirmed.
-3.  **Index-lock hold,
-    with a positive control.**
+3.  Index-lock hold,
+    with a positive control.
     In the same guest,
     plant a slowed `git update-index` or a held index build in the service and check that the commit's
     `lockHoldMs` and `waitingNotices` grow.

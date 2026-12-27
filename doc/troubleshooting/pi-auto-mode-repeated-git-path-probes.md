@@ -470,20 +470,20 @@ The `.out-of-scope/` directory has no matching Pi auto-mode or real-Git resolver
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   Pi supplies the intended environment.
   This repository's auto-mode extension owns the repeated probe behavior.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Pi upstream should not change the repository's required `PATH` or extension-local resolver.
   This repository can correct the resolver boundary.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Pi supports extension tool-call handlers,
   but real-Git selection for this guardrail is repository-owned behavior.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   The owning repository is already this repository.
   No external contribution policy is involved.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   No source fix was requested or applied.
   The existing git-policy-cli resolver proves that the repository has a sequential and platform-aware design,
   but its selection semantics differ and its package export does not expose that implementation.

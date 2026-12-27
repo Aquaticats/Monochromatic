@@ -953,8 +953,7 @@ usually the night before's.
   so build it again after its sources change.
 
 When this update committed a `Cargo.lock`,
-`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry with `node`
-once for every committed lock,
+`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry once for every committed lock,
 so that a later build here needs no network for the new crates.
 A fetch compiles nothing.
 No committed lock skips the task.
@@ -3217,8 +3216,7 @@ its dependencies' completed times are added.
 
 A joint call is green only when it ends with status 0,
 prints no line that Pants ran no target,
-and prints a completed
-line for every task or one of the targets it runs after.
+and prints a completed line for every task or one of the targets it runs after.
 Otherwise,
 including when one address matched nothing while another ran,
 each task in the call runs once more alone,
@@ -3229,22 +3227,19 @@ it shares something with the others or judges by time,
 and a pass alone would hide that until the next run.
 
 Tasks that cannot share a call run alone,
-each with its reason in
-`src/ci-push-checks-package-tests-serial-tasks.data.ts`:
+each with its reason in `src/ci-push-checks-package-tests-serial-tasks.data.ts`:
 
 - `//package/music-player/design:verify:cover-picker:revisit` writes `questions/cover-picker-revisit.html`,
   which `//package/music-player/design:lint:cover-picker:revisit` reads.
 - `//package/music-player/design:verify:first-run:access` writes `questions/first-run-access.html`,
   which `//package/music-player/design:lint:first-run:access` reads.
-- `//package/music-player/design:verify:search:filename-comparison` writes
-  `questions/search-filename-comparison.html`,
+- `//package/music-player/design:verify:search:filename-comparison` writes `questions/search-filename-comparison.html`,
   which `//package/music-player/design:lint:search:filename-comparison` reads.
 - `//package/music-player/design:verify:template-editor` writes `questions/template-editor.html`,
   which `//package/music-player/design:lint:template-editor` reads.
 - A `run_shell_command` target,
   as `//package/monorepo-task/core-exec:lint:parse` is,
-  runs alone because Pants runs it
-  through `run`,
+  runs alone because Pants runs it through `run`,
   one target a call,
   and `export-codegen` runs nothing for it.
 
@@ -3444,8 +3439,7 @@ The tests run whatever the type check answered,
 so one push names both,
 and the further tasks run in one call when they may share one,
 alone otherwise,
-and each alone once more when a joint
-call is red.
+and each alone once more when a joint call is red.
 The log holds a `task-time <task> <milliseconds>` line for each of those further tasks,
 from its completed line in the joint call or from its own run,
 which is what a task's place on the list of tasks no job runs is weighed by.
@@ -3522,6 +3516,7 @@ with its reason:
 a lingering user manager,
 unprivileged user namespaces,
 the job's Node on the system path,
+a control group of the process's own,
 a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
@@ -3731,6 +3726,63 @@ so `playwright.e2e.config.ts` allows a case 90 s.
 
 End-to-end suites under `package-paused/`,
 which the Playwright configurations leave out.
+
+### Where the Oxlint and package tests run
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-27,
+citing no owner acceptance and no review by another vendor.
+
+A hand-started run with `machines=namespace` sends `oxlint-packages` and `package-tests` to Namespace machines only when
+the plan itself runs on one.
+`src/ci-push-checks-where-the-typescript-jobs-run.ts` holds that choice and names the runner needs a Namespace machine
+cannot meet.
+Oxlint reads source and runs no package test,
+so every package can run there.
+Package tests split the selected work into two groups:
+one leg holds only packages whose needs a Namespace machine meets and takes a Namespace machine,
+and another holds only packages whose needs it cannot meet and stays on GitHub.
+An Ubuntu package,
+a JDK's `jar`,
+the Android tools,
+a browser,
+a lingering systemd user manager,
+a control group of a process's own,
+the hardware monitoring sysfs folder `/sys/class/hwmon`,
+a `/proc` mount in a PID namespace of its own,
+Podman in a privileged container,
+a container image pull,
+Git LFS files
+and the released scanner all keep a leg on GitHub.
+The plan writes each leg's `group` into the matrix,
+and the leg's preparation and test steps read only that group's
+packages.
+`package/mvm/cli` names `own-control-group` because its libvirt placement tests refuse the root cgroup `/`,
+where every
+process on a Namespace machine stands.
+`package/claude-cpu-cap/daemon` names `hwmon` for `/sys/class/hwmon`,
+`package/pnpm-override/shim-proper-lockfile` names `mount-proc` for its PID namespace's `/proc` mount,
+and `package/agent-wall/cli` and `package/terminal-recording/readme-images` name `podman` for their container tasks.
+
+For the whole tree the package tests check makes thirteen legs:
+six stay on GitHub and seven take Namespace machines.
+Before this split nine of eleven stayed on GitHub,
+because a single package whose needs a Namespace machine cannot meet
+kept its whole leg there.
+Oxlint takes two processors on a Namespace machine.
+Package tests takes two processors:
+in the whole-tree run 52134042516 the longest Namespace leg took 503 s,
+and the
+longest leg on GitHub in run 52086901771 took 468 s,
+so 503 s is below the 702 s that is half as long again as 468 s.
+
+Each Namespace leg publishes the check's outcome under `<id>-outcome-<shard>`,
+with static output names for the most legs the check can make,
+and the last job reads every Namespace leg the matrix names.
+A Namespace leg that wrote no outcome or ended failure turns the commit red there,
+though the job stays green so Namespace keeps its cache.
+On GitHub's machines the job conclusion answers for every leg.
 
 ### Where the Rust checks run
 
@@ -4454,8 +4506,7 @@ restored only when the `hashFiles` key matches,
 saved only by a run of `main` after a fresh build,
 and pruned under the `nested-compositor-v1` family.
 The key carries the runner's operating system and architecture,
-so a leg never restores a binary built for the other
-architecture,
+so a leg never restores a binary built for the other architecture,
 and the cache pruning groups each operating system and architecture under a family of its own.
 
 #### The record
@@ -4789,8 +4840,7 @@ and a record store that cannot be read fails the check without running it.
 The marker is `ci-push-checks-guard-inspections-v1`.
 
 The eleven guard tasks are no longer on the list of tasks no job runs,
-and the task-list check counts them as run by this job through
-`GUARD_INSPECTION_TASK_ADDRESSES`.
+and the task-list check counts them as run by this job through `GUARD_INSPECTION_TASK_ADDRESSES`.
 
 A manual run that names the check runs the cases in its `cases` input,
 or every case when it names none:
@@ -5117,8 +5167,7 @@ because a change of another tool's row must leave the key.
 `cargo:cargo-ndk`,
 `cmake` and `android-sdk`),
 and the unit test reads the two tasks' own scripts and fails when a locked tool one starts is missing from the list.
-`src/ci-push-checks-android-app-rust-inputs.ts` follows each crate's `Cargo.toml` and reads every
-`#[path]`,
+`src/ci-push-checks-android-app-rust-inputs.ts` follows each crate's `Cargo.toml` and reads every `#[path]`,
 `include!`,
 `include_str!` and `include_bytes!`.
 `src/ci-push-checks-android-app-checks.ts` calls the input check before its first task,

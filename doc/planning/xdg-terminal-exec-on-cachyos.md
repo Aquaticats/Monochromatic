@@ -1,6 +1,6 @@
 # Should the Plasma account install Arch's `xdg-terminal-exec`?
 
-**Keep the existing account launcher and leave the package uninstalled for now.**
+Keep the existing account launcher and leave the package uninstalled for now.
 The goal is to open the terminal selected in Plasma,
 including after a future change.
 The account already provides the command GIO needs.
@@ -74,14 +74,14 @@ so a fresh installation also works without the reference script.
 
 ## Ranking for this desktop
 
-1.  **Keep the account command alone.**
+1.  Keep the account command alone.
     The observed callers follow one preference.
     The bundle needs manual refreshes and callers without the account directory miss it.
-2.  **Keep the account command and add the package.**
+2.  Keep the account command and add the package.
     This adds a package-managed fallback for other accounts or restricted search paths.
     It ranks lower because the checked callers already see the account launcher.
     Other callers would use a different selection rule.
-3.  **Replace the account command with the package.**
+3.  Replace the account command with the package.
     Pacman would manage the executable and the reference preview flags would work.
     This ranks below keeping both because even the current tray would lose automatic Plasma tracking.
 

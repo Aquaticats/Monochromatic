@@ -60,6 +60,20 @@ await describe({
       },
     },),
     it({
+      name: 'keeps no program when --program is not given, and resolves the one it names to an absolute path',
+      fn: async ({ expect, }) => {
+        expect(parseCommandLine([],).program,).toBeUndefined();
+        expect(parseCommandLine(['--program', 'dist/music-player',],).program,).toBe(resolve('dist/music-player',),);
+        expect(parseCommandLine(['--program', '/abs/music-player',],).program,).toBe('/abs/music-player',);
+        expect(parseCommandLine(['--program', '/abs/music-player', '--app-dir', '/abs/app',],),)
+          .toEqual({
+            appDir: '/abs/app',
+            program: '/abs/music-player',
+            visible: false,
+          },);
+      },
+    },),
+    it({
       name: 'asks for a visible window only with --visible',
       fn: async ({ expect, }) => {
         expect(parseCommandLine([],).visible,).toBe(false,);

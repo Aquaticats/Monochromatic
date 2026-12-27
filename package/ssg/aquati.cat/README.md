@@ -88,8 +88,7 @@ The unit files run after the site build,
 where it left `dist/`,
 so a file that reads a built file reads the one that ships
 (the client bundle under its hashed name).
-The workflow starts them with the program `test.unit` runs
-rather than the target,
+The workflow starts them with the program `test.unit` runs rather than the target,
 which would first build `dist/client/` again and take the hashed bundle out of the tree.
 
 ## Content authoring
@@ -119,8 +118,7 @@ They are derived from git history at build time in `src/lib/git-dates.ts`:
    whatever it changed,
    from `git log --follow --diff-filter=AM`
 - `updated`:
-   author date of the newest commit that changed the post's words or the
-   characters inside a fenced code block,
+   author date of the newest commit that changed the post's words or the characters inside a fenced code block,
    from the same query
 
 Full post pages render both dates with `<time datetime="...">` elements,
@@ -137,19 +135,15 @@ the build compares their calendar date against the corresponding git-derived dat
 This preserves git history as the source of truth while surfacing stale hand-authored metadata during migrations.
 
 Both queries use `--follow` so renames preserve the original publication date.
-The query uses `--diff-filter=AM` so a commit that only moved the file is
-dropped.
+The query uses `--diff-filter=AM` so a commit that only moved the file is dropped.
 The build then compares each commit's revision with its parent's,
 collapsing runs of white space and line breaks outside fenced code blocks;
-a commit whose
-words did not change is dropped by itself,
-and white space inside a fenced code
-block counts as content.
+a commit whose words did not change is dropped by itself,
+and white space inside a fenced code block counts as content.
 A CRLF line ending inside a code block compares the same as LF.
 A post whose history holds no word-changing commit keeps the date of its first
 commit rather than falling back to the file's mtime.
-`src/lib/updated-date-skips.ts` still lists mechanical commits that do change
-characters,
+`src/lib/updated-date-skips.ts` still lists mechanical commits that do change characters,
 each with a comment stating what it changes and the commit it stands
 for;
 adding an entry is the whole opt-out for such a commit.
@@ -166,8 +160,7 @@ so the query drops it and its date never reaches `updated`.
 - Shallow clones (common in CI) lack the oldest commits needed for `published`
   and may cut off the newest word-changing commit.
   When `git rev-parse --is-shallow-repository` reports `true`,
-  the full commit list and any missing revision text are fetched via the GitHub
-  REST API through `gh api`
+  the full commit list and any missing revision text are fetched via the GitHub REST API through `gh api`
   (requires `gh` auth and an `origin` remote on github.com),
   applying the same word comparison so the dates match a full clone.
 
@@ -180,8 +173,7 @@ cached dates are reused without re-spawning `git log`.
 When `HEAD` has moved,
 dates are re-derived for every post.
 An edit to the skip list or to the date code re-derives them too,
-because the pipeline fingerprint hashes the contents of every matched pipeline
-source file.
+because the pipeline fingerprint hashes the contents of every matched pipeline source file.
 
 ## Syntax highlighting
 
@@ -512,11 +504,9 @@ Unapproved and non-final:
 written while cutting this package over to Pants on 2026-12-19,
 and extended when `.github/workflows/site-publish.yml` switched to Pants the same day.
 
-`package.json` `pants.tasks` lists the environment names Pants copies into
-the package's generated tasks,
+`package.json` `pants.tasks` lists the environment names Pants copies into the package's generated tasks,
 because a generated `BUILD` target receives only its `extra_env_vars` names.
-Every task declares
-`FORBIDDEN_STRINGS_RULES`,
+Every task declares `FORBIDDEN_STRINGS_RULES`,
 `PNPM_CONFIG_STORE_DIR`,
 `SLINT_EMIT_DEBUG_INFO`
 and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
@@ -530,14 +520,12 @@ they stay because the cut-over probe compared the two runners.
 handing the values only to the publisher child process.
 The workflow's `fastly` job supplies them from the environment secret
 `site-publish-fastly` and the repository variable `FASTLY_SERVICE`,
-so a GitHub Actions run has no stored copy in `.env.local.json` and passes
-the names through by name.
+so a GitHub Actions run has no stored copy in `.env.local.json` and passes the names through by name.
 Under the Pants decision record in `doc/decision/`,
 section "A task's environment may be fixed in the program",
 a credential is read from the encrypted store by the program where it can be,
 and passing a name through is the exception taken with its reason here:
-the CI secret exists only in the GitHub environment and no age key or stored
-copy exists there to read.
+the CI secret exists only in the GitHub environment and no age key or stored copy exists there to read.
 
 `publish:aws` declares `AWS_ACCESS_KEY_ID`,
 `AWS_SECRET_ACCESS_KEY`,
@@ -556,8 +544,7 @@ when the environment lacks a name.
 No other name the workflow sets needs a `pants.tasks` declaration:
 
 - `BUILD`,
-  `AWS_SITE_BUCKET` and `RELEASE_ASSETS` are shell variables the steps
-  pass as command-line words to the program,
+  `AWS_SITE_BUCKET` and `RELEASE_ASSETS` are shell variables the steps pass as command-line words to the program,
   which reads them from argv.
 - `AWS_SITE_REGION` is passed to `configure-aws-credentials`,
   which exports `AWS_REGION` and `AWS_DEFAULT_REGION`,
@@ -569,15 +556,11 @@ No other name the workflow sets needs a `pants.tasks` declaration:
 The workflow calls a generated target with no runtime words as
 `pants --no-pantsd export-codegen //package/ssg/aquati.cat:<target>`
 (`build`).
-A task that needs runtime words runs its node program through the runnable root
-`system_binary` target,
-because Pants's `run` goal runs runnable targets and not
-an `adhoc_tool`:
+A task that needs runtime words runs its node program through the runnable root `system_binary` target,
+because Pants's `run` goal runs runnable targets and not an `adhoc_tool`:
 `pants --no-pantsd run //:node -- package/ssg/aquati.cat/<script> <words>`.
-A local probe showed a generated `adhoc_tool` receives only a name in its
-`extra_env_vars` and not an undeclared one,
-while `pants --no-pantsd run //:node -- ...` receives every workflow name from
-the invoking environment:
+A local probe showed a generated `adhoc_tool` receives only a name in its `extra_env_vars` and not an undeclared one,
+while `pants --no-pantsd run //:node -- ...` receives every workflow name from the invoking environment:
 `BUILD`,
 `AWS_SITE_BUCKET`,
 `AWS_SITE_REGION`,
@@ -593,8 +576,7 @@ and `AWS_DEFAULT_REGION`.
 ### Workflow lines not yet tried
 
 Unapproved and non-final.
-Two dry runs on 2026-12-24 (runs 51698786651 and 51699666659)
-ran the lines of the `build` job in GitHub Actions.
+Two dry runs on 2026-12-24 (runs 51698786651 and 51699666659) ran the lines of the `build` job in GitHub Actions.
 A dry run skips every job after it,
 so none of these lines has run there;
 the next real publish tries them:

@@ -461,8 +461,7 @@ all of them in 0.1.21 too:
 
 The owner added two on the same day:
 "opening the app from a cold start makes me wait 1s visibly before showing anything,
-which is bad too"
-and "On a normal launch it should not even have to show the "loading your library" screen."
+which is bad too" and "On a normal launch it should not even have to show the "loading your library" screen."
 
 - The first frame came after 599 to 656 ms (five cold starts,
   a sixth took 1,307 ms),

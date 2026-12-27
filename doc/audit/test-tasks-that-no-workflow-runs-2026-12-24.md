@@ -8,8 +8,7 @@ asked for by the Claude Code session "CI setup coverage and rule enforcement".
 It read the task files and the workflows and started no test,
 so it says what no workflow names,
 not what passes.
-What is done about it stands in
-[the CI defect register](../handover/ci-defects-and-the-work-that-fixes-them.md).
+What is done about it stands in [the CI defect register](../handover/ci-defects-and-the-work-that-fixes-them.md).
 Scratch files it names expire.
 
 ## The report
@@ -2554,7 +2553,7 @@ None found among the task addresses named by repository workflows and actions.
 
 Ordered by what can start on a hosted `ubuntu-latest` runner and by the existing job that already has the needed setup.
 
-1. **Pure Node and checkout checks in `quick` or `heavy-linux`:**
+1. Pure Node and checkout checks in `quick` or `heavy-linux`:
    - `//package/forbidden-strings/cli:test.scripts` (`BUILD:41`),
      `//package/monorepo-task/core-exec:test:ci-scan` (`BUILD:425`),
      `//package/monorepo-task/core-exec:test:tsrs-failure` (`BUILD:441`),
@@ -2579,7 +2578,7 @@ Ordered by what can start on a hosted `ubuntu-latest` runner and by the existing
      no extra job is needed for those subsets.
      `music-player-android-app` is the existing job for Android tooling (`.github/workflows/push-checks.yml:1489-1502`).
 
-2. **Node verification and check tasks in `heavy-linux`:**
+2. Node verification and check tasks in `heavy-linux`:
    - All `verify:extension` tasks (`pi-plugin/*:verify:extension`,
      `advisor/pi-plugin:verify:extension`,
      `agent-settled-notification:verify:extension`,
@@ -2593,7 +2592,7 @@ Ordered by what can start on a hosted `ubuntu-latest` runner and by the existing
      `garage-file-sync/linux-client:check:installed`,
      `hardware-error/watch:check:installed-unit`) should stay out of hosted automated bring-up until a disposable user manager is provided.
 
-3. **Linux Podman and container tests in `heavy-linux` (90-minute timeout):**
+3. Linux Podman and container tests in `heavy-linux` (90-minute timeout):
    - `forbidden-strings/cli` seven container tests (`BUILD:154,202,249,296,343,390,437`),
      then its guarded mutation scopes if cost is acceptable.
    - `linter/monochromatic-lint` container targets (`BUILD:406,972,989,1006,1040,1057,1091,1265`) and host targets `test:syntax-only`,
@@ -2628,7 +2627,7 @@ Ordered by what can start on a hosted `ubuntu-latest` runner and by the existing
    - `git-policy/cli:test:service-manager` (`BUILD:76`) and its install proof (`BUILD:117`) after proving `--systemd=always` containers work on the hosted runner;
      keep `build:concurrent:*` manual until its MVM/OVH environment is replaced with stand-ins that need no credentials.
 
-4. **Browser job already in work:**
+4. Browser job already in work:
    - The branch `feat/monorepo-task-core-exec-push-checks-run-the-browser-tests` adds `browser-tests` and its files;
      it is the intended existing job for `//:test:browser`,
      the three browser variants,
@@ -2638,10 +2637,10 @@ Ordered by what can start on a hosted `ubuntu-latest` runner and by the existing
      so it should land only after that commit is reverted and the job passes.
      `npm-publish.yml` remains the only workflow that runs any browser files today.
 
-5. **Expensive fuzz,
+5. Expensive fuzz,
    bench,
    mutation,
-   and smoke runs in `heavy-linux` or the nightly schedule:**
+   and smoke runs in `heavy-linux` or the nightly schedule:
    - 24 TypeScript fuzz runs (`css`,
      `jsonc`,
      `conf`,
@@ -2661,9 +2660,9 @@ Ordered by what can start on a hosted `ubuntu-latest` runner and by the existing
      the catalogue's job-selection model can run them in `heavy-linux` when selected,
      with Podman and Cargo fuzz installed where needed.
 
-6. **Device,
+6. Device,
    credential,
-   and parent-session tasks stay manual or need a new environment:**
+   and parent-session tasks stay manual or need a new environment:
    - Android `test:instrumented` and `test:instrumented:device` (`BUILD:250,269`):
      no job has an Android device or emulator (`.github/workflows/push-checks.yml:1493-1497`;
      `package/monorepo-task/core-exec/README.md:3166`;

@@ -47,9 +47,9 @@ label or consistency error a reader could trip on.
 
 ## Short answers to the five points
 
-1. **High 1 of the third read (installer mechanism):
+1. High 1 of the third read (installer mechanism):
    closed in substance,
-   one residual.**
+   one residual.
    The proposal now says,
    true to the sources,
    that the plan row installs `nightly-2026-11-16` and puts the components on
@@ -57,9 +57,9 @@ label or consistency error a reader could trip on.
    checked in `keep/probe-02-installer-sources-plan-row-lock-entry.txt`).
    One sentence still credits the floating channel with moving "on its own" (`:1395`).
    "A new installer step nobody has built" is stronger than the four sources bear (Medium 3).
-2. **High 2 of the third read (ranked on a state a fresh machine cannot have):
+2. High 2 of the third read (ranked on a state a fresh machine cannot have):
    the three logs show what the proposal says;
-   the order does not follow from them.**
+   the order does not follow from them.
    M12,
    M15a and M16 match their logs line by line,
    in the state described (one slip each,
@@ -69,28 +69,28 @@ label or consistency error a reader could trip on.
    K2 has no delivered result,
    and K1 over K2 rests on source reads (Medium 1).
    The reasons that are not delivered results are listed in Medium 1.
-3. **High 3 of the third read (preference read from words that do not hold it):
+3. High 3 of the third read (preference read from words that do not hold it):
    closed as an attribution,
-   open as a question.**
+   open as a question.
    Every sentence that attributes a wish to the owner matches its record;
    "do not pin" is gone.
    The preference between a dated name the daily update moves and the rustup channel is not produced as a result,
    but it is also not asked as its own question (Medium 2).
-4. **The first screen:
+4. The first screen:
    it gives a recommendation and a basis label for each of the seven questions,
-   and it does not let the owner answer.**
+   and it does not let the owner answer.
    It omits the two facts that decide question 1 (High 1),
    states none of the alternatives,
    and four of the five labels I checked carry an error (Medium 4).
    M14 arm A's kept log shows a run with no record and status 0;
    what is offered for it is a defect with one fix and one small real choice,
    not a choice between "report" and "leave" (Medium 5).
-5. **Seven questions:
+5. Seven questions:
    questions 1 and 2 must be answered together and first;
    question 3 follows from them under the file's recommendation;
    questions 4,
    5 and 7 can wait;
-   question 6's recommendation is the status quo.**
+   question 6's recommendation is the status quo.
    The file does not say so,
    and one of its sentences says the opposite (Medium 6).
 
@@ -213,8 +213,8 @@ compiler" the linter returned status 2 for every package (M12 arm A).
 Two facts decide how much that is worth,
 and neither is on the first screen.
 
-**First,
-K1's result expires when the lock moves.**
+First,
+K1's result expires when the lock moves.
 M16 shows K1 with a file naming `nightly-2026-11-28` (`c82ce1563`) returns the same `E0603` and status 2 as I
 (`m16/run.txt`;
 `keep/probe-04-...txt`).
@@ -243,10 +243,10 @@ which suggests the lock lags because the update is off;
 why the timer is off is recorded as not known (`:2390`),
 so I do not know that nothing else holds the lock.
 
-**Second,
+Second,
 which "today's compiler",
 and what getting Answer I there does (conditional,
-unmeasured).**
+unmeasured).
 M12 is a fresh `rustup toolchain install nightly` in a container,
 which resolves `c82ce1563 2026-11-27`
 (`keep/probe-04-...txt`;
@@ -422,7 +422,7 @@ That part of the third read's High 3 is closed.
 
 What is left:
 
-- **The preference is not a question.**
+- The preference is not a question.
   The only place that calls it "the preference to confirm" is inside Decision 1's ranking (`:1405-1407`).
   The list of questions has no question that asks the owner whether the library's compiler should follow the lock's dated
   name (which the daily update moves,
@@ -434,14 +434,14 @@ What is left:
   not a result");
   question 1 has no such sentence,
   and the first screen has no word of it.
-- **"Implemented" is stated as a fact.**
+- "Implemented" is stated as a fact.
   Question 1 says the wish "is implemented by the lock's daily move,
   which K1 follows" (`:2239-2241`),
   while the same file records the timer as disabled and says why is not known (`:179-185`,
   `:2390`).
   The record's own status line says the timer was enabled on 2026-11-07 (`toolchain-always-latest.md` lines 3 to 9);
   on this machine now nothing runs it.
-- **The whole 2026-10-18 passage is quoted for one half.**
+- The whole 2026-10-18 passage is quoted for one half.
   `:1162-1164` cites it for "the toolchain the owner's 2026-10-18 answer put `rustc-dev` on".
   The same section says:
   "The package therefore has no `rust-toolchain.toml` and no `RUSTUP_TOOLCHAIN` override;
@@ -545,8 +545,8 @@ each against its evidence (`keep/probe-11-...txt`,
 `keep/probe-04-...txt`,
 `keep/probe-06-...txt`):
 
-- **Question 1,
-  "measured".**
+- Question 1,
+  "measured".
   The logs match:
   M12 arm A status 2,
   one record at `pkg/Cargo.toml`,
@@ -561,9 +561,9 @@ each against its evidence (`keep/probe-11-...txt`,
   and the label covers the delivered results,
   while K1's place over K2 is a source read (Medium 1).
   It omits the two facts of High 1.
-- **Question 2,
+- Question 2,
   "measured state,
-  and it is the state every measurement here ran in".**
+  and it is the state every measurement here ran in".
   M12 arms A and B,
   M14 arm A,
   M15a arms A,
@@ -576,8 +576,8 @@ each against its evidence (`keep/probe-11-...txt`,
   the variable half is not.
   The label for T is otherwise honest:
   "that a `mise` task can create that state is read and not run".
-- **Question 3,
-  "measured ... the same command cannot deliver today under question 1's other answers (M12 arm B)".**
+- Question 3,
+  "measured ... the same command cannot deliver today under question 1's other answers (M12 arm B)".
   M12 arm B is Answer I only.
   Question 1's other answers are K2 and I;
   K2 delivers by the proposal's own text (`:1233-1246`),
@@ -587,9 +587,9 @@ each against its evidence (`keep/probe-11-...txt`,
   as it did for T,
   which is labelled "read and not run".
   The two labels should say the same thing.
-- **Question 5,
+- Question 5,
   "four parts ... with the fifth part this round measured",
-  "measured".**
+  "measured".
   The body has five parts (`:1868`,
   `:2291`);
   the first screen counts four and then five.
@@ -603,9 +603,9 @@ each against its evidence (`keep/probe-11-...txt`,
   "Measured" is true of today's statuses (M10) and of M14 arm A,
   and every recommended part reads "Result:
   none measured".
-- **Question 7,
+- Question 7,
   "measured counts ... a placement,
-  not a measurement".**
+  not a measurement".
   Checked against `probes/m3-counts-recounted.txt`:
   seven packages,
   1674 findings,
@@ -696,8 +696,8 @@ Choice or defect:
   The `Unknown` branch also covers an unreadable `rustup` answer and an unreadable `cargo dylint --version`
   (`closure_driver.rs` lines 186 to 207 and 288),
   which are not missing prerequisites.
-- **The state it ran in is not the recommended one,
-  and the proposal does not say so.**
+- The state it ran in is not the recommended one,
+  and the proposal does not say so.
   M14 arm A ran with a floating channel that holds `rustc-dev` (Answer I's component state) and no exported variable.
   In K1's and K2's recommended state the floating channel lacks `rustc-dev`:
   with the variable unset the linter skips visibly at the machine-wide check (M15a arms A and D),
@@ -743,9 +743,9 @@ four in the second and three in the third are many to put at once;
 the owner is in effect asked about eleven or twelve things.
 What the file's own text supports (`keep/probe-10-...txt`):
 
-- **Answer first,
+- Answer first,
   together:
-  questions 1 and 2.**
+  questions 1 and 2.
   Everything else assumes question 1:
   "Decision 3 and Decision 4 deliver only under an answer to Decision 1 whose compiler builds Dylint" (`:2157-2158`).
   Question 1 and question 2 cannot be answered apart:
@@ -753,19 +753,19 @@ What the file's own text supports (`keep/probe-10-...txt`):
   and T's value is question 1's name (`:2150-2156`).
   Under the recommendation question 2 is two lines in a task,
   but it carries an owner-level cost (the shadow bypass) that the file marks as left undecided.
-- **Follows from questions 1 and 2 under the file's recommendation:
-  question 3.**
+- Follows from questions 1 and 2 under the file's recommendation:
+  question 3.
   B is the warm command measured under K1 with the variable exported,
   and it cannot deliver under a compiler Dylint cannot build.
   It carries an owner-level cost the owner may still veto (a lint run that writes `~/.dylint_drivers` and needs the network),
   which the file marks as left undecided.
-- **Question 6:
-  the recommendation is the status quo.**
+- Question 6:
+  the recommendation is the status quo.
   Keeping `@latest` is today's plan;
   nothing starts unless the owner chooses a pin.
-- **Can wait without holding anything:
+- Can wait without holding anything:
   questions 4,
-  5 and 7.**
+  5 and 7.
   Question 4:
   "CI cannot start the linter at all today,
   so every CI answer waits on a workflow change that no provider answer includes" (`:1118-1120`),
@@ -930,8 +930,8 @@ which is the status quo) is unaffected.
 
 ## Verdict
 
-**Not ready to put to the owner as written;
-it needs a handful of text edits and no new run.**
+Not ready to put to the owner as written;
+it needs a handful of text edits and no new run.
 The three Highs of the third read are closed as findings:
 the installer mechanism is stated correctly (with Medium 3's softening),
 I's measurement is now a real fresh install beside K1's (M12 beside M15a),

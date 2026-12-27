@@ -45,7 +45,8 @@ The same command tightens `rust-catalog.toml` from the consuming crates' lockfil
 </picture>
 </a>
 
-**Known issue**:
+### Known issue
+
 `catalog-tighten` reports writing tightened floors to `rust-catalog.toml` while an entry with a quoted TOML key stays unchanged
 ([issue 7203](https://github.com/Aquaticats/Monochromatic/issues/7203)).
 
@@ -62,7 +63,8 @@ For each entry in the default `catalog:` block:
 3.  If the installed version is strictly greater than the catalog floor,
      rewrites the range.
 
-**Before:**
+### Before
+
 `'oxlint': '>=0.20.0'` (installed 1.71.0) **After:**
 `'oxlint': '>=1.71.0'`
 
@@ -168,17 +170,17 @@ node package/dependency-catalog/cli-tighten/src/index.ts --dry-run
 
 Every catalog entry is logged with a status prefix:
 
-- **TIGHT**:
+- TIGHT:
    range was tightened (old to new).
-- **OK**:
+- OK:
    installed version matches the catalog floor (already tight).
-- **SKIP**:
+- SKIP:
    entry is not a `>=` range.
-- **UNDCL**:
+- UNDCL:
    present in the pnpm store (with version) as a transitive dependency,
   but no live package declares it directly;
    declare it or drop the catalog entry.
-- **MISS**:
+- MISS:
    package is not installed in the workspace (no importer symlink and no store copy).
 
 A catalog key that is not a valid npm package name is logged and skipped,

@@ -1,6 +1,6 @@
 # What the commit service should do with a push the server refuses with GH009
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The owner declares completion,
 and nothing here is a decision.
 
@@ -1075,7 +1075,7 @@ so the code alone never identifies the condition.
 The words after the code do,
 and they say the server could not check the integrity of the push's LFS objects.
 
-**A refusal that will never succeed cannot be told apart from one that will**:
+A refusal that will never succeed cannot be told apart from one that will:
 GitHub documents no marker,
 the client's output carries none,
 and the two shapes measured here differ in nothing this page can show to be the cause.

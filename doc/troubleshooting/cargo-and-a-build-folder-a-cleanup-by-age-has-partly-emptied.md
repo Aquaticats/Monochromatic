@@ -771,11 +771,11 @@ and the factor is not tighter than that because this host is shared and its pack
 
 ## What does not work
 
-- **Building again after a build-script `out/` folder is gone.**
+- Building again after a build-script `out/` folder is gone.
   Arm 3D:
   two more builds printed the same two error lines.
   Cargo does not re-run a build script whose fingerprint still matches.
-- **`cargo clean --package <crate>` where cargo did not create the target dir.**
+- `cargo clean --package <crate>` where cargo did not create the target dir.
   A target folder made with `mkdir` and then used through `--target-dir` has no `CACHEDIR.TAG`,
   and cargo refuses:
 
@@ -790,12 +790,12 @@ and the factor is not tighter than that because this host is shared and its pack
   (measured:
   the first build into a target folder that did not exist wrote `CACHEDIR.TAG` there),
   and in that case the clean works.
-- **Deleting `target/debug/deps` or `target/debug/.fingerprint` on this machine.**
+- Deleting `target/debug/deps` or `target/debug/.fingerprint` on this machine.
   Neither exists:
   `--target-dir` moves nothing that matters here,
   and a package's `target/debug/` holds only final artifacts and cargo's two lock files.
   A cleanup aimed at those paths deletes nothing and changes nothing.
-- **Expecting a build folder emptied by age to be rebuilt the way it was left.**
+- Expecting a build folder emptied by age to be rebuilt the way it was left.
   It is compiled from cold;
   nothing is remembered about it,
   and nothing needs to be.

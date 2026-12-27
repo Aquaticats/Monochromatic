@@ -1,6 +1,5 @@
 //! The ban on copying a file with the kernel's file-to-file copy:
-//! no release source outside the named places below calls `std::fs::copy` or `std::io::copy`
-//! between two files.
+//! no release source outside the named places below calls `std::fs::copy` or `std::io::copy` between two files.
 //! What:
 //!  `lines_calling_one_of` reads every code line of the release tree that calls `fs::copy` or `io::copy`,
 //!  and `lines_no_entry_excuses` refuses every one that no entry of `MAY_HOLD` names with its reason.
@@ -44,8 +43,7 @@ const FILE_COPY_CALLS: &[&str] = &["fs::copy", "io::copy"];
 /// Why:
 ///  A copy of ignored files into a new worktree intentionally asks for a block clone or fills the
 ///  staged copy that the clone request made,
-/// and the subvolume conversion tries its clone first and
-///  keeps its byte fallback;
+/// and the subvolume conversion tries its clone first and keeps its byte fallback;
 /// the sink copy writes no destination file;
 ///  none of them is a copy on the way of an ordinary commit or landing.
 const MAY_HOLD: &[MayHold] = &[

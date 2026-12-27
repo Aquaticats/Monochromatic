@@ -206,16 +206,16 @@ no file in the working tree carries it now.
 
 Nothing to file.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. The 1.98 error is the documented Edition 2024 rule,
   and upstream already relaxed it in rust-lang/cargo#17126 for 1.99.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Already fixed for 1.99;
   1.98 is a released toolchain.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes,
   from 1.99 with Edition 2024.
-- **Will they likely fix it?**
+- Will they likely fix it?
   Already fixed.
 
 `.out-of-scope/cargo-workspace.md` covers the root-workspace question,

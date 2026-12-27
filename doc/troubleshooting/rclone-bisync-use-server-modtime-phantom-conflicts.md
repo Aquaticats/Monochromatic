@@ -86,8 +86,8 @@ not the `LastModified` (21:01:58) the next run will read.
 
 The precise claim,
 and no broader:
-**for a file bisync has just uploaded,
-it records the source's mtime in the baseline rather than re-reading the destination's `LastModified`.**
+for a file bisync has just uploaded,
+it records the source's mtime in the baseline rather than re-reading the destination's `LastModified`.
 Objects bisync did not upload,
 such as ones it created by server-side copy,
 record `LastModified` in the baseline and match on the next run;
@@ -315,8 +315,8 @@ unlike a filter change;
 verified on a throwaway fixture by adding the flag mid-stream between two runs,
 which completed normally with exit 0.
 
-1.  **`--conflict-resolve newer`,
-     on its own.**
+1.  `--conflict-resolve newer`,
+     on its own.
     Cheapest correct-in-practice fix,
      keeps the 3.1 s listing.
     Leave `--conflict-loser` at its default,
@@ -341,7 +341,7 @@ which completed normally with exit 0.
      so a later local edit always carries a later mtime.
     That reasoning depends on there being one writer,
      and would need rechecking before a second machine writes to this bucket.
-2.  **Drop `--use-server-modtime`.**
+2.  Drop `--use-server-modtime`.
     The only option that removes the phantom at its source rather than resolving it.
     Pro:
      baseline and comparison then use the same clock,
@@ -353,8 +353,8 @@ which completed normally with exit 0.
      that interaction needs rechecking before changing it.
     Ranked below the first because correctness is bought with a per-run cost of minutes,
      and the first option already prevents the observed loss.
-3.  **`--conflict-resolve path2`,
-     local always wins.**
+3.  `--conflict-resolve path2`,
+     local always wins.
     Pro:
      simple,
      and correct for a single-writer setup.
@@ -362,7 +362,7 @@ which completed normally with exit 0.
      silently discards genuine remote-side changes,
      so it converts a visible mess into an invisible one the moment a second machine writes.
     Ranked below `newer` only because `newer` degrades more gracefully under that same event.
-4.  **`--compare size,checksum`.**
+4.  `--compare size,checksum`.
     Pro:
      immune to clock semantics entirely.
     Con:
@@ -371,7 +371,7 @@ which completed normally with exit 0.
      so this needs proving before it is trusted.
     Ranked below the above for being unproven here,
      not for being wrong in principle.
-5.  **Leave it and keep restoring from git.**
+5.  Leave it and keep restoring from git.
     Ranked last:
      it works only because the affected files happen to be in a git repository that lives outside the synced tree,
      which is a property of one directory and not of the sync.

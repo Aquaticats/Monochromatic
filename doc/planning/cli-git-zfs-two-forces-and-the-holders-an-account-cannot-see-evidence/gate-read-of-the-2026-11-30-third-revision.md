@@ -38,7 +38,7 @@ not run.
 
 ## Verdict for the question
 
-**TAKE THE DEFAULT.**
+TAKE THE DEFAULT.
 The default is Option A,
 which is what the release does today:
 a two-force removal does not refuse because a scan could not read every namespace,
@@ -80,7 +80,7 @@ under two forces,
 does a scan that could not read every namespace refuse the removal,
 or does the removal destroy anyway" to the end of the ranking,
 139 lines):
-**they do not match.**
+they do not match.
 `diff` prints 190 lines of difference,
 and `diff --brief` says the files differ.
 What differs:
@@ -339,9 +339,9 @@ and it ranks "way one" (build the read first) above "way two" (amend the design 
 Which is taken is undecided.
 
 My answer:
-**the question's logic does not rest on either,
+the question's logic does not rest on either,
 but three of its sentences read differently under the two,
-and the answer to the question feeds one of them.**
+and the answer to the question feeds one of them.
 
 - Not resting:
   neither option says where the read sits relative to the unmount,
@@ -390,9 +390,9 @@ and the answer to the question feeds one of them.**
 ### Findings that block asking (as the question is written)
 
 K1.
-**The premise,
+The premise,
 two project decisions in collision,
-is not shown.**
+is not shown.
 Where:
 page lines 796-802 ("The question is the owner's because two records the project made say different things about it,
 and neither is a design's gloss ... The later one is the answer of 2026-11-28,
@@ -419,7 +419,7 @@ replace the paragraph (R9),
 and take the default.
 
 K2.
-**"It can open their mount tables and does" is false.**
+"It can open their mount tables and does" is false.
 Where:
 page lines 882-883,
 in "What it cannot read":
@@ -440,8 +440,8 @@ Mend:
 R1.
 
 K3.
-**Option B names "a namespace no task holds" as an incomplete read,
-which the scan cannot report.**
+Option B names "a namespace no task holds" as an incomplete read,
+which the scan cannot report.
 Where:
 page lines 937-944 (and the copy,
 "a namespace no task holds").
@@ -464,8 +464,8 @@ Mend:
 R5.
 
 K4.
-**Option A's "Needs installed or allowed:
-nothing" and the ranking's "finishes every ordinary removal on this machine" contradict the page's own front matter.**
+Option A's "Needs installed or allowed:
+nothing" and the ranking's "finishes every ordinary removal on this machine" contradict the page's own front matter.
 Where:
 page lines 905-906 and 988-989.
 Wrong:
@@ -486,8 +486,8 @@ R2,
 R7.
 
 K5.
-**A's "so no reading of a table can end another person's process" is false,
-and the stage it names cannot stand where it says.**
+A's "so no reading of a table can end another person's process" is false,
+and the stage it names cannot stand where it says.
 Where:
 page lines 920-925 ("What stands between a wrong reading and an ending:
 the kernel's own refusal of the destroy at the head,
@@ -516,8 +516,8 @@ Mend:
 R4.
 
 K6.
-**The option set bundles the interim with the finished state,
-and B's deciding reason is a build state.**
+The option set bundles the interim with the finished state,
+and B's deciding reason is a build state.
 Where:
 B's "Gives up" (page lines 962-970),
 the ranking (lines 981-994).
@@ -574,7 +574,7 @@ own ideas are suggestions).
 ### Findings to fix before asking
 
 F-a.
-**The copy is not the question section.**
+The copy is not the question section.
 See the diff above.
 Also the copy's pointer "V1's second root-owned file,
 `SPEC.md:10666-10669`" is wrong where it stands:
@@ -588,7 +588,7 @@ The page's question section carries the same wrong citation at line 952,
 though its answer to F16 says "The question no longer cites a line".
 
 F-b.
-**Terms a person who has not read the page cannot resolve.**
+Terms a person who has not read the page cannot resolve.
 In the page's section:
 "the head destroy" (lines 897,
 921,
@@ -616,8 +616,8 @@ R11 define the ones the replacements use;
 the rest need a sentence each.
 
 F-c.
-**The options' visible results are not quoted,
-and B's example is abstract.**
+The options' visible results are not quoted,
+and B's example is abstract.
 Rules `ODM` ("Option examples use concrete inputs,
 relevant constraints,
 and each option's visible result;
@@ -636,7 +636,7 @@ Mend:
 R10.
 
 F-d.
-**The ranking leaves out the owner's own words and understates what A's loss is.**
+The ranking leaves out the owner's own words and understates what A's loss is.
 The question says "the count the owner's words call 'Two force'" and quotes none of what the owner wrote ("Two force does everything",
 `:306-307`;
 `:286`).
@@ -652,7 +652,7 @@ Mend:
 R7.
 
 F-e.
-**Issue 6793.**
+Issue 6793.
 See the section above.
 B's text says "destroys nothing" and "nothing needs to [stand between a reading and an ending],
 because there is no ending and no destroy" with no word on where the clone is left.
@@ -667,7 +667,7 @@ Mend:
 R8.
 
 F-f.
-**Counts and units in B.**
+Counts and units in B.
 Page line 965:
 "46 to 50 user-space tasks of another account are unreadable at every moment measured,
 and none of them is a holder".
@@ -694,10 +694,10 @@ Mend:
 R6.
 
 F-g.
-**A:
+A:
 "If the pool refuses it,
 a holder no scan saw has surfaced:
-the removal cancels itself" is only one branch.**
+the removal cancels itself" is only one branch.
 `removal_completion_head_present.rs:203-217`:
 the cancellation is taken only when the pool refuses with busy and the clone's own snapshot list is empty;
 any other refusal returns `TheHeadDestroyWasRefused { errno, names }`,
@@ -707,8 +707,8 @@ Mend:
 R3.
 
 F-h.
-**B's reading of "did not read every namespace" is the page's,
-and the reason it gives is cited to the wrong place.**
+B's reading of "did not read every namespace" is the page's,
+and the reason it gives is cited to the wrong place.
 The code's own doc says the blind refusal is for "a scan that did not read every namespace it meant to" (`holder_preflight.rs:111-112`),
 and which unread causes count is not decided anywhere I read.
 B bundles that separable decision (every refused link counts) into one refusal (rule `QSP`).
@@ -722,8 +722,8 @@ Mend:
 R6.
 
 F-i.
-**Unmarked citations on the page are wrong,
-and the page says every citation is checked.**
+Unmarked citations on the page are wrong,
+and the page says every citation is checked.
 The page says (lines 1190-1191 and the F16 answer,
 lines 1585-1593) that every line number is checked by `check-the-quotations.py`.
 That program checks only the 23 marked quotations (I ran it at HEAD:
@@ -763,8 +763,8 @@ Mend:
 re-take these five and say what the checker covers.
 
 F-j.
-**The F12 answer says four records are "cited where they bear";
-two are not cited in the body.**
+The F12 answer says four records are "cited where they bear";
+two are not cited in the body.
 `rg` over the page finds the ZED hook record (line 1069) and the polkit planning record (line 957) in the body.
 The worktree design's never-end set and the one-program design are named only in the answer (lines 1532 and 1535),
 with no path.
@@ -1237,7 +1237,7 @@ the folder now holds only `keep/review.md`.
 as I checked it at the commit above.
 
 - B1 (the defect was mended on `main`):
-  **made.**
+  made.
   The defect section is gone,
   the mended behaviour is stated from `holder_scan.rs:98-122` and `:385-424`,
   `SPEC.md:10553-10556` and `:10584-10585`,
@@ -1250,8 +1250,8 @@ as I checked it at the commit above.
   `967ac03535` exist with the stated dates.
 - B2 (the project's earlier answers decide most of Question 1;
   Option C described as refused):
-  **made,
-  with a new premise that is not shown.**
+  made,
+  with a new premise that is not shown.
   The four decisions are cited,
   quoted and adopted (all quotes verified by the checker);
   "what the project refused" is gone;
@@ -1259,21 +1259,21 @@ as I checked it at the commit above.
   But the page then sets them against a later answer it has not shown decides the matter (K1).
 - B3 (A and B complements,
   A promised by the records):
-  **made for the read,
-  not for the option set.**
+  made for the read,
+  not for the option set.
   The mount-table read is a defect with issue 6791 (read;
   open);
   the option set is still not one decision (K6,
   F-h).
 - B4 (A's stop point was neither the built one nor the design's):
-  **made.**
+  made.
   The page states both orders as facts (`removal_completion.rs:141-154`,
   `removal_entry_unmount_and_plan.rs:118-120`,
   design `:1708-1710`,
   `:2132-2134`).
   B's text still does not say what is left (F-e).
 - B5 (quoted words the record does not carry):
-  **made.**
+  made.
   The record is quoted,
   the design's gloss is marked as the design's (`...two-forces-...-design.md:1069-1071`).
 - B6 (omitted records):
@@ -1281,7 +1281,7 @@ as I checked it at the commit above.
   except the two that matter most** (`:1214-1217` and the owner's free text at `:286`,
   K1).
 - B7 ("never been asked" was false):
-  **made.**
+  made.
   The walk is adopted with the veto open from the design's `:1463-1474`,
   `:1268-1274` and the acceptance record's `:28-44`,
   and the privacy-cost gap is stated.
@@ -1290,7 +1290,7 @@ as I checked it at the commit above.
   **made**,
   but the page's summary of the 6793 record omits its narrowing (F-e).
 - B9 (the "needs" lines misstate what separates the options):
-  **made.**
+  made.
   The man pages and the installed profile say what the page says (I read `proc_pid_cwd(5)`,
   `proc_pid_fd(5)`,
   `proc_pid_mountinfo(5)`,
@@ -1301,7 +1301,7 @@ as I checked it at the commit above.
   **made in the body,
   regressed in the question** (K5).
 - F2 (the page contradicted itself on a root command):
-  **made.**
+  made.
   The page's question section prints no root command (`rg` for "as root",
   "sudo",
   "pkexec" over lines 786 to 994 finds none).
@@ -1310,19 +1310,19 @@ as I checked it at the commit above.
   with an overclaim ("the one thing that can happen",
   F-g).
 - F4 (a person who has not read the page cannot answer):
-  **partly made.**
+  partly made.
   The preamble defines mount namespace,
   scan and two forces;
   F-b lists what stays undefined;
   the copy defines nothing.
 - F5 (option order did not follow the ranking):
-  **made.**
+  made.
 - F6 (a copy conflated with a reference):
-  **made.**
+  made.
   `SPEC.md:10613-10617` says what the page says.
 - F7 (B was the page's narrowing;
   kernel threads):
-  **made.**
+  made.
   The narrowing is dropped and the records' reading is cited;
   F-f notes the residue in B's counts.
 - F8 (counts and moments):
@@ -1332,26 +1332,26 @@ as I checked it at the commit above.
   **moot,
   and the answer's claim is false** (M-c).
 - F10 (the ranking left out the question's own criterion):
-  **made for the criterion's statement,
-  not for its content.**
+  made for the criterion's statement,
+  not for its content.
   The measure is named,
   but the ranking omits the owner's own words and rests on a build state (K6,
   F-d).
 - F11 (the measurement the second question cited had no committed source):
-  **made.**
+  made.
   `measure-another-accounts-references.py` is beside the page and its output reports 728 of 728 refused for `cwd`,
   `root`,
   `fd` and `ns/user` at 15:38:41 and 15:38:42.
 - F12 (the claim that every record is cited where it bears):
   **partly made** (F-j).
 - F13 (A was Recommended while its delivery claim was unobserved):
-  **made,
-  moot.**
+  made,
+  moot.
   The mount-table read is no longer ranked;
   the new A rests on built behaviour,
   which I read.
 - F14 (a wrong citation and an unsupported one):
-  **made.**
+  made.
   V1 at `:3042-3048` and V2 at `:3051-3057` are right,
   and the delegation record is no longer cited for what it does not decide.
 - F15 ("mount numbers are per namespace"):
@@ -1361,19 +1361,19 @@ as I checked it at the commit above.
   the man page quote stands),
   **not made in issue 6791's body** (M-b).
 - F16 (line citations had moved):
-  **not made.**
+  not made.
   Marked quotations are right (23 of 23),
   unmarked citations are wrong in at least four places,
   the page overstates what its checker covers,
   and the question still cites a `SPEC.md` line (F-i,
   F-a).
 - M1 (the adjacent-pair reason):
-  **made.**
+  made.
 - M2 (evidence inside one text file):
-  **made.**
+  made.
   The six `.py` files are beside the outputs.
 - M3 (the question promised the account's name):
-  **made.**
+  made.
   The line names the namespace and the mount point (`fresh_holder_scan.rs:122-140`).
 - M4 (ordinal pointers):
   **made**,
@@ -1427,27 +1427,27 @@ as I checked it at the commit above.
 
 ## What I did not verify, and why
 
-- **The question the owner saw on 2026-11-28.**
+- The question the owner saw on 2026-11-28.
   The repository does not keep it,
   and the transcript of the question tool is not in the repository.
   Everything in "Why the default decides it" about what the owner was shown is therefore from the records' own readings and the design text of the day,
   and the strongest counter is stated.
-- **Whether the owner's priority work is moving today.**
+- Whether the owner's priority work is moving today.
   The handover names a priority from 2026-11-29;
   I did not look for a later word.
-- **A root scan's frequency of unread reads on a machine like this one.**
+- A root scan's frequency of unread reads on a machine like this one.
   Running it needs root and a guest;
   I read the one committed guest reading (`incomplete=0` at baseline,
   on a fixture of 212 to 412 tasks) and the bound's own doc,
   and measured nothing new.
   This is the one measurement the finished-state decision would turn on.
-- **When the code's doc gained the words "it meant to".**
+- When the code's doc gained the words "it meant to".
   I took the date from `git log -S` (`add61d06d6`,
   2026-11-25T14:39:53-05:00 for the code;
   `06cf14219a`,
   2026-11-28T08:57:35-05:00 for the two-forces design);
   I did not read those commits' diffs.
-- **The derived sentences in the replacements.**
+- The derived sentences in the replacements.
   Three carry an inference and say so:
   that an account can make a root scan incomplete and so stop another person's removal (R6,
   R7,
@@ -1456,21 +1456,21 @@ as I checked it at the commit above.
   read from the call order),
   and the count of 43 tasks (subtraction over the output file's detail lines;
   I read the summary lines of all four passes and the detail lines of the first three in full and of the fourth as far as its ended tasks).
-- **Any run of the wrapper,
-  any build or test.**
+- Any run of the wrapper,
+  any build or test.
   None,
   as briefed.
   The cancellation's behaviour,
   the head destroy's refusal paths,
   the handler's wait and the claim that the release does A at two forces are read from source,
   which `QAB` calls inference.
-- **The handler's answer to a `mount` request after a refused destroy.**
+- The handler's answer to a `mount` request after a refused destroy.
   Read from the self-cancelling answer's docs and printed lines;
   not run (the handler is not installed).
-- **`hidepid`,
-  `listmount(2)` and `statmount(2)`.**
+- `hidepid`,
+  `listmount(2)` and `statmount(2)`.
   The page does not claim a measurement for them and I did not probe them.
-- **Whole files.**
+- Whole files.
   I read whole:
   the page,
   the copy,
@@ -1499,7 +1499,7 @@ as I checked it at the commit above.
   `:2976-3000`,
   `:3030-3060`) and searched it for the scan-incomplete wording,
   not the whole.
-- **Every one of the page's 67 path-and-line citations.**
+- Every one of the page's 67 path-and-line citations.
   I printed the text at each and judged the ones that bear on the question and on the page's account of the project's decisions;
   the checker covers the marked ones.
 - **The page's remaining sections** ("What this page does not settle",

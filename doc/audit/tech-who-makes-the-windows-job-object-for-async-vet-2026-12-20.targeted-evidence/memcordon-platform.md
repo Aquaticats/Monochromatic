@@ -574,7 +574,7 @@ The platform manifest keeps this companion crate optional under `test-support` o
 ## Outcome and reason
 
 - Outcome:
-  **exits before finalist validation.**
+  exits before finalist validation.
 - Hard-gate confirmed:
   no.
 - Deciding evidence:

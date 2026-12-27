@@ -4,6 +4,7 @@
 use crate::decode;
 use crate::decode::Source;
 use crate::read_ahead::ReadAhead;
+use crate::read_ahead_held_file::FileIdentity;
 use monochromatic_file_read_ahead::{
     Drive,
     HeldFile,
@@ -20,6 +21,13 @@ use std::io::{
     SeekFrom,
 };
 use std::path::PathBuf;
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicBool,
+        Ordering,
+    },
+};
 use std::time::{
     Duration,
     Instant,
@@ -36,9 +44,80 @@ fn fixture(name: &str) -> PathBuf {
     .join(name);
 }
 
+/// A gate that refuses reads until the test opens it.
+struct HeldReads {
+    /// Whether the reads may go on.
+    released: Arc<AtomicBool>,
+}
+
+/// Releasing the reads.
+impl HeldReads {
+    /// A closed gate.
+    fn new() -> HeldReads {
+        return HeldReads {
+            released: Arc::new(AtomicBool::new(false)),
+        };
+    }
+
+    /// Opens the gate.
+    fn release(&self) {
+        self.released.store(true, Ordering::SeqCst);
+    }
+}
+
+/// A real file whose reads between two offsets answer `WouldBlock` from a closed gate,
+/// so the reading thread can still answer a later piece another reader waits for.
+struct ReadsHeldBetween {
+    /// The file behind the gate.
+    file: File,
+    /// First offset whose reads are refused.
+    from: u64,
+    /// Offset from which reads answer again.
+    until: u64,
+    /// Shared with the test.
+    gate: Arc<AtomicBool>,
+}
+
+/// Reading the real file after the gate opens.
+impl Drive for ReadsHeldBetween {
+    /// Asks the real file.
+    fn stamp(&mut self) -> std::io::Result<Stamp> {
+        return self.file.stamp();
+    }
+
+    /// Refuses a read in the held range while the gate is closed,
+    /// then reads the real file.
+    fn read_at(
+        &mut self,
+        offset: u64,
+        into: &mut [u8],
+    ) -> std::io::Result<usize> {
+        if offset >= self.from && offset < self.until && !self.gate.load(Ordering::SeqCst) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::WouldBlock,
+                "the read waits for the room",
+            ));
+        }
+        return self.file.read_at(offset, into);
+    }
+}
+
 /// Starts a held file through the engine's own open path and opens its decoder.
 fn played_to_open(
     path: &PathBuf
+) -> (
+    ReadAhead,
+    monochromatic_file_read_ahead::HeldFile,
+    Box<dyn Source>,
+) {
+    return played_to_open_holding(path, None);
+}
+
+/// Starts a held file through the engine's own open path and opens its decoder,
+/// holding reads between two offsets when `held_reads` names them.
+fn played_to_open_holding(
+    path: &PathBuf,
+    held_reads: Option<(u64, u64, &HeldReads)>,
 ) -> (
     ReadAhead,
     monochromatic_file_read_ahead::HeldFile,
@@ -48,20 +127,40 @@ fn played_to_open(
     let length = file.metadata().expect("the fixture's size").len();
     let mut player = ReadAhead::default();
     player.set_room(16 * PIECE_BYTES);
-    let playing = player.play_file(1, file, Some(length));
+    let playing = match held_reads {
+        Some((from, until, held)) => {
+            let identity = FileIdentity::of_file(&file);
+            let drive = Box::new(ReadsHeldBetween {
+                file,
+                from,
+                until,
+                gate: Arc::clone(&held.released),
+            });
+            player.play_drive_with_identity(1, drive, Some(length), identity)
+        }
+        None => player.play_file(1, file, Some(length)),
+    };
     let held = playing.held_file().expect("the playing file is held");
-    let source =
+    let opened =
         decode::open_media_source_with_held(Box::new(playing), Hint::new(), Some(held.clone()))
             .expect("the file opens");
-    return (player, held, source);
+    return (player, held, opened);
 }
 
 /// A film stops at its stretch and is not held whole.
 #[test]
 fn a_film_stops_at_its_stretch() {
     let path = fixture("stretch.webm");
-    let (_player, held, mut source) = played_to_open(&path);
     let size = std::fs::metadata(&path).expect("the fixture").len();
+    // The opening reads the header in the first piece and the cues in the last one;
+    // the pieces between wait until the room is the stretch.
+    let last_piece_start = ((size - 1) / PIECE_BYTES as u64) * PIECE_BYTES as u64;
+    let held_reads = HeldReads::new();
+    let (_player, held, mut source) = played_to_open_holding(
+        &path,
+        Some((PIECE_BYTES as u64, last_piece_start, &held_reads)),
+    );
+    held_reads.release();
     let duration = source.spec().duration_secs;
     assert!(duration > 0.0, "the fixture has a length");
     let expected =
@@ -75,12 +174,9 @@ fn a_film_stops_at_its_stretch() {
         expected < held.full_room_bytes(),
         "the stretch is under the room"
     );
-    // A room of `room_pieces` pieces keeps `room_pieces - 1` pieces when the file does not fit,
-    // so the reader stops one piece short of the stretch.
-    wait_until("the film fills its stretch", || {
-        return held.held_bytes().saturating_add(2 * PIECE_BYTES) >= expected;
+    wait_until("the reading thread has nothing to read", || {
+        return held.has_nothing_to_read();
     });
-    std::thread::sleep(Duration::from_millis(50));
     assert!(!held.is_whole(), "a film is not kept whole");
     assert!(
         held.held_bytes() <= expected,

@@ -589,7 +589,7 @@ and what each costs:
   The way not taken,
   `git repack -a -d`,
   is also named by `SPEC.md` as unsupported maintenance but is not the command the person's own message points at.
-- **The three fixed at one time**:
+- The three fixed at one time:
   the two "before landing" arms and the "while staged" arm share one removal helper.
 
 What was not verified:
@@ -684,18 +684,18 @@ so no file of this crate's sources moved under the runs below.
 
 ### The first read's bar, item by item
 
-1. **The one file Git puts one level up**:
+1. The one file Git puts one level up:
    resolved as above,
    and the tree compiles and its targets ran (§the runs).
-2. **The whole library target once at the final tip**:
+2. The whole library target once at the final tip:
    run,
    `12585 tests run: 12585 passed (1 slow), 61 skipped`.
-3. **The format check's exit**:
+3. The format check's exit:
    `mise run //package/git-policy/cli:format:rust -- --check` exits 0 and prints nothing.
-4. **The six runs at that commit**:
+4. The six runs at that commit:
    all six are in `keep/`,
    each with `git rev-parse HEAD` as its first line and its exit status as its last (the section below names each file and its line).
-5. **The module doc's file name**:
+5. The module doc's file name:
    mended in `08b8452558`;
    it names `binary_service_pruned_fixture_and_assertions_tests.rs`,
    which is the file that holds it.
@@ -705,7 +705,7 @@ so no file of this crate's sources moved under the runs below.
    then a plain failure" and now reads "not prepared again,
    and then a plain failure that says what happened",
    which is what `landing/service_pruned.rs` lines 32 to 35 and the controls' `removed == vec![true]` say.
-7. **The page's five corrections**:
+7. The page's five corrections:
    all five are in `08bebd4ee9`.
    The commit that first wrote the staged worktree bytes into a pack is `ab502e1da9` (2026-12-07T08:28:09-05:00) and `314b2d79aa` only changed that call to `Pack::new`;
    the seven dashes of the commit list are colons;

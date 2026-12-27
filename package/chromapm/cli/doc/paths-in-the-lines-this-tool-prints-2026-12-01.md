@@ -180,7 +180,7 @@ and they are the two the task asks about.
   `rustup toolchain uninstall <name>`,
   `bin remove <name>`,
   `rustup toolchain install <channel>`).
-- **Inside a sentence**:
+- Inside a sentence:
   two hundred and twenty-six such interpolations stand in sixty-seven files of `src`
   (`grep -rn 'shown_in_a_sentence('` over `src` without the crate's test modules and without the rule's
   own file reads 228 calls,

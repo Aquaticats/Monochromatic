@@ -971,83 +971,92 @@ and the highest of its twelve live reads took 330 ms of the same two seconds
 
 ### Provider sources
 
-- **OpenAI.**
-  The [API rate-limit guide][openai-limits] documents `Retry-After` and request/token remaining and reset headers.
-  The plugin uses a `Retry-After` when an adapter exposes the failed response,
-  which no installed adapter does,
-  and can use zero-remaining headers on a successful response.
-  Pi's adapter does not expose every unsuccessful HTTP response through its response hook.
-  The [organization API][openai-admin] has project rate-limit administration,
-  not a live remaining-quota lookup for the inference credential.
-  The [Codex app-server][openai-codex] documents `account/rateLimits/read` for ChatGPT subscriptions,
-  which is not a Pi registry HTTP endpoint.
-  The plugin does not start a Codex server
-  or use organization admin credentials.
-- **Qwen Token Plan Individual.**
-  Alibaba Cloud's [Token Plan FAQ][qwen] says TPM,
-  RPM,
-  and concurrency are adjusted based on load.
-  Its error table names the refusal `429 Requests rate limit exceeded`,
-  its "Rate limiting and concurrency" section separates that class from `insufficient_quota`,
-  and the advice is "Wait about 1 minute before retrying".
-  The plugin uses explicit response timing first and the published wait only for that documented wording.
-  No refusal recorded on this machine carries that wording (the recorded Qwen refusals are quota exhaustion),
-  so this rule rests on the documentation alone,
-  and a change in the provider's wording would silently disable it.
-  The documentation checked did not identify a personal-plan quota API or
-  plan-specific limit headers for this inference credential,
-  so this provider has no endpoint for the refusal-time read.
-- **Synthetic.**
-  The plugin reads `/v2/quotas` and accepts the current
-  and previous weekly-block names.
-  [Its quota page][synthetic-quotas] says those requests "do not count against your subscription limits",
-  which is why a refusal can afford the read.
-  A depleted window holds the member only when it also reports a reset time.
-  See the [recorded quota schema change][synthetic-schema].
-  A positive reading does not guarantee the next request will be admitted.
-- **OpenCode Go.**
-  [Go's usage guide][go] publishes window rules and estimates,
-  with actual usage tracked in its console.
-  The [model list API][go-models] publishes plan/model monthly limits,
-  not remaining account allowance.
-  No documented account quota endpoint
-  or Go-specific quota headers were found in these references,
-  so this provider has no endpoint for the refusal-time read.
-  The plugin uses a `Retry-After` only when an adapter exposes the failed response,
-  rather than guessing room from a published estimate or starting a console session.
-- **NeuralWatt.**
-  [Rate limits][nw-rates] documents `/v1/rate_limits?model=…`,
-  whose row names the canonical model,
-  and states that the endpoint is "rate-limited to 2 requests per second per customer" and asks
-  clients to poll at most once per second:
-  the interval the plugin keeps between reads of one member.
-  The `-flex` member takes the reported `flex_floor`,
-  the ceiling for low-priority flex-lane requests,
-  and the standard member takes `effective_concurrency`,
-  the resolved cap for the model;
-  the lane comes from the id the pool asks for.
-  [Quota][nw-quota] also exposes `daily_free_energy` with `kwh_included`,
-  `kwh_used`,
-  `kwh_remaining`,
-  `reset_at` and `model_labels`.
-  [Daily free energy][nw-free-energy] covers a covered model's standard and Flex tiers
-  and not a Speed lane ending in `-speed`,
-  so the `flex-10` member's `deepseek-v4.1-flash-flex-10` counts as `DeepSeek-V4.1-Flash`
-  and draws on it while `kwh_remaining > 0` and a normalized `model_labels` entry matches.
-  The plugin enforces it over in-flight calls in this Pi session;
-  it cannot count another process's calls or reserve seats.
-  [Quota][nw-quota] exposes `subscription.in_overage`,
-  `auto_renew` and `current_period_end`.
-  The [account-level guide][nw-account] confirms the
-  pay-as-you-go exception when a subscription is in overage with auto-renew off.
-  If a 429 names that exception and reports a lower concurrency,
-  the cap that refusal reports governs until the period ends or a quota read confirms the exception cleared,
-  even when it sits below a published ceiling:
-  the refusal's own number describes the account as it stands,
-  while the published number is the plan's promise.
-  The owner decided this on 2026-11-19 ("Refusal's number
-  (Recommended)").
-  The program does not hard-code the historical cap or extrapolate it to another provider or lane.
+#### OpenAI
+
+The [API rate-limit guide][openai-limits] documents `Retry-After` and request/token remaining and reset headers.
+The plugin uses a `Retry-After` when an adapter exposes the failed response,
+which no installed adapter does,
+and can use zero-remaining headers on a successful response.
+Pi's adapter does not expose every unsuccessful HTTP response through its response hook.
+The [organization API][openai-admin] has project rate-limit administration,
+not a live remaining-quota lookup for the inference credential.
+The [Codex app-server][openai-codex] documents `account/rateLimits/read` for ChatGPT subscriptions,
+which is not a Pi registry HTTP endpoint.
+The plugin does not start a Codex server
+or use organization admin credentials.
+
+#### Qwen Token Plan Individual
+
+Alibaba Cloud's [Token Plan FAQ][qwen] says TPM,
+RPM,
+and concurrency are adjusted based on load.
+Its error table names the refusal `429 Requests rate limit exceeded`,
+its "Rate limiting and concurrency" section separates that class from `insufficient_quota`,
+and the advice is "Wait about 1 minute before retrying".
+The plugin uses explicit response timing first and the published wait only for that documented wording.
+No refusal recorded on this machine carries that wording (the recorded Qwen refusals are quota exhaustion),
+so this rule rests on the documentation alone,
+and a change in the provider's wording would silently disable it.
+The documentation checked did not identify a personal-plan quota API or
+plan-specific limit headers for this inference credential,
+so this provider has no endpoint for the refusal-time read.
+
+#### Synthetic
+
+The plugin reads `/v2/quotas` and accepts the current
+and previous weekly-block names.
+[Its quota page][synthetic-quotas] says those requests "do not count against your subscription limits",
+which is why a refusal can afford the read.
+A depleted window holds the member only when it also reports a reset time.
+See the [recorded quota schema change][synthetic-schema].
+A positive reading does not guarantee the next request will be admitted.
+
+#### OpenCode Go
+
+[Go's usage guide][go] publishes window rules and estimates,
+with actual usage tracked in its console.
+The [model list API][go-models] publishes plan/model monthly limits,
+not remaining account allowance.
+No documented account quota endpoint
+or Go-specific quota headers were found in these references,
+so this provider has no endpoint for the refusal-time read.
+The plugin uses a `Retry-After` only when an adapter exposes the failed response,
+rather than guessing room from a published estimate or starting a console session.
+
+#### NeuralWatt
+
+[Rate limits][nw-rates] documents `/v1/rate_limits?model=…`,
+whose row names the canonical model,
+and states that the endpoint is "rate-limited to 2 requests per second per customer" and asks
+clients to poll at most once per second:
+the interval the plugin keeps between reads of one member.
+The `-flex` member takes the reported `flex_floor`,
+the ceiling for low-priority flex-lane requests,
+and the standard member takes `effective_concurrency`,
+the resolved cap for the model;
+the lane comes from the id the pool asks for.
+[Quota][nw-quota] also exposes `daily_free_energy` with `kwh_included`,
+`kwh_used`,
+`kwh_remaining`,
+`reset_at` and `model_labels`.
+[Daily free energy][nw-free-energy] covers a covered model's standard and Flex tiers
+and not a Speed lane ending in `-speed`,
+so the `flex-10` member's `deepseek-v4.1-flash-flex-10` counts as `DeepSeek-V4.1-Flash`
+and draws on it while `kwh_remaining > 0` and a normalized `model_labels` entry matches.
+The plugin enforces it over in-flight calls in this Pi session;
+it cannot count another process's calls or reserve seats.
+[Quota][nw-quota] exposes `subscription.in_overage`,
+`auto_renew` and `current_period_end`.
+The [account-level guide][nw-account] confirms the
+pay-as-you-go exception when a subscription is in overage with auto-renew off.
+If a 429 names that exception and reports a lower concurrency,
+the cap that refusal reports governs until the period ends or a quota read confirms the exception cleared,
+even when it sits below a published ceiling:
+the refusal's own number describes the account as it stands,
+while the published number is the plan's promise.
+The owner decided this on 2026-11-19 ("Refusal's number
+(Recommended)").
+The program does not hard-code the historical cap or extrapolate it to another provider or lane.
 
 ## Credentials and turn records
 
@@ -1205,16 +1214,13 @@ a member's own non-size error still ends the turn at that member either way.
   every member answering that way,
   that the next request inside the holds asks nobody and says so,
   and that the members are asked again once the holds have passed.
-  `src/allowance-order.unit.test.ts` and `src/ember-last-member.unit.test.ts` hold the 2026-12-19
-  ordering:
+  `src/allowance-order.unit.test.ts` and `src/ember-last-member.unit.test.ts` hold the 2026-12-19 ordering:
   Synthetic first while its next tick would be lost,
   today's order below that line,
   NeuralWatt first while covered daily free energy remains,
-  OpenCode Go first when its monthly allowance
-  is next lost,
+  OpenCode Go first when its monthly allowance is next lost,
   a failed quota read falling back to today's order and logging it,
-  the bounded re-read
-  interval and shared pending read,
+  the bounded re-read interval and shared pending read,
   and Ember last after every other member refuses whatever the refusal was.
   `src/size-refusal.unit.test.ts` holds a member's refusal for size:
   the recorded wording and one Pi's list already knows,

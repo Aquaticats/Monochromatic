@@ -31,6 +31,28 @@ mod a_search_path_without_an_installed_async_prompt;
 #[path = "../finish_fixture_commit/mod.rs"]
 mod finish_fixture_commit;
 
+/// Import and re-export the shared screen session and snapshot.
+/// What:
+/// `ScreenSession` is one shell on a pseudo-terminal,
+/// `ScreenSnapshot` one screen's rows and cursor,
+/// `ShellToStart` the values needed to start it,
+/// and `start_shell` the function that starts it.
+/// Why:
+/// Both screen test suites use the one package for starting a shell and reading its screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ShellToStart, startShell } from '@monochromatic-dev/reading-a-shells-screen';
+/// export { ScreenSession, ScreenSnapshot } from '@monochromatic-dev/reading-a-shells-screen';
+/// ```
+pub use monochromatic_reading_a_shells_screen::{
+    ScreenSession,
+    ScreenSnapshot,
+};
+use monochromatic_reading_a_shells_screen::{
+    ShellToStart,
+    start_shell,
+};
 /// Import the sorted environment map.
 /// What:
 /// `BTreeMap` owns its keys and keeps them sorted;
@@ -72,61 +94,46 @@ use std::ffi::OsString;
 /// ```
 use std::fs;
 
-/// Import the read and write traits.
+/// Import the write trait.
 /// What:
-/// `Read` gives `read` on the pseudo-terminal master and `Write` gives `write_all` and `flush`.
+/// `Write` gives `write_all` on the held branch file's answer pipe.
 /// Why:
-/// Tests read the terminal output and type commands and keys into the shell.
+/// The held reader's answer is written back to the worker when the test lets it go on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in: streams carry these methods in Node.
+/// // Built in: a stream carries write().
 /// ```
-use std::io::{
-    Read,
-    Write,
-};
+use std::io::Write;
 
-/// Import the raw and owned descriptor types.
+/// Import the owned descriptor type.
 /// What:
-/// `OwnedFd` owns one operating system descriptor and `BorrowedFd` lends one without closing it;
-/// `AsRawFd` gives an owned descriptor's number.
+/// `OwnedFd` owns one operating system descriptor (sibling:
+/// `BorrowedFd`,
+/// which lends one without closing it).
 /// Why:
-/// The pseudo-terminal master and slave become files and the child's pre-exec step borrows the slave number.
+/// Opening the branch file's named pipe for writing gives an owned descriptor while a reader waits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: descriptors are plain numbers in Node.
 /// ```
-use std::os::fd::{
-    AsRawFd,
-    BorrowedFd,
-    OwnedFd,
-};
+use std::os::fd::OwnedFd;
 
-/// Import the Unix file permission,
-/// link and command extension traits.
+/// Import the Unix file permission and link functions.
 /// What:
-/// `PermissionsExt` adds numeric modes;
-/// `symlink` links the built program into the fixture `PATH`;
-/// `CommandExt` adds `pre_exec`,
-/// code that runs in the child between fork and exec.
+/// `PermissionsExt` adds numeric modes and `symlink` links one file to another.
 /// Why:
-/// The runtime folder is owner-only,
-/// the shell finds the built program in its own `bin`
-/// folder,
-/// and the shell needs its own session and controlling terminal.
+/// The runtime folder is owner-only and the shell finds the built program in its own `bin` folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { chmodSync, symlinkSync } from 'node:fs';
-/// import { spawn } from 'node:child_process';
 /// ```
 use std::os::unix::fs::{
     PermissionsExt,
     symlink,
 };
-use std::os::unix::process::CommandExt;
 
 /// Import the borrowed and owned path types.
 /// What:
@@ -150,16 +157,13 @@ use std::path::{
 /// `Command` describes a program,
 /// `Output` holds a finished command's streams and `Stdio` picks the child's streams.
 /// Why:
-/// Tests run plain `git`,
-/// start the built program to write a hook,
-/// and start the shell on a pseudo-terminal.
+/// Tests run plain `git` and start the built program to write a hook.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 /// ```
 use std::process::{
-    Child,
     Command,
     Output,
     Stdio,
@@ -180,48 +184,15 @@ use std::sync::atomic::{
     Ordering,
 };
 
-/// Import the message channel and timeout error.
+/// Import the thread sleep function.
 /// What:
-/// `mpsc::channel` makes a one-way queue between threads;
-/// `Receiver` is its reading end and `RecvTimeoutError` says whether a wait timed out or ended.
+/// `std::thread::sleep` pauses the calling thread for a span of time.
 /// Why:
-/// A reader thread waits on the pseudo-terminal while the test feeds bytes to the terminal emulator with a deadline.
+/// The wait for a reader of the branch file pauses between looks instead of spinning.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Built in, so there is nothing to import: MessageChannel serves this role.
-/// ```
-use std::sync::mpsc::{
-    self,
-    Receiver,
-    RecvTimeoutError,
-};
-
-/// Import the shared lock and reference counter.
-/// What:
-/// `Arc` counts references shared between threads and `Mutex` lets one thread hold the terminal writer at a time.
-/// Why:
-/// The test writes typed input and the terminal's event listener writes query answers through the same pseudo-terminal master.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Node's event loop serializes writes on the same stream on one thread.
-/// ```
-use std::sync::{
-    Arc,
-    Mutex,
-};
-
-/// Import the thread starter.
-/// What:
-/// `std::thread::spawn` starts a function beside the caller in the same process.
-/// Why:
-/// Reading the pseudo-terminal blocks,
-/// so one thread reads while the test waits with a timeout.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Worker } from 'node:worker_threads';
+/// // Built in: await new Promise((resolve) => setTimeout(resolve, ms));
 /// ```
 use std::thread;
 
@@ -241,131 +212,6 @@ use std::time::{
     SystemTime,
     UNIX_EPOCH,
 };
-
-/// Import the pseudo-terminal calls.
-/// What:
-/// `openpt`,
-/// `grantpt`,
-/// `unlockpt` and `ioctl_tiocgptpeer` open the master and slave sides of a terminal.
-/// Why:
-/// An interactive shell needs a real controlling terminal,
-/// and its bytes must reach the terminal emulator.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No Node equivalent; a native addon or a pty library would do this.
-/// ```
-use rustix::pty::{
-    OpenptFlags,
-    grantpt,
-    ioctl_tiocgptpeer,
-    openpt,
-    unlockpt,
-};
-
-/// Import the terminal window-size call and its structure.
-/// What:
-/// `tcsetwinsize` sets a terminal's row and column counts,
-/// and `Winsize` carries them.
-/// Why:
-/// The shell reads the width for its prompt layout and the emulated terminal must have the same size.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No direct Node call for terminal window size on a raw descriptor.
-/// ```
-use rustix::termios::{
-    Winsize,
-    tcsetwinsize,
-};
-
-/// Import the terminal event type and its listener trait.
-/// What:
-/// `Event` is one message from the terminal emulator to its host,
-/// and `EventListener` is the host callback that receives them.
-/// Why:
-/// The emulated terminal answers shell queries through `Event::PtyWrite`,
-/// which a real terminal writes back to the shell's input.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No standard TS type; an event callback takes the emulator's event objects.
-/// ```
-use alacritty_terminal::event::{
-    Event,
-    EventListener,
-};
-
-/// Import the terminal grid index types.
-/// What:
-/// `Line` is a row index,
-/// `Column` a column index and `Point` pairs them.
-/// Why:
-/// Reading a row's text and the cursor's position uses those typed grid coordinates.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Point = { line: number; column: number };
-/// ```
-use alacritty_terminal::index::{
-    Column,
-    Line,
-    Point,
-};
-
-/// Import the terminal settings and terminal type.
-/// What:
-/// `Config` holds scrollback and mode settings,
-/// and `Term` is the terminal grid that parses bytes into rows.
-/// Why:
-/// Every byte the shell prints is fed to one `Term` whose screen the tests read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No standard TS terminal emulator; xterm.js has this role in browsers.
-/// ```
-use alacritty_terminal::term::{
-    Config,
-    Term,
-};
-
-/// Import the cell flag set.
-/// What:
-/// `Flags` is the bit set on each terminal cell for attributes such as bold,
-/// dim and underline.
-/// Why:
-/// A test can tell a fresh result from a dimmed old value by reading the `DIM` flag on a row's cells.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No standard TS terminal emulator; cell attributes live on xterm.js cells.
-/// ```
-use alacritty_terminal::term::cell::Flags;
-
-/// Import the terminal size value used by the terminal's constructor.
-/// What:
-/// `TermSize` is a small dimensions record living in the crate's public test module.
-/// Why:
-/// `Term::new` takes any `Dimensions`,
-/// and this one carries the exact columns and screen rows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type TermSize = { columns: number; screenLines: number };
-/// ```
-use alacritty_terminal::term::test::TermSize;
-
-/// Import the byte parser that drives the terminal.
-/// What:
-/// `Processor` is `vte`'s ANSI parser that calls `Term`'s handler methods as bytes arrive.
-/// Why:
-/// The harness feeds each output chunk to this one parser so escape sequences reach the grid.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No standard TS parser; xterm.js bundles one.
-/// ```
-use alacritty_terminal::vte::ansi::Processor;
 
 /// What:
 /// The mode that keeps the fixture runtime folder owner-only.
@@ -393,20 +239,6 @@ const PRIVATE_FOLDER_MODE: u32 = 0o700;
 /// const EXECUTABLE_MODE = 0o755;
 /// ```
 const EXECUTABLE_MODE: u32 = 0o755;
-
-/// What:
-/// The sleep between two looks in a bounded wait.
-/// `Duration` is a time span (siblings:
-/// `u64` milliseconds,
-/// `u128` nanoseconds).
-/// Why:
-/// The pause avoids spinning while still noticing terminal output quickly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const POLL_INTERVAL = 20;
-/// ```
-const POLL_INTERVAL: Duration = Duration::from_millis(20);
 
 /// What:
 /// The number of screen rows every test terminal has.
@@ -627,12 +459,10 @@ impl ShellOnScreen {
     /// Gives the program to start for this shell.
     /// `PathBuf` owns the program path (sibling:
     /// `&Path`,
-    /// borrowed) because PowerShell's
-    /// path may come from the checkout's toolchain folder instead of `PATH`.
+    /// borrowed) because PowerShell's path may come from the checkout's toolchain folder instead of `PATH`.
     /// Why:
     /// Each shell has a different executable,
-    /// and the fixture must find `pwsh` where the
-    /// repository's toolchain installs it.
+    /// and the fixture must find `pwsh` where the repository's toolchain installs it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -657,8 +487,7 @@ impl ShellOnScreen {
     /// `[&str; N]`,
     /// fixed length).
     /// Why:
-    /// Bash must skip user startup files while PowerShell loads the fixture profile that
-    /// sources the generated hook.
+    /// Bash must skip user startup files while PowerShell loads the fixture profile that sources the generated hook.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -1541,42 +1370,10 @@ impl ScreenReadingScratch {
         shell: ShellOnScreen,
         columns: u16,
     ) -> ScreenSession {
-        // The pseudo-terminal master and slave are opened like the existing hook fixtures open them.
-        let master: OwnedFd =
-            openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY | OpenptFlags::CLOEXEC)
-                .expect("open pseudo-terminal master");
-        grantpt(&master).expect("grant pseudo-terminal");
-        unlockpt(&master).expect("unlock pseudo-terminal");
-        let slave: OwnedFd = ioctl_tiocgptpeer(&master, OpenptFlags::RDWR | OpenptFlags::NOCTTY)
-            .expect("open pseudo-terminal slave");
-        // The terminal keeps the fixture's screen rows and the requested column count.
-        let winsize: Winsize = Winsize {
-            ws_row: SCREEN_ROWS as u16,
-            ws_col: columns,
-            ws_xpixel: 0,
-            ws_ypixel: 0,
-        };
-        tcsetwinsize(&master, winsize).expect("set pseudo-terminal size");
-        let master_file: std::fs::File = std::fs::File::from(master);
-        let master_writer: std::fs::File = master_file.try_clone().expect("clone pty master");
-        // One shared writer carries both typed input and the terminal emulator's query answers.
-        let writer: Arc<Mutex<Option<std::fs::File>>> = Arc::new(Mutex::new(Some(master_writer)));
-        let slave_in: std::fs::File =
-            std::fs::File::from(slave.try_clone().expect("clone pty slave for stdin"));
-        let slave_out: std::fs::File =
-            std::fs::File::from(slave.try_clone().expect("clone pty slave for stdout"));
-        let slave_err: std::fs::File = std::fs::File::from(slave);
-        let controlling_slave: OwnedFd = slave_in
-            .try_clone()
-            .expect("duplicate pty slave for controlling terminal")
-            .into();
-        let controlling_number: i32 = controlling_slave.as_raw_fd();
         // `Command::new(&program)` describes starting the chosen shell.
         let program: PathBuf = shell.program();
-        let mut command: Command = Command::new(&program);
-        command.args(shell.arguments());
-        command.env_clear();
-        command.envs(&self.environment);
+        // The environment starts as the fixture built it; shell-specific values are added below.
+        let mut environment: BTreeMap<OsString, OsString> = self.environment.clone();
         // Fish keeps its data under a disposable folder inside the fixture home.
         if shell == ShellOnScreen::Fish {
             let fish_data_home: PathBuf = self.home.join("data");
@@ -1594,7 +1391,10 @@ impl ScreenReadingScratch {
             // ```
             fs::create_dir_all(fish_data_home.join("fish").join("generated_completions"))
                 .expect("make the folder that keeps fish from writing completions");
-            command.env("XDG_DATA_HOME", fish_data_home);
+            environment.insert(
+                OsString::from("XDG_DATA_HOME"),
+                fish_data_home.into_os_string(),
+            );
         }
         if shell == ShellOnScreen::Pwsh {
             // PowerShell loads this profile before its first prompt, so the hook starts there.
@@ -1612,62 +1412,21 @@ impl ScreenReadingScratch {
                 ),
             )
             .expect("write PowerShell profile sourcing the hook");
-            command.env("TERM", "xterm-256color");
+            environment.insert(OsString::from("TERM"), OsString::from("xterm-256color"));
         }
-        command.current_dir(&self.work);
-        command.stdin(Stdio::from(slave_in));
-        command.stdout(Stdio::from(slave_out));
-        command.stderr(Stdio::from(slave_err));
-        // `unsafe { command.pre_exec(...) }` gives the shell its own session and controlling terminal.
-        unsafe {
-            command.pre_exec(move || {
-                rustix::process::setsid().map_err(std::io::Error::from)?;
-                let controlling: BorrowedFd<'_> = BorrowedFd::borrow_raw(controlling_number);
-                rustix::process::ioctl_tiocsctty(controlling).map_err(std::io::Error::from)?;
-                return Ok(());
-            });
-        }
-        // `command.spawn()` starts the shell on the pseudo-terminal.
-        let child: Child = command.spawn().expect("start shell on a pseudo-terminal");
-        std::mem::drop(controlling_slave);
-        // A channel carries terminal output chunks from the reader thread to the test thread.
-        let (sender, receiver): (mpsc::Sender<Vec<u8>>, Receiver<Vec<u8>>) = mpsc::channel();
-        thread::spawn(move || {
-            let mut reader: std::fs::File = master_file;
-            let mut buffer: [u8; 4096] = [0; 4096];
-            loop {
-                let read_result: std::io::Result<usize> = reader.read(&mut buffer);
-                match read_result {
-                    Ok(0) => break,
-                    Ok(count) => {
-                        if sender.send(buffer[..count].to_vec()).is_err() {
-                            break;
-                        }
-                    }
-                    Err(_) => break,
-                }
-            }
+        // The shared package opens the pseudo-terminal, starts the shell and feeds its screen.
+        return start_shell(ShellToStart {
+            program,
+            arguments: shell
+                .arguments()
+                .iter()
+                .map(|argument| return String::from(*argument))
+                .collect(),
+            environment,
+            working_folder: self.work.clone(),
+            columns,
+            rows: SCREEN_ROWS as u16,
         });
-        let columns_usize: usize = usize::from(columns);
-        let config: Config = Config::default();
-        let size: TermSize = TermSize::new(columns_usize, SCREEN_ROWS);
-        // The listener answers shell queries through the same master writer.
-        let listener: AnsweringShellQueries = AnsweringShellQueries {
-            writer: Arc::clone(&writer),
-        };
-        let terminal: Term<AnsweringShellQueries> = Term::new(config, &size, listener);
-        let parser: Processor = Processor::new();
-        return ScreenSession {
-            child,
-            writer,
-            receiver,
-            terminal,
-            parser,
-            columns: columns_usize,
-            screen_lines: SCREEN_ROWS,
-            collected: Vec::new(),
-            waited: false,
-        };
     }
 }
 
@@ -1684,139 +1443,6 @@ impl Drop for ScreenReadingScratch {
     /// ```
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.root);
-    }
-}
-
-/// What:
-/// The terminal's event listener that writes query answers back to the shell.
-/// Why:
-/// `alacritty_terminal` reports requests such as device attributes as `Event::PtyWrite`,
-/// and a real terminal answers them so a shell waiting for an answer is not stuck.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class AnsweringShellQueries {
-///   writer: File;
-///   onEvent(event: Event) { if (event.kind === 'ptyWrite') this.writer.write(event.text); }
-/// }
-/// ```
-struct AnsweringShellQueries {
-    /// The shared pseudo-terminal master writer.
-    writer: Arc<Mutex<Option<std::fs::File>>>,
-}
-
-impl EventListener for AnsweringShellQueries {
-    /// What:
-    /// Handles one terminal event,
-    /// writing query answers to the pseudo-terminal master.
-    /// Why:
-    /// Only `PtyWrite` asks the host to send bytes back to the shell;
-    /// other events need no action in tests.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function sendEvent(event: Event): void {
-    ///   if (event.kind === 'ptyWrite') this.writer.write(Buffer.from(event.text));
-    /// }
-    /// ```
-    fn send_event(
-        &self,
-        event: Event,
-    ) {
-        // `if let Event::PtyWrite(text) = event` takes the answer text from the one event kind the host must write.
-        if let Event::PtyWrite(text) = event {
-            // `self.writer.lock()` borrows the shared writer for this one write.
-            let Ok(mut guard) = self.writer.lock() else {
-                return;
-            };
-            // `if let Some(file) = guard.as_mut()` borrows the open master file while the session is alive.
-            if let Some(file) = guard.as_mut() {
-                let _ = file.write_all(text.as_bytes());
-                let _ = file.flush();
-            }
-        }
-    }
-}
-
-/// What:
-/// One snapshot of the emulated screen:
-/// every row's text and the cursor's row and column.
-/// Why:
-/// Tests assert what a person sees at one moment without keeping the live terminal borrowed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type ScreenSnapshot = { rows: string[]; rowsThatContinue: boolean[]; cursorRow: number; cursorColumn: number };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ScreenSnapshot {
-    /// The text of every screen row from top to bottom.
-    pub rows: Vec<String>,
-    /// What:
-    /// One flag for each row of `rows`:
-    /// `true` when the text of that row ran past the right edge and goes on in the next row.
-    /// `Vec<bool>` is an owned growable list
-    /// (sibling:
-    /// `[bool; N]`,
-    /// a fixed length known while compiling,
-    /// which a screen size chosen by each test is not).
-    /// Why:
-    /// A line wider than the window stands on two rows,
-    /// and a check for a text has to see it whole wherever the window happened to cut it.
-    pub rows_that_continue: Vec<bool>,
-    /// The cursor's zero-based screen row.
-    pub cursor_row: usize,
-    /// The cursor's zero-based column.
-    pub cursor_column: usize,
-}
-
-impl ScreenSnapshot {
-    /// What:
-    /// Joins every row's text with line feeds for whole-screen checks.
-    /// Why:
-    /// Tests check whether a text or a notice appears anywhere on the screen.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function text(self: ScreenSnapshot): string { return this.rows.join('\n'); }
-    /// ```
-    pub fn text(&self) -> String {
-        // `.join("\n")` makes one owned text with a line feed between rows.
-        return self.rows.join("\n");
-    }
-
-    /// What:
-    /// Joins the rows the way the program wrote them:
-    /// a row that continues in the next one is joined to it with nothing between,
-    /// and every other row ends with a line feed.
-    /// `String` is owned text
-    /// (sibling:
-    /// `&str`,
-    /// borrowed).
-    /// Why:
-    /// A notice names a file by its full path,
-    /// and where the window cuts it depends on where the checkout is,
-    /// so `text()` would find a name in it on one computer and not on another.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function textWithWrappedRowsJoined(self: ScreenSnapshot): string {
-    ///   return self.rows.map((row, index) => self.rowsThatContinue[index] ? row : row + '\n').join('');
-    /// }
-    /// ```
-    pub fn text_with_wrapped_rows_joined(&self) -> String {
-        // `String::new()` starts the owned text the rows are added to.
-        let mut text: String = String::new();
-        // `.iter().zip(...)` walks each row together with its flag, both lent.
-        for (row, continues) in self.rows.iter().zip(&self.rows_that_continue) {
-            // `push_str` adds the row's text to the end.
-            text.push_str(row);
-            // `!*continues` reads the lent flag; a row that ends here gets its line feed.
-            if !*continues {
-                text.push('\n');
-            }
-        }
-        return text;
     }
 }
 
@@ -1945,492 +1571,5 @@ impl HeldReader {
         self.answer
             .write_all(self.text.as_bytes())
             .expect("answer the held reader");
-    }
-}
-
-/// What:
-/// One running shell whose pseudo-terminal bytes feed an emulated terminal screen.
-/// Why:
-/// Tests type into the real shell,
-/// read the screen a person would see,
-/// and check cursor and rows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class ScreenSession {
-///   send(text: string): void;
-///   sendLine(line: string): void;
-///   snapshot(): ScreenSnapshot;
-///   waitForScreen(label: string, limitMs: number, ready: (screen: ScreenSnapshot) => boolean): ScreenSnapshot;
-///   collectFor(durationMs: number): void;
-///   finish(): Uint8Array;
-/// }
-/// ```
-pub struct ScreenSession {
-    /// The running shell process.
-    child: Child,
-    /// The shared pseudo-terminal master writer,
-    /// or `None` after finishing.
-    writer: Arc<Mutex<Option<std::fs::File>>>,
-    /// The receiving end of the reader thread's output chunks.
-    receiver: Receiver<Vec<u8>>,
-    /// The emulated terminal holding the screen grid.
-    terminal: Term<AnsweringShellQueries>,
-    /// The parser that feeds output bytes into `terminal`.
-    parser: Processor,
-    /// The terminal width in columns.
-    columns: usize,
-    /// The terminal height in screen rows.
-    screen_lines: usize,
-    /// Every byte collected from the pseudo-terminal,
-    /// for failure messages.
-    collected: Vec<u8>,
-    /// Whether the shell was already waited for and cleaned up.
-    waited: bool,
-}
-
-impl ScreenSession {
-    /// What:
-    /// Feeds one output chunk to the terminal parser and keeps its bytes for failure messages.
-    /// `chunk` is owned;
-    /// its bytes are parsed and then remembered.
-    /// Why:
-    /// Every byte the session prints must reach the terminal before its screen is read.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function feed(self: ScreenSession, chunk: Uint8Array): void {
-    ///   this.parser.advance(this.terminal, chunk);
-    ///   this.collected.push(...chunk);
-    /// }
-    /// ```
-    fn feed(
-        &mut self,
-        chunk: Vec<u8>,
-    ) {
-        // `&chunk` lends the bytes to the parser while `&mut self.terminal` lends the terminal to fill.
-        self.parser.advance(&mut self.terminal, &chunk);
-        self.collected.extend_from_slice(&chunk);
-    }
-
-    /// What:
-    /// Feeds every chunk already waiting on the channel to the terminal.
-    /// Why:
-    /// Before each screen check,
-    /// bytes the reader thread already received must not wait.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function feedPending(self: ScreenSession): void {
-    ///   while (true) { const chunk = self.receiver.tryRecv(); if (chunk === undefined) break; this.feed(chunk); }
-    /// }
-    /// ```
-    fn feed_pending(&mut self) {
-        // `loop { ... }` drains chunks until `try_recv` reports the queue empty.
-        loop {
-            match self.receiver.try_recv() {
-                Ok(chunk) => self.feed(chunk),
-                Err(_) => break,
-            }
-        }
-    }
-
-    /// What:
-    /// Reads every screen row's text from the emulated terminal.
-    /// `Vec<String>` is the owned list of row texts from top to bottom.
-    /// Why:
-    /// A screen test compares the rows a person sees before and after a result.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function rows(self: ScreenSession): string[] {
-    ///   return Array.from({ length: self.screenLines }, (_, row) => self.rowText(row));
-    /// }
-    /// ```
-    pub fn rows(&self) -> Vec<String> {
-        // `Vec::new()` starts the owned list of row texts.
-        let mut rows: Vec<String> = Vec::new();
-        for row in 0..self.screen_lines {
-            // `Line(row as i32)` and `Column(...)` name the row's first and last cells.
-            let start: Point = Point::new(Line(row as i32), Column(0));
-            let end: Point = Point::new(Line(row as i32), Column(self.columns - 1));
-            // `bounds_to_string` returns the row text while skipping wide spacers and keeping combining marks.
-            rows.push(self.terminal.bounds_to_string(start, end));
-        }
-        return rows;
-    }
-
-    /// What:
-    /// Reads for every screen row whether its text goes on in the next row.
-    /// The terminal marks the last cell of such a row with `Flags::WRAPLINE`
-    /// when a character past the right edge moves to the next row.
-    /// Why:
-    /// The snapshot keeps the flags beside the row texts.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function rowsThatContinue(self: ScreenSession): boolean[] {
-    ///   return Array.from({ length: self.screenLines }, (_, row) => self.terminal.grid()[row].at(-1).wraps);
-    /// }
-    /// ```
-    fn rows_that_continue(&self) -> Vec<bool> {
-        // `self.terminal.grid()` borrows the terminal's cell grid.
-        let grid = self.terminal.grid();
-        // `Vec::new()` starts the owned list of flags.
-        let mut continues: Vec<bool> = Vec::new();
-        for row in 0..self.screen_lines {
-            // `Point::new` names the row's last cell.
-            let last: Point = Point::new(Line(row as i32), Column(self.columns - 1));
-            // `grid[last]` borrows that cell, and `contains` asks for the wrap mark.
-            continues.push(grid[last].flags.contains(Flags::WRAPLINE));
-        }
-        return continues;
-    }
-
-    /// What:
-    /// Reads the cursor's zero-based screen row and column.
-    /// `(usize, usize)` is the pair (siblings:
-    /// a `Point`,
-    /// borrowed or owned).
-    /// Why:
-    /// Tests check that painting a result leaves the cursor where typing left it.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function cursor(self: ScreenSession): [number, number] {
-    ///   const point = self.terminal.renderableContent().cursor.point;
-    ///   return [point.line, point.column];
-    /// }
-    /// ```
-    pub fn cursor(&self) -> (usize, usize) {
-        // `renderable_content().cursor` shifts a cursor on a wide spacer onto the wide character.
-        let point: Point = self.terminal.renderable_content().cursor.point;
-        // `usize::try_from` turns the signed row into a screen row; `expect` reports a negative row.
-        let row: usize = usize::try_from(point.line.0).expect("cursor row is inside the screen");
-        return (row, point.column.0);
-    }
-
-    /// What:
-    /// Feeds every waiting output chunk,
-    /// then takes one owned snapshot of every row and the cursor position.
-    /// Why:
-    /// Tests compare two moments of the screen without holding a borrow of the session,
-    /// and no received byte may stay outside the terminal when the screen is read.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function snapshot(self: ScreenSession): ScreenSnapshot {
-    ///   self.feedPending();
-    ///   const [cursorRow, cursorColumn] = self.cursor();
-    ///   return { rows: self.rows(), rowsThatContinue: self.rowsThatContinue(), cursorRow, cursorColumn };
-    /// }
-    /// ```
-    pub fn snapshot(&mut self) -> ScreenSnapshot {
-        self.feed_pending();
-        // `self.cursor()` reads the cursor row and column before building the record.
-        let (cursor_row, cursor_column): (usize, usize) = self.cursor();
-        return ScreenSnapshot {
-            rows: self.rows(),
-            rows_that_continue: self.rows_that_continue(),
-            cursor_row,
-            cursor_column,
-        };
-    }
-
-    /// What:
-    /// Says whether any cell in one screen row carries the terminal's dim attribute.
-    /// `row` is the zero-based screen row;
-    /// `bool` is true when at least one cell is dim.
-    /// Why:
-    /// A slow segment's old value is drawn dimmed while a fresh result is not,
-    /// so tests can tell a fresh result from a fallback to the state file.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function rowIsDimmed(self: ScreenSession, row: number): boolean {
-    ///   const line = self.terminal.grid()[row];
-    ///   return line.some((cell) => cell.dim);
-    /// }
-    /// ```
-    pub fn row_is_dimmed(
-        &self,
-        row: usize,
-    ) -> bool {
-        // `self.terminal.grid()` borrows the terminal's cell grid.
-        let grid = self.terminal.grid();
-        for column in 0..self.columns {
-            // `Point::new` names one cell on the given row and column.
-            let point: Point = Point::new(Line(row as i32), Column(column));
-            // `grid[point]` borrows that cell; `flags.contains(Flags::DIM)` asks for its dim attribute.
-            if grid[point].flags.contains(Flags::DIM) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /// What:
-    /// Sends text exactly as given to the terminal input.
-    /// `text` is borrowed;
-    /// the bytes are written to the pseudo-terminal master.
-    /// Why:
-    /// Typed commands,
-    /// empty Enters and control keys reach the shell as the test's bytes.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function send(self: ScreenSession, text: string): void {
-    ///   this.writer.write(Buffer.from(text));
-    /// }
-    /// ```
-    pub fn send(
-        &mut self,
-        text: &str,
-    ) {
-        // `self.writer.lock()` borrows the shared writer for this one write.
-        let mut guard = self.writer.lock().expect("lock pty writer");
-        // `let Some(writer) = guard.as_mut()` borrows the open master file or panics after finish.
-        let Some(writer) = guard.as_mut() else {
-            panic!("write to a finished shell session");
-        };
-        writer
-            .write_all(text.as_bytes())
-            .expect("write to pseudo-terminal");
-        writer.flush().expect("flush pseudo-terminal input");
-    }
-
-    /// What:
-    /// Sends a signal to the shell process.
-    /// `signal` is copied.
-    /// Why:
-    /// A signal makes a shell draw its prompt again at a moment the test chooses.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function sendSignal(self: ScreenSession, signal: NodeJS.Signals): void { process.kill(this.child.pid, signal); }
-    /// ```
-    pub fn send_signal(
-        &self,
-        signal: rustix::process::Signal,
-    ) {
-        // `Pid::from_child(&self.child)` names the shell by its live child handle.
-        rustix::process::kill_process(rustix::process::Pid::from_child(&self.child), signal)
-            .expect("send a signal to the shell");
-    }
-
-    /// What:
-    /// Sends one line followed by a carriage return,
-    /// as Enter does.
-    /// Why:
-    /// The shell's line editor accepts a command or an empty line on carriage return.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function sendLine(self: ScreenSession, line: string): void { this.send(line + '\r'); }
-    /// ```
-    pub fn send_line(
-        &mut self,
-        line: &str,
-    ) {
-        // `format!("{line}\r")` builds the line text and the Enter key.
-        let text: String = format!("{line}\r");
-        self.send(&text);
-    }
-
-    /// What:
-    /// Waits until the screen satisfies `ready`,
-    /// feeding every arriving byte to the terminal.
-    /// `label` and `ready` are borrowed;
-    /// `limit` is copied;
-    /// the returned snapshot is the matching screen.
-    /// Why:
-    /// Screen tests wait with a deadline for a prompt,
-    /// a result or a command's output without guessing sleeps.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function waitForScreen(self: ScreenSession, label: string, limitMs: number, ready: (s: ScreenSnapshot) => boolean): ScreenSnapshot
-    /// ```
-    pub fn wait_for_screen(
-        &mut self,
-        label: &str,
-        limit: Duration,
-        mut ready: impl FnMut(&ScreenSnapshot) -> bool,
-    ) -> ScreenSnapshot {
-        // `Instant::now() + limit` sets the deadline for this whole wait.
-        let deadline: Instant = Instant::now() + limit;
-        loop {
-            self.feed_pending();
-            // `self.snapshot()` builds the owned screen view the predicate reads.
-            let snapshot: ScreenSnapshot = self.snapshot();
-            if ready(&snapshot) {
-                return snapshot;
-            }
-            let now: Instant = Instant::now();
-            if now >= deadline {
-                panic!(
-                    "timed out waiting for {label}; screen:\n{}\ncollected: {}",
-                    snapshot.text(),
-                    String::from_utf8_lossy(&self.collected)
-                );
-            }
-            let wait: Duration = std::cmp::min(deadline - now, POLL_INTERVAL);
-            match self.receiver.recv_timeout(wait) {
-                Ok(chunk) => self.feed(chunk),
-                Err(RecvTimeoutError::Timeout) => continue,
-                Err(RecvTimeoutError::Disconnected) => {
-                    self.feed_pending();
-                    let last_snapshot: ScreenSnapshot = self.snapshot();
-                    if ready(&last_snapshot) {
-                        return last_snapshot;
-                    }
-                    panic!(
-                        "terminal closed while waiting for {label}; screen:\n{}\ncollected: {}",
-                        last_snapshot.text(),
-                        String::from_utf8_lossy(&self.collected)
-                    );
-                }
-            }
-        }
-    }
-
-    /// What:
-    /// Waits until a file exists while feeding terminal bytes to the emulated terminal,
-    /// or fails with the waited-for label and path after `limit`.
-    /// `label` and `path` are borrowed;
-    /// `limit` is copied.
-    /// Why:
-    /// A real terminal answers shell queries such as cursor-position requests while a person waits,
-    /// so waiting on a marker file must keep the emulated terminal fed and its replies sent.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function waitForFile(self: ScreenSession, label: string, path: string, limitMs: number): void {
-    ///   self.waitForScreen(`${label}: ${path}`, limitMs, () => existsSync(path));
-    /// }
-    /// ```
-    pub fn wait_for_file(
-        &mut self,
-        label: &str,
-        path: &Path,
-        limit: Duration,
-    ) {
-        // `format!` builds the wait label with the marker path for a failure message that names it.
-        let described_label: String = format!("{label}: {}", path.display());
-        // `wait_for_screen` keeps feeding terminal bytes and answers shell queries until the file exists.
-        let _snapshot: ScreenSnapshot =
-            self.wait_for_screen(&described_label, limit, |_screen| return path.exists());
-    }
-
-    /// What:
-    /// Collects terminal bytes for a fixed span and feeds them all to the terminal.
-    /// Why:
-    /// Tests check that nothing arrives in a quiet span or while a command runs.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function collectFor(self: ScreenSession, durationMs: number): void
-    /// ```
-    pub fn collect_for(
-        &mut self,
-        duration: Duration,
-    ) {
-        // `Instant::now() + duration` sets the end of the collection span.
-        let deadline: Instant = Instant::now() + duration;
-        while Instant::now() < deadline {
-            let wait: Duration = std::cmp::min(deadline - Instant::now(), POLL_INTERVAL);
-            match self.receiver.recv_timeout(wait) {
-                Ok(chunk) => self.feed(chunk),
-                Err(RecvTimeoutError::Timeout) => continue,
-                Err(RecvTimeoutError::Disconnected) => break,
-            }
-        }
-        self.feed_pending();
-    }
-
-    /// What:
-    /// Borrows every terminal byte collected so far.
-    /// `&[u8]` is the borrowed byte slice (sibling:
-    /// `Vec<u8>`,
-    /// owned).
-    /// Why:
-    /// Failure messages and byte-level checks can show what the shell actually printed.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function collected(self: ScreenSession): Uint8Array { return this.buffer; }
-    /// ```
-    pub fn collected(&self) -> &[u8] {
-        return &self.collected;
-    }
-
-    /// What:
-    /// Ends the shell session cleanly and returns every collected terminal byte.
-    /// `Vec<u8>` is the owned byte list (sibling:
-    /// `&[u8]`,
-    /// borrowed).
-    /// Why:
-    /// Exiting closes the shell's liveness pipe and leaves no worker after the test.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function finish(self: ScreenSession): Uint8Array
-    /// ```
-    pub fn finish(mut self) -> Vec<u8> {
-        // Asking the shell to exit closes it and its liveness pipes.
-        self.send_line("exit");
-        // `Instant::now() + 3s` bounds the wait for the shell's exit.
-        let deadline: Instant = Instant::now() + Duration::from_secs(3);
-        let mut exited: bool = false;
-        while Instant::now() < deadline {
-            self.feed_pending();
-            match self.child.try_wait() {
-                Ok(Some(_status)) => {
-                    exited = true;
-                    break;
-                }
-                Ok(None) => match self.receiver.recv_timeout(POLL_INTERVAL) {
-                    Ok(chunk) => self.feed(chunk),
-                    Err(RecvTimeoutError::Timeout) => continue,
-                    Err(RecvTimeoutError::Disconnected) => break,
-                },
-                Err(_) => break,
-            }
-        }
-        if !exited {
-            let _ = self.child.kill();
-        }
-        let _ = self.child.wait();
-        // Closing the shared writer ends the terminal pair when no listener holds another copy.
-        {
-            let mut guard = self.writer.lock().expect("lock pty writer");
-            let _closed: Option<std::fs::File> = guard.take();
-        }
-        self.collect_for(Duration::from_millis(50));
-        self.waited = true;
-        return self.collected.clone();
-    }
-}
-
-impl Drop for ScreenSession {
-    /// What:
-    /// Ends and reaps the shell session if a test failed before it finished.
-    /// Why:
-    /// A failed assertion must not leave a shell and worker process running after the test.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// // finalizer: close writer, kill child, wait
-    /// ```
-    fn drop(&mut self) {
-        if self.waited {
-            return;
-        }
-        {
-            let mut guard = self.writer.lock().expect("lock pty writer during drop");
-            let _closed: Option<std::fs::File> = guard.take();
-        }
-        let _ = self.child.kill();
-        let _ = self.child.wait();
     }
 }

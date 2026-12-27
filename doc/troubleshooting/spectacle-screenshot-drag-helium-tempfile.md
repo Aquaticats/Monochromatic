@@ -197,21 +197,21 @@ gh search issues 'Spectacle chromium' --owner roddhjav --limit 20
 gh search prs 'Spectacle chromium' --owner roddhjav --limit 20
 ```
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No. Spectacle exports the file as designed;
     the locally authored Helium profile omitted that consumer path.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     No Spectacle code change is needed.
     The consumer-side policy owns the fix.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Spectacle explicitly supports dragging temporary file URLs,
     which is why the policy should permit their reads.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not evaluated for filing because this is not an upstream defect.
     No contribution-policy claim is made.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No upstream fix request is recommended for this local policy omission.
-6.  **Have we prototyped a compatible fix?**
+6.  Have we prototyped a compatible fix?
     The local policy change passed the exact confined payload-read reproduction.
     No upstream source prototype is needed.
 

@@ -808,7 +808,7 @@ Run on 2026-12-19:
 
 ### Six-constraint check
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    Yes,
    narrowly:
    ReactOS reads field 3 unconditionally for `AddService=,2`,
@@ -816,17 +816,17 @@ Run on 2026-12-19:
    and fails the explicit-empty-third-field form;
    Windows documents the form and Wine expects `ERROR_SUCCESS`.
    No whole-device installation failure is known.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes:
    skip `InstallOneService` for an empty service name only when field 3 is missing,
    and let the normal exit set `ERROR_SUCCESS`.
    The rebuilt prototype and patch file below prove it.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Yes in principle:
    ReactOS ships SetupAPI and a Windows-compatible device installer,
    Microsoft documents `AddService = ,2`,
    and CORE-9398 and CORE-9406 show prior work on `.Services` handling.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    With conditions,
    and ReactOS owns this code.
    `media/doc/WINESYNC.txt:224` lists `dll/win32/setupapi` as forked at Wine-20050524,
@@ -853,13 +853,13 @@ Run on 2026-12-19:
    application version if any,
    screenshot for graphical bugs,
    and debug log for crashes.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    Plausible:
    no documented won't-fix or non-goal,
    no duplicate issue,
    no open PR in the path,
    and the newest `install.c` commit is the 2025 refactor.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+6. Have we prototyped a minimal fix compatible with their architecture?
    Yes.
    The single-hunk patch,
    saved as [the patch file](reactos-setupapi-fails-an-inf-whose-addservice-names-no-service.patch),
@@ -889,7 +889,7 @@ the prepared report is recommended for posting with this risk next to it.
 
 Checked on 2026-12-19 against commit `a9f9b6b3564265852255ed984eca1db303a785bb` and the public reproduction repository.
 
-1. **Reproduce on latest release and every other maintained major line**:
+1. Reproduce on latest release and every other maintained major line:
    read the release list,
    latest `0.4.16-release` (2026-08-29),
    then `0.4.15-release` and older;
@@ -897,7 +897,7 @@ Checked on 2026-12-19 against commit `a9f9b6b3564265852255ed984eca1db303a785bb` 
    Ran 0.4.16 i386 in CI:
    run 50463793555 failed the assertion with `install Test.Services=1 err=87`;
    nightly 0.4.17 x64 runs failed the same way.
-2. **Read prior art in the code the bug touches**:
+2. Read prior art in the code the bug touches:
    run;
    CORE-9398,
    CORE-9406,
@@ -905,7 +905,7 @@ Checked on 2026-12-19 against commit `a9f9b6b3564265852255ed984eca1db303a785bb` 
    Wine's current implementation and test,
    ReactOS's test copy,
    and 0.4.16 source were read.
-3. **Fit the target's intake**:
+3. Fit the target's intake:
    run as far as login-free access allows;
    read `CONTRIBUTING.md` lines 20,
    66-68 and 84-86,
@@ -918,22 +918,22 @@ Checked on 2026-12-19 against commit `a9f9b6b3564265852255ed984eca1db303a785bb` 
    Jira account,
    real legal name and email,
    and whether to post as Jira issue or also as a pull request.
-4. **Read what automation does to a new filing**:
+4. Read what automation does to a new filing:
    GitHub `.github/workflows/labeler.yml` labels PRs by path and `stale.yml` closes stale PRs;
    Jira triage automation was not inspected without login.
-5. **Re-run duplicate search,
-   work-in-progress check and trust-system search**:
+5. Re-run duplicate search,
+   work-in-progress check and trust-system search:
    run on 2026-12-19;
    queries and results are under "Duplicate and work-in-progress search",
    the cited code is present at the tested commit,
    and no trust or blocklist file was found.
-6. **Run the draft's reproduction exactly as written**:
+6. Run the draft's reproduction exactly as written:
    run;
    nightly workflow failed the assertion step in two runs on commit `c0e7625`,
    runs 50496237181 and 50496265573,
    with all setup and control steps passing,
    and release 0.4.16 workflow failed the assertion step in run 50463793555.
-7. **Make the reproduction runnable by others**:
+7. Make the reproduction runnable by others:
    run;
    public repository updated and public on 2026-12-19,
    pins both archives by SHA-256,
@@ -944,7 +944,7 @@ Checked on 2026-12-19 against commit `a9f9b6b3564265852255ed984eca1db303a785bb` 
    logs `lscpu` and the loaded KVM module in every job,
    and has two red nightly runs on the assertion step at commit `c0e7625`
    plus the red release run 50463793555.
-8. **State the verdict with its evidence**:
+8. State the verdict with its evidence:
    recommended for the poster to post,
    with the risk above and the owner's own short message and checks completed first.
 

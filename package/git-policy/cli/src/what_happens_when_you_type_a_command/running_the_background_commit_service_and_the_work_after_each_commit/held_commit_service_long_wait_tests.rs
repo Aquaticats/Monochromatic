@@ -31,8 +31,7 @@ use tokio::sync::mpsc::{
     UnboundedSender,
 };
 
-/// Starts a sleeping program named `git` in `repo` and waits until it is older than a lock
-/// written now.
+/// Starts a sleeping program named `git` in `repo` and waits until it is older than a lock written now.
 fn start_git_sleeper(
     root: &Path,
     repo: &Path,

@@ -340,7 +340,7 @@ function logMessages({ messages }: { messages: readonly string[] }): void { ... 
 
 - `const` over `let`;
    no unnecessary mutation
-- **Justify or refactor**:
+- Justify or refactor:
    any deviation from the preferred pattern must have a comment explaining why refactoring
 to the preferred approach is not feasible;
    if no justification is given,
@@ -1153,8 +1153,7 @@ check:
    write `inset-block` and `inset-inline` instead
    (owner decision of 2026-12-15,
    issue 2249:
-   "-block and -inline is more
-   predictable than setting all 4")
+   "-block and -inline is more predictable than setting all 4")
 - Colors via CSS custom properties;
    no `var()` fallbacks (exception:
    user-configurable)

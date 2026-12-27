@@ -198,8 +198,7 @@ Two ideas were slower and were taken out again:
 
 - Looking at strings 32 bytes at a time and then searching the piece byte by byte
   cost more than it saved for short texts and for texts with escapes.
-- Counting lines and columns in separate passes over each piece
-  cost more than one pass,
+- Counting lines and columns in separate passes over each piece cost more than one pass,
   because the pieces between two places are short.
 
 Two more were measured in a copy against the code with everything else in it,

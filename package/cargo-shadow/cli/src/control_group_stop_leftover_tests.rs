@@ -258,8 +258,7 @@ fn moved_into(
 }
 
 /// What:
-/// `fn moved_into_scope_or_skip(member: &MovedMember, scope: &TestScope)`
-/// moves one member into the scope's own group,
+/// `fn moved_into_scope_or_skip(member: &MovedMember, scope: &TestScope)` moves one member into the scope's own group,
 /// or fails the test with the line the package's `test` task reads as a test that did not run where this host refuses the write.
 /// Why:
 /// The GitHub-hosted runner's user manager creates the scope's `cgroup.procs` without write access for this user,

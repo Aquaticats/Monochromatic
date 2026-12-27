@@ -95,8 +95,7 @@ Open:
   no GitHub releases returned for the repository,
   tag list ends at `v0.1.7`.
   GitHub license detection reports `Apache-2.0`;
-  the manifest and both licence files declare the dual licence in section
-  `Licence and dependency surface`.
+  the manifest and both licence files declare the dual licence in section `Licence and dependency surface`.
 - Access date:
   2026-12-20.
 - Clone and access method:

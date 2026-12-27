@@ -17,8 +17,8 @@ The owner,
 on the invented refusal strings:
 "'their refusal messages were made up ' - lol.
 You meant hallucinated."
-**For the owner's morning batch (rule `GAP`),
-a proposed `AGENTS.md` edit tightening `TAE`:**
+For the owner's morning batch (rule `GAP`),
+a proposed `AGENTS.md` edit tightening `TAE`:
 "Before prescribing tool/API behavior in prompts,
 docs,
 configs,
@@ -36,8 +36,8 @@ From lines 44928 to 44938 of the old handover
 moved verbatim on 2026-11-23:
 
 
-**Owner answers of 2026-11-19 (question tool),
-on what to do about it.**
+Owner answers of 2026-11-19 (question tool),
+on what to do about it.
 The owner first:
 "No,
 it's not on you.
@@ -69,9 +69,9 @@ From lines 44989 to 45003 of the old handover
 moved verbatim on 2026-11-23:
 
 
-**GPT dropped as the writer (2026-11-19,
+GPT dropped as the writer (2026-11-19,
 the coordinator's decision under the owner's delegation,
-open to veto).**
+open to veto).
 The cross-topic audit (`~/temp/agent/writer-reliability-by-model-across-topics-2026-11-19/keep/report.md`
 (scratch,
 deleted on 2026-11-27;
@@ -97,11 +97,11 @@ so I thought I'd use the quota.
 Apparently not a good decision."
 (flat plan,
 so Pi's per-token cost figures were never the bill).
-**Reverses if:**
+Reverses if:
 DeepSeek writers show more contradicted claims or gate-review findings per run than GPT's record in the coming rounds,
 or the owner says
 so.
-**Changed:**
+Changed:
 `XVW` now names DeepSeek;
 `RKD` retired and reserved (`forbidden-strings.append.local.txt`,
 local-049);
@@ -130,14 +130,14 @@ From lines 45497 to 45508 of the old handover
 moved verbatim on 2026-11-23:
 
 
-**Fixture provenance audit by model (Sonnet,
+Fixture provenance audit by model (Sonnet,
 read-only,
 2026-11-18T23:13 to 23:46-05:00;
 `~/temp/agent/fixture-provenance-audit-by-model-2026-11-19/keep/report.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
-saved by the coordinator from the agent's returned text because the harness refused its file write).**
+saved by the coordinator from the agent's returned text because the harness refused its file write).
 GPT 6.2 Sol,
 model verified:
 9 writer runs,
@@ -201,7 +201,7 @@ From lines 1921 to 1930 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Reviewer bench (task 387):**
+- Reviewer bench (task 387):
   all four resumed reviews ended `idle` on `opencode-go` with no rate-limit error
   (`a13faa0d55` runs 1 and 2:
   92 and 152 turns;
@@ -238,10 +238,10 @@ From lines 44962 to 44963 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-**Pi writes into `/tmp` (owner,
+Pi writes into `/tmp` (owner,
 2026-11-19:
 "What are you doing,
-why are you saving stuff to /tmp when a rule bans it?").**
+why are you saving stuff to /tmp when a rule bans it?").
 Checked:
 nothing of the coordinator's own went to `/tmp` (its scratch is in `~/temp/agent`);
 the `/tmp` paths
@@ -250,9 +250,9 @@ From lines 44977 to 44978 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-**Owner,
+Owner,
 2026-11-19,
-on the writer model:**
+on the writer model:
 "Don't just look at the same topic.
 And if you think GPT is giving us too much trouble,
 cull it entirely."
@@ -272,7 +272,7 @@ From lines 45754 to 45757 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Writers and reviewers:**
+- Writers and reviewers:
   "Also,
   I'm now making GPT 6.2 Sol as writer and deepseek as reviewer.",
   then "Once again,
@@ -291,7 +291,7 @@ From lines 45762 to 45764 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **`AGENTS.md` rewrite:**
+- `AGENTS.md` rewrite:
   the owner picked "A:
   Rewrite;
   audits go to DeepSeek (Recommended)" with the note "Rewrite,

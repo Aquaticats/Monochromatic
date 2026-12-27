@@ -1827,6 +1827,10 @@
         "kind": "workspace",
         "path": "package/logger/core"
       },
+      "@monochromatic-dev/shell-argument-core": {
+        "kind": "workspace",
+        "path": "package/shell-argument/core"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -6306,6 +6310,10 @@
       "@monochromatic-dev/scratch-parent": {
         "kind": "workspace",
         "path": "package/scratch/parent"
+      },
+      "@monochromatic-dev/shell-argument-core": {
+        "kind": "workspace",
+        "path": "package/shell-argument/core"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",

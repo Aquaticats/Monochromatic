@@ -153,8 +153,7 @@ fn secret_with_input(
     return child.wait_with_output().expect("the program ends");
 }
 
-/// The stage before Podman creates a container writes settings without a stand-in
-/// out byte for byte,
+/// The stage before Podman creates a container writes settings without a stand-in out byte for byte,
 /// also with a stand-in on a container without a network.
 #[test]
 fn precreate_keeps_the_settings_byte_for_byte() {

@@ -68,8 +68,7 @@ so the growth of thread processor time is measured against the helper's bound of
 Five runs on 2026-12-25 on a rented Google Cloud machine (4 vCPUs,
 c3-standard-4,
 16 GiB,
-Intel Xeon Platinum 8481C CPU @ 2.70 GHz)
-measured 4.00 to 4.05 times for four times the records.
+Intel Xeon Platinum 8481C CPU @ 2.70 GHz) measured 4.00 to 4.05 times for four times the records.
 
 ## Tests
 

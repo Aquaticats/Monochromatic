@@ -114,8 +114,7 @@ pub fn hyphenate_outside(
 ///  Check for a positive whole number without a sign,
 ///  leading zero or fraction.
 ///  `maximum_digits` is an `Option<usize>` (some digit limit,
-///  or `None` for no limit)
-///  because campaign options allow any number of digits while launcher options cap it.
+///  or `None` for no limit) because campaign options allow any number of digits while launcher options cap it.
 /// Why:
 ///  The accepted grammar is shared by launcher and campaign option parsers.
 ///

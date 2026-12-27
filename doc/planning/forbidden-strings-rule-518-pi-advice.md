@@ -1,7 +1,7 @@
 ## Recommendation
 
-**Ranking:
-B > D > A > C.**
+Ranking:
+B > D > A > C.
 
 ### 1. B: match the credential-bearing core
 
@@ -15,7 +15,7 @@ This best matches the scanning objective.
 The secret-bearing evidence is the MongoDB scheme followed by bounded user information
 and an unambiguous `@` delimiter.
 
-- **Coverage:**
+- Coverage:
    catches ordinary,
    SRV,
    replica-set,
@@ -23,15 +23,15 @@ and an unambiguous `@` delimiter.
    query-string,
    long-hostname,
    and interpolated-host forms because it does not validate irrelevant suffix syntax.
-- **False positives:**
+- False positives:
    adds malformed or incomplete URI fragments,
    but the main false positives will still be placeholders such as `username:password@host`.
    A complete host grammar does not eliminate those.
-- **State behavior:**
+- State behavior:
    the username class excludes `:`,
    and the password class excludes `@`.
    These delimiters make the phases deterministic and remove the nested hostname and replica counters.
-- **Maintainability:**
+- Maintainability:
    this is a principled exception:
    “match the credential-bearing prefix rather than validate the complete connection string.”
    That is easier to defend than arbitrary host-count and length limits.

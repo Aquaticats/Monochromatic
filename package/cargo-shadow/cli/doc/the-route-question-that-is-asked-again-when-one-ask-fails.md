@@ -916,7 +916,7 @@ and three reexecs of 0.390 s,
   and so was `$XDG_RUNTIME_DIR/systemd`;
 - 1,010 manager asks were made in that time,
   148 refused,
-  **every one of the 148 inside one of the three windows**
+  every one of the 148 inside one of the three windows
   (145 `Failed to connect to user scope bus via local transport: Connection refused`,
   2 `Failed to get properties: Transport endpoint is not connected`,
   1 `Failed to get properties: Connection reset by peer`);
@@ -933,7 +933,7 @@ and three reexecs of 0.374 s,
   as the bus socket and the manager's directory were;
 - 6,133 manager asks were made in that time,
   251 refused,
-  **every one of the 251 inside one of the three windows**
+  every one of the 251 inside one of the three windows
   (248 `Connection refused`,
   3 `Transport endpoint is not connected`);
 - no ask answered with the words of the no-manager case.

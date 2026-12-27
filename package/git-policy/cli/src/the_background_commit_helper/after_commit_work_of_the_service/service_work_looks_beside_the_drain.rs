@@ -199,8 +199,7 @@ impl LookKind {
 ///  The registry keeps the pairs of look kind and repository whose thread is alive,
 ///  in memory only;
 ///  a thread notes its pair before it starts and removes it when it ends,
-///  and under the lock a pair is
-///  looked up,
+///  and under the lock a pair is looked up,
 ///  added or removed with nothing touching a disk.
 ///  It covers no work itself.
 ///

@@ -15,8 +15,7 @@ Only the project declares work complete (rule `SGO`).
   tag commit `1bdc7b3009628cd7b5819db909ba6798dacb1e93`,
   tag commit date 2026-12-10T12:21:21Z,
   current branch clone commit `68b015c8d5557fd81f2b7eaaa58c788b7b6f5a94`,
-  crates.io checksum
-  `7be12682f7ed342e89bd3cae21b5a26afc2622cf6817657bf866aa9e2ea3b843`,
+  crates.io checksum `7be12682f7ed342e89bd3cae21b5a26afc2622cf6817657bf866aa9e2ea3b843`,
   published 2026-12-10T12:22:34Z.
 - Governing skill:
   [`.agents/skills/choosing-technology/SKILL.md`](../../../.agents/skills/choosing-technology/SKILL.md)
@@ -28,8 +27,7 @@ Only the project declares work complete (rule `SGO`).
   sections `When a prompt starts and ends`,
   `Each shell`,
   `How it is built` and `Not decided`;
-  hard constraints H1 to H5 come from the vet report section
-  `Context and hard constraints`.
+  hard constraints H1 to H5 come from the vet report section `Context and hard constraints`.
 - Base category:
   inspectable open-source local technology.
 - Overlays:
@@ -45,8 +43,7 @@ Only the project declares work complete (rule `SGO`).
 - Evidence environment:
   working directory `/home/user/Monochromatic` on Linux x86-64.
 - What was done and checked:
-  cloned the repository with
-  `gh repo clone david-engelmann/verirun <run scratch>/verirun -- --depth 1`;
+  cloned the repository with `gh repo clone david-engelmann/verirun <run scratch>/verirun -- --depth 1`;
   confirmed the clone HEAD is commit `68b015c8d5557fd81f2b7eaaa58c788b7b6f5a94`;
   checked GitHub tags and releases for tag `v0.4.0` and commit `1bdc7b3`;
   downloaded the published `.crate` artifact,
@@ -104,21 +101,17 @@ Only the project declares work complete (rule `SGO`).
 ## Licence and dependency surface
 
 - Licence:
-  `crates/verirun-platform/Cargo.toml:5` takes
-  `license.workspace = true`;
+  `crates/verirun-platform/Cargo.toml:5` takes `license.workspace = true`;
   `Cargo.toml:7` sets the workspace licence to `MIT OR Apache-2.0`.
-  `LICENSE-MIT:1-3` is the MIT text with
-  `Copyright (c) 2026 David Engelmann`;
+  `LICENSE-MIT:1-3` is the MIT text with `Copyright (c) 2026 David Engelmann`;
   `LICENSE-APACHE:2-4` is the Apache License 2.0 text.
   The crates.io version record reports `license = "MIT OR Apache-2.0"`.
   GitHub repository metadata reports the detected licence as `Apache-2.0`,
   which reads one of the two files;
   the manifest and both licence files support the dual choice.
-  Both licences are permissive and compatible with the repository's
-  `LGPL-3.0-or-later` licence for hard constraint H4.
+  Both licences are permissive and compatible with the repository's `LGPL-3.0-or-later` licence for hard constraint H4.
 - Library target:
-  `crates/verirun-platform/Cargo.toml:1-3` declares package
-  `verirun-platform` `0.4.0`;
+  `crates/verirun-platform/Cargo.toml:1-3` declares package `verirun-platform` `0.4.0`;
   the library target is `src/lib.rs`;
   crates.io metadata reports `has_lib: true` and `bin_names: []`.
   A Rust program can depend on it as a Cargo library crate.
@@ -131,8 +124,7 @@ Only the project declares work complete (rule `SGO`).
   on `cfg(unix)`,
   `libc = "0.2"`;
   on `cfg(windows)`,
-  `windows-sys` `0.61` with features
-  `Win32_Foundation`,
+  `windows-sys` `0.61` with features `Win32_Foundation`,
   `Win32_Security`,
   `Win32_Storage_FileSystem`,
   `Win32_System_IO`,
@@ -143,13 +135,10 @@ Only the project declares work complete (rule `SGO`).
   The `Cargo.toml` has no development dependencies.
 - Published crate lockfile:
   the downloaded `.crate` carries `Cargo.lock`.
-  Its Windows closure is `windows-sys` `0.61.2` and
-  `windows-link` `0.2.1`;
+  Its Windows closure is `windows-sys` `0.61.2` and `windows-link` `0.2.1`;
   its Unix closure is `libc` `0.2.191`.
-  The repository workspace `Cargo.lock` lists the same versions for
-  `verirun-platform` `0.4.0`.
-  `package/async-prompt/cli/Cargo.lock` already holds
-  `libc` `0.2.191`,
+  The repository workspace `Cargo.lock` lists the same versions for `verirun-platform` `0.4.0`.
+  `package/async-prompt/cli/Cargo.lock` already holds `libc` `0.2.191`,
   `windows-sys` `0.61.2`,
   `windows-link` `0.2.1`,
   `windows-sys` `0.101.0` and `windows-link` `0.101.0`.
@@ -162,8 +151,7 @@ Only the project declares work complete (rule `SGO`).
   no prebuilt binary and no lifecycle or download script;
   the source is hand-written Rust in `src/lib.rs`,
   `src/unix.rs` and `src/windows.rs`.
-  Native calls come from the `windows-sys` declarations on Windows and
-  `libc` on Unix;
+  Native calls come from the `windows-sys` declarations on Windows and `libc` on Unix;
   the crate is the workspace's FFI boundary,
   and the other workspace crates forbid unsafe code
   (`README.md:12-14`,
@@ -201,10 +189,8 @@ Only the project declares work complete (rule `SGO`).
 - Primary URL and section:
   <https://github.com/david-engelmann/verirun/tree/v0.4.0/crates/verirun-platform>;
   source read at clone commit `68b015c8d5557fd81f2b7eaaa58c788b7b6f5a94`,
-  whose `crates/verirun-platform` files are byte-identical to the published
-  `0.4.0` crate from tag commit `1bdc7b3`.
-  The vet report's category screening cited
-  `crates/verirun-platform/src/windows.rs:41,100,149,182`;
+  whose `crates/verirun-platform` files are byte-identical to the published `0.4.0` crate from tag commit `1bdc7b3`.
+  The vet report's category screening cited `crates/verirun-platform/src/windows.rs:41,100,149,182`;
   those lines are the imports and job calls quoted in this section.
 - The crate's module contract states the Windows behaviour:
 
@@ -233,10 +219,8 @@ Only the project declares work complete (rule `SGO`).
 ```
 
 - Job creation and kill-on-close:
-  `src/windows.rs:179-215` creates an unnamed job with
-  `CreateJobObjectW(null, null)`,
-  sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` through
-  `SetInformationJobObject` with `JobObjectExtendedLimitInformation`,
+  `src/windows.rs:179-215` creates an unnamed job with `CreateJobObjectW(null, null)`,
+  sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` through `SetInformationJobObject` with `JobObjectExtendedLimitInformation`,
   and closes the handle and returns the OS error if configuration fails.
   No breakaway or other job limit is set;
   the zeroed structure has only the kill-on-close flag set.
@@ -321,12 +305,10 @@ fn create_job() -> io::Result<HANDLE> {
   with kill-on-close still armed,
   closing the last handle terminates every associated process and child job,
   as cited from Microsoft Learn in the vet report.
-  `ProcessGroup::disarm` writes limit flags `0` through
-  `SetInformationJobObject` and ignores the result;
+  `ProcessGroup::disarm` writes limit flags `0` through `SetInformationJobObject` and ignores the result;
   after a successful disarm,
   dropping the handle no longer triggers kill-on-close.
-  The crate documents that clearing is best effort and a failure leaves the
-  armed behaviour in place.
+  The crate documents that clearing is best effort and a failure leaves the armed behaviour in place.
 
 ```rust
 // verirun-platform@0.4.0:crates/verirun-platform/src/windows.rs:115-152
@@ -399,8 +381,7 @@ impl Drop for ProcessGroup {
   `PROC_THREAD_ATTRIBUTE_JOB_LIST`,
   `STARTUPINFOEX`,
   `CREATE_SUSPENDED`,
-  `JOB_OBJECT_LIMIT_BREAKAWAY` and `SILENT_BREAKAWAY` found none of them in
-  this crate.
+  `JOB_OBJECT_LIMIT_BREAKAWAY` and `SILENT_BREAKAWAY` found none of them in this crate.
   It does not spawn any child itself either;
   the caller spawns a `std::process::Child` and passes it to `attach`.
   It can therefore contain only child processes the caller has already spawned,
@@ -414,10 +395,8 @@ impl Drop for ProcessGroup {
   The crate's own runner shows the same order:
   `crates/verirun-store/src/runner.rs:291` calls `command.spawn()`,
   and `crates/verirun-store/src/runner.rs:301` calls `group_child`,
-  which at `runner.rs:1037-1038` creates `ProcessGroup::new()` and calls
-  `group.attach(child)`.
-  The runner treats an attach failure as a spawn failure by killing and reaping
-  the child (`runner.rs:1038-1044`).
+  which at `runner.rs:1037-1038` creates `ProcessGroup::new()` and calls `group.attach(child)`.
+  The runner treats an attach failure as a spawn failure by killing and reaping the child (`runner.rs:1038-1044`).
 
 ```rust
 // verirun-platform@0.4.0:crates/verirun-platform/src/windows.rs:48-58
@@ -443,8 +422,7 @@ impl Drop for ProcessGroup {
   and is not declared `Sync`.
   On Unix `ProcessGroup` has the same method names
   (`src/unix.rs:29-91`),
-  recording the child's process id and calling
-  `libc::kill(-pid, SIGKILL)` on terminate and drop.
+  recording the child's process id and calling `libc::kill(-pid, SIGKILL)` on terminate and drop.
   The crate also exposes `DirHandle` (`open_root`,
   `open_dir`,
   `open_file`),
@@ -465,16 +443,13 @@ impl Drop for ProcessGroup {
   The public API is safe and documented;
   the caller needs no `unsafe` code and no C compiler or tool beyond Cargo.
   The crate has no async API and no tokio dependency;
-  `ProcessGroup` is synchronous and can be used from std code or a worker
-  thread.
-- The accepted design starts the worker itself as a .NET `Process` from the
-  PowerShell hook.
+  `ProcessGroup` is synchronous and can be used from std code or a worker thread.
+- The accepted design starts the worker itself as a .NET `Process` from the PowerShell hook.
   The worker cannot use `verirun-platform` to put itself in a job,
   because the crate attaches only a `std::process::Child` the caller spawned.
   If the worker used it for each tool child it starts,
   the worker itself would stay outside the job;
-  that does not meet H2's one job object containing the worker and every
-  process it starts.
+  that does not meet H2's one job object containing the worker and every process it starts.
 - To meet H2 with `verirun-platform`,
   `async-prompt` needs an extra supervisor or re-exec process:
   the hook-started process spawns the worker as a child,
@@ -486,40 +461,33 @@ impl Drop for ProcessGroup {
   the supervisor must terminate the job or drop the group and exit.
   If the supervisor is killed abruptly,
   its job handle closes and kill-on-close ends the worker and descendants.
-- That extra supervisor process is a design change the accepted design does
-  not have.
+- That extra supervisor process is a design change the accepted design does not have.
   Under H5 it is recorded here as an open preference for the owner,
   not added silently.
   The vet report treats the same supervisor requirement for `process-wrap`,
   `command-group` and `processkit` as an open preference and finalist item,
   not as a screening hard-gate failure.
 - The start-to-assignment race is wider than a suspended-start crash window:
-  `attach` takes an already-running child and the crate has no suspended
-  spawn or resume path.
-  A child that spawns a descendant in the interval before assignment can
-  escape the job;
+  `attach` takes an already-running child and the crate has no suspended spawn or resume path.
+  A child that spawns a descendant in the interval before assignment can escape the job;
   this is recorded as a validation and scoring item under H1 and H2,
-  matching how the vet report treats the same race for the PowerShell hook
-  prototype and `process-wrap` issue 74.
+  matching how the vet report treats the same race for the PowerShell hook prototype and `process-wrap` issue 74.
 - `disarm` clears kill-on-close:
   the worker or supervisor must keep the group armed until prompt end or host
   exit and must not call `disarm` before the job's work is done.
   When the group is dropped armed,
-  the drop also kills the worker child if it
-  is still assigned.
+  the drop also kills the worker child if it is still assigned.
 - Fit on H3:
   the crate stores no process number in the shell,
   changes no shell job control and keeps no process between prompts;
-  a supervisor exists only while its prompt's worker runs if the program
-  drops its group and exits at prompt end.
+  a supervisor exists only while its prompt's worker runs if the program drops its group and exits at prompt end.
 - Fit on H4:
   source is inspectable,
   the licence is compatible,
   and the published artifact maps to the pinned source commit.
 - What it adds beyond the job object:
   no supervisor process of its own (it spawns nothing,
-  though using it for the
-  worker requires the supervisor or re-exec process described above);
+  though using it for the worker requires the supervisor or re-exec process described above);
   no async runtime (no tokio or executor dependency);
   no sandbox,
   filesystem confinement,
@@ -537,8 +505,7 @@ impl Drop for ProcessGroup {
   System_Kernel,
   Wdk_Foundation and Wdk_Storage_FileSystem,
   all compiled unconditionally on Windows because the crate has no features.
-  The consumer takes the crate's `unsafe` FFI boundary and its whole source
-  to get the job object.
+  The consumer takes the crate's `unsafe` FFI boundary and its whole source to get the job object.
 
 ## Provenance, tests and CI
 
@@ -552,30 +519,22 @@ impl Drop for ProcessGroup {
   2 stars,
   0 forks,
   0 open non-PR issues,
-  and GitHub reports one open issue count field that is the open dependabot
-  pull request 360.
+  and GitHub reports one open issue count field that is the open dependabot pull request 360.
 - Version and tag:
-  tag `v0.4.0` points at commit
-  `1bdc7b3009628cd7b5819db909ba6798dacb1e93`,
+  tag `v0.4.0` points at commit `1bdc7b3009628cd7b5819db909ba6798dacb1e93`,
   dated 2026-12-10T12:21:21Z,
   subject `chore(release): bump verirun to v0.4.0 (#364)`.
   GitHub release `v0.4.0` was published 2026-12-10T12:30:41Z.
-  The clone used for this record is the default branch at commit
-  `68b015c8d5557fd81f2b7eaaa58c788b7b6f5a94`,
+  The clone used for this record is the default branch at commit `68b015c8d5557fd81f2b7eaaa58c788b7b6f5a94`,
   dated 2026-12-20T21:06:16Z,
   subject `Perfection 9, slice 1: the host page renders honestly (#395)`.
-  The GitHub compare API reports that commit is ahead of tag commit `1bdc7b3`
-  by 16 commits,
+  The GitHub compare API reports that commit is ahead of tag commit `1bdc7b3` by 16 commits,
   and no file under `crates/verirun-platform` changed in those commits.
 - Published artifact and source-to-artifact mapping:
-  downloaded
-  `https://crates.io/api/v1/crates/verirun-platform/0.4.0/download`
-  into the run scratch;
-  its SHA-256 is
-  `7be12682f7ed342e89bd3cae21b5a26afc2622cf6817657bf866aa9e2ea3b843`,
+  downloaded `https://crates.io/api/v1/crates/verirun-platform/0.4.0/download` into the run scratch;
+  its SHA-256 is `7be12682f7ed342e89bd3cae21b5a26afc2622cf6817657bf866aa9e2ea3b843`,
   matching the crates.io version checksum.
-  Its `.cargo_vcs_info.json` names git sha1
-  `1bdc7b3009628cd7b5819db909ba6798dacb1e93`
+  Its `.cargo_vcs_info.json` names git sha1 `1bdc7b3009628cd7b5819db909ba6798dacb1e93`
   and path in VCS `crates/verirun-platform`.
   crates.io `trustpub_data` for `0.4.0` records provider `github`,
   repository `david-engelmann/verirun`,
@@ -586,31 +545,21 @@ impl Drop for ProcessGroup {
   `src/lib.rs`,
   `src/unix.rs`,
   `src/windows.rs`,
-  `tests/traversal.rs` and `tests/directory_sync.rs`
-  are byte-identical to the files at clone commit `68b015c`.
-  The packaged `Cargo.toml` is Cargo's normalized copy and matches
-  `Cargo.toml.orig` in package fields.
+  `tests/traversal.rs` and `tests/directory_sync.rs` are byte-identical to the files at clone commit `68b015c`.
+  The packaged `Cargo.toml` is Cargo's normalized copy and matches `Cargo.toml.orig` in package fields.
   Source file SHA-256 values at the clone:
-  `src/windows.rs`
-  `af9f5d41da709035550415fc51203feb4dc60a0b645fd13ef37919c890f86f78`,
-  `src/lib.rs`
-  `abacbd4b7d86d06ee641d16ca947f4745591faa20b33474ec10de56eead4cdc3`,
-  `Cargo.toml`
-  `034c36adb436df4af7d2de8cd849665cebb482dae64a37e5d4b3eed3b0992b3d`,
-  `src/unix.rs`
-  `1a6486eff0bc3ebe899a2f34739e9c667af89de8049eef1560644bfd31c66045`,
-  `README.md`
-  `313ac11c6b848b5a5be46adb6b29f009c7f7fb20dc98eaff304b7c1668f8786b`,
-  `tests/traversal.rs`
-  `b34eed853a958a2248f79d8aeaf28028d3e99bf5597536df031a6302468cdb7b`
-  and `tests/directory_sync.rs`
-  `b8d0a084bb898f32f6adb5d51fe54c40f3a4901b3ee116ab8c1a2a5ed9b9b5fc`.
+  `src/windows.rs` `af9f5d41da709035550415fc51203feb4dc60a0b645fd13ef37919c890f86f78`,
+  `src/lib.rs` `abacbd4b7d86d06ee641d16ca947f4745591faa20b33474ec10de56eead4cdc3`,
+  `Cargo.toml` `034c36adb436df4af7d2de8cd849665cebb482dae64a37e5d4b3eed3b0992b3d`,
+  `src/unix.rs` `1a6486eff0bc3ebe899a2f34739e9c667af89de8049eef1560644bfd31c66045`,
+  `README.md` `313ac11c6b848b5a5be46adb6b29f009c7f7fb20dc98eaff304b7c1668f8786b`,
+  `tests/traversal.rs` `b34eed853a958a2248f79d8aeaf28028d3e99bf5597536df031a6302468cdb7b`
+  and `tests/directory_sync.rs` `b8d0a084bb898f32f6adb5d51fe54c40f3a4901b3ee116ab8c1a2a5ed9b9b5fc`.
 - Publish workflow:
   `.github/workflows/publish.yml` triggers on tags `v[0-9]+.[0-9]+.[0-9]+`
   and on workflow dispatch;
   the `package` job verifies crate and Python version parity;
-  the `publish` job uses `id-token: write` and
-  `rust-lang/crates-io-auth-action` for crates.io OIDC trusted publishing
+  the `publish` job uses `id-token: write` and `rust-lang/crates-io-auth-action` for crates.io OIDC trusted publishing
   when no secret token is set,
   then publishes `verirun-platform`,
   `verirun-core`,
@@ -628,8 +577,7 @@ impl Drop for ProcessGroup {
   call `group.attach(&child)`,
   let the leader exit,
   and then drop the group;
-  the armed case requires the grandchild's marker file never to appear within
-  `MEMBER_MARKER_WINDOW_SECS`,
+  the armed case requires the grandchild's marker file never to appear within `MEMBER_MARKER_WINDOW_SECS`,
   which is 15 seconds on native Windows and 240 seconds on aarch64
   (`traversal.rs:242-255`),
   and the disarm case requires the marker to appear after `disarm()` and drop.
@@ -637,8 +585,7 @@ impl Drop for ProcessGroup {
   No test in `crates/verirun-platform` calls `ProcessGroup::terminate` directly;
   `rg` finds `terminate` only in `src/unix.rs` and `src/windows.rs`.
   The timeout path is covered indirectly by the `verirun-store` runner suite:
-  `docs/INVARIANTS.md:399` maps `INV-RUN-4` to
-  `traversal::dropping_process_group_terminates_background_members`,
+  `docs/INVARIANTS.md:399` maps `INV-RUN-4` to `traversal::dropping_process_group_terminates_background_members`,
   `runner_timeout::fault_timeout_kills_and_reaps`,
   `runner_timeout::fault_timeout_under_pipe_flood`,
   `runner_timeout::fault_max_safe_integer_timeout_does_not_overflow`
@@ -658,20 +605,17 @@ impl Drop for ProcessGroup {
   `windows-11-arm` for `windows-arm64`,
   and `ubuntu-latest` for `audit`,
   `deny` and `python-floor`.
-  On both Windows jobs it runs
-  `cargo fmt --all -- --check`,
+  On both Windows jobs it runs `cargo fmt --all -- --check`,
   `cargo clippy --workspace --all-targets --all-features --locked -- -D warnings`,
   `cargo test --workspace --all-features --locked --no-fail-fast`,
   `cargo doc --workspace --all-features --no-deps --locked`,
   examples and benchmark smoke tests (`ci.yml:346-452`).
   The `audit` job runs `cargo audit`;
-  the `deny` job runs `cargo deny check` with `deny.toml` allowing only
-  `MIT` and `Apache-2.0`,
+  the `deny` job runs `cargo deny check` with `deny.toml` allowing only `MIT` and `Apache-2.0`,
   denying yanked crates,
   duplicate versions,
   wildcards and unknown registries or git sources (`deny.toml`).
-  The latest workflow runs at clone commit `68b015c` reported
-  `ci`,
+  The latest workflow runs at clone commit `68b015c` reported `ci`,
   `docs` and `Push on main` with conclusion `success`.
   `stress.yml` runs the full suite at 100,000 property cases and repeats the
   store pipe stress test on `ubuntu-latest` on a weekly schedule;
@@ -681,8 +625,7 @@ impl Drop for ProcessGroup {
   `dag_spec` and `manifest_parse`;
   a search for verirun-platform or `ProcessGroup` in `fuzz/` found no target.
   A search across `.github`,
-  `Cargo.toml` and `Makefile` found no coverage
-  configuration,
+  `Cargo.toml` and `Makefile` found no coverage configuration,
   mutation configuration or published coverage report.
 - Test execution by this run:
   none.
@@ -695,8 +638,7 @@ impl Drop for ProcessGroup {
 ## Maintenance audit
 
 - Tracker:
-  `gh api search/issues?q=repo:david-engelmann/verirun+is:issue` returned
-  `total_count: 0` and no items;
+  `gh api search/issues?q=repo:david-engelmann/verirun+is:issue` returned `total_count: 0` and no items;
   the issues API returned only pull-request rows.
   The repository has no non-PR issue history,
   so there are no issue comments,
@@ -705,8 +647,7 @@ impl Drop for ProcessGroup {
   Zero tracker issues is low-signal evidence,
   not proof of health.
 - Pull requests sampled:
-  the most recently updated pull requests at access were
-  `#395`,
+  the most recently updated pull requests at access were `#395`,
   `#396`,
   `#393`,
   `#394`,
@@ -726,11 +667,9 @@ impl Drop for ProcessGroup {
   Every sampled human PR has `review_comments: 0`,
   two issue comments,
   and was merged by `trunk-io[bot]` after the author posted `/trunk merge`;
-  the two comments are the bot's merge-queue notice and status line plus the
-  author's merge command,
+  the two comments are the bot's merge-queue notice and status line plus the author's merge command,
   not a reviewer comment.
-  Merge latency from `/trunk merge` to merge is roughly half an hour to an
-  hour:
+  Merge latency from `/trunk merge` to merge is roughly half an hour to an hour:
   for example `#395` was created 19:14:40Z,
   submitted 20:32:29Z and merged 21:06:16Z;
   `#393` was created 17:00:30Z,
@@ -739,26 +678,19 @@ impl Drop for ProcessGroup {
   submitted 12:20:16Z and merged 12:53:05Z.
   No external human pull request or review appears in that sample.
 - Release-related pull requests and Dependabot:
-  `#364` (`chore(release): prepare v0.4.0`) was merged by `david-engelmann`
-  on 2026-12-10 after 37 minutes;
+  `#364` (`chore(release): prepare v0.4.0`) was merged by `david-engelmann` on 2026-12-10 after 37 minutes;
   `#363` (`feat(p1): ...`) was merged by `david-engelmann` in about 76 minutes.
-  Dependabot PR `#356` (`Bump windows-sys from 0.61.2 to 0.101.0`) was closed
-  unmerged on 2026-12-08 with the comment
+  Dependabot PR `#356` (`Bump windows-sys from 0.61.2 to 0.101.0`) was closed unmerged on 2026-12-08 with the comment
   `Looks like windows-sys is no longer being updated by Dependabot, so this is no longer needed.`
-  Dependabot PR `#360` (`Bump taiki-e/install-action from 2.90.14 to 2.90.16`)
-  remains open at access.
+  Dependabot PR `#360` (`Bump taiki-e/install-action from 2.90.14 to 2.90.16`) remains open at access.
 - Commits and maintainer concentration:
-  the GitHub contributors API lists only `david-engelmann` with 204
-  contributions;
-  the sampled recent commits from 2026-12-03 to 2026-12-20 are all authored by
-  `david-engelmann`;
+  the GitHub contributors API lists only `david-engelmann` with 204 contributions;
+  the sampled recent commits from 2026-12-03 to 2026-12-20 are all authored by `david-engelmann`;
   the only crates.io owner is `david-engelmann`.
   The maintainer concentration is one person,
-  with `trunk-io[bot]` operating the merge queue and `dependabot[bot]` opening
-  dependency updates.
+  with `trunk-io[bot]` operating the merge queue and `dependabot[bot]` opening dependency updates.
 - Releases and maintenance reaching releases:
-  GitHub releases run from `v0.1.0` on 2026-11-17 through `v0.4.0` on
-  2026-12-10;
+  GitHub releases run from `v0.1.0` on 2026-11-17 through `v0.4.0` on 2026-12-10;
   the changelog records every release,
   including `0.2.1` process-group disarm hardening,
   `0.2.4` Windows durability and platform completeness,
@@ -788,17 +720,14 @@ impl Drop for ProcessGroup {
   This is low-signal tracker activity evaluated through source,
   published artifact,
   release provenance and CI;
-  the review absence and single maintainer are maintenance concerns for later
-  scoring,
+  the review absence and single maintainer are maintenance concerns for later scoring,
   not a screening hard-gate failure.
 
 ## Hard-gate outcome and reason
 
 - Outcome:
-  hard-gate confirmed at targeted source evidence and becomes a finalist for
-  the later Windows guest validation task,
-  with the supervisor or re-exec process design change recorded as an open
-  preference for the owner.
+  hard-gate confirmed at targeted source evidence and becomes a finalist for the later Windows guest validation task,
+  with the supervisor or re-exec process design change recorded as an open preference for the owner.
   It is not hard-gate confirmed by runtime evidence,
   not validated,
   not scored and not recommended.
@@ -808,8 +737,7 @@ impl Drop for ProcessGroup {
   object with kill-on-close and assigns a caller-spawned child process.
 - Licence and repository policy:
   pass at H4.
-  The dual MIT or Apache-2.0 licence is compatible with
-  `LGPL-3.0-or-later`;
+  The dual MIT or Apache-2.0 licence is compatible with `LGPL-3.0-or-later`;
   the published artifact maps to tag commit `1bdc7b3` and the inspected source;
   catalog entries are adoption work,
   not a licence or provenance failure.
@@ -827,8 +755,7 @@ impl Drop for ProcessGroup {
   Windows is an explicit target with `windows-sys` calls;
   CI runs the workspace tests on `windows-latest` and `windows-11-arm`;
   the crate supplies Windows job-object tests for drop and disarm.
-  Windows x86-64 runtime behaviour remains unverified until the guest
-  validation task.
+  Windows x86-64 runtime behaviour remains unverified until the guest validation task.
 - Constraints H1 and H2:
   the source provides one job per `ProcessGroup`,
   sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` before joining the first child,
@@ -838,20 +765,17 @@ impl Drop for ProcessGroup {
   It can contain only children the caller has spawned,
   never the caller itself,
   so meeting H2 for the worker requires the extra supervisor or re-exec process.
-  The attach-after-spawn window leaves a running child able to create an
-  escaped descendant before assignment;
+  The attach-after-spawn window leaves a running child able to create an escaped descendant before assignment;
   the crate documents that window and provides no suspended start or resume.
   Both are validation and scoring items under H1 and H2,
-  matching how the vet report treats the same race for the PowerShell hook
-  prototype and `process-wrap` issue 74.
+  matching how the vet report treats the same race for the PowerShell hook prototype and `process-wrap` issue 74.
 - Constraint H3:
   no shell process number is stored,
   no shell job control changes and no process is kept between prompts.
 - Constraint H5:
   the extra supervisor or re-exec process is stated here as a design change for
   the owner and remains an open preference;
-  the program's prompt cycle otherwise keeps one worker per prompt with
-  asynchronous result output.
+  the program's prompt cycle otherwise keeps one worker per prompt with asynchronous result output.
 - Open validation items:
   build and test on Windows x86-64 in a disposable guest;
   replay prompt end by complete Enter,
@@ -874,8 +798,7 @@ impl Drop for ProcessGroup {
   `verirun-platform` `0.4.0` at repository tag `v0.4.0`,
   tag commit `1bdc7b3009628cd7b5819db909ba6798dacb1e93`,
   clone commit `68b015c8d5557fd81f2b7eaaa58c788b7b6f5a94`,
-  with crates.io checksum
-  `7be12682f7ed342e89bd3cae21b5a26afc2622cf6817657bf866aa9e2ea3b843`.
+  with crates.io checksum `7be12682f7ed342e89bd3cae21b5a26afc2622cf6817657bf866aa9e2ea3b843`.
 - Claim and decision relevance:
   targeted source evidence for whether the candidate can own the Windows job
   object for the `async-prompt` worker under H1 to H5;
@@ -887,13 +810,11 @@ impl Drop for ProcessGroup {
   provenance,
   inspectability,
   category fit,
-  required platform and
-  reproducible validation path pass;
+  required platform and reproducible validation path pass;
   security boundary is readable and documented;
   H1 and H2 are pending Windows guest validation at the runtime boundary,
   with no source-level hard failure;
-  H5 is an open owner preference because a supervisor or re-exec process is
-  required;
+  H5 is an open owner preference because a supervisor or re-exec process is required;
   not validated,
   scored or recommended.
 - Primary URL,
@@ -933,16 +854,12 @@ impl Drop for ProcessGroup {
   cloned from `david-engelmann/verirun` under the run's scratch folder with
   `gh repo clone david-engelmann/verirun <run scratch>/verirun -- --depth 1`;
   the scratch path is not cited as evidence because it expires;
-  the clone resolved to commit
-  `68b015c8d5557fd81f2b7eaaa58c788b7b6f5a94`;
-  the published crate maps to tag commit
-  `1bdc7b3009628cd7b5819db909ba6798dacb1e93`;
-  the inspected crate source files are byte-identical between the clone and
-  the published `.crate`;
+  the clone resolved to commit `68b015c8d5557fd81f2b7eaaa58c788b7b6f5a94`;
+  the published crate maps to tag commit `1bdc7b3009628cd7b5819db909ba6798dacb1e93`;
+  the inspected crate source files are byte-identical between the clone and the published `.crate`;
   file checksums are listed in section `Provenance, tests and CI`.
 - Source ranges and excerpts:
-  `src/lib.rs:13-32` for the `ProcessGroup` contract and `lib.rs:64-75` for
-  crate lints and exports;
+  `src/lib.rs:13-32` for the `ProcessGroup` contract and `lib.rs:64-75` for crate lints and exports;
   `src/windows.rs:40-44` for the `windows-sys` job imports;
   `src/windows.rs:48-58` for the job and escape-window contract;
   `src/windows.rs:88-105` for `attach` and `AssignProcessToJobObject`;
@@ -954,21 +871,16 @@ impl Drop for ProcessGroup {
   licence,
   dependencies and lints.
 - Exact commands run:
-  `systemd-run --user --scope --slice=agent-work.slice
-  --expand-environment=no --property=TasksMax=64
-  --property=MemoryMax=1G --property=CPUQuota=50%
-  --property=RuntimeMaxSec=60 -- gh repo clone david-engelmann/verirun
+  `systemd-run --user --scope --slice=agent-work.slice --expand-environment=no --property=TasksMax=64
+  --property=MemoryMax=1G --property=CPUQuota=50% --property=RuntimeMaxSec=60 -- gh repo clone david-engelmann/verirun
   <run scratch>/verirun -- --depth 1`;
   `git -C <run scratch>/verirun log -1 --format='%H%n%cI%n%aI%n%s'`;
-  `curl --silent --show-error --user-agent 'monochromatic-vet'
-  https://crates.io/api/v1/crates/verirun-platform`;
-  `curl --silent --show-error --user-agent 'monochromatic-vet'
-  https://crates.io/api/v1/crates/verirun-platform/0.4.0`;
+  `curl --silent --show-error --user-agent 'monochromatic-vet' https://crates.io/api/v1/crates/verirun-platform`;
+  `curl --silent --show-error --user-agent 'monochromatic-vet' https://crates.io/api/v1/crates/verirun-platform/0.4.0`;
   `curl --silent --show-error --user-agent 'monochromatic-vet'
   https://crates.io/api/v1/crates/verirun-platform/owners`;
   `curl --silent --show-error --location --user-agent 'monochromatic-vet'
-  --output <run scratch>/verirun-platform-0.4.0.crate
-  https://crates.io/api/v1/crates/verirun-platform/0.4.0/download`;
+  --output <run scratch>/verirun-platform-0.4.0.crate https://crates.io/api/v1/crates/verirun-platform/0.4.0/download`;
   `tar -xzf <run scratch>/verirun-platform-0.4.0.crate -C <run scratch>/published-0.4.0`;
   `sha256sum <run scratch>/verirun-platform-0.4.0.crate`;
   `diff -u` on the published files and clone files;
@@ -997,8 +909,7 @@ impl Drop for ProcessGroup {
   environment boundaries were read-only source and API reads with no candidate
   code executed and no write to any service.
 - Outcome and reason:
-  hard-gate confirmed and becomes a finalist for the later Windows guest
-  validation task.
+  hard-gate confirmed and becomes a finalist for the later Windows guest validation task.
   The crate creates a kill-on-close job,
   sets no breakaway flags,
   assigns caller-spawned children through `AssignProcessToJobObject`,
@@ -1009,17 +920,14 @@ impl Drop for ProcessGroup {
   provenance,
   inspectability,
   category fit,
-  required platform and
-  reproducible validation path pass.
-  It cannot contain the already-running caller and does not spawn a child
-  itself,
+  required platform and reproducible validation path pass.
+  It cannot contain the already-running caller and does not spawn a child itself,
   so using it for the worker requires a supervisor or re-exec process
   in front of the worker and a pipe watch in that process;
   H5 records that as an open design change for the owner,
   as with the other candidates that contain only spawned children.
   It adds no async runtime and no sandbox;
-  it does bring its unrelated filesystem primitives and Windows FFI features
-  into the dependency surface.
+  it does bring its unrelated filesystem primitives and Windows FFI features into the dependency surface.
   No candidate code was executed,
   no Windows guest was started,
   and no validation,
@@ -1037,8 +945,7 @@ impl Drop for ProcessGroup {
   the later finalist validation task must write its own execution manifest
   before running candidate code.
 - No Windows guest was started by this run.
-  Claims about Win32 job behaviour rest on the crate source and the Microsoft
-  documentation cited in the vet report,
+  Claims about Win32 job behaviour rest on the crate source and the Microsoft documentation cited in the vet report,
   not on a fresh runtime test here.
 - The source was read from a shallow clone at commit `68b015c` and matched
   against the published `0.4.0` crate from tag commit `1bdc7b3`;
@@ -1047,12 +954,10 @@ impl Drop for ProcessGroup {
   The clone is the current default branch,
   16 commits after the release tag;
   the crate files are unchanged across those commits,
-  while the workspace CI workflow gained two version-parity path entries and
-  other workflow changes after the tag.
+  while the workspace CI workflow gained two version-parity path entries and other workflow changes after the tag.
 - The GitHub and crates.io metadata reads reflect 2026-12-20.
   The repository has no non-PR issues,
-  so the maintenance record contains absence of issue history and a
-  pull-request sample,
+  so the maintenance record contains absence of issue history and a pull-request sample,
   not issue discussions.
   The pull-request sample is the most recently updated rows;
   trunk merge-queue rows alternate with human rows,
@@ -1060,9 +965,7 @@ impl Drop for ProcessGroup {
 - The test coverage read is source-level:
   no test was run here,
   and no coverage tool or mutation harness was found.
-- GitHub licence detection names `Apache-2.0` while the manifest and both
-  licence files name `MIT OR Apache-2.0`;
-  the earlier statement records both facts and does not pick one from the
-  detector alone.
+- GitHub licence detection names `Apache-2.0` while the manifest and both licence files name `MIT OR Apache-2.0`;
+  the earlier statement records both facts and does not pick one from the detector alone.
 - No second-vendor or second-agent reviewer checked this record.
   It is unapproved and non-final.

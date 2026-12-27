@@ -236,8 +236,7 @@ Three endings are told apart
   (`GIT_WRAPPER_PREFLIGHT_ANSWER_MILLISECONDS`);
   the measurement behind that bound,
   Plain Git's own `--help` time,
-  and the walk over the repository's Git directories the wrapper now skips for this question alone
-  are under
+  and the walk over the repository's Git directories the wrapper now skips for this question alone are under
   [A start refused because the wrapper answered slowly](../../../doc/troubleshooting/pi-run-starts-that-ended-without-a-run.md#a-start-refused-because-the-wrapper-answered-slowly).
 - It answered something else,
   or could not be run at all,
@@ -6558,8 +6557,7 @@ so every session and agent reads that list instead of spending the account's 5,0
 The list lives under the user's state folder and never in a scratch folder:
 `$XDG_STATE_HOME/pi-github-runs/runs.txt`,
 or `$HOME/.local/state/pi-github-runs/runs.txt` when `XDG_STATE_HOME` is unset or empty.
-Its first line is
-`# asked <ISO time>; id status conclusion | workflow | branch | commit | event | created | updated`,
+Its first line is `# asked <ISO time>; id status conclusion | workflow | branch | commit | event | created | updated`,
 then one line per run newest first,
 at most 1,000 runs.
 A run that is not over is followed until it is over,

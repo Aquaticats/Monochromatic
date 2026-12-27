@@ -43,8 +43,7 @@ use std::sync::mpsc;
 /// Import the shared pointer.
 /// What:
 ///     `Arc` ("atomically reference counted") comes with Rust's standard library.
-/// It owns a value that
-///     several owners share,
+/// It owns a value that several owners share,
 /// also across threads;
 /// its sibling `Rc` is for one thread only.
 /// Why:
@@ -131,8 +130,7 @@ use crate::what_every_system_shares::notification_error::NotificationError;
 /// What:
 ///     `Box<dyn Fn() -> ...>` is an owned function of this shape,
 ///     whichever it is;
-///     `Box` because its size
-///     is not known in advance.
+///     `Box` because its size is not known in advance.
 ///     `Send` lets it move to another thread with its poster.
 /// Why:
 ///     A test hands in a function that returns its own board.

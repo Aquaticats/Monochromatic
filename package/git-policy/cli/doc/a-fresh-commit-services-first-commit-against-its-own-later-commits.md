@@ -250,8 +250,7 @@ A ratio whose arms differ by less than the control differs from itself is no eff
 Here the ratio straddles one,
 its median is 0.98,
 and its extremes fall inside what one unchanged arm does from one commit to the next:
-**a fresh service's first commit is not slower than that service's later commits in any way this
-measurement can resolve.**
+a fresh service's first commit is not slower than that service's later commits in any way this measurement can resolve.
 
 ## What carries the difference, with the lines that decide it
 
@@ -272,7 +271,7 @@ Three things a first commit could carry are measured apart from it,
 and two of them are the service's own,
 bounded and stated by the design:
 
-- **The program's own start.**
+- The program's own start.
   The service writes `started` and then `ready`;
   the gap between them is 34,
   0,
@@ -320,7 +319,7 @@ bounded and stated by the design:
 
 They are the two files a landing makes ahead of the batches that follow it:
 
-- **What they are.**
+- What they are.
   A file beside the repository's index,
   named for the index lock with the staging infix,
   the writing process and its PID namespace,
@@ -332,7 +331,7 @@ They are the two files a landing makes ahead of the batches that follow it:
   and `:56`).
   The writer holds it open,
   so it is the lock's own inode once it is placed.
-- **Where they stand.**
+- Where they stand.
   In the Git directory that holds the live index,
   so a worktree with an index of its own has the two of its own service.
   The control saw exactly two after every landing of every round,
@@ -340,13 +339,13 @@ They are the two files a landing makes ahead of the batches that follow it:
   "Two files at most exist for the service,"
   (`src/native/landing/service_index_prestage.rs:22`),
   and `MARKERS_MADE_AHEAD`;
-- **Who makes them.**
+- Who makes them.
   The landing that takes the index lock for batch `n` starts the markers of
   batches `n + 1` and `n + 2` while it moves the branch
   (`src/native/landing/service_land_take_index_lock.rs:131` and `:132`),
   on the service's blocking pool,
   with the flush handed to the background (`start` in   `src/native/landing/service_index_prestage.rs`).
-- **Who removes them.**
+- Who removes them.
   Four ways.
   The control shows the service's own end and the next acquisition after a kill;
   the placing is visible in the later commits' `lock_stage_kind=pre`,
@@ -445,7 +444,7 @@ either way:
 
 ## What was not measured
 
-- **The unit and the user manager's own start of it.**
+- The unit and the user manager's own start of it.
   A fixture has no manager and starts its service process itself,
   and the wrapper's `startWaitMs` is 0 in all thirty commits for that reason.
   A person's first commit waits for the manager to load and start the unit,
@@ -463,7 +462,7 @@ either way:
   11 ms in run B.
   That is a program's exec of a debug binary and a socket bind,
   not a unit's start.
-- **A repository of a person's size.**
+- A repository of a person's size.
   The fixture's repository holds four files and its commits change one of them,
   so `prepareMs` is 172 to 494 ms here and a real checkout's is not.
   The ratio is between arms of one fixture,

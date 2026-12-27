@@ -42,43 +42,43 @@ sudo (pam_u2f): Touch your FIDO key. Do not touch if unexpected. After a short w
 
 ### Scope: override locally instead of keeping default
 
-- **Accepted**:
+- Accepted:
   override the prompt locally with `[cue_prompt=...]` in `/etc/pam.d/sudo` and update
   [the sudo runbook](../runbook/sudo-asks-for-a-security-key-touch-or-the-password.md).
-- **Rejected**:
+- Rejected:
   keeping `pam_u2f`'s built-in default wording,
   because it leaves the generic prompt unchanged even though `/etc/pam.d/sudo` is already customized on this host.
-- **Rejected**:
+- Rejected:
   expanding scope to review our own desktop notification text in `package/config/sudo-request-notice/src/notice-text.ts`.
 
 ### Device term: `FIDO key`
 
-- **Accepted**:
+- Accepted:
   `FIDO key`.
   The owner rejected the recommended `security key` and chose `FIDO key`:
   "FIDO key,
   because we want to avoid both mistaking multiple types of security keys and naming the exact model."
-- **Rejected**:
+- Rejected:
   `security key` (could confuse multiple types of security keys,
   such as the Nitrokey Pro mentioned in the runbook alongside the Nitrokey FIDO2).
-- **Rejected**:
+- Rejected:
   `Nitrokey FIDO2` (names the exact model and goes stale if another brand is registered later).
-- **Rejected**:
+- Rejected:
   `passkey` (sounds like a software or synced passkey rather than a physical FIDO key).
 
 ### Source prefix: `sudo (pam_u2f):`
 
-- **Accepted**:
+- Accepted:
   `sudo (pam_u2f):`.
   The owner required stating where the message came from:
   "Should state where this message came from."
   The prefix names both the requesting command (`sudo`) and the emitting PAM module (`pam_u2f`),
   and uses parentheses instead of square brackets so it cannot break PAM's `[cue_prompt=...]` delimiter.
-- **Rejected**:
+- Rejected:
   `pam_u2f (sudo):` (puts the internal module name before the command being approved).
-- **Rejected**:
+- Rejected:
   `pam_u2f:` (hides that the request is for `sudo`).
-- **Rejected**:
+- Rejected:
   `sudo:` (hides that `pam_u2f` emitted the line).
 
 ### Misleading clauses caught and dropped
@@ -92,21 +92,21 @@ The owner asked:
 Against [the sudo runbook](../runbook/sudo-asks-for-a-security-key-touch-or-the-password.md) and `/etc/pam.d/sudo`,
 those clauses were false in real cases and were dropped:
 
-- **"wait for the password prompt"**:
+- "wait for the password prompt":
   false when `sudo` runs without a terminal,
   where it fails with `sudo: a password is required` instead of prompting.
-- **"check the desktop notice"**:
+- "check the desktop notice":
   `sudo-request-notice` runs under `default=ignore` and is best-effort,
   so no notice appears if it is switched off,
   `node` is missing,
   or `hidepid` hides processes.
-- **"press Ctrl+C"**:
+- "press Ctrl+C":
   applies only in an interactive foreground terminal,
   not when a background script or agent runs `sudo`.
 
 ### Timeout, fallback, and safety wording
 
-- **Accepted**:
+- Accepted:
   action,
   safety warning,
   and a vague timeout fallback covering both terminal and non-terminal runs.
@@ -115,33 +115,33 @@ those clauses were false in real cases and were dropped:
   but make the time vague."
   No fixed second count is stated because the runbook records a single measured wait of 32 seconds,
   not a guaranteed configuration value.
-- **Rejected**:
+- Rejected:
   safety warning only or action only (omits what happens when no touch arrives).
-- **Rejected**:
+- Rejected:
   fallback only (omits the warning against touching unexpectedly).
 
 ### Tone: direct imperative
 
-- **Accepted**:
+- Accepted:
   direct imperative (`Touch your FIDO key.`),
   with no `Please`.
-- **Rejected**:
+- Rejected:
   polite imperative (`Please touch ...`) and status prefix (`Waiting for ...`).
 
 ### Final wording and alternatives
 
-- **Accepted**:
+- Accepted:
   `sudo (pam_u2f): Touch your FIDO key. Do not touch if unexpected. After a short wait, this falls back to password or fails.`
   It puts the safety warning right next to the action in plain sentences with no semicolon,
   and uses only punctuation safe inside PAM `[...]` quoting.
-- **Rejected**:
+- Rejected:
   adding `to approve` (extra length for meaning already implied by `sudo`),
   moving the safety warning to the end (less urgent scan order),
   and clipping the subject (`Soon falls back...`).
 
 ### Rollout: applied directly in this session
 
-- **Accepted**:
+- Accepted:
   applying `/etc/pam.d/sudo` directly from this session after backing it up,
   rather than only printing a command for a separate root shell.
   The owner selected that option and replied:

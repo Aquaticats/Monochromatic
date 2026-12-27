@@ -54,49 +54,60 @@ No build precedes type-check or lint.
 
 ## Why source imports are the right default here
 
-- **Buildless cross-package work.**
-  A sibling edit is visible to every consumer's type-check,
-  lint,
-  test,
-  and bundle without a build step or a dependency order.
-  The root fan-out in `mise.toml` (`fanout_packages`) runs package tasks in listing order with no ordering,
-  and nothing in the repo needs one because nothing consumes a sibling's artifact.
-- **Type-checking the closure is cheap under TypeScript 7.**
-  The classic reason to consume declarations is cold type-check time.
-  Here the whole 126-file program checks in under half a second,
-  and swapping 151 sibling sources for 5 declaration bundles changed `file-enforcer`'s `lint:types` by nothing.
-  This re-measures,
-  at 151 packages,
-  the reasoning the out-of-scope note recorded at 95.
-- **Live effect analysis for the readonly rule.**
-  The rule proves parameter effects from callee implementations.
-  Sibling source lets it prove workspace calls mechanically,
-  which is what retired the hand-maintained effect catalogs
-  (`doc/planning/prefer-readonly-traversal-narrowing.md`,
-   2026-07-15).
-  Built declarations would push workspace calls onto the shipped-implementation path,
-  which needs the sibling's dist present before lint.
-- **Self-contained artifacts without publishing every sibling.**
-  Builds inline `@monochromatic-dev/**` from source (`deps.alwaysBundle`),
-  and `./ts` is stripped at publish (`doc/decision/npm-publishing.md`),
-  so a published package carries what it needs and never advertises source it does not ship.
-- **A subpath works in every resolver without flags.**
-  Node ignores unknown export conditions unless `--conditions` is passed,
-  and TypeScript honours `customConditions` only under `bundler`,
-  `node16`,
-  or `nodenext` resolution.
-  A subpath resolves identically in Node,
-  tsc,
-  `oxc_resolver`,
-  rolldown,
-  and editors,
-  and it is greppable:
-  the `test-import` rule can tell a package's own `/ts` from a sibling's.
-- **Node runs it.**
-  Node refuses `.ts` under `node_modules`,
-  but pnpm workspace links resolve to real paths outside it,
-  so tests importing `@monochromatic-dev/test-harness-core/ts` run under Node 26 unchanged
-  (`doc/decision/npm-publishing.md`).
+### Buildless cross-package work
+
+A sibling edit is visible to every consumer's type-check,
+lint,
+test,
+and bundle without a build step or a dependency order.
+The root fan-out in `mise.toml` (`fanout_packages`) runs package tasks in listing order with no ordering,
+and nothing in the repo needs one because nothing consumes a sibling's artifact.
+
+### Type-checking the closure is cheap under TypeScript 7
+
+The classic reason to consume declarations is cold type-check time.
+Here the whole 126-file program checks in under half a second,
+and swapping 151 sibling sources for 5 declaration bundles changed `file-enforcer`'s `lint:types` by nothing.
+This re-measures,
+at 151 packages,
+the reasoning the out-of-scope note recorded at 95.
+
+### Live effect analysis for the readonly rule
+
+The rule proves parameter effects from callee implementations.
+Sibling source lets it prove workspace calls mechanically,
+which is what retired the hand-maintained effect catalogs
+(`doc/planning/prefer-readonly-traversal-narrowing.md`,
+ 2026-07-15).
+Built declarations would push workspace calls onto the shipped-implementation path,
+which needs the sibling's dist present before lint.
+
+### Self-contained artifacts without publishing every sibling
+
+Builds inline `@monochromatic-dev/**` from source (`deps.alwaysBundle`),
+and `./ts` is stripped at publish (`doc/decision/npm-publishing.md`),
+so a published package carries what it needs and never advertises source it does not ship.
+
+### A subpath works in every resolver without flags
+
+Node ignores unknown export conditions unless `--conditions` is passed,
+and TypeScript honours `customConditions` only under `bundler`,
+`node16`,
+or `nodenext` resolution.
+A subpath resolves identically in Node,
+tsc,
+`oxc_resolver`,
+rolldown,
+and editors,
+and it is greppable:
+the `test-import` rule can tell a package's own `/ts` from a sibling's.
+
+### Node runs it
+
+Node refuses `.ts` under `node_modules`,
+but pnpm workspace links resolve to real paths outside it,
+so tests importing `@monochromatic-dev/test-harness-core/ts` run under Node 26 unchanged
+(`doc/decision/npm-publishing.md`).
 
 ## Prior art
 
@@ -126,13 +137,13 @@ Surveyed at pinned commits in `doc/research/typescript-monorepo-cross-package-im
 
 ## Costs accepted
 
-- **Sibling source is checked under the consumer's tsconfig.**
+- Sibling source is checked under the consumer's tsconfig.
   A lib mismatch once broke node-only consumers of DOM-touching siblings,
   so every package extends the `/dom` config (`doc/troubleshooting/typescript.md`);
   8 packages on the plain base are the standing exception list.
   A sibling's type error fails every consumer's `lint:types`.
   Accepted 2026-09-06 (round 5 of the grilling).
-- **The readonly rule has a cold-only term that grows with sibling source in the program.**
+- The readonly rule has a cold-only term that grows with sibling source in the program.
   Measured per package on 2026-09-06 (`auto-mode` 22 s against 5 s with declarations;
   `mvm` unchanged);
   warm cost does not depend on the closure.
@@ -160,7 +171,7 @@ Surveyed at pinned commits in `doc/research/typescript-monorepo-cross-package-im
 
 ## Alternatives rejected
 
-- **Project references**:
+- Project references:
    `.out-of-scope/typescript-project-references.md`.
 - **Compiled boundary** (tsc and type-aware lint read sibling declarations;
    the Sentry,
@@ -177,7 +188,7 @@ Surveyed at pinned commits in `doc/research/typescript-monorepo-cross-package-im
    Vitest):
   does not shrink the per-package closure the rule analyses,
   and collides with oxlint's root-tsconfig discovery trap (`doc/troubleshooting/oxlint.md`).
-- **Repo-wide measurement of the compiled boundary**:
+- Repo-wide measurement of the compiled boundary:
    declined 2026-09-06 as not decision-relevant once isolation was accepted.
 
 ## Documented exceptions

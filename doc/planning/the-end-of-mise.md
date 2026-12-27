@@ -1220,8 +1220,7 @@ keeping a copy of everything it removes.
 The gate has one more condition,
 the owner's of 2026-12-19 at about 16:16:
 every open task and initiative outside the held issues is handled first,
-because "splitting your attention is bad for everyone"
-(quoted in the decision record).
+because "splitting your attention is bad for everyone" (quoted in the decision record).
 The held issues start only when that work is finished,
 handed to its own record,
 or waiting on the owner alone.

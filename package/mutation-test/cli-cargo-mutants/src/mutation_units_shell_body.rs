@@ -1,6 +1,5 @@
 //! What:
-//!  Build the one-line shell body that runs one file's campaign and retries while its log
-//!  shows the retry marker.
+//!  Build the one-line shell body that runs one file's campaign and retries while its log shows the retry marker.
 //! Why:
 //!  `break` only works inside a real shell loop,
 //!  and every caller-supplied value is single-quoted at final interpolation so hostile file

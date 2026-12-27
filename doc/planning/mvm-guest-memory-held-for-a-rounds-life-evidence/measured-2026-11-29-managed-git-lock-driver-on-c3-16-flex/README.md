@@ -529,58 +529,69 @@ the size halves a round's minutes and quarters the number of rounds the project 
 Each of these was this round's own,
 with the way not taken and what each costs.
 
-- **When the outside arm's build starts.**
-  The build starts when the arm writes a second marker file,
-  which it does once its machine's create has been issued,
-  so the slot is still taken first and the create is still issued while the slot is held,
-  and the build begins a few seconds after the create rather than before it.
-  Way not taken:
-  start the build the moment the slot is held,
-  which is what this round's first two attempts did.
-  Cost of the way taken:
-  a build that starts about 90 s into the machine's billed window instead of a moment before it,
-  which is 90 s of a 469 s window;
-  cost of the way not taken:
-  two builds spent on machines no create could be made for,
-  813.4 s and 938.6 s of machine time with no arm.
-- **The job count of the inside arm.**
-  Five jobs,
-  from this round's own one-job control at 2.516 GiB with the proposal's 2.0 GiB reserve and the size's 15.25 GiB of `MemTotal`.
-  Way not taken:
-  the proposal's own 2.52 GiB figure,
-  which gives the same five;
-  a peak higher than 2.65 GiB would have given four,
-  and four is what the proposal's `b3-16-flex` arm took,
-  because that size has 4 vCPUs where this one has 8.
-- **The container's four jobs.**
-  Four,
-  as the brief fixes it,
-  not a count derived from this machine.
-  What it means here:
-  the container was given 4 of this machine's 32 processors and 10 of its 62 GiB of memory,
-  and the machine's load average was 39 to 76 with 8.8 to 11.8 GiB available while it ran.
-- **The control's regions.**
-  `MVM_OVH_REGIONS` named the eight regions after `BHS5`,
-  in the order `mvm --backend ovh update` printed them,
-  so the control never took the memory the size under test needs.
-  Way not taken:
-  the default list,
-  which tries `BHS5` first and would have made the control compete with the size under test.
-- **The mask.**
-  Every address is masked,
-  the private and documentation ranges included,
-  and so is every UUID and every string of 32 hexadecimal digits.
-  Way not taken:
-  masking only what the brief's ranges leave out,
-  which would have kept an address that names nobody and gained nothing.
-- **The wait for room before a create.**
-  The inside arm lets the create be refused and tries again every two minutes;
-  the outside arm reads the provider's own `sizes` answer once its slot is held and gives the slot back when there is no room,
-  because a build spent on a machine that cannot exist measures nothing.
-  Cost:
-  the outside arm's wait for room is read from a listing rather than from a refused create,
-  so a create can still be refused after a room read,
-  which happened in the first attempt and not in the run that counted.
+### When the outside arm's build starts
+
+The build starts when the arm writes a second marker file,
+which it does once its machine's create has been issued,
+so the slot is still taken first and the create is still issued while the slot is held,
+and the build begins a few seconds after the create rather than before it.
+Way not taken:
+start the build the moment the slot is held,
+which is what this round's first two attempts did.
+Cost of the way taken:
+a build that starts about 90 s into the machine's billed window instead of a moment before it,
+which is 90 s of a 469 s window;
+cost of the way not taken:
+two builds spent on machines no create could be made for,
+813.4 s and 938.6 s of machine time with no arm.
+
+### The job count of the inside arm
+
+Five jobs,
+from this round's own one-job control at 2.516 GiB with the proposal's 2.0 GiB reserve and the size's 15.25 GiB of `MemTotal`.
+Way not taken:
+the proposal's own 2.52 GiB figure,
+which gives the same five;
+a peak higher than 2.65 GiB would have given four,
+and four is what the proposal's `b3-16-flex` arm took,
+because that size has 4 vCPUs where this one has 8.
+
+### The container's four jobs
+
+Four,
+as the brief fixes it,
+not a count derived from this machine.
+What it means here:
+the container was given 4 of this machine's 32 processors and 10 of its 62 GiB of memory,
+and the machine's load average was 39 to 76 with 8.8 to 11.8 GiB available while it ran.
+
+### The control's regions
+
+`MVM_OVH_REGIONS` named the eight regions after `BHS5`,
+in the order `mvm --backend ovh update` printed them,
+so the control never took the memory the size under test needs.
+Way not taken:
+the default list,
+which tries `BHS5` first and would have made the control compete with the size under test.
+
+### The mask
+
+Every address is masked,
+the private and documentation ranges included,
+and so is every UUID and every string of 32 hexadecimal digits.
+Way not taken:
+masking only what the brief's ranges leave out,
+which would have kept an address that names nobody and gained nothing.
+
+### The wait for room before a create
+
+The inside arm lets the create be refused and tries again every two minutes;
+the outside arm reads the provider's own `sizes` answer once its slot is held and gives the slot back when there is no room,
+because a build spent on a machine that cannot exist measures nothing.
+Cost:
+the outside arm's wait for room is read from a listing rather than from a refused create,
+so a create can still be refused after a room read,
+which happened in the first attempt and not in the run that counted.
 
 ## What was not measured, and why
 

@@ -334,13 +334,13 @@ Checked `.out-of-scope/`:
 not this default,
 so it does not exempt the topic.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The default is deliberate and documented,
   in both the source comment at `src/workspace/profiles.rs:451` to `:464`
   and the Cargo book's "Build Dependencies" section.
   Build scripts that do heavy computation are the exception the override exists for.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes,
   through `[profile.<name>.build-override]`,
   which is the workaround.

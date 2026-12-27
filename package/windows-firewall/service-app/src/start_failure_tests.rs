@@ -1,8 +1,7 @@
 //! Controls for the stopped-start message.
 
 /// What:
-///     `super::*` brings `describe_stopped_start` from `start_failure.rs`
-///     into this test file,
+///     `super::*` brings `describe_stopped_start` from `start_failure.rs` into this test file,
 ///     private names included.
 /// Why:
 ///     Both controls call `describe_stopped_start` with and without a recorded failure reason

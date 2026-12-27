@@ -663,8 +663,7 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
   run over this package only.
 
 The failing run kept as evidence is the package's own test suite before the fix of 2026-12-01T14:30:01-05:00:
-`sets HOME to a throwaway folder and puts back the one it found` failed
-with `expected '~' to not equal '~'`,
+`sets HOME to a throwaway folder and puts back the one it found` failed with `expected '~' to not equal '~'`,
 because the runner returned its promise from inside a `using` scope,
 which ends when the async function returns.
 

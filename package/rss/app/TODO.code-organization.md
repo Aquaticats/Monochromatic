@@ -1,6 +1,6 @@
 # Code Organization
 
-**Priority**:
+Priority:
 High
 
 ## 1. Objectives

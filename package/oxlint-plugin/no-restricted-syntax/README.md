@@ -8,57 +8,57 @@ This plugin provides individual rules for each banned syntax pattern instead.
 
 ## Rules
 
-- **no-arrow-function**:
+- no-arrow-function:
    bans arrow functions in favor of named function declarations/expressions
-- **no-array-callback-reference**:
+- no-array-callback-reference:
    bans direct callback references in array iterator methods while allowing explicit arity wrapper calls
-- **no-class**:
+- no-class:
    bans class declarations and expressions in favor of composition-oriented objects and functions
-- **no-enum**:
+- no-enum:
    bans `enum` declarations in favor of union types with `as const`
-- **no-for-in**:
+- no-for-in:
    bans `for...in` loops in favor of `Object.entries`/`Object.keys`/`Object.values`
-- **no-function-root-let**:
+- no-function-root-let:
    bans `let` at function-body root unless the helper-shape exception applies
-- **no-hasownproperty**:
+- no-hasownproperty:
    bans `.hasOwnProperty()` in favor of `Object.hasOwn()`
-- **no-immediate-mutation**:
+- no-immediate-mutation:
    bans immediate clone-then-mutate patterns when immutable construction is clearer
-- **no-low-information-symbol-description**:
+- no-low-information-symbol-description:
    requires static `Symbol('...')` descriptions to carry enough debugging information;
    rejects generic identifiers,
    absence labels,
    and repeated low-information phrases
-- **no-main-wrapper**:
+- no-main-wrapper:
    bans a `main()` a script declares only to call it at the end,
    in favor of running the statements at file level with top-level `await`
-- **catch-binding**:
+- catch-binding:
    bans `catch {}`;
    bind the caught value with `catch (error) {}` or another named binding
-- **no-module-root-let**:
+- no-module-root-let:
    bans module-root `let` in favor of containers or memoization helpers
-- **no-promise-catch**:
+- no-promise-catch:
    bans `.catch()` chaining in favor of `try`/`catch` with `async`/`await`
-- **no-promise-finally**:
+- no-promise-finally:
    bans `.finally()` chaining in favor of `using`/`await using`
-- **no-regex**:
+- no-regex:
    requires regex usage to be justified through a scoped `oxlint-disable` comment
-- **no-rest-params**:
+- no-rest-params:
    bans rest parameters (`...args`) in favor of explicit array parameters
-- **no-switch**:
+- no-switch:
    bans `switch` statements in favor of if/else chains or `Record` lookups
-- **no-sync**:
+- no-sync:
    bans Node sync APIs while allowing non-Node `Sync`-named APIs
-- **no-trim-left-right**:
+- no-trim-left-right:
    bans `.trimLeft()`/`.trimRight()` in favor of `.trimStart()`/`.trimEnd()`
-- **no-try-finally**:
+- no-try-finally:
    bans `try...finally` blocks in favor of `using`/`await using`
-- **no-useless-spread**:
+- no-useless-spread:
    replaces `unicorn/no-useless-spread`;
    reports spreads that only copy a fresh value,
    and asks TypeScript before touching ambiguous spreads such as `[...text.slice(0, 3)]`
    (see [no-useless-spread](#no-useless-spread))
-- **no-nullish-union**:
+- no-nullish-union:
    bans union types containing `null` or `undefined`
   (`T | null`,
    `T | undefined`).
@@ -67,7 +67,7 @@ This plugin provides individual rules for each banned syntax pattern instead.
    `nonNullishOrThrow`,
    a domain-specific `unique symbol` sentinel for the exact absence condition or distinct non-empty domain value,
    and a scoped disable for genuine external API mirrors.
-- **no-optional-escape**:
+- no-optional-escape:
    bans every other statically-detectable type-level fake-optional encoding (`| void`,
    `| never`,
    `| unknown`/`| any`,
@@ -77,32 +77,31 @@ This plugin provides individual rules for each banned syntax pattern instead.
    `Partial<T>`,
    `Record<K, never>`,
    added-optionality mapped types)
-- **no-variable-function-expression**:
+- no-variable-function-expression:
    bans `const x = function() {}`,
    use a function declaration instead
-- **prefer-describe-function-ref-name**:
+- prefer-describe-function-ref-name:
    requires `describe({ name: fn.name })` when a test suite name mirrors an in-scope function binding
-- **prefer-caught-value-text**:
+- prefer-caught-value-text:
    requires the shared `caughtValueText` or `caughtValueStack` helper instead of local Error-and-fallback formatters
-- **prefer-error-is-error**:
+- prefer-error-is-error:
    bans legacy Error detection (`instanceof Error`,
    `Object.prototype.toString` tags,
    constructor comparisons,
    and Node `util.types.isNativeError()`),
    autofixing them to `Error.isError(value,)`
-- **no-disable-prefer-readonly-parameter-types**:
+- no-disable-prefer-readonly-parameter-types:
    prohibits inline suppression of semantic readonly-effect checks
-- **require-destructured-params**:
+- require-destructured-params:
    function declarations with 2+ params must use a single destructured object
-- **require-queryselector-generic**:
+- require-queryselector-generic:
    requires explicit generic typing for querySelector-style calls
 
 `no-array-callback-reference` and `prefer-error-is-error` read member names with the shared `staticMemberName` helper:
 only a non-computed `Identifier` property names a member statically,
 so computed accesses such as `values[key]` and `values['name']` do not count as static names.
 
-`isUnshadowedGlobalIdentifier` lives once in `rule/no-sync.syntax.ts` and serves
-`no-sync`,
+`isUnshadowedGlobalIdentifier` lives once in `rule/no-sync.syntax.ts` and serves `no-sync`,
 `prefer-error-is-error`,
 and `prefer-caught-value-text`.
 
@@ -222,17 +221,17 @@ A standalone `type X = undefined` or `type X = null` is not a union and is not f
 
 Take the first branch that fits:
 
-1.   **Optional object property or field**:
+1.   Optional object property or field:
      write `foo?: T`,
       never `foo?: T | undefined` and never `foo: T | undefined`.
      Under `exactOptionalPropertyTypes`,
       `?:` already means "absent or `T`";
      the `| undefined` adds nothing and reopens the hole the setting closes.
-2.   **Presence establishable here**:
+2.   Presence establishable here:
      guard with `if` and return early so the typed slot receives only `T`.
-3.   **Absence should fail loud at this boundary**:
+3.   Absence should fail loud at this boundary:
      throw via `nonNullishOrThrow` from `@monochromatic-dev/or-throw-core`.
-4.   **Absence must travel onward as a real value**:
+4.   Absence must travel onward as a real value:
      mint a domain-specific `unique symbol` sentinel for this exact absence condition,
      or carry a distinct non-empty domain value when the domain has one.
      Sentinels are local to one semantic absence condition and should not be reused across unrelated conditions.
@@ -241,7 +240,7 @@ Take the first branch that fits:
      then identity (`value === KEY_NOT_FOUND`).
      This is the heaviest ordinary fix;
       reach for it last.
-5.   **Genuine external API mirror**:
+5.   Genuine external API mirror:
      use a scoped `oxlint-disable-next-line no-restricted-syntax/no-nullish-union -- <reason>`
      comment whose reason names the external API and why the mirror is unavoidable.
 

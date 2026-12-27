@@ -43,8 +43,7 @@ use crate::data::ServiceData;
 /// What:
 ///     `TakeoverFailure` is the failure value with its ending name and a readable message.
 /// Why:
-///     `confirm_and_apply` returns `Result<TakeoverOutcome, TakeoverFailure>` and builds it
-///     through `failed`,
+///     `confirm_and_apply` returns `Result<TakeoverOutcome, TakeoverFailure>` and builds it through `failed`,
 ///     `plan_changed` and `rollback_failed` for each failure ending.
 ///
 /// In TS you'd write (pseudocode):

@@ -607,7 +607,7 @@ they have not been calibrated against actually doing a sample slice.
 
 ## Recommendation
 
-**Option B (function-body-root) plus a focused Option C cleanup pass.**
+### Option B (function-body-root) plus a focused Option C cleanup pass
 
 Reasoning:
 
@@ -646,12 +646,12 @@ Option B (function-body-root) and Option C (module-level) shipped as two separat
    visits `FunctionDeclaration` and `FunctionExpression`;
    reports each `let` declared as a direct child of the function body.
    Two AST-level allowlists:
-  1.  **IIFE callee**:
+  1.  IIFE callee:
        the function's `parent.type === 'CallExpression' && parent.callee === fn`.
        Covers both named-function IIFEs `(function () { let x; })()`
        and arrow IIFEs `(() => { let x; })()` (the latter still trips `no-arrow-function`;
        prefer the named form).
-  2.  **Helper-function shape**:
+  2.  Helper-function shape:
        the function body ends with `return <Identifier>` where the identifier resolves to a function-body-root binding
        (`let`,
        `const`,

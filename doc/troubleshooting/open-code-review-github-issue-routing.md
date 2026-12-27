@@ -390,30 +390,30 @@ between inline comments and the pull request summary.
 
 The filing constraints resolve as follows:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No.
     OCR emits structured JSON and provides pull request publication.
     Project-specific conversion into long-lived tracker issues is a consumer workflow.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes in principle,
     but a generic issue creator would need product-specific lifecycle,
     labeling,
     deduplication,
     and disclosure policy.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     No evidence was found.
     Current documentation supports pull request comments,
     GitLab merge request comments,
     and Code Scanning output.
-4.  **Would the repository welcome a contribution?**
+4.  Would the repository welcome a contribution?
     Probably.
     `CONTRIBUTING.md` welcomes feature requests and external contributions,
     and no AI-assistance ban was found.
     This does not overcome constraints 1 and 3.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown.
     No duplicate or maintainer commitment was found.
-6.  **Was a minimal upstream fix prototyped?**
+6.  Was a minimal upstream fix prototyped?
     No.
     Constraints 1 and 3 fail,
     and the safe solution belongs at this repository's consumer boundary.

@@ -24,19 +24,19 @@ Not yet acted on unless a line says so.
 Credentials and masking:
 
 - The string after `PNPR_SECRET=` in a transcript of 2026-09-15:
-  **"Bad question.
-  You can check the repo for it."**
+  "Bad question.
+  You can check the repo for it."
   A measurable fact was asked as a preference.
   The session checks it itself,
   in process,
   printing no value.
 - Runs started without the values in reach:
-  **"Masking only,
+  "Masking only,
   and keep the masking work narrow.
   There are gotta be more and more ways through always,
   and we shouldn't fight that.
   We'll accept the risk and rotate.
-  And Neuralwatt is ZDR."**
+  And Neuralwatt is ZDR."
 - Where narrow ends:
   **"Plain case and no damage (Recommended)"**:
   masking is merged when a review that builds and runs shows that every declared value printed as it is gets masked,
@@ -135,17 +135,17 @@ From lines 46514 to 46514 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The rotation of the credential values:
-  "Ask again after the merge (Recommended)".**
+- The rotation of the credential values:
+  "Ask again after the merge (Recommended)".
   Put to the owner once the second masking merge is in `main` and a resume canary and a fresh canary have both passed through `main`.
 
 From lines 46522 to 46522 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **When the credential values are rotated:
+- When the credential values are rotated:
   "Rotate now,
-  runs going (Recommended)".**
+  runs going (Recommended)".
   The owner rotates the values and edits the store.
   This session's part:
   the unit that fills run places was stopped at 11:43:25 (it was starting nothing,
@@ -198,7 +198,7 @@ From lines 15205 to 15212 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **What does not change**:
+- What does not change:
   the owner's answers of the morning stand
   (one rotation once the masking is merged and shown to hold;
   runs go on starting;
@@ -222,15 +222,15 @@ From lines 49352 to 49363 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **When the owner rotates**:
+- When the owner rotates:
   "All after masking".
   One rotation,
   once the fix that masks credential values before a tool result reaches a model is merged and shown to hold.
   This session tells the owner when that is so,
   through the question tool,
   with what the fix was shown to hold against.
-- **Whether runs keep starting meanwhile**:
+- Whether runs keep starting meanwhile:
   "Keep starting (Recommended)".
   The queue goes on filling at the cap.
-- **The six session files that hold the values in clear**:
+- The six session files that hold the values in clear:
   "Leave until rotated (Recommended)".

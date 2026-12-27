@@ -78,13 +78,11 @@ The per-incident walks below record the reasons and the prototype status of each
 PR #14115):
 `mise watch` now forwards `--no-meta`,
 `-J`/`--filter-prog`,
-and every other
-advertised watchexec flag.
+and every other advertised watchexec flag.
 Verified on the pinned mise 2026.12.8:
 `MISE_DEBUG=1 mise watch --once --no-meta -J @identity -w src x` logs
 `watchexec --watch src --filter-prog @identity --no-meta ...`.
-No active task
-carries the direct-`watchexec` workaround.
+No active task carries the direct-`watchexec` workaround.
 
 ### Symptom
 
@@ -151,18 +149,18 @@ Versions under test:
 
 ### Why we would file this upstream
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes;
      advertised but silently dropped flags.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      forward the parsed flags to the watchexec invocation.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Implicitly;
      the flags appear in `--help`.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Plausible.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     Yes;
      patch + DEBUG output comparison below.
      Diff lives in [mise-watch.patch](mise-watch.patch).
@@ -373,15 +371,15 @@ because it cannot distinguish "same bytes" from "different bytes" at the kernel 
 Two layers,
 in different places:
 
-**Layer 1:
-`--no-meta` on watchexec**:
+Layer 1:
+`--no-meta` on watchexec:
 suppresses `Modify(Metadata(Any))` events at the kernel level.
 Handles `touch`,
 `chmod`,
 and similar metadata-only changes.
 
-**Layer 2:
-skip-on-identical-content in editord's save handler**:
+Layer 2:
+skip-on-identical-content in editord's save handler:
 `saveFile` reads the existing file before writing and returns early when the new content matches.
 No write happens,
 no fs event fires,
@@ -393,8 +391,8 @@ An earlier version used `-j @content-changed.jaq` on watchexec for the content-h
 That layer was removed because watchexec hangs on SIGINT when `-j` is used;
 see section `watchexec `-j` filter program hangs on SIGINT`.
 
-**Behavior,
-by event:**
+Behavior,
+by event:
 
 - `touch` (mtime only):
    suppressed by `--no-meta`.
@@ -450,15 +448,15 @@ no hash) for the editord-on-editord path it already covered.
 
 ### Why we do not file this upstream
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No;
    the OS reports `Modify(Data(Any))` for "same bytes" writes because the
   kernel cannot tell them apart from "different bytes".
    The watcher behaves correctly.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not in watchexec;
    the data is not there to filter on.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes;
    the `-j` filter program exists for exactly this.
 
@@ -488,12 +486,12 @@ The client's `EditorWsClient` reconnects with exponential backoff but always use
 
 A token file at `$TMPDIR/editord-<port>.token` persists the token across restarts:
 
-1.  **On startup**:
+1.  On startup:
      check if the token file exists and its mtime is within 3 seconds.
     If so,
      reuse the token (auto-restart detected).
      Otherwise generate a fresh UUID.
-2.  **While running**:
+2.  While running:
      re-write the token file every 1 second to keep its mtime fresh.
 3.  **On SIGTERM** (auto-restart from watchexec):
      stop the mtime touch interval
@@ -583,21 +581,21 @@ the mitigation principle (flat process tree) is preserved by tool choice rather 
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Borderline.
      The task shell does not propagate signals to child processes by default;
     mise inherits that behaviour.
      Both are documented.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     mise could opt to spawn child processes that forward signals;
      the task shell could change its default.
      Both are large behaviour changes.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes for direct `bun` invocations;
      the deep-tree case is a side effect.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     No targeted fix expected.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     Bypass at our boundary:
      flat process tree via direct watchexec/bun invocation.
 
@@ -828,20 +826,20 @@ Earlier alternatives considered:
 
 All 5 constraints hold:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes;
      the Arc cycle keeping `FilterProgs`' channel sender alive past shutdown is the root cause.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      two concrete patches sketched in the draft in section `Why we would file this upstream` (Weak capture in the action handler,
      or explicit Drop/Notify shutdown for FilterProgs).
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      `-j` is a first-class CLI feature.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Plausible;
      watchexec is actively maintained.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     Yes;
      the Weak-capture variant from the draft.
      See section `Verified prototype`.

@@ -23,8 +23,7 @@
 ///  `CARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked`
 ///  took 1126 s and 1157 s on 4-vCPU 16-GiB guests at peak load 3,
 ///  and the same build with these words (`CARGO_BUILD_JOBS=5`,
-///  `CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16`) took 275 s and 273 s on a 16-vCPU 64-GiB guest
-///  at peak load 8,
+///  `CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16`) took 275 s and 273 s on a 16-vCPU 64-GiB guest at peak load 8,
 ///  with peak used memory 3.9 GiB and 8.2 GiB.
 ///
 /// In TS you'd write (pseudocode):

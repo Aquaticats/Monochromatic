@@ -87,6 +87,18 @@ await describe({
         ['echo', "it's",],
         "sudo echo 'it''s'",
       ],
+      [
+        'PowerShell doubles a curly single quotation mark inside single quotes',
+        'pwsh',
+        ['echo', 'it\u2019s',],
+        "sudo echo 'it\u2019\u2019s'",
+      ],
+      [
+        'a shell named powershell doubles a curly single quotation mark inside single quotes',
+        'powershell',
+        ['echo', 'it\u2019s',],
+        "sudo echo 'it\u2019\u2019s'",
+      ],
     ] as const).map(([name, shell, words, shown,],) =>
       it({
         name: `shows where words end for the shell that started sudo: ${name}`,

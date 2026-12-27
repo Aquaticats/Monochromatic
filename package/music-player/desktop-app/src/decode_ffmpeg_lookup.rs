@@ -36,9 +36,12 @@ fn search_directories() -> Vec<PathBuf> {
     return directories;
 }
 
-/// The executable path in one directory.
-fn program_path(directory: &Path) -> PathBuf {
-    return directory.join(format!("ffmpeg{}", std::env::consts::EXE_SUFFIX));
+/// The executable path of one program in one directory.
+fn program_path(
+    directory: &Path,
+    name: &str,
+) -> PathBuf {
+    return directory.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
 }
 
 /// Whether the path names an executable file.
@@ -60,23 +63,40 @@ fn is_usable_executable(program: &Path) -> bool {
     return true;
 }
 
-/// Every executable path the search tries,
+/// Every executable path of one program the search tries,
 /// in order,
 /// whether it exists or not.
-pub(crate) fn candidate_paths() -> Vec<PathBuf> {
+fn candidate_paths_of(name: &str) -> Vec<PathBuf> {
     let mut programs: Vec<PathBuf> = Vec::new();
     for directory in search_directories() {
-        programs.push(program_path(&directory));
+        programs.push(program_path(&directory, name));
     }
     return programs;
 }
 
-/// The first usable `ffmpeg` executable in the search path.
-pub(super) fn installed_ffmpeg() -> Option<PathBuf> {
-    for program in candidate_paths() {
+/// Every executable path the search tries for `ffmpeg`,
+/// in order,
+/// whether it exists or not.
+pub(crate) fn candidate_paths() -> Vec<PathBuf> {
+    return candidate_paths_of("ffmpeg");
+}
+
+/// The first usable executable of one program in the search path.
+fn installed_program(name: &str) -> Option<PathBuf> {
+    for program in candidate_paths_of(name) {
         if is_usable_executable(&program) {
             return Some(program);
         }
     }
     return None;
+}
+
+/// The first usable `ffmpeg` executable in the search path.
+pub(super) fn installed_ffmpeg() -> Option<PathBuf> {
+    return installed_program("ffmpeg");
+}
+
+/// The first usable `ffprobe` executable in the search path.
+pub(crate) fn installed_ffprobe() -> Option<PathBuf> {
+    return installed_program("ffprobe");
 }

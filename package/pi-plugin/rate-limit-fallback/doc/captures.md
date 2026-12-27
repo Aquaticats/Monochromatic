@@ -90,8 +90,7 @@ not captures of this account's live quota bodies:
   `nextRegenPercent` and `nextRegenAt`
   (`doc/troubleshooting/synthetic-quota-weekly-block-renamed.md`,
   "Root cause");
-  the near-full case
-  uses the owner's measured `percentRemaining` 99.98 and `nextRegenPercent` 2 of 2026-12-19.
+  the near-full case uses the owner's measured `percentRemaining` 99.98 and `nextRegenPercent` 2 of 2026-12-19.
   Boundary:
   the next tick would be lost while `percentRemaining + nextRegenPercent > 100`.
 - OpenCode Go's `usage.rolling`,

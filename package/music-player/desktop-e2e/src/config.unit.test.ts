@@ -63,6 +63,19 @@ await describe({
       },
     },),
     it({
+      name: 'runs the program the overrides name instead of the build under the app directory',
+      fn: async ({ expect, }) => {
+        const config = loadRunConfig({
+          appDir: '/work/app',
+          home: FIXTURE_HOME,
+          overrides: { program: '/unpacked/music-player-1.2.3/bin/music-player', },
+          defaultCompositorPath: '/mise/installs/nested/bin/nested',
+        },);
+        expect(config.releaseBinary,).toBe('/unpacked/music-player-1.2.3/bin/music-player',);
+        expect(config.appDir,).toBe('/work/app',);
+      },
+    },),
+    it({
       name: 'lets the overrides replace the generator, filter, output and scratch paths',
       fn: async ({ expect, }) => {
         const config = loadRunConfig({

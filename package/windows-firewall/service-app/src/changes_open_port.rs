@@ -26,11 +26,9 @@ use crate::changes_other::rule_in_list;
 /// What:
 ///     `ChangeOutcome` is a change's reply,
 ///     plan and undo record;
-///     `ObservedTarget` is the state
-///     the person saw;
+///     `ObservedTarget` is the state the person saw;
 ///     `not_as_seen` builds the stale-precondition outcome;
-///     and `refused` builds
-///     a refused change with its message and plan.
+///     and `refused` builds a refused change with its message and plan.
 /// Why:
 ///     Opening a port over a blocking rule checks the seen target,
 ///     refuses when the blocking rule no longer matches,

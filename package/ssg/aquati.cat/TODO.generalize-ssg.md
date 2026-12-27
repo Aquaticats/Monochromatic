@@ -6,7 +6,7 @@ The Aquaticat blog content moves to a new sibling package (`site-aquaticat`).
 
 ## Phase 1: Define the config schema and `defineConfig`
 
-**Goal**:
+Goal:
 Create a Zod schema for site config and export a `defineConfig` helper.
 
 The SSG looks for `site.config.ts` in the current working directory by convention.
@@ -85,7 +85,8 @@ via `config.languages[lang].i18n`:
 
 ## Phase 2: Thread config through the build pipeline
 
-**Goal**:
+### Goal
+
 Replace every hardcoded site-specific constant with a value read from the config object.
 
 ### `src/build.ts`
@@ -152,7 +153,7 @@ Approximately 10 functions across these files:
 
 ## Phase 3: Separate content into site-aquaticat
 
-**Goal**:
+Goal:
 Create `package/webapp-content/site-aquaticat/` containing only Aquaticat-specific content and config.
 
 - [ ] Create `package/webapp-content/site-aquaticat/` with:
@@ -210,7 +211,7 @@ export default defineConfig({
 
 ## Phase 4: Rename and restructure the SSG package
 
-**Goal**:
+Goal:
 Rename `ssg-test` to `ssg` and update all references.
 
 - [ ] Rename directory `package/ssg/aquati.cat/` to `package/webapp-content/ssg/`
@@ -224,7 +225,7 @@ Rename `ssg-test` to `ssg` and update all references.
 
 ## Phase 5: Publish preparation
 
-**Goal**:
+Goal:
 Make the package publishable to npm.
 
 - [ ] Add `README.md` documenting:
@@ -256,7 +257,7 @@ Make the package publishable to npm.
 - **Phase 5** (publish prep):
    ~2 hours
 
-**Total**:
+Total:
 roughly 1.5 days of focused work.
 The risk is low:
 no architectural changes,

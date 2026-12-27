@@ -18,8 +18,7 @@ starts a detached `systemd-run --user` unit baking a fresh one beside the create
 when none is usable,
 and `mvm --backend beam remove-image` removes one named dev-tools template.
 What is checked:
-the unit tests in
-`package/mvm/cli/src/backend/beam/beam-stored-image.unit.test.ts` and
+the unit tests in `package/mvm/cli/src/backend/beam/beam-stored-image.unit.test.ts` and
 `package/mvm/cli/src/backend/beam/beam-stored-image-bake.unit.test.ts`,
 the package's build and `lint.types`,
 and the Beam pages cited under "What Beam's pages say",
@@ -34,14 +33,11 @@ see "Whether `beam-container` can start from our own image".
 
 ## The rules, and where they live
 
-`package/mvm/cli/src/backend/stored-cloud-images/stored-image-lifetime.ts`
-holds `STORED_IMAGE_LIFETIME_MS` (24 hours,
-the owner's decision of 2026-12-23 in
-`doc/planning/mvm-default-images-carry-the-repositorys-dev-tools.md`,
+`package/mvm/cli/src/backend/stored-cloud-images/stored-image-lifetime.ts` holds `STORED_IMAGE_LIFETIME_MS` (24 hours,
+the owner's decision of 2026-12-23 in `doc/planning/mvm-default-images-carry-the-repositorys-dev-tools.md`,
 section "In a cloud,
 an image lives for 24 hours"),
-`storedImagesAt({ images, nowMs })` and
-`storedImageAgeWords({ image, nowMs })`.
+`storedImagesAt({ images, nowMs })` and `storedImageAgeWords({ image, nowMs })`.
 A template made by mvm is usable while it is under 24 hours old;
 at exactly 24 hours it counts as expired and no create uses it.
 Of two fresh templates the newest is chosen.
@@ -64,21 +60,17 @@ so the disk step is skipped.
 
 ## The name and the description
 
-Beam VM and template names must begin with a lowercase letter and contain at
-most 24 lowercase letters,
+Beam VM and template names must begin with a lowercase letter and contain at most 24 lowercase letters,
 digits or hyphens
 (`https://docs.beam.cloud/v2/vm/configuration.md`,
 section "Names and IDs",
 read 2026-12-23).
-An mvm dev-tools template is named
-`mvm-dt-<8 base-36 made-at milliseconds>-<8 digest characters>`,
+An mvm dev-tools template is named `mvm-dt-<8 base-36 made-at milliseconds>-<8 digest characters>`,
 24 characters in all,
 for example `mvm-dt-mxzqzqzw-01234567`.
-The temporary bake machine is named
-`mvm-bake-<8 digest characters>-<6 base-36 seconds>`,
+The temporary bake machine is named `mvm-bake-<8 digest characters>-<6 base-36 seconds>`,
 also 24 characters.
-The full recipe digest and the ISO made-at time travel in the template
-description Beam stores,
+The full recipe digest and the ISO made-at time travel in the template description Beam stores,
 as `mvm dev-tools template made at <ISO time> from recipe digest <full digest>`.
 The name alone still gives a reader the made-at time and the first eight
 digest characters when a listing omits the description.
@@ -92,12 +84,9 @@ digest characters when a listing omits the description.
    boots Beam's plain Ubuntu 24.04 image,
    prints one line saying why,
    and starts a bake beside itself.
-2. The bake is started with
-   `systemd-run --user --unit=mvm-beam-stored-image-bake --collect
-   --expand-environment=no`
+2. The bake is started with `systemd-run --user --unit=mvm-beam-stored-image-bake --collect --expand-environment=no`
    followed by this Node executable and `mvm --backend beam bake-stored-image`,
-   with the create's environment keys and the repository root passed by
-   `--setenv=`.
+   with the create's environment keys and the repository root passed by `--setenv=`.
    The start is spawned detached,
    so it outlives a create that runs inside a guarded `systemd-run --scope`.
    The create waits at most 300 ms to hear whether the unit started
@@ -111,15 +100,13 @@ digest characters when a listing omits the description.
    a second bake that meets it answers `already-running` and does nothing.
 4. The bake reads the recipe from the repository root
    (`devToolsRecipeOf({ root })`) and computes its digest.
-5. It makes one small spot machine named
-   `mvm-bake-<digest8>-<time6>`
+5. It makes one small spot machine named `mvm-bake-<digest8>-<time6>`
    (2 vCPUs,
    4 GiB,
    spot,
    `--no-desktop`,
    `--no-ssh`,
-   paused after its idle
-   limit and auto-resumed like every Beam machine),
+   paused after its idle limit and auto-resumed like every Beam machine),
    from Beam's default Ubuntu 24.04 image.
 6. It runs the recipe as root inside the guest through `beam vm exec`.
 7. It runs the recipe's `machineTracesRemovalScript()` as root inside the guest,
@@ -127,12 +114,10 @@ digest characters when a listing omits the description.
    SSH host keys,
    cloud-init state and logs,
    shell histories,
-   authorized keys and pending writes before the template is
-   saved.
+   authorized keys and pending writes before the template is saved.
 8. It saves the machine's root as a private Beam template:
    `beam vm template create <machine> <template name> --description <text>`.
-9. It removes the temporary machine (`beam vm rm`) and confirms it left Beam's
-   listing,
+9. It removes the temporary machine (`beam vm rm`) and confirms it left Beam's listing,
    then releases the lock.
 10. A failure at any step,
     or an interrupt signal,
@@ -146,14 +131,12 @@ digest characters when a listing omits the description.
 
 - A create with no `--image`,
   `--image ubuntu`,
-  a run and every virtual-provider
-  Beam offer reads Beam's templates once with `beam vm template list`
+  a run and every virtual-provider Beam offer reads Beam's templates once with `beam vm template list`
   before the first create attempt.
   The read has the backend's 60-second listing bound
   (`BEAM_TEMPLATE_LIST_TIMEOUT_MS`).
 - When the newest fresh dev-tools template stands,
-  the create passes
-  `--template <name>` instead of `--image`.
+  the create passes `--template <name>` instead of `--image`.
   Beam's create options allow only one of `--image`,
   `--image-id`,
   `--dockerfile` and `--template`
@@ -165,38 +148,31 @@ digest characters when a listing omits the description.
   the create prints one line saying why,
   starts the bake beside itself (a detached spawn that returns at once),
   and boots Beam's plain Ubuntu image.
-- An unreadable template listing falls back to the plain image with a line
-  naming the reason.
+- An unreadable template listing falls back to the plain image with a line naming the reason.
 - A create Beam refuses on the stored template prints that reason,
   removes any machine the refused attempt left,
   and retries the same tier on the plain image;
   it then starts one bake.
 - `--image ubuntu-plain` boots the plain image,
-  reads no template listing and
-  starts no bake.
+  reads no template listing and starts no bake.
   A named `--image` other than `ubuntu-plain`,
-  and an explicit `run-commit`
-  template,
+  and an explicit `run-commit` template,
   keep what they ask for and start no bake.
-- A create and `mvm --backend beam update` remove expired mvm dev-tools templates
-  they meet in the listing.
+- A create and `mvm --backend beam update` remove expired mvm dev-tools templates they meet in the listing.
   No other listing removes one:
   `mvm --backend beam leftovers` names fresh and expired dev-tools templates and
   worktree run-commit templates with their ages,
   says "expired:
   the next create or `mvm update` removes it" for an expired one,
   and removes nothing.
-  `mvm --backend beam remove-image <name>` removes one dev-tools template and
-  refuses a run-commit template;
-  `mvm --backend beam destroy` names the matching remove command for a template
-  name,
+  `mvm --backend beam remove-image <name>` removes one dev-tools template and refuses a run-commit template;
+  `mvm --backend beam destroy` names the matching remove command for a template name,
   and `remove-template` refuses an mvm dev-tools template.
 - What a create pays:
   one extra template listing call;
   when a bake starts,
   the small 2 vCPU,
-  4 GiB spot machine for the minutes the
-  recipe runs;
+  4 GiB spot machine for the minutes the recipe runs;
   and the stored template.
   Beam's storage page read 2026-12-23 says storage is not billed yet and planned
   pricing is 0.0001 USD per GB-hour of data stored,
@@ -204,10 +180,8 @@ digest characters when a listing omits the description.
   volume and snapshot data,
   with empty disk capacity and shared base images excluded
   (`https://docs.beam.cloud/v2/vm/storage.md`,
-  section "The root filesystem is
-  durable").
-  The template is private to the workspace and its root contains what the recipe
-  installed.
+  section "The root filesystem is durable").
+  The template is private to the workspace and its root contains what the recipe installed.
 
 ## What Beam's pages say
 
@@ -220,16 +194,13 @@ Read on 2026-12-23 through the web fetch tool.
 memory,
 and root disk",
 "Names and IDs",
-"Metadata and creation
-retries"):
-names are unique within a workspace and must begin with a lowercase letter and
-contain at most 24 lowercase letters,
+"Metadata and creation retries"):
+names are unique within a workspace and must begin with a lowercase letter and contain at most 24 lowercase letters,
 digits or hyphens;
 root disk default is 50 GiB,
 maximum 100 GiB;
 when creating from a template,
-omitted configuration inherits the saved
-specification and explicit settings override it;
+omitted configuration inherits the saved specification and explicit settings override it;
 choose one image source:
 registry image,
 image ID,
@@ -249,8 +220,7 @@ and templates and prebuilt images retain their desktop settings.
 `beam vm template list` lists the workspace's templates;
 `beam vm template rm NAME_OR_ID` removes one.
 No template label option appears there,
-so the description carries the full
-digest and the sealed name carries the time.
+so the description carries the full digest and the sealed name carries the time.
 
 ### What a template holds
 
@@ -260,13 +230,10 @@ digest and the sealed name carries the time.
 templates save a root and configuration for launching multiple environments;
 templates are private to the workspace by default;
 roots can contain credentials and application data,
-and the page says to remove
-anything you do not want future environments to inherit before saving a
-template;
+and the page says to remove anything you do not want future environments to inherit before saving a template;
 deleting an artifact does not remove VMs already created from it.
 `beam vm template create devbox python-dev --description "Python tools
-installed"` and `beam vm new another-dev --template python-dev` are the page's
-examples.
+installed"` and `beam vm new another-dev --template python-dev` are the page's examples.
 
 ### Whether storage costs anything now
 
@@ -292,21 +259,16 @@ mvm stops using an expired template and removes it on a create or update.
 ## Whether `beam-container` can start from our own image
 
 `https://docs.beam.cloud/v2/sandbox/configuration.md`
-("Sandbox Configuration") and
-`https://docs.beam.cloud/v2/sandbox/overview.md`
+("Sandbox Configuration") and `https://docs.beam.cloud/v2/sandbox/overview.md`
 say a sandbox is a container and accepts an `Image` object in the Python SDK,
 with `image=Image(...)` or `Sandbox(image=...)`;
 `https://docs.beam.cloud/v2/environment/custom-images.md`
-says the `Image` class chooses a custom base image or builds one from a
-Dockerfile with `from_dockerfile()`.
+says the `Image` class chooses a custom base image or builds one from a Dockerfile with `from_dockerfile()`.
 
-The installed `beam` CLI (`beam-client` 0.2.245) offers
-`beam container create --image-id ID`
-and describes that ID as "an existing image built with image build"
-(`beta9/cli/container.py`,
+The installed `beam` CLI (`beam-client` 0.2.245) offers `beam container create --image-id ID`
+and describes that ID as "an existing image built with image build" (`beta9/cli/container.py`,
 read 2026-12-23).
-`beam image build` builds a container image from an `Image` object or
-`--dockerfile`
+`beam image build` builds a container image from an `Image` object or `--dockerfile`
 (`https://docs.beam.cloud/v2/reference/cli.md`,
 section "Image").
 No `beam container create` option takes a VM template,
@@ -317,8 +279,7 @@ So `beam-container` can start from a container image of our own,
 through `--image-id` after `beam image build` (or through the SDK's `Image`),
 but not from the stored dev-tools VM template this branch makes.
 The dev-tools template is a VM root and template artifact,
-and using it in a sandbox would need a separate container image built from a
-Dockerfile,
+and using it in a sandbox would need a separate container image built from a Dockerfile,
 which is not a matter of passing an argument;
 this branch did not build one and `beam-container` is unchanged.
 

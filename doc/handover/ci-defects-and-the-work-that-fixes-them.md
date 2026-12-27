@@ -51,7 +51,7 @@ their logs are `gate-<name>.log` and `queue-<number>.log` in the evidence folder
 
 Being worked on:
 
-- **The long checks people wait for move to Namespace machines.**
+- The long checks people wait for move to Namespace machines.
   The owner,
   on 2026-12-26:
   "I just bought Namespace.so "Business" plan and logged in to nsc.
@@ -83,46 +83,65 @@ Being worked on:
     open to the owner's veto:
     a run of somebody else's fork stays on GitHub's machines,
     and a release reads no cache a branch can write.
-- **The first night with the container and fuzz checks has yet to show the mends**,
-  and no night has run the fuzz check yet;
-  the next schedule run shows it.
-  The wrapper's session is checking the other test of `git-policy/cli:native.test.container`
-  that failed by itself.
-- **Lint and inspection tasks that no job runs** (issue 1023):
+- The container and fuzz checks ran a whole night on 2026-12-27 (run 52099269565):
+  42 of the 44 container tasks passed,
+  `git-policy/cli:native.test.container` among them,
+  and one fuzz task was red.
+  Two of the red ones failed at a Podman call mended at 07:25 that day.
+  The third is open:
+  `//package/music-player/desktop-app:test.alpine`,
+  where one test of 2,580 finds no named time zone;
+  the player's session has it.
+- Lint and inspection tasks that no job runs (issue 1023):
   21 inspections of `ide/app` use a container or a window,
   and none could go into a job as it was
   ([what each did, and what to try next][inspections-that-can-run-in-the-push-checks]).
   Eleven of them are the guard inspections,
   which a nightly check runs now.
-- **The Android job's longest leg** is the app's own unit tests
+- The Android job's longest leg is the app's own unit tests
   ([where the time goes](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
   Since 2026-12-27 the job neither builds nor checks the app's Rust part again while nothing in it changed,
   so the times its three legs are cut by are to be taken again from the first run of `main` that kept it.
-- **The narrowed checks have not run yet**:
+- The narrowed checks have not run yet:
   no pull request has yet run with the checks narrowed for a version-only pull request
   or a new package-list entry,
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **`main` passed every push check last at 04:27 on 2026-12-27** (run 52086901771).
+- `main` passed every push check last at 04:27 on 2026-12-27 (run 52086901771).
   Run 52116756598 (13:37 UTC) took 17.5 minutes,
   run 52107348207 before it 57.
-  Red after the mends of that day,
-  each with a session that has it:
+  Red in run 52135117913 (16:07 UTC of that day),
+  each with someone who has it:
   the Hyper-V tests of `mvm`,
-  which take several times as long since the merges between 05:18 and 06:41 of that day
-  (`perf/mvm-cli-the-hyper-v-commands-are-as-quick-as-before`),
+  quick again on `main` since 2026-12-27T12:00-05:00
+  (23,
+  54,
+  76 and 244 seconds in run 52139041178 for `base-image`,
+  `run-commit`,
+  `windows-base` and `windows-machine`,
+  which took 10,
+  52,
+  36 and 146 before the slowdown;
+  what is left of the difference is open);
   `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
-  the speed test of `putting-a-hook-into-every-shell/core-rust`,
-  and the owner's new lint rules.
-- **The Rust tests and Clippy take two Namespace machines above ten expected minutes** since 2026-12-27T08:26-05:00.
+  whose systemd may not make a control group on a Namespace machine
+  (`feat/namespace-machine-setup-the-tests-get-a-control-group-of-their-own`);
+  `cargo-shadow`,
+  which takes a process group that vanishes while it is opened for one that lives,
+  seen once
+  (`fix/cargo-shadow-a-group-that-goes-while-it-is-opened-counts-as-gone`);
+  the lock check of the Git wrapper,
+  which calls a lock stale when a package was never downloaded on that machine
+  (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`);
+  the format and the placement list of the Git wrapper's newly split files,
+  with the session that split them;
+  the speed test of `agent-wall/cli`;
+  and the owner's new lint rule on the website's pages.
+- The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
   the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
-- **Both product releases test on ARM64 Linux too** since 2026-12-27T09:09-05:00.
-  One desktop test of the player is red there and is itself at fault;
-  the player's session mends it before the next release that is no alpha
-  (`fix/music-player-the-film-stretch-test-decides-by-state`).
-- **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
+- The guard inspections of the source navigator run at night since 2026-12-27T05:47-05:00,
   for the cases whose code or test changed.
   The first nightly run (52099269565) went over all 580 cases in 40 to 72 minutes a leg and found 53 red.
   Their mends are on `main` since 2026-12-27T09:41-05:00:
@@ -133,13 +152,13 @@ Being worked on:
   What is open:
   the nightly run of 2026-12-28 has to pass them,
   then issue 1023 gets its answer.
-- **The nightly run holds at most 12 of GitHub's 20 machines** since 2026-12-27T09:31-05:00;
+- The nightly run holds at most 12 of GitHub's 20 machines since 2026-12-27T09:31-05:00;
   before that it held 19 while branch checks and releases waited.
   What is open:
   the peak and the length of its first run,
   on 2026-12-28 at about 11:07 UTC.
   The simulation says 12 machines and 200 minutes.
-- **`package/agent-wall/cli` lacks a speed test.**
+- `package/agent-wall/cli` lacks a speed test.
   Its type check,
   Clippy,
   format and the bounds of its containers and release jobs are on `main` since 2026-12-27T09:49-05:00.
@@ -148,7 +167,7 @@ Being worked on:
   and messages do not reach it.
 ## Main is red and does not say why
 
-- **Two container tests have no measured time**:
+- Two container tests have no measured time:
   `test.gate-image` of the ZFS request crate,
   a target of its own since 301ba7642c1 (2026-12-26T06:22-05:00),
   and its `test.tooling`,
@@ -157,7 +176,7 @@ Being worked on:
   (`ci-push-checks-container-tests-times.data.ts`).
   The crate's own tests no longer build that image,
   which took about seven minutes.
-- **The package store of this computer holds 104,643 dead entries**,
+- The package store of this computer holds 104,643 dead entries,
   of 113,193 counted on 2026-12-27
   ([which, and why](../troubleshooting/pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)).
   No build step reads them since 2026-12-25T06:59-05:00.
@@ -171,7 +190,7 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- **Windows or macOS code is not linted where its dependencies need a compiler of that system.**
+- Windows or macOS code is not linted where its dependencies need a compiler of that system.
   On `main` since 2026-12-25T05:08-05:00 the Rust lint reads it for each crate whose dependencies allow it from Linux.
   The rest are named with their reason in `unit_test_exempt_packages.json`
   (`rust-windows-clippy`,
@@ -188,7 +207,7 @@ First counted on 2026-12-24:
 263 packages needed tests and 13 had every kind.
 On 2026-12-27 the package test kinds check judged 285 packages and found none missing.
 
-- **Four packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- Four packages still need a speed test (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-27:
   `chromapm/cli`,
   `git-policy/cli`,
@@ -203,17 +222,17 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
   The entries "covered by" come from what imports what,
   and nobody has followed each through a run.
   Written one package at a time.
-- **`no-arrow-function` reads a file again for arrow functions inside each other.**
+- `no-arrow-function` reads a file again for arrow functions inside each other.
   Its test holds the known behavior.
   Decided by Claude on 2026-12-27:
   not rewritten,
   because no file here nests them deep enough to cost time.
-- **Nested phrases of `i18n-compose/core` take the square of their depth**,
+- Nested phrases of `i18n-compose/core` take the square of their depth,
   because the joined text is copied whole at each level to read its last character.
   Its test measures a depth no page reaches and says when that changes.
   Decided by Claude on 2026-12-27:
   not rewritten before a page needs it.
-- **`music-player/desktop-e2e` loads every session's code at each start**
+- `music-player/desktop-e2e` loads every session's code at each start
   (about 15 times an empty Node program,
   by its test of 2026-12-25).
   `music-player/readme-gallery` imports a subcommand's code only when it is asked for,
@@ -224,7 +243,7 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
 
 ## Security
 
-- **CodeQL reads no `package/git-policy`**,
+- CodeQL reads no `package/git-policy`,
   the largest crate.
   Its extractor fills the machine's memory and GitHub shuts the machine down,
   with the crate's test files left out too
@@ -242,15 +261,15 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
 
 Found by a review on 2026-12-24 and confirmed at the source.
 
-- **A crate is tested before it is published,
-  and no non-alpha release has shown it.**
+- A crate is tested before it is published,
+  and no non-alpha release has shown it.
   On `main` since 2026-12-24T22:34-05:00;
   a dry run passed (51714064672),
   and alphas wait for no tests by the owner's rule of 2026-11-11;
   their two jobs passed in a real release on 2026-12-25 (run 51730315635).
   No crate has gone to crates.io from a release branch yet,
   so the first non-alpha crate release proves both.
-- **The two product releases run their own tests before publishing**
+- The two product releases run their own tests before publishing
   ([the decision](../decision/a-product-release-runs-its-own-tests.md)).
   Still open:
   nobody runs the IDE's tests that need a graphics card or the `gui` feature,
@@ -261,14 +280,14 @@ Found by a review on 2026-12-24 and confirmed at the source.
   though both releases ship ARM64 Linux files.
   No non-alpha release has passed the new tests job yet;
   the next step is to run the remaining tests there and pass one.
-- **No single dry run of the music player has passed on every platform at one commit.**
+- No single dry run of the music player has passed on every platform at one commit.
   The test that failed on macOS is mended:
   macOS alone passed all 2,374 tests on 2026-12-25 (run 51770634398),
   and the other platforms passed the day before at an earlier commit (run 51723983874).
   A release proves it at one commit,
   and the owner wants no rehearsal of everything as a routine.
-- **On Windows,
-  Node is checked against a list from the server it came from**,
+- On Windows,
+  Node is checked against a list from the server it came from,
   because the lock file records no Windows archive.
   chromapm cannot record one yet:
   its list of platforms has Linux and macOS only
@@ -283,7 +302,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
 
 Found by a review on 2026-12-24 and confirmed at the source or by the session that owns the package.
 
-- **`test.unit` of the Android app runs its TypeScript tests only.**
+- `test.unit` of the Android app runs its TypeScript tests only.
   `test.unit.app` runs the Kotlin ones.
   To join them,
   whatever runs every package's `test.unit` must first be able to install
@@ -292,7 +311,7 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
 
 ## Left over
 
-- **Most packages that `npm-publish.yml` offers cannot publish yet.**
+- Most packages that `npm-publish.yml` offers cannot publish yet.
   It offers every public package,
   40 on 2026-12-27,
   and `npm-publish-offers-every-public-package.unit.test.ts` keeps the list so.
@@ -305,7 +324,7 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   `ownership-marker/foreign-borrowed` and `pnpm-override/stub-throwing` fail it as they are built.
   Open.
 
-- **Two commands of `package/pi-shared/subagent-driver` answer bad input badly**,
+- Two commands of `package/pi-shared/subagent-driver` answer bad input badly,
   found by their new tests on 2026-12-25.
   `check-a-start-after-a-merge-to-the-drivers-source` ends with a `NotAnOrdinaryFileError` stack
   and no "no round started" lines when the driver dies before it writes anything
@@ -316,7 +335,7 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   and its `--print-the-start-line` does not quote a word that holds a space.
   Open.
 
-- **The root's own aggregate tasks can read a file that a build beside them removes**
+- The root's own aggregate tasks can read a file that a build beside them removes
   (`//:test.unit`,
   `//:lint` and their steps),
   when an older build is still there and the name of a chunk changed.
@@ -324,8 +343,8 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   and a fresh checkout as in CI does not meet this.
   Open.
 
-- **235 of 1,432 test,
-  lint and inspection tasks run in no workflow**,
+- 235 of 1,432 test,
+  lint and inspection tasks run in no workflow,
   each with its reason in `ci-push-checks-test-tasks-no-job-runs.data.ts`
   (2026-12-27;
   the check counted 1,197 that jobs run and 235 listed;
@@ -337,7 +356,7 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   the benchmarks and the mutation campaigns have no schedule yet.
   Two short fuzz runs are push checks (`logger-fuzz` and `toml-edit-fuzz`);
   `git-policy-cli-fuzz` only type-checks its package.
-- **Every start of a built command reads its own sources again**,
+- Every start of a built command reads its own sources again,
   to notice that it is stale:
   23 files before `terminal-exec` opens a terminal,
   counted on 2026-12-25.

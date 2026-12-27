@@ -55,22 +55,29 @@ Run the configured executable directly to test the path.
 "$HOME/.lsp4ij/lsp/harper-ls/harper-ls" --version
 ```
 
-- **Missing path.**
-  Before repair,
-  launching the configured executable with `--version` returned `ENOENT`.
-- **System binary.**
-  `/usr/bin/harper-ls --version` printed `harper-ls 3.2.0`.
-  `pacman --query --owns /usr/bin/harper-ls` identified package `harper 3.2.0-1.1`.
-- **Repaired path.**
-  The configured path printed the same version.
-  A separate `--stdio` session initialized,
-  published article and spelling diagnostics for `This is an sentance.`,
-  and exited successfully with empty stderr after LSP shutdown.
-- **Live IntelliJ session.**
-  After opening Markdown files,
-  `ps` showed the configured `harper-ls --stdio` command running as a child of the existing IntelliJ process.
-  `/proc/<pid>/exe` resolved to `/usr/bin/harper-ls`.
-  Live verification covered one IntelliJ child process.
+### Missing path
+
+Before repair,
+launching the configured executable with `--version` returned `ENOENT`.
+
+### System binary
+
+`/usr/bin/harper-ls --version` printed `harper-ls 3.2.0`.
+`pacman --query --owns /usr/bin/harper-ls` identified package `harper 3.2.0-1.1`.
+
+### Repaired path
+
+The configured path printed the same version.
+A separate `--stdio` session initialized,
+published article and spelling diagnostics for `This is an sentance.`,
+and exited successfully with empty stderr after LSP shutdown.
+
+### Live IntelliJ session
+
+After opening Markdown files,
+`ps` showed the configured `harper-ls --stdio` command running as a child of the existing IntelliJ process.
+`/proc/<pid>/exe` resolved to `/usr/bin/harper-ls`.
+Live verification covered one IntelliJ child process.
 
 ## Verified workaround
 

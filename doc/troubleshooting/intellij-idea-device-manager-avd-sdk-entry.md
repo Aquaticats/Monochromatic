@@ -129,8 +129,7 @@ public static List<Sdk> getAllAndroidSdks() {
 ```
 
 The local `ProjectJdkTable` file was stale.
-`~/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml` had an Android SDK entry rooted at
-`~/Android/Sdk`,
+`~/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml` had an Android SDK entry rooted at `~/Android/Sdk`,
 but the class roots and additional data pointed at a missing API 36 platform:
 
 ```xml
@@ -162,8 +161,7 @@ Earlier hypotheses that were disproved or downgraded:
   sorters,
   and collapsed nodes.
 - The wrong-OS Android plugin directory was unlikely to be loaded.
-  `lsof -p <idea-pid>` showed Android plugin jars mapped from
-  `~/.local/share/JetBrains/IntelliJIdea2026.2/android`,
+  `lsof -p <idea-pid>` showed Android plugin jars mapped from `~/.local/share/JetBrains/IntelliJIdea2026.2/android`,
   not `~/.config/JetBrains/IntelliJIdea2026.2/plugins/android`.
 - AGP 9.2.1 incompatibility was real,
   but after the SDK table fix the AVD appeared even though the AGP warning remained.
@@ -314,8 +312,7 @@ That file stores table UI state,
 not the AVD inventory.
 
 Using the mise Android SDK for AVD validation is misleading here.
-The mise SDK at `~/.local/share/mise/installs/android-sdk/13.0` lacks the emulator and has older
-device profiles.
+The mise SDK at `~/.local/share/mise/installs/android-sdk/13.0` lacks the emulator and has older device profiles.
 Its `avdmanager` reported:
 
 ```text

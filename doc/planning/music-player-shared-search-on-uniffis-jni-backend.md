@@ -39,7 +39,7 @@ which covers this implementation and the proposed engine work.
 
 ## Implementation choices
 
-- **Threads stay in each app.**
+- Threads stay in each app.
   The proposal is that the index and the matching move into `package/music-player/search-core`,
   while the desktop keeps `search_service.rs` and its workers,
   Android keeps `SearchService.kt` and its query worker,
@@ -49,7 +49,7 @@ which covers this implementation and the proposed engine work.
   not a shared thread pool
   ([prototype results, Append](music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md#append-one-million-paths),
   [Search](music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md#search-500-rows-one-million-tracks)).
-- **Boundary shape:**
+- Boundary shape:
   the proposal is `append(generation, List<String>)` and typed result records.
   Packed variants were measured and culled for append:
   none of B,
@@ -61,7 +61,7 @@ which covers this implementation and the proposed engine work.
   ([Search](music-player-shared-search-on-uniffis-jni-backend/prototype-results-of-2026-12-20.md#search-500-rows-one-million-tracks)).
   Keep the typed records unless the device timing in step 8 says otherwise.
 - The [shape decision][shape-answers] drops triple buckets after measurements on the real library.
-- **Vendoring:**
+- Vendoring:
   the proposal is none.
   The JNI runtime uses `jni-sys` `0.4.1`,
   the same version `jni` `0.22.5` already pulls in,

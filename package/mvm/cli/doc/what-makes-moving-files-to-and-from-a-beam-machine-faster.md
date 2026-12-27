@@ -5,8 +5,7 @@ unapproved and non-final.
 A Pi run wrote this on 2026-12-18T14:34:15-05:00,
 and its report cites no owner acceptance.
 What is done:
-`mvm --backend beam push` compresses a host file of at least one mebibyte into
-at most eight gzip ranges,
+`mvm --backend beam push` compresses a host file of at least one mebibyte into at most eight gzip ranges,
 sends those ranges in parallel over `beam vm exec` standard input,
 decompresses them into guest range files and joins them;
 a failed range or join removes the temporary range files.
@@ -16,8 +15,7 @@ The README beside the package records the routes.
 What is checked:
 real Beam invocations against a 4 vCPU,
 8 GiB spot machine of the round's `vf` prefix,
-made through the base commit's CLI source copied before the change and the
-changed CLI from the worktree,
+made through the base commit's CLI source copied before the change and the changed CLI from the worktree,
 with the same 104,857,600-byte payload of the public repository's git archive;
 the push runs interleaved control and changed in one round;
 the package's built tests,
@@ -25,8 +23,7 @@ type check and oxlint;
 the stand-in controls in `beam-backend.unit.test.ts` and `beam-parts.unit.test.ts`.
 What is open:
 the changed pull still starts one `beam vm exec` per chunk,
-so a much larger
-file may need a concurrency cap;
+so a much larger file may need a concurrency cap;
 why Beam's guest process manager refused the old seventeen-call pull and
 whether ten calls always avoid it;
 and whether a guest without the `gzip` binary would need another route.
@@ -55,8 +52,7 @@ Measured on the same machine in the final round:
   and direct `beam --no-input --json vm exec ... true` took 2.754 s,
   2.331 s and 2.300 s.
 - Machine disk:
-  a guest `dd` of 100 MiB with `conv=fsync` took 165 ms to write and 5.9 ms to
-  read back.
+  a guest `dd` of 100 MiB with `conv=fsync` took 165 ms to write and 5.9 ms to read back.
 - Compression:
   the host has `gzip` and `zstd`,
   while the guest has `gzip` and neither `zstd` nor `xz`.
@@ -65,39 +61,33 @@ Measured on the same machine in the final round:
   and host `gzip -6` took 1.637 s,
   1.445 s and 1.694 s.
   In the guest,
-  `gzip -6` compressed the 100 MiB file in 1.390 s and
-  decompressed it in 0.287 s.
+  `gzip -6` compressed the 100 MiB file in 1.390 s and decompressed it in 0.287 s.
 - Transfer tool:
   direct `beam --no-input --json vm exec ... sh -c 'cat > /dev/null'` with the
   same payload on standard input took 157.672 s.
 
 So connection setup and the machine's disk are seconds and milliseconds,
-and almost all of the old push's time was the Beam CLI's serial upload of the
-raw 100 MiB through `beam vm exec`.
+and almost all of the old push's time was the Beam CLI's serial upload of the raw 100 MiB through `beam vm exec`.
 
 ## What the new transfer does
 
 - A push below 1,048,576 bytes keeps the raw streamed `cat` call.
-- A larger push splits the host file into at most eight ranges of at least four
-  mebibytes each,
+- A larger push splits the host file into at most eight ranges of at least four mebibytes each,
   compresses each range with gzip on its way to the child's standard input,
   sends the ranges in parallel `beam vm exec` calls,
   decompresses each range into a guest range file,
   and joins the range files into the destination before removing them.
 - A pull reads at most 10,485,760 guest bytes per chunk through
   `dd ... | gzip -c | base64` and decompresses each chunk on the host.
-  Ten mebibytes of gzip output stays below the CLI's sixteen-mebibyte message
-  limit even for incompressible bytes.
+  Ten mebibytes of gzip output stays below the CLI's sixteen-mebibyte message limit even for incompressible bytes.
 - `runBeam` pipes a supplied readable stream into the child's standard input,
-  because only a stream with an underlying file descriptor can be passed to
-  `child_process` directly.
+  because only a stream with an underlying file descriptor can be passed to `child_process` directly.
 
 ## Measurements against the control
 
 The same 104,857,600-byte payload,
 same round,
-alternating control and changed
-CLI,
+alternating control and changed CLI,
 with the guest file's SHA-256 matching the host payload after every run:
 
 - Round 1:
@@ -120,17 +110,14 @@ three control runs took 172.839 s,
 Pull on the same 100 MiB file:
 
 - The old control pull failed all three runs after 68.205 s,
-  89.888 s and
-  68.487 s with
+  89.888 s and 68.487 s with
   `the beam command for vm exec printed no JSON (exited 1): Error: Failed to execute command`.
-- The changed pull returned the same 100 MiB file in 67.199 s in the final
-  round,
+- The changed pull returned the same 100 MiB file in 67.199 s in the final round,
   and an earlier standalone run took 35.209 s;
   its hash matched the payload both times.
 
 Pull on the first 10,485,760 bytes of the same payload,
-alternating control and
-changed in the same round,
+alternating control and changed in the same round,
 with matching hashes:
 
 - Round 1:

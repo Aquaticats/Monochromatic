@@ -33,8 +33,7 @@ such as `@monochromatic-dev/test-container-core/ts/native-test-base.ts`.
   the gate and end-to-end base image paths,
   tags and builders.
   The gate Containerfile,
-  end-to-end Containerfile and browserslist download program
-  remain in `package/git-policy/cli`,
+  end-to-end Containerfile and browserslist download program remain in `package/git-policy/cli`,
   and the modules resolve their paths there while those files stay in the wrapper.
 
 `native-test-base.ts` takes the Podman limit options from

@@ -473,8 +473,8 @@ NAME                                 TYPE  SIZE USED PRIO
 Tradeoffs,
 all measured on this machine:
 
-- **It costs real disk,
-   immediately.**
+- It costs real disk,
+   immediately.
   The file must be preallocated ("swapfile - must be preallocated (i.e. no holes)"),
   so a 64 GiB swapfile costs 64 GiB of the filesystem's free space.
   Measured on `/var`:
@@ -483,22 +483,22 @@ all measured on this machine:
   a new chunk allocation of about 64 GiB,
   and `df` went from `863G used / 1.1T avail` to `927G used / 973G avail`.
   This is not a sparse file.
-- **Snapshots conflict.**
+- Snapshots conflict.
   btrfs refuses to snapshot a subvolume holding an active swapfile,
   and a subvolume containing one cannot be snapshotted,
   so placing it in a snapshotted subvolume breaks snapshots.
   Put it in a subvolume that is not on the snapshot schedule.
-- **Boot ordering.**
+- Boot ordering.
   A swapfile on a volume unlocked later in boot (for example a LUKS volume opened by a
   service on first login) is not available at swap activation time,
   and hibernation cannot use it unless it is unlocked before resume.
-- **Not for hibernation here.**
+- Not for hibernation here.
   Hibernation needs the kernel to write RAM to the swap device and then find it again at
   resume via `/sys/power/resume` and `resume_offset`;
   `/sys/power/resume` is `0:0` on this machine and the root filesystem is LUKS,
   so resuming would need the initrd to unlock the volume first.
   A swapfile on the encrypted data volume cannot serve resume as configured.
-- **Encrypted volume compression.**
+- Encrypted volume compression.
   A mount option of `compress=` on the filesystem is harmless for correctness because
   btrfs excludes `NODATACOW` inodes from compression,
   but do not create the file by other means (plain `fallocate`,
@@ -653,37 +653,37 @@ so an active swapfile freezes the block groups holding its extents.
 
 ## What does not work
 
-- **Writing a larger `disksize` to the live device.**
+- Writing a larger `disksize` to the live device.
   Rejected with `-EBUSY`;
   `init_done()` is the disksize itself,
    so this is not a transient state.
-- **Using the documented `-EBUSY` remedy as written.**
+- Using the documented `-EBUSY` remedy as written.
   "Please reset device first" cannot be followed on an active swap device,
   because `reset_store()` requires no openers.
-- **`zramctl -s` as a resize.**
+- `zramctl -s` as a resize.
   It resets first,
    and reset is refused on an active device;
   the resulting message points at reset,
    not at size.
-- **Changing `compression-algorithm` in the generator config and restarting the unit.**
+- Changing `compression-algorithm` in the generator config and restarting the unit.
   The algorithm is gated by the same `init_done()` check,
   so the restart fails on a live device before it ever reaches the size.
-- **Expecting `disksize` to be the RAM cost.**
+- Expecting `disksize` to be the RAM cost.
   The metadata table is `num_pages * sizeof(struct zram_table_entry)`,
   allocated at size-set time.
-- **`swapoff` on a full zram device as a free operation.**
+- `swapoff` on a full zram device as a free operation.
   It faults the device's uncompressed contents back into RAM.
   On the machine studied,
    zram held 16 GiB of uncompressed data in about 8 GiB of compressed storage,
    and `MemAvailable` was about 15 GiB,
   so the swapoff needed more RAM than was available and could not be run as a casual step.
-- **A swapfile on the multi-device root pool as an unambiguous fix.**
+- A swapfile on the multi-device root pool as an unambiguous fix.
   It activated in testing,
    but activation depends on extent placement that the user does not control.
-- **A swapfile on `tmpfs` (`/tmp` on this machine).**
+- A swapfile on `tmpfs` (`/tmp` on this machine).
   `swapon` needs a real block-backed file;
    `tmpfs` files have no fixed physical extents.
-- **Enlarging host swap to fix cgroup OOM kills.**
+- Enlarging host swap to fix cgroup OOM kills.
   Separate failure,
    see section `What does not work`.
 

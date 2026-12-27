@@ -19,8 +19,7 @@ an object that is neither `null`,
 nor an array,
 nor a function.
 The narrowed type is `Readonly<Record<string, unknown>>`,
-because a value that only passed "it is a record" has not been validated past
-its shape,
+because a value that only passed "it is a record" has not been validated past its shape,
 so a caller that wants to change a field builds a new record.
 
 Accepted:
@@ -121,8 +120,7 @@ errorCodeIn({ error, codes: absentCodes }); // true
 
 ## Absence sentinels are not owned here
 
-A module that reports "the value is absent" declares its own `unique symbol`
-marker,
+A module that reports "the value is absent" declares its own `unique symbol` marker,
 because TypeScript gives no way to build one:
 a function cannot return `unique symbol` (`TS1335`),
 and a call result cannot initialize a `unique symbol` constant (`TS2322`).

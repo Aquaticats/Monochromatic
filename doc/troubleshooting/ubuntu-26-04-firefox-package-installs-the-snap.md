@@ -19,34 +19,28 @@ the Namespace container does not.
 Ubuntu 26.04 (Resolute) does not ship a Firefox binary in its `firefox` package.
 The Ubuntu package page gives version `1:1snap1-0ubuntu8` and the description
 ["Installs Firefox snap and provides some system integration"][ubuntu-firefox],
-and its dependency list names
-`snapd (>= 2.54)`.
+and its dependency list names `snapd (>= 2.54)`.
 Launchpad's page for the same package calls it ["almost a transitional package"][launchpad-firefox] whose main purpose
 is to install the Firefox snap.
 The Namespace container has no systemd and no snapd,
 so Ubuntu's package cannot provide a working `firefox` there.
 
 Mozilla's support page gives the supported alternative for Debian-based systems:
-its own signed APT repository at
-`https://packages.mozilla.org/apt`,
+its own signed APT repository at `https://packages.mozilla.org/apt`,
 the signing key at `https://packages.mozilla.org/apt/repo-signing-key.gpg`,
-and the
-fingerprint `35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3`
+and the fingerprint `35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3`
 (["Manually install Firefox on Linux"][mozilla-support]).
 The page's source entry uses `URIs: https://packages.mozilla.org/apt`,
 `Suites: mozilla`,
-`Components: main` and
-`Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc`.
+`Components: main` and `Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc`.
 
 The repository's Rust tests prepare-runner step,
 `package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts`,
-calls `installFirefoxIfNeeded` from
-`package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-install-firefox.ts`.
+calls `installFirefoxIfNeeded` from `package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-install-firefox.ts`.
 It runs only when a crate of the leg names the `firefox` need and `PATH` has no executable `firefox`.
 It downloads Mozilla's key,
 checks that gpg reports Mozilla's documented fingerprint,
-and only then writes the
-repository source and APT preferences and runs `apt-get update` and `apt-get install firefox`.
+and only then writes the repository source and APT preferences and runs `apt-get update` and `apt-get install firefox`.
 
 ## Verification
 
@@ -78,8 +72,7 @@ The unit controls of the new installer run `ci-push-checks-rust-tests-prepare-ru
 and cover:
 
 - a leg with the `firefox` need and no `firefox` on `PATH`:
-  the key is checked before the source and packages are
-  installed;
+  the key is checked before the source and packages are installed;
 - a `firefox` already on `PATH`;
 - a leg whose crates do not name `firefox`;
 - a key with a different fingerprint;
@@ -100,13 +93,11 @@ as `ci-push-checks-rust-tests-install-firefox.ts` does:
 
 Tradeoff:
 this adds Mozilla's third-party repository and its signing key to the throwaway runner,
-and the DEB package has no snap
-confinement.
+and the DEB package has no snap confinement.
 The job needs network access to `packages.mozilla.org`.
 The key check must run before the source is written;
 if Mozilla rotates its key,
-the step ends with the documented
-fingerprint and the file to update in its error message.
+the step ends with the documented fingerprint and the file to update in its error message.
 
 Mozilla's official Firefox builds also show the Terms of Use and Privacy Notice modal on a fresh profile unless
 `termsofuse.bypassNotification` is true in `user.js`
@@ -123,15 +114,13 @@ The test sets it beside its other throwaway-profile preferences.
   the Namespace image has no systemd,
   so snapd has no service manager to run under.
 - Pinning only Ubuntu's `firefox` to -1:
-  without Mozilla's repository and 1000 pin there is no Firefox package
-  to choose.
+  without Mozilla's repository and 1000 pin there is no Firefox package to choose.
 
 ## Upstream filing decision
 
 Nothing to file.
 Ubuntu packages `firefox` as the snap transition by design,
-and Mozilla documents the APT repository for Debian-based
-users.
+and Mozilla documents the APT repository for Debian-based users.
 Constraint 1 (is it upstream's fault) fails for Ubuntu;
 Mozilla already publishes the supported repository and key.
 No issue or comment was drafted or posted.

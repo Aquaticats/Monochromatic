@@ -108,7 +108,7 @@ What it costs:
 - Containers connect without the proxy.
   Where only the proxy leads outside,
   they reach nothing.
-- **Podman does not start at all when the named file is missing**:
+- Podman does not start at all when the named file is missing:
   `Failed to obtain podman configuration: parsing containers.conf: open /nowhere/x.conf: no such file or directory`.
   So the variable may only be set while the file is there.
 - Podman reads one such file,

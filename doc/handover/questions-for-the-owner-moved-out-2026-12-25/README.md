@@ -9,28 +9,28 @@ and has not reviewed what is said here.
 They were recorded between 2026-11-10 and 2026-12-19,
 and they need no answer from the owner:
 
-- **Choices a session made itself,
-  marked "veto open" or "settled".**
+- Choices a session made itself,
+  marked "veto open" or "settled".
   They stand as built.
   The veto stays open:
   the owner can object to any of them at any time,
   here or in a session.
-- **Open choices whose issue is closed.**
+- Open choices whose issue is closed.
   On 2026-12-25 every issue those entries name was closed,
   but for the two listed under "Two that still belong to an open issue".
-- **The two rules proposed for `AGENTS.md`.**
+- The two rules proposed for `AGENTS.md`.
   Both stand there as `SYO` and `KDT`.
-- **The report to `mise`.**
+- The report to `mise`.
   `mise` left this repository on 2026-12-19.
-- **Where guest rounds build,
-  and which OVHcloud size they name.**
+- Where guest rounds build,
+  and which OVHcloud size they name.
   No machine is rented at OVHcloud any more.
-- **The `package.json` rule for paused and deprecated packages.**
+- The `package.json` rule for paused and deprecated packages.
   The session takes the ranked first option,
   which changes nothing:
   a paused package gets the current address when it comes back under `package/`.
   The veto is open.
-- **The two questions on IVPN's IPv6 rules.**
+- The two questions on IVPN's IPv6 rules.
   Settled by a session on 2026-12-19 with the veto open:
   the repair leaves the chains that name no interface as the client wrote them,
   and the unit goes once the client's own script is right.

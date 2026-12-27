@@ -356,8 +356,7 @@ fn device_id_of(path: &Path) -> Option<u64> {
 }
 
 /// What:
-/// Finds the first folder from the working folder upward that holds a rustup
-/// toolchain file,
+/// Finds the first folder from the working folder upward that holds a rustup toolchain file,
 /// without crossing a file-system boundary.
 /// Why:
 /// Starship scans ancestors for `rust-toolchain` and `rust-toolchain.toml`

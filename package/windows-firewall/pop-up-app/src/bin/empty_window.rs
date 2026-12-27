@@ -2,8 +2,7 @@
 //!     The empty Slint window the pop-up's speed test times in turns with the pop-up.
 //! Why:
 //!     It starts Slint with the same renderer,
-//!     window attributes and size and shows
-//!     nothing,
+//!     window attributes and size and shows nothing,
 //!     so the comparison measures what the pop-up adds over a bare window.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,8 +37,7 @@
 fn main() {}
 
 /// What:
-///     On Windows this module holds the code Slint's compiler generated from
-///     `ui/empty-window.slint`.
+///     On Windows this module holds the code Slint's compiler generated from `ui/empty-window.slint`.
 /// Why:
 ///     The generated `EmptyWindow` component is included at this point.
 ///

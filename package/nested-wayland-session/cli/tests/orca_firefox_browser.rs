@@ -41,8 +41,7 @@ const ARMOR_ALLOWED_CONFIG_PARENT: [&str; 2] = [".config", "mozilla"];
 /// `termsofuse.bypassNotification` turns off the Terms of Use modal that official Firefox builds show on a fresh
 /// profile (`browser/app/profile/firefox.js` in mozilla-firefox/firefox,
 /// read 2026-12-26);
-/// non-official builds set it
-/// true by default.
+/// non-official builds set it true by default.
 /// Without it the modal takes focus and Orca speaks `Welcome to Firefox` instead of the page.
 const FIREFOX_USER_PREFS: &str = r#"user_pref("termsofuse.bypassNotification", true);
 user_pref("browser.shell.checkDefaultBrowser", false);

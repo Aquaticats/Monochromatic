@@ -10,6 +10,9 @@
 /// The real-shell pseudo-terminal test driver.
 pub mod hooks;
 
+/// The screen-reading fixture built on an emulated terminal.
+pub mod screen;
+
 /// Import the file functions.
 /// What:
 /// `fs` is the part of the standard library that reads,

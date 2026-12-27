@@ -64,7 +64,7 @@ The mechanism and cost of every answer,
 and the reason for every adjacent pair in each ranking,
 are in the decision sections named beside each question.
 
-1. **Which compiler the lint library is built with.**
+1. Which compiler the lint library is built with.
    Recommended:
    **K1**,
    a `rust-toolchain.toml` in `package/linter/monochromatic-lint-closure` generated from the lock's `rust` entry,
@@ -78,7 +78,7 @@ are in the decision sections named beside each question.
    the rule returned six findings on the copied package (M15a arm C);
    with the components on a fresh install of the channel named `nightly`,
    the same linter returned one processing failure and status 2 (M12 arm A).
-   **K1 returns findings only while the lock lags the channel.**
+   K1 returns findings only while the lock lags the channel.
    Once the lock names a compiler Dylint 6.4.0 cannot build on,
    K1 returns the same `E0603` and status 2 as I,
    measured with a file naming `nightly-2026-11-28`,
@@ -94,7 +94,7 @@ are in the decision sections named beside each question.
    which lock field it is written from,
    and when it is rewritten (Decision 1).
 
-2. **How the toolchain variable reaches the programs Dylint starts.**
+2. How the toolchain variable reaches the programs Dylint starts.
    Recommended:
    **T**,
    the lint task's own environment,
@@ -116,7 +116,7 @@ are in the decision sections named beside each question.
    A yes leaves undecided whether `cargo-shadow` gets a rule for the lint's build,
    and whether a person calling the binary by its full path gets the rule at all (Decision 2).
 
-3. **Who builds the driver on a person's machine.**
+3. Who builds the driver on a person's machine.
    Recommended:
    **B**,
    a step in the root lint task that runs the linter's own warm command
@@ -137,7 +137,7 @@ are in the decision sections named beside each question.
    A yes leaves undecided what a lint run does without the network,
    and which package's task warms the driver (Decision 3).
 
-4. **Whether a pull request gets the rule at all.**
+4. Whether a pull request gets the rule at all.
    Recommended:
    **C**,
    a prepared image the job runs,
@@ -153,7 +153,7 @@ are in the decision sections named beside each question.
    whether that run has the network,
    and where the image lives (Decision 4).
 
-5. **What a run says when the rule did not check a package.**
+5. What a run says when the rule did not check a package.
    Four parts are choices,
    each answerable alone and combinable,
    and a fifth is a defect this work fixes rather than a choice:
@@ -181,7 +181,7 @@ are in the decision sections named beside each question.
    the line's wording,
    and the report's shape.
 
-6. **Whether the two Dylint tools stay at `@latest`.**
+6. Whether the two Dylint tools stay at `@latest`.
    Recommended:
    keep `@latest`,
    over L,
@@ -198,7 +198,7 @@ are in the decision sections named beside each question.
    A yes leaves undecided nothing further;
    a yes to a pin leaves undecided which version to hold (Decision 6).
 
-7. **Where the counts of the rule's one measured repository-wide run live.**
+7. Where the counts of the rule's one measured repository-wide run live.
    Recommended:
    beside the 2026-11-07 count in `doc/planning/repository-linter-stays-at-zero.md`,
    over a record of their own.
@@ -209,7 +209,7 @@ are in the decision sections named beside each question.
    not a measurement.
    A yes leaves undecided whether that run is repeated on this machine (Decision 7).
 
-8. **Which name `latest` should mean for the library's compiler.**
+8. Which name `latest` should mean for the library's compiler.
    Recommended:
    **the lock's dated name**,
    over the name of the rustup channel `nightly`.
@@ -237,46 +237,50 @@ and puts the components on it".
 
 ### Which questions come first
 
-- **Questions 1 and 2 first,
-  together,
-  with question 8.**
-  Decision 1's ranking assumes Decision 2's answer T,
-  and T's value is question 1's name,
-  so neither can be answered as if the other stood still.
-  Question 8 asks which name the owner wants `latest` to mean,
-  which is the preference behind question 1's answers;
-  it starts no work and can be answered at any time.
-- **Question 3 follows them.**
-  The drivers it ranks are built with the compiler question 1 chooses,
-  and under Answer I the warm command fails before a driver exists (M12 arm B).
-- **Questions 4,
-  5 and 7 can wait.**
-  Question 4's answers are unmeasured and the job cannot start the linter today,
-  so a CI answer waits on work no answer here includes.
-  Question 5 changes what an absent rule says,
-  not whether it runs,
-  and its fifth part is a defect the work fixes without a question.
-  Question 7 changes where a count lives.
-- **Question 6's recommendation is the state today.**
-  Keeping `@latest` is the plan's current row;
-  nothing starts unless the owner chooses a pin.
+#### Questions 1 and 2 first, together, with question 8
+
+Decision 1's ranking assumes Decision 2's answer T,
+and T's value is question 1's name,
+so neither can be answered as if the other stood still.
+Question 8 asks which name the owner wants `latest` to mean,
+which is the preference behind question 1's answers;
+it starts no work and can be answered at any time.
+
+#### Question 3 follows them
+
+The drivers it ranks are built with the compiler question 1 chooses,
+and under Answer I the warm command fails before a driver exists (M12 arm B).
+
+#### Questions 4, 5 and 7 can wait
+
+Question 4's answers are unmeasured and the job cannot start the linter today,
+so a CI answer waits on work no answer here includes.
+Question 5 changes what an absent rule says,
+not whether it runs,
+and its fifth part is a defect the work fixes without a question.
+Question 7 changes where a count lives.
+
+#### Question 6's recommendation is the state today
+
+Keeping `@latest` is the plan's current row;
+nothing starts unless the owner chooses a pin.
 
 ### What each kind of claim rests on
 
-- **Measured**:
+- Measured:
   a log in the evidence folder,
   named as `M<n>` with its arm and file.
-- **Line read**:
+- Line read:
   a path and the symbol or the section in it.
   No line numbers:
   they move with the file,
   and an earlier read of this proposal found citations that had.
-- **Inferred**:
+- Inferred:
   a conclusion drawn from a source or a record that no run here confirms.
   Every one is also listed under "Measured,
   inferred,
   and not known".
-- **Not known**:
+- Not known:
   stated as such where it matters.
 
 ### What would change the recommended order
@@ -287,7 +291,7 @@ and puts the components on it".
   `probes/gh-dylint-releases-and-pull-request-2203.txt`).
   Such a release would let Answer I deliver without a new file,
   and would make question 1 a choice between two working answers.
-- **The lock moving to a compiler Dylint 6.4.0 cannot build on.**
+- The lock moving to a compiler Dylint 6.4.0 cannot build on.
   That happens at the next lock move past the break,
   and nothing moves the lock on a schedule:
   the timer stands `disabled; inactive (dead)` on this machine,
@@ -1108,10 +1112,10 @@ the computed name and the library's compiler all agree on the dated toolchain,
 and the linted package compiles with that compiler (241 dated `rustc` executions).
 It reproduces M7's arms on the same image and day as M12,
 so the two results stand side by side under one instrument:
-**K1 with the variable,
+K1 with the variable,
 six findings;
 I,
-status 2.**
+status 2.
 
 ### M15b and M14: what rustup does with a file's components
 
@@ -1305,7 +1309,7 @@ and what a yes leaves undecided.
 
 ### Answer K1: a toolchain file generated from the lock
 
-**How it works.**
+How it works.
 A new managed file `package/linter/monochromatic-lint-closure/rust-toolchain.toml`
 holds `channel = "nightly-2026-11-16"` (the `rust` entry's version in `toolchain.lock.json`)
 and `components = ["llvm-tools-preview", "rustc-dev"]`,
@@ -1317,7 +1321,7 @@ No rule in `file-enforcer.config.jsonc` writes a toolchain file today,
 so the generator is new work,
 and who writes it is one of the things a yes leaves undecided.
 
-**What it changes for good.**
+What it changes for good.
 The directory has one more managed file,
 and the three names that must agree do agree by construction:
 the file names the toolchain the plan installs,
@@ -1331,7 +1335,7 @@ and the package README says the same,
 so a yes to K1 reverses that arrangement for this package
 and the README's sentence changes with it.
 
-**What it gives up.**
+What it gives up.
 The library's compiler moves only when the lock moves;
 with the timer disabled,
 nothing moves it until a person runs `toolchain:update`.
@@ -1339,7 +1343,7 @@ The file names the toolchain in a second place:
 its content is the lock's,
 but its presence is a policy the lock does not state.
 
-**Example and its result.**
+Example and its result.
 Input:
 the copied `package/wg/cli-quicker-exempt`,
 the library with `channel = "nightly-2026-11-16"` and `components = ["llvm-tools-preview", "rustc-dev"]`,
@@ -1357,7 +1361,7 @@ after a first-run build of 87 s (M15a arm B),
 and with the driver present the same run prints the six findings (arm C).
 Without the variable the same run prints one skip per package and exits `0` (M15a arms A and D).
 
-**Cost.**
+Cost.
 A generated file and the generator,
 a `rust-toolchain.toml` in the package's tree,
 and first use's download of the dated toolchain with its components when it is absent
@@ -1366,19 +1370,19 @@ M14 arm B and M15b arm A,
 both on rustup 1.29.3;
 the same install happens through the deprecated auto-install or through `rustup toolchain install`).
 
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 Which field of the lock the file is generated from and when it is rewritten;
 whether the component list lives in the file or stays in the plan;
 and whether the exported variable of Decision 2 is part of this answer.
 
 ### Answer K2: a toolchain file with a date pinned by hand
 
-**How it works.**
+How it works.
 The same file and the same mechanism,
 with the channel a date a person writes,
 and nothing regenerating it.
 
-**What it changes for good.**
+What it changes for good.
 The library's compiler is frozen until someone edits the file,
 and the lock can move without moving the library.
 It is the same package-level file K1 puts back,
@@ -1386,7 +1390,7 @@ where the 2026-10-18 record says the package has "no `rust-toolchain.toml` and n
 and it is the kind of pin that record lists as "a pin of the nightly" under "Still not approved",
 neither approved nor refused.
 
-**What it gives up.**
+What it gives up.
 The pin diverges from the lock the plan installs and from what the lean cleaner keeps:
 `pins_in` reads `toolchain.lock.json`,
 `.cache/toolchain.env.json`,
@@ -1399,7 +1403,7 @@ which its own warning calls deprecated
 a file naming a toolchain installs it,
 M14 arm B and M15b arm A).
 
-**Example and its result.**
+Example and its result.
 Input:
 as K1,
 with `channel = "nightly-2026-11-16"` written by hand rather than generated.
@@ -1417,17 +1421,17 @@ and status 2 (M17).
 K2 was not measured on its own date,
 so both statements are the mechanism read from the sources and the other arms.
 
-**Cost.**
+Cost.
 The same file and the same first-use download,
 plus a date that someone must move when Dylint needs a newer compiler.
 
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 Which date,
 and who moves it.
 
 ### Answer I: the components on the rustup channel named `nightly`
 
-**How it works.**
+How it works.
 The plan row's `packageId` names the channel,
 so the installer's own component step puts `rustc-dev`,
 `llvm-tools-preview` and `rust-src` there.
@@ -1453,7 +1457,7 @@ Dylint's name is the floating one,
 the driver is filed under it,
 and the linter's probe reads a compiler that has `rustc-dev`.
 
-**What it changes for good.**
+What it changes for good.
 The machine carries about 500 MB more components,
 on a channel that no repository task moves
 (the dated toolchain with the same components is 799M and the floating channel 274M,
@@ -1461,8 +1465,8 @@ on a channel that no repository task moves
 The installation gains a step whose target is a channel rather than a lock entry,
 so the components and the compiler can move apart.
 
-**What it gives up,
-and what it returns on a compiler Dylint cannot use.**
+What it gives up,
+and what it returns on a compiler Dylint cannot use.
 The library is built by whatever the channel holds.
 A nightly that moves rustc's internal API breaks the library,
 and the channel the runs were made on is such a nightly:
@@ -1493,7 +1497,7 @@ which the library cannot patch
 (source;
 the last sentence is inference).
 
-**Example and its result.**
+Example and its result.
 Input:
 the copied package,
 the library with no toolchain file,
@@ -1517,7 +1521,7 @@ M8 arms B and C,
 on `5df8c02af`),
 which is the result the previous revision ranked first.
 
-**Cost.**
+Cost.
 A plan row that names the channel and its owner,
 the decision on what the lock records for it,
 an owner for the channel's daily move,
@@ -1525,7 +1529,7 @@ about 500 MB of components,
 and a red root lint run for every Rust package
 until a `cargo-dylint` release exists.
 
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 What the lock and `env.RUSTUP_TOOLCHAIN` record for the channel;
 who moves the channel;
 what to do on a nightly that breaks the library;
@@ -1559,7 +1563,7 @@ no arm of M12 sets it.
 - K1 with a file naming the compiler the channel carried that day and the variable exported:
 the same `E0603` and status 2 (M16 arm B).
 
-**What that supports**:
+What that supports:
 K1 over I,
 and only while the lock's compiler is one Dylint 6.4.0 builds on.
 Once the lock reaches the break,
@@ -1567,14 +1571,14 @@ K1 and I are equal:
 both return status 2 for each package they are given,
 and neither delivers before a `cargo-dylint` release carries upstream's fix.
 
-**What is not measured**:
+What is not measured:
 K2 on its own date,
 and any answer on this host's floating channel with the components added.
 
 **K1 > K2 > I**,
 on the state measured.
 
-- **K1 over K2.**
+- K1 over K2.
   Both are the same file and the same mechanism,
   and on the date it names K2 returns what K1 returns
   (inference from that identity;
@@ -1606,7 +1610,7 @@ on the state measured.
   That removal is not measured;
   it is the cleaner's rule read against a file it does not read.
   K2 is also the pin the 2026-10-18 record lists as "still not approved".
-- **K2 over I.**
+- K2 over I.
   On a date Dylint 6.4.0 builds on,
   K2 returns the six findings by the mechanism M15a measured;
   on a date past the break it returns status 2 by the mechanism M16 measured.
@@ -1615,8 +1619,8 @@ on the state measured.
   or after a `cargo-dylint` release.
   Both statements about K2 are inference:
   it was not run on its own date.
-- **I is ranked last on today's delivery,
-  not on a preference.**
+- I is ranked last on today's delivery,
+  not on a preference.
   If a release carrying upstream's fix lands,
   I and K1 both deliver,
   and which to prefer becomes question 8's preference rather than delivery.
@@ -1659,24 +1663,24 @@ M8 arm D).
 
 ### Mechanism T: the lint task's own environment puts the proxy first
 
-**How it works.**
+How it works.
 The `lint:monochromatic-lint` task runs the linter with `PATH` holding the rustup proxies before
 the repository launchers,
 and with `RUSTUP_TOOLCHAIN` naming the toolchain of Decision 1.
 The variable reaches Dylint's children through the proxy,
 and reaches the linter's own `rustc` probe because the probe inherits the environment.
 
-**What it changes for good.**
+What it changes for good.
 A task's environment,
 and nothing outside it:
 a full-path call to the installed binary does not see it.
 
-**What it gives up.**
+What it gives up.
 The lint's build bypasses `cargo-shadow`,
 so the repository's trust checks and lean containment do not cover that build,
 and a person or agent who calls the binary directly gets neither.
 
-**Example and its result.**
+Example and its result.
 Input:
 the container state with the proxies first and `RUSTUP_TOOLCHAIN=nightly-2026-11-16`.
 Result:
@@ -1687,84 +1691,84 @@ That a `mise` task can create this environment is read,
 not run:
 M15a and M7 set the variable and the `PATH` by hand in a container.
 
-**Cost.**
+Cost.
 Two lines in a task,
 and the shadow bypass that already happens today for any build the shadow does not start.
 
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 Whether `cargo-shadow` gets a rule for that tree,
 and whether the lock's own exported `RUSTUP_TOOLCHAIN` (a dated name) has to be overridden or is simply the same value.
 
 ### Mechanism N: no change; a person runs the lint with the proxy first
 
-**How it works.**
+How it works.
 Today's 2026-10-30 arrangement:
 a shell whose `PATH` puts the proxies first and which exports the variable,
 as that record's harness did.
-**What it gives up.**
+What it gives up.
 The issue's harm,
 exactly:
 it works when someone remembers.
-**Example and its result.**
+Example and its result.
 The same state as T,
 set by hand:
 six findings (M15a arm C is that state,
 reached by hand).
-**Cost.**
+Cost.
 None beyond the memory step.
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 Nothing further;
 it is today's answer.
 
 ### Design CL: the linter puts the proxy first for the `cargo dylint` child
 
-**How it works.**
+How it works.
 A change in the linter setting the child's `PATH` or its program,
 so the proxy is what Dylint spawns,
 with tests.
-**What it changes for good.**
+What it changes for good.
 Every linter invocation,
 including a full-path call,
 gets the proxy.
-**What it gives up.**
+What it gives up.
 `cargo-shadow` is bypassed for that build by the linter itself,
 and the second need is not met:
 the linter's own `rustc` probe still reads the floating compiler,
 so under K1 the run still skips without the components on the channel or an exported variable (M15a arm D).
-**Example and its result.**
+Example and its result.
 None:
 not measured.
 The nearest measurement is the state T reaches,
 M15a arm C.
-**Cost.**
+Cost.
 A Rust change in the linter and its tests.
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 Whether the child's `PATH` or its program changes,
 and what replaces the shadow's checks for that build.
 
 ### Design SH: the shadow restores the variable from the lock for every cargo it starts
 
-**How it works.**
+How it works.
 `cargo-shadow` reads `toolchain.lock.json` for the toolchain of every `cargo` it execs and exports `RUSTUP_TOOLCHAIN`,
 which today it does only for its own catalog calls
 (`cargo_toolchain` and the variable it sets on the command in `src/cargo_run.rs`).
-**What it changes for good.**
+What it changes for good.
 The repository's trust guard stays in the chain,
 and every cargo command in the checkout gets the lock's toolchain.
-**What it gives up.**
+What it gives up.
 The shadow's documented promise that "the user's own cargo command is not changed",
 `+toolchain` and `rust-toolchain` files for every cargo command in the checkout,
 the toolchain of package builds unrelated to this lint,
 and the second need,
 which is still unmet (as for CL).
-**Example and its result.**
+Example and its result.
 None:
 not measured.
-**Cost.**
+Cost.
 A Rust change in the shadow,
 its tests,
 and the behaviour change in "How it works".
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 Whether the lock's toolchain overrides an explicit `+toolchain`,
 and what every other cargo command does differently afterwards.
 
@@ -1775,9 +1779,9 @@ the rule's runs that reach findings on this machine,
 counting both needs,
 and what each mechanism takes away from a program it does not own.
 
-**T > CL = SH > N.**
+T > CL = SH > N.
 
-- **T over CL.**
+- T over CL.
   T meets both needs for every run the task starts,
   and is measured (M15a arm C).
   CL meets the first need for more run shapes,
@@ -1785,7 +1789,7 @@ and what each mechanism takes away from a program it does not own.
   so under K1 it still ends in the rustc-dev skip (M15a arm D) unless something else supplies the variable.
   That is fewer of the rule's runs reaching findings,
   and it is not measured.
-- **CL and SH tie.**
+- CL and SH tie.
   Both meet the first need,
   both leave the second unmet,
   and neither is measured.
@@ -1793,7 +1797,7 @@ and what each mechanism takes away from a program it does not own.
   which the repository's rules forbid using to rank one lower;
   the owner's choice between them is a choice about that cost,
   not about delivery.
-- **CL and SH over N.**
+- CL and SH over N.
   N reaches findings only when a person sets the state up by hand,
   which is the harm the issue records;
   both designs would do it for every run they cover.
@@ -1808,7 +1812,7 @@ the section on the machine's state).
 
 ### Answer B: the lint task warms the driver before the offline run
 
-**How it works.**
+How it works.
 The root `lint:monochromatic-lint` task gains a step,
 after `fetch:rust-dependencies`,
 that runs the linter's own warm command once per library directory,
@@ -1822,15 +1826,15 @@ env --unset=CARGO_NET_OFFLINE cargo dylint --path <library> --manifest-path <Car
 it already fetches,
 already needs the network,
 and exists to stop a cold-cache skip.
-**What it changes for good.**
+What it changes for good.
 A lint run writes `~/.dylint_drivers` and the cargo registry,
 which `mise run lint` has never done,
 and it needs the network and `git` (for a dated name) at least once per `cargo-dylint` move
 or per lock move.
-**What it gives up.**
+What it gives up.
 A lint run that has no network fails or skips;
 the choice is stated as undecided.
-**Example and its result.**
+Example and its result.
 Input:
 the K1 state with the network and an empty driver directory.
 Result:
@@ -1839,17 +1843,17 @@ prints the six findings (measured,
 M15a arms B and C).
 Under Answer I on the channel's compiler of that day the same step fails with `E0603` and builds no driver (M12 arm B):
 B cannot deliver what the compiler cannot build.
-**Cost.**
+Cost.
 Network and a cache write inside a lint run;
 a first run that is slower by the build.
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 What a lint run does without the network,
 which package warms the driver,
 and who owns the staleness record.
 
 ### Answer Z: the documented manual warm
 
-**How it works.**
+How it works.
 The skip message names the warm command,
 the linter's README tells a person to run it once with network access
 and again after each `cargo-dylint` upgrade,
@@ -1857,24 +1861,24 @@ and the 2026-10-30 record shows it done:
 `The owner authorized the recommended order ("I run sync + warm").` **What it changes for good.**
 Nothing:
 it is today's answer.
-**What it gives up.**
+What it gives up.
 The issue's harm:
 a person has to remember,
 and the record's own history has three releases in three days.
-**Example and its result.**
+Example and its result.
 The same warm command run by hand:
 six findings afterwards (M15a arms B and C are
 that state,
 reached by hand).
-**Cost.**
+Cost.
 A person's step,
 once per machine and per move.
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 Nothing further.
 
 ### Answer A: a plan row that builds the driver at install time
 
-**How it works.**
+How it works.
 A new `toolchain.plan.jsonc` row runs Dylint's build once for the toolchain the library directory reports
 and places the binary at `<driver root>/<toolchain>/dylint-driver`,
 recording the pair (cargo-dylint version,
@@ -1890,22 +1894,22 @@ its rows use the routes `archive`,
 and every one of them installs a released artifact rather than building one (`toolchain.plan.jsonc`).
 It also needs the installer's `cargo` to restore the toolchain variable,
 and the installer to run in the checkout.
-**What it changes for good.**
+What it changes for good.
 A driver for every local run with no network call and no compile at lint time,
 and no memory step.
-**What it gives up.**
+What it gives up.
 A compile inside the installer,
 and a lock record for a compiled artifact that has no archive digest.
-**Example and its result.**
+Example and its result.
 None:
 not measured,
 and not buildable today for want of a route.
 The warm command it would run is the one M15a arm B measured.
-**Cost.**
+Cost.
 A new route type in the installer,
 a new plan row,
 and the installer's own run.
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 The new route type,
 which driver root it exports,
 and whether a run outside `mise` reads that root.
@@ -1942,9 +1946,9 @@ Criterion:
 whether a lint run reaches findings without anyone remembering a step,
 with the parts that exist today.
 
-**B > Z > A.**
+B > Z > A.
 
-- **B over Z.**
+- B over Z.
   Both hand the run the same measured driver (M15a arms B and C).
   B runs the command inside the lint task,
   so a run with nobody at the keyboard still reaches findings;
@@ -1953,7 +1957,7 @@ with the parts that exist today.
   B's costs,
   the network and a cache write from a lint run,
   are stated and not used to rank it lower.
-- **Z over A.**
+- Z over A.
   Z delivers today with parts that exist and is measured.
   A delivers nothing today:
   the plan has no route that compiles (line read),
@@ -1974,7 +1978,7 @@ The job cannot start the linter today (the section on the tasks and the workflow
 
 ### Answer C: a prepared image that the job runs
 
-**How it works.**
+How it works.
 A container image bakes the toolchain with the components,
 `cargo-dylint`,
 `dylint-link`,
@@ -1986,33 +1990,33 @@ which is a pinned stable image with `COPY vendor`,
 `CARGO_NET_OFFLINE=true` and no nightly,
 `rustc-dev` or Dylint;
 a driver image needs the network at build and a nightly with the components.
-**What it changes for good.**
+What it changes for good.
 The same finding in CI and on a person's machine,
 because the image is the program,
 without touching the job's tool list.
-**What it gives up.**
+What it gives up.
 An image to rebuild on every nightly or `cargo-dylint` move,
 and a job that pulls it.
-**Example and its result.**
+Example and its result.
 None measured.
 The traps a fresh image meets are the components (M2a) and a writable temporary directory for the clone:
 M1's refusal was an existing directory,
 and later containers set `TMPDIR` (design,
 not a measured failing case).
-**Cost.**
+Cost.
 An image pipeline,
 a pull on every run,
 and the image's own size,
 which must carry a driver
 and the nightly's components.
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 How the checkout enters the image,
 whether the run has the network,
 and where the image lives.
 
 ### Answer H: the existing job provisions the tools itself
 
-**How it works.**
+How it works.
 The job installs the lock's nightly with `rustc-dev`,
 `llvm-tools-preview` and `rust-src`,
 installs `cargo-dylint` and `dylint-link` at the lock's versions,
@@ -2030,26 +2034,26 @@ It lists `~/.cargo/git/checkouts/`,
 `~/.rustup/toolchains/`,
 `~/.cargo/bin/`,
 the registry directories and `target/dylint/libraries/`.
-**What it changes for good.**
+What it changes for good.
 Pull-request findings without an image pipeline,
 on the surface the issue says never ran at all.
-**What it gives up.**
+What it gives up.
 Four separate things on the job must be right at once (the tool list,
 the components,
 the proxy,
 the caches),
 none of it serves a local edit,
 and the lock's nightly can move under it.
-**Example and its result.**
+Example and its result.
 None measured.
-**Cost.**
+Cost.
 Four workflow steps,
 a cache key,
 the disk a cached driver and target directories take
 (2.09 GiB for one warm target directory),
 and the job's wall time,
 which was not measured.
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 Which of the four steps change,
 how the cache is keyed,
 and what the job costs.
@@ -2059,9 +2063,9 @@ and what the job costs.
 Criterion:
 how much of the job's own state has to be right for the finding to appear.
 
-**C > H > neither.**
+C > H > neither.
 
-- **C over H.**
+- C over H.
   C's result is one artifact the job runs,
   so the runner's `PATH`,
   its toolchain and its cache do not decide it.
@@ -2070,7 +2074,7 @@ how much of the job's own state has to be right for the finding to appear.
   C's costs,
   the pipeline and a rebuild per move,
   are stated and not used to rank it lower.
-- **H over neither.**
+- H over neither.
   H at least delivers the rule on the pull-request surface it is aimed at;
   neither delivers nothing.
   None of the three is measured,
@@ -2125,8 +2129,8 @@ part 5 does not.
   the option's name,
   and which causes it covers.
 
-**Ranking:
-J > keep `warn`.**
+Ranking:
+J > keep `warn`.
 Criterion:
 what a gate can distinguish.
 J lets a gate fail on a driver-gap skip and pass a prerequisite skip.
@@ -2140,8 +2144,8 @@ and it fails the six prerequisite skips of M3 together with the driver gap.
   Result:
   a skip already names a `Cargo.toml` and a finding a `.rs` file,
   so a consumer that reads file names can tell them apart (source and the measured records of M10 and M15a).
-- **Option D2:
-  a field such as `"checked": false`.**
+- Option D2:
+  a field such as `"checked": false`.
   How it works:
   one more key on the skip's record;
   the code,
@@ -2160,8 +2164,8 @@ it conflicts with the record,
 with the comment that keeps findings searchable by the rule name,
 and with the linter's README.
 
-**Ranking:
-D2 > none.**
+Ranking:
+D2 > none.
 Criterion:
 what a consumer that reads records and not paths can tell.
 The field delivers a distinction that consumer cannot get today;
@@ -2172,8 +2176,8 @@ as the only way.
 
 - **None** (the record's contract):
   a skip leaves status `0` unless `--max-warnings` is set (M10 arm A).
-- **Option D1,
-  keyed by cause**:
+- Option D1,
+  keyed by cause:
   a status of its own for a run that omitted the rule because its driver was missing,
   leaving prerequisite skips at `0`.
   How it works:
@@ -2183,14 +2187,14 @@ as the only way.
   a new public status every consumer must learn.
   Result:
   none measured.
-- **A status keyed on any skip**:
+- A status keyed on any skip:
   red for the six prerequisite and cache packages M3 names.
   Result:
   measured for the gate form,
   `--max-warnings 0` exits `1` on any skip (M10 arms A and B).
 
-**Ranking:
-by cause > any skip > none.**
+Ranking:
+by cause > any skip > none.
 Criterion:
 the reds a gate gets that are true.
 By cause is red exactly when the rule was omitted for the reason the owner names;
@@ -2200,9 +2204,9 @@ none leaves the silent pass the issue records.
 
 ### Part 4: a closing count
 
-- **None.**
-- **Option D3:
-  one closing line on standard error,**
+- None.
+- Option D3:
+  one closing line on standard error,
   "N package(s) not checked by rust/avoidable-closure".
   How it works:
   a line printed after the findings;
@@ -2221,8 +2225,8 @@ none leaves the silent pass the issue records.
   What a yes leaves undecided:
   the line's wording.
 
-**Ranking:
-D3 > none.**
+Ranking:
+D3 > none.
 Criterion:
 what a person sees without parsing JSONL.
 The line delivers the count to a reader of the run;
@@ -2297,7 +2301,7 @@ The one thing left to decide is the shape.
   What a yes leaves undecided:
   which of the `Unknown` branch's other causes keep status `2`,
   and whether the record's amendment is rewritten to name this cause.
-- **A warning-level skip:**
+- A warning-level skip:
   a `warn` finding of `rust/avoidable-closure` at the package's `Cargo.toml`
   naming the package and `rustup toolchain install <the name>`,
   status `0` unless `--max-warnings` is set,
@@ -2317,8 +2321,8 @@ The one thing left to decide is the shape.
   the wording of the command the skip names,
   and whether the record's list of skip causes is widened to include this one.
 
-**Ranking:
-a processing failure > a warning-level skip.**
+Ranking:
+a processing failure > a warning-level skip.
 Criterion:
 whether a gate can tell a run that checked nothing from a clean one.
 A processing failure gives status `2` and a record at the package;
@@ -2374,8 +2378,8 @@ both through `cargo-binstall` (`toolchain.plan.jsonc`).
   Result:
   none measured;
   the staleness rule is source.
-- **Option L:
-  an exact request for both tools.**
+- Option L:
+  an exact request for both tools.
   How it works:
   an exact version in the two rows.
   What it changes for good:
@@ -2391,8 +2395,8 @@ both through `cargo-binstall` (`toolchain.plan.jsonc`).
   What a yes leaves undecided:
   which version to hold now.
 
-**Ranking:
-keep `@latest` > L.**
+Ranking:
+keep `@latest` > L.
 Criterion:
 how soon the rule picks up an upstream fix.
 Today's compiler needs upstream's merged fix (the section on what is true today),
@@ -2423,15 +2427,15 @@ not a result.
   Result:
   measured counts (M3,
   recounted).
-- **A record of their own.**
+- A record of their own.
   How it works:
   a new file under `doc/planning/`.
   What it gives up:
   the comparison with the 2026-11-07 count,
   which a reader would have to make across files.
 
-**Ranking:
-the existing record > its own record.**
+Ranking:
+the existing record > its own record.
 Criterion:
 whether a reader can compare the two counts of the same quantity.
 A repository-wide count is not a package fact,
@@ -2455,19 +2459,19 @@ and it starts no work by itself.
 
 ### The lock's dated name
 
-**How it works.**
+How it works.
 A file in the package names the lock's `rust` entry and is regenerated from the lock
 (K1's file),
 so every rustup command in that directory answers the dated full name.
 The name moves when `toolchain:update` re-resolves the lock and the file is rewritten.
 
-**What it changes for good.**
+What it changes for good.
 The library's compiler is the toolchain the plan installs,
 and every move is a commit in `toolchain.lock.json` that a reader can find.
 It also puts a package-level `rust-toolchain.toml` back,
 where the 2026-10-18 record says the package has "no `rust-toolchain.toml` and no `RUSTUP_TOOLCHAIN` override".
 
-**What it gives up.**
+What it gives up.
 The compiler is as new as the last lock move,
 and today nothing moves the lock on a schedule:
 the timer stands `disabled; inactive (dead)`,
@@ -2475,7 +2479,7 @@ so the lock moves only when a person runs `mise run toolchain:update`.
 The record's status line says the timer was enabled on 2026-11-07;
 why it is off is not known.
 
-**Example and its result.**
+Example and its result.
 Input:
 the lock as it stands,
 `nightly-2026-11-16`,
@@ -2488,32 +2492,32 @@ the next `toolchain:update` resolves the channel's `c82ce1563`,
 and the same file then returns status 2 (measured for that compiler,
 M16).
 
-**Cost.**
+Cost.
 A generated file and its generator,
 and the person or task that runs the update.
 
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 Who runs `toolchain:update`,
 and whether the timer is re-enabled.
 
 ### The rustup channel named `nightly`
 
-**How it works.**
+How it works.
 The components go on the channel (Answer I's installation),
 and the library's compiler is whatever build the channel holds when a command runs.
 
-**What it changes for good.**
+What it changes for good.
 The library follows the channel a person's rustup moves,
 and no lock field names the compiler.
 
-**What it gives up.**
+What it gives up.
 Nothing in the repository moves that channel or records its move:
 a new nightly arrives with no commit,
 and a break arrives the same way.
 Adding the components may itself move the channel,
 which is unmeasured (question 1).
 
-**Example and its result.**
+Example and its result.
 Input:
 the channel as a fresh install resolves it,
 `c82ce1563`,
@@ -2524,14 +2528,14 @@ M12 arm A).
 On a channel frozen at `5df8c02af` the same state returns the six findings (measured,
 M8 arms B and C).
 
-**Cost.**
+Cost.
 A plan row for the channel's components,
 the decision on what the lock records,
 an owner for moving the channel,
 about 500 MB of components,
 and a compiler no commit records.
 
-**What a yes leaves undecided.**
+What a yes leaves undecided.
 Who runs rustup for the channel,
 and when.
 
@@ -2541,7 +2545,7 @@ Criterion:
 whether a move of the compiler is recorded and repeatable,
 which decides what a reader can check after a break.
 
-**The lock's dated name > the channel.**
+The lock's dated name > the channel.
 
 - A move of the lock is a commit in `toolchain.lock.json` a reader can find,
   and the plan installs exactly the toolchain the file names (line read of the plan row and the lock).
@@ -2563,7 +2567,7 @@ the difference this ranking turns on is who moves the compiler and whether the m
 
 ## How the decisions depend on each other
 
-- **Decision 1's ranking assumes Decision 2's answer T.**
+- Decision 1's ranking assumes Decision 2's answer T.
   Without the variable,
   K1 and K2 skip (M15a arms A and D),
   and I fails on the channel's compiler of that day for its own reason
@@ -2572,32 +2576,32 @@ the difference this ranking turns on is who moves the compiler and whether the m
   which is why questions 1 and 2 are answered together;
   the assumption is stated here rather
   than inside the ranking.
-- **Decision 8 is the preference behind Decision 1.**
+- Decision 8 is the preference behind Decision 1.
   It decides which of question 1's answers to prefer when both would work,
   and it changes no delivery.
   An owner may prefer the channel and still take K1 while I returns status 2,
   or prefer the lock's name and still take I once a `cargo-dylint` release lands.
-- **Under Answer I,
-  T's value is the floating channel's name.**
+- Under Answer I,
+  T's value is the floating channel's name.
   The lock records `RUSTUP_TOOLCHAIN` as the dated name in the `rust` entry's environment.
   Whether the lint task receives that value was not measured.
   If it does,
   T must override it rather than set it,
   and that is one more line in the task.
-- **Decision 3 and Decision 4 deliver only under an answer to Decision 1 whose compiler builds Dylint.**
+- Decision 3 and Decision 4 deliver only under an answer to Decision 1 whose compiler builds Dylint.
   Today that is K1 or K2;
   under I the warm command fails before a driver exists (M12 arm B).
   Decision 3 is answered after 1 and 2 for that reason;
   Decision 4 can wait,
   because its own answers are unmeasured and the job cannot start the linter today.
-- **Decision 6 interacts with Decision 3:**
+- Decision 6 interacts with Decision 3:
   a move of `cargo-dylint` invalidates the driver,
   so a pinned tool makes a rebuild deliberate and `@latest` makes it automatic.
-- **Decision 5 is independent of all of them:**
+- Decision 5 is independent of all of them:
   it changes what an absent rule says,
   not whether it runs,
   and its fifth part is a defect the work fixes without asking.
-- **Decision 7 is independent:**
+- Decision 7 is independent:
   it changes where a count lives.
 
 ## Combinations, and what cannot be built
@@ -2605,29 +2609,29 @@ the difference this ranking turns on is who moves the compiler and whether the m
 Buildable,
 with the extra work named:
 
-- **Answer I with Answer C or Answer H.**
+- Answer I with Answer C or Answer H.
   Both CI answers install the lock's nightly with its components and file a driver for that name.
   Under I they would have to install the channel plus components and file the driver under the channel's name,
   which is a different set of steps,
   not the ones described,
   and neither would follow the plan row.
-- **Answer A with Answer I.**
+- Answer A with Answer I.
   A files a driver for "the toolchain the library directory reports",
   which under I is the channel's name.
   The asset then goes stale at the next nightly move,
   and nothing in the repository moves or rebuilds it.
-- **Design CL or Design SH with Answer K1.**
+- Design CL or Design SH with Answer K1.
   Both meet the first need and leave the second unmet,
   so the run still skips (M15a arm D).
   They become sufficient only with the components on the floating channel (Answer I)
   or with an exported variable (Mechanism T).
-- **Option F with any provider.**
+- Option F with any provider.
   F fills caches;
   it provides no driver and no compiler.
   Under K1 the driver build clones `rust-clippy`,
   so F alone cannot make the first run offline;
   under I today the build fails before the caches matter.
-- **The channel as question 8's preference with Answer K1 or K2.**
+- The channel as question 8's preference with Answer K1 or K2.
   A preference changes no delivery:
   an owner who prefers the channel can take K1 while I returns status 2,
   and move to I once a `cargo-dylint` release lands.
@@ -2637,23 +2641,23 @@ with the extra work named:
 
 Not buildable as stated:
 
-- **Answer K1 or K2 with option F and no network at all.**
+- Answer K1 or K2 with option F and no network at all.
   The driver build for a dated name clones `rust-clippy` (3 `git` executions,
   M15a arm B),
   so the first run needs `git` and the network whatever the cargo caches hold.
-- **A severity keyed by cause with a status keyed on any skip.**
+- A severity keyed by cause with a status keyed on any skip.
   The first leaves prerequisite skips at `warn`;
   the second makes the same skips red.
-- **`MONOCHROMATIC_LINT_CARGO` with the component check.**
+- `MONOCHROMATIC_LINT_CARGO` with the component check.
   The linter skips that check while the variable is set,
   so taking the replacement cargo gives up the check rather than satisfying it.
 
 Two combinations whose result is not known:
 
-- **Mechanism T with Answer I when the lint task inherits the lock's exported `RUSTUP_TOOLCHAIN`.**
+- Mechanism T with Answer I when the lint task inherits the lock's exported `RUSTUP_TOOLCHAIN`.
   The task would have to override a dated value with the channel's;
   not measured.
-- **Answer A with the lean cleaner.**
+- Answer A with the lean cleaner.
   The cleaner keeps a toolchain a checkout pins,
   one rustup names as default or an override,
   one a process runs or has in its environment,
@@ -2669,8 +2673,8 @@ Each question is one the owner alone can answer,
 and says what a yes leaves undecided.
 Which to answer first is stated in "Which questions come first".
 
-1. **Which compiler should build the closure lint's library,
-   and so which name should its driver be filed under?**
+1. Which compiler should build the closure lint's library,
+   and so which name should its driver be filed under?
    The lock's dated nightly,
    by a file generated from the lock (K1);
    a date written by hand in the same file (K2);
@@ -2696,7 +2700,7 @@ Which to answer first is stated in "Which questions come first".
    A yes to I leaves undecided what the lock and `env.RUSTUP_TOOLCHAIN` record for the channel,
    who moves the channel,
    and what to do on a nightly that breaks the library.
-2. **How should the toolchain variable reach the lint's `cargo` tree?**
+2. How should the toolchain variable reach the lint's `cargo` tree?
    The lint task's own environment,
    with the proxies first (T);
    no change,
@@ -2710,7 +2714,7 @@ Which to answer first is stated in "Which questions come first".
    A yes to T leaves undecided whether the shadow gets a rule for that tree.
    A yes to either design leaves undecided what replaces the shadow's checks for that build,
    and how the linter's own compiler probe comes to read a compiler with `rustc-dev`.
-3. **Who should build the driver on a person's machine?**
+3. Who should build the driver on a person's machine?
    A step in the root lint task that runs the warm command (B);
    the documented manual warm (Z);
    or a plan row that builds it at install time (A).
@@ -2725,7 +2729,7 @@ Which to answer first is stated in "Which questions come first".
    F,
    pre-filling the caches,
    can be added to any of the three and is not one of them.
-4. **Should a pull request get the rule?**
+4. Should a pull request get the rule?
    A prepared image the job runs (C);
    the job provisioning the tools itself (H);
    or neither.
@@ -2737,8 +2741,8 @@ Which to answer first is stated in "Which questions come first".
    A yes to H leaves undecided which of its four steps change,
    how the cache is keyed,
    and what the job costs in wall time.
-5. **What should a run say when the rule did not check a package,
-   and what should it exit with?**
+5. What should a run say when the rule did not check a package,
+   and what should it exit with?
    Four parts,
    each answerable alone and combinable:
    the severity (a severity per cause,
@@ -2767,8 +2771,8 @@ Which to answer first is stated in "Which questions come first".
    A yes to a status leaves undecided the number.
    A yes to a count leaves undecided the line's wording.
    A yes to either shape leaves undecided which of the `Unknown` branch's other causes keep status `2`.
-6. **Should `cargo-dylint` and `dylint-link` stay at `@latest`,
-   or be pinned to exact versions (L)?**
+6. Should `cargo-dylint` and `dylint-link` stay at `@latest`,
+   or be pinned to exact versions (L)?
    Keeping `@latest` follows the owner's "update EVERYTHING (not just rust) daily"
    and picks up upstream's fix on the next `toolchain:update` a person runs,
    with no edit of the plan or the lock;
@@ -2777,15 +2781,15 @@ Which to answer first is stated in "Which questions come first".
    Today the timer is disabled,
    so neither row moves without a person either way.
    A yes to L leaves undecided which version to hold now.
-7. **Where should the counts of the rule's repository-wide run live,
-   and should the run be repeated on this machine?**
+7. Where should the counts of the rule's repository-wide run live,
+   and should the run be repeated on this machine?
    Beside the 2026-11-07 count in `doc/planning/repository-linter-stays-at-zero.md`,
    or in a record of their own.
    A yes leaves undecided whether the host run the issue asked for is repeated,
    and when.
-8. **Which name should `latest` mean for the library's compiler:**
-   **the lock's dated name,
-   or the name of the rustup channel `nightly`?**
+8. Which name should `latest` mean for the library's compiler:
+   the lock's dated name,
+   or the name of the rustup channel `nightly`?
    The lock's name is written by a generated file and moves when `toolchain:update` runs,
    which today is only when a person runs it (the timer is disabled);
    the channel moves only when a person runs rustup,

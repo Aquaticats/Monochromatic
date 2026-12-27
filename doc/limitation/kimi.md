@@ -84,11 +84,11 @@ What was asked:
 
 A three-option question about whether the `/goal` command surface and `goal_complete` tool should be:
 
-- **A.**
+- A.
    byte-for-byte compatible with upstream `0.12.0`;
-- **B.**
+- B.
    kept but with minor cleanups;
-- **C.**
+- C.
    redesigned entirely into a richer command set such as `/goal set`,
   `/goal list`,
    and separate pause/resume/clear tools.
@@ -126,13 +126,13 @@ What was asked:
 
 A three-option question about what `/goal pause` should do to the current turn:
 
-- **A.**
+- A.
    hard pause:
    abort the current agent turn immediately;
-- **B.**
+- B.
    soft pause:
    let the current turn finish normally;
-- **C.**
+- C.
    conditional pause:
    abort only if Pi is still in the LLM generation phase,
    otherwise let tools finish.

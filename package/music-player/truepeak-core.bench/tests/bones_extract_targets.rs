@@ -1,10 +1,8 @@
 //! What:
 //!  `bones-extract.ts` runs from the committed tree,
-//!  taking its lossy targets from `out/tracks-fine.jsonl` instead of an untracked
-//!  `analysis/bones-targets.txt`.
+//!  taking its lossy targets from `out/tracks-fine.jsonl` instead of an untracked `analysis/bones-targets.txt`.
 //! Why:
-//!  the committed driver threw ENOENT on every run because that path list was
-//!  absent from the repository.
+//!  the committed driver threw ENOENT on every run because that path list was absent from the repository.
 
 use std::fs;
 use std::path::{

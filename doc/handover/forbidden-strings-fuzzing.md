@@ -316,7 +316,7 @@ create `fuzz/fuzz_targets/<name>.rs`
 and add a matching `[[bin]]` block to `fuzz/Cargo.toml`.
 Order by priority:
 
-1.  **`fuzz_extract_gate_soundness`** — primary.
+1.  `fuzz_extract_gate_soundness` — primary.
      Per §7.1:
      assert that for every regex match in haystack,
      at least one extracted gate substring from `extract_gating_substrings` is present in the haystack under the
@@ -327,7 +327,7 @@ Order by priority:
      and zero-match cases.
      Panic message:
      pattern source + content length + SHA-256 hex digest only (never raw bytes).
-2.  **`fuzz_ruleset_scan_invariants`** — build a bounded ruleset,
+2.  `fuzz_ruleset_scan_invariants` — build a bounded ruleset,
      run `scan_content`,
      assert:
      every hit re-checks via regex on raw bytes,
@@ -335,28 +335,28 @@ Order by priority:
      hit set invariant to rayon thread count,
      hit set invariant to rule order,
      hit format matches the `path:line:cols rule=N` shape.
-3.  **`fuzz_regex_engine_dispatch`** — assert resharp-only constructs route to resharp;
+3.  `fuzz_regex_engine_dispatch` — assert resharp-only constructs route to resharp;
      plain constructs route to `regex` crate.
      For the feature subset both engines agree on,
      compare `is_match` and non-empty `find_all` on bounded haystacks.
      Gate the comparison via `both_engines_agree(src)` so the target stays sound as either engine evolves.
-4.  **`fuzz_regex_syntax_walkers`** — panic-freedom + index invariants for `group_body_start`,
+4.  `fuzz_regex_syntax_walkers` — panic-freedom + index invariants for `group_body_start`,
      `find_matching_close_paren`,
      `skip_any_quantifier`,
     `quantifier_is_required`,
      `skip_class_body`,
      `walk_literal_bytes`.
-5.  **`fuzz_scan_format`** — line-index construction,
+5.  `fuzz_scan_format` — line-index construction,
      byte-to-line/column,
     hit-end clipping,
      `format_hit` redaction.
      Negative invariant:
      the formatted hit never contains any matched byte from the content slice.
-6.  **`fuzz_residual_shards`** — each input regex appears exactly once across shards;
+6.  `fuzz_residual_shards` — each input regex appears exactly once across shards;
      if any member regex matches a haystack,
      the combined- shard gate returns `Ok(true)` or `Err(())`,
      never `Ok(false)`.
-7.  **`fuzz_literal_roundtrip`** — keep only if cheap.
+7.  `fuzz_literal_roundtrip` — keep only if cheap.
 
 Delete `fuzz/fuzz_targets/fuzz_target_1.rs` when the first real target lands.
 
@@ -417,8 +417,8 @@ Run in order:
     Cargo lockfiles are not gitignored.
 9.  Sentinel commands from `AGENTS.md` "Git cleanup and worktree safety
     reviews" to confirm no fuzz output escapes the ignore set.
-10. **Soundness-by-revert (load-bearing!
-    )**:
+10. Soundness-by-revert (load-bearing!
+    ):
     - Create a disposable worktree from current `main`.
     - In the worktree,
        `git revert --no-commit e49d8694` (the `(?u)` extraction skip fix).
@@ -1179,10 +1179,10 @@ Clippy clean.
      It was added under the old broken renderer;
      may decode to something entirely different now and may not need a validator at all.
     Verify before adding more pre-validators.
-3.  **Optional**:
+3.  Optional:
      Document the pre-validators in `FUZZING.md` per plan §10.
      Defer if not blocking other work.
-4.  **Optional**:
+4.  Optional:
      Commit the pre-existing uncommitted README + fuzz/`Cargo.toml` + fuzz/dictionaries/forbidden-strings.
     dict changes (the dictionary fix is a real bug fix;
      the others are small/cosmetic).

@@ -570,6 +570,7 @@ files(
 files(
     name="workspace_sources_package_async-prompt_cli",
     sources=[
+        "package/reading-a-shells-screen/core-rust/**",
         "package/rewrite-template/core-rust/**",
         "package/speed-comparison-in-turns/core-rust/**",
     ],
@@ -587,6 +588,7 @@ files(
     sources=[
         "package/desktop-notification/core-rust/**",
         "package/jsonc-edit/core-rust/**",
+        "package/reading-a-shells-screen/core-rust/**",
         "package/rewrite-template/core-rust/**",
         "package/speed-comparison-in-turns/core-rust/**",
     ],
@@ -1465,6 +1467,7 @@ files(
         "package/logger/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
+        "package/shell-argument/core/**",
         "package/test-harness/core/**",
         "package/test-harness/core-diagnostic/**",
         "package/test-harness/core-expect/**",
@@ -6111,6 +6114,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_reading-a-shells-screen_core-rust",
+    sources=["package/reading-a-shells-screen/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_waiting-in-tests_core-rust",
     sources=["package/waiting-in-tests/core-rust/**"],
 )
@@ -7167,6 +7175,7 @@ adhoc_tool(
         "//package/pnpm-shadow/cli:build",
         "//package/podman-shadow/cli:build",
         "//package/putting-a-hook-into-every-shell/core-rust:build",
+        "//package/reading-a-shells-screen/core-rust:build",
         "//package/repository-link/check:build",
         "//package/repository-move/cli:build",
         "//package/rgffplay/cli:build",
@@ -7760,6 +7769,7 @@ adhoc_tool(
         "//package/pnpm-shadow/cli:test",
         "//package/podman-shadow/cli:test",
         "//package/putting-a-hook-into-every-shell/core-rust:test",
+        "//package/reading-a-shells-screen/core-rust:test",
         "//package/search-shadow/cli:test",
         "//package/rewrite-template/core-rust:test",
         "//package/speed-comparison-in-turns/core-rust:test",
@@ -8405,6 +8415,7 @@ adhoc_tool(
         "//package/pnpm-shadow/cli:lint",
         "//package/podman-shadow/cli:lint",
         "//package/putting-a-hook-into-every-shell/core-rust:lint",
+        "//package/reading-a-shells-screen/core-rust:lint",
         "//package/repository-link/check:lint",
         "//package/repository-move/cli:lint",
         "//package/rgffplay/cli:lint",

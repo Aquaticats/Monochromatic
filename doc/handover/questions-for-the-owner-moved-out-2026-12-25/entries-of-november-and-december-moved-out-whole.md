@@ -13,8 +13,8 @@ so the coordinating session sorted the eighteen drafts like this.
 The owner has reviewed none of it,
 and any of it is open to veto.
 
-- **Overtaken,
-  not asked:**
+- Overtaken,
+  not asked:
   reporting Mise's slow task loading upstream
   (Mise left the repository,
   this workstation and the Mac on 2026-12-19);
@@ -22,8 +22,8 @@ and any of it is open to veto.
   (no OVHcloud machine is provisioned,
   by the owner's "Do not provision OVH.",
   and outside work runs at Beam).
-- **Settled by the session with the draft's first-ranked option,
-  veto open:**
+- Settled by the session with the draft's first-ranked option,
+  veto open:
   the wrapper refuses every shell alias it cannot read in a repository with slot records
   (the pattern of the owner's four answers of 2026-11-26);
   the repository link's messages say "the drive recorded for this repository" and keep the on-disk suffix;
@@ -43,8 +43,8 @@ and any of it is open to veto.
   the wrapper's direct-check sentence keeps its staging clause,
   the note guard stays in its lane and `Ending::Refuse` stays documented as unused;
   the backup keeps the checkout out of Kopia and keeps the three missing sources on `manual`.
-- **Put to the owner,
-  because each changes the owner's rules:**
+- Put to the owner,
+  because each changes the owner's rules:
   adding `SYO` and `KDT` to `AGENTS.md`,
   and whether one clause per line becomes the Markdown house style in `MD1`.
 Entries whose questions the owner answered or later work overtook were removed.
@@ -102,7 +102,7 @@ Answer:
 
 ## Remaining Git cost question from 2026-12-07
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -150,7 +150,7 @@ under the section named.
   and a line that names one makes them run the command once for each.
 ## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -220,7 +220,7 @@ because some of them name processes that are running.
 
 ## Veto open: which tool versions the cleanup pass of `mpm-shadow` keeps (recorded 2026-12-04T07:48:43-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -259,7 +259,7 @@ A different one changes what the round builds before it merges.
 
 ## Veto open: the gate's container on a rented machine starts with its AppArmor confinement off (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -344,7 +344,7 @@ or say so in the session.
 
 ## Veto open: a link into a drive that is not mounted keeps its push retries (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -408,7 +408,7 @@ or say so in the session.
 
 ## Veto open: the merge pass walks the index a window at a time beside the whole-file parser (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -474,7 +474,7 @@ or say so in the session.
 
 ## Veto open: a command's line about a push record says only what a command can prove (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -530,7 +530,7 @@ or say so in the session.
 
 ## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: the guard leaves the systemd manager's private socket as it is (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -588,7 +588,7 @@ or say so in the session.
 
 ## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: the clause for a lines file that stands and cannot be read goes into round C7 (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -642,7 +642,7 @@ or say so in the session.
 
 ## Veto open: the most of one task's mapped files a forced act reads stays one mebibyte (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -712,7 +712,7 @@ or say so in the session.
 
 ## Veto open: the sentence for a session with no service and no manager leads with what the command saw (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -789,7 +789,7 @@ or say so in the session.
 
 ## Veto open: a failed read of the machine listing is sent again, three times typed into the package (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -874,7 +874,7 @@ or say so in the session.
 
 ## Veto open: `mpm-shadow install <tool>` keeps converging every locked tool (recorded 2026-12-01T11:57:17-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -927,7 +927,7 @@ and takes these.
   and a script that tests for a status other than zero reads both as "look at this".
 ## Veto open: four findings of the forced removal's Low list, taken after a gate read (recorded 2026-12-01T11:43:52-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1008,7 +1008,7 @@ or say so in the session.
 
 ## Veto open: a printed command is read the same by bash, zsh, ksh and fish (recorded 2026-12-01T09:50:33-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1148,7 +1148,7 @@ and these are its picks.
 
 ## Veto open: what the coordinating session took on 2026-11-29 without asking (recorded 2026-11-29T06:26:56-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1455,7 +1455,7 @@ because a dialog holds the session and no round merges until it is answered
 
 ### The 60 s bound on the Git calls `cargo-shadow` makes before a command (issue 6555)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1517,7 +1517,7 @@ in the order the read gives:
 
 ### An ignored-state copy owed to a worktree that is gone (issue 6557)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1542,8 +1542,8 @@ Note 2026-12-15T18:55:05-05:00:
 renamed on 2026-12-14 in `f6f0e0ef8b` (`doc/decision/chromapm-adoption.md`).
 This record keeps the names of its time.
 
-**Question 1:
-what happens to a stage folder whose maker is proved gone.**
+Question 1:
+what happens to a stage folder whose maker is proved gone.
 The answers:
 keep the rule as built,
 which deletes the folder whole including anything put in it since;
@@ -1554,8 +1554,8 @@ The page ranks them 1a > 1b > 1c by what each delivers,
 and states that the owner's rule about a person's data bears on the first answer.
 Answered before any work on the rule starts.
 
-**Question 2:
-what the command says about a worktree that is gone.**
+Question 2:
+what the command says about a worktree that is gone.
 The answers:
 stop the owed line when the destination is gone and unregistered,
 and keep the line about the folder;
@@ -1565,14 +1565,14 @@ The page ranks them 2a > 2b > 2c,
 and none of them deletes a record while a folder stands except the third,
 which loses the folder's only name.
 
-**Question 3:
-a line that repeats for a stage the wrapper keeps.**
+Question 3:
+a line that repeats for a stage the wrapper keeps.
 Say it once per folder,
 or every time as now.
 This changes words only.
 
-**Question 4:
-a folder that no claim and no journal names.**
+Question 4:
+a folder that no claim and no journal names.
 Sweep for it,
 or do not.
 No such folder stood at any reading of 2026-11-29.
@@ -1594,7 +1594,7 @@ Questions 2 to 4 wait for a narrow revision of those passages.
 
 ### How starts from several launchers order their worktree adds (issue 6563)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1685,7 +1685,7 @@ which was true when it was written and is not true of `0.6.1-alpha.56`.
 
 ### What a landing writes for a path it has not read (issue 6566)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1727,7 +1727,7 @@ and the owner decides it there.
 
 ### Two bounds no round may size (issue 6556)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1759,7 +1759,7 @@ None holds a merge or a release.
 
 ### Picks made, veto open
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1837,7 +1837,7 @@ None holds a merge or a release.
 
 ### What the waiting notice says after a step's bound has come
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1850,7 +1850,7 @@ A says the stop was sent and that the command still waits for the kernel to let 
 
 ### What a push does when its step's watch cannot start
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1876,7 +1876,7 @@ so what a choice needs is stated here.
 
 ### Which slice a TypeScript check's scope is counted in (issue 6605)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1912,7 +1912,7 @@ and C leaves those uncounted.
 
 ### Whether a check that passed while held at its quota says so (issue 6605)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1936,7 +1936,7 @@ and the line is what tells a slow host from a slow check.
 
 ### One set of bounds for every check, or one per check (issue 6605)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -1965,7 +1965,7 @@ and no check has yet run away.
 
 ### Whether the package guide's rule on a test's children binds its TypeScript tests (issues 6596 and 6608)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -2141,7 +2141,7 @@ and nothing is built on A without an answer.
 
 ### Four choices from the read-only rounds of 2026-12-07 on open tasks (taken 2026-12-07T11:20:03-05:00, veto open)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -2179,7 +2179,7 @@ the session took the first-ranked option of each.
   leaving it (open for any run that breaks the rule).
 ### The root handler reads every holder namespace before it moves a clone (taken 2026-12-07T10:54:46-05:00, veto open)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -2231,7 +2231,7 @@ in its sections of 2026-12-07.
 
 ### Four choices from the first routing table of the open issues (taken 2026-12-02T05:50:08-05:00, veto open)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -2490,7 +2490,7 @@ The same fact raises a question that does need you,
 
 ## Picks made for the owner, veto open (recorded 2026-11-10 and 2026-12-01)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -2604,7 +2604,7 @@ KDT:
 
 ## Open: should the package.json repository rule also cover paused and deprecated packages? (recorded 2026-11-26T00:32-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -2683,7 +2683,7 @@ The coordinating session read its report whole and wrote this entry.
 
 ### The asking again is sized to a measured reexec
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -2743,7 +2743,7 @@ None holds a release.
 
 ### No resolved merge answer holds a copy of a line a side deleted
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -2856,7 +2856,7 @@ because nothing needs the link.
 
 ### The row declares `cargo-fmt` and `rustfmt`, and no component it declares installs them
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -2929,7 +2929,7 @@ None holds a release.
 
 ### The scanner of forbidden strings: what a link given by name means
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -3002,7 +3002,7 @@ each stands unless the owner says otherwise.
 
 ### The driver: a round's edits landed in the main checkout
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -3062,7 +3062,7 @@ which would also refuse `git worktree prune` typed where there is no repository 
 
 ## Veto open: what was done or picked on 2026-11-27 after 20:00 (recorded 2026-11-27T20:47:01-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -3117,7 +3117,7 @@ and each can be undone.
 
 ## Veto open: what the rounds read on the night of 2026-11-27 chose or left (recorded 2026-11-27T21:42:08-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -3142,7 +3142,7 @@ and each can be undone.
   and whether a scope's creation that meets a reexec is tried again is set out for the owner and not built.
 ## Veto open: what four more results of the night of 2026-11-27 left (recorded 2026-11-27T22:15:09-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -3188,7 +3188,7 @@ and none of them holds it.
 
 ### Six proposals whose questions come after their gate reads
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -3239,7 +3239,7 @@ whose scratch expires a day after its last change:
 
 ## Veto open: what the round that made the removal read force chose (recorded 2026-11-28T08:02:12-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -3270,7 +3270,7 @@ whose scratch expires a day after its last change:
 
 ## Veto open: what the linter's three rounds of 2026-11-28 were told to build (recorded 2026-11-28T08:38:31-05:00)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -3383,7 +3383,7 @@ none.
 
 ### The linter's closure rule, on a package it did not check
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -3490,7 +3490,7 @@ and the folder's own record says so where it first names them.
 
 ### The mvm create that runs out of size in every family it keeps
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -3584,7 +3584,7 @@ none.
 
 ### The OVHcloud price a create prints, read as the whole hour
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -3977,8 +3977,8 @@ Merge into `main`:
 
 What it chose that its brief did not decide:
 
-- **The skip is keyed on the plan,
-  not the lock.**
+- The skip is keyed on the plan,
+  not the lock.
   Way not taken:
   skip when the lock is absent,
   the file the run failed to read.
@@ -3989,22 +3989,22 @@ What it chose that its brief did not decide:
   Cost of the other:
   a lock without a plan would look like "nothing to do" while both tasks would refuse,
   hiding a broken pair.
-- **The skip is `unchanged` plus one journal line,
-  no notification.**
+- The skip is `unchanged` plus one journal line,
+  no notification.
   Way not taken:
   put it in the notification as a problem.
   Cost:
   a person who reads only the desktop is not told this machine has no machine-global toolchain.
   The brief says the absence is not a failure and asks for one line,
   so the desktop stays for things that need a look.
-- **Absence is `FILE_NOT_THERE`,
-  and a new `removeFile` effect exists.**
+- Absence is `FILE_NOT_THERE`,
+  and a new `removeFile` effect exists.
   Ways not taken:
   `undefined` (refused by `no-restricted-syntax/no-nullish-union`),
   or writing an empty file back (leaves a file where there was none,
   which `mpm-shadow` would then refuse as an unreadable plan or lock).
-- **A throw lands nothing from the whole group,
-  soft steps included.**
+- A throw lands nothing from the whole group,
+  soft steps included.
   Way not taken:
   treat a throw inside a soft step as a soft failure (restore only that step's files and let the group go on).
   Cost of the choice:
@@ -4013,20 +4013,20 @@ What it chose that its brief did not decide:
   a throw is not a command failure,
   its extent is unknown,
   and a narrower restore can leave files the step declared it does not own.
-- **Two catches,
-  not one.**
+- Two catches,
+  not one.
   `runGroup` restores because only it holds the snapshot;
   `runGroupOrFailure` covers a throw
   before the snapshot,
   where nothing was changed.
   A single catch cannot restore.
-- **Two sibling modules.**
+- Two sibling modules.
   `src/daily-update-run-steps.ts` (the step runner,
   re-exported by `daily-update-run.ts`) and
   `src/daily-update-checks-fixture-replies.ts` (the stand-in `gh`) were split out because `eslint(max-lines)` counts 300
   and the two files crossed it.
   No behaviour moved.
-- **One line this round did not write was reformatted.**
+- One line this round did not write was reformatted.
   `package/monorepo-task/core-exec/README.md`,
   "The whole-path suite is opt-in,
   so a plain `test:unit` skips it;"
@@ -4059,7 +4059,7 @@ Merge into `main`:
 
 What it chose that its brief did not decide:
 
-- **The session-start hook over a Pi-side surface.**
+- The session-start hook over a Pi-side surface.
   Way not taken:
   an extension of `package/pi-plugin/current-time-context` or a new Pi plugin.
   Cost:
@@ -4070,20 +4070,20 @@ What it chose that its brief did not decide:
   Also not taken:
   the statusline,
   which a person meets constantly but which cannot carry a sentence with a command.
-- **The hook reads the entry from the workspace's own path.**
+- The hook reads the entry from the workspace's own path.
   Way not taken:
   walking to the main checkout inside the plugin.
   Cost of the taken way:
   a session in a checkout older than the entry is silent.
   That is the safe direction,
   and it keeps the worktree-to-main rule in one package.
-- **The install's report is one function with the failure rethrown.**
+- The install's report is one function with the failure rethrown.
   Way not taken:
   exiting 0 after the report.
   Cost:
   a failing install still fails loudly,
   which is what a caller scripting the install needs.
-- **No marker records a deliberate `--no-enable`.**
+- No marker records a deliberate `--no-enable`.
   Way not taken:
   a state file beside the units.
   Cost of the taken way:
@@ -4092,14 +4092,14 @@ What it chose that its brief did not decide:
   The planning record says the units' own settings are not this round's to change,
   and a marker is state I did not
   judge worth adding for a case the brief asks not to call a fault (the not-installed and no-manager cases are).
-- **The calendar reading is a whitelist.**
+- The calendar reading is a whitelist.
   Way not taken:
   `systemd-analyze calendar` plus date parsing.
   Cost:
   a schedule outside the whitelist says the period could not be read instead of computing it.
   The whitelist is what the unit uses,
   and the refusal is tested.
-- **No podman test of a real user manager.**
+- No podman test of a real user manager.
   See "What was not run".
 
 What it asks the owner:
@@ -4298,7 +4298,7 @@ Merge into `main`:
 
 What it chose that its brief did not decide:
 
-- **Two asks rather than one ask sliced into chunks.**
+- Two asks rather than one ask sliced into chunks.
   Slicing the same walk and stopping at the first slice that names a gone object
   would have made the control cheaper still (a 1,024-name slice costs about 35 ms).
   It was not taken because each ask would then be smaller than one command line,
@@ -4309,23 +4309,23 @@ What it chose that its brief did not decide:
   one more Git process per question,
   and two asks that are not atomic against a store that changes between them.
   Both are written beside the code and in the troubleshooting doc.
-- **`GIT_NO_LAZY_FETCH=1` on the presence ask.**
+- `GIT_NO_LAZY_FETCH=1` on the presence ask.
   Without it a partial clone fetches the object the question is about and answers present,
   which is a network write and a different answer from the walk's.
   A Git older than the May 2024 maintenance releases ignores the variable;
   that window is the one the wrapper's early size read already records.
-- **The bound is unchanged.**
+- The bound is unchanged.
   Nothing measured says 120 seconds is too short for a plumbing read;
   the step was asking for 10 seconds of work to answer a question that needs one gone object.
-- **The measurement image bakes a host-built test binary into the gate's own test image**
+- The measurement image bakes a host-built test binary into the gate's own test image
   rather than rebuilding the gate image inside it.
   The binary is the same test build the gate makes (`--lib --features test-only-switches`),
   and nothing is mounted into the measurement container,
   but the image's own compile step was not what ran.
   The way not taken rebuilds the gate image per arm,
   which costs about eight minutes and a 4.3 GB image layer per build for the same code.
-- **The records live in the package and in `doc/troubleshooting/`,
-  not in the planning record.**
+- The records live in the package and in `doc/troubleshooting/`,
+  not in the planning record.
   `doc/planning/github-hosted-runners-for-package-checks-and-a-guest.md` is about hosted runners,
   and the fact here is a package's step and an external tool's cost,
   so it is in `package/git-policy/cli/doc/object-database-and-a-reftable-ref-store.md`
@@ -4557,7 +4557,7 @@ none.
 
 ### The wrapper's alpha.54 and alpha.55 reads, each finding's verdict
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -4626,7 +4626,7 @@ none.
 
 ### The mount handler finishes an unmount of a clone standing on its staging folder
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -5003,7 +5003,7 @@ its branch and the merge commit that brought it to `main`.
 
 ### A create its bound kills leaves no machine (round report)
 
-**Held:**
+Held:
 the owner's hold of 2026-12-18 covers this issue,
 filed before 2026-12-18T22:51:20-05:00.
 
@@ -5117,8 +5117,8 @@ Merge into `main`:
 
 #### What this round chose that the brief did not decide
 
-- **The byte bound is a fixed 4 MiB,
-  not a share of memory.**
+- The byte bound is a fixed 4 MiB,
+  not a share of memory.
   Way not taken:
   no per-file bound at all,
   so a file of another kind at a `.d` name is read until it ends.
@@ -5126,8 +5126,8 @@ Merge into `main`:
   a real dependency file larger than 4 MiB keeps its tree instead of judging it,
   which is a kept tree and not a removed one,
   and no file this account has comes near it.
-- **The deadline is the only time bound;
-  there is no per-pass byte budget.**
+- The deadline is the only time bound;
+  there is no per-pass byte budget.
   Way not taken:
   a byte budget per pass,
   exhausting into "kept,
@@ -5138,29 +5138,29 @@ Merge into `main`:
   with a byte budget,
   trees at the end of the list could be starved of the read for every pass,
   which is worse.
-- **A C compiler's escaping is answered as an extra reading,
-  not as a replacement.**
+- A C compiler's escaping is answered as an extra reading,
+  not as a replacement.
   Way not taken:
   unescape unconditionally,
   which would break a rustc path that really holds `$$`.
-- **A profile directory with no lock file is locked,
+- A profile directory with no lock file is locked,
   scanned and timed,
-  and the tree is skipped.**
+  and the tree is skipped.
   Way not taken:
   take a lock by creating the lock file,
   which writes into a tree a build may be using.
-- **The trash keeps only names its own claims write.**
+- The trash keeps only names its own claims write.
   Way not taken:
   keep the swapped entry too;
   see Low 9.
-- **The count is split in two rather than reworded into one neutral phrase.**
+- The count is split in two rather than reworded into one neutral phrase.
   Way not taken:
   one phrase covering both causes,
   which is what the read objected to.
-- **`NOT_AN_IMAGE` lost a form rather than gaining the measured ones.**
+- `NOT_AN_IMAGE` lost a form rather than gaining the measured ones.
   Way not taken:
   keep `unable to find image` and document it as a guess.
-- **The linter's own `--fix` moved line breaks in the three Markdown files it was run on.**
+- The linter's own `--fix` moved line breaks in the three Markdown files it was run on.
   That touches lines this round did not write (whitespace only,
   the repository's semantic-line-break rule).
   Way not taken:
@@ -5258,7 +5258,7 @@ Merge into `main`:
 
 #### The pick for a caller who writes one number
 
-**A caller who writes one of the two numbers is left to that number alone.**
+A caller who writes one of the two numbers is left to that number alone.
 The floor the caller did not write stays unconstrained,
 and the backend's own order picks among the sizes that meet what was written.
 
@@ -5286,8 +5286,8 @@ and `guestAllocation`'s one-number control holds it.
 
 Each with the way not taken and what it costs.
 
-1. **The local backend keeps its own constants,
-   derived from the shared floors.**
+1. The local backend keeps its own constants,
+   derived from the shared floors.
    `src/config.ts` computes `DEFAULT_VCPUS` and `DEFAULT_MEMORY_MIB` from
    `DEFAULT_FLOOR_VCPUS` and `DEFAULT_FLOOR_MEMORY_GIB`,
    and `guestAllocation` keeps reading the constants.
@@ -5300,8 +5300,8 @@ Each with the way not taken and what it costs.
    `guest-allocation.unit.test.ts` holds the two constants beside the shared floors,
    so they cannot drift,
    and holds the numberless guest at 4 vCPUs and 8,192 MiB.
-2. **The Hetzner create's line names the hour,
-   reading the currency once.**
+2. The Hetzner create's line names the hour,
+   reading the currency once.
    When the default set the floors,
    the line reads `GET /pricing` for the currency and prints the type's hourly gross price with what it excludes,
    as the listing does.
@@ -5314,7 +5314,7 @@ Each with the way not taken and what it costs.
    the benefit is that a caller who wrote no number sees what the machine costs without a second command.
    This path has no end-to-end unit test (a live Hetzner create is billed and this round made none);
    its wording is covered by `size-line.unit.test.ts` against a stand-in type record.
-3. **A clone keeps its own order and only gains the floors.**
+3. A clone keeps its own order and only gains the floors.
    The OVHcloud clone takes the smallest size that meets the floors in the source's region through an unpriced walk;
    the Hetzner clone takes the cheapest type of the snapshot's architecture that meets them.
    Way not taken:
@@ -5322,7 +5322,7 @@ Each with the way not taken and what it costs.
    Cost:
    the clone would read the public catalogue and buy the cheapest size rather than the smallest,
    which is a second change in the same path.
-4. **Refusal wording names the default's floors where a person meets it first.**
+4. Refusal wording names the default's floors where a person meets it first.
    The Hetzner refusal and OVHcloud's "no region among …" message name them.
    Way not taken:
    thread the floors through every refusal builder,
@@ -5330,8 +5330,8 @@ Each with the way not taken and what it costs.
    Cost:
    signature churn across `flavors.ts` and `server-type-fit.ts`;
    what stays is that a per-region OVHcloud refusal still names only the numbers.
-5. **`flavorMeetingFloors` lives in its own module,
-   `backend/ovh/clone-size.ts`.**
+5. `flavorMeetingFloors` lives in its own module,
+   `backend/ovh/clone-size.ts`.
    `backend/ovh/lifecycle.ts` and `backend/ovh/flavors.ts` are at the linter's line cap,
    and moving this resolution out kept both from growing past it.
 6. **The default's phrase is a parenthetical**,
@@ -5439,7 +5439,7 @@ Merge into `main`:
 
 Each with the way not taken and what it would have cost.
 
-1. **Where the clone's refusal lives.**
+1. Where the clone's refusal lives.
    Taken:
    the first statement of each cloud backend's `clone`,
    which both the CLI and the MCP tool reach,
@@ -5559,7 +5559,7 @@ Merge into `main`:
 - **An end tag counted only within the same paragraph**,
   which is what the brief's own words say ("a start tag with no end tag in the paragraph");
   a tag closed in a later paragraph therefore hides no word either.
-- **A binary search per question instead of any cursor.**
+- A binary search per question instead of any cursor.
   It costs one log of the paragraph's runs per question where the cursor cost an amortized step,
   and it buys the property the read's M2 needed;
   the growth control still bounds the work,
@@ -5650,7 +5650,7 @@ Merge into `main`:
   until a person removes it;
   no release has ever written a `.maker` record,
   so no folder on this machine is in that state.
-- **The `chmod -R u+w` advice in `kept_stage_words` and in the swapped-settlement line.**
+- The `chmod -R u+w` advice in `kept_stage_words` and in the swapped-settlement line.
   Not taken:
   leaving `rm -r` alone,
   which fails on the read-only directories the wrapper installs.

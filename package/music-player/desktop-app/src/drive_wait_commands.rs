@@ -8,8 +8,7 @@
 ///     `wake_ended` wakes the held file whose wait was ended.
 /// Why:
 ///     The methods count commands that end an opening and read the active wait's kind,
-///     then
-///     wake whatever the ended wait held.
+///     then wake whatever the ended wait held.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -22,11 +21,9 @@ use super::{
     wake_ended,
 };
 /// What:
-///     `PoisonError` is the error a mutex lock returns after a thread panicked while holding
-///     the lock.
+///     `PoisonError` is the error a mutex lock returns after a thread panicked while holding the lock.
 /// Why:
-///     `PoisonError::into_inner` recovers the guard so a panic elsewhere does not make every
-///     later wait update fail.
+///     `PoisonError::into_inner` recovers the guard so a panic elsewhere does not make every later wait update fail.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

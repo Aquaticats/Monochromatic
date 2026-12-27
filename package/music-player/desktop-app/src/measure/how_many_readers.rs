@@ -1,14 +1,11 @@
 //! How many files a storage is asked for at once,
 //! found by trying.
 //!
-//! It starts with one reader and adds readers while the bytes per second of all of them together
-//! still rise,
+//! It starts with one reader and adds readers while the bytes per second of all of them together still rise,
 //! takes them away when more do not help or the rate falls,
-//! and remembers nothing
-//! across storages.
+//! and remembers nothing across storages.
 //! While it rises it doubles,
-//! so that a fast drive has every core at work after
-//! a handful of short windows.
+//! so that a fast drive has every core at work after a handful of short windows.
 
 /// Readers added are worth it when the rate rises by this share of what they would bring if each
 /// brought as much as those before.

@@ -3,7 +3,7 @@
 ## Project context (stated 2026-09-03)
 
 **This is a product with users,
-not a personal tool.**
+not a personal tool**.
 The user:
 "this isn't a one-person project.
 If it was just for me,
@@ -14,35 +14,35 @@ hardware and habits behind them are a design target,
 not one person's setup.
 Practical consequences that now apply to all future work:
 
-- **Audience (stated 2026-09-03):**
+- Audience (stated 2026-09-03):
    "People with big local music libraries."
    Big local libraries is the defining trait,
   not audiophiles,
    not DJs,
    not people who want a media-library app.
-- **No "my library" reasoning.**
+- **No "my library" reasoning**.
    ~1,000 folders is a representative scale,
    not the scale.
    Surfaces must hold up at 50 folders and at 20,000;
    a filter (D17) does,
    a list does not.
-- **Folder names are not Latin-only.**
+- **Folder names are not Latin-only**.
    The 27-cell A to Z + # rail assumes they are.
   Japanese,
    Cyrillic and Greek names all bucket into "#" today,
    which is wrong for users whose whole library is in one of them.
    Open question.
 - **Single-theme,
-   true-black (B1) was chosen for one person's OLED.**
+   true-black (B1) was chosen for one person's OLED**.
    It may still be right,
    but it is now a product decision affecting people on LCD panels and people
   who need a light theme for contrast reasons.
    Flagged,
    not reopened.
-- **Defaults matter more than affordances.**
+- **Defaults matter more than affordances**.
    D11's three switches were sized for one person who knows what they do;
    each default is now a decision about strangers.
-- **Accessibility is not optional.**
+- **Accessibility is not optional**.
    Screen-reader labels,
    focus order and reduced motion have never been designed and are not covered by "MD3 gives it for free."
 
@@ -58,14 +58,16 @@ Each has the decision,
 why it was chosen,
 what was rejected,
 and enough implementation detail to rebuild it.
-**Do not re-open these without being asked.**
+Do not re-open these without being asked.
 
 ---
 
 ## A. Platform and design system
 
 ### A1. Material Design 3 is the shared spec, on both platforms
-**Why.**
+
+#### Why
+
 Compose gives MD3 for free on Android,
 theme,
 motion,
@@ -76,7 +78,9 @@ MD3 is also a complete system:
 every state,
 disabled variant and focus ring is already specified,
 which an in-house system would have to invent.
-**Rejected.**
+
+#### Rejected
+
 Adobe Spectrum 2 (deliberately supplies platform-specific variants,
 the opposite of one identity,
 and is Adobe brand identity,
@@ -88,10 +92,14 @@ The user’s own argument killed the in-house option:
 every state would have to be designed and maintained by hand.
 
 ### A2. MD3 baseline, not MD3 Expressive
-**Why.**
+
+#### Why
+
 Expressive’s asymmetric radii,
 heavier type and larger controls spend vertical space on personality that a dense track list cannot afford.
-**Note.**
+
+#### Note
+
 Both are free in Compose;
 the other identities explored were not.
 
@@ -131,7 +139,7 @@ when it was re-offered as a question:
 It is never to be re-asked.
 
 **Where the bound MD3 design system conflicts,
-MD3 loses.**
+MD3 loses**.
 MD3's dark `surface` role is neutral6 (#141218) with a five-step container ramp above it;
 this project overrides those roles rather than the rule.
 Everything else in the dark scheme,
@@ -148,7 +156,9 @@ which was argued from one person's OLED,
 follows:
 
 ### B1 (superseded). A single theme: MD3 dark, true black
-**Why.**
+
+#### Why
+
 OLED.
 The user raised true black as a constraint that had not been asked about.
 There is **no light theme**:
@@ -184,7 +194,9 @@ error surface line      #4E2A2C
 muted                   #8E8894   annotations (6.10:1 on black — passes AA)
 disabled                #5A5561   track numbers, inert glyphs
 ```
-**Accuracy caveat.**
+
+#### Accuracy caveat
+
 These are MD3 baseline dark values as applied in the candidates.
 They resolve in the spec through `md-ref-palette`,
 which has not been read directly.
@@ -206,7 +218,9 @@ do not go lighter-dark than it for text.
 ## C. Density, targets and type
 
 ### C1. 48dp minimum touch target everywhere, including desktop
-**Why.**
+
+#### Why
+
 It is a hard Android constraint,
 and parity is the goal.
 The user accepted the desktop density cost explicitly.
@@ -223,7 +237,9 @@ Note added 2026-10-06:
 line two is now what the supporting-line template yields (D81),
 and its default is `$tf(mi(len), m:ss)$ $mi(peak)$`,
 which reads `4:35 −1.2 dBTP` without the dot (D93).
-**Rejected.**
+
+#### Rejected
+
 Single-line rows (rows-a) and a columnar table layout (rows-b).
 
 ### C3. One spacing scale for both platforms
@@ -290,14 +306,17 @@ Accessibility descriptions retain the full subdirectory name and expand only whe
 `Shuffle Camellia`,
 and `Shuffle all folders`.
 
-**Why.**
+#### Why
+
 The user explicitly replaced the fixed one-row-to-four-row transition with one-to-two-to-four adaptive wrapping,
 required the current subdirectory in the Shuffle label,
 and accepted the final strict-12dp scale review on 2026-09-08.
 The D1 connected-group note is history.
 The archive source is `components/segmented-buttons/` under the user-supplied `m3.material.io` archive;
 this multi-row arrangement is an explicit product decision rather than baseline Material wrapping behavior.
-**Verified.**
+
+#### Verified
+
 Installed Android Settings exposes 85%,
 100%,
 115%,
@@ -321,7 +340,9 @@ A long-name probe renders `Shuffle Extr…ory` for
 ### D1 (superseded). Mode control = connected button group (candidate mode-d)
 Four options:
 **Repeat / In order / Shuffle folder / Shuffle all**.
-**Why this component.**
+
+#### Why this component
+
 M3 marks the segmented button as no longer recommended and directs you to the connected button group.
 Verified token values:
 ```text
@@ -337,7 +358,9 @@ and when it wraps only the four outer corners round,
 the block keeps flush sides.
 This wrapping behaviour was specified by the user
 via uploads/segmented buttons.png.
-**Rejected.**
+
+#### Rejected
+
 Detached pills (mode-a/mode-b:
 read as four unrelated buttons);
 the outlined segmented button (mode-c),
@@ -359,7 +382,9 @@ sorted by name.
 A 27-cell strip (A to Z plus #) jumps within it.
 Cells and folder rows are **wrapped 48dp targets**,
 not a single narrow column.
-**Rejected.**
+
+#### Rejected
+
 A thin iOS-style fast-scroller (too small for the 48dp rule);
 letter section headers alone (picker-a);
 a persistent sidebar (picker-c).
@@ -372,11 +397,15 @@ but was not settled.
 It is a visible Material text-button action with the folder-open icon on the left pane's `Folders` app bar.
 There is no separate current-folder control on the left.
 The right-pane `Camellia` app-bar title and the selected folder target already communicate current-folder identity.
-**Why.**
+
+#### Why
+
 Session restore makes Open a mid-session action,
 so it does not need a separate high-emphasis row.
 Removing the duplicate current-folder control gives the picker more vertical space while Open remains one tap away.
-**Rejected.**
+
+#### Rejected
+
 Open in the overflow menu next to Settings (o1-b);
 a lone current-folder chip;
 a second `Camellia` button above the picker.
@@ -390,7 +419,9 @@ nothing to enter or leave,
 no breadcrumb,
 no Up.
 Candidate desc-d shows it.
-**Rejected.**
+
+#### Rejected
+
 Drill-in navigation with breadcrumb and Up (sub-b,
 desc-a);
 subfolders
@@ -420,7 +451,9 @@ Show in file manager
 Copy filename
 Move to trash           (destructive, error colour)
 ```
-**Rejected.**
+
+#### Rejected
+
 A four-item minimal menu (ctx-a).
 
 ### D8. Move to trash = delete immediately, offer Undo (revised 2026-09-03)
@@ -491,7 +524,9 @@ and a dismissible bar explains what happened.
 When several files fail at once the bar **collapses to a count** rather than stacking one bar per file.
 A folder renamed while playing changes nothing visible,
 the open file keeps playing and the folder list refreshes on the next read.
-**Rejected.**
+
+#### Rejected
+
 Errors in place (err-a),
 where the dead row kept its position,
 turned error-coloured and explained itself,
@@ -505,10 +540,14 @@ once,
 pausable,
 playback works throughout,
 alongside a primary "Open a folder" button and Settings.
-**Why.**
+
+#### Why
+
 There is room here and nothing to interrupt;
 explaining it later means explaining it during.
-**Rejected.**
+
+#### Rejected
+
 A bare empty state with one line in the bottom bar and detail behind a "Why?"
 chip (empty-b).
 
@@ -526,7 +565,9 @@ Analyse true peak in the background       OFF in the mock
 track and position,
 **paused**.
 "Analyse in the background" off means each track is measured just before it plays.
-**Rejected.**
+
+#### Rejected
+
 Grouped cards with section headers and an analysis-status row
 (settings-b).
 
@@ -566,21 +607,21 @@ One-column letter rail (27 × 48dp,
 scrolls on its own,
 user asked for one column).
 The rule the picker must obey:
-**cope with 1k folders,
-never list 1k rows**
+cope with 1k folders,
+never list 1k rows
 (review-notes 5b).
 
-**Two hard NOs inside this,
+Two hard NOs inside this,
 both stated by the user and both violated since,
 read them
-before touching the picker:**
+before touching the picker:
 1. **No sub-letter segmentation,
-    in any form.**
+    in any form**.
     The CA / CH / CL to CO split is dead,
    "we don't really need this as tabs" killed the **segmentation**,
     not just its presentation as tabs.
     A rail accordion (pk-d) is the same idea wearing a different hat and is equally out.
-2. **No chip styling on the names**:
+2. No chip styling on the names:
    but the wrapped,
     several-per-line layout is fine and in fact required.
     "Chips are out,
@@ -592,7 +633,7 @@ before touching the picker:**
     no outline around a name;
     names are plain text at their natural width,
     several per line.
-3. **One item per row is out**:
+3. One item per row is out:
    in one column (pk-a,
     pk-c),
     in two (pk-b) or in three
@@ -640,7 +681,9 @@ track list,
 deck at the bottom for thumb reach,
 volume inline,
 mode group wrapped 2×2.
-**Rejected.**
+
+#### Rejected
+
 Controls-only with the list behind a row
 (cover-d).
 
@@ -737,15 +780,19 @@ No production Search implementation was authorized.
 The user’s own proposal,
 and better than either option offered:
 the **track list stays continuous** and only the row that would fall in the crease moves out of it.
-**Platform note.**
+
+#### Platform note
+
 Compose can detect tabletop posture;
 desktop toolkits cannot,
 so this behaviour is Android-only by nature.
-**Rejected.**
+
+#### Rejected
+
 Splitting the screen into list-above / controls-below at the hinge
 (tabletop-a),
 and a posture-agnostic layout (tabletop-b).
-**Amended 2026-12-03 by the human.**
+Amended 2026-12-03 by the human.
 Asked after a first build hid the text of the row on the hinge instead of moving the row,
 the human answered "Row hops the hinge,
 but only the edge of text avoids hinge",
@@ -945,7 +992,9 @@ disappears or reflows mid-scan,
 the defect that killed scan-a.
 The bar itself appears
 when analysis starts and leaves when it finishes (D13).
-**Rejected.**
+
+#### Rejected
+
 scan-E,
 a 2dp determinate line on the bottom edge with no text or control (too little for an hour-long operation);
 scan-b;
@@ -982,7 +1031,7 @@ true-peak analysis is automatic and non-optional.
 Automatic opening of the system music library stands.
 
 ### D28. The picker rail adapts to the library's writing systems (revises D3, D17)
-**Only writing systems present in the library get a section in the rail:**
+Only writing systems present in the library get a section in the rail:
 Latin A to Z,
 Japanese kana rows (+ 漢 for kanji),
 Cyrillic,
@@ -996,7 +1045,7 @@ This replaces the single "#" bucket
 that every non-Latin name used to fall into.
 `candidates/buckets.js` holds the model.
 
-**This decision covers the rail only.**
+This decision covers the rail only.
 Presentation of the names is D31.
 
 ### D29. Undo toast floats above the error bar, both visible (candidate toast-a)
@@ -1055,7 +1104,7 @@ is 41 lines / 2.5 screens,
 against 4+ screens for one name per row.
 pk-g reads these off the DOM and displays them,
 so the claim can be re-checked at any width.
-**Rejected on the way here:**
+Rejected on the way here:
 wrapped chips (unf-f/g/h/i,
 the styling);
 one name per row in one,
@@ -1115,10 +1164,14 @@ Keep the 1dp letter-rail boundary in dynamic `outlineVariant`;
 keep pane and track-row outlines absent.
 The user chose clarification option D2 and marked the horizontal divider in
 `~/Pictures/Screenshots/Screenshot_20260904_191909.png` (outside this repository).
-**Why.**
+
+#### Why
+
 White removes the two prominent gray bars while the thin rail boundary still
 separates the letter targets from folder names.
-**Rejected.**
+
+#### Rejected
+
 `1a`,
 which uses another tonal hierarchy;
 `1b`,
@@ -1130,11 +1183,15 @@ making all three separators white.
 ### D35. Light supporting text uses one neutral role (candidate dbtp-a)
 Use one `onSurfaceVariant` supporting line for both duration and true peak.
 Do not give the true-peak substring a stronger role or move it to a trailing column by default.
-**Why.**
+
+#### Why
+
 Custom display templating is planned,
 so users will be able to choose what the row displays and emphasizes.
 The product default should remain neutral rather than hard-code true-peak emphasis.
-**Rejected.**
+
+#### Rejected
+
 `3b`,
 which strengthens true peak;
 `3c`,
@@ -1146,11 +1203,15 @@ Remove the play icon and its reserved leading slot from every row so titles reta
 Mark the current row with `surfaceContainerLow` plus a bold title,
 and expose current state semantically.
 This is matrix treatment T3.
-**Why.**
+
+#### Why
+
 The user selected 3B.
 The neutral container plus weight differentiates current
 state through more than one visible channel without reducing title width or restoring the rejected saturated fill.
-**Rejected.**
+
+#### Rejected
+
 Sequential UI ordinals;
 saturated `primaryContainer` current-row fill;
 play icon or reserved state column;
@@ -1164,22 +1225,30 @@ Use 8dp spacing between the existing playback groups and outlined styling for th
 separate Previous and Next icon buttons.
 Pause remains filled.
 This is matrix choice 1B.
-**Why.**
+
+#### Why
+
 The user explicitly chose 1B after reviewing all nine native candidates.
-**Rejected.**
+
+#### Rejected
+
 The other eight spacing and skip-button combinations from the existing-screen refinement matrix.
 
 ### D38. Open uses a tonal button
 Use the Material tonal button treatment for the existing folder `Open` action.
 Retain both the folder icon and explicit `Open` label.
 This is matrix treatment O2 and completes selection 3B with D36.
-**Why.**
+
+#### Why
+
 The user selected 3B.
 Tonal treatment increases prominence through container fill,
 shape,
 icon,
 and label while remaining calmer than the filled primary action.
-**Rejected.**
+
+#### Rejected
+
 Filled,
 elevated,
 and outlined Open treatments from this matrix.
@@ -1190,10 +1259,14 @@ the playback deck second,
 and the track pane last.
 Keep the two left-pane regions contiguous before moving to the track pane.
 This is accessibility treatment F1.
-**Why.**
+
+#### Why
+
 The user selected F1.
 It is predictable from spatial layout and avoids jumping between panes or placing playback before browsing context.
-**Rejected.**
+
+#### Rejected
+
 F2 browse first,
 which separates the two right-pane regions;
 F3 playback first,
@@ -1205,10 +1278,14 @@ state description while retaining structured visible descendants.
 Do not repeat the title
 or replace row semantics with one hand-composed sentence.
 This is accessibility treatment S1.
-**Why.**
+
+#### Why
+
 The user selected S1.
 It removes the baseline duplicate title while preserving component structure and deriving speech from visible content.
-**Rejected.**
+
+#### Rejected
+
 S2,
 `Selected. Current track: Another Xronixle, 4:35, −1.2 dBTP. Button.`,
 because its single hand-composed label duplicates visible strings in code.
@@ -1218,7 +1295,9 @@ The folder canvas and navigation rail stay true black,
 the playback deck stays the fixed `#0A0A0D` neutral,
 and only component roles follow Android's generated dynamic color.
 This is structural reach R1 from the native 2 × 3 dark matrix.
-**Why.**
+
+#### Why
+
 The user selected R1.
 Structural surfaces then read identically under every wallpaper,
 color style,
@@ -1227,7 +1306,9 @@ chips,
 seekbar,
 and text still honor Android's resolved roles.
 The true-black spacer and track canvas keep the screen identity.
-**Rejected.**
+
+#### Rejected
+
 R2 generated rail and deck,
 and R3 generated folder canvas,
 rail,
@@ -1242,7 +1323,9 @@ keeping D36's soft container plus bold title with no icon,
 ordinal,
 or reserved column.
 This is current-row source C2.
-**Why.**
+
+#### Why
+
 The user selected C2,
 overriding the C1 > C2 ranking.
 The row then belongs to Android's generated container ramp under every wallpaper,
@@ -1250,7 +1333,9 @@ and the captured role evidence shows its text pairs meeting the recorded contras
 Combined with D41,
 the accepted appearance is the captured `stable-dynamic` column:
 fixed black structure carrying a generated current-row neutral.
-**Rejected.**
+
+#### Rejected
+
 C1 fixed `#0A0A0D` current row,
 which stays palette-independent but detaches the
 row from the generated container ramp its surrounding text roles follow.
@@ -1270,34 +1355,46 @@ the system media session,
 and whatever Android's standard notification presentation.
 D82 removes the custom media-notification design round;
 functional media-session integration remains separate.
-**Why.**
+
+#### Why
+
 The user's instruction of 2026-09-17.
 It removes a control the system already owns and frees a deck element on both Android surfaces.
-**Rejected.**
+
+#### Rejected
+
 Keeping D20's icon button and popover in-app.
 
 ### D44. The cover deck takes its content height (2026-09-17)
 The cover deck carries no 440dp height cap:
 at 200% text the deck takes its content height and the track list absorbs the remainder.
 The unfolded deck keeps its cap and internal scroll.
-**Why.**
+
+#### Why
+
 User correction:
 the 200% cover capture clipped the segmented mode group's bottom border mid-target.
 On the single-pane cover a nested deck scroll hides control state,
 while a shrinking list keeps every control visible.
-**Rejected.**
+
+#### Rejected
+
 Keeping the 440dp cap on the cover,
 which clips controls at 200% text.
 
 ### D45. Cover light surface = flat with hairlines at both seams (L3, 2026-09-17)
 The cover light scheme uses one flat `surfaceContainerLowest` surface with
 `outlineVariant` hairlines at the top-row and deck seams.
-**Why.**
+
+#### Why
+
 The user selected L3.
 L1's deck-seam hairline plus ramp can make a selected first track read as detached from the list,
 because the current row's generated low container sits between two separation cues.
 L3 keeps every row on one surface and separates structure only at the seams.
-**Rejected.**
+
+#### Rejected
+
 L1 ramp with a deck-seam hairline,
 and L2 pure ramp without hairlines.
 
@@ -1314,7 +1411,8 @@ not final acceptance of the picker interaction or a production implementation au
 The user chose P4 while believing a better solution exists;
 keep a dedicated improvement question open before 1.x rather than representing P4 as the ideal solution.
 
-**Why.**
+#### Why
+
 P4 is the user's selected working variant from the P1 to P4 native comparison.
 The form's P4 evidence covers dark at 100% text;
 its dark 200%,
@@ -1328,7 +1426,8 @@ not screenshots alone.
 The comparison's recommendation was P2;
 the user's P4 selection takes precedence.
 
-**Post-decision visual check (2026-09-23).**
+#### Post-decision visual check (2026-09-23)
+
 Native folded captures now cover P4 in dark at 200% and L3 light at 100% and 200%
 (`questions/render/cover-round-cover-picker-p4-s200.png` and `cover-round-cover-picker-p4-light-s{100,200}.png`,
 with matching XML).
@@ -1346,7 +1445,8 @@ touch dismissal left it unfocused in touch mode.
 TalkBack accessibility focus was not measured.
 D46 remains provisional.
 
-**Not selected for the temporary baseline.**
+#### Not selected for the temporary baseline
+
 P1 and P3 use a floating panel;
 P2 uses the MD3 outlined text-field trigger with the in-slot picker.
 These are comparison alternatives,
@@ -1368,7 +1468,8 @@ other layouts remain open.
 This is a design-only direction,
 not an authorization for production implementation.
 
-**Supersession.**
+#### Supersession
+
 D21's user-facing command-bar surface is superseded by this page.
 Its configurable global hotkey and extra Settings row applied to that command bar;
 do not transfer them to Search or silently keep them as settled page requirements.
@@ -1376,7 +1477,8 @@ Whether a global invocation exists for the new page is open if the user raises i
 D25's reservation of Ctrl+F for future search and Ctrl+O for the folder picker remains,
 but the full keyboard map is still a separate unfinished round.
 
-**Still open.**
+#### Still open
+
 Search targets,
 result actions/ranking,
 the search button's exact placement on each platform,
@@ -1420,7 +1522,8 @@ The unfolded centre connector keeps **informational material** clear under clari
 this does not ban continuous surfaces or hit regions.
 Those native Slint experiments are historical only.
 
-**Effect.**
+#### Effect
+
 Redraw D47/D48's Search button and one-header Search page on both real
 Fold panels in a debug-only native Android prototype,
 in light and dark.
@@ -1451,7 +1554,8 @@ D54 accepts that measured brief banner overlap;
 D50 still governs non-exempt keyboard states.
 D47's separate-page interaction does not supersede this persistent control region.
 
-**Rejected evidence.**
+#### Rejected evidence
+
 The debug-only `search-layout-docked` study overlays the deck;
 `search-layout-wide-list` and `search-layout-wide-grid` replace the view containing it.
 Their native captures do not qualify as review choices,
@@ -3490,8 +3594,7 @@ This narrows D108's near-gray rule and D41's stable neutrals.
 
 #### Raise the dark playback deck (2026-12-17T02:40:55-05:00)
 
-The owner requested "5% addition in oklch lightness" and confirmed
-"Leave light mode as it is.
+The owner requested "5% addition in oklch lightness" and confirmed "Leave light mode as it is.
 Only the dark deck gets more separation."
 On Android and desktop add 0.05 to the dark deck's OKLCH lightness,
 from 0.1463 to 0.1963.
@@ -4691,7 +4794,7 @@ Cause and the source reading:
 
 ## Pending after the theme picks (2026-09-04)
 
-- **Order of remaining work**:
+- Order of remaining work:
   my recommendation:
    cover screen,
    accessibility pass,
@@ -5128,8 +5231,7 @@ Asked what opening means,
 the human chose "Opens its own page (Recommended)" over always showing the sizes.
 
 - A click,
-  `Enter` or `Space` on the row opens the four sizes and the reset
-  beside the settings list in a wide window,
+  `Enter` or `Space` on the row opens the four sizes and the reset beside the settings list in a wide window,
   or as a page with a Back button in a narrow one.
 - It then works like the template rows and Licenses (D110,
   D132),
@@ -5150,8 +5252,7 @@ This is **written by Claude**.
 The details are the session's,
 taken from those decisions and open to the owner's veto:
 
-- Both apps post one system notification with the texts of
-  `doc/planning/music-player-cache-in-the-music-folder.md`:
+- Both apps post one system notification with the texts of `doc/planning/music-player-cache-in-the-music-folder.md`:
   the bold line is the title,
   the paragraph the text,
   shown whole.
@@ -5179,7 +5280,7 @@ taken from those decisions and open to the owner's veto:
 
 There are two kinds of messages.
 
-**The person caused it and waits for an answer.**
+The person caused it and waits for an answer.
 It appears in the app,
 where they are looking:
 
@@ -5193,7 +5294,7 @@ where they are looking:
   does not wait behind another message,
   and stays until there are tracks.
 
-**It came about by itself.**
+It came about by itself.
 The person may be looking elsewhere,
 so in most cases it is a system notification:
 
@@ -5357,8 +5458,7 @@ The pictures were turned down for two more reasons.
   E2 holds for this message on desktop too,
   although D110 says that desktop windows have no crease.
 - The letters were unevenly spaced.
-  `slint-viewer` draws with another renderer than the app unless it is told
-  `--backend winit-femtovg`;
+  `slint-viewer` draws with another renderer than the app unless it is told `--backend winit-femtovg`;
   the app itself spaces them evenly.
 
 ### D150. The player without tracks, no sound output, and no new text sizes (2026-12-24)
@@ -5366,7 +5466,7 @@ The pictures were turned down for two more reasons.
 Chosen by the owner among built variants
 (`questions/message-of-a-player-without-tracks-and-no-sound-output.html`).
 
-**Without tracks**:
+Without tracks:
 the first layout of the page,
 "lined up,
 with the words in the controls when there is no other room".
@@ -5384,14 +5484,14 @@ with the words in the controls when there is no other room".
   the headline and the sentence stand in the controls' title lines,
   which are empty without a track.
 
-**No sound output**:
+No sound output:
 "No sound output" with a struck-out loudspeaker in the line under the track title,
 after the track's place in the list,
 for as long as it lasts.
 Nothing moves when the output goes or comes back.
 The system notification of D148 does the telling.
 
-**No new text sizes.**
+No new text sizes.
 The owner on the variant with a larger headline:
 "why am I not approving a larger headline?
 Because we have not gotten enough control/confidence of the UI/UX yet
@@ -5515,10 +5615,8 @@ the mount table and `/sys/dev/block`,
 file watching,
 the hidden folder in the music folder,
 and a decoder program for some AAC files.
-What a sandbox changes for each of them is in
-`doc/planning/music-player-desktop-as-a-flatpak.md`,
-what the two policies do in
-`doc/planning/music-player-desktop-under-apparmor-and-selinux.md`:
+What a sandbox changes for each of them is in `doc/planning/music-player-desktop-as-a-flatpak.md`,
+what the two policies do in `doc/planning/music-player-desktop-under-apparmor-and-selinux.md`:
 without changes a Flatpak has no notifications,
 no keyring,
 no sound,
@@ -5793,8 +5891,7 @@ Seven ways out were built and shown;
 the owner took none of them and answered:
 "A short window:
 Deck becomes a FAB.
-[a video]
-Click/scroll anywhere else to dismiss full deck.
+[a video] Click/scroll anywhere else to dismiss full deck.
 The FAB's 'icon' is 'first char of current album',
 'first char of current track',
 'play pause status',
@@ -6070,8 +6167,7 @@ looked up on this day:
   takes only the kinds of notification.
 - Android shows none either.
   Android 17 has `android:purposeString` for a permission,
-  which "may appear in the runtime permission grant dialog"
-  (`attrs_manifest.xml` of its SDK).
+  which "may appear in the runtime permission grant dialog" (`attrs_manifest.xml` of its SDK).
   Tried on the emulator the same evening with Android 17 QPR2 (API 37.2) and the newest Canary:
   an app with the text installs,
   and the dialog is the same with and without it,
@@ -6211,8 +6307,7 @@ Claude proposed several threads there while no music plays.
 The owner:
 "even when music is playing."
 And on Claude's condition that nobody is using the phone (2026-12-25T03:12:00-05:00):
-"exempt when our app is in the foreground"
-"...and is the only app visible."
+"exempt when our app is in the foreground" "...and is the only app visible."
 
 It goes with the owner's words of 2026-12-23 on measuring everything in the background:
 "'on a phone it also slows down what you want to hear' - not necessarily true if we are smart."
@@ -6255,8 +6350,7 @@ the program,
 a shortcut and registry entries are stored for that person's account only,
 and all are removed under Installed apps;
 the plain program stays available beside it and writes nothing.
-The trials behind it are in
-[the plan](plan-songs-opened-from-a-file-manager.md#ways-for-windows-to-know-the-player).
+The trials behind it are in [the plan](plan-songs-opened-from-a-file-manager.md#ways-for-windows-to-know-the-player).
 
 ### D175. Every start goes to the running player (2026-12-25T15:25:20-05:00)
 
@@ -6286,8 +6380,7 @@ so it could not be seen on white or light surfaces,
 such as the "Open with" list,
 the title bar and the taskbar of Windows in light colors.
 Asked which icon the computer versions should get,
-and shown [today's and three others](the-desktop-icon-on-light-and-dark-options.svg)
-(a black tile,
+and shown [today's and three others](the-desktop-icon-on-light-and-dark-options.svg) (a black tile,
 a white triangle with a dark edge,
 one blue),
 the owner answered in their own words:
@@ -6410,8 +6503,7 @@ This is **written by Claude**:
 measurements,
 changelogs and reports name what a person notices
 (the first songs on the screen,
-a tapped song that sounds)
-apart from what the app has done inside
+a tapped song that sounds) apart from what the app has done inside
 (all rows in memory,
 the folder read to its end).
 An inner figure stands with what a person cannot do until then,
@@ -6498,8 +6590,7 @@ and dropped the job after 15 minutes each time.
 The owner has a plan at Namespace,
 a company that rents machines for GitHub jobs.
 Asked where the Mac file of a release should be built from now on,
-the owner chose "Namespace for every release"
-over "Only alphas and test runs there" and "Stay on GitHub".
+the owner chose "Namespace for every release" over "Only alphas and test runs there" and "Stay on GitHub".
 
 What the question said beside it:
 the job holds no key and only reads our public code,
@@ -6602,7 +6693,7 @@ the words and how it is built.
       Disc ("1 of 2"),
       Date,
       Genre.
-  3.  **Sound**:
+  3.  Sound:
       Format with its bit depth (`FLAC, 24-bit`),
       Bit rate,
       Sample rate,
@@ -6610,7 +6701,7 @@ the words and how it is built.
       Duration,
       True peak,
       Playback level.
-  4.  **File**:
+  4.  File:
       File size,
       Modified,
       Created,
@@ -6619,7 +6710,7 @@ the words and how it is built.
       Encoder settings,
       Encoded by,
       Encoding date and Tagging date.
-  5.  **People**:
+  5.  People:
       Composer,
       Lyricist,
       Writer,
@@ -6631,7 +6722,7 @@ the words and how it is built.
       Remixer,
       Producer,
       Engineer and whoever else is named.
-  6.  **Release**:
+  6.  Release:
       Work,
       Movement,
       Label,
@@ -6649,21 +6740,21 @@ the words and how it is built.
       Key,
       Grouping,
       Rating and the like.
-  7.  **Levels written in the file**:
+  7.  Levels written in the file:
       ReplayGain and the like.
       The player does not use them:
       it measures.
-  8.  **Comments and lyrics**:
+  8.  Comments and lyrics:
       each text below its label and over the whole width.
-  9.  **Chapters**:
+  9.  Chapters:
       time and title.
-  10. **Links and numbers**:
+  10. Links and numbers:
       web addresses,
       ISRC,
       barcode,
       MusicBrainz,
       AccurateRip.
-  11. **Other tags**:
+  11. Other tags:
       whatever has no place so far,
       under the name it has in the file,
       and the names made for sorting.
@@ -6815,6 +6906,38 @@ Not covered by the owner's words:
 Android,
 where an app finds no installed FFmpeg.
 There such a file stays refused.
+
+A stereo FLAC file with 32 bits per sample is not refused,
+so on Android,
+and on a computer without FFmpeg,
+it plays as Symphonia decodes it,
+and its loud passages can sound wrong.
+That stays so until Symphonia releases the fix,
+which others have reported and written
+([what is open there](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md));
+on 2026-12-27 it was not merged.
+The two other ways were weighed and are worse:
+a decoder of our own means carrying a patch of several hundred lines,
+and refusing every such file also takes away those that play right.
+The test of the list's entry fails once Symphonia decodes them,
+and tells us that this is over.
+This is **written by Claude**.
+
+This is **written by Claude**:
+File details asks an installed `ffprobe` about a file Symphonia cannot read,
+also when the player does not play it:
+the list above says what is played,
+while any unreadable file may still have facts to show,
+and without `ffprobe` or a usable answer the dialog says "Unknown" as before.
+The end-to-end suite checks a hanging stand-in `ffprobe`:
+File details shows "Reading the file…" while it runs,
+an ordinary file shows its facts at once,
+and Ctrl+Q or SIGKILL of the app ends the stand-in.
+
+A film the drive gives faster than its header is read may be whole already;
+it stays,
+because it fits.
+This is **written by Claude**.
 
 ### D191. UniFFI comes from its makers' newest commit (2026-12-26T23:54:56-05:00)
 

@@ -234,8 +234,7 @@ pub fn build_lock(
 /// What:
 ///  What the live data check found:
 ///  either it read and decoded the newest published data,
-///  or the network was unavailable and the check
-///  says why it skipped.
+///  or the network was unavailable and the check says why it skipped.
 /// Why:
 ///  A push or a daily update must not turn red because npm or Mozilla is down;
 ///  only a reachable registry whose data this parser cannot read is a failure.
@@ -266,8 +265,7 @@ pub enum LiveDataCheck {
 ///  a network failure is reported as a skip and any data failure is returned.
 /// Why:
 ///  This is the check the daily update runs at this package,
-/// so a change in the publisher's packed
-///  files is seen before a person runs `update` by hand.
+/// so a change in the publisher's packed files is seen before a person runs `update` by hand.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -15,16 +15,16 @@ Long words (especially scientific terminology like
 containers because the browser's built-in `hyphens: auto` dictionary does not cover them.
 This demo compares three side-by-side approaches to the same input text in the same narrow container:
 
-- **JS zero-width space**:
+- JS zero-width space:
    TeX hyphenation patterns (via the `hyphen` library) find syllable boundaries;
    the demo inserts `U+200B` (zero-width space) instead of a soft hyphen,
    so the browser breaks at the boundary without rendering a visible hyphen character.
-- **CSS `hyphens: auto` with `hyphenate-character: ""`**:
+- CSS `hyphens: auto` with `hyphenate-character: ""`:
    the browser's own hyphenation dictionary,
    with the hyphen glyph suppressed.
   Works for common words;
    fails on terms outside the dictionary.
-- **Plain `overflow-wrap: normal`**:
+- Plain `overflow-wrap: normal`:
    no word breaking;
    long words overflow the container.
 

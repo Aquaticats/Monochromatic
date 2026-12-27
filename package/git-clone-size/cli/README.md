@@ -67,12 +67,12 @@ Restrict the metric to the default branch:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 `--default-branch-only` still includes side branches in the full measurement of a complete local repository,
 so this recording shows the same `full` size and savings as the all-branches measurement
 ([issue 7210](https://github.com/Aquaticats/Monochromatic/issues/7210)).
 
-**Known issue**:
+Known issue:
 the line that starts with `logger file sink:` is an internal notice.
 It appears in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it
@@ -116,8 +116,7 @@ ending with the tightest fused estimate (`done: true`).
 Diagnostics go to stderr,
 so stdout stays valid
 for `jq` and other parsers.
-A consumer that closes the pipe early (for example `head`) ends the stream
-without an EPIPE crash.
+A consumer that closes the pipe early (for example `head`) ends the stream without an EPIPE crash.
 
 Each size carries both a raw byte count and a human string,
 so a line is both machine- and human-readable:

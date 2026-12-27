@@ -194,3 +194,23 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# task //package/folder-variables/cli:release
+# Workspace: reads host session variables or host state from the workspace
+run_shell_command(
+    name="release",
+    command="exec node ../../crate-release/cli/bin/dispatch-release.ts --crate monochromatic-folder-variables \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    tags=["manual"],
+)
+
+# task //package/folder-variables/cli:release:wait
+# Workspace: reads host session variables or host state from the workspace
+run_shell_command(
+    name="release.wait",
+    command="exec node ../../crate-release/cli/bin/await-release.ts --crate monochromatic-folder-variables --asset-template '{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz' --asset-template '{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz' --asset-template '{crate}-{version}-x86_64-unknown-linux-musl.tar.gz' --asset-template '{crate}-{version}-aarch64-unknown-linux-musl.tar.gz' --asset-template '{crate}-{version}-sha256sums.txt' \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    tags=["manual"],
+)

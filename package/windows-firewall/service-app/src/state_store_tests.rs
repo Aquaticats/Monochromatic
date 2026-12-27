@@ -1,8 +1,7 @@
 //! Controls for the one versioned state file and its refusals.
 
 /// What:
-///     `super::*` brings the state-file readers and writers of `state_store.rs` into this
-///     test file,
+///     `super::*` brings the state-file readers and writers of `state_store.rs` into this test file,
 ///     private names included:
 ///     `read_service_state`,
 ///     `write_service_state`,

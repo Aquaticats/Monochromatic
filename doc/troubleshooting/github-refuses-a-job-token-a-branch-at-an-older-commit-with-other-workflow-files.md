@@ -40,8 +40,7 @@ GitHub guards workflow files separately from other content,
 and the job token cannot be given the right to write them:
 the [list of permissions a workflow can give its token][permission-list]
 (`data/reusables/actions/github-token-available-permissions.md` of `github/docs`,
-lines 4 to 23 at commit `4810584`)
-has no `workflows` entry.
+lines 4 to 23 at commit `4810584`) has no `workflows` entry.
 
 For releases GitHub [says when the guard applies][changelog]:
 
@@ -87,8 +86,7 @@ eighteen workflow files away from the head of `main` when measured.
   verified.
   For the branch at the old base,
   `POST git/trees`,
-  `POST git/commits` with both heads as parents and `PATCH git/refs/heads/<branch>` without force
-  were **made**,
+  `POST git/commits` with both heads as parents and `PATCH git/refs/heads/<branch>` without force were **made**,
   and the commit was verified.
 - Run `51744710265`:
   a new branch at the head of an existing branch on the old base was **refused**.

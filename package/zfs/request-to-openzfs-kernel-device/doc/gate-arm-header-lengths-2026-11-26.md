@@ -1,8 +1,8 @@
 # The gate arm's header lengths, measured in two guests
 
-**Non-final,
+Non-final,
 by an agent,
-unapproved.**
+unapproved.
 It records one round's runs of
 `compatibility_check::live_gate_tests::the_running_modules_declaration_answers_what_the_arm_expects`
 in an `mvm` guest of the step 23 CachyOS template and in a guest of `mvm`'s Ubuntu 24.04 template.

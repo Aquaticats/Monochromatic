@@ -508,8 +508,8 @@ Rendered once each with `pandoc --from=gfm --to=html5` and read:
 
 ## What this run chose that the brief did not decide
 
-- **Each moved file is a `.txt`,
-  not a `.md`.**
+- Each moved file is a `.txt`,
+  not a `.md`.
   The brief leaves the choice to the linter,
   and the linter cannot tell them apart from a `.md` copy:
   every one of the four fails `markdown/semantic-line-breaks` on its own text,
@@ -522,7 +522,7 @@ Rendered once each with `pandoc --from=gfm --to=html5` and read:
   The way not taken:
   renaming them as the 2026-12-04 batch renamed one drafted question,
   which would break the four searches the brief names.
-- **This report stands in `doc/planning/` as well as in the run's `keep/`.**
+- This report stands in `doc/planning/` as well as in the run's `keep/`.
   `keep/` is deleted when the run ends and expires a day after its last change,
   and rule `SXD` sends a lasting record into the branch.
   The docs round of 2026-12-04 committed its own report the same way.
@@ -530,7 +530,7 @@ Rendered once each with `pandoc --from=gfm --to=html5` and read:
   leaving it in `keep/` only,
   which would leave no file of the repository naming the survey of issue 574 at all,
   and would make the survey's own name answer nothing after the run.
-- **The plugin package's doc folder got a `README.md`.**
+- The plugin package's doc folder got a `README.md`.
   The brief asks for one,
   and says the 2026-12-04 round did the same for `package/claude-cpu-cap/daemon/doc/`;
   that round made the folder and put no index in it,
@@ -538,7 +538,7 @@ Rendered once each with `pandoc --from=gfm --to=html5` and read:
   which names the two `doc/planning/` evidence folders' indexes and neither package's.
   The index is written anyway,
   because a folder holding one report and no index is what the brief asks to avoid.
-- **The routing folder's index got a paragraph rather than a bare line.**
+- The routing folder's index got a paragraph rather than a bare line.
   The brief asks for "one line";
   the file's own shape puts each file it lists on a line of its own with what it is,
   and one sentence naming the file,
@@ -546,11 +546,11 @@ Rendered once each with `pandoc --from=gfm --to=html5` and read:
   The way not taken:
   a single line with no name in it,
   which no reader could act on.
-- **No `Closes #<number>` line.**
+- No `Closes #<number>` line.
   No issue is this round's;
   the four reports serve decisions and rounds that other issues already name.
-- **No test,
-  build or container was run.**
+- No test,
+  build or container was run.
   Nothing here is code:
   the change is five prose files and three Markdown records,
   so the controls are searches,
@@ -561,13 +561,13 @@ Rendered once each with `pandoc --from=gfm --to=html5` and read:
 
 ## What could not be judged by reading
 
-- **Whether a word list will ever be asked for again.**
+- Whether a word list will ever be asked for again.
   The owner's answer of 2026-12-04 sets the subject aside,
   and no record says whether it is set aside for good.
   What would settle it:
   his word,
   in a decision record.
-- **Whether the checks passed in this worktree are `main`'s checks on the merged tree.**
+- Whether the checks passed in this worktree are `main`'s checks on the merged tree.
   `origin/main` moved 231 commits while this run worked,
   78 of them merges,
   and the branch merged it three times,
@@ -579,7 +579,7 @@ Rendered once each with `pandoc --from=gfm --to=html5` and read:
   but nothing here was built,
   because nothing here is code.
   Nobody builds the merged tree.
-- **Whether the four reports are what their rounds would now write.**
+- Whether the four reports are what their rounds would now write.
   Two of their subjects have moved since:
   the cost-dismissal read is bounded on `main` now,
   and issue 6893's round merged as `45152af77e`.

@@ -470,46 +470,57 @@ A refusal wording that matches no shape returns no sizes and takes the halving p
 
 ## What does not work
 
-- **Treating every `is_error: true` result as a failure of the model.**
-  The server did that with shape two before it was mended:
-  it asked no other model because the list held one,
-  cut nothing,
-  and answered that no reviewer model answered,
-  with `reviewer-exhausted` in the ledger
-  ([the two-shapes record][two-shapes record]).
-  The shape is a size refusal with status 400 and a result naming both sizes.
-- **Reading sizes from shape one.**
-  Its result is only `Prompt is too long`,
-  so `sizeRefusalNumbers` returns no count for it
-  ([the two-shapes record][two-shapes record],
-  shape one;
-  `package/advisor/evidence-size/src/size-refusal-numbers.ts:134-158`).
-- **Relying on `--fallback-model` for a plan limit.**
-  The real plan-limit refusal is handed to the server's next model in its ordered list,
-  as the measurements record states,
-  while the simulated 429 in Question six made no fallback request within two attempts
-  ([the measurements record][measurements record];
-  [the probes record][probes record],
-  Question six).
-- **Reading JSON alone for a fallback reason.**
-  The unknown-model capture carries no reason field and no original model name in JSON;
-  only `modelUsage` names the fallback,
-  and the reason appears on standard error
-  ([the probes record][probes record],
-  Question six).
-  The simulated 529 and 429 put their reason only in the debug file.
-- **Quoting a reset time in the plan-limit answer.**
-  Reset times the harness gives are not reliable,
-  so the repository's reason names the model and no reset time
-  ([the measurements record][measurements record];
-  `package/advisor/claude-code-mcp/src/reviewer-output.ts:347-350`).
-- **Detecting every output-limit cut by `is_error` or the recorded stop reason.**
-  The 64 and 256 runs carry `stop_reason` `stop_sequence`,
-  and the 1024 run reported `is_error` false,
-  `stop_reason` `end_turn`,
-  and `terminal_reason` `completed` with a mid-sentence result
-  ([the probes record][probes record],
-  Question five).
+### Treating every `is_error: true` result as a failure of the model
+
+The server did that with shape two before it was mended:
+it asked no other model because the list held one,
+cut nothing,
+and answered that no reviewer model answered,
+with `reviewer-exhausted` in the ledger
+([the two-shapes record][two-shapes record]).
+The shape is a size refusal with status 400 and a result naming both sizes.
+
+### Reading sizes from shape one
+
+Its result is only `Prompt is too long`,
+so `sizeRefusalNumbers` returns no count for it
+([the two-shapes record][two-shapes record],
+shape one;
+`package/advisor/evidence-size/src/size-refusal-numbers.ts:134-158`).
+
+### Relying on `--fallback-model` for a plan limit
+
+The real plan-limit refusal is handed to the server's next model in its ordered list,
+as the measurements record states,
+while the simulated 429 in Question six made no fallback request within two attempts
+([the measurements record][measurements record];
+[the probes record][probes record],
+Question six).
+
+### Reading JSON alone for a fallback reason
+
+The unknown-model capture carries no reason field and no original model name in JSON;
+only `modelUsage` names the fallback,
+and the reason appears on standard error
+([the probes record][probes record],
+Question six).
+The simulated 529 and 429 put their reason only in the debug file.
+
+### Quoting a reset time in the plan-limit answer
+
+Reset times the harness gives are not reliable,
+so the repository's reason names the model and no reset time
+([the measurements record][measurements record];
+`package/advisor/claude-code-mcp/src/reviewer-output.ts:347-350`).
+
+### Detecting every output-limit cut by `is_error` or the recorded stop reason
+
+The 64 and 256 runs carry `stop_reason` `stop_sequence`,
+and the 1024 run reported `is_error` false,
+`stop_reason` `end_turn`,
+and `terminal_reason` `completed` with a mid-sentence result
+([the probes record][probes record],
+Question five).
 
 ## Upstream filing decision
 

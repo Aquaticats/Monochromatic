@@ -221,19 +221,19 @@ Searches for Firefox Backup,
 Documents,
 and AppArmor under `roddhjav` returned no matching issue or pull request.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No. Firefox deliberately moves and rotates archives in the configured folder.
     The locally authored AppArmor policy omitted that write boundary.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     No Firefox code change is required for the measured denial.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     The source explicitly supports a user-configured backup location and archive rotation.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not evaluated because there is no upstream defect to report.
     No contribution-policy claim is made.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No upstream fix request is recommended for this local omission.
-6.  **Have we prototyped a compatible fix?**
+6.  Have we prototyped a compatible fix?
     The narrow rule passed the confined replacement probe
     and both real application backups without broadening unrelated Documents access.
 

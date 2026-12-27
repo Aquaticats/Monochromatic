@@ -37,8 +37,7 @@ use super::update_resolve::{
 /// which also orders pre-releases.
 use crate::version::compare_versions;
 
-/// One Go release's archive for an operating system (`linux` or `darwin`)
-/// and an architecture (`amd64` or `arm64`):
+/// One Go release's archive for an operating system (`linux` or `darwin`) and an architecture (`amd64` or `arm64`):
 /// the file name and its SHA-256.
 fn go_archive<'a>(
     release: &'a Value,

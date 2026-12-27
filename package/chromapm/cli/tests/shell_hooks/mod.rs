@@ -5,8 +5,7 @@
 //! Every control types into real bash,
 //! zsh and fish sessions through their start files,
 //! and the allowed list,
-//! the checkout list and the person's own programs must belong to a fixture
-//! rather than to this account.
+//! the checkout list and the person's own programs must belong to a fixture rather than to this account.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

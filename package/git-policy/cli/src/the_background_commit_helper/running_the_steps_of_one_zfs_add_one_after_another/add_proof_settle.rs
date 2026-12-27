@@ -15,6 +15,9 @@
 //!  runs Git's own checkout at the same slot,
 //!  and removes the binding last.
 //!  The marker written before the first destructive step lets the next add finish either settle.
+//!  The records one retry settle clears,
+//!  and the new names it gives the add,
+//!  are in `add_proof_settle_attempt_records.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,17 +25,17 @@
 //! const lines = await finishWithGitsOwnCheckout(steps, record, reason);
 //! ```
 
-use super::add_proof_kept_path::remove_kept_path;
-use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::add_proof_fallback::{
     FallbackEnd,
     finish_with_gits_own_checkout,
 };
 use super::add_proof_fallback_checkout::{
     TheClonesFate,
-    finish_the_ignored_state_and_repair,
     gits_own_checkout_ended,
     release_and_checkout_with_git,
+};
+use super::add_proof_fallback_finish::{
+    finish_the_ignored_state_and_repair,
     remove_the_adds_records,
     what_the_worktree_has_and_what_comes,
 };
@@ -47,15 +50,17 @@ use super::add_proof_left_over_comparison_clone::{
 use super::add_proof_objects::{
     TheRecordedClone,
     destroy_the_added_clone_unless_it_stays_busy,
-    remove_a_record,
 };
 use super::add_proof_untouched_clone::{
     AsItWasMade,
     unmount_the_added_clone_if_nobody_wrote_into_it,
 };
+use super::add_proof_settle_attempt_records::{
+    return_the_slot_to_registered,
+    start_over_beside_the_set_aside_clone,
+};
 use super::add_proof_set_the_refused_clone_aside::{
     AsideEnd,
-    give_the_add_new_names,
     set_the_refused_clone_aside,
 };
 use super::add_proof_kept_clone::{
@@ -68,7 +73,6 @@ use super::add_proof_kept_clone::{
 use super::add_proof_retry::{
     SettleNext,
     read_settle_marker,
-    remove_settle_marker,
     settle_marker_tree,
     settle_refused_line,
 };
@@ -82,11 +86,6 @@ use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool
     StepRefusal,
     Steps,
     write_the_record,
-};
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    clone_inventory_name,
-    origin_inventory_name,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::{
@@ -337,103 +336,6 @@ fn run_the_retry_settle(
     }
     return_the_slot_to_registered(steps, record)?;
     return Ok(RetrySettleEnd::Retry);
-}
-
-/// What:
-///  Clear this attempt's clone fields and destroy what it made after its clone is gone,
-///  ending at `registered` with every record of the attempt removed.
-/// Why:
-///  Both a running retry settle and a later add that resumes one stopped between its writes finish this same tail,
-///  and the clone fields go before the phase that drops them.
-///
-/// # Errors
-/// The clone inventory cannot be removed,
-/// the origin snapshot cannot be destroyed,
-/// or a record cannot be written or removed.
-fn return_the_slot_to_registered(
-    steps: &Steps<'_>,
-    record: &mut BindingRecord,
-) -> Result<(), StepRefusal> {
-    // What: a record that still names its clone moves to `snapshotted` with the clone fields cleared.
-    // Why:  the parser refuses `registered` while origin fields stand and `settling` without a clone GUID,
-    //  so this write is the valid step between destroying the clone and destroying the snapshot.
-    let clone_fields_stand: bool = record.clone_guid.is_some()
-        && matches!(
-            record.phase,
-            Phase::Mounted | Phase::Cloned | Phase::Settling | Phase::Snapshotted
-        );
-    if clone_fields_stand {
-        record.phase = Phase::Snapshotted;
-        record.settle_reason = None;
-        record.clone_guid = None;
-        record.clone_createtxg = None;
-        write_the_record(steps, record)?;
-        // What: a control's stop between the two writes kills the add here.
-        // Why:  the next add meets `snapshotted` without clone fields and finishes this tail.
-        steps.stops.after("retry-clone-forgotten");
-    }
-    remove_a_record(
-        steps.home_path,
-        clone_inventory_name(steps.route.slot.as_str()).as_str(),
-    )?;
-    destroy_the_adds_origin_snapshot(steps.device, record).map_err(StepRefusal::refused)?;
-    // What: the origin snapshot fields go with the phase that no longer names a snapshot.
-    // Why:  a `registered` record carrying origin fields is one the parser refuses.
-    if record.phase != Phase::Registered || record.origin_snapshot_guid.is_some() {
-        record.phase = Phase::Registered;
-        record.settle_reason = None;
-        record.origin_snapshot_guid = None;
-        record.origin_snapshot_createtxg = None;
-        record.origin_dataset = None;
-        record.origin_dataset_guid = None;
-        write_the_record(steps, record)?;
-    }
-    remove_a_record(
-        steps.home_path,
-        origin_inventory_name(steps.route.slot.as_str()).as_str(),
-    )?;
-    remove_capture(steps.home_path, steps.route.slot.as_str());
-    remove_kept_path(steps.home_path, steps.route.slot.as_str());
-    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(steps.home_path, steps.route.slot.as_str());
-    remove_settle_marker(steps.home_path, steps.route.slot.as_str())
-        .map_err(StepRefusal::refused)?;
-    return Ok(());
-}
-
-/// What:
-///  Take away this attempt's own records and give the add new names,
-///  leaving the set-aside clone,
-///  its origin snapshot and its records to the commit service.
-/// Why:
-///  The next attempt takes a new capture,
-///  snapshot and clone,
-///  and none of them may read what was recorded for the clone set aside.
-///  The settle marker goes last,
-///  so a kill in between is finished by the next add.
-///
-/// # Errors
-/// A record cannot be removed or written.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function startOverBesideTheSetAsideClone(steps: Steps, record: BindingRecord): void
-/// ```
-fn start_over_beside_the_set_aside_clone(
-    steps: &Steps<'_>,
-    record: &mut BindingRecord,
-) -> Result<(), StepRefusal> {
-    // `as_str` lends the slot's name.
-    let slot: &str = steps.route.slot.as_str();
-    remove_a_record(steps.home_path, clone_inventory_name(slot).as_str())?;
-    remove_a_record(steps.home_path, origin_inventory_name(slot).as_str())?;
-    remove_capture(steps.home_path, slot);
-    remove_kept_path(steps.home_path, slot);
-    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(steps.home_path, slot);
-    // `map_err` turns a refusal's text into the step's refusal.
-    give_the_add_new_names(slot, record).map_err(StepRefusal::refused)?;
-    write_the_record(steps, record)?;
-    remove_settle_marker(steps.home_path, slot).map_err(StepRefusal::refused)?;
-    return Ok(());
 }
 
 /// What:

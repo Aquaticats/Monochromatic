@@ -80,8 +80,7 @@ the clock shows the time alone
 and a duration shows the number alone
 ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
 sections "How the segments look,
-and how an old value is marked" and
-"What the prompt says for each shell,
+and how an old value is marked" and "What the prompt says for each shell,
 the clock and durations,
 and how the masked account reads");
 an old value is dimmed.

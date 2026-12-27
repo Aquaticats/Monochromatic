@@ -212,8 +212,7 @@ pub fn read_settings() -> ProxySettings {
 /// Why:
 /// The option is a container or build option,
 /// so it stands after `run`,
-/// `create` or `build` and before their own
-/// options and the image or context.
+/// `create` or `build` and before their own options and the image or context.
 /// A command with `--network=host` already reaches a proxy on this computer,
 /// so its proxy is left working.
 pub fn proxy_insertion_index(

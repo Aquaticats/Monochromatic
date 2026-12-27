@@ -1,6 +1,6 @@
 # Report: three places where a recorded answer and the code disagree, drafted as questions or shown to need none
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 A read-only survey written by an agent (a Pi run on DeepSeek) for the coordinating session.
 It decides nothing,
 and the owner declares completion.

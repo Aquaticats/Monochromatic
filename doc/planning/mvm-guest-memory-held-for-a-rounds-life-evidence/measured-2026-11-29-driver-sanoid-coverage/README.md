@@ -34,12 +34,12 @@ which is one of 1,398 tests.
   today's route and the control:
   the crate built inside a `b3-8-flex` machine,
   at the two jobs the driver's own build step fixes.
-- **`outside-standing`**:
+- `outside-standing`:
   the same test targets built in a container on this machine
   while a `b3-8-flex` machine is created and prepared,
   pushed into it,
   and the arm started from the pushed binary.
-- **`inside-b3-16-flex`**:
+- `inside-b3-16-flex`:
   the same build inside a `b3-16-flex` machine (4 vCPUs,
   16000 MiB),
   at the job count that size gives this build by the rule of the proposal's part "A larger size,
@@ -317,8 +317,8 @@ The control's own two runs range 202 s of billed window (3.4 minutes),
 and 0.13 GiB at the build's peak,
 so nothing smaller than those is read as a difference here.
 
-**`inside-standing`,
-today's route.**
+`inside-standing`,
+today's route.
 Billed 1,673 s and 1,471 s (27.9 and 24.5 minutes),
 and this is the control,
 so each states 1.
@@ -339,7 +339,7 @@ the arm 29 and 26 s,
 destroy 32 and 24 s.
 Both runs printed all thirteen claims.
 
-**`outside-standing`.**
+`outside-standing`.
 Billed 1,095 s and 899 s (18.3 and 15.0 minutes),
 which is 0.744 and 0.611 of the control run nearest each in time,
 and both are below the control's own lower run by more than the control's spread.
@@ -369,7 +369,7 @@ destroy 35 and 30 s.
 Both runs started the pushed binary and it printed all thirteen claims,
 the test's own line reading `finished in 10.37s` and `finished in 8.74s`.
 
-**`inside-b3-16-flex`.**
+`inside-b3-16-flex`.
 Billed 927 s and 954 s (15.4 and 15.9 minutes),
 which is 0.630 and 0.649 of the control.
 Wall 932 s and 1,839 s,
@@ -391,7 +391,7 @@ the arm 20 and 21 s,
 destroy 31 and 34 s.
 Both runs printed all thirteen claims.
 
-**What the three figures say beside each other.**
+What the three figures say beside each other.
 The outside route's billed window is 0.611 to 0.744 of the control's,
 and the bigger machine's is 0.630 to 0.649,
 and the two intervals overlap,
@@ -446,7 +446,8 @@ which is 1.4 to 1.5 times as fast and is a difference larger than the control's 
 
 ## What the arms start, and whether a binary built outside starts that way
 
-**What the driver's arm starts.**
+### What the driver's arm starts
+
 The arm step is one `cargo nextest run`:
 
 ```text
@@ -462,7 +463,8 @@ the same target folder,
 the same flags.
 It runs one test of 1,398 and the test binary prints the thirteen claims.
 
-**Whether a binary built outside starts the way the arm starts it.**
+### Whether a binary built outside starts the way the arm starts it
+
 For this driver,
 yes,
 and both outside runs did.
@@ -507,14 +509,16 @@ and `container-out-executables.txt` lists the five executables the container mad
 For each arm as this driver would run it every day,
 not as this round's scripts ran it.
 
-**`inside-standing` keeps nothing new.**
+### `inside-standing` keeps nothing new
+
 It is the driver as it stands.
 What it gives up is the memory the compiler takes inside the machine:
 6.2 GiB of `AnonPages` of a machine that reads 7.57 GiB,
 with 0.94 GiB of `MemAvailable` left at the peak,
 and the minutes the build takes out of the machine's billed window (492 and 448 s of 1,673 and 1,471).
 
-**`outside-standing` would keep four things.**
+### `outside-standing` would keep four things
+
 An image,
 `localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29`,
 3.83 GB in this account's `podman` store,
@@ -535,7 +539,8 @@ the guest still runs the whole preparation,
 so the machine's window loses the build and nothing else;
 and the round's wall clock carries a wait for a slot that its billed window does not.
 
-**`inside-b3-16-flex` keeps a size in every round's command.**
+### `inside-b3-16-flex` keeps a size in every round's command
+
 `MVM_OVH_FLAVOR=b3-16-flex` instead of `b3-8-flex`,
 which is 0.179685 CAD an hour against 0.097985,
 and two of a region's six cores instead of one.
@@ -555,13 +560,15 @@ the same recipe step on four vCPUs instead of two takes less than half as long.
 
 ## What this round did not measure, and why
 
-**The image build is not this round's.**
+### The image build is not this round's
+
 The tag stood when this round first looked for it,
 put there by another round of the same measurement,
 so this round paid no image build and cannot price one.
 `shared-image-Image-build-skipped` and the page's own two CachyOS builds are what says what the image costs.
 
-**The container build was never run at two jobs.**
+### The container build was never run at two jobs
+
 No build was ended at its memory bound:
 the two peaks,
 9.323 and 9.267 GiB,
@@ -572,7 +579,8 @@ was not needed
 and would have been a build started to compare,
 which this round does not do.
 
-**No wait for room was needed.**
+### No wait for room was needed
+
 `mvm create` found one region whose instance quota was full and made the machine in the next region
 that held it,
 which its own line says,
@@ -583,7 +591,8 @@ is the provider's listing holding a name:
 eleven times 90 s in `outside-standing` run 1 and nine times 90 s in `inside-b3-16-flex` run 2,
 recorded as `wait-for-listing`.
 
-**Two destroys reported a machine gone while it still stood.**
+### Two destroys reported a machine gone while it still stood
+
 `yk-o1`'s machine of `2026-11-30T00:31:30-05:00` and `yk-l2`'s of `2026-11-30T03:31:04-05:00`
 each had a destroy that read `destroyed and gone from the project's listing`,
 and this round's own count read zero right after it,
@@ -596,7 +605,8 @@ This is a fact of this round and not a diagnosis:
 nothing here says whether `mvm`,
 the provider's delete call or the provider's listing is the one that disagreed.
 
-**Two preparations stopped at the provider's 500.**
+### Two preparations stopped at the provider's 500
+
 `outside-standing`'s attempt of `2026-11-30T00:22:38-05:00` and `inside-b3-16-flex`'s of
 `2026-11-30T03:24:21-05:00` each ended at
 `mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error`,
@@ -604,7 +614,8 @@ once in the toolchain step and once in the Sanoid install.
 That is the same provider answer the proposal records for `fm-o3`,
 and both machines were destroyed by name within seconds.
 
-**Six machines ran no arm.**
+### Six machines ran no arm
+
 Each is named with what stopped it,
 each was destroyed by name,
 and none of their windows is a reading:
@@ -643,7 +654,8 @@ Everything else they leave,
 the step lines in `steps.tsv` and the count of this round's machines in the listing right after their destroys,
 is here.
 
-**One arm of this round's own script ran the wrong filter once.**
+### One arm of this round's own script ran the wrong filter once
+
 `outside-standing`'s attempt of `2026-11-29T23:43:19-05:00` started the pushed binary with libtest's `--exact`,
 which matched no test,
 and its machine ran an arm that printed none of the claims.
@@ -651,7 +663,8 @@ Its destroy took the machine away and that window is not a reading;
 its arm log is kept as `outside-standing-attempt-with-exact-filter-arm.log.txt`
 because it is the line that says the filter is a substring.
 
-**What this round did not time at all.**
+### What this round did not time at all
+
 The load this machine carried while the container built:
 the reading is there for run 2,
 whose build began at load 7.97 with 31.5 GB of `MemAvailable`,

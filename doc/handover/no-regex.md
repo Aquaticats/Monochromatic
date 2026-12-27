@@ -172,9 +172,9 @@ see git log for chronology).
 new entries are at the bottom.
 )
 
-- **Block-disable syntax**:
+- Block-disable syntax:
   `/* oxlint-disable rule -- justification */ ... /* oxlint-enable rule */` with `--` justification.
-- **`oxlint-disable-next-line` strict semantics**:
+- `oxlint-disable-next-line` strict semantics:
    applies to the literal NEXT line of source,
    not the next NON-COMMENT line.
    Stacking two `oxlint-disable-next-line` comments back-to-back results in the first
@@ -183,7 +183,7 @@ new entries are at the bottom.
    When stacking is needed,
    combine all rule names in one comment (`// oxlint-disable-next-line ruleA ruleB -- ...`)
   or use the block-disable form.
-- **`oxlint-disable-next-line` with multi-line expressions**:
+- `oxlint-disable-next-line` with multi-line expressions:
    the directive targets only the line literally after it.
    For:
   ```ts
@@ -191,7 +191,7 @@ new entries are at the bottom.
   ```
   the disable must sit on the line containing `/regex/`,
    NOT on the line with `const x =`.
-- **`no-non-null-assertion` is enforced workspace-wide**:
+- `no-non-null-assertion` is enforced workspace-wide:
    avoid `s[idx]!`;
   use `s.charAt(idx)` (returns `''` for out-of-bounds) or `s.at(-1) ?? ''`.
 - **`prefer-at` rule fires for `s.charAt(s.length - 1)`** but NOT for `s.charAt(idx)` with a non-end index.
@@ -200,7 +200,7 @@ new entries are at the bottom.
    so the function-root-let rule does not fire) or a recursive walker.
 - **`stylistic(no-mixed-operators)`** wants `(a !== b) || (!fn(x))`-style
   parens around BOTH operands when `||` mixes with comparison and `!`.
-- **TSDoc destructure docs**:
+- TSDoc destructure docs:
    do not use `@param parent.field` form;
    the rule reads it as `@param ""`.
    Use individual `@param fieldName` lines instead (see `text-scan.ts:splitWhitespace`).
@@ -211,15 +211,15 @@ new entries are at the bottom.
   breaking the file.
    Escape as `*\/` inside TSDoc blocks.
    This fires whenever a regex literal containing `*/` (e.g. `[gimsuy]*/`) appears in a backtick-wrapped doc example.
-- **TSDoc single-line with `@` symbol in backticks**:
+- TSDoc single-line with `@` symbol in backticks:
    the parser still reads the `@` as a tag,
    even when wrapped in backticks.
    Triggers `tsdoc(multiline-blocks)`.
    Either rephrase to drop the `@` (e.g. "at- sign" or "leading at sign") or split to multiline form.
-- **TSDoc `@` inside fenced code blocks**:
+- TSDoc `@` inside fenced code blocks:
    `tsdoc(check-tag-names)` still parses `@<word>` inside ``ts ``` blocks as a tag and rejects unknown tags.
    Escape as `\@` (e.g. `extractAtDigits('DONE A \@100')`).
-- **TSDoc helper-stacking trap**:
+- TSDoc helper-stacking trap:
    when inserting a new helper function above an existing one,
    ensure the existing function's TSDoc comment stays directly before its declaration.
    Don't insert new TSDoc-bearing helpers between an existing TSDoc and the function it documents — the
@@ -229,21 +229,21 @@ new entries are at the bottom.
 - **stylelint accepts regex-shaped strings** (`'/^max-/'`,
    etc.).
    Use `` String.raw`/.../` `` to preserve regex escapes through the JS string layer.
-- **tsdown accepts strings in `alwaysBundle`**:
+- tsdown accepts strings in `alwaysBundle`:
    non-`/`-fenced strings go through `picomatch` (`'@scope/**'`) or exact-match (`'jspdf'`).
   Verified in `node_modules/tsdown/dist/general-D3muxt2f.mjs:14-30`.
 - **dprint workspace format** is what enforces destructure-per-line and type-property-per-line.
    Run `mise run //:format`.
    Note:
    `//:format` runs across the whole workspace.
-- **Cannot run `dprint`/`pnpm exec dprint` directly** — auto-mode classifier denies it.
+- Cannot run `dprint`/`pnpm exec dprint` directly — auto-mode classifier denies it.
    Use `mise run //:format`.
-- **`cli-git` pre-commit hook requires explicit pathspecs**:
+- `cli-git` pre-commit hook requires explicit pathspecs:
   `git commit -m '...' <files>`,
    not bare `git commit -m '...'`.
-- **`cli-git` rejects `git add -A` and `git add .`**:
+- `cli-git` rejects `git add -A` and `git add .`:
    pass explicit paths instead.
-- **`mise run //:lint` runs the full workspace**:
+- `mise run //:lint` runs the full workspace:
    surfacing unrelated failures (other packages still using regex) was the trigger for the
   scope expansion in this session.
 - **User-typed `/regex/` search** is the canonical legitimate case for a `no-regex` disable.
@@ -266,10 +266,10 @@ new entries are at the bottom.
     ],
   },);
   ```
-- **`prefer-spread` vs `array-element-per-line` conflict**:
+- `prefer-spread` vs `array-element-per-line` conflict:
    avoid `acc.slice()` and `acc.concat(token)` (prefer-spread fires);
    use the per-line spread form above instead.
-- **Write tool & Unicode-escape source**:
+- Write tool & Unicode-escape source:
    literal `''` in tool-call content normalises to a 1-byte ESC byte when written through the Write tool,
    because the JSON pipeline interprets `` as a Unicode escape.
    Use `'\x1B'` (preserves as 4-char source because JSON does not interpret `\x`),
@@ -291,7 +291,7 @@ new entries are at the bottom.
    Similarly `.toMatch(/foo/,)` swaps to `.toContain('foo',)` when the regex was a pure substring check.
    For anchor checks (`/^foo/`),
    use `expect(s.startsWith('foo')).toBe(true)`.
-- **The `toMatch` matcher constructor itself trips the rule**:
+- The `toMatch` matcher constructor itself trips the rule:
    when callers pass a string,
    chai's `a.to.match` requires a RegExp,
    so the matcher's body wraps `expected` in `new RegExp(expected)`.
@@ -325,7 +325,7 @@ unless the user asks otherwise.
 
 ### Immediate next steps (in order)
 
-1.  **Full workspace lint sanity check**:
+1.  Full workspace lint sanity check:
      `mise run //:lint > /tmp/full-lint-final.log 2>&1; tail -5 /tmp/full-lint-final.log; grep -E 'ERROR task failed' /tmp/full-lint-final.log`.
     If clean,
      the no-regex sweep is done.
@@ -336,7 +336,7 @@ unless the user asks otherwise.
     backtracking safety,
      why no string-API alternative — otherwise).
 
-2.  **Closing out**:
+2.  Closing out:
      when `mise run //:lint` is fully clean,
      delete this `HANDOVER.*` file (the user reviews and decides whether to keep it).
 

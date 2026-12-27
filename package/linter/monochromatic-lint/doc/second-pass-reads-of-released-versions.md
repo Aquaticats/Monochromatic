@@ -1805,48 +1805,53 @@ In each,
 the proposal decides,
 and the code already agreed with it:
 
-- **L2.**
-  A continuation line inside a block quote is not reported,
-  and neither is a next line that starts with `<` or `|`.
-  Predicate `B` is "every `A` break whose two lines the shipped join's guards allow",
-  and the proposal adds:
-  "every other guard is the shipped one."
-  (`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
-  "Report only a break a removal can join (`B`)").
-  A join of a quoted line would have to delete the quotation's marker,
-  so the shipped block guard refuses it and the class leaves it out,
-  and the read is right that the record did not say so.
-  The crate's `README.md` now names the three exemptions,
-  and the `prose` doc comment no longer suggests that a quoted line's kind can decide a finding.
-  No behaviour changed.
-  Whether the class should report a quoted continuation is a question this round leaves to the owner:
-  it needs a join that deletes the marker,
-  which is a fix no release has.
-- **L5.**
-  A footnote definition holds its own paragraph and a tag-like element holds another,
-  and the class walks both.
-  The survey counted the same way:
-  it visits every `Paragraph` node of `visible_nodes`,
-  which is the walk the class makes,
-  so its `221,759` breaks at no boundary include both kinds.
-  The older rule skips them for its own reasons:
-  its `paragraph_for` refuses a `FootnoteDefinition` ancestor,
-  and its `is_tag_like_paragraph` skips a paragraph whose whole source is one tag.
-  So the two rules differ in scope,
-  and the class's side of that difference is the proposal's.
-  The `README.md` now says so,
-  and the module's pseudocode no longer says the class walks only the paragraphs the older rule reports nothing in.
-  No behaviour changed.
-- **L6.**
-  A line that ends in an abbreviation or an ellipsis is a boundary here.
-  The proposal says so,
-  and that the survey therefore undercounts by that small class,
-  in the passage that defines a break at no boundary.
-  The class does exactly that,
-  `ends_at_break_point` reads the final `.` as the boundary and the older rule asks for no break after an abbreviation or an ellipsis,
-  and the read's own sample found every such line ending to be a sentence end.
-  No behaviour changed,
-  and the `README.md` now states it.
+#### L2
+
+A continuation line inside a block quote is not reported,
+and neither is a next line that starts with `<` or `|`.
+Predicate `B` is "every `A` break whose two lines the shipped join's guards allow",
+and the proposal adds:
+"every other guard is the shipped one."
+(`doc/planning/monochromatic-lint-a-line-break-at-no-semantic-boundary-is-or-is-not-a-finding.md`,
+"Report only a break a removal can join (`B`)").
+A join of a quoted line would have to delete the quotation's marker,
+so the shipped block guard refuses it and the class leaves it out,
+and the read is right that the record did not say so.
+The crate's `README.md` now names the three exemptions,
+and the `prose` doc comment no longer suggests that a quoted line's kind can decide a finding.
+No behaviour changed.
+Whether the class should report a quoted continuation is a question this round leaves to the owner:
+it needs a join that deletes the marker,
+which is a fix no release has.
+
+#### L5
+
+A footnote definition holds its own paragraph and a tag-like element holds another,
+and the class walks both.
+The survey counted the same way:
+it visits every `Paragraph` node of `visible_nodes`,
+which is the walk the class makes,
+so its `221,759` breaks at no boundary include both kinds.
+The older rule skips them for its own reasons:
+its `paragraph_for` refuses a `FootnoteDefinition` ancestor,
+and its `is_tag_like_paragraph` skips a paragraph whose whole source is one tag.
+So the two rules differ in scope,
+and the class's side of that difference is the proposal's.
+The `README.md` now says so,
+and the module's pseudocode no longer says the class walks only the paragraphs the older rule reports nothing in.
+No behaviour changed.
+
+#### L6
+
+A line that ends in an abbreviation or an ellipsis is a boundary here.
+The proposal says so,
+and that the survey therefore undercounts by that small class,
+in the passage that defines a break at no boundary.
+The class does exactly that,
+`ends_at_break_point` reads the final `.` as the boundary and the older rule asks for no break after an abbreviation or an ellipsis,
+and the read's own sample found every such line ending to be a sentence end.
+No behaviour changed,
+and the `README.md` now states it.
 
 ### What this round did not do
 

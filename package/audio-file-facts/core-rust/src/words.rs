@@ -78,8 +78,7 @@ pub(crate) fn bit_rate_bits_text(bits_per_second: u64) -> Option<String> {
 /// Writes the sound track's own bit rate when its header fixes it without reading the track through.
 /// PCM's rate follows from its sample rate,
 /// channel count and bit depth;
-/// compressed track rates are absent from
-/// the headers this reader sees.
+/// compressed track rates are absent from the headers this reader sees.
 pub(crate) fn pcm_bit_rate_bps(
     codec: AudioCodecId,
     sample_rate: Option<u32>,

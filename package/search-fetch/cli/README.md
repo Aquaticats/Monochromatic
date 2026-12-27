@@ -40,22 +40,22 @@ Fetch a known URL and get the stand-in page as markdown:
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-**Known issue**:
+Known issue:
 the line that starts with `logger file sink:` is an internal notice.
 It appears in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it
 ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 
-**Known issue**:
+Known issue:
 a provider failure exits 1 through an uncaught error that prints a Node.js stack trace,
 and the published bundle prints its minified source line first
 ([issue 7222](https://github.com/Aquaticats/Monochromatic/issues/7222)).
 
-**Known issue**:
+Known issue:
 an ignored fetch parameter prints a warning item on stdout before the page content
 ([issue 7223](https://github.com/Aquaticats/Monochromatic/issues/7223)).
 
-**Known issue**:
+Known issue:
 the deprecated-credential configuration error names `//package/search-fetch/core:secrets.migrate`,
 which does not exist,
 instead of `//:secrets.migrate`
@@ -74,8 +74,7 @@ The pi extension `@monochromatic-dev/search-fetch-pi-plugin` serves pi hosts and
 `@monochromatic-dev/search-fetch-mcp` serves MCP hosts.
 This package serves humans in a shell and agents invoking it through bash,
 with the identical behavior of the [shared core](../core/README.md):
-the same [provider routing](../core/README.md#provider-routing)
-(DeepSeek first,
+the same [provider routing](../core/README.md#provider-routing) (DeepSeek first,
 then Exa and Linkup,
 and `gh` for mapped GitHub URLs),
 the global host blocklist,

@@ -5,8 +5,7 @@
 //! and as many helpers are started as the pages need,
 //! up to a stated cap.
 //! The scan of present pages,
-//! the helper process and the interval arithmetic
-//! stand in the files this one uses;
+//! the helper process and the interval arithmetic stand in the files this one uses;
 //! this file runs the passes and writes the log lines.
 //! Shared memory and memfd mappings are never asked for;
 //! the window's picture buffer is one of them.
@@ -294,8 +293,7 @@ impl HeldFilePages {
     ///     drops every helper and forgets every held interval.
     /// Why:
     ///     A helper's locked pages leave memory when it dies;
-    ///     restarting all helpers is less code than
-    ///     remembering which pages each one held.
+    ///     restarting all helpers is less code than remembering which pages each one held.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

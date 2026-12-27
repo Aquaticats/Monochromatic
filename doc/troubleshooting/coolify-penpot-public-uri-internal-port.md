@@ -307,23 +307,23 @@ Do not use them for this incident when the explicit frontend override is suffici
 
 ## What does not work
 
-- **Blaming or changing Caddy for the injected value.**
+- Blaming or changing Caddy for the injected value.
   Container-local HTTP returned the same bad file before Caddy handled it.
-- **Changing backend or exporter public URI again.**
+- Changing backend or exporter public URI again.
   Their Source Compose values were already correct and explicit.
-- **Changing only the healthcheck.**
+- Changing only the healthcheck.
   The healthcheck repair starts the service but does not control frontend runtime configuration.
-- **Exposing external port `8080`.**
+- Exposing external port `8080`.
   This creates a noncanonical second origin instead of correcting Penpot's browser-facing URI.
-- **Removing `SERVICE_URL_FRONTEND_8080`.**
+- Removing `SERVICE_URL_FRONTEND_8080`.
   It identifies Coolify's intended frontend container port and is separate from Penpot's public URI.
-- **Editing Coolify's generated `.env` on the host.**
+- Editing Coolify's generated `.env` on the host.
   Coolify rewrites the file from its environment records during deployment.
-- **Refreshing browser storage without correcting frontend environment.**
+- Refreshing browser storage without correcting frontend environment.
   The container-local generated file itself contained the wrong value.
-- **Changing PostgreSQL,
+- Changing PostgreSQL,
    Redis,
-   or asset volumes.**
+   or asset volumes.
   The issue is environment propagation and does not involve persistent Penpot data.
 
 ## Upstream filing artifact
@@ -343,23 +343,23 @@ No duplicate issue should be filed.
 
 The filing constraints resolve as follows:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes.
     Coolify v4 deliberately adds one service-wide environment file to every Compose component.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes in a new architecture.
     The maintainer plans per-container files in Coolify v5.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     Coolify ships a Penpot service template and supports multi-component Compose services.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not for a v4 implementation from this investigation.
     The maintainer explicitly rejected a proper v4 fix as incompatible with the maintenance and migration plan,
     and characterized issue-thread AI patch attempts as unwanted.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not in v4.
     The maintainer explicitly deferred the architectural correction to v5.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     No upstream patch was created because constraints 4 and 5 fail for v4,
     while the v5 architecture referenced by the maintainer is not the current source under investigation.
     The consumer-side Penpot override was implemented and verified instead.

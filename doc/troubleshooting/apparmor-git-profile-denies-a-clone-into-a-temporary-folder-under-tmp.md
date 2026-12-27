@@ -434,7 +434,7 @@ This is local workstation profile coverage,
 and the local `git` profile is the place the owner's standing "Always widen apparmor" assigns the fix.
 Walk of the filing constraints:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   Git's `is_empty_dir` is documented behavior:
   `opendir` failure returns not-empty,
@@ -442,14 +442,14 @@ Walk of the filing constraints:
   Dylint's use of `tempfile::tempdir()` is valid,
   and `tempfile` names its directory as documented.
   The missing grant is in this workstation's `/etc/apparmor.d/local/git`.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Not applicable.
   AppArmor confines a program to the paths its profile names;
   the profile is ours.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   Not reached,
   because nothing belongs in their tracker.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   The minimal fix is the one-line local rule above,
   parsed with the workstation's 5.0.2 parser and matched against the
   existing path grant with a container positive control.

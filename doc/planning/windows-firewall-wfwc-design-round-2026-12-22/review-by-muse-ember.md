@@ -34,23 +34,20 @@ The screen opens well:
 > or"
 > "  a  a program cannot connect        b  someone cannot reach this computer"
 The stuck line is the first prompt itself:
-> ">"
-Nothing on screen teaches that a number,
+> ">" Nothing on screen teaches that a number,
 > a letter,
 > or Enter are the keys to press,
 other than by layout.
 Typing a program name,
 > as in `wfwc cargo`,
 is only shown eating a command:
-> "# wfwc why cargo"
-A beginner must already know the word `why`.
+> "# wfwc why cargo" A beginner must already know the word `why`.
 
 A program cannot connect:
 the answer sentence is the best in this file:
 > "Cargo (Rust's package tool) is being stopped from reaching the internet."
 The stuck line is:
-> "  2  Allow only this copy of cargo.exe"
-"this copy" implies a second copy,
+> "  2  Allow only this copy of cargo.exe" "this copy" implies a second copy,
 > a path and an update distinction,
 none of which has been explained.
 The choice is also a prompt,
@@ -62,8 +59,7 @@ and no other design has it:
 > "Your router may also need to forward port 25565.
 > wfwc cannot see or change the router."
 The stuck line is the command:
-> "# wfwc why 25565"
-The beginner must supply a port number nobody gave them.
+> "# wfwc why 25565" The beginner must supply a port number nobody gave them.
 Option 2,
 > "Let in anyone who can reach me",
 is offered with the same weight as the home-network option,
@@ -76,16 +72,14 @@ Undo:
 >  stopped Adobe Acrobat."
 This is clear.
 The edge is:
-> "  Enter  undo it      h  see earlier changes      n  cancel"
-`h` is a new letter with no full word beside it,
+> "  Enter  undo it      h  see earlier changes      n  cancel" `h` is a new letter with no full word beside it,
 in a screen for someone who has never typed anything.
 
 Lockdown:
 > "From now on only allowed programs get out.
 > You have allowed 23."
 > "  1  Allow all three and lock down"
-> "  2  Lock down anyway"
-The stuck line is option 1:
+> "  2  Lock down anyway" The stuck line is option 1:
 nothing says the three named programs were refused today,
 so adding them to the allowed list is a second,
 > invisible decision.
@@ -100,11 +94,9 @@ The prompt is again **owner yes needed**.
    The current code warns the opposite for one sudo mode:
    `package/windows-firewall/cli/src/elevate.rs:325` prints,
    in substance,
-   > that in the "in a new window" mode
-   the elevated run's output appears there and not here.
+   > that in the "in a new window" mode the elevated run's output appears there and not here.
    A1 itself lists this as uncertain,
-   > so the screen promises
-   what its own Hardest section withdraws.
+   > so the screen promises what its own Hardest section withdraws.
 
 2. App identity across updates.
    Screen k) says:
@@ -112,8 +104,7 @@ The prompt is again **owner yes needed**.
    > It updated to version 4327.10 yesterday and is still allowed."
    The mechanism offered is:
    > "publisher and product from the file's version information,
-   > plus the folder pattern"
-   Version information is a claim inside the file,
+   > plus the folder pattern" Version information is a claim inside the file,
    > not proof of publisher.
    A lookalike file can copy it.
    The Hardest section admits this needs a publisher signature,
@@ -144,8 +135,7 @@ That is a defensible reading,
 but it is not the scenario as written.
 Scenario f) promises counts folded away while printing them:
 > "Windows and installed programs added 2,300 rules of their own.
->   wfwc list windows"
-That is the brief's named fault in friendlier dress:
+>   wfwc list windows" That is the brief's named fault in friendlier dress:
 a count with no names to act on in that screen.
 
 The command surface hides most of the tool:
@@ -158,8 +148,7 @@ The command surface hides most of the tool:
 Undo for anything but the last change is `h` inside one prompt,
 not a command a beginner can be told to type.
 `stop` appears in screens but the brief's current power list has no `stop`,
-and A1 does not say whether `stop` and `block` are the same verb
-under two names.
+and A1 does not say whether `stop` and `block` are the same verb under two names.
 
 ### Architecture: one concept, one printer, or only said?
 
@@ -203,8 +192,7 @@ One printer is at least located:
 But the prompt loop lives in `cli` beside the renderer,
 so prompts and printing are two writers of the terminal by design.
 Migration is one sentence:
-> "`watches.json` entries become folder permissions"
-`Watch` carries recursive,
+> "`watches.json` entries become folder permissions" `Watch` carries recursive,
 > max-depth,
 > exclude globs and extension filters
 (`package/windows-firewall/core-rust/src/config.rs`),
@@ -230,8 +218,7 @@ The stuck line is the instruction:
 shown only in a comment:
 > "# b) answer item 1          c) item 3 asks:
 > y = home network,
-> \"y!\" = anyone"
-`y!` is a code a non-terminal reader cannot guess,
+> \"y!\" = anyone" `y!` is a code a non-terminal reader cannot guess,
 and it widens an inbound allow to anyone with no warning sentence.
 Notifications are **owner yes needed**,
 > and the design says so.
@@ -283,8 +270,7 @@ Setting default-outbound-block is the riskiest act the tool has
 1. Notifications with buttons from the background service.
    The idea says:
    > "a Windows notification says so as it happens.
-   > The person answers yes or no"
-   and screen j) says:
+   > The person answers yes or no" and screen j) says:
    > "# j) the notification's Yes button asks Windows for permission itself."
    A LocalSystem service runs in session 0 and cannot raise an interactive toast
    with a working button in the user's session by itself;
@@ -332,8 +318,7 @@ No undo line,
 > no scope,
 > no count of programs covered.
 The brief demands exact screens for every scenario.
-`stop-asking` would turn lockdown-style asking off
-with no confirmation screen at all.
+`stop-asking` would turn lockdown-style asking off with no confirmation screen at all.
 Commands `stop`,
 > `answers`,
 > `undo`,
@@ -351,8 +336,7 @@ That is not a short surface,
 
 There is no rule concept.
 "The service owns the model:
-a queue of questions and a list of answers"
-is a second model beside Windows rules,
+a queue of questions and a list of answers" is a second model beside Windows rules,
 and rules nobody asked about have no representation.
 One printer is not claimed,
 located or testable from what is written.
@@ -380,8 +364,7 @@ This leans on a text file,
 
 A program cannot connect:
 scenario b) has no screen:
-> "# b) c) wfwc why cargo | why 25565   prints the reason and the line to add"
-The stuck line is the missing screen.
+> "# b) c) wfwc why cargo | why 25565   prints the reason and the line to add" The stuck line is the missing screen.
 "the line to add" assumes the beginner can find the file,
 find the right section,
 > and save it in the right editor without changing line endings.
@@ -390,8 +373,7 @@ A friend cannot reach a server:
 the same placeholder covers it.
 The file sample shows:
 > "may be reached from home:"
-> "    SSH"
-No port,
+> "    SSH" No port,
 > no address,
 > no protocol can be written in the shown syntax,
 so "my friend at one address" cannot be expressed at all.
@@ -406,8 +388,7 @@ but no screen shows which save that was.
 Lockdown:
 > "# h) set \"everything else:
 > stopped\";
-> save shows who gets cut off"
-The dangerous act is a line of text the beginner must type correctly,
+> save shows who gets cut off" The dangerous act is a line of text the beginner must type correctly,
 in quotes,
 > inside a file.
 A typo in that line changes the computer's posture on save,
@@ -427,14 +408,12 @@ or is rejected with the file's own error dialect.
    so updates stay covered:
    > "# j) Windows asks permission when applying        k) names,
    > not paths,
-   > so updates stay covered"
-   A name is not a path.
+   > so updates stay covered" A name is not a path.
    Two different programs can share a display name,
    and one program can rename itself on update.
    The design's own loss line concedes the guidance gap:
    > "Loses:
-   > guidance for someone who has never edited a file"
-   That guidance gap is the entire audience.
+   > guidance for someone who has never edited a file" That guidance gap is the entire audience.
 
 ### Wrong or missing scenarios; grammar
 
@@ -447,8 +426,7 @@ The brief requires exact screens for each.
 concedes the brief's full-control requirement is not met:
 2400 Windows rules,
 > IPsec rules,
-> service rules and other users' rules
-are outside the one list by design.
+> service rules and other users' rules are outside the one list by design.
 Scenario i) invents an error dialect:
 > "# i) line 4:
 > no program called \"Fierfox\".
@@ -473,8 +451,7 @@ all of which `Watch` and `RuleDetail` currently carry.
 One printer is never located.
 "The smallest code of the three,
 trivially testable,
-and the file is the backup"
-is true,
+and the file is the backup" is true,
 and is the problem:
 the smallness is bought by deleting the requirements.
 
@@ -487,27 +464,22 @@ this is the scenario B1 is built for,
 and it shows:
 > "I read \"steam\" as a program name and found one:"
 > "  What you can do next"
-> "    Stop Steam reaching the internet     wfwc steam block"
-The stuck line is inside the offer:
+> "    Stop Steam reaching the internet     wfwc steam block" The stuck line is inside the offer:
 > "    Reach the internet       yes,
-> Windows already allows it"
-"Windows already allows it" does not say by which rule,
+> Windows already allows it" "Windows already allows it" does not say by which rule,
 or whether a block rule sits above it.
 The beginner sees a yes they cannot inspect from this card.
 A prompt to confirm a change is **owner yes needed**,
-> though B1 labels
-its confirmations plainly.
+> though B1 labels its confirmations plainly.
 
 A program cannot connect:
 > "Windows also recorded 14 refused connections from Discord in the last hour,
 > all to port 443."
-> "    Let Discord reach the internet       wfwc discord allow"
-The stuck line is the verb:
+> "    Let Discord reach the internet       wfwc discord allow" The stuck line is the verb:
 `wfwc discord allow` does not say out only.
 On the card above,
 > "Let other devices reach Steam" is also an `allow`:
-> "    Let other devices reach Steam        wfwc steam allow"
-One word covers both directions in two different screens.
+> "    Let other devices reach Steam        wfwc steam allow" One word covers both directions in two different screens.
 A beginner who ran the first might believe they had also opened inbound.
 
 A friend cannot reach the server:
@@ -527,8 +499,7 @@ Undo:
 > "  To put back an older change,
 > or one about another thing:"
 > "    wfwc changes"
-> "    wfwc steam undo"
-Two undo commands appear after the fact.
+> "    wfwc steam undo" Two undo commands appear after the fact.
 A beginner cannot tell which one they need,
 and `wfwc changes` is introduced only here,
 > at the moment of regret.
@@ -580,8 +551,7 @@ so the beginner cannot tell a kept-alive service from a kept-alive risk.
    for matching traffic (the current engine judges in that order,
    `package/windows-firewall/core-rust/src/reach.rs`,
    `judge`).
-   A card that reports the allow without naming the winning rule
-   can say "yes" while a block rule is deciding.
+   A card that reports the allow without naming the winning rule can say "yes" while a block rule is deciding.
    B1's policy layer is the right place to prevent this,
    but the sample screen does not demonstrate it.
 
@@ -594,8 +564,7 @@ The grammar is inconsistent in three places:
 but `wfwc refused discord` is noun-then-thing,
 and `wfwc rules --background` folds Windows rules under `rules`,
 while `wfwc <thing> rules` means the rules behind one thing.
-`wfwc steam allow` meaning inbound in one screen and outbound in another
-is the concrete harm.
+`wfwc steam allow` meaning inbound in one screen and outbound in another is the concrete harm.
 The surface also carries two undo spellings,
 `wfwc undo [<number>]` and `wfwc <thing> undo`,
 with no rule stating which undo a beginner should reach for.
@@ -623,8 +592,7 @@ That is the strongest one-printer claim in the round,
 because the value type,
 > the banned shapes and the width test are all named.
 The crate claim is wrong against the current tree:
-> "A single Cargo workspace at `package/windows-firewall/Cargo.toml`"
-There is no such file.
+> "A single Cargo workspace at `package/windows-firewall/Cargo.toml`" There is no such file.
 The tree has three standalone crates,
 `core-rust`,
 > `cli` and `windows-service`,
@@ -652,8 +620,7 @@ and nothing in the first screen says they will need two commands every time.
 A program cannot connect:
 > "To change it,
 > stage the opposite:"
-> "    wfwc allow discord"
-"stage" is the design's own word,
+> "    wfwc allow discord" "stage" is the design's own word,
 > used on screen rows earlier:
 > "Nothing is staged or changed."
 A beginner who has never seen a terminal is asked to understand staging
@@ -662,13 +629,11 @@ before anything can happen.
 A friend cannot reach the server:
 > "To let your home network connect,
 > stage this:"
-> "    wfwc allow 6739 --in --from home"
-`--in` and `--from` are flags with no words beside them on this screen.
+> "    wfwc allow 6739 --in --from home" `--in` and `--from` are flags with no words beside them on this screen.
 The beginner must type two flags and a word whose meaning
 (home network,
 > this PC's subnet,
-> or a profile literally named home)
-is never defined on screen.
+> or a profile literally named home) is never defined on screen.
 
 Undo:
 > "Applied.
@@ -676,8 +641,7 @@ Undo:
 > "The ledger keeps both steps:
 > 43 takes back 42."
 The stuck line is the arithmetic:
-the beginner must believe that undo creates a new numbered decision
-rather than erasing one.
+the beginner must believe that undo creates a new numbered decision rather than erasing one.
 `wfwc back <number>` requires remembering or finding a number,
 which is the current tool's hex-code fault with decimal numbers.
 
@@ -692,8 +656,7 @@ The dangerous phrase is asked only at apply,
 which B2 flags as its own uncertainty.
 The screen also says:
 > "Undo after applying:
->  wfwc back <number>   or   wfwc unlock"
-Two undo routes,
+>  wfwc back <number>   or   wfwc unlock" Two undo routes,
 > one of them needing a number the beginner was not told to keep.
 
 ### Promises Windows or the design cannot deliver
@@ -728,25 +691,21 @@ Two undo routes,
 ### Wrong or missing scenarios; grammar
 
 All eleven scenarios are shown,
-and the before/after proposal is
-the clearest change preview in the round:
+and the before/after proposal is the clearest change preview in the round:
 > "now    allowed by a rule Windows ships"
 > "after  refused on all networks,
-> by a new rule in the wfwc group"
-The cost is a second command for every single change,
+> by a new rule in the wfwc group" The cost is a second command for every single change,
 including a one-word inbound allow,
 and the design concedes the test it has not run:
 > "if every simple change feels slower,
-> the fallback is a setting or a `--apply` form"
-That fallback is an owner decision smuggled as a later option.
+> the fallback is a setting or a `--apply` form" That fallback is an owner decision smuggled as a later option.
 Grammar splits three ways:
 questions are `wfwc why <thing>`,
 changes are `wfwc block <thing>`,
 and undo is `wfwc back [<number>]`,
 while listings are `wfwc rules` and `wfwc ledger`.
 A beginner meets four shapes for one job.
-`wfwc edit <thing> --set f=v ...` exposes raw field names
-to the same beginner the screens address in sentences.
+`wfwc edit <thing> --set f=v ...` exposes raw field names to the same beginner the screens address in sentences.
 
 ### Architecture
 
@@ -761,8 +720,7 @@ One printer is located:
 > answer,
 > list and warning is a `Document`;
 > one renderer prints it."
-The weakness is that the proposal is a second persisted object
-with its own file,
+The weakness is that the proposal is a second persisted object with its own file,
 > fingerprint and staleness semantics,
 so "one concept" holds for rules and not for the thing the user actually operates.
 Migration is the most careful in the round on undo history,
@@ -778,22 +736,19 @@ Typing only the program name:
 > "Steam is not in your list yet."
 > "  Adding Steam to your list changes nothing;
 > it gives Steam a name and a choice:"
-> "    wfwc add steam"
-The stuck line is the extra step:
+> "    wfwc add steam" The stuck line is the extra step:
 the beginner typed a program name,
 > got a screen about a list,
 and must run a second command before any choice exists.
 The vocabulary after that is the plainest in the round:
 > "    wfwc steam offline      stop it going out"
-> "    wfwc steam home         let your home network connect in"
-A confirmation prompt follows,
+> "    wfwc steam home         let your home network connect in" A confirmation prompt follows,
 > so **owner yes needed**.
 
 A program cannot connect:
 > "Go out to the internet       no   (you chose offline)"
 > "  Change it:
->                  wfwc discord online"
-Clean,
+>                  wfwc discord online" Clean,
 > and the update sentence is concrete:
 > "Discord stays offline after updates,
 > because your choice covers the whole Discord folder."
@@ -803,8 +758,7 @@ which is the state the beginner may not be in.
 
 A friend cannot reach a server:
 > "To let only your friend's address connect:"
-> "    wfwc \"Minecraft server\" home --from 192.168.1.24"
-The stuck lines are the quotes and the word `home`.
+> "    wfwc \"Minecraft server\" home --from 192.168.1.24" The stuck lines are the quotes and the word `home`.
 Quoting with escapes is a terminal skill being tested on a non-terminal reader,
 and `home` here must mean "the home choice,
 > narrowed to one address",
@@ -848,8 +802,7 @@ B3 improves the list beside it:
    one line,
    for every rule.
    Screen f) lists apps and doors:
-   > "NAME                  GO OUT        OTHERS CONNECT IN"
-   A user's real rules include address lists,
+   > "NAME                  GO OUT        OTHERS CONNECT IN" A user's real rules include address lists,
    > profile subsets,
    remote ports,
    > ICMP rules,
@@ -859,8 +812,7 @@ B3 improves the list beside it:
    All are present in the current `RuleDetail` and in the brief's 2,457 rules.
    None fits "online/offline" plus "nobody/home/anywhere".
    The architecture concedes the overflow:
-   > "`advanced` edits are stored as extra grants on the same app"
-   and the migration keeps leftovers visible:
+   > "`advanced` edits are stored as extra grants on the same app" and the migration keeps leftovers visible:
    > "scope details that two choices cannot express... are kept as `advanced` grants on that app so nothing is lost"
    So full control is preserved by an escape hatch whose screen is never shown.
    `wfwc <app> advanced [--set f=v ...]` is a flag dialect,
@@ -882,8 +834,7 @@ B3 improves the list beside it:
    > including folders added by updates."
    That is true only because the app was added at the parent folder.
    A beginner who adds the version folder,
-   > or whose app updates by
-   replacing the binary in place under a new name,
+   > or whose app updates by replacing the binary in place under a new name,
    > gets no such promise,
    and the screen does not distinguish the two cases.
 
@@ -950,8 +901,7 @@ the fused diagnose-and-fix is the design's real strength:
 > "Let Chrome reach the internet on all networks?
 > [y/N] y" The stuck line is "on all networks":
 home,
-> work and public are offered as one scope
-with no sentence about what public means in a cafe.
+> work and public are offered as one scope with no sentence about what public means in a cafe.
 The same one-command flow misleads in the inverse case:
 if Chrome is refused by an explicit block rule,
 > not by the default,
@@ -962,14 +912,12 @@ A friend cannot reach the server:
 > "Let others on your home network reach my-server.exe on port 8080?
 > [y/N] y"
 > "For one friend only:
-> wfwc serve 8080 --from 192.0.2.50"
-This is the shortest correct path in the round.
+> wfwc serve 8080 --from 192.0.2.50" This is the shortest correct path in the round.
 The stuck line is "your home network":
 nothing defines it as this PC's private network,
 and the address shown,
 > `192.0.2.50`,
-> is a documentation-range address
-a beginner may copy literally from a real screen model.
+> is a documentation-range address a beginner may copy literally from a real screen model.
 The fault-fix screen shows the same pattern:
 > "Port 6739 (TCP),
 > used by sshd.exe (C:\Windows\System32\OpenSSH\sshd.exe)."
@@ -995,8 +943,7 @@ Lockdown:
 > Type \"lockdown\" to confirm:
 > lockdown" Naming what stops is better than B1's generic reassurance.
 The stuck line is the first:
-nothing says which Windows services the tool allows first
-to keep the network itself alive,
+nothing says which Windows services the tool allows first to keep the network itself alive,
 and the current lockdown's bootstrap step is absent from the screen
 (`package/windows-firewall/cli/src/cmd_posture.rs`,
 > `lockdown`).
@@ -1010,8 +957,7 @@ and the current lockdown's bootstrap step is absent from the screen
    > "Done.
    > Chrome can now connect out."
    in the same terminal.
-   Windows sudo has a "new window" mode
-   in which,
+   Windows sudo has a "new window" mode in which,
    > per `elevate.rs`,
    > the elevated run's output appears there and not here,
    and a disabled mode in which elevation cannot be tried at all.
@@ -1020,8 +966,7 @@ and the current lockdown's bootstrap step is absent from the screen
 2. Refusals without raw addresses.
    The fault list condemns per-address rows.
    Screen e) still leads with them:
-   > "  1  chrome.exe     going out to 142.250.185.78:443 (TCP)   12 times"
-   Grouping by program helps,
+   > "  1  chrome.exe     going out to 142.250.185.78:443 (TCP)   12 times" Grouping by program helps,
    but the first thing read is a raw address and port,
    exactly the shape the brief calls embarrassing.
    B1's refusal screen groups into "port 443 to 12 servers" instead.
@@ -1036,8 +981,7 @@ and the current lockdown's bootstrap step is absent from the screen
    placed first,
    > with the actionable list below:
    > "  46 more:
-   > wfwc rules --folders"
-   A beginner must parse two counts to reach the list.
+   > wfwc rules --folders" A beginner must parse two counts to reach the list.
 
 4. Scenario k) assumes its precondition.
    > "Discord is covered by your folder rule on C:\Users\user\AppData\Local\Discord."
@@ -1056,8 +1000,7 @@ there is no such command in C1.
 The typo screen is good:
 > "I don't know \"conenct\".
 > Did you mean:
-> connect    let a program reach the internet"
-but it only covers mistyped verbs,
+> connect    let a program reach the internet" but it only covers mistyped verbs,
 > not a mistyped program name
 (`wfwc connect chromee`),
 > which is the likelier beginner typo.
@@ -1070,8 +1013,7 @@ Grammar is task-shaped,
 > default and network type.
 One verb,
 > four shapes.
-`wfwc refusals allow <n>` numbers entries the beginner must remember
-from a list that re-sorts as new refusals arrive;
+`wfwc refusals allow <n>` numbers entries the beginner must remember from a list that re-sorts as new refusals arrive;
 C3 faces the same problem and at least screens the stale-number error.
 
 ### Architecture
@@ -1092,8 +1034,7 @@ The crate claim needs the same correction as B1 and B2 in reverse:
 C keeps three crates,
 > which matches the tree,
 but says each is "a standalone Cargo workspace as the repository requires",
-while the kernel of truth is that each crate declares itself standalone
-to stop an ancestor workspace absorbing it.
+while the kernel of truth is that each crate declares itself standalone to stop an ancestor workspace absorbing it.
 Whether relaxing the crate-wide gate is safe is correctly labelled a question.
 
 ## C2: one object, one grammar
@@ -1116,8 +1057,7 @@ A program cannot connect:
 > Default for going out is block;
 > no rule allows Chrome."
 > "To let it connect out:
-> wfwc allow chrome --out"
-The diagnosis is correct and complete in two lines.
+> wfwc allow chrome --out" The diagnosis is correct and complete in two lines.
 The stuck line is `--out`:
 a flag,
 > unexplained,
@@ -1129,14 +1069,12 @@ Diagnosis and fix are two commands,
 
 A friend cannot reach the server:
 > "To open it on your home network:
-> wfwc allow 8080 --in --home"
-Two flags (`--in`,
+> wfwc allow 8080 --in --home" Two flags (`--in`,
 > `--home`) and a port the beginner must supply.
 The follow-up line then widens the lesson:
 > "Done.
 > For one friend:
-> wfwc allow 8080 --in --from 192.0.2.50"
-Nothing says the second command replaces or narrows the first,
+> wfwc allow 8080 --in --from 192.0.2.50" Nothing says the second command replaces or narrows the first,
 so a beginner may run both and end with the wider rule.
 
 Undo:
@@ -1177,15 +1115,13 @@ No bootstrap services are named,
    Screen e) replaces the current hex code with shorter codes:
    > "  a1  chrome.exe     going out to 142.250.185.78:443 (TCP)   12 times"
    > "Allow one:
-   > wfwc allow a1"
-   The brief's fault was refusal rows "identified by hex codes".
+   > wfwc allow a1" The brief's fault was refusal rows "identified by hex codes".
    `a1` is still a code the beginner must copy,
    now with the extra risk of resembling a cell reference or a drive.
    The screen's result line also over-promises scope:
    > "Allow chrome.exe going out to 142.250.185.78:443 (TCP),
    > all networks."
-   Allowing chrome.exe to one refused address on all networks
-   is a broader rule than the refusal that prompted it,
+   Allowing chrome.exe to one refused address on all networks is a broader rule than the refusal that prompted it,
    and the beginner is not told the rule will outlive that one server.
 
 2. "why is list narrowed to one thing and judged."
@@ -1195,8 +1131,7 @@ No bootstrap services are named,
    which is how the current per-command formatting grew.
 
 3. `set <rule> port 8080`:
-   > "`wfwc set <rule> port 8080`"
-   A rule has a local port and a remote port.
+   > "`wfwc set <rule> port 8080`" A rule has a local port and a remote port.
    The grammar does not say which one this sets,
    so the full-control verb can write the wrong field confidently.
 
@@ -1207,8 +1142,7 @@ Scenario f) repeats C1's count-first fault:
 > wfwc manages 49 folder rules covering 312 programs,
 > and 6 others."
 Scenario a) is a verb list,
-> the brief's alphabetical-help fault
-in a shorter,
+> the brief's alphabetical-help fault in a shorter,
 > friendlier form.
 The closed verb set is real (`allow`,
 > `block`,
@@ -1269,14 +1203,12 @@ and the design says so:
 > grouped by program."
 A beginner whose first problem is proactive
 ("my friend cannot reach my server",
-> nothing refused yet)
-meets an empty feed and a secondary `why` verb.
+> nothing refused yet) meets an empty feed and a secondary `why` verb.
 
 A program cannot connect:
 > "  1  chrome.exe     going out to 142.250.185.78:443 (TCP)   12 times"
 > "Allow one:
-> wfwc allow 1"
-Short and direct.
+> wfwc allow 1" Short and direct.
 The stuck line is the number:
 it is an index into a windowed,
 > re-sorting list.
@@ -1316,8 +1248,7 @@ Lockdown:
 > allow them with wfwc allow <n>."
 The stuck line is the recovery path:
 after lockdown,
-> the beginner's way back to a program is
-to wait for it to be refused,
+> the beginner's way back to a program is to wait for it to be refused,
 > then find it in a feed,
 then type its unstable number.
 No bootstrap services are named,
@@ -1327,8 +1258,7 @@ No bootstrap services are named,
 
 1. The feed without elevation.
    > "The home feed reads the security log through the background helper,
-   > so it does not ask when the helper is installed"
-   The current pipe DACL grants only LocalSystem and Administrators,
+   > so it does not ask when the helper is installed" The current pipe DACL grants only LocalSystem and Administrators,
    and the current code states reads do not go through the pipe
    (`package/windows-firewall/core-rust/src/ipc.rs`).
    Routing refusal reads through the service means widening that DACL
@@ -1344,8 +1274,7 @@ No bootstrap services are named,
    The feed can only show what Windows refused and logged.
    A friend who cannot connect because the server is down,
    the router forwards nothing,
-   or the port is owned by another program
-   produces no refusal,
+   or the port is owned by another program produces no refusal,
    or a refusal owned by the wrong program.
    C3's own text keeps the proactive path secondary:
    > "`wfwc why <thing>` remains for proactive questions before any refusal exists."
@@ -1361,8 +1290,7 @@ No bootstrap services are named,
 ### Wrong or missing scenarios; grammar
 
 Scenarios b) and e) are the same screen twice,
-which wastes the eleven-scenario budget that could have shown
-an empty feed,
+which wastes the eleven-scenario budget that could have shown an empty feed,
 a stale number,
 or a refusal with no program path,
 all of which happen on the owner's PC (service refusals under `svchost.exe`).
@@ -1372,8 +1300,7 @@ act on a feed entry,
 or name a thing.
 That overload is convenient and is also why the scope contradiction above can hide:
 the reader cannot tell which job produced the rule.
-`list ports|history|logs` as zero-argument views beside `rules [text]`
-is a fourth shape in a surface sold as small.
+`list ports|history|logs` as zero-argument views beside `rules [text]` is a fourth shape in a surface sold as small.
 
 ### Architecture
 
@@ -1533,8 +1460,7 @@ Exact changes required:
    so diagnosis cannot default to "no rule allows it".
 5. Give `set` a fixed table,
    one line per setting,
-   and remove `set sync now` and `set backup ...` from the beginner surface
-   into named commands or the service screen.
+   and remove `set sync now` and `set backup ...` from the beginner surface into named commands or the service screen.
 6. Name the lockdown bootstrap services,
    as for B1.
 
@@ -1558,15 +1484,13 @@ Exact changes required:
    never say a new block ends open connections.
 3. Ask the owner the question B2 already half-asks:
    stage-and-apply for every change,
-   or proposal-first only for
-   multi-rule and dangerous changes with a one-command confirm otherwise.
+   or proposal-first only for multi-rule and dangerous changes with a one-command confirm otherwise.
 4. Replace `wfwc back <number>` as the beginner undo with `wfwc undo`,
    keeping numbers only inside the ledger screen.
 5. Name the lockdown bootstrap services on the proposal,
    as for B1.
 6. Define the scope flags (`--in`,
-   `--from home`) in words on the first
-   proposal screen that uses them.
+   `--from home`) in words on the first proposal screen that uses them.
 
 Borrowed part,
 stated:
@@ -1578,10 +1502,8 @@ which is B1's beginner spelling.
 
 1. Nobody screens entering a program name that matches several programs.
    The brief's own fault is four identical `chrome.exe` rows.
-   Only the shared C fault-fix and B1's refusal to act on a multi-match
-   address it,
-   and neither is in the main a-to-k flow where
-   `wfwc connect chrome` and `wfwc chrome` simply assume one path.
+   Only the shared C fault-fix and B1's refusal to act on a multi-match address it,
+   and neither is in the main a-to-k flow where `wfwc connect chrome` and `wfwc chrome` simply assume one path.
 
 2. Nobody screens the failure where the thing is not there:
    program not installed,
@@ -1626,8 +1548,7 @@ which is B1's beginner spelling.
    A1 asks with numbers and letters.
    No design states one confirmation rule,
    and none screens the scripted path (`--yes`,
-   closed stdin) that the
-   current lockdown code already handles by refusing to prompt without a terminal.
+   closed stdin) that the current lockdown code already handles by refusing to prompt without a terminal.
 
 7. Undo after the world moved is ignored except by B2.
    Windows recreates rules,
@@ -1642,8 +1563,7 @@ which is B1's beginner spelling.
    B2 and B3 each propose a resolver or vocabulary measurement,
    which is to their credit,
    but no design shows a comprehension check,
-   a width check on its own prose (the shared C text repeatedly exceeds
-   the 100-column rule it sets for screens,
+   a width check on its own prose (the shared C text repeatedly exceeds the 100-column rule it sets for screens,
    outside the screens themselves),
    or a read-aloud pass,
    which is the cheapest test of "a person who has never used a terminal".

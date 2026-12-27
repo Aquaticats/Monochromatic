@@ -233,8 +233,7 @@ path="/mnt/pcloud/rclone/${blobID:0:1}/${blobID:1:4}/${blobID:4}.f"
 [ "$(stat -c %s -- "$path")" = "$length" ] && echo 'present with logged length'
 ```
 
-The same check was run over every record and over the repository log blobs named in the
-duplicate-entry warnings.
+The same check was run over every record and over the repository log blobs named in the duplicate-entry warnings.
 
 Clean patterns observed:
 
@@ -251,8 +250,7 @@ Clean patterns observed:
 - No non-null storage operation error appears in any of the 17 Kopia logs;
   the 22:28 full-maintenance run logged 334 `DeleteBlob` operations,
   all with `"error":null`.
-- The 20 leftover `.tmp` files under `/mnt/pcloud/rclone` all have modification times
-  from 2026-11-08 to 2026-11-16;
+- The 20 leftover `.tmp` files under `/mnt/pcloud/rclone` all have modification times from 2026-11-08 to 2026-11-16;
   none was written in the 2026-12-19 windows.
 
 Failing patterns observed:
@@ -300,11 +298,9 @@ and the open and closed pull-request list and branches.
 `FOREIGN KEY` returned nothing.
 `unlink` returned issue 27 (ARM build).
 `fstask` returned issue 98,
-an open 2019 report of warnings whose sample includes
-`duplicate entry` lines;
+an open 2019 report of warnings whose sample includes `duplicate entry` lines;
 it names none of these foreign-key errors and has no replies.
-The recent commit list for `pfstasks.c` ends at 2021-11-15 and no pull request or branch
-touches this path.
+The recent commit list for `pfstasks.c` ends at 2021-11-15 and no pull request or branch touches this path.
 
 1.  Is it upstream's fault?
     Yes,

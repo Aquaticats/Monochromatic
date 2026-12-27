@@ -8,10 +8,8 @@
 
 Note 2026-11-09T16:51:44-05:00:
 these citations in this record name paths that no longer exist.
-`package/advisor/core/src/rendering-summary.ts`
-moved 2026-10-20 in `093f32832a`.
-`package/advisor/core/src/rendering-summary.unit.test.ts`
-moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/rendering-summary.ts` moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/rendering-summary.unit.test.ts` moved 2026-10-20 in `093f32832a`.
 
 ## Symptom
 

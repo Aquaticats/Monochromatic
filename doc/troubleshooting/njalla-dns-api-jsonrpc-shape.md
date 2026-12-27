@@ -256,38 +256,47 @@ ALIAS or ANAME)" amounts to in practice.
 
 ## What does not work
 
-- **Fixing the body.**
-  Adding `jsonrpc`,
-  adding or removing `id`,
-  and changing `id` between string and number were all measured irrelevant.
-- **The other endpoint paths.**
-  `https://njal.la/api/` answers 403 with an HTML page,
-  and `https://njal.la/api` answers 200 with an HTML document.
-  Neither is a JSON-RPC endpoint.
-- **Inferring capabilities from `https://njal.la/docs/records/`.**
-  It documents `A`,
-  `AAAA`,
-  and `SRV`.
-  The live zone used ten types,
-  and the type that mattered most here,
-  `ANAME`,
-  is not among the three.
-- **Adding a `CAA` beside a `CNAME`.**
-  Refused at the API with the verbatim message in "Symptom".
-  Replace the `CNAME` with an `ANAME` instead,
-  per workaround 4.
-- **Proving a name is retired by expecting `NXDOMAIN`.**
-  This zone holds a wildcard record,
-  `*.aquati.cat. IN HTTPS` advertising `alpn="h3"`,
-  so every name under the apex exists by synthesis and `NXDOMAIN` is unreachable
-  for any of them.
-   A deleted name answers `NOERROR` with `ANSWER: 0` and the SOA in the authority section,
-   which is indistinguishable from a label that never existed.
-   Verify retirement with a control pair instead:
-   the retired name and a known-never-existed name must both answer zero records,
-   while a name that must still resolve answers at least one.
-   Measured on 2026-10-09,
-  all three behaved as described and a serving name answered four `A` records.
+### Fixing the body
+
+Adding `jsonrpc`,
+adding or removing `id`,
+and changing `id` between string and number were all measured irrelevant.
+
+### The other endpoint paths
+
+`https://njal.la/api/` answers 403 with an HTML page,
+and `https://njal.la/api` answers 200 with an HTML document.
+Neither is a JSON-RPC endpoint.
+
+### Inferring capabilities from `https://njal.la/docs/records/`
+
+It documents `A`,
+`AAAA`,
+and `SRV`.
+The live zone used ten types,
+and the type that mattered most here,
+`ANAME`,
+is not among the three.
+
+### Adding a `CAA` beside a `CNAME`
+
+Refused at the API with the verbatim message in "Symptom".
+Replace the `CNAME` with an `ANAME` instead,
+per workaround 4.
+
+### Proving a name is retired by expecting `NXDOMAIN`
+
+This zone holds a wildcard record,
+`*.aquati.cat. IN HTTPS` advertising `alpn="h3"`,
+so every name under the apex exists by synthesis and `NXDOMAIN` is unreachable
+for any of them.
+ A deleted name answers `NOERROR` with `ANSWER: 0` and the SOA in the authority section,
+ which is indistinguishable from a label that never existed.
+ Verify retirement with a control pair instead:
+ the retired name and a known-never-existed name must both answer zero records,
+ while a name that must still resolve answers at least one.
+ Measured on 2026-10-09,
+all three behaved as described and a serving name answered four `A` records.
 
 ## Upstream filing decision
 
@@ -296,7 +305,7 @@ a DNS provider,
 or this bug class.
 The six-constraint check still ends at do not file.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Partly,
     and the split matters.
     The documentation gap is a defect:
@@ -306,13 +315,13 @@ The six-constraint check still ends at do not file.
     The trailing-slash behaviour is unexplained rather than known-bad;
     a service may legitimately route `/api/1` and `/api/1/` differently,
     though answering a routing mismatch with an argument-validation error is misleading.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
     but not through any channel this repository can drive.
     Njalla is a closed service with no public source repository and no public issue tracker.
     The documented contact paths are an authenticated in-account support system and a documentation feedback request,
     both of which are private correspondence rather than a trackable report.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes for the API:
     the account settings issue tokens,
     third-party clients exist for it,
@@ -324,7 +333,7 @@ The six-constraint check still ends at do not file.
     with no API page linked from `https://njal.la/docs/`,
     and the natural URL `https://njal.la/docs/api/` returns HTTP 404 with a page-not-found title,
     measured on 2026-10-09.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not applicable.
     There is no repository.
     Checked:
@@ -333,11 +342,11 @@ The six-constraint check still ends at do not file.
     `romualdr/node-njalla-dns` and `dweee/libdns-njalla`,
     are third-party and are not Njalla's own,
     so editing them would not reach the service.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     No signal either way.
     There is no public tracker to search,
     so no duplicate check is possible and no maintainer position is on record.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
     Not applicable.
     Constraint 1 is only partly met and constraints 2 and 4 fail,
     so the auto-prototype trigger does not fire.

@@ -8,12 +8,10 @@ What is done:
 `run-commit` flushes a guest disk only where a kept template needs it.
 What is checked:
 the measurements below on rented 8-vCPU spot machines on 2026-12-26,
-and the unit controls in
-`src/run-commit-flushes-only-before-kept-template.unit.test.ts`
+and the unit controls in `src/run-commit-flushes-only-before-kept-template.unit.test.ts`
 and `src/backend/run-report/run-report.unit.test.ts`.
 What is open:
-the Google Cloud disk detach path was not directly probed after removing the
-setup-phase flush;
+the Google Cloud disk detach path was not directly probed after removing the setup-phase flush;
 only the kept-disk template save is assumed to need the command-phase flush.
 
 ## When a flush runs
@@ -29,16 +27,13 @@ only the kept-disk template save is assumed to need the command-phase flush.
   (`templatePresent` or no `keepsNoNewTemplate` wrapper).
   The setup never flushes,
   and lowers `/proc/sys/vm/dirty_background_bytes`
-  to 16 MiB (`GUEST_EARLY_WRITEBACK_BYTES`) at its start so writeback starts
-  during the run.
+  to 16 MiB (`GUEST_EARLY_WRITEBACK_BYTES`) at its start so writeback starts during the run.
 - A run that keeps no new template,
-  such as a container-kind job on a rented
-  virtual machine,
+  such as a container-kind job on a rented virtual machine,
   runs no flush and sets no writeback threshold.
 
 A flush is marked after the command's end mark,
-and the summary names it as `sync before template save X.XX s` when it reaches
-`AFTER_COMMAND_NOTABLE_SECONDS`,
+and the summary names it as `sync before template save X.XX s` when it reaches `AFTER_COMMAND_NOTABLE_SECONDS`,
 never as command time.
 
 ## Beam keeps unflushed files in its template
@@ -49,8 +44,7 @@ a command wrote `/root/unflushed.bin`,
 ran no `sync`,
 and ended.
 `run-commit` saved the template after the command.
-A second `run-commit` booted a new machine from that template and found
-`/root/unflushed.bin` at 67,108,864 bytes,
+A second `run-commit` booted a new machine from that template and found `/root/unflushed.bin` at 67,108,864 bytes,
 and `sha256sum` printed the same digest as the first run.
 So the template holds the unflushed file and Beam needs no guest flush.
 
@@ -88,12 +82,10 @@ Then the same 4 GiB write of 64 files with eight parallel `dd`s:
 ## Lowering the background writeback threshold on Google Cloud
 
 A later Google Cloud run on the kept 8-vCPU spot template,
-whose setup lowered `/proc/sys/vm/dirty_background_bytes` to 16,777,216 bytes
-at its start,
+whose setup lowered `/proc/sys/vm/dirty_background_bytes` to 16,777,216 bytes at its start,
 then wrote the same 4 GiB:
 
-- `/proc/meminfo` right after the write had `Dirty: 0 kB` and
-  `Writeback: 8192 kB`.
+- `/proc/meminfo` right after the write had `Dirty: 0 kB` and `Writeback: 8192 kB`.
 - One second later it had `Dirty: 460 kB` and `Writeback: 0 kB`.
 - `sync` took 4 ms,
   against 6,503 ms without the lower threshold.

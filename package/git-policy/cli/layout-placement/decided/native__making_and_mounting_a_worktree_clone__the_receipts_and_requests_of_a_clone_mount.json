@@ -16,5 +16,11 @@
     "folder": "the_receipts_and_requests_of_a_clone_mount",
     "file": "root_folders_record",
     "why": "It writes and reads the root half's own folders readiness record beside the v1 readiness record, which doctor alone reads without changing mixed-install attach records."
+  },
+  "native/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/root_folders_record_text.rs": {
+    "crate": "cli",
+    "folder": "the_receipts_and_requests_of_a_clone_mount",
+    "file": "root_folders_record_text",
+    "why": "It holds the root folders record's format version, keys, bounds, text and parse, which its writer and reader share."
   }
 }

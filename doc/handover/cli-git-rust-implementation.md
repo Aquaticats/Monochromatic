@@ -251,8 +251,7 @@ the others that of 2026-12-25 13:20.
   or the leftover group is red.
   One test that starts a TypeScript counter was red in two of three whole runs on a rented machine
   and nobody knows why.
-  The Pi starter read every finished run again at each start (108 MB)
-  and one run's whole feed three times a second;
+  The Pi starter read every finished run again at each start (108 MB) and one run's whole feed three times a second;
   since 03:26 the finished runs are remembered one by one (`f7f0d45b43c` on `main`).
   It landed before its tests had run,
   by a fault of the landing script:
@@ -363,8 +362,7 @@ the others that of 2026-12-25 13:20.
 - **The release after `0.6.1-alpha.149`** grows on `chore/git-policy-cli-the-accepted-parts-after-149`:
   the leave-out list gone (task 254),
   the bound on open files (task 317),
-  the stale untracked cache (task 320)
-  and the half-written index lock (task 322),
+  the stale untracked cache (task 320) and the half-written index lock (task 322),
   whose whole run goes since 03:36 (unit `accepted-parts-1-6360`).
   Still to join:
   the held commits (tasks 310 and 268),
@@ -392,6 +390,8 @@ the others that of 2026-12-25 13:20.
   that session gets the result.
   The environment launcher has since been deleted,
   and the rented machines prepare without it.
+  The branch that takes `package/environment/launcher` out of the rented machines comes from there too,
+  and goes through the same run.
 - ZFS suites starve each other at Google:
   one suite runs for a whole join,
   never one for each branch of it.
@@ -675,8 +675,7 @@ the others that of 2026-12-25 13:20.
   The shared SSH connection to a host outlives the command that opened it (task 324):
   tried for real on the Mac,
   and it lands since 03:41 (unit `land-kept-host-connection-6360`).
-  Then
-  a kept template for the second run,
+  Then a kept template for the second run,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
   `auto` knows both computers on `main` since 2026-12-26 18:01 (`7d14c473234`),
   tried for real on both.

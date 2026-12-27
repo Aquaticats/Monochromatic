@@ -560,11 +560,11 @@ await describe({
       },
     },),
     it({
-      name: 'the tui rename checklist closes each bold question on its own line',
+      name: 'the tui rename checklist closes each question on its own line',
       fn: async () => {
         const text = await repositoryText('doc/troubleshooting/pi-extensions-pi-tui-rename.md',);
-        expect(text,).toContain('**Will they likely fix it?**',);
-        expect(text,).toContain('**Have we prototyped a minimal fix compatible with their architecture?**',);
+        expect(text,).toContain('Will they likely fix it?\n',);
+        expect(text,).toContain('Have we prototyped a minimal fix compatible with their architecture?\n',);
       },
     },),
     it({

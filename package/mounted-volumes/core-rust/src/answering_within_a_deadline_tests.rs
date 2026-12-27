@@ -52,8 +52,7 @@ fn the_question_that_never_ends(subject: Silent) -> u8 {
 }
 
 /// A numbered question;
-/// number `2` waits until the others answered and then
-/// leaves its thread without sending an answer.
+/// number `2` waits until the others answered and then leaves its thread without sending an answer.
 struct Numbered {
     /// Which answer this question would give.
     number: u8,
@@ -64,8 +63,7 @@ struct Numbered {
 
 /// Answers its number,
 /// except `2`,
-/// which waits for the others and then
-/// ends its thread without an answer.
+/// which waits for the others and then ends its thread without an answer.
 fn numbered_question(subject: Numbered) -> u8 {
     let (answered, wake) = &*subject.answered;
     if subject.number != 2 {

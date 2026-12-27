@@ -253,8 +253,7 @@ after the session first read `claude -p` as the session that hosts the server:
   > Set CLAUDE_CODE_MCP_AUTO_BACKGROUND_MS to 1min.
 
   The session had recommended leaving the threshold alone.
-  Claude Code's MCP page says of a lowered threshold that
-  "calls from code in Code Mode still wait up to ten minutes",
+  Claude Code's MCP page says of a lowered threshold that "calls from code in Code Mode still wait up to ten minutes",
   and the owner's sessions use Code Mode;
   the owner was told with Q30.
 - Q29,

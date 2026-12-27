@@ -104,6 +104,20 @@
     "scope": "xml-edit/core-rust",
     "checkBins": []
   },
+  "monochromatic-folder-variables": {
+    "crateDir": "package/folder-variables/cli",
+    "scope": "folder-variables/cli",
+    "checkBins": ["folder-variables"],
+    "githubRelease": {
+      "builds": {
+        "x86_64-unknown-linux-gnu": "ubuntu-24.04",
+        "aarch64-unknown-linux-gnu": "ubuntu-24.04-arm",
+        "x86_64-unknown-linux-musl": "ubuntu-latest",
+        "aarch64-unknown-linux-musl": "ubuntu-24.04-arm"
+      },
+      "platforms": "Linux only (x86_64 and aarch64, gnu and static musl)."
+    }
+  },
   "monochromatic-podman-shadow": {
     "crateDir": "package/podman-shadow/cli",
     "scope": "podman-shadow/cli",

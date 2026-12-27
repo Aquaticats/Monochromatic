@@ -13,8 +13,8 @@ From lines 45386 to 45394 of the old handover
 moved verbatim on 2026-11-23:
 
 
-**For the owner (terms of the Qwen plan,
-found 2026-11-19 on that same FAQ page):**
+For the owner (terms of the Qwen plan,
+found 2026-11-19 on that same FAQ page):
 "Token Plan Personal Edition is for
 individual interactive development through officially designated tools (such as Cursor,
 Claude Code,

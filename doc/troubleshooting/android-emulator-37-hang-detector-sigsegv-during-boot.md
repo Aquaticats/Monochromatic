@@ -26,8 +26,7 @@ far below its limit.
 
 ## Another launch on 2026-12-26
 
-An own systemd user unit launched Android Emulator 37.3.10 (build 16970787)
-headful with `-gpu host`,
+An own systemd user unit launched Android Emulator 37.3.10 (build 16970787) headful with `-gpu host`,
 `-memory 4096 -cores 4` and a private Pixel 9 Pro Fold AVD copy;
 `adb` never showed the device.
 The journal said `ERROR | detected a hanging thread 'QEMU2 main loop'. No response for 15000 ms`

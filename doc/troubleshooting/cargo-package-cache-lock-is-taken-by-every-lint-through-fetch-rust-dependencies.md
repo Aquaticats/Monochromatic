@@ -15,8 +15,8 @@ From lines 24954 to 24957 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **A cargo home of its own,
-  a second run's reading**:
+- A cargo home of its own,
+  a second run's reading:
   a clean `cargo check` took 67 s with no wait on the lock.
   It needs the `[build] build-dir` line copied from `~/.cargo/config.toml`,
   or builds land in the worktree's own `target/`,
@@ -27,8 +27,8 @@ From lines 25073 to 25080 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The cargo lock,
-  measured by that run**:
+- The cargo lock,
+  measured by that run:
   with a cargo home of its own in its scratch folder
   (`registry` and `git` linked to the shared ones,
   `config.toml` copied) no command waited on the lock;
@@ -123,8 +123,7 @@ downloaded once,
 and both succeeded.
 
 A private `CARGO_HOME` with its own `registry/src` path also changed Cargo's fingerprint:
-`src/compiler/fingerprint/mod.rs` hashes
-the dependency source path,
+`src/compiler/fingerprint/mod.rs` hashes the dependency source path,
 so the shared build folder recompiled the dependency.
 That is why the chosen mechanism keeps the shared Cargo home's path and build folder and only makes the lock files private inside a
 mount namespace.
@@ -154,11 +153,9 @@ without descending into that mount's children,
 so a copy of a worktree clone follows the host's unmounts (issue 6992).
 Inside that namespace the shared Cargo home keeps its path,
 `.package-cache`,
-`.package-cache-mutate` and `.global-cache` are
-empty files on a private tmpfs,
+`.package-cache-mutate` and `.global-cache` are empty files on a private tmpfs,
 `registry` and `git` are copy-on-write overlays over a recursive bind copy of the shared mounts,
-and Cargo runs
-offline.
+and Cargo runs offline.
 `fetch`,
 `update`,
 `add`,
@@ -166,8 +163,7 @@ offline.
 `vendor`,
 `package`,
 `publish`,
-`info` and the other online or registry-writing commands
-stay on the shared Cargo home and its lock.
+`info` and the other online or registry-writing commands stay on the shared Cargo home and its lock.
 A person running cargo without the driver variable keeps the shared home and the old behaviour.
 
 ### Fetch judgment
@@ -176,11 +172,9 @@ A person running cargo without the driver variable keeps the shared home and the
 registry `config.json`,
 the cached summary with Cargo's cache version,
 the `.crate` tarball,
-the `{"v":1}` `.cargo-ok`
-marker when a source folder exists,
+the `{"v":1}` `.cargo-ok` marker when a source folder exists,
 and for git sources the URL recorded in `FETCH_HEAD`,
-a ready checkout and a revision the
-database holds.
+a ready checkout and a revision the database holds.
 The judgment is stricter than the offline reader,
 so a missing or suspicious marker fetches as before.
 A lock file whose crates are all present is left alone and takes no package-cache lock.
@@ -192,12 +186,10 @@ which took 16 to 18 s under the host's load against 37.6 s before.
 
 Holding the shared `.package-cache` lock on purpose for two seconds in three alternating rounds made the same command wait
 2.007 to 2.029 s with `Blocking waiting for file lock on package cache` on the shared path,
-while the private path finished in
-0.075 to 0.120 s with no wait line.
+while the private path finished in 0.075 to 0.120 s with no wait line.
 A private build with the shared source folder missing unpacked the crate into its overlay,
 succeeded,
-and left the shared source
-folder absent.
+and left the shared source folder absent.
 Two private runs with different state folders but one shared build folder compiled the dependency once and the second finished in
 0.03 s.
 A private command inside a namespace whose process stayed inside the user namespace was tested for systemd-run;

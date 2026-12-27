@@ -99,7 +99,7 @@ with the per-case rows tabulated in `step-2-the-forty-six-cases-of-the-io-error-
 
 What the 46 cases showed:
 
-- **25 cases**:
+- 25 cases:
   the fixture's own service answered the commit,
   so the fault was armed on the process that wrote it.
 - **3 cases** (`write-1`,
@@ -111,7 +111,7 @@ What the 46 cases showed:
   Those three cases armed the fault on a process the commit does not write through:
   their commits landed through a service the injection never touched,
   while the trace's injection fell on the fixture's own service.
-- **18 cases**:
+- 18 cases:
   the probe's read named neither service,
   and 5 of those commit landed.
   The read races the service's own log line,
@@ -304,7 +304,7 @@ Both were uncommitted edits on the tip `f5595c93e0`,
 each undone from a copy kept in the round's files,
 and neither is a commit.
 
-- **The start the commit makes runs untraced.**
+- The start the commit makes runs untraced.
   `the_commit_of_a_case` stopped giving the command its manager's bus address,
   so the wrapper started the service itself,
   and no tracer ran.
@@ -314,7 +314,7 @@ and neither is a commit.
   with the counting run's own assertion at `binary_fault_trace_tests.rs:583`:
   `the counting commit's trace holds no write at all: Err(Os { code: 2, kind: NotFound, message: "No such file or directory" })`,
   kept as `16-rented-full-disk-control-RED-under-the-planted-untraced-start.log`.
-- **The stale arrangement.**
+- The stale arrangement.
   `a_fixture_whose_service_is_started_by` gave `TheCommandsOwn` the fixture's own launch again,
   which is `main`'s arrangement.
   The control failed by name:

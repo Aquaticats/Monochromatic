@@ -216,8 +216,8 @@ verified).
   (`src/io/staleness-manifest.ts:163-182`,
   `src/io/staleness-types.ts:16-24`,
   verified).
-- **Source freshness is `stat` size plus `mtimeMs`,
-  not content hashes**
+- Source freshness is `stat` size plus `mtimeMs`,
+  not content hashes
   (`src/io/staleness-stamps.ts:76-97`,
   `:179-194`,
   verified).
@@ -1286,115 +1286,134 @@ operation,
 unprivileged outcome,
 evidence.
 
-- **Create a subvolume in a directory the user can write.**
-  Allowed:
-  kernel comment "Subvolume creation is not restricted" (`SRC/btrfs/linux-ioctl.c:1203-1206`,
-  verified);
-  `btrfs_mksubvol` applies the ordinary `may_create_dentry` directory permission check
-  (`SRC/btrfs/linux-ioctl.c:881-897`,
-  verified);
-  docs:
-  "There are no restrictions for subvolume creation" (`SRC/btrfs/ch-subvolume-intro.rst:80-85`,
-  verified).
-  Creation "needs to flush dirty data that belong to the subvolume" (`ch-subvolume-intro.rst:195-200`,
-  verified).
-- **Snapshot a subvolume the user owns.**
-  Allowed only when `inode_owner_or_capable` on the source and the source is the subvolume root inode
-  (`SRC/btrfs/linux-ioctl.c:1203-1217`,
-  verified);
-  `btrfs subvolume snapshot`:
-  "If *source* is not a subvolume,
-  btrfs returns an error" (`SRC/btrfs/btrfs-subvolume.rst:255-260`,
-  verified).
-  Snapshots are not recursive:
-  nested subvolumes appear as empty stubs with inode 2 (`ch-subvolume-intro.rst:87-91`,
-  `:184-188`,
-  verified).
-  Inode numbers are not filesystem-unique;
-  use `subvolumeid:inodenumber` (`:190-193`,
-  verified).
-- **Read-only snapshots.**
-  `snapshot -r` makes the new snapshot read-only (`btrfs-subvolume.rst:262-266`,
-  verified);
-  toggling flags later needs `inode_owner_or_capable` (`SRC/btrfs/linux-ioctl.c:1313-1325`,
-  verified);
-  flipping read-only snapshots back to read-write breaks incremental-send assumptions (`ch-subvolume-intro.rst:57-61`,
-  verified).
-  Documentation inconsistency:
-  `btrfs-subvolume.rst:45-47` says snapshots are created read-write by default,
-  while `ch-subvolume-intro.rst:52-53` says snapshots have the *ro* property "as *true*" (verified).
-- **Delete a non-empty subvolume or snapshot.**
-  Needs `CAP_SYS_ADMIN` or the `user_subvol_rm_allowed` mount option plus write and exec access
-  (`SRC/btrfs/linux-ioctl.c:2383-2412`,
-  verified);
-  option doc:
-  "Allow subvolumes to be deleted by their respective owner.
-  Otherwise,
-  only the root user can do that" (`SRC/btrfs/ch-mount-options.rst:483-497`,
-  verified).
-  Recursive delete likewise needs `CAP_SYS_ADMIN` or the option (`btrfs-subvolume.rst:116-122`,
-  verified).
-- **Delete an empty subvolume without the option.**
-  "Since 4.18,
-  the rmdir(2) syscall can delete an empty subvolume just like an ordinary directory" (`ch-mount-options.rst:492-495`,
-  verified);
-  kernel `btrfs_rmdir` returns `ENOTEMPTY` above empty size,
-  and for a subvolume root calls `btrfs_delete_subvolume`
-  (`SRC/btrfs/linux-inode.c:4917-4934`,
-  verified);
-  runtime detection:
-  `rmdir_subvol` feature file (`SRC/btrfs/btrfs-man5.rst:161-165`),
-  present at `/sys/fs/btrfs/features/rmdir_subvol` on this host (measured).
-  Cost:
-  every file in the snapshot must be unlinked first (inference).
-- **List changed files since a generation (`find-new`).**
-  Not possible unprivileged:
-  it uses `BTRFS_IOC_TREE_SEARCH`,
-  which returns `-EPERM` without `CAP_SYS_ADMIN`
-  (`SRC/btrfs/subvolume.c:1209-1244`,
-  `SRC/btrfs/linux-ioctl.c:1616-1625`,
-  verified),
-  and even as root it reports only `EXTENT_DATA` items (`subvolume.c:1274-1280`,
-  verified).
-- **Read a subvolume generation.**
-  Possible unprivileged through `BTRFS_IOC_GET_SUBVOL_INFO` (`generation`,
-  "Latest transaction id of this subvolume",
-  `SRC/btrfs/btrfs-ioctl.rst:343-372`),
-  whose kernel handler has no capability check
-  (`SRC/btrfs/linux-ioctl.c:1966-2135`,
-  verified by reading).
-  Useful only as a subvolume-wide "something changed" signal;
-  whether atime-only activity bumps it is unverified.
-- **Send stream between snapshots (`send --no-data`).**
-  Root only (`SRC/btrfs/linux-send.c:7957-7971`,
-  verified).
-- **Reflink copies for output restoration.**
-  `FICLONE` needs the source open for reading and the destination open for writing,
-  fails with `EXDEV` when not on the same mounted filesystem,
-  `EINVAL` or `EOPNOTSUPP` when unsupported,
-  available as a generic ioctl since Linux 4.5
-  (<https://man7.org/linux/man-pages/man2/ioctl_ficlone.2.html>,
-  fetched page).
-  btrfs doc:
-  `cp --reflink=always`,
-  cross-mount reflink within one filesystem works since 5.18,
-  NOCOW status must match
-  (`SRC/btrfs/Reflink.rst:4-33`,
-  verified).
-  No capability is required beyond those file permissions (inference from the man page's error list).
-- **Convert an existing directory (such as the repository checkout) into a subvolume.**
-  Required before snapshotting it,
-  because snapshots accept only a subvolume root (`linux-ioctl.c:1209-1217`,
-  `btrfs-subvolume.rst:260`,
-  verified).
-  There is no in-place conversion documented in the pages read (absence;
-  unverified beyond these pages).
-  Renaming a non-subvolume inode across subvolumes returns `-EXDEV` (`SRC/btrfs/linux-inode.c:8588-8590`,
-  verified),
-  so moving files into a new subvolume is a copy;
-  `cp --reflink=always` makes that copy share extents.
-  Measured:
-  this checkout is a plain directory (inode 2595895) inside the `/home` subvolume (subvolid 257).
+#### Create a subvolume in a directory the user can write
+
+Allowed:
+kernel comment "Subvolume creation is not restricted" (`SRC/btrfs/linux-ioctl.c:1203-1206`,
+verified);
+`btrfs_mksubvol` applies the ordinary `may_create_dentry` directory permission check
+(`SRC/btrfs/linux-ioctl.c:881-897`,
+verified);
+docs:
+"There are no restrictions for subvolume creation" (`SRC/btrfs/ch-subvolume-intro.rst:80-85`,
+verified).
+Creation "needs to flush dirty data that belong to the subvolume" (`ch-subvolume-intro.rst:195-200`,
+verified).
+
+#### Snapshot a subvolume the user owns
+
+Allowed only when `inode_owner_or_capable` on the source and the source is the subvolume root inode
+(`SRC/btrfs/linux-ioctl.c:1203-1217`,
+verified);
+`btrfs subvolume snapshot`:
+"If *source* is not a subvolume,
+btrfs returns an error" (`SRC/btrfs/btrfs-subvolume.rst:255-260`,
+verified).
+Snapshots are not recursive:
+nested subvolumes appear as empty stubs with inode 2 (`ch-subvolume-intro.rst:87-91`,
+`:184-188`,
+verified).
+Inode numbers are not filesystem-unique;
+use `subvolumeid:inodenumber` (`:190-193`,
+verified).
+
+#### Read-only snapshots
+
+`snapshot -r` makes the new snapshot read-only (`btrfs-subvolume.rst:262-266`,
+verified);
+toggling flags later needs `inode_owner_or_capable` (`SRC/btrfs/linux-ioctl.c:1313-1325`,
+verified);
+flipping read-only snapshots back to read-write breaks incremental-send assumptions (`ch-subvolume-intro.rst:57-61`,
+verified).
+Documentation inconsistency:
+`btrfs-subvolume.rst:45-47` says snapshots are created read-write by default,
+while `ch-subvolume-intro.rst:52-53` says snapshots have the *ro* property "as *true*" (verified).
+
+#### Delete a non-empty subvolume or snapshot
+
+Needs `CAP_SYS_ADMIN` or the `user_subvol_rm_allowed` mount option plus write and exec access
+(`SRC/btrfs/linux-ioctl.c:2383-2412`,
+verified);
+option doc:
+"Allow subvolumes to be deleted by their respective owner.
+Otherwise,
+only the root user can do that" (`SRC/btrfs/ch-mount-options.rst:483-497`,
+verified).
+Recursive delete likewise needs `CAP_SYS_ADMIN` or the option (`btrfs-subvolume.rst:116-122`,
+verified).
+
+#### Delete an empty subvolume without the option
+
+"Since 4.18,
+the rmdir(2) syscall can delete an empty subvolume just like an ordinary directory" (`ch-mount-options.rst:492-495`,
+verified);
+kernel `btrfs_rmdir` returns `ENOTEMPTY` above empty size,
+and for a subvolume root calls `btrfs_delete_subvolume`
+(`SRC/btrfs/linux-inode.c:4917-4934`,
+verified);
+runtime detection:
+`rmdir_subvol` feature file (`SRC/btrfs/btrfs-man5.rst:161-165`),
+present at `/sys/fs/btrfs/features/rmdir_subvol` on this host (measured).
+Cost:
+every file in the snapshot must be unlinked first (inference).
+
+#### List changed files since a generation (`find-new`)
+
+Not possible unprivileged:
+it uses `BTRFS_IOC_TREE_SEARCH`,
+which returns `-EPERM` without `CAP_SYS_ADMIN`
+(`SRC/btrfs/subvolume.c:1209-1244`,
+`SRC/btrfs/linux-ioctl.c:1616-1625`,
+verified),
+and even as root it reports only `EXTENT_DATA` items (`subvolume.c:1274-1280`,
+verified).
+
+#### Read a subvolume generation
+
+Possible unprivileged through `BTRFS_IOC_GET_SUBVOL_INFO` (`generation`,
+"Latest transaction id of this subvolume",
+`SRC/btrfs/btrfs-ioctl.rst:343-372`),
+whose kernel handler has no capability check
+(`SRC/btrfs/linux-ioctl.c:1966-2135`,
+verified by reading).
+Useful only as a subvolume-wide "something changed" signal;
+whether atime-only activity bumps it is unverified.
+
+#### Send stream between snapshots (`send --no-data`)
+
+Root only (`SRC/btrfs/linux-send.c:7957-7971`,
+verified).
+
+#### Reflink copies for output restoration
+
+`FICLONE` needs the source open for reading and the destination open for writing,
+fails with `EXDEV` when not on the same mounted filesystem,
+`EINVAL` or `EOPNOTSUPP` when unsupported,
+available as a generic ioctl since Linux 4.5
+(<https://man7.org/linux/man-pages/man2/ioctl_ficlone.2.html>,
+fetched page).
+btrfs doc:
+`cp --reflink=always`,
+cross-mount reflink within one filesystem works since 5.18,
+NOCOW status must match
+(`SRC/btrfs/Reflink.rst:4-33`,
+verified).
+No capability is required beyond those file permissions (inference from the man page's error list).
+
+#### Convert an existing directory (such as the repository checkout) into a subvolume
+
+Required before snapshotting it,
+because snapshots accept only a subvolume root (`linux-ioctl.c:1209-1217`,
+`btrfs-subvolume.rst:260`,
+verified).
+There is no in-place conversion documented in the pages read (absence;
+unverified beyond these pages).
+Renaming a non-subvolume inode across subvolumes returns `-EXDEV` (`SRC/btrfs/linux-inode.c:8588-8590`,
+verified),
+so moving files into a new subvolume is a copy;
+`cp --reflink=always` makes that copy share extents.
+Measured:
+this checkout is a plain directory (inode 2595895) inside the `/home` subvolume (subvolid 257).
 
 ### ZFS (note only)
 
@@ -1714,7 +1733,7 @@ Commands that need root are marked `sudo`.
 
 #### Filesystem acceleration (optional capabilities; hashing always works without them)
 
-- **Repository is on btrfs.**
+- Repository is on btrfs.
   Detect:
   `statfs` type,
   as `stat --file-system --format=%T <repo>` printed `btrfs` (measured).
@@ -1806,7 +1825,7 @@ Commands that need root are marked `sudo`.
 
 #### Sandbox (required: at least cgroups)
 
-- **cgroup v2 unified hierarchy.**
+- cgroup v2 unified hierarchy.
   Detect:
   `stat --file-system --format=%T /sys/fs/cgroup` prints `cgroup2fs` (measured);
   `/proc/self/cgroup` has a single `0::/path` line (cgroups(7),
@@ -1821,7 +1840,7 @@ Commands that need root are marked `sudo`.
   and the delegation files in the `Sandbox (required: at least cgroups)` section are v2 interfaces
   (`SRC/linux/cgroup-v2.rst:1025-1064`,
   `:537-590`).
-- **Daemon runs in a delegated cgroup.**
+- Daemon runs in a delegated cgroup.
   Detect:
   resolve own cgroup from `/proc/self/cgroup`;
   check the directory is owned by the current uid and `cgroup.procs`,
@@ -1833,7 +1852,7 @@ Commands that need root are marked `sudo`.
   `SRC/systemd/systemd.resource-control.xml:1421-1464`).
   Reason:
   systemd forbids creating cgroups below units it did not delegate (`SRC/systemd/CGROUP_DELEGATION.md:386-397`).
-- **Daemon process moved to a leaf before creating task cgroups.**
+- Daemon process moved to a leaf before creating task cgroups.
   Detect:
   own cgroup has no child cgroups with processes of the daemon,
   and `cgroup.subtree_control` write succeeds.
@@ -1866,7 +1885,7 @@ Commands that need root are marked `sudo`.
   Reason:
   limits require controllers to be available and then enabled with `+cpu +memory +pids` in
   `cgroup.subtree_control` (`CGROUP_DELEGATION.md:257-261`).
-- **Freeze and kill interfaces.**
+- Freeze and kill interfaces.
   Detect:
   `cgroup.freeze` and `cgroup.kill` exist in the delegated cgroup (measured present under `app.slice`).
   Remediation:
@@ -1875,8 +1894,8 @@ Commands that need root are marked `sudo`.
   unverified).
   Reason:
   pause and end must cover whole process trees (`cgroup-v2.rst:1025-1064`).
-- **User manager available outside a graphical login (SSH,
-  CI).**
+- User manager available outside a graphical login (SSH,
+  CI).
   Detect:
   `systemctl --user show-environment` succeeds (unverified as the best probe).
   Remediation:
@@ -1912,7 +1931,7 @@ Commands that need root are marked `sudo`.
   Reason:
   bubblewrap requires unprivileged user namespaces since setuid mode was removed
   (`SRC/linux/bubblewrap-README.md:12-23`).
-- **inotify watch budget.**
+- inotify watch budget.
   Detect:
   compare `/proc/sys/fs/inotify/max_user_watches` (measured 524288) and `max_user_instances` (measured 8192)
   with the count of non-ignored directories (measured 5,480) plus other watchers' usage (unmeasured).
@@ -1922,7 +1941,7 @@ Commands that need root are marked `sudo`.
   Reason:
   inotify is non-recursive and limited per user (inotify(7),
   fetched page).
-- **Control socket directory.**
+- Control socket directory.
   Detect:
   `$XDG_RUNTIME_DIR` set,
   owned by the user,
@@ -1945,7 +1964,7 @@ Commands that need root are marked `sudo`.
 
 ## Design implications
 
-- **Per-task cgroup is the process-tree primitive.**
+- Per-task cgroup is the process-tree primitive.
   Spawn every task into its own leaf cgroup under a delegated subtree;
   pause = `cgroup.freeze`,
   end = `cgroup.kill`,
@@ -1966,13 +1985,13 @@ Commands that need root are marked `sudo`.
   then execs.
   Node's documented `child_process` API offers neither,
   so a TypeScript on Node daemon needs a helper binary (language approval question).
-- **Define pause semantics explicitly**:
+- Define pause semantics explicitly:
   paused queued tasks are held;
   paused running tasks are frozen;
   wall-clock timeouts and test timers keep running (freeze does not stop time),
   so timeouts should count only unfrozen time or be suspended.
-- **Priority is a queue ordering,
-  not preemption.**
+- Priority is a queue ordering,
+  not preemption.
   Adopt pueue's order (priority desc,
   then id asc) but allow in-place priority changes for queued tasks,
   which pueue lacks.
@@ -1982,18 +2001,18 @@ Commands that need root are marked `sudo`.
   overridable by env var,
   and capped by
 - the daemon cgroup's `cpu.max` when set.
-- **Transport**:
+- Transport:
   filesystem Unix socket inside `$XDG_RUNTIME_DIR` (mode 0700),
   never an abstract socket;
   optionally
 - verify `SO_PEERCRED` uid.
   No named pipes or TCP in 0.x.
-- **Framing**:
+- Framing:
   newline-delimited JSON-RPC 2.0 (Watchman JSON PDUs and `mcp-stdio` precedent) rather than LSP
 - `Content-Length`;
   simpler for `socat`-style debugging.
   Server-to-client notifications must be added to the message model.
-- **Event model**:
+- Event model:
   BSP-style lifecycle notifications (`task/started`,
   `task/progress`,
   `task/finished`) with `taskId`,
@@ -2007,14 +2026,14 @@ Commands that need root are marked `sudo`.
   waiting reason,
   paused,
   priority).
-- **Subscriptions with resumable cursors**:
+- Subscriptions with resumable cursors:
   each event carries a monotonically increasing sequence (Watchman clock
 - analogue);
   clients subscribe `since` a sequence;
   if history was trimmed,
   reply with a fresh-instance flag and a full snapshot.
-- **Control is explicit methods,
-  not request cancellation**:
+- Control is explicit methods,
+  not request cancellation:
   `task/run`,
   `task/rerun`,
   `task/cancel`,
@@ -2023,7 +2042,7 @@ Commands that need root are marked `sudo`.
   `task/setPriority`.
   Keep LSP `$/cancelRequest` only for cancelling a slow RPC call,
   answering it with `-32800`.
-- **Coalescing policy per task**:
+- Coalescing policy per task:
   never overlap runs of the same task;
   after a run,
   rerun once with changes accumulated
@@ -2032,24 +2051,24 @@ Commands that need root are marked `sudo`.
   matching file-enforcer's serial rerun queue).
   Persistent tasks declare a restart policy (Turborepo `interruptible` analogue,
   watch-restart signal escalation).
-- **Burst handling**:
+- Burst handling:
   provide a hold state (Watchman `state-enter` analogue) usable around `pnpm install`,
 - `git checkout`,
   and rebases.
-- **Change detection**:
+- Change detection:
   inotify on non-ignored directories (5,480 today versus 99,416 with `node_modules`,
   `target`,
 - `dist`),
   treating `IN_Q_OVERFLOW` as "rescan and rehash".
   Content hashes remain the source of truth for cache decisions;
   watchers only schedule work.
-- **btrfs is an optional accelerator,
-  not a change source**:
+- btrfs is an optional accelerator,
+  not a change source:
   `find-new` needs root and lists only data-extent writes,
   so it cannot replace watching or hashing for an unprivileged daemon.
   Unprivileged `GET_SUBVOL_INFO` generation can gate "nothing changed since generation N" once the checkout is its own
   subvolume.
-- **Snapshots as consistent build inputs**:
+- Snapshots as consistent build inputs:
   after the one-time conversion,
   take a read-only snapshot per build wave and
 - hash or build from it,
@@ -2070,7 +2089,7 @@ Commands that need root are marked `sudo`.
   use content hashes,
   or
 - `subvolid:inode` where identity matters.
-- **ZFS is out of scope for 0.x.**
+- ZFS is out of scope for 0.x.
 - **`doctor` is a first-class command** with flutter-style per-capability status,
   numbered problems and warnings like
 - `mise doctor`,
@@ -2117,8 +2136,8 @@ Commands that need root are marked `sudo`.
 - **Default test set** excludes `*.expensive.*.test.*`;
   today's `test:unit` template's `.expensive.` substring rule is
 - compatible with all 4 current heavy files.
-- **Task graph must be built,
-  not translated**:
+- Task graph must be built,
+  not translated:
   1,324 of 1,777 package task headers extend templates,
   and no
 - cross-package dependencies,
@@ -2128,17 +2147,17 @@ Commands that need root are marked `sudo`.
   Cargo,
   and Gradle,
   plus explicit inputs.
-- **file-enforcer inside the daemon (TypeScript on Node only)**:
+- file-enforcer inside the daemon (TypeScript on Node only):
   run each config evaluation as a child task in its own
 - cgroup rather than a cache-busting `import()`;
   keep FE09's staleness manifest for builder skipping;
   emit typed events from the rerun queue;
   replace module singletons with per-run context when embedding in-process.
-- **Activity must not be derived from logs**:
+- Activity must not be derived from logs:
   `LogRecord` has no structured fields;
   define a separate typed event
 - stream and keep tagged logs for humans.
-- **Protocol documentation is a deliverable**:
+- Protocol documentation is a deliverable:
   publish a machine-readable schema (LSP `metaModel.json` precedent) and
 - test examples against the implementation,
   avoiding the BSP `parent`/`parents` contradiction,
@@ -2147,7 +2166,7 @@ Commands that need root are marked `sudo`.
 
 ## Risks
 
-- **Scope**:
+- Scope:
   task graph,
   content-hash cache,
   watcher,
@@ -2158,48 +2177,48 @@ Commands that need root are marked `sudo`.
   RPC,
   and documentation are all built;
   nothing is borrowed from a build tool.
-- **Systemd dependency**:
+- Systemd dependency:
   the sandbox relies on a delegated user cgroup;
   CI runners without a systemd user session
 - (unverified) or users who forget `systemd-run` get no sandbox,
   and failing closed blocks work.
-- **Spawn race and language constraint**:
+- Spawn race and language constraint:
   tasks must enter their cgroup before exec;
   a Node daemon needs a native or
 - non-Node helper,
   which reopens the approved-language question.
-- **Freeze side effects**:
+- Freeze side effects:
   frozen tasks keep file locks alive;
   file-enforcer's manifest lock sees a live pid and other
 - writers time out after 5 s;
   test timers and network timeouts fire after resume.
-- **Shared daemons across tasks**:
+- Shared daemons across tasks:
   Gradle (and likely Kotlin,
   unverified) daemons outlive or precede tasks;
 - `cgroup.kill` on one task can kill a daemon another task reuses,
   while running with `--no-daemon` costs startup time.
-- **Whole-repo rebuild and test storms**:
+- Whole-repo rebuild and test storms:
   every change triggers affected builds plus tests;
   `pnpm install` or branch
 - switches can queue most of the repository;
   without a hold state and coalescing the machine saturates (see `RXI`).
-- **Watcher limits**:
+- Watcher limits:
   inotify is non-recursive with overflow and new-directory races;
   `node_modules` inclusion
 - multiplies directories about eighteenfold (99,416 versus 5,480).
-- **Filesystem accelerators mostly need root**:
+- Filesystem accelerators mostly need root:
   `find-new`,
   `send`,
   and fanotify filesystem marks need `CAP_SYS_ADMIN`;
 - the unprivileged options are coarse (`GET_SUBVOL_INFO`) or need a one-time checkout conversion.
-- **Checkout conversion is disruptive**:
+- Checkout conversion is disruptive:
   converting the repository into a subvolume replaces every inode,
   may confuse
 - editors,
   Git worktrees with absolute paths,
   and running watchers,
   and temporarily doubles metadata.
-- **Snapshot accumulation**:
+- Snapshot accumulation:
   without `user_subvol_rm_allowed`,
   each snapshot must be emptied file by file before
 - `rmdir`,
@@ -2207,28 +2226,28 @@ Commands that need root are marked `sudo`.
   with the option,
   persistence on this bootc host appears to require kernel `rootflags`,
 - not `/etc/fstab` (measured fstab `compress` not in effect).
-- **Host-specific remediation**:
+- Host-specific remediation:
   `doctor` advice differs between bootc or rpm-ostree hosts and conventional fstab
 - hosts;
   the rpm-ostree `kargs` path is only search-summary evidence so far.
 - **Stale cache hits from undeclared inputs** remain possible under lint-only enforcement,
   including tool versions and
 - ambient env not declared as inputs.
-- **Control socket is code execution**:
+- Control socket is code execution:
   anyone who can connect can run tasks as the user;
   permissions and peer checks
 - are security-critical.
-- **HC5 conflict**:
+- HC5 conflict:
   the frozen vet constraint lists macOS and Windows CI runners,
   while 0.x is Linux-only;
   the gap must
 - be reconciled in the requirements doc.
-- **Documentation gate applies to the repository itself**:
+- Documentation gate applies to the repository itself:
   the same HC7 standard that culled every market tool now
 - applies to repository-written protocol and CLI docs,
   and drift between docs and code is common in the prior art
 - examined.
-- **Migration coupling**:
+- Migration coupling:
   41 source files and 25 `MISE_MONOREPO` references depend on mise names,
   env vars,
   or markers;

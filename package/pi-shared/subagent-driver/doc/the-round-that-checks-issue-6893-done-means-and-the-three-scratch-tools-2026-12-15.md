@@ -41,13 +41,11 @@ Issue 6893 (`gh issue view 6893`) "Done means":
   2026-12-15T19:04:13-05:00,
   and the scratch folders of the eight tools are gone
   (`briefs-script-of-2026-11-29` and `briefs-script-of-2026-11-28` answer `No such file or directory`).
-  The session's recorded move is
-  `doc/handover/the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md`,
+  The session's recorded move is `doc/handover/the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md`,
   whose closing section names `start-held-batches-at-the-writers-pace.service` running in this package.
   One thing does not hold as a statement about everything the session runs:
   at 2026-12-15T19:01 the session was running two newer wait scripts from scratch,
-  `wait-for-the-next-ended-round.py` and
-  `wait-for-the-next-code-round.py`,
+  `wait-for-the-next-ended-round.py` and `wait-for-the-next-code-round.py`,
   which the heading "The three scratch scripts of 2026-12-15" judges.
   This round changed neither those folders nor those processes.
 - A start that fails says so:
@@ -55,11 +53,9 @@ Issue 6893 (`gh issue view 6893`) "Done means":
   or exits non-zero,
   ends with a line that names the batch as not started and leaves its file in the waiting folder.
   This holds on `main` and is not built again.
-  The two controls are
-  `start-held-batches-at-the-writers-pace.unit.test.ts` lines 551 and 585,
+  The two controls are `start-held-batches-at-the-writers-pace.unit.test.ts` lines 551 and 585,
   in the describe block `start-held-batches-at-the-writers-pace`,
-  and the queue keeps the file with its failed-start count in
-  `src/starting-the-held-batches-of-one-pass.ts`.
+  and the queue keeps the file with its failed-start count in `src/starting-the-held-batches-of-one-pass.ts`.
   The batch launcher names a round that failed to start with
   `FAILED TO START: <round> (see <round>-start-failure.log)`,
   held by `a-batch-started-in-turn.unit.test.ts`,
@@ -70,18 +66,15 @@ Issue 6893 (`gh issue view 6893`) "Done means":
   the rented-machine section) is read from the repository,
   not from a brief script in scratch.
   This holds on `main`:
-  the three frames are
-  `src/briefs/wrapper-round-on-a-rented-machine-frame.ts`,
-  `src/briefs/read-only-round-frame.ts` and
-  `src/briefs/round-on-a-package-of-this-repository-frame.ts`,
+  the three frames are `src/briefs/wrapper-round-on-a-rented-machine-frame.ts`,
+  `src/briefs/read-only-round-frame.ts` and `src/briefs/round-on-a-package-of-this-repository-frame.ts`,
   read by `src/frames-of-a-round.ts`,
   written by `write-a-prompt-and-its-batch-entry-from-a-frame`
   (`src/write-a-prompt-and-its-batch-entry-from-a-frame.ts`,
   `mise.toml` line 184),
   and held by `src/frames-of-a-round.unit.test.ts`.
 - The stopgap unit is stopped and this issue says so.
-  The unit
-  `keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`
+  The unit `keep-the-coordinating-sessions-scratch-tools-from-the-day-old-cleaner-2026-12-02`
   and its timer both read `inactive` and `not-found` at 2026-12-15T19:04:13-05:00.
   The issue's own thread could not be written to,
   because this run's brief says "Post nothing on GitHub";
@@ -193,10 +186,8 @@ the frames' controls that carry the ban on synthetic host load and keep a read-o
 and the hold and wait controls of issue 6893.
 
 The new guard was shown red by taking the process-group end away
-(ending only the command's own process number instead of its group)
-and rebuilding and running the new test file:
-both cases failed with
-`AssertionError: expected 4116 to be below 3500` and
+(ending only the command's own process number instead of its group) and rebuilding and running the new test file:
+both cases failed with `AssertionError: expected 4116 to be below 3500` and
 `AssertionError: expected 4110 to be below 3500`,
 at the elapsed-time assertion of each case.
 Putting the process-group end back and rebuilding made both pass.

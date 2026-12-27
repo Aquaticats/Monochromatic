@@ -63,6 +63,18 @@ use std::path::{
 /// ```
 use std::time::Duration;
 
+/// Import the way to start the built program for the start-file test.
+/// What:
+/// `Command` describes a program and collects its answer.
+/// Why:
+/// The test runs `async-prompt init --every-shell` in a home of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::Command;
+
 /// Import the fixture and observation helpers.
 /// What:
 /// `ZshHookScratch` makes disposable folders and a real zsh pty session;
@@ -84,6 +96,7 @@ use crate::zsh_hook_fixtures::{
     LATE_CONFIGURATION,
     WORK_FOLDER_NAME,
     ZshHookScratch,
+    async_prompt_binary,
     before_enter_binary,
     group_is_alive,
     hook_pipe_paths,
@@ -1170,6 +1183,40 @@ fn a_window_size_change_repaints_the_prompt_and_calls_an_earlier_handler() {
     // The resized prompt was redrawn on the terminal.
     wait_for_rendered_prompt(&mut zsh, resize_mark, "repainted prompt after resize");
     // Exiting ends the last worker and cleans the runtime folder.
+    let _output: Vec<u8> = zsh.finish();
+    wait_until(
+        "runtime folder empty after shell exit",
+        Duration::from_secs(5),
+        || return runtime_is_empty(scratch.runtime()),
+    );
+}
+
+/// The line `async-prompt init --every-shell` writes into `~/.zshrc` loads in real zsh.
+/// Why:
+/// A start file line only proves itself when the shell that reads the file runs the hook.
+#[test]
+fn the_line_init_every_shell_writes_loads_in_real_zsh() {
+    let scratch: ZshHookScratch = ZshHookScratch::new("init-every-shell-line");
+    let added = Command::new(async_prompt_binary())
+        .args(["init", "--every-shell"])
+        .env_clear()
+        .envs(scratch.environment())
+        .output()
+        .expect("run async-prompt init --every-shell");
+    assert!(
+        added.status.success(),
+        "{}",
+        String::from_utf8_lossy(&added.stderr)
+    );
+    let zshrc: PathBuf = scratch.root().join("home").join(".zshrc");
+    let written: String = fs::read_to_string(&zshrc).expect("read the zshrc init wrote");
+    assert!(written.contains("async-prompt init zsh"), "{written}");
+    let mut zsh: InteractiveZsh = scratch.start_zsh(240);
+    zsh.wait_for_bytes(
+        "hook prompt from the start file",
+        WORK_FOLDER_NAME.as_bytes(),
+        Duration::from_secs(5),
+    );
     let _output: Vec<u8> = zsh.finish();
     wait_until(
         "runtime folder empty after shell exit",

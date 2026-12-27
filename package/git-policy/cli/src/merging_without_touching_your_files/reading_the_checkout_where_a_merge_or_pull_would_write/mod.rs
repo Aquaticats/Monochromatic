@@ -46,6 +46,10 @@
 //!   the bounded wait for that merge to conclude.
 //! - `merge_isolation_dirty_paths.rs`:
 //!   the paths a merge that writes or deletes them would discard.
+//! - `merge_isolation_stale_branch_paths_git_answers.rs`:
+//!   the Git questions about history,
+//!   index,
+//!   disk and tree objects that find stale branch paths.
 //! - `merge_isolation_stale_branch_paths.rs`:
 //!   the paths whose bytes are only an earlier commit's bytes on this branch,
 //!   which are no uncommitted change of a person.
@@ -76,6 +80,8 @@
 //!   memory and process bounds.
 //! - `built_files_in_conflict_folder_checkout.rs`:
 //!   the parallel checkout of a merge tree into the build folder.
+//! - `built_files_in_conflict_folder_built_file_bytes_and_mode.rs`:
+//!   the bytes and Git mode of one built file a merge takes into its tree.
 //! - `built_files_in_conflict_folder.rs`:
 //!   the separate folder a merge builds in,
 //!   its dependency links and its built-file reader.
@@ -100,6 +106,11 @@
 //! ```
 /// The paths a merge that writes or deletes them would discard.
 pub mod merge_isolation_dirty_paths;
+
+/// The Git questions about history,
+/// index,
+/// disk and tree objects that find stale branch paths.
+pub(crate) mod merge_isolation_stale_branch_paths_git_answers;
 
 /// The paths whose bytes are only an earlier commit's bytes on this branch.
 pub mod merge_isolation_stale_branch_paths;
@@ -173,6 +184,9 @@ pub(crate) mod built_files_in_conflict_task;
 
 /// The parallel checkout of a merge tree into the build folder.
 pub(crate) mod built_files_in_conflict_folder_checkout;
+
+/// The bytes and Git mode of one built file a merge takes into its tree.
+pub(crate) mod built_files_in_conflict_folder_built_file_bytes_and_mode;
 
 /// The separate folder a merge builds in,
 /// its dependency links and its built-file reader.

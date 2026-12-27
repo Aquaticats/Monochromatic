@@ -123,8 +123,7 @@ thrown errors and filesystem state are recorded.
   Campaign lock acquisition,
   claim files,
   container cleanup,
-  pass runners and the fake Podman resume suite in
-  `campaign-resume.unit.test.ts` are outside this pure corpus.
+  pass runners and the fake Podman resume suite in `campaign-resume.unit.test.ts` are outside this pure corpus.
 - `readScoredList`,
   `readScoredNames` and the report readers are exercised on UTF-8 text only.
   Invalid UTF-8 replacement behavior,

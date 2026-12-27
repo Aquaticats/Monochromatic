@@ -1,8 +1,8 @@
 # The second round's runs of the installed wrapper, 2026-11-30
 
-**Non-final,
+Non-final,
 written by an agent,
-unapproved.**
+unapproved.
 Written from 2026-11-30T14:48:15-05:00 to 2026-11-30T14:53:12-05:00,
 in the worktree
 `.claude/worktrees/pi-git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy`,

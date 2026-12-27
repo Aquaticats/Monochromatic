@@ -1,6 +1,6 @@
 # What a route discovery costs, before and after the version question was removed
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Measured on 2026-12-01 on this workstation,
 by the round that removed the manager-version gate
 (`fix/cargo-shadow-cli-a-manager-that-refuses-the-scopes-deadline-is-learned-from-its-refusal-and-no-run-asks-its-version`).

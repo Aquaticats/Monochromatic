@@ -18,7 +18,7 @@ Call an exported function with arguments after `cat` shows the invented module:
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-**Known issue**:
+Known issue:
 `cli-fy` writes its `[info]` log lines to standard output,
 mixed with the result
 ([issue 7208](https://github.com/Aquaticats/Monochromatic/issues/7208)).
@@ -38,7 +38,7 @@ Read a non-function export with no argument after `cat` shows the invented modul
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 `cli-fy` writes its `[info]` log lines to standard output after the value here
 ([issue 7208](https://github.com/Aquaticats/Monochromatic/issues/7208)).
 The same `logger file sink:` notice appears in this recording
@@ -56,7 +56,7 @@ after `cat` shows the invented module:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 the minified source before the message and the stack trace are
 [issue 7209](https://github.com/Aquaticats/Monochromatic/issues/7209),
 and the `[info]` lines on standard output before the refusal are

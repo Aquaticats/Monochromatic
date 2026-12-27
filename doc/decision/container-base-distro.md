@@ -20,8 +20,7 @@ FROM ${CACHYOS_IMAGE}
 
 The resolver lives in `package/cachyos-image/core` since 2026-12-23
 (before that in `package/test-harness/core-matrix`,
-which keeps its command)
-(it already owns the mapping from distro name to container image);
+which keeps its command) (it already owns the mapping from distro name to container image);
 image builds pass its `--build-arg CACHYOS_IMAGE=<image>`.
 Without the `CACHYOS_IMAGE` argument the plain image builds,
 which runs on every x86-64 CPU.
@@ -111,8 +110,7 @@ instead of building something wrong.
 
 ### Repository glibc minimum decided at 2026-12-21T12:15:12-05:00
 
-For [issue 7147](https://github.com/Aquaticats/Monochromatic/issues/7147) the owner said
-"Minimal glibc support:
+For [issue 7147](https://github.com/Aquaticats/Monochromatic/issues/7147) the owner said "Minimal glibc support:
 2.39,
 repo-wide.
 We are free to use cargo-binstall 2.36 ver then."

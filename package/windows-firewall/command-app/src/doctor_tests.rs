@@ -19,8 +19,7 @@ use wfwc_rule_core::{
     WindowsPath,
 };
 /// What:
-///     `wfwc_service_messages::{ AnswerView, AnswersView, OtherRule, Remaining, StoppedView }`
-///     are stored answers,
+///     `wfwc_service_messages::{ AnswerView, AnswersView, OtherRule, Remaining, StoppedView }` are stored answers,
 ///     Windows rules and the stopped list the service returns.
 /// Why:
 ///     The controls script every check's answers,

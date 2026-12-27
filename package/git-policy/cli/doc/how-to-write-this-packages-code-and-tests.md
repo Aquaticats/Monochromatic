@@ -2293,7 +2293,7 @@ RENTED-MACHINE: sources changed since the last unpack: none (every file keeps th
 RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call
 ```
 
-**The rule a round follows:**
+The rule a round follows:
 a green run counts only where the call's log names the sources the round changed since the last call,
 and shows the crate compiled after the round's last change to it,
 not because the call ended zero.
@@ -2317,18 +2317,18 @@ or 6.5 percent of the middle,
 and 19.95,
 20.12 and 20.62 seconds inside `cargo`.
 
-- **the flow as `main` has it:**
+- the flow as `main` has it:
   `92,068` and `128,892` milliseconds of call,
   0.17 seconds inside `cargo` both times,
   and no `Checking` line.
   It is the cheapest and it is wrong:
   the crate was never compiled,
   and the call reported success for a tree that had changed.
-- **every file given the time of the unpack:**
+- every file given the time of the unpack:
   `166,046` and `153,466` milliseconds of call,
   55.51 and 55.83 seconds inside `cargo`,
   the crate compiled and every path crate with it.
-- **only the files whose content changed:**
+- only the files whose content changed:
   `138,443` and `130,260` milliseconds of call,
   20.28 and 19.92 seconds inside `cargo`,
   the crate compiled and nothing else.
@@ -2420,7 +2420,7 @@ Measured on 2026-11-30 on one `c3-16-flex`,
 that first run failed 278 of 11,825 controls,
 and each fact below removed its own share of them:
 
-- **the account and not root.**
+- the account and not root.
   The action runs as the image's own account,
   `ubuntu`,
   because the crate's controls are written for an account,
@@ -2432,7 +2432,7 @@ and each fact below removed its own share of them:
   two of them different ones:
   this is parity with the gate,
   not a count that moved.
-- **a btrfs fixture filesystem.**
+- a btrfs fixture filesystem.
   198 controls said the fixture root was not on btrfs.
   The preparation makes a sparse file of `RENTED_BTRFS_IMAGE_SIZE`,
   formats it once,
@@ -2443,11 +2443,11 @@ and each fact below removed its own share of them:
   so its btrfs and real-subvolume controls run on the same real btrfs filesystem.
   Without that mount option,
   ten controls answered EPERM to a subvolume destroy.
-- **the user namespace Ubuntu's AppArmor withholds.**
+- the user namespace Ubuntu's AppArmor withholds.
   53 controls said the host let no unprivileged process make one.
   The preparation answers `kernel.apparmor_restrict_unprivileged_userns=0`,
   where the kernel has that knob.
-- **a current Git built and linked over `/usr/bin/git`.**
+- a current Git built and linked over `/usr/bin/git`.
   Ubuntu 24.04 ships Git 2.43,
   and the fixtures ask for `--ref-format=reftable`,
   which arrived in 2.45,
@@ -2462,14 +2462,14 @@ and each fact below removed its own share of them:
   Its Rust core is left out with `NO_RUST=1`,
   because that build needs `cargo`,
   which a fresh machine has not installed yet.
-- **`sh` is bash as it is on the gate's distribution.**
+- `sh` is bash as it is on the gate's distribution.
   Four controls start a holder through `sh -c 'exec 3<>/dev/tcp/...'`,
   which is bash's own redirection.
   Ubuntu's `sh` is dash,
   which has no such path,
   so the holder never connected.
   The preparation points `/bin/sh` at bash.
-- **the account's own descriptor bound.**
+- the account's own descriptor bound.
   One control walks a path deeper than a chain may keep,
   and opens one descriptor per component,
   which the stock soft limit of 1024 refuses.
@@ -2538,7 +2538,7 @@ ran them all with `--no-fail-fast`,
 and failed 33 of them,
 so each count below is the controls one fact removed from that figure:
 
-- **Git's path holds the release itself.**
+- Git's path holds the release itself.
   A control reads `/proc/<pid>/exe` of the process it started and compares it with `/usr/bin/git`,
   and a link leaves that read naming `/opt/git/bin/git`,
   so the path now holds the built release as one file.
@@ -2546,7 +2546,7 @@ so each count below is the controls one fact removed from that figure:
   `process {} never became {REAL_GIT}` with the number and path filled in
   (`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_forwarding_tests.rs`,
   `wait_until_git`).
-- **a `git-lfs` as new as the crate's own expected bytes.**
+- a `git-lfs` as new as the crate's own expected bytes.
   Ubuntu ships 3.4.1,
   whose `git lfs install` writes the older `echo` hook,
   and the crate's `lfs_shim_text` holds the text 3.8.0 writes;
@@ -2554,7 +2554,7 @@ so each count below is the controls one fact removed from that figure:
   Three controls failed on the distribution's program,
   and the machine installs 3.8.1 from its own release tarball,
   checked against the digest that release publishes.
-- **a `pnpm` the repair control can start.**
+- a `pnpm` the repair control can start.
   One control starts a real `pnpm` in a fixture and fails,
   naming `CLI_GIT_REAL_TOOLS_ABSENT_ACKNOWLEDGED`,
   where the image has none;
@@ -2564,7 +2564,7 @@ so each count below is the controls one fact removed from that figure:
   No Node is installed beside it,
   because that tarball carries the runtime it needs.
 
-- **a `pants` a task can start.**
+- a `pants` a task can start.
   The built-file conflict controls rebuild conflicted files by running a configured task in a separate folder
   (`binary_built_files_in_conflict_tests.rs`,
   whose fixture stands in a `pants` program),
@@ -2572,14 +2572,14 @@ so each count below is the controls one fact removed from that figure:
   The shared preparation installs the Pants release `chromapm.lock.json` pins
   (`pants_lines_of` in `package/git-policy/cli.container-tests/src/remote_prepare_downloaded_release_lines.rs`)
   and links it at `/usr/local/bin/pants` and `/usr/bin/pants`.
-- **a `man` that shows a page.**
+- a `man` that shows a page.
   The minimised image diverts `/usr/bin/man` to a script that prints a notice,
   and the source release carries no manual pages,
   so `git merge --help` printed the notice and exited 0 without Git's page.
   The machine restores man-db's own `man`
   and unpacks the release's `git-manpages-<release>.tar.xz` into `/usr/local/share/man`,
   where both `git merge --help` and `man githooks` find it.
-- **an OpenSSH whose `sshd` reads what the terminal controls write.**
+- an OpenSSH whose `sshd` reads what the terminal controls write.
   Four controls of the executable's target write `PerSourcePenalties` into a throwaway `sshd`'s configuration,
   which the image's own 9.6p1 refuses as a bad option,
   so that server never listened there.

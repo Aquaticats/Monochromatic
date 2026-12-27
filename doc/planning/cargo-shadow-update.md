@@ -754,7 +754,7 @@ not writable,
 no `cgroup.kill`),
 cargo-shadow takes the weaker path with a one-line notice (below).
 
-**systemd's own rule makes the built way unsupported where the own group is not delegated.**
+systemd's own rule makes the built way unsupported where the own group is not delegated.
 <https://systemd.io/CGROUP_DELEGATION/> (fetched 2026-11-04) says:
 "Never create your own cgroups below arbitrary cgroups systemd manages,
 i.e cgroups you haven't set `Delegate=` in",
@@ -778,13 +778,13 @@ and it needs the user manager.
 
 - After `cgroup.kill` on a group with an ordinary member,
   `populated 0` was reported within 5 ms and `cgroup.procs` was empty.
-- **A leader thread that ended with `pthread_exit` while a second thread lives (the 6a R1 A counterexample) stays a member:**
+- A leader thread that ended with `pthread_exit` while a second thread lives (the 6a R1 A counterexample) stays a member:
   `/proc/<pid>/stat` shows `Z` for the leader,
   `cgroup.procs` lists the leader's id,
   `cgroup.threads` lists the live thread,
   and `cgroup.events` reports `populated 1`,
   so `populated` is correct and a `/proc` state test was not.
-- **`cgroup.kill` alone did not end that group:**
+- `cgroup.kill` alone did not end that group:
   after 2000 ms (and in an earlier run 5000 ms) `populated 1` remained.
   `kill(2)` with `SIGKILL` on the id listed in `cgroup.procs` ended it in 1 ms,
   and so did `cgroup.kill` followed by `kill(2)`.

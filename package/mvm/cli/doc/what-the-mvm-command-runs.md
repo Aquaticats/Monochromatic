@@ -169,8 +169,7 @@ on a machine where many rounds start at once.
 
 ## What holds it
 
-[The launcher check](../src/the-mvm-command-runs-the-source-beside-it.unit.test.ts)
-checks the checkout command,
+[The launcher check](../src/the-mvm-command-runs-the-source-beside-it.unit.test.ts) checks the checkout command,
 its help and the complete executable part of the launcher.
 It refuses a stale bundle even if the bundle also imports the current source.
 [The command tests](../src/cli.unit.test.ts) copy the built chunks into a directory without source,

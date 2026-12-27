@@ -21,38 +21,38 @@ which leaves `zfsdev` as the one survivor (section "Owner's route decision").
 
 ## Report metadata
 
-- **Subject**:
+- Subject:
   Rust crate for OpenZFS.
-- **Scope**:
+- Scope:
   which Rust crate the git wrapper (`package/git-policy/cli`) uses to snapshot,
   clone,
   destroy,
   read and set user properties of,
   and list ZFS datasets,
   as an unprivileged user holding delegated permissions.
-- **Started**:
+- Started:
   2026-11-18T17:45:00-05:00.
   **Last updated**:
   2026-11-18T18:34:01-05:00.
-- **Governing skill**:
+- Governing skill:
   `.agents/skills/choosing-technology/SKILL.md` at commit `45d42d9b23d2f2752f9c512683b45905e13afe99`,
   SHA-256 `f4cfa6bc5d1d71f4b136f92ff9fbdab68575c920bd334f824d253336c8782e1b`.
-- **Compatibility fingerprint**:
+- Compatibility fingerprint:
   `407e8ac931da8102b402d2356e322daaef1a0bdf224b8caf612c2c64d1d3ae2e`
   (input and script:
   `~/temp/agent/rust-crate-for-openzfs-vet-2026-11-18/keep/compute-the-vet-report-fingerprint.ts`).
   (scratch,
   deleted on 2026-11-27;
   not kept).
-- **Active audit owner**:
+- Active audit owner:
   the coordinating Claude Code session;
   the discovery phase is run by a Pi run on DeepSeek V4.1 Flash,
   by the owner's answer of 2026-11-18:
   "Use pi with deepseek to run it."
-- **Prior compatible report**:
+- Prior compatible report:
   none;
   no file under `doc/audit/` names ZFS.
-- **Discovery run**:
+- Discovery run:
   Pi on `synthetic` `hf:deepseek-ai/DeepSeek-V4.1-Flash-1017` through `package/pi-shared/subagent-driver`,
   run folder `~/temp/agent/pi-runs/rust-crate-for-openzfs-discovery-1`;
   its queries ran 2026-11-18T17:26:59-05:00 to 17:38:00-05:00 by the saved responses' times;
@@ -67,7 +67,7 @@ which leaves `zfsdev` as the one survivor (section "Owner's route decision").
   (scratch,
   deleted on 2026-11-27;
   not kept).
-- **Discovery records**:
+- Discovery records:
   every query record,
   page count and screened repository is in
   [`tech-rust-crate-for-openzfs-vet-2026-11-18-discovery-records.md`](tech-rust-crate-for-openzfs-vet-2026-11-18-discovery-records.md),
@@ -99,19 +99,19 @@ which leaves `zfsdev` as the one survivor (section "Owner's route decision").
 
 ## Base components and overlays
 
-- **Base category**:
+- Base category:
   inspectable open-source local technology (a library crate linked into the wrapper).
-- **Overlay,
-  high-trust execution**:
+- Overlay,
+  high-trust execution:
   the wrapper runs in agent and person shells and acts on their repositories
   and datasets.
-- **Overlay,
-  native boundary**:
+- Overlay,
+  native boundary:
   the known candidates bind OpenZFS's C libraries (`libzfs`,
   `libzfs_core`,
   `libnvpair`) through foreign-function calls and build scripts.
-- **Not applicable,
-  with reasons**:
+- Not applicable,
+  with reasons:
   replacement parity (the wrapper has no ZFS code;
   the planning page recommended the `zfs` program,
   which the owner declined,
@@ -165,24 +165,24 @@ Frozen before any candidate-specific rating;
 every weight is 1,
 since the owner stated no preference among them.
 
-- **Fit to OpenZFS 2.4.4**:
+- Fit to OpenZFS 2.4.4:
   the needed operations work against 2.4.4 in validation.
-- **Maintenance**:
+- Maintenance:
   releases,
   maintainer response,
   and whether fixes reach a release.
-- **Auditability**:
+- Auditability:
   non-test source lines,
   runtime dependencies,
   size of the `unsafe` and foreign-function surface.
-- **Build cost**:
+- Build cost:
   what a build needs beyond cargo (bindgen and libclang,
   development headers,
   pkg-config).
-- **Test evidence**:
+- Test evidence:
   tests against a real pool,
   and what CI runs.
-- **Error reporting**:
+- Error reporting:
   whether a failure carries its cause in a typed form the wrapper can act on.
 
 ## Query schedule (frozen 2026-11-18T17:45:00-05:00)
@@ -489,7 +489,7 @@ are in the discovery records file.
 Each is a reading of a settled fact or decision,
 stated so it can be overturned.
 
-1.  **A crate that runs the `zfs` program is the declined option.**
+1.  A crate that runs the `zfs` program is the declined option.
     The owner chose between running `zfs` ("a new process for every call",
     "errors come back as text to parse") and a crate that calls ZFS "from inside the program" ("typed calls,
     no new process").
@@ -498,21 +498,21 @@ stated so it can be overturned.
     `libzetta` runs it for part of its surface;
     it stays in only for operations it performs without the program,
     which targeted evidence checks per operation.
-2.  **A crate in-process without the C libraries fits the owner's choice.**
+2.  A crate in-process without the C libraries fits the owner's choice.
     The option's text named the C libraries as how existing crates do it;
     the stated reasons were typed calls and no new process,
     which `zfsdev` and `clinta/zfs-rs` give through `/dev/zfs`.
     They stay in;
     the owner can strike them at the ranking.
-3.  **No license stated is no grant.**
+3.  No license stated is no grant.
     Five repositories state none;
     with no grant there is nothing to link under,
     so they exit on the license gate.
     Adopted from the delegate's handling.
-4.  **AGPL does not fit an `LGPL-3.0-or-later` program as a whole.**
+4.  AGPL does not fit an `LGPL-3.0-or-later` program as a whole.
     Both AGPL crates also run the `zfs` program,
     so judgement 1 already removes them and this reading decides nothing on its own.
-5.  **A git-only crate needs a crates.io copy before the wrapper can use it.**
+5.  A git-only crate needs a crates.io copy before the wrapper can use it.
     The wrapper is published to crates.io
     (`.github/workflows/crate-release.yml` dispatches `cargo-publish.yml`),
     and the Cargo book says
@@ -538,7 +538,7 @@ counts and new candidates,
 are in the discovery records file.
 The class results:
 
-- **crates.io**:
+- crates.io:
   saturated.
   The ten searches took 13 pages (`zfs` 222 results over three pages,
   `zfs clone` 103 over two,
@@ -550,7 +550,7 @@ The class results:
   The delegate read every page to each provider total instead of stopping after two pages without a survivor,
   because the `libzfs` crates are on the last page of `zfs`;
   the frozen stop rule would have missed them.
-- **GitHub**:
+- GitHub:
   saturated.
   Two of the eight repository searches returned exactly the `--limit 100` they asked for
   (`zfs --language=Rust`,
@@ -561,10 +561,10 @@ The class results:
   recorded both runs,
   and screened every repository,
   listed in the records file's appendix.
-- **Wider web and lib.rs**:
+- Wider web and lib.rs:
   saturated;
   nothing that the registries had not found.
-- **This repository**:
+- This repository:
   saturated;
   no `Cargo.toml` or `Cargo.lock` under `package/` names a ZFS crate,
   and no decision or audit record names one,
@@ -598,7 +598,7 @@ the razor family,
 
 Asked through the question tool with the facts under "Targeted evidence gathered (2026-11-18)".
 
-- **How the crate reaches ZFS**:
+- How the crate reaches ZFS:
   "Kernel interface (Recommended)":
   the crate talks to `/dev/zfs` itself,
   in Rust,
@@ -609,7 +609,7 @@ Asked through the question tool with the facts under "Targeted evidence gathered
   no license change".
   The answer also settles judgement 2:
   a crate that skips the C libraries counts as "a Rust crate".
-- **Crates that run the `zfs` program**:
+- Crates that run the `zfs` program:
   "Out (Recommended)",
   which confirms judgement 1.
 
@@ -991,18 +991,18 @@ should run with `--network none` and crate sources fetched on the host.
 Each applies to every survivor it names,
 at equal depth.
 
-- **License gate and route**:
+- License gate and route:
   the owner's decision on linking the CDDL libraries,
   put together with the load-time finding under "Where the wrapper ships and what it links today".
-- **Safety of validation**:
+- Safety of validation:
   read each survivor's `build.rs` before building;
   build in a container with no home mount;
   regenerate checked-in bindings against the 2.4.4 headers and diff them before calling anything;
   run old bindings and raw ioctls only against a file-backed pool inside a throwaway VM,
   never against `zpcachyos`.
-- **libzetta per operation**:
+- libzetta per operation:
   which of the six needed operations go through `zfs(8)`.
-- **Clone and read**:
+- Clone and read:
   each survivor at its exact revision,
   its build script,
   its foreign-function or ioctl surface,
@@ -1010,6 +1010,6 @@ at equal depth.
   its tests and CI,
   and its maintenance record,
   as the skill's open-source gates list.
-- **Validation**:
+- Validation:
   build each against OpenZFS 2.4.4 on this machine and run the six operations as an unprivileged
   user holding delegated permissions on a throwaway dataset.

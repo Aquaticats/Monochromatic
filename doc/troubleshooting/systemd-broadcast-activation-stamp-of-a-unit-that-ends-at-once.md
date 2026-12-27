@@ -284,7 +284,7 @@ its last item under "Not verified").
 That reading is not reproduced here,
 and the evidence that it belongs to the reading rather than to the manager is:
 
-- **its own kept records hold one stamp per unit.**
+- its own kept records hold one stamp per unit.
   The two files that round kept
   (`the-managers-broadcast-records-2026-11-30.jsonl`,
   8986 lines,
@@ -299,23 +299,23 @@ and the evidence that it belongs to the reading rather than to the manager is:
   earlier value,
   so the figure comes from the round's abandoned first harness,
   whose records are not kept.
-- **200 starts of this run's own,
+- 200 starts of this run's own,
   in three arms and twice over,
   carry one stamp each,
-  inside the start's bracket**
+  inside the start's bracket
   (see "Verification").
   Nothing outside the bracket was ever read,
   and no unit carried two stamps.
-- **the earlier value a record could be read from exists,
-  and it is a stamp of zero.**
+- the earlier value a record could be read from exists,
+  and it is a stamp of zero.
   The record sent before the activation carries `ActiveEnterTimestampMonotonic=0`,
   which is the value the manager answers for a stamp it has not written
   (measured,
   and the documentation of the properties says the same:
   "The fields are 0 in case such a transition has not yet been recorded on this boot",
   [man/org.freedesktop.systemd1.xml:2789-2790](https://github.com/systemd/systemd/blob/63511d7283d7d0e2a2fc28075481afaf1a7be8f5/man/org.freedesktop.systemd1.xml#L2789-L2790)).
-- **the magnitude matches an attribution slip,
-  not a stamp.**
+- the magnitude matches an attribution slip,
+  not a stamp.
   One start-to-start gap in this run was 0.50 s to 0.71 s,
   so a stamp paired with the wrong start of the same series lands that far from the right one,
   and a measurement of 150 starts that pairs them wrongly sweeps a range of that order and wider.
@@ -420,35 +420,35 @@ The first run's and the second run's own tables hold every count this section st
 What the numbers say,
 run by run:
 
-- **every unit was announced,
-  and each carried exactly one activation stamp.**
+- every unit was announced,
+  and each carried exactly one activation stamp.
   `announcedByBroadcast` is its arm's whole count in both runs,
   `twoDifferentStamps` is 0 in all six arm-runs,
   and the per-unit table holds one stamp per row.
-- **every stamp was inside the bracket the harness held around the start.**
+- every stamp was inside the bracket the harness held around the start.
   The distance from the request that created the unit was 60.9 ms to 186.5 ms across the two runs
   (medians 94.107 ms,
   76.316 ms and 120.961 ms in the first run,
   118.998 ms,
   77.370 ms and 80.799 ms in the second),
   so the activation is the manager's own latency and not a stamp from elsewhere.
-- **no stamp was earlier than the moment the manager checked the unit's own conditions.**
+- no stamp was earlier than the moment the manager checked the unit's own conditions.
   `stampBeforeItsOwnConditionCheck` is 0 in all six arm-runs,
   and that check's own stamp is in the same record.
-- **the live record and the broadcast agree.**
+- the live record and the broadcast agree.
   In the `live` arm,
   where the ask landed while the unit existed,
   `liveStampEqualBroadcast` is 40 of 40 in both runs,
   and `liveStampZero` is 0.
-- **a unit that lives a fraction of a millisecond still has its activation instant on record.**
+- a unit that lives a fraction of a millisecond still has its activation instant on record.
   35 of the first run's and 39 of the second run's `limit`-arm units were active for under a millisecond
   (196 µs to 2.5 ms over both runs),
   and every one of them carried its stamp and was announced active.
-- **the records of one unit are not one per transition.**
+- the records of one unit are not one per transition.
   120 `short` units produced 960 records and 40 `limit` units produced 400 in each run,
   because each state change is announced on the scope's own interface and then on `org.freedesktop.systemd1.Unit`,
   and the creation of the unit is announced too.
-- **every unit this harness started is gone.**
+- every unit this harness started is gone.
   All 200 read `LoadState=not-found ActiveState=inactive` in a later ask in both runs,
   and `systemctl --user --no-ask-password list-units --all 'scope-stamp-*'` printed
   `0 loaded units listed` at the end of each run (`the-leftover.txt` in the run's folder).
@@ -500,8 +500,8 @@ read with the harness's `records` mode
 
 ## Verified workarounds
 
-- **Attribute a record by the unit's object path,
-  never by its position or its arrival.**
+- Attribute a record by the unit's object path,
+  never by its position or its arrival.
   The path is the manager's own escaping of the unit name
   (every character outside `A-Z a-z 0-9` becomes `_` and two hex digits),
   and every record of one unit carries it.
@@ -509,23 +509,23 @@ read with the harness's `records` mode
   the reader must build the escaped path,
   and a name that escapes to the same path as another name
   (which the escaping does not allow for two different unit names) would have to be told apart another way.
-- **Ignore a stamp of zero,
-  and read the state beside it.**
+- Ignore a stamp of zero,
+  and read the state beside it.
   A zero is what the manager answers for a stamp it has not written,
   and it is not an instant.
   Tradeoff:
   a listener cannot tell "not yet active" from "a name the manager does not know" by the stamp alone;
   `LoadState` and `ActiveState` in the same record say which.
-- **Read the manager's field from the unit while the unit exists,
-  if a value is needed rather than a transition.**
+- Read the manager's field from the unit while the unit exists,
+  if a value is needed rather than a transition.
   `systemctl --user --no-ask-password show <unit> --property=ActiveEnterTimestampMonotonic` answers the same value the records carry.
   Tradeoff:
   one process per ask,
   61 ms to 149 ms between the ask and its answer in this run's `live` arm,
   which is longer than a short-lived unit lives and is why the ask has to be timed.
-- **Read the transition,
+- Read the transition,
   not the value,
-  when the question is when a unit became active.**
+  when the question is when a unit became active.
   The activation record carries `ActiveState=active` and a stamp that equals its `InactiveExitTimestampMonotonic`
   (200 of 200 here),
   and the record of the end carries `ActiveExitTimestampMonotonic`.
@@ -535,28 +535,28 @@ read with the harness's `records` mode
 
 ## What does not work
 
-- **Taking the first `PropertiesChanged` for a unit as its activation.**
+- Taking the first `PropertiesChanged` for a unit as its activation.
   It is the record of a state change before the activation and carries zeros;
   the same unit's activation records follow it.
-- **Counting the records of one unit to follow its transitions.**
+- Counting the records of one unit to follow its transitions.
   Two records are sent per state change,
   one on the scope's interface and one on `org.freedesktop.systemd1.Unit`,
   and the creation record is one more;
   the three arms of one run here produced 960,
   624 and 400 records for 200 units,
   which is four or more records per unit rather than one per transition.
-- **Pairing records to starts by their order in the monitor's file.**
+- Pairing records to starts by their order in the monitor's file.
   It is right only while every start produces records and none is missed;
   when it slips,
   the error is silent and looks like a stamp from before the start.
-- **Reading `ActiveEnterTimestampMonotonic` from a name the manager has collected.**
+- Reading `ActiveEnterTimestampMonotonic` from a name the manager has collected.
   The manager answers a stub:
   `LoadState=not-found`,
   `ActiveState=inactive`,
   and a stamp of zero.
   A zero read as microseconds since boot is the machine's whole uptime.
-- **Waiting for a short-lived unit to exist before asking about it,
-  to learn its stamp.**
+- Waiting for a short-lived unit to exist before asking about it,
+  to learn its stamp.
   The unit is created,
   made active and collected in 61 ms to 187 ms here,
   which is the same order as one `systemctl show`,
@@ -629,7 +629,7 @@ Nothing here is a defect of the manager,
 so the filing constraints are walked for the record of what was checked on 2026-12-01,
 with the workspace used as it is.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The stamp is the clock read of the call that makes the unit active,
   and the property is read at the moment the signal is sent,
@@ -641,16 +641,16 @@ with the workspace used as it is.
   and the property documentation states that a timestamp not yet recorded on this boot is 0.
   This constraint fails,
   so there is nothing to file.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not applicable once constraint 1 fails.
   The one candidate "fix" (omit the property from the record while it is zero) would remove a documented value from a
   record whose purpose is to let clients follow the whole transition.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes:
   transient scopes started by `systemd-run` are first class,
   `PropertiesChanged` for units is a documented interface,
   and bus monitoring of it is what `busctl monitor` exists for.
-- **Would the repo welcome the contribution?**
+- Would the repo welcome the contribution?
   No filing is proposed,
   and the policy was read anyway:
   `docs/CONTRIBUTING.md` at `main` (11703 bytes,
@@ -663,7 +663,7 @@ with the workspace used as it is.
   "You are the author".
   No trust or blocklist system was found in the repository's workflows or contribution text,
   and that search was not re-run on any later day.
-- **Will they likely fix it?**
+- Will they likely fix it?
   There is nothing to fix;
   the duplicate search found no issue asking for a change here:
   `gh search issues --repo systemd/systemd "ActiveEnterTimestampMonotonic PropertiesChanged"`,

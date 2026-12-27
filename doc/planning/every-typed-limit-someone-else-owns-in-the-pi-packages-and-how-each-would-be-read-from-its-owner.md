@@ -5308,8 +5308,8 @@ and a "catalog" is the list of models a plugin registers with Pi at start.
 > a comparison reports a difference and does not supply the number,
 > so between runs of the check a copy can be wrong and nothing notices.
 
-**The answer,
-with its record.**
+The answer,
+with its record.
 The owner chose "Generate at build (Recommended)",
 in the record's section "Pi's default window and output cap,
 declared in five places".
@@ -5327,8 +5327,8 @@ The other option,
 add checks",
 was "each package compares its copy with the installed Pi."
 
-**What the answer left undecided,
-in the record's words.**
+What the answer left undecided,
+in the record's words.
 The record names nothing as undecided.
 The one thing the question itself called unmeasured stays unmeasured,
 and the question's own words say so:
@@ -5422,8 +5422,8 @@ and no round does it.
 > so a lowered lane shows up as refusals the router hands on;
 > and it is the case your rule's option text said would become a finding.
 
-**The answer,
-with its record.**
+The answer,
+with its record.
 The owner chose "Read flex_floor at start (Recommended)",
 in the record's section "The two Neuralwatt flex limits".
 The record's words for what it does:
@@ -5440,8 +5440,8 @@ The other option,
 correct comments",
 was that "the rows stay at 20".
 
-**What the answer left undecided,
-in the record's words.**
+What the answer left undecided,
+in the record's words.
 "The fallback the option left unnamed is not decided by this answer."
 So a start that cannot read the endpoint has no stated way to proceed,
 and nothing in the record says which of the two rows' numbers it should fall back to.
@@ -5531,8 +5531,8 @@ and no round found by this page does.
 > each lowering spends capacity,
 > and no count has been found that prevents an ending.
 
-**The answer,
-with its record.**
+The answer,
+with its record.
 The owner chose "Only your word (Recommended)",
 in the record's section "The two rows on the Qwen Token Plan".
 The record's words for what it does:
@@ -5546,8 +5546,8 @@ The record's own conclusion:
 "So no session lowers either row;
 a quota ending is reported."
 
-**What the answer left undecided,
-in the record's words.**
+What the answer left undecided,
+in the record's words.
 The record names nothing as undecided.
 Both rows keep the number they carried,
 and the `opencode-go` row the question names as not asked keeps its 20 for the same reason:
@@ -5637,8 +5637,8 @@ no refusal has moved it and no record says where its number came from.
 > so the table is wrong between test runs;
 > and the package needs the installed Pi as a test dependency anyway.
 
-**The answer,
-with its record.**
+The answer,
+with its record.
 The owner chose "Generate twelve rows (Recommended)",
 in the record's section "The Qwen facts table of thirteen rows".
 The record's words for what it does:
@@ -5660,8 +5660,8 @@ The other option,
 test against Pi",
 was that "a unit test compares the twelve rows."
 
-**What the answer left undecided,
-in the record's words.**
+What the answer left undecided,
+in the record's words.
 "`qwen4-max` is not picked up unless the owner says so."
 That row of Pi's catalog,
 at 1,000,000 tokens with a 262,144 cap,
@@ -5680,8 +5680,8 @@ the estimator is Pi's own,
 and the shared four-character constant is named in
 `package/agent-harness-shared/model-selection/src/token-estimate.ts` line 18.
 
-**The answer,
-with its record.**
+The answer,
+with its record.
 The owner chose "Yes,
 derive from the model",
 against the session's recommendation,
@@ -5705,8 +5705,8 @@ What shipped for it is in "Budgets subtracted from someone else's window",
 and its round is named in "What becomes of each entry now,
 and which round does it".
 
-**What the answer left undecided,
-in the record's words.**
+What the answer left undecided,
+in the record's words.
 "The 256-token framing allowance is not decided by this answer,
 because the option named no owner for it:
 it is put to the owner with the page's remaining questions."
@@ -5831,8 +5831,8 @@ and neither plugin cuts by a fraction.
 > because a model's cap is a ceiling and a reviewer's need is far smaller;
 > and the 256-token framing allowance still has no owner to read from.
 
-**The answer,
-with its record.**
+The answer,
+with its record.
 The owner chose "No,
 leave them (Recommended)",
 in the record's section "Whether the rule reaches the overrides in the account's own Pi models file".
@@ -5847,8 +5847,8 @@ was that "each override goes or is replaced by a value a start reads."
 The record's conclusion:
 "The rule of 2026-11-29 binds the repository's code and not that file."
 
-**What the answer left undecided,
-in the record's words.**
+What the answer left undecided,
+in the record's words.
 The record names nothing as undecided.
 Which models the five lines name,
 and who typed them,
@@ -5919,8 +5919,8 @@ the file was counted by lines and never printed.
 > the local correction (a custom model row in the same file does the same job and would go too),
 > and a start needs a provider read for each model that had an override.
 
-**The answer,
-with its record.**
+The answer,
+with its record.
 The owner chose "Both,
 build and read (Recommended)",
 in the record's section "The Neuralwatt plugin's checked-in recording of the model list".
@@ -5947,8 +5947,8 @@ The record's conclusion:
 no recording is checked in,
 and the live list is read before a model is resolved."
 
-**What the answer left undecided,
-in the record's words.**
+What the answer left undecided,
+in the record's words.
 The record names two things the question stated as not measured:
 "what a network read at build costs in the containers and CI,
 and that Pi awaits an extension's asynchronous start before it resolves `--model`,
@@ -6097,8 +6097,8 @@ which no round found by this page does.
 > and a model that arrived since (three) is missing;
 > whether a start naming such a model resolves is not measured.
 
-**The answer,
-with its record.**
+The answer,
+with its record.
 The owner chose "Yes,
 cited note (Recommended)",
 in the record's section "Five numbers copied from documents that have no machine form".
@@ -6110,8 +6110,8 @@ read or remove",
 was to "read a refusal's own value where one exists,
 and remove the guard or the wait where none does."
 
-**What the answer left undecided,
-in the record's words.**
+What the answer left undecided,
+in the record's words.
 The record names nothing as undecided.
 Two of the five may also have a second source,
 which the question said and the answer did not change:
@@ -6163,8 +6163,8 @@ The answer of about 07:25 left the 256-token framing allowance open,
 and it went to the owner at about 08:00 as its own question,
 in the record's section "The 256-token allowance of the goal reviewer and the advisor".
 
-**The answer,
-with its record.**
+The answer,
+with its record.
 The owner chose "No margin,
 learn from refusal (Recommended)".
 The record's words for what it does:
@@ -6183,8 +6183,8 @@ The record's conclusion:
 "So neither plugin keeps a typed margin,
 and both gain a path that shortens and asks again after a refusal for size."
 
-**What the answer left undecided,
-in the record's words.**
+What the answer left undecided,
+in the record's words.
 "the shorten-and-retry path is unbuilt" was true when the answer was recorded,
 and both rounds have since built it:
 the goal reviewer's in `package/pi-plugin/goal/src/review-refusal-shortening.ts`,

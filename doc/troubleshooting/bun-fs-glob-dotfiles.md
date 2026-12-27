@@ -245,18 +245,18 @@ which is a lower level than pattern matching.
 
 All 5 constraints hold:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes;
      the missing `dot: true` in the bridge is a code defect.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      a one-line change to the bridge options.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      `node:fs/promises` glob compatibility is an explicit Bun goal.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Bun has merged similar one-line compatibility patches quickly in recent releases.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     Yes;
      the patch is in-line in section `Why we did file this upstream` and trivially testable.
 

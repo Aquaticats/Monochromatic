@@ -1,7 +1,6 @@
 //! Keeps the pages a waiting picker server's next window needs in memory,
 //! as Linux does it:
-//! after a window closes a thread of its own
-//! locks the server's own private pages
+//! after a window closes a thread of its own locks the server's own private pages
 //! and offers the server's present file pages to helper programs that lock them.
 //!
 //! The work runs on a thread of its own and never on the event loop,

@@ -60,8 +60,7 @@ the exact passages and links are in "Sources checked".
   not a command:
   "Type a number to deal with it,
   or" (`design-a.md:46`).
-  A person who does not know what a terminal is must learn that a bare program name
-  opens a numbered prompt loop.
+  A person who does not know what a terminal is must learn that a bare program name opens a numbered prompt loop.
   The line "Enter  leave" (`design-a.md:48`) is the only exit.
 - A program cannot connect:
   clear and named,
@@ -102,8 +101,7 @@ the exact passages and links are in "Sources checked".
 ### Promises, scenarios, grammar
 
 - Full control of every rule is not deliverable by the shown model.
-  `struct Permission { subject, way, from, networks, verdict, origin }` (`design-a.md:188`)
-  carries no protocol,
+  `struct Permission { subject, way, from, networks, verdict, origin }` (`design-a.md:188`) carries no protocol,
   ports,
   ICMP,
   interfaces,
@@ -134,8 +132,7 @@ the exact passages and links are in "Sources checked".
   "The use of wildcard patterns ... isn't supported in application rules" (MS Learn rules page).
   A new versioned folder is a new path,
   so coverage needs a reconciler that rewrites rules.
-  A1's architecture (`design-a.md:204` to `design-a.md:224`) describes no sweep or service
-  keeping rules in step;
+  A1's architecture (`design-a.md:204` to `design-a.md:224`) describes no sweep or service keeping rules in step;
   "service" appears only as a command noun (`design-a.md:175`).
   The current service proves coverage is not instantaneous:
   "the periodic sweep remains the source of correctness when events are lost"
@@ -184,8 +181,7 @@ which is why full control fails.
   but the answer grammar is nonstandard:
   "Number,
   then y or n."
-  (`design-a.md:277`)
-  and "1y" / "y!"
+  (`design-a.md:277`) and "1y" / "y!"
   (`design-a.md:279` to `design-a.md:280`).
   A novice must learn that `1y` means yes to item one
   and `y!` means anyone.
@@ -220,8 +216,7 @@ which is why full control fails.
 
 - Full control is refused by design:
   "It refuses to offer rules,
-  ports or profiles as concepts"
-  (`design-a.md:265`),
+  ports or profiles as concepts" (`design-a.md:265`),
   and "Loses:
   ... ports,
   and fine control" (`design-a.md:318` to `design-a.md:319`).
@@ -261,8 +256,7 @@ The brief's "one rule concept" (`brief.md:120`) and one renderer are not met.
   "Your list is applied."
   (`design-a.md:337`) points at a file.
   The real surface is "the list (wfwc edit)" (`design-a.md:339`),
-  a text file with sections
-  "may use the internet:",
+  a text file with sections "may use the internet:",
   "must stay offline:",
   "everything else:
   stopped" (`design-a.md:340` to `design-a.md:348`).
@@ -300,8 +294,7 @@ The brief's "one rule concept" (`brief.md:120`) and one renderer are not met.
   A3 omits it.
 - The author admits the audience mismatch:
   "Loses:
-  guidance for someone who has never edited a file"
-  (`design-a.md:379`).
+  guidance for someone who has never edited a file" (`design-a.md:379`).
 - Grammar is thin and consistent (`edit`,
   `why`,
   `stopped`,
@@ -370,16 +363,14 @@ but it buys that by dropping full control.
   "edit verb takes long flags for every field Windows keeps" (`design-b.md:355` to `design-b.md:358`),
   unsafe fields "appear read-only with the reason" (`design-b.md:358`),
   and "An entry carries an Extra map for fields the card does not show,
-  so full control is not lost"
-  (`design-b.md:371`).
+  so full control is not lost" (`design-b.md:371`).
   This is the only design that shows how every field stays reachable.
 - Scenario k is honest:
   it warns the versioned folder stops covering after an update
   and offers the parent folder (`design-b.md:290` to `design-b.md:322`).
 - Screen j shows the denial path safely ("wfwc asked Windows to run it as administrator,
   and Windows did not allow it",
-  `design-b.md:277` to `design-b.md:278`)
-  and the admin-terminal fallback (`design-b.md:282` to `design-b.md:285`),
+  `design-b.md:277` to `design-b.md:278`) and the admin-terminal fallback (`design-b.md:282` to `design-b.md:285`),
   but does not show the new-window-mode success case where output appears elsewhere (see C1).
 - Grammar is the main risk,
   and it is acknowledged:
@@ -399,8 +390,7 @@ but it buys that by dropping full control.
 Real. "Everything is an Entry" with a separate `Origin` field,
 and Windows' `INetFwRule` is a projection
 (`design-b.md:363` to `design-b.md:371`). "render:
-the only code that turns a Card into terminal text or JSON"
-(`design-b.md:385`).
+the only code that turns a Card into terminal text or JSON" (`design-b.md:385`).
 Foreign rules normalize into the same `Entry`,
 so there is one concept and one printer.
 
@@ -411,8 +401,7 @@ so there is one concept and one printer.
 - Typing only the program name:
   a plain card,
   "Reach the internet ... yes,
-  through a rule Windows ships"
-  (`design-b.md:484`),
+  through a rule Windows ships" (`design-b.md:484`),
   and "Every change is shown as a proposal before anything happens."
   (`design-b.md:491`).
 - A program cannot connect:
@@ -471,8 +460,7 @@ so there is one concept and one printer.
 
 Real. "A Claim says ..." and foreign rules normalize to `Claim` (`design-b.md:778` to `design-b.md:783`);
 "render:
-one Document value ... the only code that makes terminal text or JSON"
-(`design-b.md:795` to `design-b.md:796`).
+one Document value ... the only code that makes terminal text or JSON" (`design-b.md:795` to `design-b.md:796`).
 
 ## B3: apps and doors
 
@@ -480,8 +468,7 @@ one Document value ... the only code that makes terminal text or JSON"
 
 - Typing only the program name:
   the simplest steady-state model,
-  "Go out to the internet ... yes" / "Others connect in to it ... no"
-  (`design-b.md:891` to `design-b.md:892`),
+  "Go out to the internet ... yes" / "Others connect in to it ... no" (`design-b.md:891` to `design-b.md:892`),
   and "Adding Steam to your list changes nothing" (`design-b.md:894`).
 - A program cannot connect:
   "You set Discord offline."
@@ -506,8 +493,7 @@ one Document value ... the only code that makes terminal text or JSON"
 
 - The two choices are the clearest vocabulary for a novice,
   but full control is an escape hatch:
-  "advanced [--set f=v ...] edit one rule behind the app directly"
-  (`design-b.md:1155`),
+  "advanced [--set f=v ...] edit one rule behind the app directly" (`design-b.md:1155`),
   and foreign rules are read-only until adopted:
   "Refuse to edit Windows' or another user's rule without adoption."
   (`design-b.md:875`).
@@ -526,8 +512,7 @@ one Document value ... the only code that makes terminal text or JSON"
 
 Partly claimed,
 not fully delivered.
-The architecture says "there is still one rule model and one compiler"
-(`design-b.md:1188`),
+The architecture says "there is still one rule model and one compiler" (`design-b.md:1188`),
 but it introduces a separate read-only type:
 "Windows' own rules and other users' rules are ForeignGrant's" (`design-b.md:1186`).
 That is two concepts underneath,
@@ -536,8 +521,7 @@ B1 and B2 normalize foreign rules into the one type with an `Origin`;
 B3 keeps a parallel `ForeignGrant`.
 One renderer is real:
 "render:
-one View type ... and the only terminal and JSON renderer"
-(`design-b.md:1200` to `design-b.md:1201`).
+one View type ... and the only terminal and JSON renderer" (`design-b.md:1200` to `design-b.md:1201`).
 
 ## C1: task verbs, fused diagnose and fix
 
@@ -559,8 +543,7 @@ one View type ... and the only terminal and JSON renderer"
   This directly answers the gcloud fault
   "errors tell you to run other commands instead of offering to" (`brief.md:57`).
 - A friend cannot reach a server:
-  "wfwc serve 8080" diagnoses then offers
-  "Let others on your home network reach my-server.exe on port 8080?
+  "wfwc serve 8080" diagnoses then offers "Let others on your home network reach my-server.exe on port 8080?
   [y/N]" (`design-c.md:298`).
   It does not name the router/NAT limit for an internet friend;
   A1 does (`design-a.md:76`).
@@ -608,8 +591,7 @@ one View type ... and the only terminal and JSON renderer"
   not screened.
   B1 shows the every-field story (`design-b.md:355`).
 - The intent layer duplicates judgment:
-  "it duplicates a little of the engine's judgment in the task layer"
-  (`design-c.md:438`).
+  "it duplicates a little of the engine's judgment in the task layer" (`design-c.md:438`).
   That is a second decision site,
   though not a second printer.
 - Scenario k is honest about the gap:
@@ -662,8 +644,7 @@ the one-concept claim holds because foreign rules read into the same `Rule` (`de
   (`design-c.md:924`).
   For the owner's audience this is the wrong trade.
 - A friend cannot reach a server:
-  "wfwc why 8080" then "wfwc allow 8080 --in --home"
-  (`design-c.md:527` to `design-c.md:528`).
+  "wfwc why 8080" then "wfwc allow 8080 --in --home" (`design-c.md:527` to `design-c.md:528`).
   Two steps,
   two flags.
 - Undo:
@@ -748,8 +729,7 @@ no feed layer.
 
 - Screen j carries the same sudo over-promise (`design-c.md:869` to `design-c.md:871`).
 - Staleness is handled honestly:
-  "allow <n> re-resolves the entry's evidence at apply time"
-  (`design-c.md:706`),
+  "allow <n> re-resolves the entry's evidence at apply time" (`design-c.md:706`),
   and an out-of-window number is refused with a recovery path (`design-c.md:908`).
 - Full control is real via the rich `Rule` and `set` (`design-c.md:710`),
   same assertion as C1/C2,
@@ -873,8 +853,7 @@ resolve any name to one card with one copied next step.
 Exact changes first:
 
 1.  Fix screen j to honor `SudoMode`:
-    show the new-window warning and the disabled refusal
-    from `elevate.rs:325` to `elevate.rs:329`,
+    show the new-window warning and the disabled refusal from `elevate.rs:325` to `elevate.rs:329`,
     never an unconditional same-terminal "Done.".
 2.  Settle the subject-first grammar:
     prototype clap with `wfwc "allow"` and `--`
@@ -882,8 +861,7 @@ Exact changes first:
     and decide subject-first versus verb-first;
     the card must always print a command the parser accepts.
 3.  Qualify lockdown:
-    replace "connection keeps working" (`design-b.md:228`) with C's honest
-    "can stop Windows Update,
+    replace "connection keeps working" (`design-b.md:228`) with C's honest "can stop Windows Update,
     antivirus" (`design-c.md:375`),
     and say Windows' own allow rules still pass.
 4.  Add the without-service coverage gap to screen k,

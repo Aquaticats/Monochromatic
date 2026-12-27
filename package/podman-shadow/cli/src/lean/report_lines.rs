@@ -33,14 +33,12 @@ pub fn log_line(text: &str) {
 
 /// What:
 ///     `summary_line` writes one line of the pass's summary to standard output,
-///     after the program's name unless the
-///     line is indented.
+///     after the program's name unless the line is indented.
 ///     `starts_with(' ')` asks whether its first character is a space.
 /// Why:
 ///     What a pass did is its answer,
 ///     apart from the running log,
-///     and in a journal of many programs each line has to
-///     say whose it is;
+///     and in a journal of many programs each line has to say whose it is;
 ///     an indented line belongs to the line before it.
 ///
 /// In TS you'd write (pseudocode):

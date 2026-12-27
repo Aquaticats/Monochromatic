@@ -264,8 +264,8 @@ This stays within hosted-runner limits if the workflows follow three rules:
   A push then triggers only the workflows whose package it touched,
   so total run count scales with files changed per push,
    not with workflow count.
-- **Run mutation testing on `schedule:` cron (nightly or weekly),
-   not per-push.**
+- Run mutation testing on `schedule:` cron (nightly or weekly),
+   not per-push.
   Mutation runs execute the test suite once per surviving mutant,
    so they are structurally long,
   and long jobs colliding with per-commit auto-push is the one path to saturating the 20-concurrent-job cap.
@@ -273,7 +273,7 @@ This stays within hosted-runner limits if the workflows follow three rules:
    use incremental modes
   (`cargo-mutants --in-diff`,
    Stryker incremental) so the per-push job stays short.
-- **Put `concurrency:` groups with `cancel-in-progress: true` on per-push workflows**
+- Put `concurrency:` groups with `cancel-in-progress: true` on per-push workflows
   so a burst of auto-pushes cancels stale runs instead of queueing them.
   (Amended 2026-12-06:
    the one workflow that runs the push checks,
@@ -343,24 +343,24 @@ because the stay-on-GitHub recommendation made it moot.
 If any is ever reconsidered,
 run the `choosing-technology` vetting layers first.
 
-- **OSS-Fuzz**:
+- OSS-Fuzz:
    acceptance requires "a significant user base and/or be critical to the global IT infrastructure"
   ([acceptance criteria](https://google.github.io/oss-fuzz/getting-started/accepting-new-projects/)),
   which this repo does not clear today,
    and it covers only fuzzing,
    not CI.
-- **GitLab CI**:
+- GitLab CI:
    the Free tier includes 400 compute minutes/month
   ([GitLab pricing](https://about.gitlab.com/pricing/)),
   far below the measured 4,500 minutes/month pace;
   the 50,000 minutes/month open-source program is application-and-renewal gated;
   migration would rewrite every workflow and lose `merge_group` and `gh`-based tooling.
-- **Woodpecker CI / Forgejo Actions**:
+- Woodpecker CI / Forgejo Actions:
    self-hosted platforms require bringing compute anyway,
   so versus GitHub self-hosted runners they add a full workflow rewrite
   and lose marketplace actions and GitHub-native integration,
    for no compute gain.
-- **Buildkite**:
+- Buildkite:
    closed-source SaaS;
    same bring-your-own-compute shape as above,
   so it is strictly behind GitHub self-hosted runners for this repo

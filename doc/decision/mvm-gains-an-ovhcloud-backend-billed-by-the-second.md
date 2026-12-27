@@ -94,7 +94,7 @@ Each sentence quoted here was found on its page with `agent-browser` on 2026-11-
   No value was read.
 
 ## The coordinating session's picks, with the veto open
-**Written by an agent.**
+Written by an agent.
 - The backend speaks the OVHcloud API under `/cloud/project/`,
   with the keys the owner made,
   and not the project's OpenStack endpoints,

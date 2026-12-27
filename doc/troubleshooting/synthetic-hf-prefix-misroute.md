@@ -202,21 +202,21 @@ and no `SEAT` lines.
 Kept here because each cost real time,
 and each will cost it again.
 
-1.  **Run log stamps are UTC;
-    this machine runs EDT.**
+1.  Run log stamps are UTC;
+    this machine runs EDT.
     A line stamped `02:11:48` was written at `22:11:48` local.
     Read as local time,
     a live and healthy run looks like it died twenty hours ago.
     Compare against `date -u`.
 
-2.  **Node reports `comm` as `node-MainThread` here,
-    not `node`.**
+2.  Node reports `comm` as `node-MainThread` here,
+    not `node`.
     A `/proc/*/comm` scan matching exactly `node` returns nothing,
     which reads as proof the process is gone.
     Match a `node*` prefix,
     or match on `cmdline`.
 
-3.  **`pgrep -f PATTERN` matches the shell running it.**
+3.  `pgrep -f PATTERN` matches the shell running it.
     A wait loop whose own command line contains the pattern never exits.
     This has caused three separate incidents in this work,
     one of which ended with a cleanup loop killing its own shell and returning exit 144.

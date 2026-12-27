@@ -33,20 +33,23 @@ the owner typed:
 > Eliminate short reviews forever.
 > Yes big ones -> deepseek is expected.
 
-- **Short reviews are gone for good.**
-  A review of a single change is started by nobody,
-  whoever wrote the change.
-  The owner gave the reason right after:
-  "I had failed to secure more capacity to burn on short reviews,
-  and can't expect to have it in the foreeseeable future."
-  The session had started them again that afternoon,
-  because a reviewer had been named;
-  both that were running were stopped.
-- **DeepSeek does the reviews at a gate.**
-  The session had also written "and the audits",
-  which the owner's words of 2026-12-24 do not cover.
-  With Sonnet as the writer,
-  a review on Sonnet would come from the writer's own vendor.
+### Short reviews are gone for good
+
+A review of a single change is started by nobody,
+whoever wrote the change.
+The owner gave the reason right after:
+"I had failed to secure more capacity to burn on short reviews,
+and can't expect to have it in the foreeseeable future."
+The session had started them again that afternoon,
+because a reviewer had been named;
+both that were running were stopped.
+
+### DeepSeek does the reviews at a gate
+
+The session had also written "and the audits",
+which the owner's words of 2026-12-24 do not cover.
+With Sonnet as the writer,
+a review on Sonnet would come from the writer's own vendor.
 
 ## What the owner said on 2026-12-24
 

@@ -53,8 +53,7 @@ The pilot instead runs every task in the default local sandbox
 and has its first step create `node_modules` inside the sandbox.
 
 `package/pi-shared/model-pool` ran in a copy with 27 workspace packages in its closure.
-A manifest from `pnpm-lock.yaml` and the installed links names each package's direct
-dependencies,
+A manifest from `pnpm-lock.yaml` and the installed links names each package's direct dependencies,
 workspace targets and `.bin` entries.
 The setup step creates absolute store links,
 relative workspace links and `.bin` shims,
@@ -76,8 +75,7 @@ All nine finite tasks exited 0 in the sandbox:
 `test:unit`,
 `buildAndLint:types`,
 and `format:oxlint`.
-`dist/final/node/index.mjs` and `.d.mts` were byte-identical to the Mise and `task-run`
-builds by `sha256sum`.
+`dist/final/node/index.mjs` and `.d.mts` were byte-identical to the Mise and `task-run` builds by `sha256sum`.
 These declared inputs were needed to pass:
 
 - `lint:types` and `buildAndLint:types` needed the package build output as a dependency,
@@ -100,16 +98,14 @@ B logged `Writing generated files to dist/codegen` without `Starting: Running th
 and its exported `index.mjs` and `.d.mts` matched A's hashes.
 Pants does not write sandbox outputs into the checkout:
 `export-codegen` wrote `dist/codegen/package/pi-shared/model-pool/dist/final/node/...`,
-so a materializer must copy
-`dist/codegen/<package>/dist` to `<package>/dist`.
+so a materializer must copy `dist/codegen/<package>/dist` to `<package>/dist`.
 Exporting `:build` produced no files;
 exporting `:build.js.node` did.
 With a successful result cached:
 
 - `touch package/pi-shared/model-pool/src/index.ts` kept the cache hit and ran no task.
 - Changing its content,
-  or `package/config/rolldown/src/index.node.ts` (a workspace package
-  the build reads),
+  or `package/config/rolldown/src/index.node.ts` (a workspace package the build reads),
   ran `build.js.node` again and exited 0.
 - Changing `@types/node` in `pnpm-lock.yaml` from 26.6.12 to 26.6.11 ran it again and exited 0;
   updating the matching manifest link also ran it again and exited 0.
@@ -128,8 +124,7 @@ store folder named by sandbox-deps.json is missing: ... (for @types/node from pa
 ```
 
 A cached result still hit with the store not mounted at all,
-while a forced cache miss failed
-with the same message naming `@changesets/cli` from the root manifest.
+while a forced cache miss failed with the same message naming `@changesets/cli` from the root manifest.
 Missing store folders break uncached work,
 not cached reuse.
 
@@ -145,8 +140,7 @@ where writes land in the checkout,
 or declared output files plus a materializer.
 Workspace cache scope defaults to `session`;
 `cache_scope = "success"` across checkouts skipped the side effect without restoring output,
-so every workspace task that writes the checkout stayed out of a cross-checkout success cache
-from 2026-12-20 onward.
+so every workspace task that writes the checkout stayed out of a cross-checkout success cache from 2026-12-20 onward.
 The committed `BUILD` files give builds,
 Cargo targets,
 generators and build chains `cache_scope="session"`;
@@ -222,8 +216,7 @@ and `p` the share of starts that find a finished result from another checkout.
 A miss costs `c - t` more than `task-run`;
 a hit saves `t - h`.
 Average Pants time is `(1 - p) c + p h`,
-so it comes out even at
-`p* = (c - t) / (c - h)` when `h < t < c`,
+so it comes out even at `p* = (c - t) / (c - h)` when `h < t < c`,
 and a task gains at `p` when `t > (1 - p) c + p h`.
 A hit with `--no-pantsd` takes 7.6 to 10.8 s,
 so only tasks longer than that save;
@@ -249,8 +242,7 @@ warm hit):
   break-even `p*` 0.732 / 0.661.
 In CPU time the break-even shares are 0.975,
   none,
-  0.896 and 0.732
-with `--no-pantsd`,
+  0.896 and 0.732 with `--no-pantsd`,
   and 0.663,
   0.840,
   0.493 and 0.751 warm.
@@ -265,8 +257,7 @@ Of 75,014 bash calls,
 (1,466 carried more than one),
 2,479 were single-task start commands,
 and those 5,021 commands took 40.6 hours in all.
-The most started tasks were
-`package/git-policy/cli:format:rust` (252 starts,
+The most started tasks were `package/git-policy/cli:format:rust` (252 starts,
 8,177 s),
 `package/monorepo-task/core-exec:test:unit` (240,
 3,727 s),
@@ -292,8 +283,7 @@ A start could take another checkout's result if its package closure
 (the package,
 its transitive workspace dependencies,
 the lockfile,
-and oxlint configuration for lint tasks)
-matched a closure that another checkout had already run it on.
+and oxlint configuration for lint tasks) matched a closure that another checkout had already run it on.
 For 216 of 308 worktree paths a branch or surviving worktree gave a commit;
 92 paths did not,
 and uncommitted edits are not visible from commands alone.
@@ -302,8 +292,7 @@ and uncommitted edits are not visible from commands alone.
   84 of 2,044 single-task direct starts with a known commit
   (4.1%),
   43.3 minutes of 15.1 hours,
-  had an earlier start of the same package task in another checkout
-  with the same closure tree fingerprint.
+  had an earlier start of the same package task in another checkout with the same closure tree fingerprint.
   Counting every direct no-argument start with a known commit gives 140 of 4,786 (2.9%).
 - Upper bound:
   4,514 of 7,354 starts (61.4%),
@@ -312,8 +301,7 @@ and uncommitted edits are not visible from commands alone.
   ignoring closure,
   arguments and unknown worktrees.
 Of the 6,461 known-commit starts,
-  219 (3.4%) had an earlier start in another checkout
-with the same closure fingerprint.
+  219 (3.4%) had an earlier start in another checkout with the same closure fingerprint.
 
 ### Where a first run goes
 
@@ -325,8 +313,7 @@ the process clock,
 and a separate clock of `setup-node-modules.ts` (0.40 s on a fresh directory).
 The graph phase holds the system-binary and tool-candidate probes.
 Sandbox creation is the gap before `Starting: Running`;
-its node_modules setup is that
-clock;
+its node_modules setup is that clock;
 outputs back is `Writing generated files to dist/codegen`;
 storing the result and exit is the time after the last work-unit line.
 
@@ -379,8 +366,7 @@ The tool command run by hand inside a kept sandbox and in the checkout differed 
 input that decides how much Oxlint walks:
 the repository root `.gitignore` was not declared as a sandbox input.
 Oxlint honors `.gitignore` (its `--no-ignore=vcs` option documents the default),
-and the root file's `node_modules/` line prunes the workspace `node_modules` symlink
-graphs.
+and the root file's `node_modules/` line prunes the workspace `node_modules` symlink graphs.
 Without it,
 the sandbox walk entered those symlink cycles:
 `strace -c` over the first 8 s showed 26,991 `openat`,
@@ -396,8 +382,7 @@ both caches existed and telemetry showed 474 shared-cache hits in each,
 both used the same `HOME`,
 and both paths were on the same ZFS dataset.
 Putting `.gitignore` back into the sandbox root brought the hand-run command
-from 80.4 s wall and 106.8 s CPU (59.8 s system)
-to 17.2 to 23.4 s wall and 23.6 to 27.9 s CPU (3.3 to 4.0 s system),
+from 80.4 s wall and 106.8 s CPU (59.8 s system) to 17.2 to 23.4 s wall and 23.6 to 27.9 s CPU (3.3 to 4.0 s system),
 matching the checkout's 15.2 to 19.2 s wall and 24.1 to 28.2 s CPU in the same turns.
 Taking `.gitignore` away from the checkout made it 45.5 s wall,
 81.2 s CPU and 41.3 s system.
@@ -469,8 +454,7 @@ warm hit):
   break-even 0.382 / 0.348.
 In CPU time the break-even shares are none,
   none,
-  none and 0.490
-with `--no-pantsd`,
+  none and 0.490 with `--no-pantsd`,
   and 0.635,
   0.862,
   0.547 and 0.447 warm.
@@ -514,10 +498,8 @@ against `--no-pantsd` for the same first command (`package/logger/core:build.js.
 `pantsd` 5.13 s wall (4.92 to 6.14) and 6.82 CPU (6.67 to 7.99) against
 `--no-pantsd` 5.87 s wall (4.84 to 6.55) and 6.37 CPU (5.94 to 7.97).
 The daemon's own first start added 0.36 CPU s (median;
-  range -0.10 to 1.61)
-and -0.40 s wall (range -1.46 to +0.94):
-  the 5 to 6 s is Pants' engine and graph
-paid either way,
+  range -0.10 to 1.61) and -0.40 s wall (range -1.46 to +0.94):
+  the 5 to 6 s is Pants' engine and graph paid either way,
   and the daemon itself costs no measurable wall.
 
 Medians (minimum to maximum) of wall and CPU seconds:
@@ -697,8 +679,7 @@ CPU in parentheses after the three misses):
   +6.46,
   +5.89 s.
 
-The decision's 22% share of starts repeated with nothing changed and 47% at most
-are per-session repeats;
+The decision's 22% share of starts repeated with nothing changed and 47% at most are per-session repeats;
 our own bounds were 4.1% and 61.4% for a result from another checkout,
 and the decision's other-checkout share was 3 to 4%.
 At 22% model-pool `lint:oxlint` and `test:unit` gain for every miss kind,
@@ -730,8 +711,7 @@ The rest need 425 watch tasks,
 4 `env` tables,
 3 missing run bodies and 12 missing task names.
 
-The generator now rejects five non-plain commands instead of naming invalid
-`system_binary` targets.
+The generator now rejects five non-plain commands instead of naming invalid `system_binary` targets.
 Before that fix,
 Pants refused `pants list ::` on generated root `BUILD`
 with `InvalidTargetNameError` for names such as `./dist/monochromatic-ide`.
@@ -812,8 +792,7 @@ The default `pantsd_max_memory_usage` is 4 GiB per daemon,
 checked against RSS,
 not a sum.
 On the whole-repository build target,
-152 MiB worked cold and warm (daemon RSS 148.9 MiB)
-and 148 MiB failed after warm at 150.19 MiB;
+152 MiB worked cold and warm (daemon RSS 148.9 MiB) and 148 MiB failed after warm at 150.19 MiB;
 144,
 128 and 96 MiB failed and restarted a scheduler,
 while 160,
@@ -855,8 +834,7 @@ The 2.34 release at writing is `2.34.0rc2`;
 2.34 defaults to free-threaded CPython 3.14t and needs a newer `scie-pants` launcher;
 `sandboxer` defaults to true;
 local store options restart `pantsd`;
-an idle `pantsd` no longer
-rewrites leases every 72 s;
+an idle `pantsd` no longer rewrites leases every 72 s;
 LMDB reader threads are capped below 126;
 garbage-collected outputs re-run and re-cache;
 a cache-key panic is fixed.
@@ -872,8 +850,7 @@ on the owner's answer recorded in
 "the generator retires after one final rewrite (only a small sandbox-deps.json writer stays if Pants still needs it)".
 The rest of this section records the retired generator.
 
-The two commands are
-`task-run //package/monorepo-task/pants-build:write:builds`,
+The two commands are `task-run //package/monorepo-task/pants-build:write:builds`,
 which writes every `BUILD` file,
 and `task-run //package/monorepo-task/pants-build:check:builds`,
 which fails naming each missing or differing file.
@@ -904,8 +881,7 @@ the root `BUILD` declares `files(name="gitignore", sources=[".gitignore"])`.
 The package's unit tests check both over every generated target,
 and both guards were shown failing when removed (899 instead of 900;
 missing `//:gitignore`) and passing when restored.
-`depends` entries and cross-package `//package/<path>:<task>` references become Pants
-dependencies.
+`depends` entries and cross-package `//package/<path>:<task>` references become Pants dependencies.
 Formatters,
 committed-file generators,
 and every task in a package with `package.json` or `Cargo.toml`
@@ -914,8 +890,7 @@ so they are never answered from the local store;
 other targets run in a sandbox with `cache_scope="success"`.
 `extra_env_vars` passes `PATH`,
 `HOME`,
-`CARGO_HOME` and `RUSTUP_HOME` from the
-invoking process beside the `MISE_*` variables and task `env` table.
+`CARGO_HOME` and `RUSTUP_HOME` from the invoking process beside the `MISE_*` variables and task `env` table.
 
 In the measured container (4 CPUs,
 12 GiB,
@@ -932,8 +907,7 @@ and eight (including `build:js`,
 `generate:config`,
 `check:config`,
 `lint:oxlint` and `format:oxlint`) exited 0 with identical files.
-The other three `pnpr` tasks fail in both arms because `build` fans out to
-`build:image`,
+The other three `pnpr` tasks fail in both arms because `build` fans out to `build:image`,
 which calls `podman` and none is available in the container.
 Migration from the pilot found two defects:
 the Rust lockfile task needed `CARGO_HOME` passed through,
@@ -962,8 +936,7 @@ with about fifteen agents,
 about 100 MiB each (62 processes,
 median 99 MiB,
 largest 218 MiB),
-and 26 starting `mise`
-processes kept 76 threads ready to run on a 32-core machine;
+and 26 starting `mise` processes kept 76 threads ready to run on a 32-core machine;
 the busiest had waited 10 to 35 s
 ([plan](task-slice-pants-migration.md),
 "Where the plan stands on 2026-12-16").
@@ -987,13 +960,11 @@ and a 4 GiB cap each obscures the real 3.1 GiB resident cost.
 ### First, second and third
 
 1. Make sandboxed execution the default migration path,
-   with the setup step building
-   `node_modules` from the lockfile and package `package.json`,
+   with the setup step building `node_modules` from the lockfile and package `package.json`,
    declared outputs,
    and a materializer from `dist/codegen`.
    Reason:
-   it is the only tested mode that reuses results
-   across checkouts without skipping side effects,
+   it is the only tested mode that reuses results across checkouts without skipping side effects,
    and all nine model-pool tasks passed.
    The generator must also declare the build dependencies and oxlint build that mtime checks
    and `mise` calls hid.
@@ -1016,20 +987,17 @@ and a 4 GiB cap each obscures the real 3.1 GiB resident cost.
    at 47% all but `lint:types` gain.
    With `--no-pantsd`,
    first runs still cost 1.5 to 5.7 times `task-run`,
-   so turning the daemon off leaves the 5 to 6 s first-command startup on every run
-   without the warm reuse.
+   so turning the daemon off leaves the 5 to 6 s first-command startup on every run without the warm reuse.
 3. Keep side-effect tasks such as formatters and committed-file generators
    in the workspace environment with session scope or invalidation sources,
-   and migrate the remaining 323 tasks only after the generator handles
-   argument forwarding,
+   and migrate the remaining 323 tasks only after the generator handles argument forwarding,
    `dir`,
    `env`,
    timeouts,
    root tasks and cross-package dependencies.
    Reason:
    sandbox writes are discarded,
-   and 2,930 of 3,253 tasks are emitted
-   with 2,232 having no listed restriction;
+   and 2,930 of 3,253 tasks are emitted with 2,232 having no listed restriction;
    moving package by package without these leaves agents with two task systems longer.
 
 ### What would stop it
@@ -1047,8 +1015,7 @@ Stop or hold the migration if any of these becomes true:
   measured in turns,
   after startup is paid;
   **for `pantsd = false`:
-  met for the three model-pool tasks and at the 4.1% lower reuse
-  bound for all four,
+  met for the three model-pool tasks and at the 4.1% lower reuse bound for all four,
   not met for `subagent-driver:lint:oxlint` at the 61.4% upper bound,
   not shown for the other work agents run most;
   with the process running:
@@ -1058,8 +1025,7 @@ Stop or hold the migration if any of these becomes true:
   met for `subagent-driver:lint:oxlint` at 22% and 3-4% but not at 47% (where it gains +1.9 to +2.7 s)**.
   With `pantsd = false` a hit is slower than `task-run` for the three model-pool tasks
   and their break-even is unreachable,
-  while `subagent-driver:lint:oxlint` has a 0.382 wall / 0.490 CPU break-even share
-  below the 0.61 upper bound.
+  while `subagent-driver:lint:oxlint` has a 0.382 wall / 0.490 CPU break-even share below the 0.61 upper bound.
 - the project cannot accept 3.1 GiB PSS idle for twenty checkouts and the bound cannot be
   enforced below that without restarting every run;
 - or Pants 2.34's launcher or sandbox changes break the setup step on the repository's images.
@@ -1072,8 +1038,7 @@ so every repeat re-ran.
 It then sent read-only tasks (type checks,
 linters without `--fix`,
 unit tests) to the sandbox with `cache_scope="success"`;
-writers stayed in the workspace with
-`cache_scope="session"`;
+writers stayed in the workspace with `cache_scope="session"`;
 builds and Cargo targets ran in the workspace with
 `cache_scope="success"` and `workspace_invalidation_sources` over the package entries,
 workspace dependency entries and root configuration files.
@@ -1110,8 +1075,7 @@ the pair ratio is candidate over control in the same round.
   ratio 0.98 (0.85 to 1.08);
   Cargo's own record keeps the run current.
 
-The fixture guard in
-`package/monorepo-task/pants-build/src/build-cache-scope.unit.test.ts`
+The fixture guard in `package/monorepo-task/pants-build/src/build-cache-scope.unit.test.ts`
 builds one stand-in package in two checkouts and requires the second build to write its file;
 it failed under the earlier success rule and passes under session scope.
 
@@ -1119,8 +1083,7 @@ it failed under the earlier success rule and passes under session scope.
 
 Both passes ran inside one capped container (4 CPUs) with `export-codegen` and a warm `pantsd`.
 Each Pants arm used a fresh store per task and round;
-values are wall seconds from
-three interleaved rounds,
+values are wall seconds from three interleaved rounds,
 median with min to max in parentheses.
 `task-run` runs the same mise task without Pants caching.
 The before pass used the generator from the previous round;
@@ -1193,8 +1156,7 @@ The demo checkout has no `.git` directory;
 the container also lacked `sops`.
 After mounting `sops` and `age`,
 `task-run` still failed 95 tests that inspect git worktrees;
-the earlier Pants
-attempt without `sops` failed those tests too.
+the earlier Pants attempt without `sops` failed those tests too.
 The unit-task kind is therefore measured on `package/pi-shared/model-pool:test:unit`.
 
 ### What speaks against the sandbox for TypeScript packages
@@ -1207,11 +1169,9 @@ Setting `pants_ignore_use_gitignore = false` while keeping `.*`,
 adding `:build_outputs` (`dist/**`) to read-only targets,
 and adding `:build` as an execution dependency made `lint:types` pass.
 Pants retried source snapshots while the workspace build wrote `dist`;
-the unchanged repeat
-did not retry and did not start either target.
+the unchanged repeat did not retry and did not start either target.
 A second limit is checkout metadata:
-tasks whose tests inspect the git worktree cannot
-pass in a copy without `.git`,
+tasks whose tests inspect the git worktree cannot pass in a copy without `.git`,
 whether run by Pants or `task-run`.
 
 ### Builds and the Pants way
@@ -1222,10 +1182,8 @@ A workspace target with `output_directories` wrote its files in place but left `
 empty under `export-codegen`,
 and on a cache hit it wrote nothing into the checkout;
 `export-codegen` writes hydrated generated sources there.
-The chosen build target runs in the workspace with `cache_scope="session"` and
-`workspace_invalidation_sources`,
-so its files stay where people and tools expect them and
-every run writes the build of the current sources.
+The chosen build target runs in the workspace with `cache_scope="session"` and `workspace_invalidation_sources`,
+so its files stay where people and tools expect them and every run writes the build of the current sources.
 A workspace success cache hit does not restore deleted or stale outputs;
 only a fresh run writes them.
 Writers such as format tasks keep session scope and always run.
@@ -1233,13 +1191,10 @@ Writers such as format tasks keep session scope and always run.
 ### Cargo repeats
 
 On `package/parallel-work-within-a-budget/core-rust:build`,
-`task-run` starts Cargo on every
-call:
-median 0.64 s wall (0.54 to 0.70)
-and 1.10 CPU s (1.09 to 1.11).
+`task-run` starts Cargo on every call:
+median 0.64 s wall (0.54 to 0.70) and 1.10 CPU s (1.09 to 1.11).
 Under the earlier success-scope rule,
-Pants first run was 0.29 s wall (0.27 to 0.31)
-with the copied target folder,
+Pants first run was 0.29 s wall (0.27 to 0.31) with the copied target folder,
 and the unchanged repeat was 0.23 s wall
 (0.23 to 0.26) and 0.22 CPU s
 (0.22 to 0.24).
@@ -1257,12 +1212,10 @@ Cargo local path dependencies remain in the invalidation entries.
 
 In one container with `--no-pantsd`,
 each kind had a prime run,
-an unchanged repeat and
-four changes:
+an unchanged repeat and four changes:
 a package file,
 a dependency package file,
-a root configuration file and a
-tool version in `chromapm.lock.json`.
+a root configuration file and a tool version in `chromapm.lock.json`.
 Every unchanged repeat had exit 0 and started no adhoc target;
 every mutation had exit 0
 and started the task target.
@@ -1297,8 +1250,7 @@ while its task-run cost 12.40 s.
 Model-pool `lint:types` repeat was 0.35 s (0.28 to 0.39),
 about 0.15 s above its 0.2 s target.
 First runs also stay dear:
-subagent-driver `lint:oxlint` took 22.70 s against 12.40 s
-task-run,
+subagent-driver `lint:oxlint` took 22.70 s against 12.40 s task-run,
 its type check 4.42 s against 1.25 s,
 and its build 1.73 s against 0.67 s.
 Workspace writers and the untested large-package unit task are not cached;

@@ -15,6 +15,7 @@ on:
       - 'package/async-prompt/cli/src/**'
       - 'package/async-prompt/cli/tests/how_fast_a_prompt_is.rs'
       - 'package/async-prompt/cli/tests/screen_reading_fixtures/**'
+      - 'package/reading-a-shells-screen/core-rust/src/**'
       # The crate that takes the turns and gives the verdict of the test.
       - 'package/rewrite-template/core-rust/src/**'
       - 'package/rewrite-template/core-rust/Cargo.toml'

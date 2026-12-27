@@ -430,7 +430,7 @@ C and D equal on the lock).
 
 ## Verdict
 
-**D+A-gate.**
+D+A-gate.
 Drop both files;
 `mpm-shadow` owns lock writing and `lock --check`;
 file-enforcer has no toolchain role.

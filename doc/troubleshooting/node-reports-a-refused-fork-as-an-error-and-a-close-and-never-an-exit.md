@@ -89,7 +89,7 @@ and green in 628 ms with the registration in place.
 
 ## What does not work
 
-- **Reading `pid === undefined` alone**:
+- Reading `pid === undefined` alone:
   it is true of a refused start,
   but it answers in the same tick as the start,
   so the kernel's answer is not yet there,
@@ -97,11 +97,11 @@ and green in 628 ms with the registration in place.
   `EAGAIN` for a task bound,
   `EACCES` for a program with no execute bit,
   and `ENOENT` for a program that is not there.
-- **Adding `close` to the race instead of `error`**:
+- Adding `close` to the race instead of `error`:
   `close` also comes after a successful run,
   so it cannot be told from an end that already answered,
   and the `error` event is what names the refusal.
-- **Treating a refusal as a slow start**:
+- Treating a refusal as a slow start:
   the four sentences the rounds' logs hold for the two guest-driver files,
   which are `spawn mvm EAGAIN`,
   `the driver program was started without a process number`,

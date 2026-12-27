@@ -108,8 +108,7 @@ A boot-start service is therefore the prerequisite the bake must check.
 
 The original Depot guest disk and registry were not available in this session
 (the `logger-vm-evidence` artifact is not on disk).
-Attributing that run's timeout to a missing boot-start service is an inference
-from the matching symptom,
+Attributing that run's timeout to a missing boot-start service is an inference from the matching symptom,
 not a read of that guest's registry.
 
 ### The change in mvm
@@ -183,10 +182,8 @@ pants --no-pantsd run //:test -- package/mvm/cli/src/a-windows-bake-binds-its-vi
 
 It covers the binding definition,
 the order of definitions,
-the throwaway disk creation and
-removal,
-and the failure that stops the bake before the VirtIO verification definition when
-the guest check reports nonzero.
+the throwaway disk creation and removal,
+and the failure that stops the bake before the VirtIO verification definition when the guest check reports nonzero.
 
 The guest-side observation that fixes the cause is repeatable against a disposable guest
 made from a baked Windows template:
@@ -229,11 +226,9 @@ and removing the boot-start check failed the new diagnostic test.
 A fresh bake with the fix on 2026-12-20 logged the binding boot's agent wait from
 `04:03:52.713Z` to the agent ready at `04:04:05.187Z`,
 passed the boot-start check before shutting the guest down,
-logged the VirtIO verification wait from `04:04:12.306Z` to the agent ready at
-`04:04:21.583Z`,
+logged the VirtIO verification wait from `04:04:12.306Z` to the agent ready at `04:04:21.583Z`,
 and saved the template.
-The guest `win1109fix` created from that template answered `guest-ping` at
-`04:04:57.813Z`.
+The guest `win1109fix` created from that template answered `guest-ping` at `04:04:57.813Z`.
 
 ## Verified workarounds
 
@@ -275,8 +270,7 @@ No upstream issue or comment is filed.
     the virtio-win INF correctly declares `viostor` as a boot-start service.
     The fault was in the mvm bake's assumption that the SATA pass binds that service.
 2.  There is no upstream defect to fix here.
-3.  The two-stage SATA boot with a temporary VirtIO device is a supported and documented
-    migration use case,
+3.  The two-stage SATA boot with a temporary VirtIO device is a supported and documented migration use case,
     as the PegaProx doc shows.
 4.  Contribution welcome was not assessed because no upstream change is proposed.
 5.  No upstream fix is expected because no upstream defect is identified.

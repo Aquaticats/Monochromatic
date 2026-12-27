@@ -169,7 +169,7 @@ The crate's clippy on that machine ended 0 with no warning or error line
 `Finished` in 1m 32s,
 `grep -c '^error'` and `grep -c '^warning'` both 0).
 
-**The planted edit.**
+The planted edit.
 The red arm plants the mended control's own `to` text in
 `package/git-policy/cli/src/native/commit/commit_transaction.rs`,
 uncommitted,
@@ -524,7 +524,7 @@ so the red is `main`'s and it came with another round's commits;
 the round's only `bin/` change is `git diff --name-only origin/main...HEAD -- package/git-policy/cli/bin`,
 which names `package/git-policy/cli/bin/native-planted-controls-landing.ts` alone.
 
-**The three machines destroyed.**
+### The three machines destroyed
 
 `mise run //package/git-policy/cli:native:rented:destroy -- cs-r1`,
 log `step-15-rented-destroy-cs-r1-2026-12-05.log`,
@@ -775,58 +775,68 @@ section 5 names its test and the two commits that brought the lines.
 
 ### Choices this brief did not decide, and the way not taken
 
-- **The control's new name.**
-  The brief asked for a rename where the name still calls the request a pathspec,
-  and left the words open.
-  The name is `the candidate request keeps the bytes of a name that is not UTF-8`,
-  which is how the test's own name puts it.
-  The way not taken,
-  keeping the old name and only changing `from` and `to`,
-  would leave the name claiming a pathspec on a line that has none.
-- **Where the fault is planted.**
-  The `to` plants the lossy conversion on the request's own field,
-  at `src/native/commit/commit_transaction.rs:380`.
-  The way not taken plants at the comparison
-  (`src/native/candidate/candidate_store_listings.rs:299`,
-  for instance `wanted.contains(record.path.as_slice())` replaced by a match on the lossy text),
-  which would be a different fault class from the one the neighbour control at
-  `bin/native-planted-controls-landing.ts:117` plants,
-  and would test the consumer of the bytes rather than their carriage.
-- **Running the check and the clippy after each merge.**
-  `origin/main` moved four times,
-  and the merges changed four,
-  seven and thirty files of this package,
-  so the round ran check and clippy three times on `cs-r1`,
-  once on `cs-r2` and once on `cs-r3`,
-  with the whole `source_guard` module on four trees.
-  The way not taken,
-  one pair of calls on the base tree,
-  would have left the crate unchecked on every Rust file `main` changed under it.
-- **Taking the file and suite counts from `native:ts-checks`.**
-  That task runs the whole unit suite again,
-  beside `lint:types` and `lint:oxlint`,
-  and prints the pair of counts the brief asks for.
-  The way not taken,
-  only `mise run //package/git-policy/cli:test:unit`,
-  prints no file or suite count,
-  and the pair would rest on the round's own `rg` count alone.
-- **This page,
-  not a section of the guide.**
-  The report lives on a page of its own beside the package's guide rather
-  than as a new section of `doc/how-to-write-this-packages-code-and-tests.md`,
-  which other rounds write.
-  The way not taken,
-  a section in the guide,
-  would put this round's numbers into a record every other round edits,
-  and the guide's own sections already say what a control must do;
-  the cost of the page is that the guide does not name this control's needle,
-  which the control table and its comment do.
-- **Committing after the destroy.**
-  No commit was made while the machine stood,
-  because this page names the machine's
-  label and the project's rule is that a live machine's label never enters a pushed branch.
-  The cost is that the page's own commit is the round's last,
-  and its earlier state lived only in the worktree and in `keep/`.
+#### The control's new name
+
+The brief asked for a rename where the name still calls the request a pathspec,
+and left the words open.
+The name is `the candidate request keeps the bytes of a name that is not UTF-8`,
+which is how the test's own name puts it.
+The way not taken,
+keeping the old name and only changing `from` and `to`,
+would leave the name claiming a pathspec on a line that has none.
+
+#### Where the fault is planted
+
+The `to` plants the lossy conversion on the request's own field,
+at `src/native/commit/commit_transaction.rs:380`.
+The way not taken plants at the comparison
+(`src/native/candidate/candidate_store_listings.rs:299`,
+for instance `wanted.contains(record.path.as_slice())` replaced by a match on the lossy text),
+which would be a different fault class from the one the neighbour control at
+`bin/native-planted-controls-landing.ts:117` plants,
+and would test the consumer of the bytes rather than their carriage.
+
+#### Running the check and the clippy after each merge
+
+`origin/main` moved four times,
+and the merges changed four,
+seven and thirty files of this package,
+so the round ran check and clippy three times on `cs-r1`,
+once on `cs-r2` and once on `cs-r3`,
+with the whole `source_guard` module on four trees.
+The way not taken,
+one pair of calls on the base tree,
+would have left the crate unchecked on every Rust file `main` changed under it.
+
+#### Taking the file and suite counts from `native:ts-checks`
+
+That task runs the whole unit suite again,
+beside `lint:types` and `lint:oxlint`,
+and prints the pair of counts the brief asks for.
+The way not taken,
+only `mise run //package/git-policy/cli:test:unit`,
+prints no file or suite count,
+and the pair would rest on the round's own `rg` count alone.
+
+#### This page, not a section of the guide
+
+The report lives on a page of its own beside the package's guide rather
+than as a new section of `doc/how-to-write-this-packages-code-and-tests.md`,
+which other rounds write.
+The way not taken,
+a section in the guide,
+would put this round's numbers into a record every other round edits,
+and the guide's own sections already say what a control must do;
+the cost of the page is that the guide does not name this control's needle,
+which the control table and its comment do.
+
+#### Committing after the destroy
+
+No commit was made while the machine stood,
+because this page names the machine's
+label and the project's rule is that a live machine's label never enters a pushed branch.
+The cost is that the page's own commit is the round's last,
+and its earlier state lived only in the worktree and in `keep/`.
 
 ## 9. What each claim rests on, and that nothing of the round is left
 

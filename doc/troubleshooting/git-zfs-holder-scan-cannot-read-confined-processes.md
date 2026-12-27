@@ -18,17 +18,13 @@ each scan met a refusal for every confined process and filled the audit log.
 The before and after counts,
 the profile lines and their undo copies are in
 [the AppArmor tuning record](cachyos-apparmor-enforcement-workload-tuning.md)
-under "The holder scan reads confined processes too"
-and "The wrapper names a holder by its program and start time".
-That record measures 2576 `ptrace` refusals of `zed` among 12349 audit-log
-lines before the widening,
-and 82 `/proc` path refusals from 18:42 before
-the `/proc` file rule was added.
+under "The holder scan reads confined processes too" and "The wrapper names a holder by its program and start time".
+That record measures 2576 `ptrace` refusals of `zed` among 12349 audit-log lines before the widening,
+and 82 `/proc` path refusals from 18:42 before the `/proc` file rule was added.
 
 A confined program holding a throwaway worktree was not named.
 On 2026-12-17 at 19:37,
-with `ffmpeg` running under its own enforced AppArmor profile and its working
-folder in a throwaway worktree,
+with `ffmpeg` running under its own enforced AppArmor profile and its working folder in a throwaway worktree,
 `git worktree remove` cancelled itself after two seconds with:
 
 ```text
@@ -38,8 +34,7 @@ the clone's unmount was blocked by a holder in another session
 
 It named nobody.
 With the same host profile and wrapper `0.6.1-alpha.112`,
-the removal on 2026-12-17 at 23:01 cancelled itself and named the confined
-process:
+the removal on 2026-12-17 at 23:01 cancelled itself and named the confined process:
 
 ```text
 # issue #7006 comment, 2026-12-17T23:01-05:00 (values in angle brackets are the comment's placeholders)
@@ -51,8 +46,7 @@ The AppArmor profile changes and their measured audit-log results are in the
 tuning record's sections named in the first paragraph.
 The host's `git` profile also refused a confined process's `/proc/<pid>/comm`
 and `/proc/uptime`,
-so a holder could read `program unknown` or
-`start time unknown`;
+so a holder could read `program unknown` or `start time unknown`;
 that measurement and the added reads are in the same
 tuning record under "The wrapper names a holder by its program and start time".
 
@@ -75,8 +69,7 @@ The root handler's all-namespace holder scan reads `/proc` and changes nothing:
 ```
 
 The scan reads each thread's namespace link and root,
-and the path-holder pass
-reads a process's working directory,
+and the path-holder pass reads a process's working directory,
 root,
 program,
 descriptors,
@@ -103,13 +96,10 @@ the two measured refusal counts and the widened lines are recorded in
 The owner's standing rule quoted there is "Always widen apparmor."
 
 The wrapper's own `git` profile had a related read refusal.
-Its holder line reads another process's program from `/proc/<pid>/comm` or
-`/proc/<pid>/stat`,
+Its holder line reads another process's program from `/proc/<pid>/comm` or `/proc/<pid>/stat`,
 and its start time from `/proc/uptime` or `/proc/stat`.
-The tuning record records `aa-exec` measuring the `git` profile refusing
-`/proc/<pid>/comm` and `/proc/uptime`;
-the local file now allows the stat
-records and boot time as well as the comm files.
+The tuning record records `aa-exec` measuring the `git` profile refusing `/proc/<pid>/comm` and `/proc/uptime`;
+the local file now allows the stat records and boot time as well as the comm files.
 
 ### The busy-unmount rollback had no holder list
 
@@ -139,20 +129,16 @@ and the handler moves the clone back:
 ```
 
 The commit that fixed this (`168ba76012c`,
-2026-12-17) records the three
-gaps before the fix:
+2026-12-17) records the three gaps before the fix:
 the handler filed no scan listing the path holders of its own mount namespace,
-the wrapper read the scan only for the preflight refusal and not for a
-rollback step,
+the wrapper read the scan only for the preflight refusal and not for a rollback step,
 and the cancellation received an empty holder list.
 The issue's 19:37 observation is that state:
 with `ffmpeg` under its own profile,
-the removal cancelled with
-"a holder in another session" and named no process.
+the removal cancelled with "a holder in another session" and named no process.
 
 The current main source fixes each gap.
-After `EBUSY` the handler files a fresh scan and adds every process of its
-namespace whose working directory,
+After `EBUSY` the handler files a fresh scan and adds every process of its namespace whose working directory,
 root,
 program,
 open file,
@@ -193,8 +179,7 @@ mapping or thread working directory is under the clone:
 ```
 
 The rollback step now reads the scan filed for the failed unmount's nonce,
-and the report adds both other namespaces' holders and own-namespace path
-holders:
+and the report adds both other namespaces' holders and own-namespace path holders:
 
 ```rust
 // package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/unmount_request.rs:466-479
@@ -232,8 +217,7 @@ holders:
     return Ok(Some(report));
 ```
 
-The own-namespace path holders are printed with the same process words as
-other namespaces:
+The own-namespace path holders are printed with the same process words as other namespaces:
 
 ```rust
 // package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_holder_lines_a_scan_prints.rs:208-218
@@ -272,10 +256,8 @@ The cancellation receives those rollback lines as its holder list:
 ```
 
 Finally,
-the program and start time are read from the first source the profile
-allows,
-so the `git` profile's refused `comm` and `uptime` files do not erase
-the holder's name:
+the program and start time are read from the first source the profile allows,
+so the `git` profile's refused `comm` and `uptime` files do not erase the holder's name:
 
 ```rust
 // package/git-policy/cli/src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_holder_words_a_report_prints.rs:206-232
@@ -356,8 +338,7 @@ Versions under test:
 - the host's `zed` and `git` AppArmor profiles on 2026-12-17,
   with the local-file changes and undo copies recorded in
   [the AppArmor tuning record](cachyos-apparmor-enforcement-workload-tuning.md);
-- wrapper `0.6.1-alpha.110` for the failure at 19:37 and
-  `0.6.1-alpha.112` for the shown confined holder at 23:01,
+- wrapper `0.6.1-alpha.110` for the failure at 19:37 and `0.6.1-alpha.112` for the shown confined holder at 23:01,
   both recorded in the issue `#7006` comments of 2026-12-17;
 - wrapper source on `main` at `168ba76012c` (the busy-unmount holder fix)
   and `8732063f3c6` (the rollback test answers),
@@ -370,23 +351,18 @@ the scan under `zed` produced a refusal per confined process and the audit log
 held 2576 `ptrace` refusals among 12349 lines.
 After only the `ptrace` line was widened,
 the `/proc` file rule still refused the scan:
-82 refusals of `/proc` paths from
-18:42,
-recorded in the tuning record's "The holder scan reads confined processes
-too" section.
+82 refusals of `/proc` paths from 18:42,
+recorded in the tuning record's "The holder scan reads confined processes too" section.
 
 Widening the profile alone did not name the holder.
 On 2026-12-17 at 19:37,
 with wrapper `0.6.1-alpha.110`,
-`ffmpeg` under its own
-enforced profile and its working folder in a throwaway worktree,
-`git worktree remove` cancelled with
-"the clone's unmount was blocked by a holder in another session" and named no
+`ffmpeg` under its own enforced profile and its working folder in a throwaway worktree,
+`git worktree remove` cancelled with "the clone's unmount was blocked by a holder in another session" and named no
 process (issue `#7006` comment).
 
 Under the `git` profile,
-reading another process's `/proc/<pid>/comm` and
-`/proc/uptime` was refused;
+reading another process's `/proc/<pid>/comm` and `/proc/uptime` was refused;
 the tuning record's "The wrapper names a holder by
 its program and start time" section records that `aa-exec` measurement and the
 `program unknown` and `start time unknown` outcome it could produce.
@@ -398,8 +374,7 @@ a removal whose scan ran right after the reload added no `ptrace` refusal,
 while the audit log grew by about 1100 other lines.
 After the `/proc` file rule was loaded at 19:37:38,
 a removal right after it added no `/proc` refusal.
-The exact lines and the audit counts are in the tuning record's
-"The holder scan reads confined processes too" section.
+The exact lines and the audit counts are in the tuning record's "The holder scan reads confined processes too" section.
 
 With the host profile and wrapper `0.6.1-alpha.112`,
 the 2026-12-17 23:01 removal with confined `ffmpeg` cancelled and named it:
@@ -434,14 +409,11 @@ fn a_process_names_its_program_and_start_without_comm_or_uptime() {
 
 That control is runnable with `task-run //package/git-policy/cli:native:test:host -- a_process_names_its_program_and_start_without_comm_or_uptime`
 in the package's own test task.
-The issue comment also records that the wrapper fix was red first with the
-rollback scan guard removed,
+The issue comment also records that the wrapper fix was red first with the rollback scan guard removed,
 and green after.
 This record re-read the source and the existing captures;
-it did not run a new
-removal or a new unit run,
-because this run changed only documentation and may
-not change the host's AppArmor profile or ZFS state.
+it did not run a new removal or a new unit run,
+because this run changed only documentation and may not change the host's AppArmor profile or ZFS state.
 
 ## Verified workarounds
 
@@ -471,41 +443,34 @@ mappings,
 comm,
 stat and boot time.
 Those reads are what the holder scan and its report need,
-and the owner's standing rule quoted in the tuning record is
-"Always widen apparmor."
+and the owner's standing rule quoted in the tuning record is "Always widen apparmor."
 To undo,
 restore the `.before-the-wider-ptrace-read-2026-12-17` and
 `.before-the-holder-names-2026-12-17` local-file copies from the tuning record
 and reload the profiles.
 
 For the wrapper side,
-the source fixes `168ba76012c` and its later test
-adjustment `8732063f3c6` are on `main`.
+the source fixes `168ba76012c` and its later test adjustment `8732063f3c6` are on `main`.
 The tradeoffs of the report are stated in its own text:
 a process number can be reused after the process ends,
 so the report asks the reader to check what still holds the clone;
 a process that ended before the report is read says its start time is unknown;
 and a profile that refuses every one of the program and start-time sources
-still prints `program unknown` or `start time unknown` rather than inventing
-a value.
+still prints `program unknown` or `start time unknown` rather than inventing a value.
 
 ## What does not work
 
 - Widening only `ptrace (read)` did not name a confined holder.
   With the host profile widened and wrapper `0.6.1-alpha.110`,
-  the `ffmpeg` case still cancelled with "a holder in another session" and
-  named nobody,
+  the `ffmpeg` case still cancelled with "a holder in another session" and named nobody,
   because the busy-unmount rollback had no own-namespace path
   holders and the wrapper did not read the scan on that rollback step.
 - Widening only the wrapper did not pass the confined `ffmpeg` case either,
-  because the `zed` profile still refused the scan's `ptrace` and `/proc`
-  reads,
-  and the `git` profile still refused `/proc/<pid>/comm` and
-  `/proc/uptime`.
+  because the `zed` profile still refused the scan's `ptrace` and `/proc` reads,
+  and the `git` profile still refused `/proc/<pid>/comm` and `/proc/uptime`.
 - Treating the failure as an unmount-namespace issue alone does not work:
   a process in the handler's own namespace holds the clone through a path,
-  so it has no copy of the clone in its mount table and the all-namespace scan
-  alone cannot list it.
+  so it has no copy of the clone in its mount table and the all-namespace scan alone cannot list it.
   The own-namespace path pass is required.
 - Unconfining the `zed` handler or moving the worktree was not used;
   the tuning record keeps the profile widened under the owner's rule.
@@ -514,32 +479,27 @@ a value.
 ## Upstream filing decision
 
 No upstream issue or comment is filed.
-This repository's wrapper owns the missing rollback holder list and the
-program and start-time fallback,
-and the host profile lines are local
-workstation configuration,
+This repository's wrapper owns the missing rollback holder list and the program and start-time fallback,
+and the host profile lines are local workstation configuration,
 not an upstream tool defect.
 Walking the filing constraints:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   The wrapper fix is in this repository (`168ba76012c`),
-  and the profile
-  lines are local `/etc/apparmor.d/local/zed` and `local/git` changes.
+  and the profile lines are local `/etc/apparmor.d/local/zed` and `local/git` changes.
   No kernel,
   AppArmor,
   OpenZFS or ZED defect is claimed here.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Not applicable.
   The case is a local workstation profile and this repository's wrapper.
-- **Have we prototyped a minimal fix compatible with their architecture?**
-  The wrapper fix is implemented on `main` in `168ba76012c` and
-  `8732063f3c6`,
+- Have we prototyped a minimal fix compatible with their architecture?
+  The wrapper fix is implemented on `main` in `168ba76012c` and `8732063f3c6`,
   and the host profile lines are applied and measured in
   [the AppArmor tuning record](cachyos-apparmor-enforcement-workload-tuning.md).
   Nothing remains to send upstream.
 
 `.out-of-scope/` holds no exemption naming this topic,
-and no upstream tracker search or filing was done because the decision is
-no filing.
+and no upstream tracker search or filing was done because the decision is no filing.
 The issue `#7006` is this repository's own tracker item and is closed.

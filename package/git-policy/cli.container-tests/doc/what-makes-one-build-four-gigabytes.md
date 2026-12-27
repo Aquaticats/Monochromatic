@@ -159,8 +159,7 @@ which builds no test targets.
 
 ### How the build was made
 
-One copy of the package and its path dependencies was built in a scratch folder
-with the mandated build directory,
+One copy of the package and its path dependencies was built in a scratch folder with the mandated build directory,
 following [`doc/decision/cargo-build-dir-host-cache.md`](../../../../doc/decision/cargo-build-dir-host-cache.md):
 
 ```sh
@@ -170,8 +169,7 @@ CARGO_BUILD_BUILD_DIR=/mnt/encrypted/temp/agent/build-of-what-makes-one-containe
 ```
 
 The first build took 269 s.
-Cargo 1.103.0-nightly (09f5d233d 2026-12-22) reported
-`Finished dev profile [unoptimized + partial debuginfo]`.
+Cargo 1.103.0-nightly (09f5d233d 2026-12-22) reported `Finished dev profile [unoptimized + partial debuginfo]`.
 `cargo metadata --format-version=1 --no-deps` counts 70 `bin` targets,
 180 `test` targets and one library target.
 The build compiled the library and the 70 programs under `src/bin`.
@@ -182,8 +180,7 @@ default dev profile in this Cargo already has `"debuginfo": "line-tables-only"`.
 
 ### Where the 4 GB were
 
-The sizes below are allocated KiB from `du -sk` on the `/mnt/encrypted` build
-directory.
+The sizes below are allocated KiB from `du -sk` on the `/mnt/encrypted` build directory.
 That is Btrfs,
 which compresses,
 but `du` there counts a file by its uncompressed blocks.
@@ -209,16 +206,14 @@ readelf --section-headers --wide target/debug/<program> | rg '\.debug_'
 The split by cause:
 
 - The 70 programs under `src/bin`,
-  in
-  `debug/build/git-policy-cli-container-tests/*/out`:
+  in `debug/build/git-policy-cli-container-tests/*/out`:
   4,927,156 KiB (67%).
   - 45 large programs take 99 to 111 MiB each,
     about 4.57 GiB together.
   - 25 small stand-in programs take 4 to 6 MiB each,
     about 0.14 GiB together.
   - 90.1% of the 70 executables' bytes are DWARF sections:
-    `readelf --section-headers --wide` sums 4,547,511,438 bytes of `.debug_*`
-    in 5,047,737,864 bytes of executables.
+    `readelf --section-headers --wide` sums 4,547,511,438 bytes of `.debug_*` in 5,047,737,864 bytes of executables.
     `.debug_str` alone is 1.79 GB,
     `.debug_line` 1.49 GB and `.debug_info` 0.70 GB.
 - Incremental state in `debug/incremental`:
@@ -253,8 +248,7 @@ The per-directory `du` sums double-count 334 files that are hardlinked between
 (for example `.pre-lto.bc` files and `metadata.rmeta`).
 Those links total 73,424 KiB,
 and the whole-folder `du` counts each inode once.
-Subtract that overlap and the parts add up to the measured 7,324,548 KiB
-exactly.
+Subtract that overlap and the parts add up to the measured 7,324,548 KiB exactly.
 
 The worktree's `target/debug` holds the same 70 executables as final artifacts.
 On the worktree's ZFS it measures 1,467,033 KiB for 5.01 GiB apparent.
@@ -273,12 +267,9 @@ and the folder took up to 1.4 GB beside the build folder.
   Losing it costs correctness nothing,
   but every changed crate compiles from scratch,
   and the first build has to write that state.
-- Dependency outputs let the package link without rebuilding its dependency
-  crates.
-  Their `.rmeta` files let `cargo check --all-targets` and the linters see types
-  without code generation.
-  Their `.rlib` files carry the debug information used for backtrace line
-  numbers through dependency code.
+- Dependency outputs let the package link without rebuilding its dependency crates.
+  Their `.rmeta` files let `cargo check --all-targets` and the linters see types without code generation.
+  Their `.rlib` files carry the debug information used for backtrace line numbers through dependency code.
   Without them the next build recompiles dependencies.
 - The package's own `.rlib` and `.rmeta` are linked into all 70 programs and,
   later,
@@ -290,30 +281,24 @@ and the folder took up to 1.4 GB beside the build folder.
   and release and preparation scripts name some through `target/debug/<name>`.
   Losing one breaks the test or script that starts it,
   and building it again costs its link.
-- Debug information gives file and line numbers in panic backtraces and
-  debugger line mapping.
+- Debug information gives file and line numbers in panic backtraces and debugger line mapping.
   The panic message's own `file:line:col` does not depend on it:
-  a `debug = false` binary still printed
-  `panicked at src/bin/fuzz_controls_cargo_stand_in.rs:147:67`
+  a `debug = false` binary still printed `panicked at src/bin/fuzz_controls_cargo_stand_in.rs:147:67`
   when started without its fixture file.
   In the same run,
   the default build printed `at /path:line:col` for every backtrace frame,
   while the `debug = false` build printed only symbol names.
-- Build-script outputs are generated files and probes that `build.rs` would
-  otherwise rerun.
-  Fingerprints record which units are current so unchanged units are not
-  rebuilt.
+- Build-script outputs are generated files and probes that `build.rs` would otherwise rerun.
+  Fingerprints record which units are current so unchanged units are not rebuilt.
   Together they are under 1% of the folder.
 
 The 180 files under `tests/` contribute nothing to this build folder.
-They become separate test crates only on `cargo nextest run` or
-`cargo check --all-targets`.
+They become separate test crates only on `cargo nextest run` or `cargo check --all-targets`.
 
 ### Changes tried one at a time
 
 Each change was made on a fresh copy of the package,
-with the build directory
-emptied before the first build.
+with the build directory emptied before the first build.
 The one-line change was appending `// second build probe` to `src/lib.rs`,
 then running the same `cargo build --locked --offline --jobs 4`.
 
@@ -328,15 +313,13 @@ du -sk /mnt/encrypted/temp/agent/build-of-what-makes-one-container-tests-build-f
 
 The host is shared with other agents.
 First-build wall times varied with cache warmth and other load:
-the identical-configuration control pair (default and `line-tables-only`)
-took 269 s and 197 s for the first build,
+the identical-configuration control pair (default and `line-tables-only`) took 269 s and 197 s for the first build,
 while its second builds took 29 s and 30 s.
 
 Ranked by the kilobytes each change removed from the build folder:
 
 1.  Reduce the 70 `src/bin` programs to one (`fewer` copy:
-    69 programs moved
-    aside,
+    69 programs moved aside,
     one kept):
     7,324,548 KiB before,
     2,377,404 KiB after,
@@ -346,10 +329,8 @@ Ranked by the kilobytes each change removed from the build folder:
     second build 38 s.
     What is lost:
     the other 69 program names and paths.
-    Tests naming them through `CARGO_BIN_EXE_*` and scripts calling
-    `target/debug/<name>` fail.
-    A real change would merge them into one multi-call program or build them
-    only on demand,
+    Tests naming them through `CARGO_BIN_EXE_*` and scripts calling `target/debug/<name>` fail.
+    A real change would merge them into one multi-call program or build them only on demand,
     not delete them.
 2.  Set `[profile.dev] debug = false`:
     7,324,548 KiB before,
@@ -360,8 +341,7 @@ Ranked by the kilobytes each change removed from the build folder:
     second build 22 s.
     The worktree's `target/debug` also fell from 1,467,041 KiB to 207,105 KiB.
     What is lost:
-    file and line numbers in backtraces and debugger line
-    mapping.
+    file and line numbers in backtraces and debugger line mapping.
     The panic message's own source location stays.
 3.  Set `[profile.dev] incremental = false`:
     7,324,548 KiB before,
@@ -372,8 +352,7 @@ Ranked by the kilobytes each change removed from the build folder:
     second build 35 s (6 s slower than the 29 s control).
     What is lost:
     the incremental state itself,
-    so every changed crate
-    compiles from scratch.
+    so every changed crate compiles from scratch.
     No feature or backtrace line is lost.
 4.  Set `[profile.dev] debug = "line-tables-only"`:
     7,324,548 KiB before,
@@ -382,8 +361,7 @@ Ranked by the kilobytes each change removed from the build folder:
     measurement noise).
     First build 197 s,
     second build 30 s.
-    Nothing is lost because Cargo 1.103's default dev profile already uses
-    `line-tables-only`.
+    Nothing is lost because Cargo 1.103's default dev profile already uses `line-tables-only`.
 
 ### Forms of the setting that were compared
 
@@ -404,8 +382,7 @@ One run on the same day built the container tests with `cargo build`:
 
 ### The wrapper's other large packages
 
-The owner list records 43 GB in 13 folders for
-`package/git-policy/cli.e2e` and 40 GB in 19 folders for
+The owner list records 43 GB in 13 folders for `package/git-policy/cli.e2e` and 40 GB in 19 folders for
 `package/git-policy/cli`.
 One folder of each was split read only,
 by the same `du` commands:
@@ -435,8 +412,7 @@ Dependency outputs are 990,079 KiB (25%):
 `git-policy-cli-container-tests` 100,051 KiB,
 and the other crates' rlib,
 rmeta,
-build-script and fingerprint outputs the
-rest.
+build-script and fingerprint outputs the rest.
 
 `package/git-policy/cli`,
 folder `~/.cargo/build/87/20bda9cfeae100`:
@@ -445,8 +421,7 @@ Incremental state is 3,197,357 KiB (72%).
 Of that,
 `git_policy_cli` is 2,885,545 KiB,
 `native_binary` is 304,649 KiB,
-`native_candidates` is 3,945 KiB and `monochromatic_git_policy_cli` is
-3,212 KiB.
+`native_candidates` is 3,945 KiB and `monochromatic_git_policy_cli` is 3,212 KiB.
 Outputs under `debug/build` are 1,297,929 KiB (29%):
 rlib and rmeta outputs 865,493 KiB,
 build-script outputs 30,883 KiB,
@@ -459,13 +434,10 @@ dominated by repeated copies of `git_policy_cli`'s incremental folder,
 and the rest is dependency outputs carrying the same debug information.
 `git_policy_cli` is the common heavy dependency of all three packages.
 For size comparison,
-`package/git-policy/cli.e2e` declares 43 bin and 60 test targets and one
-library,
+`package/git-policy/cli.e2e` declares 43 bin and 60 test targets and one library,
 while `package/git-policy/cli` declares one bin,
-two tests and one
-library.
-Both existing folders were built before their worktrees were removed and hold
-no workspace-member program outputs,
+two tests and one library.
+Both existing folders were built before their worktrees were removed and hold no workspace-member program outputs,
 so the program and debug-information share could not be split there.
 No change was tried in either package in this split.
 The setting was measured in `cli.e2e` afterwards,

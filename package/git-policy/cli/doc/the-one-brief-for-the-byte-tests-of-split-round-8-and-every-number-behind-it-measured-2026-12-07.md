@@ -83,7 +83,7 @@ and for the round that writes the group of each target folder.
 
 ## Every piece of work that got no brief, and why
 
-- **The workflows behind the ledger's one stated sentence.**
+- The workflows behind the ledger's one stated sentence.
   Nothing is lost there and no run has met it,
   so by `SZ3` it is one sentence,
   and by this round's own rule that is no brief.
@@ -107,14 +107,14 @@ and for the round that writes the group of each target folder.
   belonging beside the ledger item:
   the eight names are 104 of 174 one-line byte predicates in 120 files.
   No brief.
-- **The plan's item-15 condition on item 8.**
+- The plan's item-15 condition on item 8.
   Item 8 says item 12 runs "after the move and after item 15" (`:8791`).
   No release file of the 81 is over the code-line budget,
   so the condition has nothing left to wait for.
   That is a sentence to amend and not a round:
   no brief,
   and see "What the plan's ordering sentences mean".
-- **Nothing else remains decided and unbuilt for this task.**
+- Nothing else remains decided and unbuilt for this task.
   The three decisions the session recorded are the whole of what this item needed;
   the earlier read-only round
   (`package/git-policy/cli/doc/the-byte-tests-of-split-round-8-measured-and-what-their-brief-waits-for-2026-12-07.md`)
@@ -284,48 +284,57 @@ Every number below was measured by me in this worktree unless it says otherwise.
 
 ## What I could not judge by reading
 
-- **Whether the 81st site file changes the round's cost.**
-  The earlier round counted 81 files and a later brief for the re-export removal measured its own job at 1,839 files.
-  My JSON at `098f84ea44` and `git grep` at `b3d06ae0` both answer 104 and 81,
-  so the count is not in doubt;
-  what I could not measure is whether the re-export removal's own run will touch a site file,
-  because its branch is a build in progress (11 source files so far,
-  none of them a site) and its brief's figure describes the whole job.
-  That is why the brief waits for that branch by name rather than for a measured overlap,
-  and why it says a site is named by the path the tree gives it.
-- **Where the shared file can be reached from.**
-  Its crate,
-  `text-time-and-log-line-formats`,
-  folds into the program,
-  so a path of the program can name it.
-  Whether a file the mover places in a lifted library can reach it depends on the library's dependency list,
-  and I read the plan's dependency lines but not the manifest that will stand.
-  The brief leaves that to the round:
-  the one site in a lifted library
-  (`src/native/process/holder_identity_parts_and_the_readers_own_facts.rs`) either calls the shared file or keeps its
-  own line,
-  and the report says which.
-- **What the group round's file will be called inside the tree.**
-  The group of each target folder is a round running now,
-  and its file may put the target folder one level deeper.
-  The brief reads the path from the tree and names the folder by its module name,
-  never by a path it guessed.
-- **Whether `roundEight`'s predicate reads the round's end state.**
-  It requires exactly one file to declare any of the
-  eight names and that file to declare at least four of them (`:143` to `:144`).
-  A round that keeps the `char` site's own function,
-  or a wider whitespace class beside the space test,
-  still ends with one file if it takes that shape;
-  a round
-  that keeps either site in its own file cannot make the line read done.
-  I read this from the predicate's source,
-  not from a run of its planted fault,
-  so the brief tells the round to read it before choosing and to say what the other twelve lines read.
-- **What the round costs in lines.**
-  The earlier round's 946 lines of site doc blocks and bodies is a reading,
-  not a diff;
-  only the round's own `git --no-pager diff --numstat` settles it,
-  which is why the brief makes that a step.
+### Whether the 81st site file changes the round's cost
+
+The earlier round counted 81 files and a later brief for the re-export removal measured its own job at 1,839 files.
+My JSON at `098f84ea44` and `git grep` at `b3d06ae0` both answer 104 and 81,
+so the count is not in doubt;
+what I could not measure is whether the re-export removal's own run will touch a site file,
+because its branch is a build in progress (11 source files so far,
+none of them a site) and its brief's figure describes the whole job.
+That is why the brief waits for that branch by name rather than for a measured overlap,
+and why it says a site is named by the path the tree gives it.
+
+### Where the shared file can be reached from
+
+Its crate,
+`text-time-and-log-line-formats`,
+folds into the program,
+so a path of the program can name it.
+Whether a file the mover places in a lifted library can reach it depends on the library's dependency list,
+and I read the plan's dependency lines but not the manifest that will stand.
+The brief leaves that to the round:
+the one site in a lifted library
+(`src/native/process/holder_identity_parts_and_the_readers_own_facts.rs`) either calls the shared file or keeps its
+own line,
+and the report says which.
+
+### What the group round's file will be called inside the tree
+
+The group of each target folder is a round running now,
+and its file may put the target folder one level deeper.
+The brief reads the path from the tree and names the folder by its module name,
+never by a path it guessed.
+
+### Whether `roundEight`'s predicate reads the round's end state
+
+It requires exactly one file to declare any of the
+eight names and that file to declare at least four of them (`:143` to `:144`).
+A round that keeps the `char` site's own function,
+or a wider whitespace class beside the space test,
+still ends with one file if it takes that shape;
+a round
+that keeps either site in its own file cannot make the line read done.
+I read this from the predicate's source,
+not from a run of its planted fault,
+so the brief tells the round to read it before choosing and to say what the other twelve lines read.
+
+### What the round costs in lines
+
+The earlier round's 946 lines of site doc blocks and bodies is a reading,
+not a diff;
+only the round's own `git --no-pager diff --numstat` settles it,
+which is why the brief makes that a step.
 
 ## What the brief shares with work already running
 

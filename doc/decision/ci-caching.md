@@ -90,8 +90,7 @@ This record cites no owner acceptance.
 
 ### Rebuilding both Android caches on 0.1.20 (2026-12-18T18:10:51-05:00)
 
-Codex compared the [0.1.20 Android job][android-twenty]
-with the [0.1.19 restore][android-nineteen].
+Codex compared the [0.1.20 Android job][android-twenty] with the [0.1.19 restore][android-nineteen].
 Among the Gradle key inputs,
 only `package/music-player/android-app/app/build.gradle.kts` changed.
 It now builds the host text bridge for the wiring tests.
@@ -125,8 +124,7 @@ That folder is the only path this family caches:
 never `app/build` and never a Cargo target folder.
 The player's session measured the two entries at 12,506 bytes and about 6.7 MB,
 with the other cacheable tasks' entries beside them.
-In run `52017248542` on 2026-12-26 the trimmed folder of the whole build
-held 331 files and 191,853,178 bytes,
+In run `52017248542` on 2026-12-26 the trimmed folder of the whole build held 331 files and 191,853,178 bytes,
 which the Actions cache stored as about 183 MB.
 That run's save step took 3 s
 (2.6 s from the save log line to `Cache saved`),
@@ -135,8 +133,7 @@ with `:app:generateUniffiKotlin` and `:app:buildHeadingHost` logged as `FROM-CAC
 In that second run the digest matched the restored key,
 so the key step named the same key and the save step was skipped.
 
-Its key is
-`music-player-gradle-build-v1-<runner.os>-<runner.arch>-<digest>`,
+Its key is `music-player-gradle-build-v1-<runner.os>-<runner.arch>-<digest>`,
 where `<digest>` is the SHA-256 of the sorted names of the files in `caches/build-cache-1` after the build.
 Gradle names each entry by the content of its inputs:
 every file of the seven crates `cargo metadata` finds,
@@ -599,10 +596,8 @@ and `mp-win-v1`) added to its `FAMILIES` list;
 the patterns were tested against the live key list.
 It keeps the newest entry of each family on each ref and deletes the rest.
 Noted 2026-12-26:
-the tests-only macOS test cache of
-`.github/workflows/music-player-tests-on-windows-and-mac.yml`
-has the family `mp-mac-v1` in the `FAMILIES` list of
-`package/monorepo-task/core-exec/src/cache-prune-rules.ts`.
+the tests-only macOS test cache of `.github/workflows/music-player-tests-on-windows-and-mac.yml`
+has the family `mp-mac-v1` in the `FAMILIES` list of `package/monorepo-task/core-exec/src/cache-prune-rules.ts`.
 Without it,
 superseded entries leave only through the 7-day idle rule or through cap eviction,
 which can pick a music player entry instead.
@@ -644,8 +639,7 @@ and to any later workflow that stores more than 100 MB.
   Do not store the registry and `target/` twice across jobs of the same lock hash.
 - Each entry stays under 650 MB compressed and each workflow stays inside its share of the "Size budget against the 10 GB cap".
   A new large family needs an edit to this document first.
-- Add the workflow's key families to the `FAMILIES` list of
-  `package/monorepo-task/core-exec/src/cache-prune-rules.ts`,
+- Add the workflow's key families to the `FAMILIES` list of `package/monorepo-task/core-exec/src/cache-prune-rules.ts`,
   or its superseded entries stay.
 - Delete the entries a feature branch wrote once the branch has merged or been dropped.
 - Never cache a path whose bytes are shipped,

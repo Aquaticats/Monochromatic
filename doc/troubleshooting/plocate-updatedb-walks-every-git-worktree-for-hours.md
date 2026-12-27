@@ -229,16 +229,16 @@ one in a container with a tmpfs mount and one in a guest with a file-backed ZFS 
   and the dataset still reads `mounted=yes`;
   after the holder ends,
   `zfs unmount` exits 0.
-- **Seen in the guest**:
+- Seen in the guest:
   in a second mount namespace with slave propagation under a shared root,
   an open directory on the ZFS dataset also makes the host's `zfs unmount` exit 1 with the same busy message.
   A slave namespace with no open directory lets the host's `zfs unmount` exit 0 and removes the child's copy.
-- **Seen in the container and the guest**:
+- Seen in the container and the guest:
   in a private mount namespace,
   an open directory lets the host's `umount` or `zfs unmount` exit 0,
   but the child namespace keeps its own copy of the mount;
   the guest showed the child's `/proc/<pid>/mountinfo` row still present after the host reported `mounted=no`.
-- **An earlier container arm was wrong**:
+- An earlier container arm was wrong:
   it made the parent mount private and saw `umount` exit 0 with an open directory in a child namespace.
   That arm did not model a mount under a shared parent.
   With the parent made shared,
@@ -255,14 +255,14 @@ so they are slave copies of the host's mounts.
 The host's own mount table shows the checkout at `/home/user/Monochromatic` as `shared:257`
 and each clone under `.claude/worktrees` as `shared:<number>`
 (`rg -n "worktrees|Monochromatic" /proc/self/mountinfo`).
-**Guess:**
+Guess:
 that `plocate-updatedb.service`'s own `PrivateTmp` namespace has slave copies like `upower.service`'s;
 I did not observe that unit's namespace directly because starting the unit is forbidden.
 If that holds,
 the shared worktree clone mounts make the slave-copy arm apply:
 an open folder in the service namespace can keep a clone from being unmounted,
 while under a private parent the host unmount succeeds and the namespace keeps the copy.
-**Not proven:**
+Not proven:
 that `updatedb` caused the refusal recorded on 2026-12-24;
 the holder file only places it among the holders.
 
@@ -816,7 +816,7 @@ with `ExecStart=` it printed only `added`.
 All five forms were tried in the container with the small tree.
 The tradeoff of each is what `locate` stops finding and what future package updates can disturb.
 
-- **`PRUNEPATHS` in `/etc/updatedb.conf`**:
+- `PRUNEPATHS` in `/etc/updatedb.conf`:
   a whitespace-separated list inside double quotes of absolute directory paths exactly as `locate` reports them,
   with no trailing slash,
   no relative paths and no globbing.
@@ -830,7 +830,7 @@ The tradeoff of each is what `locate` stops finding and what future package upda
   It gives up `locate` results for files a person later puts inside those four folders.
   A path containing a space cannot be written in this quoted line,
   because the value is split on whitespace.
-- **`PRUNENAMES`**:
+- `PRUNENAMES`:
   a whitespace-separated list of plain directory basenames.
   It skips every directory of that name at every depth
   ([updatedb.cpp:680](https://sources.debian.org/src/plocate/1.1.25-4/updatedb.cpp/#L680)).
@@ -839,7 +839,7 @@ The tradeoff of each is what `locate` stops finding and what future package upda
   `keep/worktrees` and `keep/cli-git-trash`.
   It gives up all same-named directories anywhere,
   not only the four intended ones.
-- **`PRUNEFS`**:
+- `PRUNEFS`:
   a whitespace-separated list of filesystem types matched against `/proc/mounts` at a mount boundary
   ([updatedb.cpp:162](https://sources.debian.org/src/plocate/1.1.25-4/updatedb.cpp/#L162),
   [updatedb.cpp:725](https://sources.debian.org/src/plocate/1.1.25-4/updatedb.cpp/#L725)).
@@ -847,7 +847,7 @@ The tradeoff of each is what `locate` stops finding and what future package upda
   Adding `zfs` would skip whole ZFS mounts,
   including unrelated datasets and the checkout,
   so it gives up far more than the four folders.
-- **Command-line options**:
+- Command-line options:
   `--add-prunepaths` appends to the config list
   ([conf.cpp:548](https://sources.debian.org/src/plocate/1.1.25-4/conf.cpp/#L548));
   `--prunepaths` clears and replaces the whole config list
@@ -857,7 +857,7 @@ The tradeoff of each is what `locate` stops finding and what future package upda
   A bare `ExecStart=/usr/bin/updatedb` passes none of these to the nightly service,
   so options typed by hand give up the nightly effect until the unit calls them.
   `--prunepaths` also drops the default paths such as `/tmp` unless they are repeated in its value.
-- **A drop-in for `plocate-updatedb.service`**:
+- A drop-in for `plocate-updatedb.service`:
   the drop-in in `Container check of the drop-in` adds the four paths through `--add-prunepaths`
   and worked in the systemd container.
   It gives up the package's original `ExecStart` in future updates,

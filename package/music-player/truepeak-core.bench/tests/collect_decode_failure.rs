@@ -3,8 +3,7 @@
 //!  instead of becoming a short measured track.
 //! Why:
 //!  a failed decode still writes the audio it got to stdout,
-//!  so dropping ffmpeg's exit status recorded the partial audio as a complete track
-//!  with a wrong full peak.
+//!  so dropping ffmpeg's exit status recorded the partial audio as a complete track with a wrong full peak.
 
 use std::env;
 use std::ffi::OsString;
@@ -48,8 +47,7 @@ fn write_stand_in(
 ///  `ffprobe` reports a stereo audio stream and `ffmpeg` emits part of a decode
 ///  and then fails with a message on stderr.
 /// Why:
-///  this reproduces the corrupt or truncated file that produces audio and a
-///  nonzero exit in one run.
+///  this reproduces the corrupt or truncated file that produces audio and a nonzero exit in one run.
 fn write_failing_decode_fixture(directory: &Path) -> (PathBuf, OsString) {
     let root = directory.join("music");
     fs::create_dir_all(&root).expect("make the music root");
@@ -91,8 +89,7 @@ fn run_collect(
 /// What:
 ///  a failed ffmpeg decode counts in the failed total and writes no track row.
 /// Why:
-///  a partial decode recorded as measured carries a wrong full peak into the
-///  corpus,
+///  a partial decode recorded as measured carries a wrong full peak into the corpus,
 ///  which every search and evaluation then scores as truth.
 #[test]
 fn a_failed_decode_is_counted_and_writes_no_row() {

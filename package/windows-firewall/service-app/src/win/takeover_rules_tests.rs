@@ -53,10 +53,8 @@ use crate::takeover_journal::{
 /// ```
 use crate::takeover_report::TakeoverPlan;
 /// What:
-///     `ServiceConfiguration` holds one service setup and `ServiceFailureActionsSetting`
-///     its failure policy;
-///     `SERVICE_FAILURE_RESET_SECONDS` is the reset period and
-///     `SERVICE_START_AUTO` the automatic start value.
+///     `ServiceConfiguration` holds one service setup and `ServiceFailureActionsSetting` its failure policy;
+///     `SERVICE_FAILURE_RESET_SECONDS` is the reset period and `SERVICE_START_AUTO` the automatic start value.
 /// Why:
 ///     The journal fixture fills `old_service_configuration` with automatic start,
 ///     the reset period and an empty failure action list.

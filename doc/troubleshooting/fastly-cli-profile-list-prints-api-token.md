@@ -215,22 +215,29 @@ every automation using the old token must be updated in the same window.
 
 ## What does not work
 
-- **Relying on the deprecation notice as a warning.**
-   It names a replacement;
-   it does not say the current command prints a secret,
-   and it is emitted after the header rather than before the token line.
-- **`--quiet` as a redaction mechanism.**
-   The guard at `pkg/commands/profile/list.go:31` wraps only the `text.Deprecated` call.
-   The `display` calls that print the token are unguarded,
-   so `--quiet` removes the notice and keeps the secret.
-- **Assuming the JSON path is safer because it is machine-readable.**
-   It serialises strictly more secrets,
-   including the SSO refresh token,
-   and skips the deprecation notice.
-- **Treating this as an agent-specific hazard.**
-   Any shell history logger,
-   terminal multiplexer capture,
-   or CI step that records stdout has the same exposure.
+### Relying on the deprecation notice as a warning
+
+It names a replacement;
+ it does not say the current command prints a secret,
+ and it is emitted after the header rather than before the token line.
+
+### `--quiet` as a redaction mechanism
+
+The guard at `pkg/commands/profile/list.go:31` wraps only the `text.Deprecated` call.
+ The `display` calls that print the token are unguarded,
+ so `--quiet` removes the notice and keeps the secret.
+
+### Assuming the JSON path is safer because it is machine-readable
+
+It serialises strictly more secrets,
+ including the SSO refresh token,
+ and skips the deprecation notice.
+
+### Treating this as an agent-specific hazard
+
+Any shell history logger,
+ terminal multiplexer capture,
+ or CI step that records stdout has the same exposure.
 
 ## Upstream filing decision
 
@@ -279,7 +286,7 @@ constraint-4 failure when that channel is scoped to security vulnerabilities.
 Both are corrected below,
 and the decision changed.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes.
     The earlier reading,
      that printing a stored credential is a design choice with a foreseeable failure mode,
@@ -294,11 +301,11 @@ and the decision changed.
      and `text.Deprecated` writes to `os.Stderr`
     (`pkg/text/text.go:229`),
      so the suppression was not even buying clean stdout.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
      in `fastly/cli`,
      and the fix is prototyped under constraint 6.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     `fastly auth list` is maintained,
      documented as the replacement,
@@ -307,7 +314,7 @@ and the decision changed.
     documented" as bug types,
      and this is the first:
      the command's own deprecation notice points at a replacement that behaves differently on the same field.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Yes,
      through the public tracker.
     `CONTRIBUTING.md:4` invites opening an issue to discuss
@@ -325,7 +332,7 @@ and the decision changed.
      none was found.
     Were this filed as a pull request rather than an issue,
      it would disclose AI assistance in preparing the patch.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Plausible,
      which the skill treats as a soft yes rather than a fail.
     Countervailing signal:
@@ -337,7 +344,7 @@ and the decision changed.
     and the fix reuses a shape already present in `auth/show.go`.
     Per the skill,
      absence of a definitive signal is not a fail.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
     Yes.
     Constraints 1 to 5 hold or sorta-hold,
      so the auto-prototype requirement fires.
