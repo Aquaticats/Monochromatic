@@ -394,6 +394,39 @@ function testFilterCheck(item: CaseLike, inspection: Inspection): TestFilterChec
   };
 }
 
+/**
+ Whether a guard inspection runs native window tests from the language folder, whose readers start the scripted server.
+
+ @returns whether any native case names a test in a file below `src/native/language/`
+
+ @param inspection - the inspection and its case list
+ */
+function runsLanguageWindowTests(inspection: Inspection): boolean {
+  return inspection.cases.some(function namesLanguageWindowTest(item: CaseLike): boolean {
+    if (inspection.target(item).root !== NATIVE_ROOT) return false;
+    const name = item.test.split('::').at(-1) ?? '';
+    return testsOf(NATIVE_ROOT).some(function standsInLanguageFolder(found: RustTest): boolean {
+      return found.name.includes(name) && found.file.startsWith('src/native/language/');
+    });
+  });
+}
+
+void test('every guard inspection that runs language window tests builds the scripted server first', () => {
+  const problems: string[] = [];
+  for (const inspection of inspections) {
+    if (!runsLanguageWindowTests(inspection)) continue;
+    const text = readFileSync(resolve(packageFolder, 'bin', inspection.script), 'utf8');
+    if (!text.includes('guardScriptedServerBuildCommand')) {
+      problems.push(`${inspection.script}: runs language window tests but does not build ide-scripted-lsp before its cases`);
+    }
+  }
+  assert.deepEqual(
+    problems,
+    [],
+    `guard inspection server build check found problems:\n${problems.join('\n')}`
+  );
+});
+
 void test('every guard case finds its line and its test unless it is listed stale', () => {
   const problems: string[] = [];
   const listedByScript = new Map<string, Set<string>>();

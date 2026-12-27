@@ -227,6 +227,7 @@ await describe({
               headCommit: HEAD,
               decisions,
               recordsDetail: '1 run(s) read',
+              bounded: false,
             },),];
             /**
              The plan's lines as the quick job's outputs hold them.

@@ -375,6 +375,17 @@ class RustEngine(context: Context) : AudioEngine {
      */
     private var handle: Long = NativeBridge.nativeEngineCreate()
 
+    // What:     `private var appVolumeGain: Float = 1.0f` holds the factor for the app's own volume slider.
+    // Why:      A duck multiplies this factor, and ending a duck returns to it instead of 100%; the value starts at
+    //           one and is replaced by the kept preference and the shared Rust rule before any track plays.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private appVolumeGain = 1.0;
+    // ```
+    /** Linear factor of the app-volume slider, before any message duck. */
+    private var appVolumeGain: Float = 1.0f
+
     // What:     `private var onPlayingChanged: ((Boolean) -> Unit)? = null` declares a private,
     //           reassignable NULLABLE function-type field (`(Boolean) -> Unit` = takes a boolean,
     //           returns void; trailing `?` = nullable), initial `null`.
@@ -863,6 +874,22 @@ class RustEngine(context: Context) : AudioEngine {
         if (handle == 0L) {
             throw IllegalStateException("native engine worker could not be spawned")
         }
+        // What:     Load the kept slider percentage and turn it into the shared Rust gain factor before any track
+        //           can load, then apply it to the native engine at once.
+        // Why:      A play started by a headset, notification or another app opens the service without the app's
+        //           screen, so its very first sample must already carry the kept volume.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const kept = SessionStore.loadAppVolumePercent(appContext);
+        // this.appVolumeGain = gainOfAppVolume(kept);
+        // this.applyVolumeGain();
+        // ```
+        /** Kept slider percentage from the session preferences, or 100 when unreadable. */
+        val keptPercent: Int = SessionStore.loadAppVolumePercent(appContext)
+        appVolumeGain = gainOfAppVolume(keptPercent)
+        applyVolumeGain()
+        Log.i(LOG_TAG, "app volume start percent=$keptPercent gain=$appVolumeGain")
         // What:     `ContextCompat.registerReceiver(appContext, noisyReceiver,
         //           IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)`
         //           registers the receiver for the becoming-noisy action. `IntentFilter(...)` constructs
@@ -1842,40 +1869,47 @@ class RustEngine(context: Context) : AudioEngine {
     }
 
     // What:     `override fun setVolume(volume: Float) { ... }` implements `AudioEngine.setVolume`, taking
-    //           a `Float` (32-bit) `0.0..1.0` linear output gain.
-    // Why:      Set the engine's output gain on the native engine.
+    //           a `Float` (32-bit) `0.0..1.0` linear app-volume gain.
+    // Why:      The Settings slider gives the gain from the shared Rust function; a duck multiplies it and the
+    //           native engine is updated at once while the slider moves.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // setVolume(volume: number): void { NativeBridge.nativeEngineSetVolume(this.handle, volume); }
+    // setVolume(volume: number): void { this.appVolumeGain = volume; this.applyVolumeGain(); }
     // ```
     /**
-     * Defines set volume behavior for this music-player component; the TypeScript-oriented notes above explain
-     * its call shape and effects.
+     * Stores the app-volume gain and sends its combination with any current duck to the native engine.
      */
     override fun setVolume(volume: Float) {
-        // What:     `NativeBridge.nativeEngineSetVolume(handle, volume)` sends the gain to the native engine.
-        // Why:      The native output stage applies this gain to every sample.
+        // What:     `appVolumeGain = volume` remembers the app's own slider factor, separate from the duck flag.
+        // Why:      Ending a duck must return to this factor rather than 100%.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // NativeBridge.nativeEngineSetVolume(this.handle, volume);
+        // this.appVolumeGain = volume;
         // ```
-        NativeBridge.nativeEngineSetVolume(handle, volume)
+        appVolumeGain = volume
+        applyVolumeGain()
     }
 
-    // What:     `private fun applyDuckGain()` sends the gain for the current duck state to the native engine.
-    // Why:      The one place the duck state changes the engine gain, so its lowering and end agree.
+    // What:     `private fun applyVolumeGain()` sends the app volume times the duck factor to the native engine.
+    // Why:      One place computes the engine's gain, so a slider move and a duck start or end cannot disagree and
+    //           ending a duck goes back to the app's volume.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // private applyDuckGain(): void {
-    //   this.setVolume(gainWhileDucked(this.ducked));
+    // private applyVolumeGain(): void {
+    //   if (this.handle === 0n) return;
+    //   const gain = gainWhileDucked(this.ducked, this.appVolumeGain);
+    //   NativeBridge.nativeEngineSetVolume(this.handle, gain);
     // }
     // ```
-    /** Applies the gain for [ducked] to the native engine. */
-    private fun applyDuckGain() {
-        setVolume(gainWhileDucked(ducked))
+    /** Applies [appVolumeGain] combined with [ducked] to the native engine. */
+    private fun applyVolumeGain() {
+        if (handle == 0L) {
+            return
+        }
+        NativeBridge.nativeEngineSetVolume(handle, gainWhileDucked(ducked = ducked, appVolumeGain = appVolumeGain))
     }
 
     // What:     `override fun positionSec(): Double` implements `AudioEngine.positionSec`: it reports
@@ -2178,15 +2212,15 @@ class RustEngine(context: Context) : AudioEngine {
                 // this.pausedByPhone();
                 // ```
                 pausedByPhone()
-                // What:     `ducked = false` and `applyDuckGain()` put full gain back.
+                // What:     `ducked = false` and `applyVolumeGain()` put full gain back.
                 // Why:      Focus is given up for good, so no gain event will end a duck that was in progress.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.ducked = false; this.applyDuckGain();
+                // this.ducked = false; this.applyVolumeGain();
                 // ```
                 ducked = false
-                applyDuckGain()
+                applyVolumeGain()
                 // What:     `audioManager.abandonAudioFocusRequest(focusRequest)` gives up focus.
                 // Why:      We are not resuming, so release focus to the system.
                 //
@@ -2204,10 +2238,10 @@ class RustEngine(context: Context) : AudioEngine {
             // In TS you'd write (pseudocode):
             // ```ts
             // case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
-            //   this.ducked = true; this.applyDuckGain(); break;
+            //   this.ducked = true; this.applyVolumeGain(); break;
             // ```
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
-                // What:     `ducked = true` and `applyDuckGain()` lower the gain and keep playing.
+                // What:     `ducked = true` and `applyVolumeGain()` lower the gain and keep playing.
                 // Why:      A notification sound or a navigation prompt asks to be heard over the music, not instead
                 //           of it. Android ducks other apps' output itself, but it never ducks this engine's AAudio
                 //           output, and `setWillPauseWhenDucked(true)` makes it tell this listener, so the engine
@@ -2216,10 +2250,10 @@ class RustEngine(context: Context) : AudioEngine {
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.ducked = true; this.applyDuckGain();
+                // this.ducked = true; this.applyVolumeGain();
                 // ```
                 ducked = true
-                applyDuckGain()
+                applyVolumeGain()
             }
             // What:     `AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> { ... }` is the arm for a transient loss that does
             //           not allow ducking.
@@ -2248,15 +2282,15 @@ class RustEngine(context: Context) : AudioEngine {
             // case AudioManager.AUDIOFOCUS_GAIN: { ...; this.transport.resumeAfterInterruption(); break; }
             // ```
             AudioManager.AUDIOFOCUS_GAIN -> {
-                // What:     `ducked = false` and `applyDuckGain()` put full gain back.
+                // What:     `ducked = false` and `applyVolumeGain()` put full gain back.
                 // Why:      The interruption that lowered the gain has ended.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // this.ducked = false; this.applyDuckGain();
+                // this.ducked = false; this.applyVolumeGain();
                 // ```
                 ducked = false
-                applyDuckGain()
+                applyVolumeGain()
                 // What:     `transport.resumeAfterInterruption()` starts again only if the interruption paused
                 //           wanted playing and nobody spoke since.
                 // Why:      Do not auto-start playback a person paused or never had going.

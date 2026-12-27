@@ -5128,6 +5128,7 @@ root,
 program or command line names the folder keeps it,
 and is named in the reason;
 what the service cannot see keeps nothing.
+The question is asked in a container or sandbox as outside one.
 The question covers a landed sweep,
 a handed-over worktree removal,
 a ZFS clone's included,
@@ -14228,11 +14229,9 @@ question tool,
 2026-11-09,
 verbatim) "Make it,
 hold until lock goes (Recommended)":
-the commit is written and kept on a side ref,
-the command exits `0`,
-says the branch has not moved yet and names the lock,
-and the worktree's service or a command in that worktree moves the branch once the lock is gone
-(see "A commit held behind a reference lock").
+the commit is kept on a side ref and the command exits `0`.
+[A commit held behind a reference lock](#a-commit-held-behind-a-reference-lock)
+gives what the command says and how the branch moves once the lock is gone.
 
 The acceptance bar for the merge the auto-push makes to reconcile a rejected push,
 for a `git merge` the person types,

@@ -34,9 +34,14 @@ described with the same words in
 ## Workaround
 
 The Flatpak build patches the vendored zbus to send `BEGIN` and `Hello` after the replies:
-`package/music-player/desktop-app/flatpak/zbus-6.8.0-send-begin-after-the-replies.patch`.
+`package/music-player/desktop-app/flatpak/zbus-6-send-begin-after-the-replies.patch`.
 Native builds are unchanged.
-The patch names the version,
-so an update of zbus stops the Flatpak build until the patch is looked at again.
+The patch names no version and goes into whichever zbus 6 the lock file has.
+When zbus changes the lines it touches,
+the test `src/flatpak_patch_of_zbus_tests.rs` of the desktop app fails with the update,
+before a release does.
+zbus 6.9.0 has the same handshake as 6.8.0
+(no difference in `src/connection/handshake/`),
+so the patch is needed there too.
 Remove it when no supported system has an xdg-dbus-proxy before 0.1.6,
 or when zbus sends `BEGIN` late by itself.
