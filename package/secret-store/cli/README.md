@@ -212,6 +212,12 @@ end
 PS1='${SECRET_SHELL:+(secret) }'"$PS1"
 ```
 
+```sh
+# ~/.zshrc, at the end
+setopt PROMPT_SUBST
+PROMPT='${SECRET_SHELL:+(secret) }'"$PROMPT"
+```
+
 ```powershell
 # $PROFILE, at the end
 if ($env:SECRET_SHELL) {
@@ -437,7 +443,7 @@ so the program sees only some of them and the others still go to the door.
   with `userxattr: invalid argument`;
   `podman pod create --infra=false` works there.
 - No website can be reached from a container:
-  `echo $CONTAINERS_CONF_OVERRIDE` shows whether you name settings of your own to Podman.
+  `printenv CONTAINERS_CONF_OVERRIDE` shows whether you name settings of your own to Podman.
   Those stay as they are,
   so add `http_proxy = false` below `[containers]` in that file.
   Keep its `hooks_dir` entries:

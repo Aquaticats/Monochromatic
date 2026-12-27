@@ -220,11 +220,11 @@ Only remove links that still point to this bundle.
 ### Examples
 
 ```sh
-# Open default terminal
+# Open the default terminal, with the shell you use
 terminal-exec
 
-# Open terminal running a command
-terminal-exec bash -l
+# Open a terminal that runs a command
+terminal-exec htop
 
 # Open terminal with title and working directory
 terminal-exec --title="Build logs" --dir=/tmp -- tail -f build.log
