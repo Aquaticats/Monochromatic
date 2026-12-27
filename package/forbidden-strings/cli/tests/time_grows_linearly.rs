@@ -442,7 +442,10 @@ fn one_long_line(pieces: usize) -> String {
 ///   }
 /// }
 /// ```
-fn scan_made_up_rules_repeatedly(scanner: &Scanner, text: &str) {
+fn scan_made_up_rules_repeatedly(
+    scanner: &Scanner,
+    text: &str,
+) {
     for _scan in 0..SCANS_PER_TIMED_RUN {
         let report: CandidateScan = scanner.scan(
             CANDIDATE_IDENTITY,
