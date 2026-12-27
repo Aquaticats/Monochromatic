@@ -1981,9 +1981,9 @@ export const cases: Guard[] = [
   },
   {
     name: 'first-tile-frame-asked-control',
-    file: 'src/native/gpu_tile.rs',
-    before: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        outcome.apply(window);',
-    after: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        let _ = (outcome, window);',
+    file: 'src/native/gpu_tile/notifier.rs',
+    before: '            if replaced {\n                tracing::debug!(\n                    "replaced the slices of the source tile inside a frame, so asking for the next"\n                );\n                active.window().request_redraw();\n            }',
+    after: '            if false {\n                tracing::debug!(\n                    "replaced the slices of the source tile inside a frame, so asking for the next"\n                );\n                active.window().request_redraw();\n            }',
     native: true,
     test: 'a_frame_that_makes_no_slices_in_it_asks_for_no_frame',
     failure: 'the first frame asked for no frame, so the test cannot tell'
