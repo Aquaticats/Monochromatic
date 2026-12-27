@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT=$(pwd)
 WRAPPER="$ROOT/package/git-policy/cli/target/debug/monochromatic-git-policy-cli"
 COUNTER="$ROOT/package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts"
+NODE_BIN=$(command -v node)
 PARSER="$ROOT/package/git-policy/cli.container-tests/tests/speed_parse_counts.py"
 SCRATCH="${HOME}/temp/agent/speed-probe-$$"
 RUNROOT="/run/gp-$$"
@@ -47,7 +48,7 @@ count_run() {
       GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$SCRATCH/gitconfig" \
       GIT_AUTHOR_NAME=Fixture GIT_AUTHOR_EMAIL=fixture@example.invalid \
       GIT_COMMITTER_NAME=Fixture GIT_COMMITTER_EMAIL=fixture@example.invalid \
-      node "$COUNTER" --what "$label" --folder "$repo" --must-open "$repo/.git/HEAD" -- "$@" \
+      "$NODE_BIN" "$COUNTER" --what "$label" --folder "$repo" --must-open "$repo/.git/HEAD" -- "$@" \
       >"$SCRATCH/counter-$label.out" 2>"$err" || true
   )
   echo "$label $(python3 "$PARSER" < "$err")"
