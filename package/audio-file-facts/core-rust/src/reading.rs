@@ -31,6 +31,8 @@ use crate::words::{
     codec_display_name,
     format_display_name,
 };
+/// Import the channels type for counting.
+use symphonia::core::audio::Channels;
 /// Import the codec parameters enum.
 use symphonia::core::codecs::CodecParameters;
 /// Import the limit type for metadata caps.
@@ -40,6 +42,7 @@ use symphonia::core::formats::Attachment;
 /// Import the format options type.
 use symphonia::core::formats::FormatOptions;
 /// Import the audio track type check.
+use symphonia::core::formats::Track;
 use symphonia::core::formats::TrackType;
 /// Import the format probe hint.
 use symphonia::core::formats::probe::Hint;
@@ -127,10 +130,7 @@ pub fn read_facts(
         None => None,
     };
     let channels = match audio_params {
-        Some(params) => match params.channels.as_ref() {
-            Some(channel_set) => Some(channel_set.count()),
-            None => None,
-        },
+        Some(params) => params.channels.as_ref().map(count_channels),
         None => None,
     };
     let mut duration_secs = duration_of(media_info.time_base, media_info.duration);
@@ -148,10 +148,7 @@ pub fn read_facts(
 
     let format_name = format_display_name(format_info.short_name, codec_name.as_deref());
     let mut tag_records: Vec<TagRecord> = Vec::new();
-    let audio_id = match audio_track {
-        Some(track) => Some(u64::from(track.id)),
-        None => None,
-    };
+    let audio_id = audio_track.map(track_id_of);
     let mut metadata = format.metadata();
     loop {
         if let Some(revision) = metadata.current() {
@@ -192,6 +189,16 @@ pub fn read_facts(
     };
     finalize_facts(&mut facts);
     return Some(facts);
+}
+
+/// Counts the channels in one channel set.
+fn count_channels(channel_set: &Channels) -> usize {
+    return channel_set.count();
+}
+
+/// Reads one audio track's identifier as a number.
+fn track_id_of(track: &Track) -> u64 {
+    return u64::from(track.id);
 }
 
 /// Orders chapters by their start time.
