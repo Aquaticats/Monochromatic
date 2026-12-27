@@ -131,10 +131,12 @@ Being worked on:
   and the test of grapheme snapping stays green without it
   (`fix/ide-app-the-grapheme-snap-safeguard-has-a-test-that-notices`).
   Issue 1023 gets the answer when they have landed.
-- **The nightly run takes nearly all of GitHub's machines**:
-  19 of 20 on 2026-12-27,
-  while branch checks and releases waited.
-  `perf/push-checks-the-nightly-run-leaves-machines-to-who-waits` bounds it to 12.
+- **The nightly run holds at most 12 of GitHub's 20 machines** since 2026-12-27T09:31-05:00;
+  before that it held 19 while branch checks and releases waited.
+  What is open:
+  the peak and the length of its first run,
+  on 2026-12-28 at about 11:07 UTC.
+  The simulation says 12 machines and 200 minutes.
 - **`package/agent-wall/cli` lacks part of what the checks of its kind need.**
   Its type check,
   Clippy target and format are on `main` since 2026-12-27T08:54-05:00.
