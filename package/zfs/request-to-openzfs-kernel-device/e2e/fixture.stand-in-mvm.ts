@@ -122,6 +122,21 @@ function backendWordIn({ words, }: { readonly words: readonly string[] },): stri
 }
 
 /**
+ The process number a create names in `--end-with-process`, or undefined when it names none.
+
+ @param words - the call's words
+
+ @returns the process number, or undefined
+ */
+function endWithProcessOf(words: readonly string[],): number {
+  const at = words.indexOf('--end-with-process',);
+  if (at === (-1))
+    return 0;
+  const value = Number(words[at + 1] ?? '',);
+  return (Number.isInteger(value,) && (value > 0)) ? value : 0;
+}
+
+/**
  The words this stand-in was started with, after the program's own name.
  */
 const args: readonly string[] = process
@@ -246,6 +261,10 @@ type Machine = {
    The memory the machine holds, in gibibytes.
    */
   readonly memoryGiB: number;
+  /**
+   Process number a create named in `--end-with-process`, or zero when it named none.
+   */
+  readonly endWithProcess: number;
 };
 
 /**
@@ -273,6 +292,7 @@ async function readStore(): Promise<readonly Machine[]> {
       state = '',
       vcpus = '0',
       memoryGiB = '0',
+      endWithProcess = '',
     ] = line.trim()
       .split(' ',);
     if (eachName !== '') {
@@ -281,6 +301,7 @@ async function readStore(): Promise<readonly Machine[]> {
         state,
         vcpus: Number(vcpus,),
         memoryGiB: Number(memoryGiB,),
+        endWithProcess: (endWithProcess === '') ? 0 : Number(endWithProcess,),
       },);
     }
   }
@@ -297,7 +318,9 @@ async function writeStore({ machines, }: { readonly machines: readonly Machine[]
    One line per machine, in the store's own shape.
    */
   const lines = machines.map(function oneLine(machine: Machine,): string {
-    return `${machine.name} ${machine.state} ${String(machine.vcpus,)} ${String(machine.memoryGiB,)}`;
+    return `${machine.name} ${machine.state} ${String(machine.vcpus,)} ${String(machine.memoryGiB,)}${
+      (machine.endWithProcess === 0) ? '' : ` ${String(machine.endWithProcess,)}`
+    }`;
   },);
   await writeFile(
     STORE,
@@ -426,6 +449,31 @@ if (verb === 'list') {
       // An unreadable record is left for the next look, as a real sweep leaves it.
     }
   }
+  // Models the option the other author adds to mvm create, --end-with-process <pid>: a machine whose asking process
+  // is gone is ended by the next command of its provider, here on list.
+  const keptAfterSweep: Machine[] = [];
+  for (const machine of machines) {
+    let alive = machine.endWithProcess === 0;
+    if (!alive) {
+      try {
+        process.kill(machine.endWithProcess, 0);
+        alive = true;
+      }
+      catch (error: unknown) {
+        alive = Error.isError(error) && ('code' in error) && (error.code === 'EPERM');
+      }
+    }
+    if (alive) {
+      keptAfterSweep.push(machine);
+    }
+    else {
+      console.error(`[info] ended ${machine.name} on the ${backendWord} backend, whose asking process is gone`);
+    }
+  }
+  if (keptAfterSweep.length !== machines.length) {
+    machines = keptAfterSweep;
+    await writeStore({ machines },);
+  }
   /**
    A failed listing before a run can claim a guest.
    */
@@ -522,6 +570,7 @@ if (verb === 'create') {
         state: 'building',
         vcpus: 2,
         memoryGiB: 8,
+        endWithProcess: endWithProcessOf(args,),
       },
     ]
     : machines;

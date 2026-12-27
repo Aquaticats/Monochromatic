@@ -1,16 +1,13 @@
 // Ending every machine of the add suite before the suite goes, on SIGTERM, SIGINT or SIGHUP.
 //
-// What:  remembers which machines the suite asked providers for, ends the child programs that are still making or
-//        using them, destroys every remembered machine by its name on the backend it was asked for, and removes its
-//        note only after the destroy exited 0. A later signal says the ending is still going and ends nothing early.
-// Why signals: a suite stopped by `kill`, by the terminal or by a service manager used to leave its machines standing
-//        until their three-hour limit; nine stood idle on 2026-12-26. The machines a suite a SIGKILL ended are ended
-//        by the notes the suite left, which `mvm`'s own sweep of dead owners reads
-//        (`the-note-a-suite-leaves-about-its-machine.ts`).
-// Why synchronous destroys: the handler runs while the process is going, and `mvm destroy` answers once it has seen
-//        the machine gone, so each is started and awaited with its own bound before the suite exits.
-// Why the child programs are killed first: a create still under way holds `mvm create`, and a destroy of a building
-//        machine can be refused; ending the child stops its work, and the destroy by name still asks for the machine.
+// What:  remembers which machines the suite asked providers for, ends the child programs still making or using them,
+//        destroys every remembered machine by its name on the backend it was asked for, and ends the process by the
+//        same signal. A later signal says the ending is still going.
+// Why signals: a stopped suite used to leave its machines standing until their three-hour limit; nine stood idle on
+//        2026-12-26. A SIGKILL cannot be heard, so every `mvm create` also carries `--end-with-process <suite pid>`,
+//        and the next `mvm` command of a rented backend or `auto` ends a machine whose asking process is gone.
+// Why synchronous destroys: the handler runs while the process is going, and `mvm destroy` answers only once it has
+//        seen the machine gone, so each is awaited before the process ends.
 
 import type {
   ChildProcess,
@@ -19,14 +16,11 @@ import type {
 import {
   host,
 } from './host-commands.ts';
-import {
-  removeRunOwnedNote,
-} from './the-note-a-suite-leaves-about-its-machine.ts';
 import type {
   GuestBackendKind,
 } from './guest-backend.ts';
 
-//region Signals and tracked children
+//region Constants
 
 /**
  Signals that ask the suite to end.
@@ -38,18 +32,38 @@ const ENDING_SIGNALS: readonly NodeJS.Signals[] = [
 ];
 
 /**
- Signals whose number is added to 128 for the exit status, as a shell reports a signalled process.
+ Environment variable through which the suite hands its process number to its child steps, so every create names the
+ suite as the process its machine ends with.
  */
-const SIGNAL_NUMBERS: Readonly<Record<string, number>> = {
-  SIGHUP: 1,
-  SIGINT: 2,
-  SIGTERM: 15,
-};
+export const SUITE_OWNER_PID_ENV = 'ZFS_SUITE_OWNER_PID';
+
+//endregion Constants
+
+//region Signals and tracked children
 
 /**
  Child programs this process started that are still running, so a signal ends them too.
  */
 const runningChildren: Set<ChildProcess> = new Set();
+
+/**
+ The process number a `mvm create` should name as the process its machine ends with: the suite's own when it handed
+ one to this child step, otherwise this process.
+
+ @returns the process number
+
+ @example
+ ```ts
+ suiteOwnerPid(); // 12345
+ ```
+ */
+export function suiteOwnerPid(): number {
+  /**
+   The number the suite handed down, or Not a Number when none is readable.
+   */
+  const handed = Number((process.env[SUITE_OWNER_PID_ENV] ?? '').trim(),);
+  return (Number.isInteger(handed,) && (handed > 0)) ? handed : process.pid;
+}
 
 /**
  Remembers a child program so a signal ends it before the suite goes.
@@ -73,7 +87,7 @@ export function trackChildProgram(child: ChildProcess,): void {
 }
 
 /**
- Ends every tracked child program with SIGKILL, so one making a machine stops at once.
+ Ends every tracked child program with SIGKILL.
  */
 function killTrackedChildren(): void {
   for (const child of runningChildren) {
@@ -81,7 +95,7 @@ function killTrackedChildren(): void {
       child.kill('SIGKILL',);
     }
     catch (error: unknown) {
-      // The child may have ended between the signal and the kill; the machine destroy still runs.
+      // The child may have ended between the signal and the kill; the destroy still runs.
       if (!(Error.isError(error,)))
         throw error;
     }
@@ -157,22 +171,23 @@ export function suiteMachines(): SuiteMachines {
 //region Ending them on a signal
 
 /**
- Ends one remembered machine by its name on the backend it was asked for, and removes its note when the destroy
- answered 0.
+ Ends one remembered machine by its name on the backend it was asked for.
 
  @param machine - the machine to end
 
  @param logDir - the suite's log folder
 
- @returns whether the destroy exited 0
+ @param logNumber - number of this stop's log, so each log has its own name
  */
-async function endOneMachine({
+function endOneMachine({
   machine,
   logDir,
+  logNumber,
 }: {
   readonly machine: SuiteMachine;
   readonly logDir: string;
-},): Promise<boolean> {
+  readonly logNumber: number;
+},): void {
   try {
     host({
       options: { logDir, },
@@ -183,26 +198,20 @@ async function endOneMachine({
         'destroy',
         machine.name,
       ],
-      log: `stop-destroy-${String(ENDED_MACHINE_COUNT += 1,)}.log`,
+      log: `stop-destroy-${String(logNumber,)}.log`,
     },);
-    await removeRunOwnedNote({ name: machine.name, },);
-    return true;
   }
   catch (error: unknown) {
     console.error(`zfs add suite: stopping could not destroy '${machine.name}' on '${machine.backendKind}': ${String(error,)}`,);
-    return false;
   }
 }
 
 /**
- How many stop destroys this process has written logs for, so each log has its own name.
- */
-let ENDED_MACHINE_COUNT = 0;
+ Installs the signal handlers that end every remembered machine before the process ends.
 
-/**
- Installs the signal handlers that end every remembered machine before the process exits.
+ @param machines - the machines this suite remembers
 
- @param input - the remembered machines and the suite's log folder
+ @param logDir - the suite's log folder
 
  @returns the listening, which disposal ends
 
@@ -236,16 +245,25 @@ export function keepTheSuiteEndingItsMachines({
     console.error(`zfs add suite: ${signal}: ending every machine of this suite before it goes`,);
     killTrackedChildren();
     /**
-     The machines this suite still remembers, by name and backend.
+     The machines this suite still remembers.
      */
     const ending = machines.all();
-    void (async function endAll(): Promise<void> {
-      for (const machine of ending) {
-        // oxlint-disable-next-line no-await-in-loop -- one machine at a time, each confirmed gone before the next
-        await endOneMachine({ machine, logDir, },);
-      }
-      process.exit(128 + (SIGNAL_NUMBERS[signal] ?? 0),);
-    })();
+    ending.forEach(function endIt(machine: SuiteMachine, index: number,): void {
+      endOneMachine({
+        machine,
+        logDir,
+        logNumber: index + 1,
+      },);
+    },);
+    for (const each of ENDING_SIGNALS)
+      process.removeListener(
+        each,
+        onSignal,
+      );
+    process.kill(
+      process.pid,
+      signal,
+    );
   }
   for (const signal of ENDING_SIGNALS) {
     process.on(

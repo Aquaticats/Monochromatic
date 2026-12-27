@@ -1,10 +1,11 @@
 // Running the whole ZFS add suite from one command across several rented guests.
 //
-// What:  starts the add tests archive build on a rented machine and the test guests' create, prepare and pool side by
-//        side, gives each guest one measured-time share of the archive, runs the delegated account arm on a guest of
-//        its own, destroys each guest as soon as its share is done (also when another failed), replaces a guest the
-//        provider took back by running that guest's share again, and gathers every guest's log into one log with one
-//        `Summary [` line and any `FAIL` lines.
+// What:  starts the add tests archive build on a rented machine, waits until the archive's machine stands before any
+//        guest is made, then starts the test guests' create, prepare and pool beside the archive build, gives each
+//        guest one measured-time share of the archive, runs the delegated account arm on a guest of its own, destroys
+//        each guest as soon as its share is done (also when another failed), replaces a guest the provider took back
+//        by running that guest's share again, and gathers every guest's log into one log with one `Summary [` line
+//        and any `FAIL` lines.
 // Why side by side: create and prepare cost about 4.5 to 6 minutes while the archive build costs about 10 minutes on a
 //        rented machine, so overlapping them and sharing the suite over two guests brings the whole to a quarter hour.
 
@@ -19,7 +20,15 @@ import {
 
 import {
   buildAddTestsOnRentedMachine,
+  ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
 } from './building-the-add-tests-on-a-rented-machine.ts';
+import {
+  hostCapture,
+  machinesListedIn,
+} from './host-commands.ts';
+import type {
+  GuestBackend,
+} from './guest-backend.ts';
 import {
   asAccount,
   asRoot,
@@ -51,14 +60,11 @@ import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
 import {
-  ownerIdentity,
-  SUITE_OWNER_IDENTITY_ENV,
-} from './the-note-a-suite-leaves-about-its-machine.ts';
-import {
   backendForShareOf,
 } from './the-add-suite-guest-share-helpers.ts';
 import {
   keepTheSuiteEndingItsMachines,
+  SUITE_OWNER_PID_ENV,
   suiteMachines,
 } from './the-suite-ends-its-machines-when-stopped.ts';
 
@@ -185,6 +191,117 @@ async function namesOf(archiveAndNames: Promise<{
 
 //endregion Archive and names
 
+//region Waiting for the archive machine
+
+/**
+ Milliseconds between two reads of the listing while the archive machine is being made.
+ */
+const ARCHIVE_MACHINE_POLL_MS = 3_000;
+
+/**
+ Milliseconds a read of the listing waits for its answer.
+ */
+const ARCHIVE_MACHINE_READ_MS = 60_000;
+
+/**
+ Whether one listing row names the archive machine.
+
+ @param listed - name a listing row gives
+
+ @param machineName - name the archive machine was asked for
+
+ @returns whether the row is this machine
+ */
+function isArchiveMachineName({
+  listed,
+  machineName,
+}: {
+  readonly listed: string;
+  readonly machineName: string;
+},): boolean {
+  return (listed === machineName) || (listed === `mvm-${machineName}`) || listed.endsWith(`-${machineName}`,);
+}
+
+/**
+ Wait until the archive machine stands, or until the archive build ended, before any guest is made.
+
+ Reads the listing of the backend the archive was asked on, bounded by the archive's own build bound; a listing that
+ cannot be read yet is read again until the bound passes.
+
+ @param options - the run's options
+
+ @param machineName - the name the archive machine was asked for
+
+ @param archivePromise - the archive build, which ends the wait when it finishes or fails
+
+ @example
+ ```ts
+ await waitForArchiveMachine({ options, machineName: 'suite-archive', archivePromise });
+ ```
+ */
+async function waitForArchiveMachine({
+  options,
+  machineName,
+  archivePromise,
+}: {
+  readonly options: Options;
+  readonly machineName: string;
+  readonly archivePromise: Promise<ArchiveOutcome>;
+},): Promise<void> {
+  /**
+   The backend the archive build was asked on.
+   */
+  const backend: GuestBackend = options.backend;
+  /**
+   When the wait stops, whatever the listing showed.
+   */
+  const deadline = Date.now() + ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS;
+  /**
+   Whether the archive build already ended, which ends the wait at once.
+   */
+  const ended = { yes: false, };
+  void archivePromise.then(function archiveEnded() {
+    ended.yes = true;
+  },);
+  while ((!ended.yes) && (Date.now() < deadline)) {
+    try {
+      /**
+       The listing this read answered.
+       */
+      const listed = machinesListedIn(
+        hostCapture({
+          options,
+          command: 'mvm',
+          args: [
+            ...backend.mvmArgumentWords,
+            'list',
+          ],
+          log: 'zfs-suite-archive-machine.log',
+          timeoutMs: ARCHIVE_MACHINE_READ_MS,
+        },),
+      );
+      if (listed.some(function isIt(row: { readonly name: string },): boolean {
+        return isArchiveMachineName({
+          listed: row.name,
+          machineName,
+        },);
+      },))
+        return;
+    }
+    catch (error: unknown) {
+      console.error(`zfs add suite: could not read the listing while waiting for the archive machine: ${String(error,)}`,);
+    }
+    await new Promise<void>(function pause(resolve) {
+      setTimeout(
+        resolve,
+        ARCHIVE_MACHINE_POLL_MS,
+      );
+    },);
+  }
+}
+
+//endregion Waiting for the archive machine
+
 //region The whole suite
 
 /**
@@ -290,10 +407,10 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
       },).kind,
     },);
   /**
-   The suite's own process identity, which every child step's note names as the owner so a machine outlives the step
-   that made it without its note naming an ended process.
+   The suite's own process number, which every create names in `--end-with-process`, so a machine ends when this
+   suite is gone even after a SIGKILL.
    */
-  process.env[SUITE_OWNER_IDENTITY_ENV] = JSON.stringify(await ownerIdentity(),);
+  process.env[SUITE_OWNER_PID_ENV] = String(process.pid,);
   using stopping = keepTheSuiteEndingItsMachines({
     logDir: options.logDir,
     machines,
@@ -303,7 +420,15 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    */
   const timings: string[] = [];
   /**
-   Every guest's share started before the archive finishes, so their create and prepare overlap its build.
+   Wait until the archive's machine stands, so a suite that waits for its archive holds no guest.
+   */
+  await waitForArchiveMachine({
+    options,
+    machineName: `${options.name}-archive`,
+    archivePromise,
+  },);
+  /**
+   Every guest's share started once the archive's machine stands, so their prepare overlaps its build.
    */
   const resultsPromise = Promise.all(shares.map(function startShare(share: GuestShare,): Promise<GuestShareResult> {
     return runOneGuestShare({

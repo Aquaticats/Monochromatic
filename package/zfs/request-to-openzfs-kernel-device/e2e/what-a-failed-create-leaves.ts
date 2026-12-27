@@ -10,7 +10,6 @@
 //        building can refuse a delete it would take a minute later.
 
 import type { GuestBackend, } from './guest-backend.ts';
-import { removeRunOwnedNote, } from './the-note-a-suite-leaves-about-its-machine.ts';
 import {
   host,
   hostCapture,
@@ -211,14 +210,14 @@ type ListingEnd = { readonly answer: 'gone' } | {
  removeWhatAFailedCreateLeft({ logDir, backend: GUEST_BACKENDS.ovh, name: 'gb-r1', cause, bounds: CREATE_BOUNDS, });
  ```
  */
-export async function removeWhatAFailedCreateLeft({
+export function removeWhatAFailedCreateLeft({
   logDir,
   backend,
   name,
   cause,
   bounds,
   environment,
-}: FailedCreate,): Promise<never> {
+}: FailedCreate,): never {
   console.log(
     `zfs fixture: the create of '${name}' failed; asking mvm to destroy '${name}' on backend '${backend.kind}'`,
   );
@@ -232,8 +231,6 @@ export async function removeWhatAFailedCreateLeft({
     bounds,
     ...((environment === undefined) ? {} : { environment, }),
   },);
-  if (destroy.answer === 'destroyed')
-    await removeRunOwnedNote({ name, },);
   /**
    What the listing showed after that: no machine of that name, the one still there, or nothing it could read.
    */

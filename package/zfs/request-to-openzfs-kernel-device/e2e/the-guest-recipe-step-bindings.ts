@@ -83,8 +83,8 @@ import {
  createStep(options);
  ```
  */
-export async function createStep(options: Options,): Promise<void> {
-  await create({ options, },);
+export function createStep(options: Options,): void {
+  create({ options, },);
 }
 
 /**
@@ -149,8 +149,8 @@ export async function recordStep(options: Options,): Promise<void> {
  destroyStep(options);
  ```
  */
-export async function destroyStep(options: Options,): Promise<void> {
-  await destroy(options,);
+export function destroyStep(options: Options,): void {
+  destroy(options,);
 }
 
 /**

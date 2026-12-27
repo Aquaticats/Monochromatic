@@ -1199,6 +1199,24 @@ prepare and pool beside the archive build,
 reads the rental's `cargo nextest list` answer,
 and shares every `zfs_add_guest` test over up to two guests plus one delegated account guest by the measured
 times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first onto the lightest guest).
+`--backend` names one backend,
+`auto`,
+or a list of backends.
+A list is spread over the shares in order,
+so shares of one suite may stand in different clouds;
+when a backend answers that a quota or its room is full,
+the share goes to the next listed backend at once,
+and `auto` lets `mvm` pick the next cloud itself.
+The delegated account share never runs at Beam,
+whose kernel does not let an account read `/sys/kernel/btf/zfs`:
+under `auto` it gets Google Cloud,
+under a list the listed backends without Beam.
+No guest is made before the archive's machine stands,
+so a suite that waits for its archive holds no guest.
+Every `mvm create` carries `--end-with-process <suite pid>`,
+so a machine made for the suite is ended by the next `mvm` command when the suite is gone,
+even after a `SIGKILL`;
+a suite stopped by `SIGINT` or `SIGTERM` ends its machines by name before it goes.
 `--suite-guests` sets the guest count,
 default two;
 more than two is refused.

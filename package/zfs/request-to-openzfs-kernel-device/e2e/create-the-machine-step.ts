@@ -24,12 +24,8 @@ import {
 } from './host-commands.ts';
 import { removeWhatAFailedCreateLeft, } from './what-a-failed-create-leaves.ts';
 import {
-  adoptMachineNoteAsRunOwned,
-  markRunOwnedNoteReady,
-  ownerIdentity,
-  type NotedProvider,
-  writeCreatingRunOwnedNote,
-} from './the-note-a-suite-leaves-about-its-machine.ts';
+  suiteOwnerPid,
+} from './the-suite-ends-its-machines-when-stopped.ts';
 
 //region Constants
 
@@ -233,6 +229,11 @@ export type MachineToCreate = {
    a real run's `mvm` reads the account's own home.
    */
   readonly environment?: Readonly<Record<string, string>>;
+  /**
+   Every backend this create may try, in order: the first is {@link backend}, and a later one is tried at once when an
+   earlier answers that a quota or its room is full.
+   */
+  readonly backends?: readonly GuestBackend[];
 };
 
 /**
@@ -273,7 +274,7 @@ type CreateAttempt = { readonly answer: 'made' } | {
  createTheMachine({ logDir, name: 'gb-r1', backend: GUEST_BACKENDS.ovh, bounds: CREATE_BOUNDS, });
  ```
  */
-export async function createTheMachine(machine: MachineToCreate,): Promise<void> {
+export function createTheMachine(machine: MachineToCreate,): void {
   refuseANameThatIsNoName({ name: machine.name, },);
   /**
    The run's log directory, the name this run asks for and the backend it resolved.
@@ -307,48 +308,82 @@ export async function createTheMachine(machine: MachineToCreate,): Promise<void>
     );
   }
   /**
-   The process identity the note of this machine names as its owner: the suite's own when a suite started this step.
+   Every backend this create may try, in order, without repeats.
    */
-  const owner = await ownerIdentity();
+  const candidates = (machine.backends ?? [backend,]).filter(function firstOfKind(
+    each: GuestBackend,
+    index: number,
+    all: readonly GuestBackend[],
+  ): boolean {
+    return (index === 0) || (all.findIndex(function sameKind(other: GuestBackend,): boolean {
+      return other.kind === each.kind;
+    },) === index);
+  },);
   /**
-   The concrete provider a note can name, or undefined on `auto`, where `mvm` writes the record and this step adopts it.
+   Refusals of backends that answered that a quota or their room is full, in the order tried.
    */
-  const notedProvider: NotedProvider | undefined = (backend.kind === 'auto') ? undefined : backend.kind;
-  if (notedProvider !== undefined)
-    await writeCreatingRunOwnedNote({
+  const fullRefusals: string[] = [];
+  for (const candidate of candidates) {
+    const attempt = attemptTheCreate(machine, candidate,);
+    if (attempt.answer === 'made')
+      return;
+    /**
+     What this backend's refusal said.
+     */
+    const causeText = String(attempt.cause,);
+    /**
+     Whether another named backend may take the machine after this refusal.
+     */
+    const anotherMayTake = (candidate !== candidates.at(-1,)) && quotaOrRoomFull(causeText);
+    if (anotherMayTake) {
+      fullRefusals.push(`'${candidate.kind}' refused for a full quota or room: ${causeText}`,);
+      continue;
+    }
+    if (fullRefusals.length > 0)
+      throw new Error(`creating '${name}' failed: ${fullRefusals.join('; ',)}; and on '${candidate.kind}': ${causeText}`,);
+    removeWhatAFailedCreateLeft({
+      logDir,
       name,
-      owner,
-      provider: notedProvider,
+      backend: candidate,
+      cause: attempt.cause,
+      bounds: machine.bounds,
+      ...((environment === undefined) ? {} : { environment, }),
     },);
-  /**
-   What became of the create: the machine it made, or the failure that stopped it.
-   */
-  const attempt = attemptTheCreate(machine,);
-  if (attempt.answer === 'made') {
-    if (notedProvider === undefined)
-      await adoptMachineNoteAsRunOwned({
-        name,
-        owner,
-      },);
-    else
-      await markRunOwnedNoteReady({
-        name,
-        provider: notedProvider,
-      },);
-    return;
   }
-  if (notedProvider === undefined)
-    await adoptMachineNoteAsRunOwned({
-      name,
-      owner,
-    },);
-  await removeWhatAFailedCreateLeft({
-    logDir,
-    name,
-    backend,
-    cause: attempt.cause,
-    bounds: machine.bounds,
-    ...((environment === undefined) ? {} : { environment, }),
+  throw new Error(`creating '${name}' failed: every backend refused for a full quota or room: ${fullRefusals.join('; ',)}`,);
+}
+
+/**
+ Whether a backend's refusal says a quota or its room is full, so another named backend may take the machine.
+
+ @param text - what the create said
+
+ @returns whether the refusal is about full quota or room
+
+ @example
+ ```ts
+ quotaOrRoomFull("Quota 'CPUS_ALL_REGIONS' is full"); // true
+ ```
+ */
+export function quotaOrRoomFull(text: string,): boolean {
+  /**
+   Lower-cased refusal text, without the provider's own casing.
+   */
+  const lower = text.toLowerCase();
+  return [
+    'quota',
+    'cpus_all_regions',
+    'not enough resources',
+    'does not have enough resources',
+    'insufficient capacity',
+    'insufficientcapacity',
+    'zone_resource_pool_exhausted',
+    'outofcapacity',
+    'is full',
+    'capacity is',
+    'no room',
+  ].some(function namesFullQuotaOrRoom(phrase: string,): boolean {
+    return lower.includes(phrase,);
   },);
 }
 
@@ -359,14 +394,13 @@ export async function createTheMachine(machine: MachineToCreate,): Promise<void>
 
  @returns the machine this create made, or the failure that stopped it
  */
-function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
+function attemptTheCreate(machine: MachineToCreate, backend: GuestBackend,): CreateAttempt {
   /**
-   The run's log directory, the name it asks for, the backend it resolved, the image word and the bounds.
+   The run's log directory, the name it asks for, the image word and the bounds.
    */
   const {
     logDir,
     name,
-    backend,
     imageWord,
     sizeWords,
     bounds,
@@ -385,6 +419,8 @@ function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
           imageWord,
         ]),
         ...(sizeWords ?? []),
+        '--end-with-process',
+        String(suiteOwnerPid(),),
         name,
       ],
       log: CREATE_LOG,

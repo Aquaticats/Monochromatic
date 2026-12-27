@@ -57,23 +57,45 @@ const LONGEST_WORK_OF_A_SUITE_GUEST: string = `${
 //region Guest-share helpers
 
 /**
- The option that has the provider delete a suite guest whatever happens here, or none where it has no such setting.
- A run that is killed destroys no guest: three machines of one stood idle for an hour on 2026-12-26.
+ One-based position a share name carries after `-part-`, or one when it carries none.
 
- @param options - the run's options
+ @param name - the share's name
 
- @returns the caller's own time, else the longest work of a suite guest at Google Cloud
-
- @example
- ```ts
- endOfASuiteGuest({ options }); // { deleteAfter: '9000s' }
- ```
+ @returns the position
  */
-export function backendForShareOf({
+function partNumberInName({ name, }: { readonly name: string },): number {
+  /**
+   Where the part marker stands, or -1 when the name has none.
+   */
+  const at = name.lastIndexOf('-part-',);
+  if (at === (-1))
+    return 1;
+  /**
+   The number the marker's suffix names.
+   */
+  const part = Number(name.slice(at + '-part-'.length,),);
+  return (Number.isInteger(part,) && (part > 0)) ? part : 1;
+}
+
+/**
+ Every backend a share may be tried on, in the order this share tries them.
+
+ `mvm`'s own `auto` picks the cheapest cloud with room for a share that can run anywhere. The delegated account
+ share cannot run at Beam: Beam's kernel does not let an ordinary account read `/sys/kernel/btf/zfs`, so under
+ `auto` it gets Google Cloud, and under a list it gets the listed backends without Beam. A list is rotated by the
+ share's position so the shares of one suite stand in different clouds.
+
+ @param options - the run's options, whose `name` is this share's name
+
+ @returns the backends this share tries, the first being the one it starts on
+
+ @throws Error when the delegated account share is offered no backend other than Beam
+ */
+function orderedBackendsForShareOf({
   options,
 }: {
   readonly options: Pick<Options, 'backend' | 'backends' | 'name'>;
-},): GuestBackend {
+},): readonly GuestBackend[] {
   /**
    Every backend the run named, or the one it resolved when a caller built options without a list.
    */
@@ -82,8 +104,12 @@ export function backendForShareOf({
    Whether this share runs the delegated account arm, which Beam cannot run.
    */
   const accountShare = options.name.endsWith('-account',);
+  if (accountShare && named.every(function isAuto(backend: GuestBackend,): boolean {
+    return backend.kind === 'auto';
+  },))
+    return [GUEST_BACKENDS.gcloud,];
   /**
-   Backends this share may be made on: Beam's kernel does not let an account read `/sys/kernel/btf/zfs`.
+   Backends this share may be made on.
    */
   const usable = named.filter(function canRunThisShare(backend: GuestBackend,): boolean {
     return (!accountShare) || ((backend.kind !== 'beam') && (backend.kind !== 'auto'));
@@ -93,41 +119,61 @@ export function backendForShareOf({
       "the delegated account share cannot run at Beam: Beam's kernel does not let an ordinary account read /sys/kernel/btf/zfs, so name another backend beside beam",
     );
   }
-  if (accountShare && named.every(function isAuto(backend: GuestBackend,): boolean {
-    return backend.kind === 'auto';
-  },))
-    return GUEST_BACKENDS.gcloud;
   /**
-   One-based position this share's name carries, or one when it carries none.
+   First position in the rotation.
    */
-  const partNumber = Number(/-part-(\d+)$/.exec(options.name,)?.[1] ?? '1',);
-  const chosen = usable[(partNumber - 1) % usable.length];
+  const start = (partNumberInName({ name: options.name, },) - 1) % usable.length;
+  return [...usable.slice(start,), ...usable.slice(0, start,),];
+}
+
+/**
+ The backend one share of a suite is made on.
+
+ @param options - the run's options, whose `name` is this share's name
+
+ @returns the first backend this share tries
+ */
+export function backendForShareOf({
+  options,
+}: {
+  readonly options: Pick<Options, 'backend' | 'backends' | 'name'>;
+},): GuestBackend {
+  /**
+   The first backend this share tries.
+   */
+  const chosen = orderedBackendsForShareOf({ options, },)[0];
   if (chosen === undefined)
-    throw new Error(`no backend among the run\'s named backends can take share '${options.name}'`,);
+    throw new Error(`no backend among the run's named backends can take share '${options.name}'`,);
   return chosen;
 }
 
 /**
- The options one suite guest is given: the backend it is made on, and the provider's own end when it has one.
+ The options one suite guest is given: the backends it may be tried on and the provider's own end when it has one.
 
  @param options - the run's options, whose `name` is this share's name
 
- @returns this share's backend and the provider's own end
+ @returns this share's backend, its ordered backends and the provider's own end
 
  @example
  ```ts
- endOfASuiteGuest({ options }); // { backend: GUEST_BACKENDS.gcloud, deleteAfter: '9000s' }
+ endOfASuiteGuest({ options }); // { backend: GUEST_BACKENDS.gcloud, backends: [GUEST_BACKENDS.gcloud], deleteAfter: '9000s' }
  ```
  */
 export function endOfASuiteGuest({
   options,
 }: {
   readonly options: Pick<Options, 'backend' | 'backends' | 'deleteAfter' | 'name'>;
-},): Pick<Options, 'backend' | 'deleteAfter'> {
+},): Pick<Options, 'backend' | 'backends' | 'deleteAfter'> {
   /**
-   The backend this share is made on.
+   Every backend this share tries, in order.
    */
-  const backend = backendForShareOf({ options, },);
+  const backends = orderedBackendsForShareOf({ options, },);
+  /**
+   The backend this share starts on.
+   */
+  const backend = backends[0];
+  if (backend === undefined)
+    throw new Error(`no backend among the run's named backends can take share '${options.name}'`,);
   /**
    The caller's own time.
    */
@@ -135,14 +181,21 @@ export function endOfASuiteGuest({
   if (deleteAfter !== undefined)
     return {
       backend,
+      backends,
       deleteAfter,
     };
-  return (backend.kind === 'gcloud')
+  return backends.every(function isGcloud(each: GuestBackend,): boolean {
+    return each.kind === 'gcloud';
+  },)
     ? {
       backend,
+      backends,
       deleteAfter: LONGEST_WORK_OF_A_SUITE_GUEST,
     }
-    : { backend, };
+    : {
+      backend,
+      backends,
+    };
 }
 
 /**
