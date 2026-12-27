@@ -589,14 +589,6 @@ async function standInsThatReachTheUnit({
     body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n${commitCase}${workingTreeCase}${worktreeCases}esac\nexit 1\n`,
   },);
   /**
-   The environment launcher the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
-   */
-  await writeProgram({
-    folder: launcherBin,
-    name: 'launcher',
-    body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\n  *'command -v node'*)\n    printf '%s\\n' '${process.execPath}'\n    exit 0 ;;\nesac\nexit 1\n`,
-  },);
-  /**
    The manager this test reads a unit's name from, which is free because no unit holds it. It answers slowly enough that the
    unit's waiter has ended by the time the launcher looks again, so the wait reads the waiter gone rather than spending its
    one-minute look interval.
@@ -858,7 +850,9 @@ async function launchThroughTheStandIns({
    */
   const sessionBin = join(
     folder.path,
-    'session-bin',
+    'checkout',
+    '.cache',
+    'chromapm-bin',
   );
   /**
    The checkout the run would work in.
@@ -1164,7 +1158,10 @@ async function launchThroughTheStandIns({
     home: folder.path,
     scratchFolderWasThereWhenTheUnitStarted: (await logIn(scratchThereWhenTheUnitStarted,)).trim() === 'there',
     runsFolderHolds: await entriesOrNothingIn(runs,),
-    checkoutHolds: await readdir(checkout,),
+    // The fixture's own session programs live in `.cache/chromapm-bin` of the checkout, and no start makes anything else there.
+    checkoutHolds: (await readdir(checkout,)).filter(function isNotTheFixturesSessionPrograms(entry,) {
+      return entry !== '.cache';
+    },),
     scratchFolderHolds: scratchIsAFolder
       ? (await entriesOrNothingIn(scratchFolder,)).toSorted()
       : [],
@@ -1266,7 +1263,9 @@ await describe({
          */
         const sessionBin = join(
           folder.path,
-          'session-bin',
+          'checkout',
+          '.cache',
+          'chromapm-bin',
         );
         /**
          The checkout the run would work in, which the launcher was told about.
@@ -1288,13 +1287,6 @@ await describe({
         const prompt = join(
           folder.path,
           'prompt.md',
-        );
-        /**
-         Where the launcher's own launcher stand-in records what it was asked.
-         */
-        const launcherLog = join(
-          folder.path,
-          'launcher.log',
         );
         /**
          Where the launcher's own git stand-in records what it was asked, which is how the test sees that the base was never
@@ -1327,15 +1319,6 @@ await describe({
           folder: launcherBin,
           name: 'git',
           body: `printf '%s\\n' "$*" >> '${launcherGitLog}'\ncase "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\nesac\nexit 1\n`,
-        },);
-        /**
-         The environment launcher the launcher itself uses, which answers the session's PATH, and would record a question about dependencies if
-         the launcher asked one.
-         */
-        await writeProgram({
-          folder: launcherBin,
-          name: 'launcher',
-          body: `printf '%s\\n' "$*" >> '${launcherLog}'\ncase "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The unit manager the launcher must never reach.
@@ -1385,7 +1368,6 @@ await describe({
         expect(ended.stderr,).not.toContain('names no commit',);
         expect(await logIn(launcherGitLog,),).not.toContain('rev-parse --verify',);
         expect(ended.stdout,).not.toContain('dependencies:',);
-        expect((await logIn(launcherLog,)).trim(),).toBe('exec -- printenv PATH',);
         await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', },);
         await expect(readdir(runs,),).resolves.toEqual([],);
       },
@@ -1406,7 +1388,9 @@ await describe({
          */
         const sessionBin = join(
           folder.path,
-          'session-bin',
+          'checkout',
+          '.cache',
+          'chromapm-bin',
         );
         /**
          The checkout the run would work in, which the launcher was told about and whose `main` holds no commit.
@@ -1466,14 +1450,6 @@ await describe({
           folder: launcherBin,
           name: 'git',
           body: `printf '%s\\n' "$*" >> '${launcherGitLog}'\ncase "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\nesac\nprintf '%s\\n' 'fatal: Needed a single revision' >&2\nexit 1\n`,
-        },);
-        /**
-         The environment launcher the launcher itself uses, which answers the session's PATH.
-         */
-        await writeProgram({
-          folder: launcherBin,
-          name: 'launcher',
-          body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The unit manager the launcher must never reach.
@@ -1548,7 +1524,9 @@ await describe({
          */
         const sessionBin = join(
           folder.path,
-          'session-bin',
+          'checkout',
+          '.cache',
+          'chromapm-bin',
         );
         /**
          The checkout the run would work in.
@@ -1612,14 +1590,6 @@ await describe({
           folder: launcherBin,
           name: 'git',
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
-        },);
-        /**
-         The environment launcher the launcher itself uses, which answers the session's PATH.
-         */
-        await writeProgram({
-          folder: launcherBin,
-          name: 'launcher',
-          body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The unit manager the launcher must never reach.
@@ -1699,7 +1669,9 @@ await describe({
          */
         const sessionBin = join(
           folder.path,
-          'session-bin',
+          'checkout',
+          '.cache',
+          'chromapm-bin',
         );
         /**
          The checkout the run would work in.
@@ -1763,14 +1735,6 @@ await describe({
           folder: launcherBin,
           name: 'git',
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
-        },);
-        /**
-         The environment launcher the launcher itself uses, which answers the session's PATH.
-         */
-        await writeProgram({
-          folder: launcherBin,
-          name: 'launcher',
-          body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The unit manager the launcher must never reach.
@@ -1849,7 +1813,9 @@ await describe({
          */
         const sessionBin = join(
           folder.path,
-          'session-bin',
+          'checkout',
+          '.cache',
+          'chromapm-bin',
         );
         /**
          The checkout the run would work in.
@@ -1888,14 +1854,6 @@ await describe({
           folder: launcherBin,
           name: 'git',
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
-        },);
-        /**
-         The environment launcher the launcher itself uses, which answers the session's PATH and the node the unit runs.
-         */
-        await writeProgram({
-          folder: launcherBin,
-          name: 'launcher',
-          body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\n  *'command -v node')\n    printf '%s\\n' '${process.execPath}'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The manager this test reads a unit's name from, which is free because no unit holds it. It answers slowly enough that
@@ -2600,7 +2558,7 @@ await describe({
       },
     },),
     it({
-      name: 'makes the worktree and starts the run without an install of its own or a question about which node to run, because the wrapper\'s add copies node_modules and the launcher already runs on its node (issue 6339)',
+      name: 'makes the worktree and starts the run on the node it already runs on, and says where the worktree\'s node_modules comes from (issue 6339)',
       fn: async () => {
         await using folder = await makeFolder();
         /**
@@ -2615,7 +2573,9 @@ await describe({
          */
         const sessionBin = join(
           folder.path,
-          'session-bin',
+          'checkout',
+          '.cache',
+          'chromapm-bin',
         );
         /**
          The checkout the run would work in, which the launcher was told about and where its worktree goes.
@@ -2637,14 +2597,6 @@ await describe({
         const prompt = join(
           folder.path,
           'prompt.md',
-        );
-        /**
-         Where the launcher's launcher stand-in records every question and the folder it was asked in, which is how this test sees
-         whether an install ran in the worktree.
-         */
-        const launcherLog = join(
-          folder.path,
-          'launcher.log',
         );
         /**
          The folder the process table is read from, which holds only what this test put there.
@@ -2690,16 +2642,6 @@ await describe({
           folder: launcherBin,
           name: 'git',
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
-        },);
-        /**
-         The environment launcher the launcher itself uses, which records every question beside the folder it was asked in and answers the
-         session's `PATH`. Every other question, the node question this start no longer asks among them, ends with a refusal, so a
-         start that still asks it fails here rather than waiting out a bound.
-         */
-        await writeProgram({
-          folder: launcherBin,
-          name: 'launcher',
-          body: `printf '%s\\t%s\\n' "$PWD" "$*" >> '${launcherLog}'\ncase "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The manager this test reads a unit's name from, which is free because no unit holds it. It answers slowly enough that
@@ -2750,28 +2692,10 @@ await describe({
           model: OPENCODE_GO.model,
           environment: { PI_RUNS_PROCESS_FOLDER: processes, },
         },);
-        /**
-         Every question the launcher asked the environment launcher, each as the folder it was asked in and its words.
-         */
-        const asked = (await logIn(launcherLog,)).split('\n',)
-          .filter(function isAQuestion(line,) {
-            return line !== '';
-          },);
         expect(existsSync(unitMarker,),).toBe(true,);
         // The worktree add reached the stand-in, so the launch got past the worktree and the check below is not silence from a
         // start that never made one.
         expect(ended.stdout,).toContain('worktree add: status 0',);
-        expect(asked.some(function installsDependencies(question,) {
-          return question.includes('pnpm install',);
-        },),).toBe(false,);
-        // The one question the launcher still asks mise is there, so the check above is not an empty log passing for no install;
-        // and the node it runs the driver on is the node running the launcher, which no question asks mise for.
-        expect(asked.some(function asksTheSessionPath(question,) {
-          return question.endsWith('exec -- printenv PATH',);
-        },),).toBe(true,);
-        expect(asked.some(function asksForTheNode(question,) {
-          return question.includes('command -v node',);
-        },),).toBe(false,);
         /**
          The words the unit manager was asked with, one per line.
          */
@@ -2799,7 +2723,9 @@ await describe({
          */
         const sessionBin = join(
           folder.path,
-          'session-bin',
+          'checkout',
+          '.cache',
+          'chromapm-bin',
         );
         /**
          The checkout the runs would work in, which is where their worktrees go.
@@ -2966,14 +2892,6 @@ await describe({
           folder: launcherBin,
           name: 'git',
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  'rev-parse --git-common-dir')\n    if [ -z "$FIXTURE_COMMON_DIRECTORY" ]; then\n      printf '%s\\n' 'git: the common directory cannot be read' >&2\n      exit 1\n    fi\n    printf '%s\\n' "$FIXTURE_COMMON_DIRECTORY"\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
-        },);
-        /**
-         The environment launcher the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
-         */
-        await writeProgram({
-          folder: launcherBin,
-          name: 'launcher',
-          body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\n  *'command -v node'*)\n    printf '%s\\n' '${process.execPath}'\n    exit 0 ;;\nesac\nexit 0\n`,
         },);
         /**
          The manager this test reads a unit's name from, which is free because no unit holds it.
@@ -3234,7 +3152,7 @@ await describe({
         /**
          Where the stand-in of the session's own search path lives.
          */
-        const sessionBin = join(folder.path, 'session-bin',);
+        const sessionBin = join(folder.path, 'checkout', '.cache', 'chromapm-bin',);
         /**
          The checkout the run would work in.
          */
@@ -3274,14 +3192,6 @@ await describe({
           folder: launcherBin,
           name: 'git',
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    if [ -n "$HOLD_THE_WORKTREE_ADD_UNTIL" ]; then\n      printf '%s\\n' 'waiting' > "$HOLD_THE_WORKTREE_ADD_UNTIL"\n      seen=0\n      while [ ! -f "$RELEASE_THE_WORKTREE_ADD" ] && [ "$seen" -lt 1200 ]; do\n        sleep 0.05\n        seen=$((seen + 1))\n      done\n      if [ ! -f "$RELEASE_THE_WORKTREE_ADD" ]; then\n        printf '%s\\n' 'the worktree add was never released' >&2\n        exit 1\n      fi\n    fi\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
-        },);
-        /**
-         The environment launcher the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
-         */
-        await writeProgram({
-          folder: launcherBin,
-          name: 'launcher',
-          body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\n  *'command -v node'*)\n    printf '%s\\n' '${process.execPath}'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The manager this test reads a unit's name from, which is free because no unit holds it. It answers slowly enough that the

@@ -207,11 +207,6 @@ async function makeFolder({
   },);
   await writeProgram({
     folder: bins,
-    name: 'launcher',
-    body: `printf '%s\\n' '/bin:/usr/bin'`,
-  },);
-  await writeProgram({
-    folder: bins,
     name: 'ps',
     body: `printf '%s\\n' '${worktreeAddInFlight ? 'git     git worktree add /w feat/a' : 'node    node a-command-that-adds-nothing'}'`,
   },);

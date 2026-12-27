@@ -188,17 +188,6 @@ async function writeStandIns({ folder }: { readonly folder: string }): Promise<v
   },);
   await writeProgram({
     folder,
-    name: 'launcher',
-    body: [
-      'case "$*" in',
-      `  *'printenv PATH'*) printf '%s\\n' "$FAKE_PATH" ;;`,
-      `  *'command -v node'*) printf '%s\\n' "$(command -v node)" ;;`,
-      '  *) exit 0 ;;',
-      'esac',
-    ].join('\n',),
-  },);
-  await writeProgram({
-    folder,
     name: 'systemd-run',
     body: 'exit 0',
   },);
@@ -293,7 +282,6 @@ async function runTheBatch({
         HOME: folder.path,
         FAKE_LOG: folder.log,
         FAKE_CHECKOUT: folder.path,
-        FAKE_PATH: path,
         PI_RUNS_PROCESS_FOLDER: folder.processes,
         PI_RUNS_FREE_SPACE_BYTES: folder.freeSpaceBytes,
       },

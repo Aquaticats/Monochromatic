@@ -341,10 +341,7 @@ const turnCap = options.turnCap ?? await turnCapOfASendBack({
 /**
  The `PATH` the session's own processes get.
  */
-const sessionPath = await sessionPathOfAStart({
-  run: runCommandWithChildProcess,
-  checkoutFolder,
-},);
+const sessionPath = await sessionPathOfAStart({ checkoutFolder, },);
 
 /**
  This package's worktree launcher entry.

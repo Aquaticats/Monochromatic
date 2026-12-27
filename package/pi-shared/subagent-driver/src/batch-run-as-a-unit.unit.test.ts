@@ -422,11 +422,6 @@ await describe({
               name: 'systemd-run',
               body: `printf '%s\\n' "systemd-run $*" >> "$FAKE_LOG"`,
             },);
-            await writeProgram({
-              folder: folder.bins,
-              name: 'launcher',
-              body: `printf '%s\\n' '/bin:/usr/bin'`,
-            },);
             /**
              What the command printed.
              */
@@ -465,11 +460,6 @@ await describe({
               name: 'systemd-run',
               body: `printf '%s\\n' "systemd-run $*" >> "$FAKE_LOG"`,
             },);
-            await writeProgram({
-              folder: reopened.bins,
-              name: 'launcher',
-              body: `printf '%s\\n' '/bin:/usr/bin'`,
-            },);
             await runTheCommand({
               folder: reopened,
               words: [`--batch-file=${join(reopened.path, 'list.json',)}`,],
@@ -488,11 +478,6 @@ await describe({
               folder: bare.bins,
               name: 'systemd-run',
               body: `printf '%s\\n' "systemd-run $*" >> "$FAKE_LOG"`,
-            },);
-            await writeProgram({
-              folder: bare.bins,
-              name: 'launcher',
-              body: `printf '%s\\n' '/bin:/usr/bin'`,
             },);
             await runTheCommand({
               folder: bare,

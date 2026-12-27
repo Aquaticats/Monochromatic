@@ -101,7 +101,7 @@ type Fixture = {
 
  @example
  ```ts
- await writeProgram({ folder: '/t/bin', name: 'launcher', body: 'exit 0', });
+ await writeProgram({ folder: '/t/bin', name: 'git', body: 'exit 0', });
  ```
  */
 async function writeProgram({

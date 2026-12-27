@@ -1,5 +1,5 @@
 /**
- The long-lived start commands are started with `node <entry>` directly, with the `PATH` the environment launcher computed, rather
+ The long-lived start commands are started with `node <entry>` directly, with the checkout's folders on its `PATH`, rather
  than through a task runner that stays as a parent for the whole life of the command it started (issue 6991).
 
  The check reads the package's own README, where the command line a unit runs is written, so the documented start cannot go back to

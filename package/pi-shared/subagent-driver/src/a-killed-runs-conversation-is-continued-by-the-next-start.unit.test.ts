@@ -50,8 +50,6 @@ import {
   SCRATCH_ROOT_VARIABLE,
   errorCodeOf,
   makeAThrowawayRepository,
-  sessionPathOfAStart,
-  writeLauncher,
   writeProgram,
   writeSystemdRun,
 } from '../dist/final/node/index.mjs';
@@ -214,8 +212,8 @@ async function makeFolder(): Promise<ATestFolder> {
 /**
  Writes the programs the launcher, the gate and the driver find on their `PATH`: `mise`, `systemctl`, `systemd-run`, `git` and `pi`.
 
- The `PATH` a session is given answers `launcher exec -- printenv PATH` with itself, so the programs a start resolves are the ones of this
- folder and the node that runs them. `systemd-run` runs the unit's own command in this process's tree rather than asking this
+ The `PATH` a session is given holds this folder's programs, so the programs a start resolves are the ones of this folder and the
+ node that runs them. `systemd-run` runs the unit's own command in this process's tree rather than asking this
  machine's manager for a unit, and `systemctl` names no unit of this machine.
 
  @param folder - the folder whose programs are written
@@ -226,14 +224,6 @@ async function makeFolder(): Promise<ATestFolder> {
  ```
  */
 async function writeStandIns({ folder }: { readonly folder: ATestFolder },): Promise<void> {
-  /**
-   The `PATH` a session's own processes get.
-   */
-  const sessionPath = sessionPathOfAStart({ programFolder: folder.bins, },);
-  await writeLauncher({
-    folder: folder.bins,
-    sessionPath,
-  },);
   await writeProgram({
     folder: folder.bins,
     name: 'systemctl',
@@ -339,7 +329,6 @@ function environmentOf({ folder }: { readonly folder: ATestFolder },): Record<st
     // A driver posts a notification about a call it holds open too long: this one has no bus to post it on.
     DBUS_SESSION_BUS_ADDRESS: NO_BUS,
     FAKE_CHECKOUT: folder.repository,
-    FAKE_PATH: path,
     // The folder a run's own temporary files are made under, so the link a run's temporary folder is handed stands beside the
     // test's files rather than among the links of the runs this machine keeps.
     [SCRATCH_ROOT_VARIABLE]: folder.path,

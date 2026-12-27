@@ -120,7 +120,7 @@ export type RetryStartOptions = {
  This command reads its own two options wherever they stand, and hands every other word to the pool gate, so a `--` between them
  is optional: a task runner may drop a second `--` before it reaches the script. The gate has no `--deadline-seconds` and no
  `--period-seconds` of its own, so a word of either name can only be this command's. Start this command for a waiting run with
- `node src/retry-pi-run-start-until-a-pool-has-room.ts` under the environment launcher, so no task runner stays as its parent
+ `node src/retry-pi-run-start-until-a-pool-has-room.ts` directly in the checkout, so no task runner stays as its parent
  while it waits.
 
  @param commandLine - arguments after the program name

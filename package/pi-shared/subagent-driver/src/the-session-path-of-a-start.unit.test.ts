@@ -1,8 +1,8 @@
 /**
- The `PATH` a start reads for a session's own processes, through the environment launcher and without any task runner.
+ The `PATH` a start reads for a session's own processes: the checkout's own folders first, then the inherited path.
 
- The fixture is a disposable checkout of its own under the test harness's scratch root, with the launcher's committed declaration
- written by the test, so no checkout of this machine is read and no task runner is started.
+ The fixture is a disposable checkout of its own under the test harness's scratch root, with the folders a checkout holds
+ written by the test, so no checkout of this machine is read and no external program runs.
 
  @module
  */
@@ -11,9 +11,11 @@ import {
   mkdir,
   mkdtemp,
   rm,
-  writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  delimiter,
+  join,
+} from 'node:path';
 import {
   describe,
   expect,
@@ -21,10 +23,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import {
-  runCommandWithChildProcess,
-  environmentSessionPathOfAStart,
-} from '../dist/final/node/index.mjs';
+import { environmentSessionPathOfAStart, } from '../dist/final/node/index.mjs';
 
 /**
  A disposable checkout of this test, removed when the test ends.
@@ -36,60 +35,33 @@ type ACheckout = {
   readonly folder: string;
 
   /**
-   The checkout-relative entry the launcher declaration puts first on `PATH`.
-   */
-  readonly firstPathEntry: string;
-
-  /**
    Removes the checkout and everything under it.
    */
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
 /**
- Makes a disposable checkout with the launcher's committed repository declaration.
+ Makes a disposable checkout holding the folders the test names.
 
- @returns the checkout, its first declared `PATH` entry and how to remove it
+ @param folders - checkout-relative folders to create
+
+ @returns the checkout and how to remove it
 
  @example
  ```ts
- await using checkout = await makeACheckout();
+ await using checkout = await makeACheckout(['.cache/chromapm-bin',]);
  ```
  */
-async function makeACheckout(): Promise<ACheckout> {
+async function makeACheckout(folders: readonly string[],): Promise<ACheckout> {
   /**
    The checkout's folder.
    */
   const folder = await mkdtemp(join(scratchRoot(), 'session-path-of-a-start-',),);
-  /**
-   The declared entry, which the test places at the front of the expected `PATH`.
-   */
-  const relativeEntry = '.cache/test-bin';
-  await mkdir(join(folder, '.git', 'objects',), { recursive: true, },);
-  await mkdir(join(folder, '.git', 'refs',), { recursive: true, },);
-  await writeFile(join(folder, '.git', 'HEAD',), 'ref: refs/heads/main\n', 'utf8',);
-  await mkdir(join(folder, relativeEntry,), { recursive: true, },);
-  /**
-   The launcher's committed declaration inside this checkout.
-   */
-  const declarationFolder = join(
-    folder,
-    'package',
-    'environment',
-    'launcher',
-  );
-  await mkdir(declarationFolder, { recursive: true, },);
-  await writeFile(
-    join(declarationFolder, 'repository-declaration.json',),
-    JSON.stringify({
-      pathEntries: [relativeEntry,],
-      variables: {},
-    },),
-    { encoding: 'utf8', mode: 0o644, },
-  );
+  await Promise.all(folders.map(async function makeFolder(folderRelative,) {
+    await mkdir(join(folder, folderRelative,), { recursive: true, },);
+  },),);
   return {
     folder,
-    firstPathEntry: join(folder, relativeEntry,),
     async [Symbol.asyncDispose]() {
       await rm(folder, { recursive: true, force: true, },);
     },
@@ -100,28 +72,59 @@ await describe({
   name: environmentSessionPathOfAStart.name,
   children: [
     it({
-      name: 'reads the declared PATH from a disposable checkout without Mise, and node answers on it',
+      name: 'puts every checkout folder that is there before the inherited path, in the declared order',
       fn: async () => {
-        await using checkout = await makeACheckout();
+        /**
+         The checkout-relative folders the fixture holds.
+         */
+        const present = [
+          '.cache/search-shadow-bin',
+          '.cache/chromapm-bin',
+          'node_modules/.bin',
+          'package/a/b/node_modules/.bin',
+          'package/z/y/node_modules/.bin',
+        ];
+        await using checkout = await makeACheckout(present,);
+        /**
+         The search path the process inherited.
+         */
+        const inherited = ['/usr/bin', '/bin',].join(delimiter,);
 
         const sessionPath = await environmentSessionPathOfAStart({
-          run: runCommandWithChildProcess,
           checkoutFolder: checkout.folder,
+          searchPath: inherited,
         },);
 
-        expect(sessionPath.split(':',)[0],).toBe(checkout.firstPathEntry,);
+        expect(sessionPath.split(delimiter,),).toEqual([
+          join(checkout.folder, '.cache', 'search-shadow-bin',),
+          join(checkout.folder, '.cache', 'chromapm-bin',),
+          join(checkout.folder, 'node_modules', '.bin',),
+          join(checkout.folder, 'package', 'a', 'b', 'node_modules', '.bin',),
+          join(checkout.folder, 'package', 'z', 'y', 'node_modules', '.bin',),
+          '/usr/bin',
+          '/bin',
+        ],);
+      },
+    },),
+    it({
+      name: 'leaves out each folder the checkout does not hold and keeps an inherited entry once',
+      fn: async () => {
+        await using checkout = await makeACheckout(['.cache/chromapm-bin',],);
         /**
-         What node answered when started on that path.
+         The search path the process inherited.
          */
-        const node = await runCommandWithChildProcess({
-          command: 'node',
-          words: ['--version',],
-          folder: checkout.folder,
-          environment: { PATH: sessionPath, },
+        const inherited = ['/usr/bin', '/bin', '/usr/bin',].join(delimiter,);
+
+        const sessionPath = await environmentSessionPathOfAStart({
+          checkoutFolder: checkout.folder,
+          searchPath: inherited,
         },);
-        expect(node.status,).toBe(0,);
-        expect(node.stdout.trim().startsWith('v',),).toBe(true,);
-        expect(node.stdout.trim().includes('.',),).toBe(true,);
+
+        expect(sessionPath.split(delimiter,),).toEqual([
+          join(checkout.folder, '.cache', 'chromapm-bin',),
+          '/usr/bin',
+          '/bin',
+        ],);
       },
     },),
   ],

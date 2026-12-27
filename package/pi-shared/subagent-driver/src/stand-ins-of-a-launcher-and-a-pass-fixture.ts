@@ -272,11 +272,6 @@ exit 0`,
       `printf '%s\\n' 'pi-a-round-that-was-running.service loaded active running a round'`,
     ].join('\n',),
   },);
-  await writeProgram({
-    folder: bins,
-    name: 'launcher',
-    body: `printf '%s\\n' '/bin:/usr/bin'`,
-  },);
   /**
    The gate a pass asks, which is a stand-in for the pools' own answer and never the gate of this package.
    */

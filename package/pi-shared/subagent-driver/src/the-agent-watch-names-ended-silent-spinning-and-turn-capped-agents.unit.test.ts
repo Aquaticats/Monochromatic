@@ -227,11 +227,6 @@ async function makeFixture(): Promise<Fixture> {
     name: 'git',
     body: 'if [ "$3" = "worktree" ] && [ "$4" = "list" ]; then cat "$STAND_IN_WORKTREES"; exit 0; fi\nif [ "$3" = "for-each-ref" ]; then cat "$STAND_IN_REFS"; exit 0; fi\nexit 1\n',
   },);
-  await writeProgram({
-    folder: bins,
-    name: 'launcher',
-    body: 'if [ "$1" = "exec" ]; then printf "/usr/bin:/bin\\n"; exit 0; fi\nexit 1\n',
-  },);
   return {
     path,
     bins,
