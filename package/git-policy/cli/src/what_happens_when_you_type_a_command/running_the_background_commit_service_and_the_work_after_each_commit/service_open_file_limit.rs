@@ -66,6 +66,7 @@ pub(crate) fn take_the_hard_open_file_limit() {
 /// ```ts
 /// function openFileLimits(): [number, number] { const had = getrlimit(RLIMIT_NOFILE); return [had.cur, had.max]; }
 /// ```
+#[cfg(test)]
 pub(crate) fn open_file_limits() -> (u64, u64) {
     let mut had: libc::rlimit = libc::rlimit {
         rlim_cur: 0,
