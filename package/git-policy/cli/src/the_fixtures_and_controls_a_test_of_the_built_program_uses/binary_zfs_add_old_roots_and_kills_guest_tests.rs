@@ -31,6 +31,8 @@ use super::{
     POLL,
     PROOF_RETRY_BASE,
     WAIT,
+    assert_ignored_node_modules_usable,
+    assert_last_line_says_what_the_worktree_has,
     guest,
     output_of_the_started_child,
     spawn_owned,
@@ -38,6 +40,7 @@ use super::{
     this_boot,
     wait_for_the_capture_hold_serving_the_handler,
     wait_for_waiting_change,
+    write_ignored_node_modules,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::read_capture;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
@@ -419,6 +422,7 @@ fn a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_i
     let _restore = fixture.shared_restore(Some("refusing-root-half"));
     let name: &str = "refusing-root-half";
     fixture.clear_the_slot(name);
+    let _ignored = write_ignored_node_modules(&fixture);
     let old_snapshot = Rc::new(RefCell::new(None));
     let old_clone = Rc::new(RefCell::new(None));
     let seen_snapshot = Rc::clone(&old_snapshot);
@@ -444,6 +448,7 @@ fn a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_i
         "the line names the root half's refusal: {said}"
     );
     let record: BindingRecord = assert_good_worktree(&fixture, name);
+    assert_ignored_node_modules_usable(&fixture, name);
     assert_ne!(
         *old_snapshot.borrow(),
         record.origin_snapshot_guid,
@@ -472,6 +477,7 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
     let _restore = fixture.shared_restore(Some("silent-root-half"));
     let name: &str = "silent-root-half";
     fixture.clear_the_slot(name);
+    let _ignored = write_ignored_node_modules(&fixture);
     let old_snapshot_name = Rc::new(RefCell::new(String::new()));
     let old_clone = Rc::new(RefCell::new(None));
     let seen_snapshot_name = Rc::clone(&old_snapshot_name);
@@ -516,6 +522,8 @@ fn a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the
         said.contains("commit service"),
         "the add says the attempt is left to the commit service: {said}"
     );
+    assert_ignored_node_modules_usable(&fixture, name);
+    assert_last_line_says_what_the_worktree_has(said.as_str());
     if snapshot_stands {
         assert_eq!(
             Some(fixture.dataset_guid(clone_name.as_str())),
