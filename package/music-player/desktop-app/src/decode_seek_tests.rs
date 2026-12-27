@@ -322,9 +322,20 @@ fn every_place_in_halves_aac_lands_on_its_tone() {
         (14.5, 1760.0),
     ];
     let mut bad: Vec<String> = Vec::new();
+    let mut in_order = track("halves-aac.mka");
+    let rate = f64::from(in_order.spec().rate);
+    let mut whole: Vec<f32> = Vec::new();
+    loop {
+        let chunk = in_order
+            .next_chunk()
+            .expect("the tone file decodes in order");
+        if chunk.is_empty() {
+            break;
+        }
+        whole.extend(chunk);
+    }
     for (place, expected) in places {
         let mut source = track("halves-aac.mka");
-        let rate = f64::from(source.spec().rate);
         source.seek(place).expect("the tone file seeks");
         let target = (0.4 * rate) as usize;
         let mut samples: Vec<f32> = Vec::new();
@@ -340,9 +351,20 @@ fn every_place_in_halves_aac_lands_on_its_tone() {
             .filter(|pair| return (pair[0] <= 0.0) != (pair[1] <= 0.0))
             .count();
         let hz = crossings as f64 * rate / samples.len() as f64 / 2.0;
+        let start = (place * rate) as usize;
+        let in_order_window = &whole[start.min(whole.len())..(start + target).min(whole.len())];
+        let in_order_crossings = in_order_window
+            .windows(2)
+            .filter(|pair| return (pair[0] <= 0.0) != (pair[1] <= 0.0))
+            .count();
+        let in_order_hz = if in_order_window.is_empty() {
+            0.0
+        } else {
+            in_order_crossings as f64 * rate / in_order_window.len() as f64 / 2.0
+        };
         if (hz - expected).abs() > 80.0 {
             bad.push(format!(
-                "at {place} s: {hz:.1} Hz instead of {expected:.0} Hz"
+                "at {place} s: {hz:.1} Hz instead of {expected:.0} Hz (in order: {in_order_hz:.1} Hz)"
             ));
         }
     }
