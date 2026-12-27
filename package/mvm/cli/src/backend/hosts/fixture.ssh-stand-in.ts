@@ -30,10 +30,6 @@ import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
-import {
-  WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
-  WINDOWS_DEV_TOOLS_MANIFEST_PATH,
-} from '../../../dist/final/node/index.mjs';
 
 /**
  State directory the stand-in reads its world from.
@@ -2141,6 +2137,14 @@ async function runWindowsGuestInner({
       if (entry.includes('=',))
         markerEntries.push(entry,);
     }
+    /**
+     Guest paths of the dev-tools layer. They are loaded here and not at the start of this program, which starts anew
+     for each call of a test and would load the whole built program each time.
+     */
+    const {
+      WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
+      WINDOWS_DEV_TOOLS_MANIFEST_PATH,
+    } = await import('../../../dist/final/node/index.mjs');
     /**
      Guest manifest file the stand-in writes.
      */
