@@ -12734,14 +12734,16 @@ git-lfs or ssh commands of this package that may reach a login set `GIT_ASKPASS`
 `SSH_ASKPASS=false` and `SSH_ASKPASS_REQUIRE=force`
 ([why][askpass-dialog]).
 
-Set only `GIT_TERMINAL_PROMPT=0` and the desktop's password dialog still opens on a host whose `SSH_ASKPASS` names one;
+Set only `GIT_TERMINAL_PROMPT=0` and the desktop's password dialog still opens on a host whose `SSH_ASKPASS` names one,
+because Git and `git-lfs` try the askpass programs before they read `GIT_TERMINAL_PROMPT`;
 leave out the two OpenSSH variables and an `ssh://` remote still asks for a key's passphrase,
-which the owner counts as a credential (answer of 2026-11-19T16:58:00-05:00,
-"Passphrases count too");
-`SSH_ASKPASS_REQUIRE=never` alone stops the askpass program and not OpenSSH's own question at a terminal
-(measured through this wrapper at a real pseudo-terminal,
-2026-11-19),
-so the rule names a program that answers nothing and tells OpenSSH to use it everywhere.
+which the owner counts as a credential;
+and `SSH_ASKPASS_REQUIRE=never` alone stops the askpass program but not OpenSSH's own question at a terminal.
+[Git tries three prompt programs before it looks at `GIT_TERMINAL_PROMPT`](../../../doc/troubleshooting/git-askpass-dialog-despite-terminal-prompt-off.md#git-tries-three-prompt-programs-before-it-looks-at-git_terminal_prompt)
+in the troubleshooting note has the order's source trace,
+and [`SSH_ASKPASS_REQUIRE=never` does not reach OpenSSH's own terminal question](../../../doc/troubleshooting/git-askpass-dialog-despite-terminal-prompt-off.md#ssh_askpass_requirenever-does-not-reach-opensshs-own-terminal-question-found-2026-11-19)
+has the source of `force`,
+the owner's answer ("Passphrases count too") and the measurements.
 In a Rust test that is `.env("GIT_ASKPASS", "")`,
 `.env("GIT_TERMINAL_PROMPT", "0")`,
 `.env("SSH_ASKPASS", "false")` and `.env("SSH_ASKPASS_REQUIRE", "force")`.
