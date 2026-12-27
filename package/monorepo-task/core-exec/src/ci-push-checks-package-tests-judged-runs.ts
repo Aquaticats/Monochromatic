@@ -232,7 +232,8 @@ async function judgedJointTasksOf({
   /**
    Whether the call printed Pants' line that it ran no target.
    */
-  const ranNothing = run.output.includes(PANTS_RAN_NOTHING,);
+  const ranNothing = run.output
+    .includes(PANTS_RAN_NOTHING,);
   /**
    Whether every task printed a completed line and the call passed.
    */
