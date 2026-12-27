@@ -120,6 +120,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use std::cell::RefCell;
 use std::ffi::OsString;
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::PathBuf;
 
 /// A mount-intent source that answers no clone has an intent set.
@@ -178,6 +179,28 @@ fn a_rerun_after_an_interrupted_checkout_ends_with_a_whole_worktree() {
             "second.txt",
         ],
     );
+    let exclude: PathBuf = repo.join(".git").join("info").join("exclude");
+    if let Some(parent) = exclude.parent() {
+        std::fs::create_dir_all(parent).expect("the git exclude folder");
+    }
+    std::fs::write(exclude.as_path(), b"node_modules/\n").expect("the ignore rule");
+    for (folder, wanted) in [
+        (repo.join("node_modules").join("usable"), "root-usable"),
+        (
+            repo.join("packages").join("one").join("node_modules").join("usable"),
+            "package-usable",
+        ),
+    ] {
+        std::fs::create_dir_all(folder.as_path()).expect("the ignored folder");
+        let program: PathBuf = folder.join("print.sh");
+        std::fs::write(
+            program.as_path(),
+            format!("#!/bin/sh\necho {wanted}\n").as_bytes(),
+        )
+        .expect("the ignored program");
+        std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
+            .expect("the ignored program's mode");
+    }
     let slot: PathBuf = root.join("worktrees").join("topic");
     std::fs::create_dir_all(slot.parent().expect("the worktrees folder"))
         .expect("the worktrees folder");
@@ -339,7 +362,7 @@ fn a_rerun_after_an_interrupted_checkout_ends_with_a_whole_worktree() {
     let resumed: ResumedSettle =
         resume_a_proof_settle(&steps, &mut record).expect("the rerun finishes the checkout");
     assert!(
-        matches!(resumed, ResumedSettle::FellBack(_)),
+        matches!(&resumed, ResumedSettle::FellBack(_)),
         "the rerun answers the fallback's lines"
     );
     assert_eq!(
@@ -350,6 +373,39 @@ fn a_rerun_after_an_interrupted_checkout_ends_with_a_whole_worktree() {
         std::fs::read(slot.join("second.txt")).expect("the second tracked file is checked out"),
         b"second\n"
     );
+    for (relative, wanted) in [
+        ("node_modules/usable/print.sh", "root-usable"),
+        ("packages/one/node_modules/usable/print.sh", "package-usable"),
+    ] {
+        let program: PathBuf = slot.join(relative);
+        let output = std::process::Command::new(program.as_path())
+            .current_dir(slot.as_path())
+            .output()
+            .expect("the copied ignored program runs");
+        assert!(
+            output.status.success(),
+            "the copied ignored program {relative} runs: {}",
+            String::from_utf8_lossy(output.stderr.as_slice())
+        );
+        assert_eq!(
+            String::from_utf8_lossy(output.stdout.as_slice()).trim(),
+            wanted,
+            "the copied ignored program {relative} answers from the new worktree"
+        );
+    }
+    if let ResumedSettle::FellBack(lines) = &resumed {
+        let last: String = lines
+            .iter()
+            .flat_map(|line| return line.lines())
+            .filter(|line| return !line.trim().is_empty())
+            .next_back()
+            .unwrap_or("")
+            .to_string();
+        assert!(
+            last.contains("ignored files") && last.contains("`node_modules`"),
+            "the last line says what the worktree has: {last}"
+        );
+    }
     assert!(
         registration.join("index").is_file(),
         "the worktree's index stands, so Git can use the folder"
