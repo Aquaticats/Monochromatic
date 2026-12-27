@@ -132,7 +132,7 @@ export function judgementOf({
    Every error finding the linter printed, wherever its file stands.
    */
   const errors = findings.filter(function isError(finding,) {
-    return (finding.severity === ERROR_SEVERITY) && (!finding.filename.startsWith('package/git-policy/cli/',));
+    return finding.severity === ERROR_SEVERITY;
   },);
   /**
    How many processing failures the linter printed at all, which its status 2 promises it did.
