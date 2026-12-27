@@ -310,7 +310,6 @@ fn mount_points_on(
     identity: &FsId,
     deadline: Duration,
 ) -> Result<MountPoints, MountPointsError> {
-    return Ok(MountPoints::default());
     let started: Instant = Instant::now();
     check_the_identity(identity, computer.operating_system())?;
     // `map_err` turns the file error into this function's error before `?` returns it.
