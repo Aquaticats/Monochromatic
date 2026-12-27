@@ -74,7 +74,12 @@ export function guardRenderModeOf({
   readonly needsGraphics: boolean;
 }): GuardRenderMode {
   if (!needsGraphics) return 'none';
-  if (process.env.MONOCHROMATIC_GUARD_RENDER_MODE === 'cpu-vulkan-for-tests') return 'cpu-vulkan-for-tests';
+  /**
+   The render mode the environment forces, if any.
+   */
+  const forcedMode = process.env
+    .MONOCHROMATIC_GUARD_RENDER_MODE;
+  if (forcedMode === 'cpu-vulkan-for-tests') return 'cpu-vulkan-for-tests';
   return hasGraphicsCard ? 'hardware' : 'cpu-vulkan-for-tests';
 }
 

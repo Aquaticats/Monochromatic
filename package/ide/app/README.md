@@ -5332,6 +5332,16 @@ and the guard inspections `bin/inspect-annotation-guards.ts`,
 `bin/inspect-source-guards.ts`,
 `bin/inspect-theme-guards.ts`,
 and `bin/inspect-watch-guards.ts`.
+The eleven guard inspections share `bin/run-guard-cases.ts`,
+which runs each selected case's baseline,
+removes its safeguard,
+restores the changed files,
+and continues after a red case.
+Each script ends with one JSON verdict line per selected case
+(`guardCase`,
+`verdict`,
+and `reason`)
+and exits with status 1 when any verdict is red.
 Only types,
 the one-object call shape,
 and the few narrowings that the strict options demand were added to them;
