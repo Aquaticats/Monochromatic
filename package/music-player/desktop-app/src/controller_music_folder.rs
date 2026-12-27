@@ -365,6 +365,9 @@ pub(crate) struct MusicFolderStart {
     /// Test-only gate called before the look walks.
     #[cfg(test)]
     pub(crate) look_gate: Option<Arc<dyn Fn() + Send + Sync>>,
+    /// Test-only channel told when a look thread ends.
+    #[cfg(test)]
+    pub(crate) look_finished: Option<mpsc::Sender<u64>>,
 }
 
 /// What:
@@ -438,6 +441,8 @@ impl MusicFolderStart {
             away_from_the_chosen_folder: false,
             #[cfg(test)]
             look_gate: None,
+            #[cfg(test)]
+            look_finished: None,
         };
     }
 }

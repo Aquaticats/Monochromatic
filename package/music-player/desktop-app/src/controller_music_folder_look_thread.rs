@@ -21,6 +21,8 @@ impl Controller {
         let wake: Thread = thread::current();
         #[cfg(test)]
         let gate = self.music_folder_start.look_gate.clone();
+        #[cfg(test)]
+        let finished = self.music_folder_start.look_finished.clone();
         let look_root: PathBuf = root_path.clone();
         // A cache that is awake is fed by this walk, so that it needs none of its own.
         let private: Option<wake::PrivateListing> = if self.peaks.is_asleep() {
@@ -88,6 +90,10 @@ impl Controller {
                 if listed_in.send(()).is_ok() {
                     wake.unpark();
                 }
+            }
+            #[cfg(test)]
+            if let Some(finished) = finished {
+                let _ = finished.send(id);
             }
         });
         self.music_folder_start.look = Some(LookRun {

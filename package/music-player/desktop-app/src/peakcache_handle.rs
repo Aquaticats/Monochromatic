@@ -62,6 +62,21 @@ use super::service::{
     WriteSender,
 };
 
+/// One call of the listing side,
+/// kept in tests to see what reached the private cache.
+#[cfg(test)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum ListingCall {
+    /// The listing began.
+    Begin,
+    /// The listing ended.
+    Finish,
+    /// Page rows were sent.
+    Page(Vec<PathBuf>),
+    /// Time locks of a folder were tried.
+    Locks(Vec<String>),
+}
+
 /// Shareable handle holding only channel senders to the peak-cache actor thread.
 #[derive(Clone)]
 pub(crate) struct CacheHandle {
@@ -77,6 +92,10 @@ pub(crate) struct CacheHandle {
     /// Clock a retry test moves from another thread.
     #[cfg(test)]
     retry_clock: RetryClock,
+    /// Listing calls made through this handle,
+    /// for tests.
+    #[cfg(test)]
+    listing_log: std::sync::Arc<std::sync::Mutex<Vec<ListingCall>>>,
 }
 
 /// Synchronous cache operations forwarding to the actor thread.
@@ -101,6 +120,8 @@ impl CacheHandle {
             forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: RetryClock::production(),
+            #[cfg(test)]
+            listing_log: std::sync::Arc::default(),
         };
     }
 
@@ -135,6 +156,8 @@ impl CacheHandle {
             forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: clock,
+            #[cfg(test)]
+            listing_log: std::sync::Arc::default(),
         };
         // What:     Ask the worker for the constant test answer and wait for it to settle.
         // Why:      the previous synchronous unlock made a reopened test store readable on its first lookup.
@@ -177,6 +200,8 @@ impl CacheHandle {
             forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: clock,
+            #[cfg(test)]
+            listing_log: std::sync::Arc::default(),
         };
     }
 
@@ -192,6 +217,8 @@ impl CacheHandle {
             forgotten: ForgottenLevels::default(),
             #[cfg(test)]
             retry_clock: clock,
+            #[cfg(test)]
+            listing_log: std::sync::Arc::default(),
         };
     }
 

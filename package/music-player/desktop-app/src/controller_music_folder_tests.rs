@@ -327,6 +327,184 @@ fn a_start_with_a_device_file_shows_the_list_before_the_look_and_opens_no_music_
 }
 
 #[test]
+fn a_look_that_is_left_asks_no_more_folders_of_its_folder() {
+    let tree = TempTree::new("mf-look-left-folders");
+    let root_a = tree.path("a");
+    let root_b = tree.path("b");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&app).expect("app");
+    std::fs::create_dir_all(&home).expect("home");
+    let mut seeded = Vec::new();
+    for folder in ["first", "second", "third", "fourth"] {
+        let relative = format!("{folder}/track.flac");
+        put_fixture(&root_a.join(&relative), "tone.flac");
+        seeded.push((relative, Some(0.5_f32)));
+    }
+    let seeded_refs: Vec<(&str, Option<f32>)> = seeded
+        .iter()
+        .map(|(name, gain)| return (name.as_str(), *gain))
+        .collect();
+    seed_cache(&root_a, &app, &home, &seeded_refs);
+    put_fixture(&root_b.join("b.flac"), "tone.flac");
+    seed_cache(&root_b, &app, &home, &[("b.flac", Some(0.5))]);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    let (finished_in, finished) = mpsc::channel::<u64>();
+    controller.music_folder_start.look_finished = Some(finished_in);
+    let gate = crate::folder_question::hung_drive::ListingGate::hold_after_listing(
+        &root_a.join("first"),
+    );
+    controller.handle_command(Command::OpenRoot {
+        root: root_a.clone(),
+        select: None,
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.look.is_some(),
+        "the look of A started",
+    );
+    let a_id: u64 = controller
+        .music_folder_start
+        .look
+        .as_ref()
+        .expect("look of A")
+        .id;
+    assert!(
+        gate.wait_until_held() > 0,
+        "the look of A reached its first subfolder"
+    );
+    controller.handle_command(Command::OpenRoot {
+        root: root_b.clone(),
+        select: None,
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.integrated_looks > 0,
+        "the look of B finished",
+    );
+    let b_id: u64 = controller.music_folder_start.look_id;
+    assert_eq!(
+        finished
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
+            .expect("the look of B ended"),
+        b_id,
+        "the look of B ended"
+    );
+    crate::folder_listing::reset_listing_counts();
+    gate.release();
+    assert_eq!(
+        finished
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
+            .expect("the look of A ended"),
+        a_id,
+        "the look of A ended"
+    );
+    assert_eq!(
+        crate::folder_listing::listed_folders(),
+        0,
+        "no further folder of A was asked for"
+    );
+}
+
+#[test]
+fn a_look_that_is_left_sends_nothing_more_to_the_private_cache() {
+    let tree = TempTree::new("mf-look-left-cache");
+    let root_a = tree.path("a");
+    let root_b = tree.path("b");
+    let app = tree.path("app");
+    let home = tree.path("home");
+    std::fs::create_dir_all(&app).expect("app");
+    std::fs::create_dir_all(&home).expect("home");
+    let mut seeded = Vec::new();
+    for folder in ["first", "second", "third", "fourth"] {
+        let relative = format!("{folder}/track.flac");
+        put_fixture(&root_a.join(&relative), "tone.flac");
+        seeded.push((relative, Some(0.5_f32)));
+    }
+    let seeded_refs: Vec<(&str, Option<f32>)> = seeded
+        .iter()
+        .map(|(name, gain)| return (name.as_str(), *gain))
+        .collect();
+    seed_cache(&root_a, &app, &home, &seeded_refs);
+    put_fixture(&root_b.join("b.flac"), "tone.flac");
+    seed_cache(&root_b, &app, &home, &[("b.flac", Some(0.5))]);
+    crate::refusing_folders::remember(&root_a, true);
+    crate::refusing_folders::remember(&root_b, true);
+    let (mut controller, _updates) = test_controller(&app, &home);
+    let (finished_in, finished) = mpsc::channel::<u64>();
+    controller.music_folder_start.look_finished = Some(finished_in);
+    let gate = crate::folder_question::hung_drive::ListingGate::hold_after_listing(
+        &root_a.join("first"),
+    );
+    controller.handle_command(Command::OpenRoot {
+        root: root_a.clone(),
+        select: None,
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| {
+            return state.music_folder_start.look.is_some() && !state.peaks.is_asleep();
+        },
+        "the look of A started with the private cache awake",
+    );
+    let a_id: u64 = controller
+        .music_folder_start
+        .look
+        .as_ref()
+        .expect("look of A")
+        .id;
+    assert!(
+        gate.wait_until_held() > 0,
+        "the look of A reached its first subfolder"
+    );
+    controller.handle_command(Command::OpenRoot {
+        root: root_b.clone(),
+        select: None,
+        play: false,
+    });
+    wait_until(
+        &mut controller,
+        |state| return state.music_folder_start.integrated_looks > 0,
+        "the look of B finished",
+    );
+    let b_id: u64 = controller.music_folder_start.look_id;
+    assert_eq!(
+        finished
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
+            .expect("the look of B ended"),
+        b_id,
+        "the look of B ended"
+    );
+    let b_track = root_b.join("b.flac");
+    let b_calls = controller.peaks.listing_calls();
+    assert!(
+        b_calls.iter().any(|call| return matches!(call, crate::peakcache::ListingCall::Page(paths) if paths.contains(&b_track))),
+        "B's rows reached the private cache"
+    );
+    assert!(
+        b_calls.iter().any(|call| return matches!(call, crate::peakcache::ListingCall::Finish)),
+        "B's listing ended"
+    );
+    controller.peaks.clear_listing_calls();
+    gate.release();
+    assert_eq!(
+        finished
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
+            .expect("the look of A ended"),
+        a_id,
+        "the look of A ended"
+    );
+    assert_eq!(
+        controller.peaks.listing_calls(),
+        Vec::new(),
+        "nothing of A reached the private cache after B was opened"
+    );
+}
+
+#[test]
 fn files_added_changed_and_removed_while_closed_edit_the_list_in_place_and_clear_changed_levels() {
     let tree = TempTree::new("mf-changes");
     let root = tree.path("library");

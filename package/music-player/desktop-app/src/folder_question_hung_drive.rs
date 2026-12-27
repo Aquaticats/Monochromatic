@@ -213,6 +213,84 @@ pub(crate) fn take_the_time_of_a_listing(folder: &Path) {
     }
 }
 
+/// Listing gates that hold one folder's listing after its entries are read.
+static AFTER_LISTING: Mutex<Option<HashMap<PathBuf, Arc<State>>>> = Mutex::new(None);
+
+/// One folder whose listing is held after its entries are read,
+/// answering again when released or dropped.
+pub(crate) struct ListingGate {
+    /// The folder held.
+    folder: PathBuf,
+    /// Shared with the waiting thread.
+    state: Arc<State>,
+}
+
+/// Holding and releasing one folder's listing.
+impl ListingGate {
+    /// Hold every listing of `folder` after its entries are read.
+    pub(crate) fn hold_after_listing(folder: &Path) -> ListingGate {
+        let state: Arc<State> = Arc::new(State::default());
+        let mut gates = crate::mutex_poison_recovery::lock_recovering_from_poison(&AFTER_LISTING);
+        gates
+            .get_or_insert_with(HashMap::new)
+            .insert(folder.to_path_buf(), Arc::clone(&state));
+        return ListingGate {
+            folder: folder.to_path_buf(),
+            state,
+        };
+    }
+
+    /// Wait until the listing reached the gate,
+    /// and say how many times it did.
+    pub(crate) fn wait_until_held(&self) -> usize {
+        let arrivals =
+            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.arrivals);
+        let arrived = self
+            .state
+            .bell
+            .wait_timeout_while(arrivals, LONGEST_HANG, |count| return *count == 0)
+            .unwrap_or_else(|error| return error.into_inner())
+            .0;
+        return *arrived;
+    }
+
+    /// Let the listing answer.
+    pub(crate) fn release(&self) {
+        *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.released) = true;
+        self.state.bell.notify_all();
+    }
+}
+
+/// A test that ends releases its thread and forgets the folder.
+impl Drop for ListingGate {
+    /// Release the waiting thread.
+    fn drop(&mut self) {
+        self.release();
+        let mut gates = crate::mutex_poison_recovery::lock_recovering_from_poison(&AFTER_LISTING);
+        if let Some(map) = gates.as_mut() {
+            map.remove(&self.folder);
+        }
+    }
+}
+
+/// Wait after one folder's listing was read,
+/// when a test holds it.
+pub(crate) fn wait_after_listing(folder: &Path) {
+    let state: Option<Arc<State>> = crate::mutex_poison_recovery::lock_recovering_from_poison(
+        &AFTER_LISTING,
+    )
+    .as_ref()
+    .and_then(|map| return map.get(folder).cloned());
+    let Some(state) = state else {
+        return;
+    };
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.arrivals) += 1;
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) += 1;
+    state.bell.notify_all();
+    sleep_until_released(&state);
+    *crate::mutex_poison_recovery::lock_recovering_from_poison(&state.waiting) -= 1;
+}
+
 /// Sleep until the test lets the drive answer.
 fn sleep_until_released(state: &State) {
     let released = crate::mutex_poison_recovery::lock_recovering_from_poison(&state.released);
