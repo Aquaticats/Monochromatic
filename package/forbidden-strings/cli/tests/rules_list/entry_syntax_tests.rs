@@ -220,6 +220,9 @@ fn a_symlink_spelling_of_one_rules_file_exits_2() {
 }
 
 /// A path ending in a question mark is named as optional by doubling the mark.
+/// Unix-only:
+/// Windows file names cannot hold a question mark.
+#[cfg(unix)]
 #[test]
 fn a_doubled_question_mark_names_a_path_that_ends_in_one() {
     let root = two_file_fixture("doubled");
