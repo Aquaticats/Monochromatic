@@ -9,6 +9,10 @@
 // Why:      Tests call the controller's pump and read its audio state.
 use super::*;
 
+// What:     `use std::path::PathBuf;`. The owned scratch folder path.
+// Why:      The helper returns the folder it made.
+use std::path::PathBuf;
+
 // What:     `use ringbuf::traits::{Consumer, Split};`. The ring's read end and split.
 // Why:      The tests build the ring and take samples the way the output does.
 use ringbuf::traits::{
@@ -211,7 +215,7 @@ fn the_first_sample_after_a_start_has_the_kept_volume() {
 #[test]
 fn a_song_level_the_crossing_and_a_measurement_stay_the_same_at_every_percentage() {
     let measurements = [0_u8, 1, 23, 40, 100];
-    let mut baseline: Option<(u32, u32, u32, u32, u32)> = None;
+    let mut baseline: Option<(u32, u32, u32, u32, u64)> = None;
     for percent in measurements {
         let dir = temp_folder(&format!("same-{percent}"));
         let cache = CacheHandle::open_at(dir.join("peak-cache"));
