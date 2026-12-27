@@ -4188,6 +4188,11 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
         crate::support_fixture_ends_started_services::end_the_programs_running_from(
             fixture.root.as_path(),
         );
+    *fixture.service_launch.lock().expect("the service launch") =
+        crate::support_resource_limits::ServiceLaunch {
+            the_command_starts_it: true,
+            ..crate::support_resource_limits::ServiceLaunch::default()
+        };
     let (held_then, _damaged) =
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path());
     assert_eq!(held_then.len(), 1, "the commit is held as a record");
