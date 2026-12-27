@@ -18,10 +18,12 @@ import {
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
 import {
+  buildGuardScriptedServer,
   guardFeatureArguments,
   guardPodmanArguments,
   guardRenderModeLine,
   guardRenderModeOf,
+  guardScriptedServerBuildCommand,
   hostHasGraphicsCard,
   resolveGuardCache
 } from './guard-inspection-container.ts';
@@ -141,6 +143,22 @@ const origin = process.cwd();
   { recursive: true }
 ));
 console.log(`SOURCE_GUARD_ARTIFACT=${  artifact}`);
+
+/**
+ The window tests start the scripted server from beside the test binary; no mutation touches it.
+ */
+await buildGuardScriptedServer({
+  artifact,
+  podmanArguments: guardPodmanArguments({
+    source,
+    cache,
+    cargoHome,
+    packageFolder: origin,
+    containerLimits,
+    renderMode,
+    command: guardScriptedServerBuildCommand(),
+  }),
+});
 
 
 

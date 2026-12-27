@@ -1739,6 +1739,71 @@ its packaging and the release workflow are those of the first alpha.
 [platforms-021a4]: https://github.com/Aquaticats/Monochromatic/actions/runs/52069580652
 [release-021a4]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.4
 
+### Published Music Player 0.2.1-alpha.5 (2026-12-27T09:26:41-05:00)
+
+[0.2.1-alpha.5][release-021a5] came out of `6f1ffbdd69c` ([run][platforms-021a5]),
+33 minutes after its dispatch.
+This is **written by Claude**:
+the coordinating Claude session started it under the owner's standing permission for alphas,
+checked the files and wrote this record.
+
+The merge of the version (`a713cd033ab`) had started a [first run][stopped-021a5] at 08:30.
+The session stopped it during its first job:
+a late report from the emulator said that the arrow keys could not leave 0% of the new volume slider on Android,
+and by then the same held for 100%.
+An unchanged version starts no run by itself,
+so the mended one was dispatched once from `main`.
+
+It brings WebM and Matroska files in both apps and the installed FFmpeg for files Symphonia refuses
+([D190](../../package/music-player/design/decisions.md)),
+the song after a hard stop ([D192](../../package/music-player/design/decisions.md)),
+how films are offered and told ([D193](../../package/music-player/design/decisions.md))
+and the volume slider in Settings ([D194](../../package/music-player/design/decisions.md)).
+
+Before the merge these passed:
+
+- a dry run of the whole release with every platform
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52103159657));
+- the tests on Windows and the Mac
+  ([run](https://github.com/Aquaticats/Monochromatic/actions/runs/52103162550));
+- the whole Linux check and the whole Android check on rented machines;
+  after the last whole Android check only the keys of the slider and two comments changed,
+  and the slider's own tests,
+  Android lint and the style check ran again on that state;
+- the checks of `package/music-player/desktop-e2e` on the running desktop app.
+
+Both apps were used by hand while they were built,
+the Android app on an emulator:
+[WebM and FFmpeg on the desktop](../audit/music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person.md),
+[WebM on Android](../audit/music-player-webm-on-the-android-emulator-used-like-a-person.md)
+and [the sound of the desktop slider](../audit/music-player-the-sound-of-the-desktop-volume-slider.md).
+The steps a screen reader makes on the Android slider were not tried there,
+only in the unit tests.
+
+The files were checked by hand:
+
+- all 17 carry an attestation,
+  and the 16 that `SHA256SUMS` lists match it;
+- the Linux x64 program says `music-player 0.2.1-alpha.5`;
+- the Android file has the certificate of 0.2.1-alpha.4 and the code 20105;
+- the page is marked as a pre-release and shows the changelog,
+  and the READMEs and the changelog answer at the tag.
+
+It is on the owner's computer since 2026-12-27T09:27-05:00
+([D187](../../package/music-player/design/decisions.md)),
+installed by the coordinating Claude session over 0.2.1-alpha.4 by the steps of `INSTALL.txt` while the player ran:
+the installed program says its version and equals the published one byte for byte.
+The owner's phone was not plugged in;
+a script of the same session waits for it.
+
+The Flatpak file was not tried by hand;
+its job ran the desktop tests on the Flatpak runtime,
+installed the file and opened its window.
+
+[platforms-021a5]: https://github.com/Aquaticats/Monochromatic/actions/runs/52118643123
+[release-021a5]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.5
+[stopped-021a5]: https://github.com/Aquaticats/Monochromatic/actions/runs/52115884270
+
 ## Limits of platform testing
 
 The checks include desktop playback on Linux x86_64 and Android rendering on an emulator.

@@ -224,6 +224,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   // Workflows on hosted runners, which refuse the disk weight (run 42447009237 of music-player-release.yml): they carry
   // a process limit and the switch that turns the weight off, and say why.
   ...[
+    '.github/workflows/agent-wall-release.yml',
     '.github/workflows/ide-release.yml',
     '.github/workflows/music-player-release.yml',
   ].map((path,) => ({ path, role: 'hosted-runner' as const, }),),
@@ -1303,6 +1304,7 @@ await describe({
       name: 'turns the weight off in every workflow job that starts containers on a hosted runner, and says why',
       fn: async () => {
         for (const workflow of [
+          '.github/workflows/agent-wall-release.yml',
           '.github/workflows/ide-release.yml',
           '.github/workflows/music-player-release.yml',
           '.github/workflows/playwright-image.yml',
@@ -1351,6 +1353,7 @@ await describe({
       name: 'keeps a process limit and no weight option in the option variable of the hosted-runner workflows',
       fn: async () => {
         for (const workflow of [
+          '.github/workflows/agent-wall-release.yml',
           '.github/workflows/ide-release.yml',
           '.github/workflows/music-player-release.yml',
         ]) {

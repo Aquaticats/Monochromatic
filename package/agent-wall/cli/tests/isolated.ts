@@ -65,7 +65,7 @@ function client({ agent, hosts, bin }: { agent: string; hosts: string; bin: stri
 
 //region Validate the package that was copied into this image
 
-run('cargo', ['fmt', '--all', '--check'], clean);
+// The formatting is checked by the task format.rust.check, with the rustfmt.toml of the repository's root, which this image does not hold.
 run('cargo', ['clippy', '--locked', '--offline', '--all-targets', '--', '--deny', 'warnings'], clean);
 const release = process.argv.includes('--release');
 const profile = release ? ['--release'] : [];
