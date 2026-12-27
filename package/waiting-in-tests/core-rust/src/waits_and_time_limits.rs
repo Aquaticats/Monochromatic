@@ -210,13 +210,6 @@ pub(crate) fn returns_within_a_hang_within<T: Send + 'static>(
 ) -> T {
     let (done_tx, done_rx) = mpsc::channel::<T>();
     let worker = thread::spawn(
-        #[cfg_attr(
-            dylint_lib = "monochromatic_lint_closure",
-            expect(
-                avoidable_closure,
-                reason = "thread::spawn keeps the action and the result channel past the call"
-            )
-        )]
         move || {
             let answer: T = action();
             let _ = done_tx.send(answer);
@@ -278,13 +271,6 @@ pub(crate) fn returns_while_held_within<T>(
     let flag = Arc::clone(&timed_out);
     let (stop_tx, stop_rx) = mpsc::channel::<()>();
     let guard = thread::spawn(
-        #[cfg_attr(
-            dylint_lib = "monochromatic_lint_closure",
-            expect(
-                avoidable_closure,
-                reason = "thread::spawn keeps the guard state and the release past the call"
-            )
-        )]
         move || {
             if stop_rx.recv_timeout(limit).is_err() {
                 flag.store(true, Ordering::SeqCst);

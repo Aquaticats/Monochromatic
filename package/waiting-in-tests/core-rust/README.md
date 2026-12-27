@@ -71,15 +71,6 @@ the ordinary build's over-limit time passes,
 the optimized build's fails,
 and a wait that never sees its state fails naming what it waited for.
 
-## Closure lint suppressions
-
-`rust/avoidable-closure` runs over this crate.
-The two waits that start a thread keep the action,
-channel or release past the call in `std::thread::spawn`,
-so each closure carries
-`#[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))]`.
-The manifest declares the cfg name that the attribute uses.
-
 ## Licence
 
 LGPL-3.0-or-later.

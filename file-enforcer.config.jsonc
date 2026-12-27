@@ -98,9 +98,7 @@
       // does not declare the name makes every one of them an `unexpected_cfgs` warning.
       // `package/nearest-vectors/core-rust` carries the same suppressions for its scoped-thread closures
       // (package/nearest-vectors/core-rust/README.md, section "Closure lint suppressions").
-      // `package/waiting-in-tests/core-rust` carries the same suppressions for its spawned action and guard threads
-      // (package/waiting-in-tests/core-rust/README.md, section "Closure lint suppressions").
-      "onlyDirs": ["package/file-enforcer/cli", "package/forbidden-strings/cli", "package/forbidden-strings/core", "package/fs-id/cli", "package/fy/cli-rust", "package/git-policy/cli", "package/ide/app", "package/linter/monochromatic-lint", "package/music-player/android-app/rust", "package/music-player/desktop-app", "package/music-player/search-core", "package/nearest-vectors/core-rust", "package/nested-wayland-session/cli", "package/parallel-work-within-a-budget/core-rust", "package/waiting-in-tests/core-rust"],
+      "onlyDirs": ["package/file-enforcer/cli", "package/forbidden-strings/cli", "package/forbidden-strings/core", "package/fs-id/cli", "package/fy/cli-rust", "package/git-policy/cli", "package/ide/app", "package/linter/monochromatic-lint", "package/music-player/android-app/rust", "package/music-player/desktop-app", "package/music-player/search-core", "package/nearest-vectors/core-rust", "package/nested-wayland-session/cli", "package/parallel-work-within-a-budget/core-rust"],
       "edits": [
         {
           "guard": ["lints", "rust", "unexpected_cfgs"],
