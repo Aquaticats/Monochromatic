@@ -4333,15 +4333,11 @@ each with its basis:
 
 - `MemoryMax` is three quarters of this machine's total memory,
   read from `MemTotal` in `/proc/meminfo` when the unit starts,
-  which is 46.3 GiB on a machine with 61.7 GiB (`MemoryMax=47364M`):
-  the owner chose "Three quarters,
-  six guests" on 2026-11-28,
-  replacing the project's choice of "half of total" for issue 6338 on 2026-11-21,
-  so every guest together may use three quarters of the machine and everything outside the unit gets the rest
+  which is 46.3 GiB on a machine with 61.7 GiB (`MemoryMax=47364M`),
+  so every guest together may use three quarters of the machine and everything outside the unit gets the rest,
+  by the owner's [choice of three quarters with six guests](../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-units-cap)
   (rule `LQM` in `AGENTS.md`,
-  cited beside the value in `package/mvm/cli/src/libvirt-session-policy/memory.ts`,
-  and recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-  "The unit's cap").
+  cited beside the value in `package/mvm/cli/src/libvirt-session-policy/memory.ts`).
   Measured on 2026-11-21:
   the unit with `virtqemud` and `virtlogd` held 11.6 MiB (peak 14 MiB),
   one running guest's `virtiofsd` processes held 1.7 MiB and 15.4 MiB,
@@ -4349,13 +4345,8 @@ each with its basis:
   and a unit holding that guest and another session's 8 GiB guest charged 2.7 GB.
   A guest is charged what it touches,
   not the memory its domain asks for.
-  Read on 2026-11-28:
-  a guest that builds the wrapper's crate inside itself is charged several GiB,
-  where the measurement of 2026-11-21 put one guest's unit at 990 MB,
-  and eight guests that between them had touched 58.2 GiB swapped against a unit allowed half the machine
-  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
-  "The guests' unit at its own memory cap,
-  2026-11-28").
+  [The record of the freeze of 2026-11-28](../../../doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md#the-guests-unit-at-its-own-memory-cap-2026-11-28)
+  holds why the cap was raised and the readings then.
   A host whose `/proc/meminfo` cannot be read fails the start with an error naming the file.
 - `OOMPolicy=continue`:
   when the guests' memory exceeds the cap,
