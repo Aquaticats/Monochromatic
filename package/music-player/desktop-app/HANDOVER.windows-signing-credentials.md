@@ -92,8 +92,7 @@ TODO | DONE
 
 1. Discover the PKCS#11 object IDs for your certificate and key:
    ```bash
-   podman run --rm -v "$PWD:/work" -w /work localhost/monochromatic/sign \
-     pkcs11-tool --module dist/<ca-module>.so --list-objects --login
+   podman run --rm -v "$(pwd):/work" -w /work localhost/monochromatic/sign pkcs11-tool --module 'dist/<ca-module>.so' --list-objects --login
    ```
    Expected:
     a **Certificate Object** and a **Private Key Object** with `ID` values (or PKCS#11 URIs) you will pass to the task.
@@ -101,11 +100,7 @@ TODO | DONE
     then sign (the `.exe` must be built on x13-win and synced to `dist/music-player.exe` first,
     see the package README):
    ```bash
-   export MP_WIN_PKCS11_MODULE=dist/<ca-module>.so
-   export MP_WIN_PKCS11_CERT='<pkcs11 cert id or URI>'
-   export MP_WIN_PKCS11_KEY='<pkcs11 key id or URI>'
-   export MP_WIN_TIMESTAMP_URL='<CA RFC3161 TSA URL>'
-   mise run //package/music-player/desktop-app:sign:windows
+   env MP_WIN_PKCS11_MODULE='dist/<ca-module>.so' MP_WIN_PKCS11_CERT='<pkcs11 cert id or URI>' MP_WIN_PKCS11_KEY='<pkcs11 key id or URI>' MP_WIN_TIMESTAMP_URL='<CA RFC3161 TSA URL>' mise run //package/music-player/desktop-app:sign:windows
    ```
    Expected:
     the task prints `signing with organization OV cert via PKCS#11` and

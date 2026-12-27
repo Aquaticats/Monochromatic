@@ -26,6 +26,20 @@
 //! (see `doc/planning/music-player-desktop-the-sound-on-a-thread-of-its-own.md`,
 //! section "Whether the sound engine could be a package of its own").
 
+/// The volume of the app itself.
+mod app_volume_stage;
+
+/// What:
+///     `pub use self::app_volume_stage::AppVolumeStage;` hands the app-volume stage out of this crate.
+/// Why:
+///     both music players apply the Settings volume to their output callback with this shared stage.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { AppVolumeStage } from "./app_volume_stage";
+/// ```
+pub use self::app_volume_stage::AppVolumeStage;
+
 /// The output's underrun meter and its once-a-second reporter.
 /// What:
 ///     `mod audio_meter;` compiles `src/audio_meter.rs` as a private part of this crate.
@@ -267,6 +281,11 @@ mod audio_spec;
 /// export { AudioSpec } from "./audio_spec";
 /// ```
 pub use self::audio_spec::AudioSpec;
+
+/// Unit tests of the app-volume output stage.
+#[cfg(test)]
+#[path = "app_volume_stage_tests.rs"]
+mod app_volume_stage_tests;
 
 /// The write end of the sample ring with its format,
 /// carryover,

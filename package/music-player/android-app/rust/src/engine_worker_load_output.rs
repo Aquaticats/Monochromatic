@@ -144,6 +144,9 @@ pub(super) struct NativeLoadOutput<'worker, O: AudioOutput> {
     /// The open file waiting for the decoder-open step,
     /// or `None` after that step took it.
     pub(super) file: Option<Box<dyn symphonia::core::io::MediaSource>>,
+    /// The held file the source reads,
+    /// when the load reads one.
+    pub(super) held: Option<monochromatic_file_read_ahead::HeldFile>,
 }
 
 /// What:
@@ -325,7 +328,8 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // try { source = decode.openMediaSource(file, new Hint()); }
         // catch { return; }
         // ```
-        let source = match decode::open_media_source(file, Hint::new()) {
+        let source = match decode::open_media_source_with_held(file, Hint::new(), self.held.take())
+        {
             // What:     `Ok(source) => source` unwraps the opened decoder.
             // Why:      Continue to read the stream spec.
             //

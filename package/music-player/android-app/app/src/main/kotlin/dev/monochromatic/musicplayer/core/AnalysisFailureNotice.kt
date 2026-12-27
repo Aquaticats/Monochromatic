@@ -49,12 +49,12 @@ fun analysisFailureNotice(fileNames: List<String>): AnalysisFailureNotice {
     if (fileNames.size == 1) {
         return AnalysisFailureNotice(
             title = "Could not analyze $first.",
-            text = "Its file could not be decoded. $next",
+            text = "No sound could be read from it. $next",
         )
     }
     return AnalysisFailureNotice(
         title = "Could not analyze ${fileNames.size} files, including $first.",
-        text = "They could not be decoded. $next",
+        text = "No sound could be read from them. $next",
     )
 }
 
@@ -130,7 +130,7 @@ fun notificationPostVerdict(
  *
  * @param fileNames bare file names in the order met, at least one
  * @param timedOut whether the music library did not answer in time, which replaces the reason in the text
- * @param readFailed whether one of the files failed while it played, which "could not be opened" would not be true of
+ * @param readFailed whether one of the files failed while it played, so that sound had been read from it
  * @return the title and the text of the notification
  */
 fun unplayableFilesNotice(
@@ -152,8 +152,9 @@ fun unplayableFilesNotice(
             // Proposed words. A file that stopped being readable while it played had been opened.
             readFailed && fileNames.size == 1 -> "Its file could not be read."
             readFailed -> "They could not be read."
-            fileNames.size == 1 -> "Its file could not be opened."
-            else -> "They could not be opened."
+            // True of a damaged file, an unknown format and a film without sound alike, so nothing tells them apart.
+            fileNames.size == 1 -> "No sound could be read from it."
+            else -> "No sound could be read from them."
         },
     )
 }

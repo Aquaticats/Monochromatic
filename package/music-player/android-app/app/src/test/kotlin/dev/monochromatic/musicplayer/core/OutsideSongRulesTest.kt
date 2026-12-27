@@ -110,6 +110,8 @@ class OutsideSongRulesTest {
         assertTrue(isHandedSong("audio/x-wav", null))
         assertTrue(isHandedSong("application/ogg", "a.ogg"))
         assertTrue(isHandedSong("application/octet-stream", "t.wave"))
+        assertTrue(isHandedSong("video/webm", "film.webm"))
+        assertTrue(isHandedSong("video/x-matroska", "film.mkv"))
         assertTrue(isHandedSong(null, "one.flac"))
         assertFalse(isHandedSong("application/octet-stream", "noext"))
         assertFalse(isHandedSong("application/octet-stream", "song.octet"))

@@ -105,7 +105,10 @@ use sound_output_recovery::LentRing;
 /// ```ts
 /// import { AudioMeter } from "monochromatic-sound-engine";
 /// ```
-use monochromatic_sound_engine::AudioMeter;
+use monochromatic_sound_engine::{
+    AppVolumeStage,
+    AudioMeter,
+};
 
 /// The sample size and how much one call fills.
 use super::{
@@ -235,6 +238,10 @@ pub(super) struct ProcessData {
     /// watched: { held: boolean };
     /// ```
     pub(super) watched: Arc<Watched>,
+    /// The stage that lays the app's own volume on each block after the ring.
+    pub(super) app_stage: AppVolumeStage,
+    /// The shared gain target read once per block.
+    pub(super) app_volume: crate::app_volume::AppVolumeTarget,
 }
 
 /// What:
@@ -507,6 +514,11 @@ pub(super) fn process_stream_buffer(
                     for s in pd.scratch[got..want].iter_mut() {
                         *s = 0.0;
                     }
+                    pd.app_stage.apply(
+                        &mut pd.scratch[..want],
+                        pd.channels as u16,
+                        pd.app_volume.gain(),
+                    );
 
                     // What:     `for (i, sample) in pd.scratch[..want].iter().enumerate() { ... }`.
                     //           Iterate the samples with their index `i`.

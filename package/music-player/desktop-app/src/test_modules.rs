@@ -66,6 +66,11 @@ mod ui_keys_window_tests;
 #[path = "ui_auto_play_window_tests.rs"]
 mod ui_auto_play_window_tests;
 
+/// Window tests of the Volume slider row in Settings (D194).
+#[cfg(test)]
+#[path = "ui_app_volume_window_tests.rs"]
+mod ui_app_volume_window_tests;
+
 /// Window tests of the Text size setting:
 /// the steppers,
 /// the reset row,
@@ -357,3 +362,8 @@ mod ui_rows_of_a_walk_tests;
 #[cfg(test)]
 #[path = "ui_picker_behaviour_tests.rs"]
 mod ui_picker_behaviour_tests;
+
+/// The Flatpak's change of zbus fits the zbus this app is built with.
+#[cfg(all(test, target_os = "linux"))]
+#[path = "flatpak_patch_of_zbus_tests.rs"]
+mod flatpak_patch_of_zbus_tests;

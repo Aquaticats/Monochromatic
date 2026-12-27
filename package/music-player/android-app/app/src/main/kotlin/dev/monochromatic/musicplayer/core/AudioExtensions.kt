@@ -104,7 +104,7 @@ private const val APPLE_DOUBLE_PREFIX: String = "._"
 // ```ts
 // const AUDIO_EXTENSIONS: ReadonlySet<string> = new Set([
 //   "flac", "wav", "wave", "mp3", "ogg", "oga", "opus",
-//   "m4a", "m4b", "mp4", "aac", "aiff", "aif", "aifc",
+//   "m4a", "m4b", "mp4", "webm", "mkv", "mka", "aac", "aiff", "aif", "aifc",
 // ]);
 // ```
 /**
@@ -124,6 +124,9 @@ val AUDIO_EXTENSIONS: Set<String> = setOf(
     "m4a",
     "m4b",
     "mp4",
+    "webm",
+    "mkv",
+    "mka",
     "aac",
     "aiff",
     "aif",
