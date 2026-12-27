@@ -19,6 +19,10 @@ use std::time::{
     Instant,
 };
 
+/// How long a test waits for something that has to come.
+/// It only ends a test that would wait for ever.
+const A_HANG: Duration = Duration::from_secs(300);
+
 /// What the pretended drive does and has done.
 struct Book {
     /// The file's bytes.
@@ -178,7 +182,7 @@ impl Drive for Pretended {
 /// Waits until `done` answers true;
 /// a test that would hang fails instead.
 fn until(done: &mut dyn FnMut() -> bool) {
-    let end = Instant::now() + Duration::from_secs(20);
+    let end = Instant::now() + A_HANG;
     while !done() {
         assert!(Instant::now() < end, "waited too long");
         std::thread::sleep(Duration::from_millis(2));
@@ -520,7 +524,7 @@ fn a_piece_known_to_fail_answers_a_read_at_once_without_asking_the_drive_again()
     let held = drive.held(AMPLE);
     held.allow(AMPLE, false);
     let from = PIECE_BYTES * 7;
-    let first = read_within(&held, from, 100, Duration::from_secs(10)).expect("an answer");
+    let first = read_within(&held, from, 100, A_HANG).expect("an answer");
     assert!(first.is_err(), "a piece that cannot be read is told");
     assert!(
         reads_of(&drive, from) >= 3,
@@ -528,7 +532,7 @@ fn a_piece_known_to_fail_answers_a_read_at_once_without_asking_the_drive_again()
     );
     // The drive now answers nothing, so a reader that waited for another try would wait for ever.
     drive.set(0, false);
-    let again = read_within(&held, from, 100, Duration::from_secs(10)).expect("an answer at once");
+    let again = read_within(&held, from, 100, A_HANG).expect("an answer at once");
     assert!(again.is_err());
     assert_eq!(held.readiness(100), Readiness::Failing);
     drive.set(usize::MAX, false);
@@ -541,7 +545,7 @@ fn a_read_that_fails_once_or_twice_and_then_works_reaches_no_reader() {
         drive.fail(u64::MAX, failures);
         let held = drive.held(AMPLE);
         held.allow(AMPLE, false);
-        let got = read_within(&held, 0, 100, Duration::from_secs(10)).expect("an answer");
+        let got = read_within(&held, 0, 100, A_HANG).expect("an answer");
         assert_eq!(
             got.expect("the hiccup is not told").len(),
             100,
@@ -560,14 +564,12 @@ fn a_reader_of_another_piece_does_not_wait_out_the_pause_of_a_failing_one() {
     let failing = PIECE_BYTES * 5;
     // After five tries the pauses between them have grown to their longest, one second.
     until(&mut || return reads_of(&drive, failing) >= 5);
-    let asked = Instant::now();
-    let got = read_within(&held, PIECE_BYTES * 9, 100, Duration::from_secs(10)).expect("an answer");
+    let ended_before = held.handle.shared.lock().pauses_ended_early;
+    let got = read_within(&held, PIECE_BYTES * 9, 100, A_HANG).expect("an answer");
     assert!(got.is_err(), "the ninth piece cannot be read either");
-    // Three tries of its own take 0.3 s; the pause of the other piece alone is 1 s.
     assert!(
-        asked.elapsed() < Duration::from_millis(900),
-        "took {:?}",
-        asked.elapsed()
+        held.handle.shared.lock().pauses_ended_early > ended_before,
+        "the failing piece's pause was waited out instead of ended by the other reader"
     );
 }
 
@@ -592,20 +594,19 @@ fn a_refused_piece_that_is_not_read_ahead_is_tried_again_until_the_drive_is_back
 
 #[test]
 fn a_drive_slow_to_refuse_is_told_once_its_tries_took_about_a_second() {
-    // What one refusal takes, and the time the answer must come in.
+    // A slow refusal is not tried three times once its tries took a second or more.
     // Three tries of the first would take 3.9 s and of the second 2.1 s.
-    for (refusal, limit) in [(1200, 2000), (600, 1800)] {
+    for (refusal, most_tries) in [(1200, 1), (600, 2)] {
         let drive = Pretended::new(LENGTH);
         drive.book.0.lock().expect("book").refusal_takes = Duration::from_millis(refusal);
         drive.fail(0, 0);
-        let asked = Instant::now();
         let held = drive.held(AMPLE);
-        let got = read_within(&held, 0, 100, Duration::from_secs(10)).expect("an answer");
+        let got = read_within(&held, 0, 100, A_HANG).expect("an answer");
         assert!(got.is_err(), "a piece that cannot be read is told");
+        let tries = reads_of(&drive, 0);
         assert!(
-            asked.elapsed() < Duration::from_millis(limit),
-            "a refusal of {refusal} ms was told after {:?}",
-            asked.elapsed()
+            tries <= most_tries,
+            "a refusal of {refusal} ms was tried {tries} times"
         );
     }
 }
@@ -624,18 +625,20 @@ fn another_reader_waits_until_the_leading_one_has_a_reserve() {
     drive.book.0.lock().expect("book").delay = delay;
     let held = drive.held(AMPLE);
     let mut other = held.reader();
+    let (answered_tx, answered_rx) = std::sync::mpsc::channel();
     let asking = std::thread::spawn(move || {
         check_bytes(&mut other, far, 10);
-        return Instant::now();
+        let _ignored = answered_tx.send(Instant::now());
     });
     // The first read is still waiting for its permit, so the ask is there before anything was read.
     until(&mut || return !held.handle.shared.lock().wanted.is_empty());
     let asked = Instant::now();
     drive.set(usize::MAX, false);
-    let waited = asking
-        .join()
-        .expect("the other reader")
-        .duration_since(asked);
+    let answered = answered_rx
+        .recv_timeout(A_HANG)
+        .expect("the other reader answers");
+    let _ignored = asking.join();
+    let waited = answered.duration_since(asked);
     let reads = drive.reads();
     let place = reads
         .iter()
@@ -644,7 +647,6 @@ fn another_reader_waits_until_the_leading_one_has_a_reserve() {
     assert_eq!(place, reserve, "pieces read before the far one: {reads:?}");
     // It waited for the reserve and its own piece, and not for the rest of the file.
     assert!(waited >= delay * 9, "{waited:?}");
-    assert!(waited < delay * 9 + Duration::from_secs(5), "{waited:?}");
 }
 
 /// A room too small for the reserve still answers the other reader.
@@ -664,25 +666,22 @@ fn an_interruptible_reader_ends_its_wait_for_size_and_the_file_goes_on() {
     let held = HeldFile::start(
         Box::new(move || {
             let _ = opened_out.send(());
-            let _ = released.recv_timeout(Duration::from_secs(10));
+            let _ = released.recv_timeout(A_HANG);
             return Ok(Box::new(Pretended::new(100)) as Box<dyn Drive>);
         }),
         AMPLE,
         Box::new(|| return Box::new(())),
     );
-    opened
-        .recv_timeout(Duration::from_secs(10))
-        .expect("the opener started");
+    opened.recv_timeout(A_HANG).expect("the opener started");
     let (answered_out, answered) = std::sync::mpsc::channel();
     let waiting = held.clone();
     std::thread::spawn(move || {
         let outcome = waiting.leading_reader_that_can_be_interrupted().size();
         let _ = answered_out.send(outcome);
     });
-    std::thread::sleep(Duration::from_millis(20));
     held.interrupt_waiting_readers();
     let failure = answered
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(A_HANG)
         .expect("the wait ended")
         .expect_err("the wait was ended");
     assert_eq!(failure.kind(), ErrorKind::WouldBlock);
@@ -718,7 +717,15 @@ fn an_interruptible_reader_ends_its_wait_for_a_piece_and_an_ordinary_reader_wait
             .map(|given| return into[..given].to_vec());
         let _ = ordinary_out.send(outcome);
     });
-    std::thread::sleep(Duration::from_millis(20));
+    until(&mut || {
+        return held
+            .handle
+            .shared
+            .lock()
+            .wanted
+            .iter()
+            .any(|(index, _)| return *index == 7);
+    });
     let (ended_out, ended) = std::sync::mpsc::channel();
     let interrupted_held = held.clone();
     std::thread::spawn(move || {
@@ -730,10 +737,18 @@ fn an_interruptible_reader_ends_its_wait_for_a_piece_and_an_ordinary_reader_wait
         let outcome = reader.read(&mut into);
         let _ = ended_out.send(outcome);
     });
-    std::thread::sleep(Duration::from_millis(20));
+    until(&mut || {
+        return held
+            .handle
+            .shared
+            .lock()
+            .wanted
+            .iter()
+            .any(|(index, leading)| return *index == 5 && *leading);
+    });
     held.interrupt_waiting_readers();
     let failure = ended
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(A_HANG)
         .expect("the wait ended")
         .expect_err("the wait was ended");
     assert_eq!(failure.kind(), ErrorKind::WouldBlock);
@@ -744,7 +759,7 @@ fn an_interruptible_reader_ends_its_wait_for_a_piece_and_an_ordinary_reader_wait
     );
     drive.set(usize::MAX, false);
     let got = ordinary
-        .recv_timeout(Duration::from_secs(10))
+        .recv_timeout(A_HANG)
         .expect("the ordinary reader answered")
         .expect("the bytes");
     let expected: Vec<u8> = (0..10)

@@ -44,7 +44,8 @@ export type TestTasksNoJobRuns = {
    */
   readonly tasks: readonly string[];
   /**
-   What each member would need to run in a job, by member, for the group whose reason is that no job runs it yet.
+   What each member would need to run in a job, by member, for a group whose reason is that no job runs its members
+   yet.
    */
   readonly needs?: Readonly<Record<string, string>>;
 };

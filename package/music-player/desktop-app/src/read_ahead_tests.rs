@@ -677,16 +677,17 @@ fn a_large_packet_is_not_asked_of_the_drive_on_the_players_thread() {
     );
     let mut source = open_heard(Path::new("wide.wav"), held.clone()).expect("open");
     until(&mut || return held.held_bytes() == 2 * piece);
-    let started = Instant::now();
     while source.readiness() == Readiness::Ready {
         assert!(!source.next_chunk().expect("sound that is held").is_empty());
     }
-    let taken = started.elapsed();
-    released.store(true, Ordering::Release);
-    assert!(
-        taken < Duration::from_secs(5),
-        "a chunk waited for the drive: {taken:?}"
+    // The drive is still closed: the loop ended because readiness said wait, not because the drive answered.
+    assert!(!released.load(Ordering::Acquire), "the drive stayed closed");
+    assert_eq!(
+        source.readiness(),
+        Readiness::Waiting,
+        "the player says it would wait for the next piece"
     );
+    released.store(true, Ordering::Release);
 }
 
 /// A FLAC file states its largest packet in its header,

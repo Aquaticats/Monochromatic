@@ -78,6 +78,10 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   the kernel can empty the scope before the stop first looks,
   so the fault the test plants in the inspection was not always reached.
   Watch some push runs of `main` that contain the mend.
+  Its other tests that judge by the clock are being changed to prove an order (task 309,
+  `fix/cargo-shadow-tests-prove-an-order-and-not-a-duration`),
+  together with a fault of the program on Ubuntu 24.04:
+  systemd 255 does not turn the doubled dollar signs of a scope's command into single ones.
 - **`mvm`.**
   `auto` is the combined provider of this computer,
   Beam,
@@ -441,38 +445,6 @@ the others that of 2026-12-25 13:20.
   12:20 (two) and 12:24.
   Node does not see such a limit.
   At most six run at once since 2026-12-26 13:34 (`1e2fb7a44a7`).
-  `fix/mvm-cli-amazon-calls-fit-the-free-memory` reads the control groups instead and does not land:
-  it is 1,800 lines,
-  and a full price listing takes 300 s with it in an agent's unit.
-  Delete it when task 290 is on `main`.
-- **`mvm` asks Amazon itself** (task 290).
-  Changes go over HTTPS too,
-  on `main` since 2026-12-26 19:01.
-  `aws` runs a change only when it provably never left this computer,
-  so a lost answer never makes a second machine;
-  a real run at Amazon at 18:42 handed nothing to `aws` and left nothing behind.
-  After it come the calls for permissions and sign-in and the bake worker (step 5 of the plan).
-  A trial that only read gave the same answers as the program,
-  but its 6.4 s were no whole price listing:
-  it read the first price page of each region,
-  2,300 of 19,199 products.
-  The plan is `doc/planning/mvm-asks-amazon-without-the-aws-program.md` on `feat/mvm-cli-mvm-asks-amazon-directly`.
-  The keys,
-  the signed request and seven readers are on `main` since 2026-12-26 15:25 (`6e423b6fab3`);
-  seven real reads equal the program's answers,
-  but for one machine type for which Amazon itself answers two ways.
-  Every read goes through them,
-  measured here on 2026-12-26 in five rounds:
-  `list` starts 1 program and not 24 (2.9 s and not 8.7),
-  `sizes` 1 and not 94 (35.8 s and not 49.9).
-  A cold `sizes` reads 207 price pages and 153 MB,
-  each page about three seconds at Amazon,
-  so its time is Amazon's;
-  the answer is kept for later calls.
-  On `main` since 2026-12-26 16:57 (`60ae28e779a`).
-  The calls that change something are with an author since 16:53
-  (`feat/mvm-cli-amazon-changes-go-over-https`):
-  a request that may have reached Amazon never leads to a second machine.
 - **Reach and change Google's machines without `gcloud`** (task 247).
   On `main`,
   with a test that counts the programs one whole `run-commit` starts.
