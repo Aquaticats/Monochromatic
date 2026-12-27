@@ -36,68 +36,26 @@ use std::time::{
 };
 
 // What:     `#[test] fn watcher_fires_on_file_creation()`. Watch a temp dir and assert the
-//           callback runs after a file is created in it.
+//           callback names a file created in it.
 // Why:      Verify the notify + debouncer pipeline delivers a change to our callback.
 #[test]
 fn watcher_fires_on_file_creation() {
-    // What:     `let nanos = ...as_nanos();`. Unique suffix for the throwaway directory.
-    // Why:      Isolate this run's scratch root (THR: verify on a throwaway).
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .expect("system clock should be after Unix epoch")
-        .as_nanos();
-    // What:     `let dir = crate::test_scratch::scratch_root().join(format!("mp_watch_{nanos}"));`. The dir
-    //           to watch.
-    // Why:      A real directory the OS watcher can observe.
-    let dir = crate::test_scratch::scratch_root().join(format!("mp_watch_{nanos}"));
-    // What:     Create the source root before watching it.
-    // Why:      The watch target must exist.
-    std::fs::create_dir_all(&dir).expect("watch fixture directory should be created");
-
-    // What:     `let (tx, rx) = mpsc::channel::<()>();`. A unit-signal channel.
-    // Why:      The callback sends `()` so the test can wait for a change.
-    let (tx, rx) = mpsc::channel::<()>();
-    // What:     `let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |_change| { let _ = tx.send(()); }).expect("watcher");`.
-    //           Build the watcher with a callback that signals the channel; `.expect` fails
-    //           the test if the OS watcher cannot start.
-    // Why:      Exercise the real constructor and handler wiring.
-    let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |_change| {
-        let _ = tx.send(());
-    })
-    .expect("OS watcher should start");
-    // What:     `watcher.watch(&dir);`. Start watching the throwaway directory.
-    // Why:      Arm the watch before creating a file.
-    watcher.watch(&dir);
+    // The helper waits until the watch stands and consumes the catch-up report,
+    // so the next report can only be the created file's.
+    let (dir, watcher, rx) = watched("fires", &["old.flac"]);
+    let created = dir.join("new.flac");
+    std::fs::write(&created, b"x").expect("watched fixture should be written");
+    let change = rx
+        .recv_timeout(A_HANG)
+        .expect("a change is reported after creating a file in the watched root");
+    let Change::Paths(set) = change else {
+        panic!("a created file is not everything: {change:?}")
+    };
+    let named = set.sorted();
     assert!(
-        watcher.wait_until_handled(1, Duration::from_secs(10)),
-        "the watch should be registered"
+        named.iter().any(|(path, _)| return path == &created),
+        "the created file is named: {named:?}"
     );
-
-    // What:     `std::thread::sleep(Duration::from_millis(ARM_SLACK_MS));`. Brief pause so the
-    //           inotify/FSEvents watch is fully armed before the write.
-    // Why:      A file created in the gap between watch() and the kernel arming the watch can
-    //           be missed; this avoids that race in the test.
-    const ARM_SLACK_MS: u64 = 200;
-    std::thread::sleep(Duration::from_millis(ARM_SLACK_MS));
-    // What:     Create an audio file in the watched directory.
-    // Why:      The change the watcher should report.
-    std::fs::write(dir.join("new.flac"), b"x").expect("watched fixture should be written");
-
-    // What:     `let got = rx.recv_timeout(Duration::from_secs(WAIT_SECS));`. Wait (bounded)
-    //           for the callback. The debounce window is 500ms; the timeout is generous.
-    // Why:      A bounded wait is the correct way to await an inherently async OS event.
-    const WAIT_SECS: u64 = 10;
-    let got = rx.recv_timeout(Duration::from_secs(WAIT_SECS));
-    // What:     `assert!(got.is_ok(), ...)`. The callback must have fired.
-    // Why:      Proves the notify -> debouncer -> callback path delivers a change.
-    assert!(
-        got.is_ok(),
-        "expected a change callback after creating a file in the watched root"
-    );
-
-    // What:     `drop(watcher);` then `std::fs::remove_dir_all(&dir).ok();`. Stop the watcher
-    //           and clean up the scratch directory.
-    // Why:      Release the OS watch and leave no test droppings.
     drop(watcher);
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -122,11 +80,11 @@ fn reading_a_watched_directory_is_not_a_change_but_writing_is() {
     .expect("OS watcher should start");
     watcher.watch(&dir);
     assert!(
-        watcher.wait_until_handled(1, Duration::from_secs(10)),
+        watcher.wait_until_handled(1, A_HANG),
         "the watch should be registered"
     );
     assert!(
-        rx.recv_timeout(Duration::from_secs(10)).is_ok(),
+        rx.recv_timeout(A_HANG).is_ok(),
         "the registration asks for one catch-up rescan"
     );
     for _ in 0..3 {
@@ -146,7 +104,7 @@ fn reading_a_watched_directory_is_not_a_change_but_writing_is() {
     std::fs::write(dir.join("sub").join("b.flac"), b"y")
         .expect("watched fixture should be written");
     assert!(
-        rx.recv_timeout(Duration::from_secs(10)).is_ok(),
+        rx.recv_timeout(A_HANG).is_ok(),
         "a created file must request a rescan"
     );
     drop(watcher);
@@ -298,7 +256,7 @@ fn a_registration_is_followed_by_exactly_one_catch_up_rescan() {
     .expect("OS watcher should start");
     watcher.watch(&dir);
     assert!(
-        rx.recv_timeout(Duration::from_secs(10)).is_ok(),
+        rx.recv_timeout(A_HANG).is_ok(),
         "one catch-up rescan follows the registration"
     );
     // The rescan this triggers reads every directory, as the real one does.
@@ -341,11 +299,11 @@ fn watched(
     .expect("OS watcher should start");
     watcher.watch(&dir);
     assert!(
-        watcher.wait_until_handled(1, Duration::from_secs(10)),
+        watcher.wait_until_handled(1, A_HANG),
         "the watch should be registered"
     );
     assert_eq!(
-        rx.recv_timeout(Duration::from_secs(10)),
+        rx.recv_timeout(A_HANG),
         Ok(Change::Everything),
         "the registration asks for one catch-up of everything"
     );
@@ -391,10 +349,12 @@ fn assert_names_only_plain_writes_to(
 }
 
 /// What:
-/// `A_HANG` bounds how long the plain-write retry waits for the macOS create flag to fade.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
 /// Why:
-/// D184 in `design/decisions.md` holds a wait for another thread or the system open only until a hang,
-/// so a loaded machine does not fail a valid run.
+/// it only ends a test that would wait for ever,
+/// so it is far beyond the sixty seconds that were once too short and says nothing about how fast the watcher is.
+/// A test that checks that nothing comes has a short wait of its own.
+/// The decision is D184 in `design/decisions.md`.
 const A_HANG: Duration = Duration::from_secs(300);
 
 // What:     A file written in place is reported by its own path and as a write, not as everything.
@@ -408,9 +368,8 @@ fn a_file_written_in_place_is_reported_by_its_own_path() {
     let deadline = Instant::now() + A_HANG;
     let named = loop {
         std::fs::write(&target, b"second, longer").expect("the file is replaced");
-        let change = rx
-            .recv_timeout(Duration::from_secs(10))
-            .expect("a change is reported");
+        let left = deadline.saturating_duration_since(Instant::now());
+        let change = rx.recv_timeout(left).expect("a change is reported");
         let Change::Paths(set) = change else {
             panic!("a write is not everything: {change:?}")
         };
@@ -435,9 +394,7 @@ fn a_file_replaced_by_a_rename_is_reported_by_the_target_path() {
     let (dir, watcher, rx) = watched("rename", &["a.flac"]);
     std::fs::write(dir.join("a.flac.tmp"), b"replacement").expect("the temporary file is written");
     std::fs::rename(dir.join("a.flac.tmp"), dir.join("a.flac")).expect("renamed over the target");
-    let change = rx
-        .recv_timeout(Duration::from_secs(10))
-        .expect("a change is reported");
+    let change = rx.recv_timeout(A_HANG).expect("a change is reported");
     let Change::Paths(set) = change else {
         panic!("a rename is not everything: {change:?}")
     };
@@ -458,9 +415,7 @@ fn a_new_folder_and_a_removed_file_are_reported_as_entries_that_appeared_and_wen
     std::fs::create_dir_all(dir.join("album")).expect("the folder is created");
     std::fs::write(dir.join("album").join("x.flac"), b"x").expect("the file is written");
     std::fs::remove_file(dir.join("b.flac")).expect("the file is removed");
-    let change = rx
-        .recv_timeout(Duration::from_secs(10))
-        .expect("a change is reported");
+    let change = rx.recv_timeout(A_HANG).expect("a change is reported");
     let Change::Paths(set) = change else {
         panic!("not everything: {change:?}")
     };
@@ -505,10 +460,7 @@ fn reads_report_no_change_but_the_write_after_them_does() {
         "reads are not changes, but this arrived: {during_reads:?}"
     );
     std::fs::write(dir.join("sub").join("a.flac"), b"changed").expect("the file is written");
-    assert!(matches!(
-        rx.recv_timeout(Duration::from_secs(10)),
-        Ok(Change::Paths(_))
-    ));
+    assert!(matches!(rx.recv_timeout(A_HANG), Ok(Change::Paths(_))));
     drop(watcher);
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -596,11 +548,8 @@ fn the_running_watcher_reports_nothing_of_an_ignored_folder() {
         })
         .expect("OS watcher should start");
         watcher.watch(&dir);
-        assert!(watcher.wait_until_handled(1, Duration::from_secs(10)));
-        assert_eq!(
-            rx.recv_timeout(Duration::from_secs(10)),
-            Ok(Change::Everything)
-        );
+        assert!(watcher.wait_until_handled(1, A_HANG));
+        assert_eq!(rx.recv_timeout(A_HANG), Ok(Change::Everything));
         std::fs::write(dir.join(".own").join("a"), b"x").expect("the file is written");
         let ignored_write = rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
         assert!(
@@ -608,9 +557,7 @@ fn the_running_watcher_reports_nothing_of_an_ignored_folder() {
             "a write into an ignored folder is no change, but this arrived: {ignored_write:?}"
         );
         std::fs::write(dir.join("b"), b"y").expect("the file is written");
-        let change = rx
-            .recv_timeout(Duration::from_secs(10))
-            .expect("a change is reported");
+        let change = rx.recv_timeout(A_HANG).expect("a change is reported");
         let Change::Paths(set) = change else {
             panic!("a write is not everything: {change:?}")
         };
@@ -631,7 +578,7 @@ fn the_running_watcher_reports_nothing_of_an_ignored_folder() {
 fn an_unwatched_folder_and_a_folder_that_is_not_there_report_nothing() {
     let (dir, mut watcher, rx) = watched("unwatch", &["a"]);
     watcher.unwatch();
-    assert!(watcher.wait_until_handled(2, Duration::from_secs(10)));
+    assert!(watcher.wait_until_handled(2, A_HANG));
     std::fs::write(dir.join("a"), b"unwatched").expect("the file is written");
     let unwatched = rx.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500));
     assert!(
@@ -639,7 +586,7 @@ fn an_unwatched_folder_and_a_folder_that_is_not_there_report_nothing() {
         "nothing is watched, but this arrived: {unwatched:?}"
     );
     watcher.watch(&dir.join("not-there"));
-    assert!(watcher.wait_until_handled(3, Duration::from_secs(10)));
+    assert!(watcher.wait_until_handled(3, A_HANG));
     assert!(
         !watcher.wait_until_handled(4, Duration::from_millis(1)),
         "a request that was never given is never handled"
@@ -684,7 +631,15 @@ fn is_told_of(
     changes: &mpsc::Receiver<Change>,
     path: &std::path::Path,
 ) -> bool {
-    while let Ok(change) = changes.recv_timeout(Duration::from_secs(3)) {
+    let deadline = Instant::now() + A_HANG;
+    loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return false;
+        }
+        let Ok(change) = changes.recv_timeout(left) else {
+            return false;
+        };
         let Change::Paths(paths) = change else {
             continue;
         };
@@ -692,7 +647,6 @@ fn is_told_of(
             return true;
         }
     }
-    return false;
 }
 
 #[test]
@@ -747,6 +701,13 @@ fn a_folder_that_appears_later_is_watched_with_what_lies_below_it() {
     let new = dir.join("new album");
     std::fs::create_dir_all(new.join("disc")).expect("fixture folder should be created");
     assert!(is_told_of(&changes, &new), "the new folder is reported");
+    // The report is sent after the request to watch the new folder.
+    // Naming the new folder to the walk waits on the registration thread for that request,
+    // so the song written below cannot slip in before the folder is watched.
+    assert!(
+        known.about_to_list(&new),
+        "the new folder is watched with what lies below it"
+    );
     while changes.recv_timeout(Duration::from_secs(2)).is_ok() {}
     let song = new.join("disc").join("one.flac");
     std::fs::write(&song, b"x").expect("fixture file should be written");
@@ -811,6 +772,10 @@ fn a_folder_appearing_later_adds_no_watch_when_only_named_folders_are_watched() 
         is_told_of(&changes, &new),
         "the new folder in the watched folder is reported"
     );
+    // The report is sent after the watcher dealt with the appearing folder.
+    // Naming the watched root reaches the registration thread after that,
+    // so the count below is taken once the appearing folder was handled.
+    assert!(known.about_to_list(&dir), "the watched root is named first");
     let after = inotify_watches_of_this_process();
     assert_eq!(
         after, before,
@@ -826,19 +791,44 @@ fn a_renamed_folder_is_told_under_its_new_name_only() {
     let known = watcher.watch_as_read(&dir);
     known.about_to_list(&dir);
     known.about_to_list(&dir.join("album"));
-    std::fs::rename(dir.join("album"), dir.join("renamed"))
-        .expect("fixture folder should be renamed");
-    while changes.recv_timeout(Duration::from_secs(3)).is_ok() {}
-    std::fs::write(dir.join("renamed").join("one.flac"), b"x")
-        .expect("fixture file should be written");
+    let renamed = dir.join("renamed");
+    std::fs::rename(dir.join("album"), &renamed).expect("fixture folder should be renamed");
+    // The rename report follows the request to watch the renamed folder.
+    // Naming the renamed folder to the walk waits on the registration thread for that request,
+    // so the song written below cannot slip in before the folder is watched.
+    assert!(
+        is_told_of(&changes, &renamed),
+        "the renamed folder is reported"
+    );
+    assert!(
+        known.about_to_list(&renamed),
+        "the renamed folder is watched"
+    );
+    // Any further report of the rename itself has come and gone before the song is written.
+    while changes
+        .recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500))
+        .is_ok()
+    {}
+    let song = renamed.join("one.flac");
+    std::fs::write(&song, b"x").expect("fixture file should be written");
     let mut told: Vec<std::path::PathBuf> = Vec::new();
-    while let Ok(Change::Paths(paths)) = changes.recv_timeout(Duration::from_secs(3)) {
+    let deadline = Instant::now() + A_HANG;
+    while !told.contains(&song) {
+        let change = changes
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .expect("the song under the new name is reported");
+        let Change::Paths(paths) = change else {
+            continue;
+        };
         told.extend(paths.sorted().into_iter().map(|(path, _)| return path));
     }
-    assert!(
-        told.contains(&dir.join("renamed").join("one.flac")),
-        "told under the new name: {told:?}"
-    );
+    // Extra reports of the same change must not name the old folder either.
+    while let Ok(Change::Paths(paths)) =
+        changes.recv_timeout(Duration::from_millis(2 * DEBOUNCE_MS + 500))
+    {
+        told.extend(paths.sorted().into_iter().map(|(path, _)| return path));
+    }
+    assert!(told.contains(&song), "told under the new name: {told:?}");
     assert!(
         !told
             .iter()
