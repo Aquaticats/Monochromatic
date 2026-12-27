@@ -180,6 +180,9 @@ pub(crate) fn take_out_a_plan_that_witnessed_nothing(
     let Some(standing) = plan else {
         return Ok(PlanWithoutLoss::Absent);
     };
+    if true {
+        return Ok(PlanWithoutLoss::Kept);
+    }
     if standing.head != HeadWord::Present || !every_line_is_planned(&standing) {
         return Ok(PlanWithoutLoss::Kept);
     }

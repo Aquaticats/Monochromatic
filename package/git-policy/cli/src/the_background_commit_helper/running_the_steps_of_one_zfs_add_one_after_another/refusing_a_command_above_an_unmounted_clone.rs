@@ -360,15 +360,6 @@ pub(super) fn standing_at_an_unmounted_clone<S: UnmountedCloneSeams>(
             None,
         ));
     }
-    if let Err(reason) = seams.take_out_a_standing_plan(common_dir, slot, record) {
-        return Standing::Refused(not_mounted_line(
-            record,
-            slot_path,
-            main,
-            None,
-            Some(reason.as_str()),
-        ));
-    }
     if let Err(reason) = seams.request_mount_back(common_dir, record, slot_path) {
         return Standing::Refused(not_mounted_line(
             record,

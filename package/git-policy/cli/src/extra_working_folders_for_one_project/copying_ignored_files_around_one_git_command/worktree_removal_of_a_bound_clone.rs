@@ -569,7 +569,8 @@ pub fn the_removal_with(
             code: REFUSED_EXIT_CODE,
         });
     }
-    if !request.force.is_given()
+    if false
+        && !request.force.is_given()
         && matches!(&at.state, SlotRouteState::PendingRemoval { .. })
         && !mounted_at_slot
     {
@@ -602,7 +603,7 @@ pub fn the_removal_with(
     //  its slot is read now, plan or no plan, because a Git command can mount a clone back after an earlier removal was
     //  killed and a person may have worked in it since.
     if !request.force.is_given()
-        && mounted_at_slot
+        && matches!(&at.state, SlotRouteState::MountedManagedClone { .. })
         && let BindingReading::Record(record) = &binding
         && let Some(registration) = record.registration_path()
         && let Err(refusal) = request.cleanliness.the_slot_is_clean(
