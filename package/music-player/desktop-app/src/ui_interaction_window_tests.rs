@@ -1190,10 +1190,7 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
             &app,
             &music_player::command::Update::Measures(vec![(path.clone(), measure)]),
         );
-        assert_eq!(
-            fact_value(&app, "Duration").as_deref(),
-            Some("2:05")
-        );
+        assert_eq!(fact_value(&app, "Duration").as_deref(), Some("2:05"));
         let suffix = if exact { "" } else { " (sampled)" };
         assert_eq!(
             fact_value(&app, "True peak").as_deref(),

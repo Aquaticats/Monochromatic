@@ -24,6 +24,10 @@
 /// while `controller.rs` keeps the state and the small state changes.
 mod command_dispatch;
 
+/// Declares the module that watches the open File details file's playback level.
+#[path = "controller_watched_details.rs"]
+mod watched_details;
+
 /// Declares the session-restore module in the sibling file `controller_restore.rs`.
 #[path = "controller_restore.rs"]
 pub(crate) mod controller_restore;

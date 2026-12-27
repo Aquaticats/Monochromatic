@@ -374,7 +374,10 @@ impl MusicFolderStart {
     /// when it has not been drained yet.
     /// Why:
     /// a file details update can arrive in the same turn as its measurement.
-    pub(crate) fn measured_gain(&self, path: &Path) -> Option<f32> {
+    pub(crate) fn measured_gain(
+        &self,
+        path: &Path,
+    ) -> Option<f32> {
         if let Ok(list) = self.measured.lock() {
             for (found, _, decision) in list.iter().rev() {
                 if found == path {

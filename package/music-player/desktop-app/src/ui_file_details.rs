@@ -4,6 +4,15 @@
 //! keeps the card still on a slow one,
 //! and keeps later measured peaks and playback levels current.
 
+/// Imports the facts package's stored facts type.
+use monochromatic_audio_file_facts::AudioFileFacts;
+/// Imports the command that tells the engine which file details is open.
+use music_player::command::Command;
+/// Imports the Slint model and window handle traits.
+use slint::{
+    ComponentHandle,
+    Model,
+};
 /// Imports the cell that holds this thread's dialog state.
 use std::cell::RefCell;
 /// Imports the borrowed path type that names the inspected file.
@@ -17,32 +26,23 @@ use std::sync::mpsc::{
 };
 /// Imports the span the opening waits for a quick drive.
 use std::time::Duration;
-/// Imports the facts package's stored facts type.
-use monochromatic_audio_file_facts::AudioFileFacts;
-/// Imports the command that tells the engine which file details is open.
-use music_player::command::Command;
-/// Imports the Slint model and window handle traits.
-use slint::{
-    ComponentHandle,
-    Model,
-};
 
-/// Imports the window and the generated row types.
-use crate::{
-    AppWindow,
-    FileDetails,
-    FileFact,
-};
 /// Imports the host that carries the watch command to the engine.
 use crate::ui_host::Host;
+/// Imports the wait the menu uses for the file size.
+use crate::ui_menu_size::FIRST_PICTURE_WAIT;
 /// Imports the screen state accessors.
 use crate::ui_screen::{
     model_of,
     read_screen,
     write_screen,
 };
-/// Imports the wait the menu uses for the file size.
-use crate::ui_menu_size::FIRST_PICTURE_WAIT;
+/// Imports the window and the generated row types.
+use crate::{
+    AppWindow,
+    FileDetails,
+    FileFact,
+};
 
 /// The pure text and row model of the dialog (`src/ui_file_details_text.rs`).
 #[path = "ui_file_details_text.rs"]
@@ -310,11 +310,7 @@ pub(super) fn show_details(
         reading,
         tall: reading,
     });
-    let new_lines = if reading {
-        Vec::new()
-    } else {
-        quick_lines()
-    };
+    let new_lines = if reading { Vec::new() } else { quick_lines() };
     window.set_file_facts(model_of(new_lines));
     window.set_details_open(true);
     if reading {
