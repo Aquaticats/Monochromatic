@@ -208,10 +208,6 @@ export async function bakeUtmBase({
     root: lockRoot,
     system: 'ubuntu',
   },);
-  /**
-   Folder of the fresh base once the hold is released, when one stands.
-   */
-  let keepFolder: string | undefined;
   await withHostHold({
     alias,
     fn: async function bakeUnderHold(): Promise<void> {
@@ -231,7 +227,18 @@ export async function bakeUtmBase({
         recipeDigest: recipe.digest,
       },);
       if (nowChoice.kind === 'fresh') {
-        keepFolder = nowChoice.base.folder;
+        /**
+         Folder of the fresh base that already stands.
+         */
+        const freshFolder = nowChoice.base.folder;
+        await removeOldBases({
+          alias,
+          bases: nowBases,
+          holding: true,
+          keepDigest: recipe.digest,
+          keepFolder: freshFolder,
+          onLine,
+        },);
         return;
       }
       /**
@@ -265,8 +272,18 @@ export async function bakeUtmBase({
          Folder of the fresh base this bake made.
          */
         const freshFolder = record.folder;
-        keepFolder = freshFolder;
         onLine(`baked the UTM dev-tools base ${freshFolder} for ${recipe.digest} on host ${alias}`,);
+        await removeOldBases({
+          alias,
+          bases: [
+            ...nowBases,
+            record,
+          ],
+          holding: true,
+          keepDigest: recipe.digest,
+          keepFolder: freshFolder,
+          onLine,
+        },);
       }
       catch (error: unknown) {
         onLine(`baking the UTM dev-tools base on host ${alias} failed: ${caughtValueText(error,)}`,);
@@ -275,22 +292,6 @@ export async function bakeUtmBase({
     },
     os: 'macos',
   },);
-  if (keepFolder !== undefined) {
-    /**
-     Bases standing once the bake released the hold.
-     */
-    const finalBases = await readyBasesOf({
-      alias,
-      root,
-    },);
-    await removeOldBases({
-      alias,
-      bases: finalBases,
-      keepDigest: recipe.digest,
-      keepFolder,
-      onLine,
-    },);
-  }
 }
 
 //endregion Background bake

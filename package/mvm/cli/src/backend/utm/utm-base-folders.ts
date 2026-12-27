@@ -16,6 +16,21 @@ import {
   readReadyBaseRecord,
   type UtmBaseRecord,
 } from './utm-base-record.ts';
+
+/**
+ One standing base as old-base removal reads it.
+
+ @example
+ ```ts
+ const base: UtmBaseForRemoval = { folder: '/Volumes/MacData/mvm/base', madeAt: '2026-12-27T00:00:00.000Z', recipeDigest: 'abc', uuid: 'UUID' };
+ ```
+ */
+export type UtmBaseForRemoval = {
+  readonly folder: string;
+  readonly madeAt: string;
+  readonly recipeDigest: string;
+  readonly uuid: string;
+};
 import {
   posixQuote,
   runUtmctl,
@@ -281,13 +296,15 @@ export async function machineNoteStands({ alias, }: { readonly alias: string; },
 export async function removeOldBases({
   alias,
   bases,
+  holding = false,
   keepDigest,
   keepFolder,
   nowMs = Date.now(),
   onLine,
 }: {
   readonly alias: string;
-  readonly bases: readonly UtmBaseRecord[];
+  readonly bases: readonly UtmBaseForRemoval[];
+  readonly holding?: boolean;
   readonly keepDigest: string;
   readonly keepFolder: string;
   readonly onLine: (line: string,) => void;
@@ -308,64 +325,67 @@ export async function removeOldBases({
   },);
   if (old.length === 0)
     return false;
+  async function removeUnderHold(): Promise<boolean> {
+    if (await machineNoteStands({ alias, },)) {
+      onLine(`kept the old UTM base${old.length === 1 ? '' : 's'} on host ${alias}: a machine still stands on it`,);
+      return true;
+    }
+    /**
+     Lines one old base removal prints, in the order of the old bases.
+     */
+    const lines = await Promise.all(old.map(async function removeOne(base,) {
+      /**
+       Folder of one old base.
+       */
+      const baseFolder = base.folder;
+      /**
+       Answer UTM gave to the delete.
+       */
+      const deleted = await runUtmctl({
+        alias,
+        args: [
+          'delete',
+          base.uuid,
+        ],
+      },);
+      if (deleted.status !== 0) {
+        /**
+         What UTM printed on standard error.
+         */
+        const { stderr: rawStderr, } = deleted;
+        /**
+         Standard output before trimming.
+         */
+        const { stdout: rawStdout, } = deleted;
+        /**
+         Standard error text, trimmed.
+         */
+        const stderr = rawStderr.trim();
+        /**
+         Standard output text, trimmed.
+         */
+        const stdout = rawStdout.trim();
+        /**
+         What UTM printed for its refusal.
+         */
+        const words = (stderr !== '') ? stderr : ((stdout !== '') ? stdout : 'no output');
+        return `kept the old UTM base ${baseFolder} on host ${alias}: UTM refused to delete it: ${words}`;
+      }
+      await runMacScript({
+        alias,
+        script: `rm -rf -- ${posixQuote(baseFolder,)}`,
+      },);
+      return `removed the old UTM base ${baseFolder} on host ${alias}`;
+    },),);
+    for (const line of lines)
+      onLine(line,);
+    return false;
+  }
+  if (holding)
+    return await removeUnderHold();
   return await withHostHold({
     alias,
-    fn: async function removeUnderHold(): Promise<boolean> {
-      if (await machineNoteStands({ alias, },)) {
-        onLine(`kept the old UTM base${old.length === 1 ? '' : 's'} on host ${alias}: a machine still stands on it`,);
-        return true;
-      }
-      /**
-       Lines one old base removal prints, in the order of the old bases.
-       */
-      const lines = await Promise.all(old.map(async function removeOne(base,) {
-        /**
-         Folder of one old base.
-         */
-        const baseFolder = base.folder;
-        /**
-         Answer UTM gave to the delete.
-         */
-        const deleted = await runUtmctl({
-          alias,
-          args: [
-            'delete',
-            base.uuid,
-          ],
-        },);
-        if (deleted.status !== 0) {
-          /**
-           What UTM printed on standard error.
-           */
-          const { stderr: rawStderr, } = deleted;
-          /**
-           Standard output before trimming.
-           */
-          const { stdout: rawStdout, } = deleted;
-          /**
-           Standard error text, trimmed.
-           */
-          const stderr = rawStderr.trim();
-          /**
-           Standard output text, trimmed.
-           */
-          const stdout = rawStdout.trim();
-          /**
-           What UTM printed for its refusal.
-           */
-          const words = (stderr !== '') ? stderr : ((stdout !== '') ? stdout : 'no output');
-          return `kept the old UTM base ${baseFolder} on host ${alias}: UTM refused to delete it: ${words}`;
-        }
-        await runMacScript({
-          alias,
-          script: `rm -rf -- ${posixQuote(baseFolder,)}`,
-        },);
-        return `removed the old UTM base ${baseFolder} on host ${alias}`;
-      },),);
-      for (const line of lines)
-        onLine(line,);
-      return false;
-    },
+    fn: removeUnderHold,
     os: 'macos',
   },);
 }

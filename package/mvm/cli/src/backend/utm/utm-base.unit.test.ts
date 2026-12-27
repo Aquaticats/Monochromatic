@@ -378,27 +378,39 @@ async function writeBaseAt({
   readonly folder: string;
   readonly madeAt: string;
   readonly uuid: string;
-},): Promise<void> {
+},): Promise<{
+  readonly folder: string;
+  readonly madeAt: string;
+  readonly recipeDigest: string;
+  readonly uuid: string;
+}> {
   /**
    Bundle folder inside the base folder.
    */
   const bundle = join(folder, 'mvm-base.utm',);
   await mkdir(join(bundle, 'Data',), { recursive: true, },);
   await writeFile(join(bundle, 'config.plist',), 'plist',);
+  /**
+   Record fields the test passes to old-base removal.
+   */
+  const record = {
+    folder,
+    madeAt,
+    recipeDigest: digest,
+    uuid,
+  };
   await writeFile(
     join(folder, 'base.json',),
     JSON.stringify({
       bundle,
       efiSourceSha256: 'efi',
-      folder,
       imageSha256: 'image',
-      madeAt,
       qemuImgSourceSha256: 'qemu',
-      recipeDigest: digest,
       state: 'ready',
-      uuid,
+      ...record,
     },),
   );
+  return record;
 }
 
 //endregion Fixtures
@@ -608,25 +620,25 @@ await describe({
            Folder of an old base of another recipe.
            */
           const otherOldFolder = join(world.root, 'base-other-old',);
-          await writeBaseAt({
+          const keepRecord = await writeBaseAt({
             digest: 'keep',
             folder: keepFolder,
-            madeAt: new Date(nowMs - 3_600_000,).toISOString(),
+            madeAt: new Date(nowMs - 1_000_000,).toISOString(),
             uuid: 'UUID-KEEP',
           },);
-          await writeBaseAt({
+          const sameYoungRecord = await writeBaseAt({
             digest: 'keep',
             folder: sameYoungFolder,
-            madeAt: new Date(nowMs - 3_600_000,).toISOString(),
+            madeAt: new Date(nowMs - 500_000,).toISOString(),
             uuid: 'UUID-SAME',
           },);
-          await writeBaseAt({
+          const otherYoungRecord = await writeBaseAt({
             digest: 'other',
             folder: otherYoungFolder,
-            madeAt: new Date(nowMs - 3_600_000,).toISOString(),
+            madeAt: new Date(nowMs - 500_000,).toISOString(),
             uuid: 'UUID-OTHER-YOUNG',
           },);
-          await writeBaseAt({
+          const otherOldRecord = await writeBaseAt({
             digest: 'other',
             folder: otherOldFolder,
             madeAt: new Date(nowMs - 90_000_000,).toISOString(),
@@ -648,10 +660,10 @@ await describe({
           await removeOldBases({
             alias: world.alias,
             bases: [
-              { folder: keepFolder, madeAt: new Date(nowMs - 3_600_000,).toISOString(), recipeDigest: 'keep', uuid: 'UUID-KEEP', },
-              { folder: sameYoungFolder, madeAt: new Date(nowMs - 3_600_000,).toISOString(), recipeDigest: 'keep', uuid: 'UUID-SAME', },
-              { folder: otherYoungFolder, madeAt: new Date(nowMs - 3_600_000,).toISOString(), recipeDigest: 'other', uuid: 'UUID-OTHER-YOUNG', },
-              { folder: otherOldFolder, madeAt: new Date(nowMs - 90_000_000,).toISOString(), recipeDigest: 'other', uuid: 'UUID-OTHER-OLD', },
+              keepRecord,
+              sameYoungRecord,
+              otherYoungRecord,
+              otherOldRecord,
             ],
             keepDigest: 'keep',
             keepFolder,
@@ -684,13 +696,13 @@ await describe({
            Folder of the old base of the same recipe.
            */
           const oldFolder = join(world.root, 'base-old',);
-          await writeBaseAt({
+          const keepRecord = await writeBaseAt({
             digest: 'keep',
             folder: keepFolder,
             madeAt: new Date().toISOString(),
             uuid: 'UUID-KEEP',
           },);
-          await writeBaseAt({
+          const oldRecord = await writeBaseAt({
             digest: 'keep',
             folder: oldFolder,
             madeAt: new Date().toISOString(),
@@ -708,32 +720,25 @@ await describe({
             fn: async function held() {
               const prior = process.env[HOST_HOLD_WAIT_ENV];
               process.env[HOST_HOLD_WAIT_ENV] = '100';
+              let refused: unknown;
               try {
-                let refused: unknown;
-                try {
-                  await removeOldBases({
-                    alias: world.alias,
-                    bases: [
-                      { folder: keepFolder, madeAt: new Date().toISOString(), recipeDigest: 'keep', uuid: 'UUID-KEEP', },
-                      { folder: oldFolder, madeAt: new Date().toISOString(), recipeDigest: 'keep', uuid: 'UUID-OLD', },
-                    ],
-                    keepDigest: 'keep',
-                    keepFolder,
-                    onLine: function ignore() {},
-                  },);
-                }
-                catch (error: unknown) {
-                  refused = error;
-                }
-                expect(String(refused,),).toContain('held by another maker');
-                expect(await pathStands(oldFolder,),).toBe(true,);
+                await removeOldBases({
+                  alias: world.alias,
+                  bases: [keepRecord, oldRecord,],
+                  keepDigest: 'keep',
+                  keepFolder,
+                  onLine: function ignore() {},
+                },);
               }
-              finally {
-                if (prior === undefined)
-                  Reflect.deleteProperty(process.env, HOST_HOLD_WAIT_ENV,);
-                else
-                  process.env[HOST_HOLD_WAIT_ENV] = prior;
+              catch (error: unknown) {
+                refused = error;
               }
+              if (prior === undefined)
+                Reflect.deleteProperty(process.env, HOST_HOLD_WAIT_ENV,);
+              else
+                process.env[HOST_HOLD_WAIT_ENV] = prior;
+              expect(String(refused,),).toContain('held by another maker');
+              expect(await pathStands(oldFolder,),).toBe(true,);
             },
             os: 'macos',
           },);

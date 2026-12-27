@@ -8,12 +8,15 @@
  @module
  */
 
+import { MS_PER_MINUTE, } from '@monochromatic-dev/const-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
 import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
 import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import {
+  HOST_HOLD_WAIT_ENV,
+  holdWaitMs,
   readHostNotes,
   withHostHold,
 } from '../hosts/index.ts';
@@ -55,7 +58,13 @@ const ESTIMATE_MINUTES = 'about four minutes';
 /**
  Longest a call waits for the Mac's hold while a base bake holds it.
  */
-const BASE_BAKE_HOLD_WAIT_MS = 4 * 60 * 1000;
+const BASE_BAKE_HOLD_WAIT_MINUTES = 4;
+
+/**
+ Longest a call waits for the Mac's hold while a base bake holds it, in
+ milliseconds: four minutes, the time making a base takes.
+ */
+const BASE_BAKE_HOLD_WAIT_MS: number = BASE_BAKE_HOLD_WAIT_MINUTES * MS_PER_MINUTE;
 
 //endregion Constants
 
@@ -95,6 +104,20 @@ async function baseNoteStands({ alias, }: { readonly alias: string; },): Promise
   return notes.some(function baseNote(note,) {
     return note.name === BASE_NOTE_NAME;
   },);
+}
+
+/**
+ Longest this call waits for the Mac's hold while a base bake holds it: four
+ minutes unless the environment names another bound.
+
+ @returns milliseconds
+ */
+function baseBakeHoldWaitMs(): number {
+  /**
+   Value the environment names, empty text when unset.
+   */
+  const value = process.env[HOST_HOLD_WAIT_ENV] ?? '';
+  return value === '' ? BASE_BAKE_HOLD_WAIT_MS : holdWaitMs();
 }
 
 //endregion Helpers
@@ -209,7 +232,9 @@ export async function ensureUtmBase({
       /**
        Whether the beside bake started.
        */
-      const started = !holding && await startUtmBaseBake({
+      const started = holding
+        ? false
+        : await startUtmBaseBake({
         alias,
         rl,
       },);
@@ -256,78 +281,78 @@ export async function ensureUtmBase({
   /**
    Works on the base while the Mac's hold is held.
    */
-  const holdWork = async function ensureUnderHold(): Promise<UtmBaseRecord> {
+  async function holdWork(): Promise<UtmBaseRecord> {
+    /**
+     Folder of the original base.
+     */
+    const folder = `${root}/base`;
+    /**
+     What earlier base work left in the original folder.
+     */
+    const settled = await settleBaseRecord({
+      alias,
+      bundle: baseBundleOf(folder,),
+      folder,
+    },);
+    if (settled.kind === 'ready') {
       /**
-       Folder of the original base.
+       Record found in the original folder.
        */
-      const folder = `${root}/base`;
-      /**
-       What earlier base work left in the original folder.
-       */
-      const settled = await settleBaseRecord({
-        alias,
-        bundle: baseBundleOf(folder,),
-        folder,
-      },);
-      if (settled.kind === 'ready') {
-        /**
-         Record found in the original folder.
-         */
-        const settledRecord = settled.record;
-        if (!utmBaseNeedsRebuild({
-          baseRecipeDigest: settledRecord.recipeDigest,
-          madeAt: settledRecord.madeAt,
+      const settledRecord = settled.record;
+      if (!utmBaseNeedsRebuild({
+        baseRecipeDigest: settledRecord.recipeDigest,
+        madeAt: settledRecord.madeAt,
+        nowMs: Date.now(),
+        recipeDigest: recipe.digest,
+      },)) {
+        return settledRecord;
+      }
+    }
+    /**
+     Bases standing once the hold is held.
+     */
+    const laterBases = await readyBasesOf({
+      alias,
+      root,
+    },);
+    /**
+     Fresh base of this recipe that may have appeared while waiting.
+     */
+    const laterFresh = laterBases.find(function freshRecord(entry,) {
+      return (entry.recipeDigest === recipe.digest)
+        && (!utmBaseNeedsRebuild({
+          baseRecipeDigest: entry.recipeDigest,
+          madeAt: entry.madeAt,
           nowMs: Date.now(),
           recipeDigest: recipe.digest,
-        },)) {
-          return settledRecord;
-        }
-      }
-      /**
-       Bases standing once the hold is held.
-       */
-      const laterBases = await readyBasesOf({
-        alias,
+        },));
+    },);
+    if (laterFresh !== undefined) {
+      return laterFresh;
+    }
+    /**
+     Whether a base already stands that the new one must sit beside.
+     */
+    const standsBeside = (settled.kind === 'ready') || (laterBases.length > 0);
+    /**
+     Folder the new base goes into.
+     */
+    const targetFolder = standsBeside
+      ? besideBaseFolder({
+        digest: recipe.digest,
         root,
-      },);
-      /**
-       Fresh base of this recipe that may have appeared while waiting.
-       */
-      const laterFresh = laterBases.find(function freshRecord(entry,) {
-        return (entry.recipeDigest === recipe.digest)
-          && (!utmBaseNeedsRebuild({
-            baseRecipeDigest: entry.recipeDigest,
-            madeAt: entry.madeAt,
-            nowMs: Date.now(),
-            recipeDigest: recipe.digest,
-          },));
-      },);
-      if (laterFresh !== undefined) {
-        return laterFresh;
-      }
-      /**
-       Whether a base already stands that the new one must sit beside.
-       */
-      const standsBeside = (settled.kind === 'ready') || (laterBases.length > 0);
-      /**
-       Folder the new base goes into.
-       */
-      const targetFolder = standsBeside
-        ? besideBaseFolder({
-          digest: recipe.digest,
-          root,
-        },)
-        : folder;
-      /**
-       New base this call makes.
-       */
-      const record = await buildBaseInto({
-        alias,
-        folder: targetFolder,
-        recipe,
-      },);
-      return record;
-  };
+      },)
+      : folder;
+    /**
+     New base this call makes.
+     */
+    const record = await buildBaseInto({
+      alias,
+      folder: targetFolder,
+      recipe,
+    },);
+    return record;
+  }
   /**
    Base this call uses.
    */
@@ -337,7 +362,7 @@ export async function ensureUtmBase({
       alias,
       fn: holdWork,
       os: 'macos',
-      ...(bakeNoteStands ? { waitMs: BASE_BAKE_HOLD_WAIT_MS, } : {}),
+      ...(bakeNoteStands ? { waitMs: baseBakeHoldWaitMs(), } : {}),
     },);
   if (!holding) {
     /**

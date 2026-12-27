@@ -162,7 +162,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
   /**
    Base the copy comes from, looked at again under the hold before copying.
    */
-  let base = await ensureUtmBase({ alias, },);
+  const base = await ensureUtmBase({ alias, },);
   /**
    Root folder mvm keeps its files in on the Mac.
    */
@@ -217,7 +217,10 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
         tag: create.name,
         l,
       },);
-      base = await standingBaseForCopy({
+      /**
+       Base whose bundle stands once the hold is held, chosen again if it left.
+       */
+      const baseForCopy = await standingBaseForCopy({
         alias,
         base,
         onLine: function say(line,) {
@@ -226,7 +229,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
       },);
       await makeUtmMachine({
         alias,
-        baseBundle: base.bundle,
+        baseBundle: baseForCopy.bundle,
         bundle,
         cpus,
         folder,
