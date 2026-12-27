@@ -190,3 +190,14 @@ Provisioning fetched public packages.
 Execution used isolated homes and loopback only.
 The [package guide](../../package/agent-wall/cli/README.md) describes setup and host limits.
 The owner confirmed reporting an unavailable wake and keeping the notice for the next event.
+
+## Interpreting connected clients at 2026-12-27T06:05:42-05:00
+
+Codex used the verified lifetime of a participating agent as its connection between hook calls.
+An open terminal,
+a file on disk or a journal subscription alone cannot keep the service alive.
+Counting only the lifetime of the hook command would stop journal notices to a quiet live agent after three hours.
+The [isolated checks](../planning/agent-wall/README.md#isolated-verification-at-2026-12-27t060542-0500)
+cover the idle boundary and the first restart.
+The owner selected the connected-client policy.
+The process lifetime check is an implementation choice by Codex.

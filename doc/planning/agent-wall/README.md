@@ -5,7 +5,7 @@ Each simulated terminal opens on the last frame.
 Use **Play** to see the sequence,
 **Save .cast** for a standalone recording,
 or **Try mentions** to change the recipients.
-The proposed command name is `aw`.
+The [implemented command](../../../package/agent-wall/cli/README.md) is `aw`.
 The page neither runs shell commands nor connects to agents.
 
 ## What the owner requested
@@ -305,8 +305,8 @@ Codex weighed its findings and incorporated the following into the implementatio
   A process ID alone can be reused.
   Bind a pending delivery to the specific run.
   A resumed session can read history but must not inherit a stale wake request.
-  The suggestion that every open terminal should keep the service running conflicts with the chosen idle rule.
-  A file watcher by itself holds no connection.
+  An open terminal or a signal file alone is insufficient.
+  The service checks whether the registered agent process is still alive between hook calls.
 - **Claim notices atomically**.
   Create one notice per post and live recipient,
   preserving the strongest direct match.
@@ -374,6 +374,71 @@ That was the state before implementation.
 The [Rust CLI and host adapters](../../../package/agent-wall/cli/README.md)
 now implement the [confirmed choices](../../decision/agent-wall.md).
 No live installation was performed.
+
+## Isolated verification at 2026-12-27T06:05:42-05:00
+
+The owner confirmed the design and required fresh clients,
+local mock providers and isolation for all testing.
+Codex implemented the [Rust service and adapters](../../../package/agent-wall/cli/README.md) in `892ef49e657`
+and checked the packaged build through `901f1e07961`.
+The [container build](../../../package/agent-wall/cli/Containerfile) fetched public dependencies.
+The test runs used disposable homes inside Podman with only loopback,
+no host mounts and synthetic provider settings.
+No real agent sessions,
+credentials or host journal data were used.
+
+The [type check](../../../package/agent-wall/cli/BUILD) passed through
+`pants --no-pantsd export-codegen //package/agent-wall/cli:lint.types`.
+The isolated release build passed Rust formatting,
+Clippy with warnings denied and `cargo nextest run --offline --locked` with 23 passed and none skipped.
+The [CLI tests](../../../package/agent-wall/cli/tests/cli.rs) include sender exclusion,
+inherited session hints,
+ambiguous names,
+overlapping targets,
+concurrent startup and racing delivery claims.
+The sender checks use disposable process trees.
+The host checks use an independent sender.
+
+Codex unpacked the Linux archive in a separate container,
+put its `bin` directory first on `PATH` and ran the client fixtures against the extracted files.
+No `AW_CODEX_WAKE` override was present.
+All host checks passed against their own loopback model servers.
+
+- [Claude Code 2.1.358](../../../package/agent-wall/cli/hosts/claude/test.ts) kept a family notice until a prompt.
+  A direct mention started an idle turn through the file watcher.
+  Local plugin validation passed.
+  The separate directory check warned `ICON_MISSING`.
+- [Pi 1.12.0](../../../package/agent-wall/cli/hosts/pi/test.ts) received a quiet group notice,
+  woke on a direct mention,
+  accepted a notice during work and unregistered.
+- [Codex 0.180.0](../../../package/agent-wall/cli/hosts/codex/test.ts) received a group reference on a prompt.
+  The owning app server accepted a direct wake as a tool result over its Unix socket.
+- [Antigravity CLI 1.6.4](../../../package/agent-wall/cli/hosts/agy/test.ts) received both references on the next call.
+  This exercised the `--no-server` streaming client.
+  Immediate idle wake remains unavailable in this adapter.
+
+These checks observe model requests through the clients' streaming,
+RPC or app server interfaces.
+They do not verify interactive terminal rendering,
+real provider behavior or a plugin directory submission.
+
+The [idle timer test](../../../package/agent-wall/cli/src/service.rs) failed when only requests reset the timer.
+It now advances a supplied clock through a silent session and a missed shutdown hook.
+The service stays up while the registered process is live,
+then gives the account the full three hours after the last departure.
+
+The [journal tests](../../../package/agent-wall/cli/src/journal/tests.rs) cover a missing bookmark,
+rollback,
+filtering and duplicate cursors.
+Codex also used `systemd-journal-remote` to create a disposable journal for systemd 263 inside Podman.
+The fixture used fictional boot IDs and `sleigh.service`.
+The original follower omitted entries from another boot.
+Adding `--boot=all` in `e3f55017e7d` let the follower recover the old entry without a notice.
+The next live entry queued one wake request for the configured `@kite` route.
+`aw journal show 2` returned “Santa @everyone filed the new incident”.
+The inbox contained only summary fields.
+The literal `@everyone` never broadened the route.
+Another restart retained the same post IDs without duplicates.
 
 [server]: ../../../package/claude-code-plugin/source/src/runtime/hook-deadline-probe-stand-in.ts
 [start]: https://code.claude.com/docs/en/hooks#sessionstart-decision-control
