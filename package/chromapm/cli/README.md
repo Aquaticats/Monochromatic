@@ -294,8 +294,7 @@ Other commands stay quiet,
 including `chromapm allow`,
 `chromapm forbid` and `chromapm install`.
 
-Every form of `chromapm init` that adds a line also links `~/.local/bin/chromapm`
-to the newest installed copy,
+Every form of `chromapm init` that adds a line also links `~/.local/bin/chromapm` to the newest installed copy,
 `<data home>/monochromatic-dev/toolchain/chromapm/current/chromapm`,
 when no `chromapm` is found among the folders a new terminal begins with.
 Folders of a checkout do not count there,
@@ -325,12 +324,38 @@ the files `file-enforcer` no longer writes,
 and says that the line can be taken out,
 naming the file and the lines of its block.
 It names `chromapm init` only for a shell that has no line of `chromapm` yet.
+It also says whose folders are on `PATH` where you stand,
+and why.
 
-The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`,
-and stops at a folder holding `.git`.
-So a worktree inside a checkout uses its own list,
-and the outer checkout's list does not apply inside it.
-It compares the checkout's list with the allowed copy byte for byte,
+The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`
+or `.git`.
+A folder whose `.git` is a file counts as a linked Git worktree only when that file names
+`<main checkout>/.git/worktrees/<name>` and the back pointer `<gitdir>/gitdir` names this worktree's own `.git`.
+A submodule,
+a relative gitdir,
+and a downloaded folder that claims another checkout's worktree are not linked worktrees.
+What applies in a linked worktree:
+
+- When the worktree's own folders list is allowed on its own path,
+  the hook uses the worktree's own folders.
+- Otherwise,
+  when the main checkout's list is allowed
+  and the worktree's own list has the same bytes as that allowed copy,
+  the hook uses the worktree's own folders.
+- Otherwise,
+  when the main checkout's list is allowed,
+  the hook uses the main checkout's allowed folders.
+  If the worktree has a list of its own that differs,
+  a person's shell gets the `chromapm allow` hint once on entering,
+  and an agent's shell gets no hint for this case.
+- When the main checkout's list is not allowed,
+  nothing is added and the hint behaves as before.
+
+`chromapm forbid` in a worktree leaves a marker beside that worktree's allowed copy,
+so neither the worktree's list nor the main checkout's counts there;
+`chromapm allow` or `chromapm install` there takes the marker away again.
+
+The hook compares the checkout's list with the allowed copy byte for byte,
 using the shell's own builtins and no hash,
 no regular expression,
 no `jq` and no other program.
@@ -360,8 +385,9 @@ keeps the person's own `cd`,
 keeps PowerShell's own location handlers and key bindings,
 and leaves the exit status of the last command unchanged.
 
-A list that is not allowed adds no folder,
-and the hook says what to type each time you enter the project,
+A list that is not allowed adds no folder of its own,
+and when no main checkout's folders count there either,
+the hook says what to type each time you enter the project,
 and again when its list changed,
 but not at every prompt and not while you move around inside of it:
 `chromapm allow`.
@@ -376,6 +402,8 @@ In an agent shell the folders `.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
 in that order,
 instead of behind the person's folders.
+That holds in a linked worktree too,
+with the folders that count there.
 The hook counts in shells without a prompt too.
 fish reads `~/.config/fish/config.fish` in a shell that is not interactive.
 A bash that is not interactive,
@@ -408,7 +436,7 @@ See [the published versions and checks](../../../doc/decision/static-musl-releas
 
 On an Apple silicon Mac,
 use the `macos-arm64` archive,
-named `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` and built on GitHub's arm64 `macos-latest` runner.
+named `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` and built on the arm64 Mac `nscloud-macos-sequoia-arm64-6x14` of Namespace.
 No Intel Mac archive is built or recorded
 (`AGENTS.md` rule `IMB`,
 [No Intel Macs](../../../doc/decision/no-intel-mac.md)).
