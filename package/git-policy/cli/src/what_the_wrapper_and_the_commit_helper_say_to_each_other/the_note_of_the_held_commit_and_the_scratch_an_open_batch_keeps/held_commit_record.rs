@@ -136,14 +136,7 @@ pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
         {
             continue;
         }
-        let mut stands: bool = false;
-        for lock in &earlier.locks {
-            if lock.symlink_metadata().is_ok() {
-                stands = true;
-                break;
-            }
-        }
-        if stands && !behind_seqs.contains(&earlier.seq) {
+        if !behind_seqs.contains(&earlier.seq) {
             behind.push(earlier.new.clone());
             behind_seqs.push(earlier.seq);
         }

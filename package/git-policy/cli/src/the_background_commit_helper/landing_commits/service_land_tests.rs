@@ -4807,17 +4807,17 @@ fn a_third_held_commit_lands_on_a_detached_head() {
     );
     let mut third: CommitRequest = request(&world, "third", "h.txt", "third h\n");
     third.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
-    let held_ahead: Option<Vec<PathBuf>> = locks_held_ahead(&world, first.reference.bytes());
-    let outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(
+    let ahead_of_third: Option<Vec<PathBuf>> = locks_held_ahead(&world, first.reference.bytes());
+    let third_outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(
         &world.context,
         3,
         std::slice::from_ref(&third),
-        held_ahead,
+        ahead_of_third,
     )
     .expect("answered");
     assert!(
-        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
-        "the third detached commit waits behind the first: {outcomes:?}"
+        matches!(third_outcomes.as_slice(), [Outcome::Held { .. }]),
+        "the third detached commit waits behind the first: {third_outcomes:?}"
     );
     std::fs::remove_file(lock.as_path()).expect("lock goes");
     let (settled, damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
