@@ -175,7 +175,7 @@ export function archiveRunCommitReason(logText: string,): string {
  Move every fetched archive file out of the checkout root into the build folder, synchronously so a signal can too.
 
  `mvm run-commit --pull` writes each guest file into the caller's working folder under its basename
- (`package/mvm/cli/src/backend/run-commit/run-commit-results.ts:16`, `:65`), and that folder is the checkout, so the
+ (`package/mvm/cli/src/backend/run-commit/run-commit-results.ts:5-6`, `:78`), and that folder is the checkout, so the
  files are moved before another step can see a dirty tree and also from the suite's signal handler.
 
  @param wrapperCrate - the checkout `mvm run-commit` ran in
