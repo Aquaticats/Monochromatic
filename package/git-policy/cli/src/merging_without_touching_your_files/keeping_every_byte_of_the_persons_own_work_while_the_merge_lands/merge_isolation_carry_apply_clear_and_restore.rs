@@ -206,6 +206,7 @@ pub async fn clear_awaiting<W: std::io::Write + ?Sized>(
             worktree,
             judged: judged_of(&state, identity),
             keep_the_planned_bytes: false,
+            expected_index: crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_writes::IndexExpectation::Any,
         });
     }
     let written: StepResult = write_steps_awaiting(
@@ -361,6 +362,7 @@ pub async fn restore_awaiting<W: std::io::Write + ?Sized>(
             },
             judged: judged_of(&state, identity),
             keep_the_planned_bytes: false,
+            expected_index: crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_writes::IndexExpectation::Any,
         };
         // A path that already holds its captured index entry and file is no step, so it asks for no index lock.
         let held_entry: Option<(&str, &str)> = match current.as_ref() {

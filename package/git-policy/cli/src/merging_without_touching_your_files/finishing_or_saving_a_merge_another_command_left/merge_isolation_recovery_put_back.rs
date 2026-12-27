@@ -275,6 +275,18 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
             WorktreeState::Other => false,
         };
         let mut path_left: bool = false;
+        let expected_index = if index_is_the_merges {
+            if change.exists_after() {
+                crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_writes::IndexExpectation::Entry(
+                    change.new_mode.clone(),
+                    change.new_oid.clone(),
+                )
+            } else {
+                crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_writes::IndexExpectation::Absent
+            }
+        } else {
+            crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_carry_writes::IndexExpectation::Any
+        };
         let index: IndexWrite = if index_is_the_merges {
             if change.existed() {
                 IndexWrite::Entry(change.old_mode.clone(), change.old_oid.clone())
@@ -331,8 +343,10 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
             worktree,
             judged: judged_file,
             keep_the_planned_bytes: false,
+            expected_index,
         });
     }
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("put-back-before-index-write");
     if !steps.is_empty() {
         match write_steps_awaiting(
             &place.git,
