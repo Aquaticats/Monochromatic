@@ -1,13 +1,12 @@
 #!/usr/bin/env node
 
 /**
- The test step of the Windows firewall tests job of `.github/workflows/push-checks.yml`.
+ The test step of both Windows crate-test jobs of `.github/workflows/push-checks.yml`.
 
- This entry reads the plan's `PACKAGES` list, switches the runner's firewall on and prints its state before and after,
- tests each crate through
- `ci-push-checks-windows-firewall-tests.ts`, writes the state token the record step carries and turns a red crate into
- the step's status. Imports only `node:` modules and sibling files that do, because the job runs it with the runner's
- Node.
+ This entry reads the plan's `PACKAGES` list, switches the runner's firewall on and prints its state before and after
+ when `SWITCH_FIREWALL_ON` is `true`, tests each crate through `ci-push-checks-windows-crate-tests.ts`, writes the state
+ token the record step carries and turns a red crate into the step's status. Imports only `node:` modules and sibling
+ files that do, because the jobs run it with the runner's Node.
 
  The crates share one build folder under the runner's temporary folder, so a dependency two of them use is built once,
  and they are built without incremental caches and debugging data, which only cost the job time and disk. A panic still
@@ -15,7 +14,7 @@
 
  @example
  ```bash
- PACKAGES='package/windows-firewall/rule-core-rust' node package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-changed.ts
+ PACKAGES='package/windows-firewall/rule-core-rust' node package/monorepo-task/core-exec/src/ci-push-checks-windows-crate-tests-changed.ts
  ```
 
  @module
@@ -29,9 +28,9 @@ import {
   MEASURED_TIMES_NEXTEST_CONFIG,
   outcomeSummaryLinesOf,
   switchFirewallOn,
-  testWindowsFirewallCrates,
+  testWindowsCrates,
   type CrateOutcome,
-} from './ci-push-checks-windows-firewall-tests.ts';
+} from './ci-push-checks-windows-crate-tests.ts';
 import {
   appendToRunnerFile,
   failWith,
@@ -43,16 +42,16 @@ import {
 } from './github-actions-step-support.ts';
 
 /**
- Runs the Windows firewall tests for this step.
+ Runs the Windows crate tests for this step.
 
  @throws {@link StepExitError} With status 1 when the plan selected no crate or a crate is red
 
  @example
  ```ts
- await runWindowsFirewallTests();
+ await runWindowsCrateTests();
  ```
  */
-async function runWindowsFirewallTests(): Promise<void> {
+async function runWindowsCrateTests(): Promise<void> {
   // A `pwsh` step hands its `PSModulePath` through this program, Cargo and nextest to the Windows PowerShell a test
   // starts, which then loads PowerShell 7's modules and cannot use them
   // (doc/troubleshooting/windows-powershell-started-through-another-program-from-pwsh-cannot-load-its-modules.md).
@@ -86,7 +85,7 @@ async function runWindowsFirewallTests(): Promise<void> {
    */
   const toolConfig = join(
     runnerTemp,
-    'windows-firewall-nextest.toml',
+    'windows-crate-tests-nextest.toml',
   );
   await writeFile(
     toolConfig,
@@ -124,20 +123,24 @@ async function runWindowsFirewallTests(): Promise<void> {
         CARGO_PROFILE_DEV_DEBUG: '0',
         CARGO_TARGET_DIR: join(
           runnerTemp,
-          'windows-firewall-target',
+          'windows-crate-tests-target',
         ),
         CARGO_TERM_COLOR: 'never',
       },
     },);
   }
-  await switchFirewallOn({
-    cwd,
-    run,
-  },);
+  if (process.env
+    .SWITCH_FIREWALL_ON
+    === 'true') {
+    await switchFirewallOn({
+      cwd,
+      run,
+    },);
+  }
   /**
    What became of each crate.
    */
-  const outcomes = await testWindowsFirewallCrates({
+  const outcomes = await testWindowsCrates({
     folders,
     cwd,
     toolConfig,
@@ -163,7 +166,7 @@ async function runWindowsFirewallTests(): Promise<void> {
   },);
   await appendToRunnerFile({
     variable: 'GITHUB_STEP_SUMMARY',
-    text: `### Windows firewall tests\n${lines.map(function item(line: string,): string {
+    text: `### Windows crate tests\n${lines.map(function item(line: string,): string {
       return `- ${line}`;
     },)
       .join('\n',)}\n`,
@@ -171,4 +174,4 @@ async function runWindowsFirewallTests(): Promise<void> {
   if (red.length > 0) throw new StepExitError(1,);
 }
 
-await runStep(runWindowsFirewallTests,);
+await runStep(runWindowsCrateTests,);

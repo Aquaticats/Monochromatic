@@ -748,6 +748,11 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../../cargo-shadow/cli/README.md",
+        "../../cargo-shadow/cli/src/dates_lean_retires.txt",
+        "../../crate-release/cli/releasable-crates.json",
+        "../../pnpm-shadow/cli/README.md",
+        "../../search-shadow/cli/README.md",
         "Cargo.lock",
         "Cargo.toml",
         "LICENSES/**",

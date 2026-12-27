@@ -1,7 +1,7 @@
 /**
- The Windows firewall tests check of `.github/workflows/push-checks.yml`: each crate the plan selected has its locked
- dependencies fetched and its tests run once with nextest, one crate after another, because tests of two of them change the
- same audit setting of Windows.
+ The Windows crate-test check of `.github/workflows/push-checks.yml`: each crate the plan selected has its locked
+ dependencies fetched and its tests run once with nextest, one crate after another, because some tests change shared
+ settings of Windows.
 
  A crate is green only when nextest ended with status 0 and its summary line says that tests ran: a suite that runs no
  test fails. A red crate is named in an error annotation with the tests that did not pass, and is carried in the state
@@ -41,8 +41,8 @@ export const NEXTEST_ARGUMENTS: readonly string[] = [
 ];
 
 /**
- The settings this job adds below the crate's own nextest settings: the tests that time how long Windows needs for a
- change of the firewall print what they measured also when they pass.
+ The settings a job adds below the crate's own nextest settings: the firewall tests that time how long Windows needs for
+ a change of the firewall print what they measured also when they pass. No test of the other crates matches the filter.
  */
 export const MEASURED_TIMES_NEXTEST_CONFIG = `[[profile.default.overrides]]
 filter = 'test(/^firewall_windows::fast_removal_tests::/)'
@@ -487,10 +487,10 @@ export async function switchFirewallOn({
 
  @example
  ```ts
- await testWindowsFirewallCrates({ folders: ['package/windows-firewall/rule-core-rust'], cwd, toolConfig, run });
+ await testWindowsCrates({ folders: ['package/windows-firewall/rule-core-rust'], cwd, toolConfig, run });
  ```
  */
-export async function testWindowsFirewallCrates({
+export async function testWindowsCrates({
   folders,
   cwd,
   toolConfig,

@@ -75,7 +75,8 @@ const COMMAND_CALLS_FILE = 'command-calls.jsonl';
 const SUDO_CALLS_FILE = 'sudo-calls.jsonl';
 
 /**
- One privileged command the stand-in `sudo` ran, with its arguments.
+ One privileged command the stand-in `sudo` ran, with its arguments and, for `tee`, the text it read from standard
+ input.
  */
 type CommandCall = {
   /**
@@ -86,7 +87,122 @@ type CommandCall = {
    Arguments after the program name.
    */
   readonly args: readonly string[];
+  /**
+   Text `tee` read from standard input, absent for every other program.
+   */
+  readonly input?: string;
 };
+
+/**
+ The stand-in file system of the control-group tree: a JSON file in the fixture's record folder holding the text of
+ each path a stand-in `cat` reads or a stand-in `tee` writes.
+ */
+const CGROUP_STATE_FILE = 'cgroup-state.json';
+
+/**
+ The root control group's process list, which the stand-ins read and shorten as processes move out of the root group.
+ */
+const ROOT_CGROUP_PROCS = '/sys/fs/cgroup/cgroup.procs';
+
+/**
+ A stand-in for the file system under `/sys/fs/cgroup`: `cat` reads a path's text from the state file, and `tee`
+ writes it, moving a process ID listed for the job's worker group out of the root group's list and ending with the
+ kernel's busy answer when `FAKE_FAIL_TEE_PATH` names the target. `FAKE_REJECT_PID` refuses the first move of that one
+ process, `FAKE_ALWAYS_REJECT_PID` refuses every move of it, and `FAKE_FAIL_CAT` refuses every read.
+ */
+const FAKE_CGROUP_PROGRAM_SOURCE = `
+const fs = require('node:fs');
+const path = require('node:path');
+const program = path.basename(process.argv[1]);
+const args = process.argv.slice(2);
+const records = process.env.FAKE_RECORD_DIRECTORY;
+const statePath = path.join(records, '${CGROUP_STATE_FILE}');
+let state = { files: {} };
+try { state = JSON.parse(fs.readFileSync(statePath, 'utf8')); } catch {}
+if (!state.files) state.files = {};
+const rootProcs = '${ROOT_CGROUP_PROCS}';
+if (program === 'cat' && process.env.FAKE_FAIL_CAT === '1') {
+  process.stderr.write('cat: ' + args[0] + ': Permission denied\\n');
+  process.exit(1);
+}
+let input = null;
+if (program === 'tee') input = fs.readFileSync(0, 'utf8');
+fs.appendFileSync(path.join(records, '${COMMAND_CALLS_FILE}'), JSON.stringify(input === null ? { program, args } : { program, args, input }) + '\\n');
+if (program === 'cat') {
+  process.stdout.write(state.files[args[0]] ?? '');
+  process.exit(0);
+}
+const target = args[args.length - 1];
+if (process.env.FAKE_FAIL_TEE_PATH === target) {
+  process.stderr.write('tee: ' + target + ': Device or resource busy\\n');
+  process.exit(1);
+}
+if (target.endsWith('/cgroup.procs') && target.includes('/github-job/worker/')) {
+  const moving = input.split('\\n').map((line) => line.trim()).filter((line) => line !== '');
+  let rejected = false;
+  if (moving.includes(process.env.FAKE_ALWAYS_REJECT_PID ?? '')) rejected = true;
+  if (moving.includes(process.env.FAKE_REJECT_PID ?? '')) {
+    state.rejections = (state.rejections ?? 0) + 1;
+    if (state.rejections === 1) rejected = true;
+  }
+  if (rejected) {
+    fs.writeFileSync(statePath, JSON.stringify(state));
+    process.stderr.write('tee: ' + target + ': No such process\\n');
+    process.exit(1);
+  }
+  const listed = (value) => (value ?? '').split('\\n').map((line) => line.trim()).filter((line) => line !== '');
+  const left = listed(state.files[rootProcs]).filter((pid) => !moving.includes(pid));
+  state.files[rootProcs] = left.length === 0 ? '' : left.join('\\n') + '\\n';
+  const held = listed(state.files[target]);
+  state.files[target] = [...held, ...moving].join('\\n') + '\\n';
+} else {
+  state.files[target] = input;
+}
+fs.writeFileSync(statePath, JSON.stringify(state));
+process.exit(0);
+`;
+
+/**
+ Writes the stand-in file system of the control-group tree into the fixture's record folder.
+
+ @param fixture - Disposable runner
+
+ @param files - Text of each path the stand-in `cat` and `tee` answer for
+ */
+async function writeCgroupState({
+  fixture,
+  files,
+}: {
+  readonly fixture: StepFixture;
+  readonly files: Readonly<Record<string, string>>;
+},): Promise<void> {
+  await writeFile(
+    join(
+      fixture.records,
+      CGROUP_STATE_FILE,
+    ),
+    JSON.stringify({ files, }),
+    'utf8',
+  );
+}
+
+/**
+ Reads the stand-in file system of the control-group tree after the step ran.
+
+ @param fixture - Disposable runner
+
+ @returns Text of each path the stand-ins hold
+ */
+async function readCgroupState(fixture: StepFixture,): Promise<Record<string, string>> {
+  const state = JSON.parse(await readFile(
+    join(
+      fixture.records,
+      CGROUP_STATE_FILE,
+    ),
+    'utf8',
+  ),) as { readonly files: Record<string, string> };
+  return state.files;
+}
 
 /**
  Name of the `test` command a container setup runs, standing for the shell's character-device test.
@@ -166,6 +282,14 @@ async function writeStandIns(fixture: StepFixture,): Promise<void> {
       name: 'df',
       source: FAKE_DF_SOURCE,
     },),
+    fixture.writeProgram({
+      name: 'cat',
+      source: FAKE_CGROUP_PROGRAM_SOURCE,
+    },),
+    fixture.writeProgram({
+      name: 'tee',
+      source: FAKE_CGROUP_PROGRAM_SOURCE,
+    },),
     ...PRIVILEGED_COMMANDS.map(function writeCommand(name: string,) {
       return fixture.writeProgram({
         name,
@@ -244,12 +368,14 @@ async function runSetup({
   runnerName = 'nsc-test-runner',
   caches = 'true',
   containers = 'false',
+  controlGroup = 'false',
   extra = {},
 }: {
   readonly fixture: StepFixture;
   readonly runnerName?: string;
   readonly caches?: string;
   readonly containers?: string;
+  readonly controlGroup?: string;
   readonly extra?: Readonly<Record<string, string>>;
 },): Promise<StepRun> {
   await writeStandIns(fixture,);
@@ -263,6 +389,7 @@ async function runSetup({
       RUNNER_WORKSPACE: runnerWorkspaceOf(fixture,),
       CACHES: caches,
       CONTAINERS: containers,
+      CONTROL_GROUP: controlGroup,
       ...extra,
     },
   },);
@@ -1305,6 +1432,223 @@ await describe({
         expect((await readdir(buildRoot,)).toSorted(),).toEqual(['.namespace-toolchain',],);
         expect(await readdir(workspaceTarget,),).toStrictEqual([],);
         expect((await readFileTimesList(fixture,))['src/lib.rs']?.id,).toBe(FIRST_BLOB,);
+      },
+    }),
+    it({
+      name: 'leaves the control-group tree alone when control-group is false',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        const run = await runSetup({ fixture, },);
+        expect(run.status,).toBe(0,);
+        const calls = await commandCalls(fixture,);
+        expect(calls.filter(function isCgroupCall(call: CommandCall,): boolean {
+          return (call.program === 'cat')
+            || (call.program === 'tee')
+            || call.args.some(function underCgroup(arg: string,): boolean {
+              return arg.startsWith('/sys/fs/cgroup',);
+            },);
+        },),).toStrictEqual([],);
+        expect(run.stdout,).not.toContain('/sys/fs/cgroup/github-job');
+      },
+    }),
+    it({
+      name: 'moves every process of the root group into the job\'s worker group, turns on the controllers at the root and for the job\'s group, and gives the group to the runner',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        await writeCgroupState({
+          fixture,
+          files: { [ROOT_CGROUP_PROCS]: '1\n116\n141\n', },
+        },);
+        const run = await runSetup({
+          fixture,
+          controlGroup: 'true',
+        },);
+        expect(run.status,).toBe(0,);
+        expect(run.stderr,).toBe('',);
+        const identity = userInfo();
+        const owner = `${String(identity.uid,)}:${String(identity.gid,)}`;
+        const jobGroup = '/sys/fs/cgroup/github-job';
+        const workerGroup = '/sys/fs/cgroup/github-job/worker';
+        const state = await readCgroupState(fixture,);
+        const workerProcs = join(workerGroup, 'cgroup.procs',);
+        const jobControllers = join(jobGroup, 'cgroup.subtree_control',);
+        expect(state[ROOT_CGROUP_PROCS],).toBe('',);
+        expect(state[workerProcs],).toBe('1\n116\n141\n',);
+        expect(state[jobControllers],).toBe('+cpu +io +memory +pids\n',);
+        expect(state['/sys/fs/cgroup/cgroup.subtree_control'],).toBe('+cpu +io +memory +pids\n',);
+        const calls = await commandCalls(fixture,);
+        expect(hasCall({
+          calls,
+          program: 'mkdir',
+          args: [
+            '--parents',
+            jobGroup,
+          ],
+        },),).toBe(true,);
+        expect(hasCall({
+          calls,
+          program: 'mkdir',
+          args: [
+            '--parents',
+            workerGroup,
+          ],
+        },),).toBe(true,);
+        for (const group of [jobGroup, workerGroup,]) {
+          expect(hasCall({
+            calls,
+            program: 'chown',
+            args: [owner, group,],
+          },),).toBe(true,);
+          for (const file of [
+            'cgroup.threads',
+            'cgroup.procs',
+            'cgroup.subtree_control',
+          ]) {
+            expect(hasCall({
+              calls,
+              program: 'chown',
+              args: [owner, join(group, file,),],
+            },),).toBe(true,);
+          }
+        }
+        const moveCalls = calls.filter(function isMove(call: CommandCall,): boolean {
+          return (call.program === 'tee') && (call.args[0] === join(workerGroup, 'cgroup.procs',));
+        },);
+        expect(moveCalls.map(function pidOf(call: CommandCall,): string {
+          return call.input ?? '';
+        },),).toStrictEqual(['1\n', '116\n', '141\n',],);
+        const rootControllersAt = calls.findIndex(function isRootControllers(call: CommandCall,): boolean {
+          return (call.program === 'tee') && (call.args[0] === '/sys/fs/cgroup/cgroup.subtree_control');
+        },);
+        const jobControllersAt = calls.findIndex(function isJobControllers(call: CommandCall,): boolean {
+          return (call.program === 'tee') && (call.args[0] === join(jobGroup, 'cgroup.subtree_control',));
+        },);
+        const lastMoveAt = calls.findLastIndex(function isMove(call: CommandCall,): boolean {
+          return moveCalls.includes(call,);
+        },);
+        expect(lastMoveAt,).toBeLessThan(rootControllersAt,);
+        expect(rootControllersAt,).toBeLessThan(jobControllersAt,);
+        expect(calls.filter(function isWorkerControllers(call: CommandCall,): boolean {
+          return (call.program === 'tee') && (call.args[0] === join(workerGroup, 'cgroup.subtree_control',));
+        },),).toStrictEqual([],);
+        expect(run.stdout,).toContain(`moved this job's processes into the control group ${workerGroup}`,);
+      },
+    }),
+    it({
+      name: 'turns the controllers on when the root group already holds no process',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        await writeCgroupState({
+          fixture,
+          files: { [ROOT_CGROUP_PROCS]: '', },
+        },);
+        const run = await runSetup({
+          fixture,
+          controlGroup: 'true',
+        },);
+        expect(run.status,).toBe(0,);
+        expect(run.stderr,).toBe('',);
+        const calls = await commandCalls(fixture,);
+        expect(calls.filter(function isMove(call: CommandCall,): boolean {
+          return (call.program === 'tee') && (call.args[0]?.endsWith('/cgroup.procs',) === true);
+        },),).toStrictEqual([],);
+        expect(hasCall({
+          calls,
+          program: 'tee',
+          args: ['/sys/fs/cgroup/github-job/cgroup.subtree_control',],
+        },),).toBe(true,);
+      },
+    }),
+    it({
+      name: 'retries a process that could not be moved on the first pass',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        await writeCgroupState({
+          fixture,
+          files: { [ROOT_CGROUP_PROCS]: '1\n116\n', },
+        },);
+        const run = await runSetup({
+          fixture,
+          controlGroup: 'true',
+          extra: { FAKE_REJECT_PID: '116', },
+        },);
+        expect(run.status,).toBe(0,);
+        expect(run.stderr,).toBe('',);
+        const calls = await commandCalls(fixture,);
+        const movesOf116 = calls.filter(function isMoveOf116(call: CommandCall,): boolean {
+          return (call.program === 'tee') && (call.args[0] === '/sys/fs/cgroup/github-job/worker/cgroup.procs') && (call.input === '116\n');
+        },);
+        expect(movesOf116.length,).toBeGreaterThanOrEqual(2,);
+        expect((await readCgroupState(fixture,))[ROOT_CGROUP_PROCS],).toBe('',);
+      },
+    }),
+    it({
+      name: 'names the processes left in the root group when they cannot be moved out of it',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        await writeCgroupState({
+          fixture,
+          files: { [ROOT_CGROUP_PROCS]: '1\n116\n', },
+        },);
+        const run = await runSetup({
+          fixture,
+          controlGroup: 'true',
+          extra: { FAKE_ALWAYS_REJECT_PID: '116', },
+        },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('the processes 116 could not be moved out of the root control group /sys/fs/cgroup',);
+        const calls = await commandCalls(fixture,);
+        expect(hasCall({
+          calls,
+          program: 'tee',
+          args: ['/sys/fs/cgroup/cgroup.subtree_control',],
+        },),).toBe(false,);
+      },
+    }),
+    it({
+      name: 'ends naming the group and the kernel\'s answer when the root refuses the controllers',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        await writeCgroupState({
+          fixture,
+          files: { [ROOT_CGROUP_PROCS]: '1\n', },
+        },);
+        const run = await runSetup({
+          fixture,
+          controlGroup: 'true',
+          extra: { FAKE_FAIL_TEE_PATH: '/sys/fs/cgroup/cgroup.subtree_control', },
+        },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('/sys/fs/cgroup/cgroup.subtree_control',);
+        expect(run.stderr,).toContain('Device or resource busy',);
+        const calls = await commandCalls(fixture,);
+        expect(calls.filter(function isControlGroupChown(call: CommandCall,): boolean {
+          return (call.program === 'chown')
+            && call.args.some(function underCgroup(arg: string,): boolean {
+              return arg.startsWith('/sys/fs/cgroup',);
+            },);
+        },),).toStrictEqual([],);
+      },
+    }),
+    it({
+      name: 'ends naming the process list when the root group\'s list cannot be read',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeLock(lockWithRustVersion(LOCKED_TOOLCHAIN,),);
+        const run = await runSetup({
+          fixture,
+          controlGroup: 'true',
+          extra: { FAKE_FAIL_CAT: '1', },
+        },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('the root control group\'s process list could not be read',);
+        expect(run.stderr,).toContain('Permission denied',);
       },
     }),
     it({

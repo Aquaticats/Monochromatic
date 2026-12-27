@@ -2844,6 +2844,8 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../monochromatic-lint-closure/**",
+        "../../wg/cli-quicker-exempt/**",
         "Cargo.lock",
         "Cargo.toml",
         "LICENSES/**",

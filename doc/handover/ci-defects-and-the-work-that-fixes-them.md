@@ -41,13 +41,38 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 ## Where the work stands
 
-Open branches,
-each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-27T04:40:57-05:00.
-Runs on GitHub and landings go through user units,
-`ci-gate-<name>` and `ci-landing-queue-<number>`,
-which outlive the session that started them;
-their logs are `gate-<name>.log` and `queue-<number>.log` in the evidence folder of the session.
+Open branches as of 2026-12-27T13:33:00-05:00.
+Each is written by an agent through Pi and pushed as it grows;
+its report,
+measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/keep/`,
+and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
+An agent that a restart cut off goes on from the session file its run folder names.
+
+- `ci/codeql-reads-the-git-wrapper-without-losing-its-machine`
+  (`ci-codeql-git-policy`):
+  CodeQL reads the Git wrapper too.
+  Its memory went to the 2,827 links in the `uses/` folders,
+  which rust-analyzer follows without end:
+  a machine of 128 GB filled up with them,
+  and without them the reading takes under 5 GB.
+  Its 181 findings were read one by one on 2026-12-27;
+  nearly all name what the program is for,
+  so its part is to take files alone as a source,
+  not the command line.
+- `fix/git-policy-cli-a-plan-is-read-from-the-file-that-was-checked`
+  (`git-policy-plan-read`):
+  what that reading asks for.
+- `test/music-player-search-core-search-stays-fast-as-the-library-grows`
+  (`search-core-speed`):
+  the automatic speed test of `music-player/search-core`.
+
+- `test/git-policy-cli-the-wrapper-adds-no-work-that-grows-with-the-repository`
+  (`git-policy-speed`):
+  the automatic speed test of the Git wrapper,
+  which counts what it adds to a command.
+
+Landings go through user units named `ci-landing-queue-<number>`;
+one that a restart cut off is started again.
 
 Being worked on:
 
@@ -111,19 +136,13 @@ Being worked on:
 - `main` passed every push check last at 04:27 on 2026-12-27 (run 52086901771).
   Run 52116756598 (13:37 UTC) took 17.5 minutes,
   run 52107348207 before it 57.
-  Red in run 52135117913 (16:07 UTC of that day),
-  each with someone who has it:
-  `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
-  whose systemd may not make a control group on a Namespace machine
-  (`feat/namespace-machine-setup-the-tests-get-a-control-group-of-their-own`);
-  `cargo-shadow`,
-  which takes a process group that vanishes while it is opened for one that lives,
-  seen once
-  (`fix/cargo-shadow-a-group-that-goes-while-it-is-opened-counts-as-gone`);
-  the lock check of the Git wrapper,
-  which calls a lock stale when a package was never downloaded on that machine
-  (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`);
-  and the owner's new lint rule on the website's pages.
+  Runs 52150176323 and 52151552571 (18:09 and 18:20 UTC of that day) were red only for the owner's new lint rule
+  on the website's pages.
+  Run 52153080935 after them was red for three more things,
+  all mended on `main` by 2026-12-27T14:14-05:00:
+  a command chain in the player's Mac step,
+  a package that did not declare the recorder,
+  and two tests of `secret-store/cli` that need user namespaces.
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
   the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
@@ -146,15 +165,6 @@ Being worked on:
   The simulation says 12 machines and 200 minutes.
 ## Main is red and does not say why
 
-- Two container tests have no measured time:
-  `test.gate-image` of the ZFS request crate,
-  a target of its own since 301ba7642c1 (2026-12-26T06:22-05:00),
-  and its `test.tooling`,
-  which holds the time from before.
-  The first green run on GitHub that has them gives both
-  (`ci-push-checks-container-tests-times.data.ts`).
-  The crate's own tests no longer build that image,
-  which took about seven minutes.
 - The package store of this computer holds 104,643 dead entries,
   of 113,193 counted on 2026-12-27
   ([which, and why](../troubleshooting/pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)).
@@ -169,16 +179,16 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- Windows or macOS code is not linted where its dependencies need a compiler of that system.
-  On `main` since 2026-12-25T05:08-05:00 the Rust lint reads it for each crate whose dependencies allow it from Linux.
-  The rest are named with their reason in `unit_test_exempt_packages.json`
-  (`rust-windows-clippy`,
-  `rust-macos-clippy`);
-  `chromapm`,
-  `monochromatic-lint` and the music player on macOS need a runner of that system,
-  and the others name a dependency that compiles only for one system,
-  or a session changing the crate.
-  Open.
+- Two crates have code for another system that Clippy does not read:
+  `chromapm/cli` for macOS and `linter/monochromatic-lint` for Windows.
+  In each it is a few lines,
+  which the release build for that system compiles.
+  Decided by Claude on 2026-12-27:
+  no runner of that system is taken for them.
+  Every other crate in `unit_test_exempt_packages.json` under `rust-windows-clippy` or `rust-macos-clippy`
+  is released for Linux only,
+  or its release leg lints it
+  (`.github/workflows/music-player-tests-on-windows-and-mac.yml`).
 
 ## Packages without the right kinds of tests
 
@@ -253,10 +263,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
   Still open:
   nobody runs the IDE's tests that need a graphics card or the `gui` feature,
   or its `bin/` tests,
-  the player's `test.e2e`,
-  `test.release` and Android device tests,
-  or any test on ARM64 Linux with glibc,
-  though both releases ship ARM64 Linux files.
+  or the player's `test.release` and Android device tests.
   No non-alpha release has passed the new tests job yet;
   the next step is to run the remaining tests there and pass one.
 - No single dry run of the music player has passed on every platform at one commit.
@@ -301,17 +308,6 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   16 need a package of this repository that npm does not hold at that version,
   and `config/dprint`,
   `ownership-marker/foreign-borrowed` and `pnpm-override/stub-throwing` fail it as they are built.
-  Open.
-
-- Two commands of `package/pi-shared/subagent-driver` answer bad input badly,
-  found by their new tests on 2026-12-25.
-  `check-a-start-after-a-merge-to-the-drivers-source` ends with a `NotAnOrdinaryFileError` stack
-  and no "no round started" lines when the driver dies before it writes anything
-  (`what-a-run-folder-without-a-turn-holds.ts` reads the `bin/` folder as a file).
-  `hold-the-write-and-sync-probe` ends with an uncaught stack and status 1 on a bad command line
-  (its status 2 is never reached),
-  refuses `--help`,
-  and its `--print-the-start-line` does not quote a word that holds a space.
   Open.
 
 - The root's own aggregate tasks can read a file that a build beside them removes

@@ -43,6 +43,28 @@ fn unique_tmp(label: &str) -> PathBuf {
     return dir;
 }
 
+// What:     `fn git_binary()` resolves the git binary. The dev environment in this
+//           repo wraps `git` with a CLI policy enforcer that
+//           rejects bulk-add `.` and commit-without-pathspec
+//           shapes. Tests need direct access to the real binary
+//           so the setup steps run unmodified.
+// Why:      The wrapper is in `node_modules/.bin/git` which
+//           is earlier in PATH; tests spawning `git` would hit
+//           it and fail on perfectly normal setup invocations.
+//           Probe `/usr/bin/git` first; fall back to PATH lookup
+//           if absent so the test still works on other systems.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const gitBin = fs.existsSync("/usr/bin/git") ? "/usr/bin/git" : "git";
+// ```
+fn git_binary() -> &'static str {
+    if std::path::Path::new("/usr/bin/git").exists() {
+        return "/usr/bin/git";
+    }
+    return "git";
+}
+
 // What:     `fn run_git(dir, args)` runs `git <args>` in `dir` and
 //           panics if the exit status is non-zero. The args are
 //           passed as a fixed-shape array so callers don't have to
@@ -61,27 +83,7 @@ fn run_git(
     dir: &Path,
     args: &[&str],
 ) {
-    // What:     Resolve the git binary. The dev environment in this
-    //           repo wraps `git` with a CLI policy enforcer that
-    //           rejects bulk-add `.` and commit-without-pathspec
-    //           shapes. Tests need direct access to the real binary
-    //           so the setup steps run unmodified.
-    // Why:      The wrapper is in `node_modules/.bin/git` which
-    //           is earlier in PATH; tests spawning `git` would hit
-    //           it and fail on perfectly normal setup invocations.
-    //           Probe `/usr/bin/git` first; fall back to PATH lookup
-    //           if absent so the test still works on other systems.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const gitBin = fs.existsSync("/usr/bin/git") ? "/usr/bin/git" : "git";
-    // ```
-    let git_bin = if std::path::Path::new("/usr/bin/git").exists() {
-        "/usr/bin/git"
-    } else {
-        "git"
-    };
-    let status = Command::new(git_bin)
+    let status = Command::new(git_binary())
         .args(args)
         .current_dir(dir)
         .status()
@@ -422,7 +424,7 @@ fn git_says_ignored(
     repository: &Path,
     relative: &str,
 ) -> bool {
-    let status = Command::new("/usr/bin/git")
+    let status = Command::new(git_binary())
         .args(["check-ignore", "--quiet", "--no-index", "--", relative])
         .current_dir(repository)
         .status()
@@ -577,6 +579,8 @@ fn list_files_reports_a_tracked_ignored_file_in_a_worktree_path_with_spaces() {
     let _ = fs::remove_dir_all(&base);
 }
 
+// Unix-only: Windows file names cannot hold a newline.
+#[cfg(unix)]
 #[test]
 fn list_files_reports_a_tracked_ignored_file_in_a_worktree_whose_gitdir_line_holds_a_newline() {
     // A repository directory whose name holds a newline makes Git write one

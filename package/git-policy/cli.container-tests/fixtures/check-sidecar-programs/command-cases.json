@@ -143,6 +143,60 @@
       }
     },
     {
+      "id": "locks-sidecar-missing-package-names-download",
+      "program": "locks",
+      "tree": "one-sidecar",
+      "cargo": "standin",
+      "plan": {
+        "cli": {
+          "status": 0,
+          "stdout": "cli v0.1.0\n",
+          "stderr": ""
+        },
+        "cli.fuzz": {
+          "status": 101,
+          "stdout": "ignored\n",
+          "stderr": "warning: waiting\nerror: no matching package named `libfuzzer-sys` found\nlocation searched: crates.io index\n"
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "cli.fuzz: its locked packages are not all on this computer\n  cargo refused the lock: error: no matching package named `libfuzzer-sys` found\nRun `cargo fetch --locked --manifest-path package/git-policy/cli.fuzz/Cargo.toml` to download its locked packages.\n",
+        "invocations": {
+          "cli": {
+            "cwd": "<fixture>/package/git-policy/cli",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<fixture>/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "fetch",
+              "--locked",
+              "--manifest-path",
+              "<fixture>/package/git-policy/cli.fuzz/Cargo.toml"
+            ]
+          }
+        }
+      }
+    },
+    {
       "id": "locks-subject-refusal-stops-before-sidecars",
       "program": "locks",
       "tree": "one-sidecar",

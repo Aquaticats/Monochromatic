@@ -640,6 +640,7 @@ await describe({
                 'rust-tests',
                 'container-tests',
                 'fuzz',
+                'windows-crate-tests',
                 'windows-firewall-tests',
               ].includes(check.id,));
             },);

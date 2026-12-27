@@ -37,6 +37,12 @@ jobs:
     steps:
     - name: 'Checkout code'
       uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      # On this step alone, because the Scorecard API refuses the results of a workflow that sets `env` at its top level
+      # or on this job (https://github.com/ossf/scorecard-action#workflow-restrictions).
+      env:
+        # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+        GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+        GIT_HTTP_LOW_SPEED_TIME: '60'
       with:
         persist-credentials: false
 
