@@ -39,9 +39,15 @@ type IntoSlot = { value: unknown; };
  */
 function standardCapHandler(
   choice: 'defaultMerge' | 'replacement',
-): (values: readonly unknown[], utils: ActionUtils,) => unknown {
+): (
+  values: readonly unknown[],
+  utils: ActionUtils,
+) => unknown {
   if (choice === 'defaultMerge') {
-    return function defaultAtCap(_values: readonly unknown[], utils: ActionUtils,): symbol {
+    return function defaultAtCap(
+      _values: readonly unknown[],
+      utils: ActionUtils,
+    ): symbol {
       return utils.actions
         .defaultMerge;
     };

@@ -178,7 +178,7 @@ function applyRootWriteBack(
       /**
        Value copied to the key.
        */
-      const value = Reflect.get(
+      const value: unknown = Reflect.get(
         result,
         key,
       );
@@ -210,7 +210,7 @@ function applyRootWriteBack(
       /**
        Value copied to the key.
        */
-      const value = Reflect.get(
+      const value: unknown = Reflect.get(
         result,
         key,
       );
@@ -235,7 +235,7 @@ function applyRootWriteBack(
     /**
      Result array length.
      */
-    const length = Reflect.get(
+    const length: unknown = Reflect.get(
       result,
       'length',
     );
