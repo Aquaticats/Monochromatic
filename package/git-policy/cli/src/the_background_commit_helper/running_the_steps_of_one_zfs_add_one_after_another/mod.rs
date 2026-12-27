@@ -192,10 +192,10 @@
 //!   the two refusals of a command that would work in a folder settling an add can take away.
 //! - `unfinished_add_settling_one_slot.rs`:
 //!   settling the unfinished add of one slot under that slot's claim.
-//! - `refusing_a_command_in_the_folder_of_an_unfinished_add.rs`:
-//!   ending a command typed in the folder of an add that is still at work or did not finish.
 //! - `refusing_a_command_above_an_unmounted_clone.rs`:
 //!   asking for the mount back before a command runs in the bare folder of an unmounted clone.
+//! - `refusing_a_command_in_the_folder_of_an_unfinished_add.rs`:
+//!   ending a command typed in the folder of an add that is still at work or did not finish.
 //! - `unfinished_add_notices.rs`:
 //!   what a command elsewhere says about an unfinished add instead of trying to settle it,
 //!   and the one request of the commit service.
