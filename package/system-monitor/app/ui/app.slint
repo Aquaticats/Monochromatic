@@ -173,15 +173,15 @@ export component App inherits Window {
                 alignment: start;
                 spacing: Theme.gap;
 
-                // The gaps come out of the shares: ten graphs of a tenth and their nine gaps fill the page exactly.
+                // The gaps come out of the shares: twelve graphs of a twelfth and their eleven gaps fill the page exactly.
                 // A hundredth of a dot less keeps rounding from pushing the last one into the next row.
                 for look in root.graphs: Graph {
                     look: look;
                     min-width: self.preferred-width;
                     max-width: self.preferred-width;
-                    preferred-width: (root.page-width + Theme.gap) * look.width / 10 - Theme.gap - 0.01px;
+                    preferred-width: (root.page-width + Theme.gap) * look.width / Arranging.whole-page - Theme.gap - 0.01px;
                     min-height: self.preferred-height;
-                    preferred-height: (root.page-height + Theme.gap) * look.height / 10 - Theme.gap;
+                    preferred-height: (root.page-height + Theme.gap) * look.height / Arranging.whole-page - Theme.gap;
                     pointer-event(event, x, y) => { root.follow-the-pointer(event, x + graphs.x, y + graphs.y); }
                 }
             }

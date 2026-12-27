@@ -74,11 +74,9 @@ Readings are gone when it closes.
 A minimized window goes on reading and stops drawing.
 
 At the first start every line has a graph:
-totals,
-memory,
-graphics cards and used space first,
-then disks,
-network and temperatures,
+the processor as a whole and the memory first,
+then each graphics card,
+disk and connection with everything about it side by side,
 then each thread of the processor.
 The page scrolls.
 
@@ -131,10 +129,10 @@ so those follow this program's own rules.
   A bar shows where it goes.
 - Resize:
   drag the lower right corner.
-  A size is a share of the window in steps of 10%,
+  A size is a number of twelfths of the window,
   and keeps that share when the window changes.
   There is no least size,
-  so at 1280 × 720 a graph can be 117 × 63 dots.
+  so at 1280 × 720 a graph can be 96 × 51 dots.
   A graph becomes as high as the highest one in its row.
 - Merge:
   select graphs and press Ctrl+M.
@@ -204,27 +202,27 @@ used_space = "percent" # or "amount"
 
 [[graph]]
 lines = ["memory/programs", "memory/zfs-cache", "memory/file-cache", "memory/buffers"]
-width_percent = 40
-height_percent = 20
+width_twelfths = 4
+height_twelfths = 2
 stacked = true
 hidden = false
 span_seconds = 3600
 
 # Two threads that were merged, one line for each.
 [[graph]]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 
 [[graph.merged]]
 lines = ["thread/0/user", "thread/0/system"]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 total = true
 
 [[graph.merged]]
 lines = ["thread/1/user", "thread/1/system"]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 total = true
 ```
 

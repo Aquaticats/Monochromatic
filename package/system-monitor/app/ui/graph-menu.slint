@@ -8,6 +8,15 @@ export component GraphMenu inherits Rectangle {
         area.show(place);
     }
 
+    // The shares that have a name of their own say it.
+    pure function share-of-the-window(steps: int) -> string {
+        return steps + "/" + Arranging.whole-page + " of the window"
+            + (steps == Arranging.whole-page ? "  (all)"
+            : steps * 2 == Arranging.whole-page ? "  (half)"
+            : steps * 3 == Arranging.whole-page ? "  (a third)"
+            : steps * 4 == Arranging.whole-page ? "  (a quarter)" : "");
+    }
+
     width: 0px;
     height: 0px;
 
@@ -48,21 +57,21 @@ export component GraphMenu inherits Rectangle {
             Menu {
                 title: "Width";
                 enabled: Arranging.choices.count > 0;
-                for tenths[position] in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]: MenuItem {
-                    title: tenths * 10 + "% of the window";
+                for position in Arranging.whole-page: MenuItem {
+                    title: root.share-of-the-window(position + 1);
                     checkable: true;
-                    checked: Arranging.choices.width == tenths;
-                    activated => { Arranging.resize-width(tenths); }
+                    checked: Arranging.choices.width == position + 1;
+                    activated => { Arranging.resize-width(position + 1); }
                 }
             }
             Menu {
                 title: "Height";
                 enabled: Arranging.choices.count > 0;
-                for tenths[position] in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]: MenuItem {
-                    title: tenths * 10 + "% of the window";
+                for position in Arranging.whole-page: MenuItem {
+                    title: root.share-of-the-window(position + 1);
                     checkable: true;
-                    checked: Arranging.choices.height == tenths;
-                    activated => { Arranging.resize-height(tenths); }
+                    checked: Arranging.choices.height == position + 1;
+                    activated => { Arranging.resize-height(position + 1); }
                 }
             }
             Menu {

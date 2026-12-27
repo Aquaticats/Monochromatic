@@ -64,8 +64,8 @@
 //!   the commands for selected graphs
 //! - `what_a_key_does.rs`:
 //!   the keyboard
-//! - `older_settings.rs`:
-//!   layouts of an earlier test build
+//! - `graphs_in_percent.rs`:
+//!   settings files of version 0.1.0
 //! - `settings.rs`:
 //!   what is kept between two starts
 //! - `settings_text.rs`:
@@ -141,6 +141,8 @@ mod generated;
 mod gpu_device;
 /// Titles and names of lines.
 mod graph_names;
+/// Settings files of version 0.1.0.
+mod graphs_in_percent;
 /// The past readings.
 mod history;
 /// Every line that was ever read.
@@ -156,8 +158,6 @@ mod lines_for_tests;
 mod merging;
 /// The state of the program.
 mod monitor;
-/// Layouts of an earlier test build.
-mod older_settings;
 /// The graphs,
 /// the selection and the way back.
 mod page;

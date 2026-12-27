@@ -8,6 +8,13 @@
 //! export const listen = ({ app, shared }: Args): void => ...;
 //! ```
 
+/// The number of steps a page is divided into.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WHOLE_PAGE } from './arrangement.ts';
+/// ```
+use crate::arrangement::WHOLE_PAGE;
 /// What the pointer is in the middle of.
 ///
 /// In TS you'd write (pseudocode):
@@ -276,10 +283,10 @@ fn own_span(seconds: i32) -> Option<u32> {
     };
 }
 
-/// A number of tenths from the menu.
-/// `clamp` keeps it between a tenth and the whole page.
-fn tenths(number: i32) -> u8 {
-    return number.clamp(1, 10) as u8;
+/// A number of twelfths from the menu.
+/// `clamp` keeps it between a twelfth and the whole page.
+fn twelfths(number: i32) -> u8 {
+    return number.clamp(1, i32::from(WHOLE_PAGE)) as u8;
 }
 
 /// Listens to the menu and the bar of selecting.
@@ -294,9 +301,9 @@ fn listen_to_commands(
     connect!(app, shared, on_show_total, |page, is_total| page
         .show_total_of_selected(is_total));
     connect!(app, shared, on_resize_width, |page, width| page
-        .resize_selected(Some(tenths(width)), None));
+        .resize_selected(Some(twelfths(width)), None));
     connect!(app, shared, on_resize_height, |page, height| page
-        .resize_selected(None, Some(tenths(height))));
+        .resize_selected(None, Some(twelfths(height))));
     connect!(app, shared, on_set_span, |page, seconds| page
         .set_span_of_selected(own_span(seconds)));
     connect!(app, shared, on_duplicate, |page| page.duplicate_selected());
@@ -330,6 +337,8 @@ pub fn listen(
     app: &App,
     shared: &Shared,
 ) {
+    app.global::<Arranging>()
+        .set_whole_page(i32::from(WHOLE_PAGE));
     let state: Shared = Rc::clone(shared);
     app.global::<Arranging>()
         .on_is_selected(move |graph, _version| {

@@ -126,7 +126,7 @@ pub struct Choices {
     pub why_no_total: Option<String>,
     /// Whether all that have a total show it.
     pub is_total: bool,
-    /// Their width in tenths,
+    /// Their width in twelfths,
     /// or 0 when they differ.
     pub width: u8,
     /// Their height,
@@ -305,7 +305,7 @@ impl Page {
 
     /// Gives the selected graphs a width,
     /// a height or both,
-    /// in tenths of the page.
+    /// in twelfths of the page.
     pub fn resize_selected(
         &mut self,
         width: Option<u8>,

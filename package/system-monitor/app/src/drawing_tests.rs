@@ -97,7 +97,7 @@ fn two_lines() -> History {
 }
 
 /// A graph 100 dots wide with room for a little more than 100 dots of height,
-/// so that no place falls exactly between two tenths,
+/// so that no place falls exactly between two twelfths,
 /// over the last two seconds.
 const FRAME: Frame = Frame {
     width: 100.0,

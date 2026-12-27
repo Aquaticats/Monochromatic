@@ -25,9 +25,10 @@ use crate::arrangement::FIRST_WIDTH;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { change, line, orderOf, pageOf, pageWith } from './lines_for_tests.ts';
+/// import { change, IN_A_ROW, line, orderOf, pageOf, pageWith } from './lines_for_tests.ts';
 /// ```
 use crate::lines_for_tests::{
+    IN_A_ROW,
     change,
     line,
     order_of,
@@ -176,8 +177,10 @@ fn a_graph_without_any_line_takes_no_room() {
 /// ```
 #[test]
 fn a_graph_stands_somewhere() {
-    let page: Page = page_of(6);
-    let area: Area = page.area_of(5).expect("the sixth graph");
+    let page: Page = page_of(IN_A_ROW + 1);
+    let area: Area = page
+        .area_of(IN_A_ROW as i32)
+        .expect("the first graph of the second row");
     assert_eq!(
         (area.x, area.y, area.width, area.height),
         (8.0, 108.0, 192.0, 92.0)
