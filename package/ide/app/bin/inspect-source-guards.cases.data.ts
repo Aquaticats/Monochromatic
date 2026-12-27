@@ -855,7 +855,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'empty-tail-not-a-row',
-    file: 'src/shaped_row/visual_rows.rs',
+    file: 'src/shaped_row.rs',
     before: 'return self.layout.len() - usize::from(self.has_empty_tail());',
     after: 'return self.layout.len();',
     integration: 'wrap_keys',
