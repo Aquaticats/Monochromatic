@@ -171,10 +171,11 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
       recipeDigest: recipe.digest,
     },);
     if (choice.kind === 'fresh') {
+      const { base: freshChoice, } = choice;
       /**
        Folder of the fresh base this call uses.
        */
-      const freshFolder = choice.base.folder;
+      const freshFolder = freshChoice.folder;
       await removeOldBases({
         alias,
         bases,
@@ -191,10 +192,11 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
         alias,
         rl,
       },);
+      const { base: oldChoice, } = choice;
       /**
        Folder of the old base this call uses.
        */
-      const oldFolder = choice.base.folder;
+      const oldFolder = oldChoice.folder;
       rl.info(`the UTM base ${oldFolder} on host ${alias} is older than a day and is used now; ${
         started
           ? 'a fresh base is made beside it in the background unit mvm-utm-dev-tools-base-bake.service and takes its place when ready and no machine stands on it'
@@ -206,11 +208,15 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
       /**
        Folder of the old-recipe base that stands.
        */
-      const oldFolder = choice.base.folder;
+      const { base: oldChoice, } = choice;
+      /**
+       Folder of the old base this call uses.
+       */
+      const oldFolder = oldChoice.folder;
       /**
        Recipe digest of the old-recipe base that stands.
        */
-      const oldDigest = choice.base.recipeDigest;
+      const oldDigest = oldChoice.recipeDigest;
       rl.info(`the UTM base ${oldFolder} on host ${alias} was made from another recipe digest ${oldDigest}; this call waits for a new base for ${recipe.digest}, ${ESTIMATE_MINUTES}`,);
     }
     else {

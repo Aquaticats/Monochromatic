@@ -39,7 +39,17 @@ function refusalWords({
   readonly stderr: string;
   readonly stdout: string;
 },): string {
-  return stderr.trim() || stdout.trim() || 'no output';
+  /**
+   Standard error text, trimmed.
+   */
+  const err = stderr.trim();
+  /**
+   Standard output text, trimmed.
+   */
+  const out = stdout.trim();
+  if (err !== '') return err;
+  if (out !== '') return out;
+  return 'no output';
 }
 
 /**
@@ -60,16 +70,17 @@ export async function deleteBaseRows({ alias, }: { readonly alias: string; },): 
    Rows UTM lists.
    */
   const rows = await utmList({ alias, },);
-  for (const row of rows) {
+  await Promise.all(rows.map(async function deleteWhenBase(row,) {
     if (row.name !== UTM_BASE_DISPLAY_NAME)
-      continue;
+      return;
     // UTM's delete refuses a row whose bundle folder was removed, so stand the folder back up first.
-    // oxlint-disable-next-line no-await-in-loop -- one stale base row deleted at a time
     await runMacScript({
       alias,
       script: `mkdir -p ${posixQuote(`${utmBaseFolder()}/base/mvm-base.utm`,)}`,
     },);
-    // oxlint-disable-next-line no-await-in-loop -- one stale base row deleted at a time
+    /**
+     Answer UTM gave to the delete.
+     */
     const deleted = await runUtmctl({
       alias,
       args: [
@@ -87,7 +98,7 @@ export async function deleteBaseRows({ alias, }: { readonly alias: string; },): 
       },);
       throw new Error(`deleting the stale base row ${row.uuid} in UTM failed: ${words}`,);
     }
-  }
+  },),);
 }
 
 //endregion Rows

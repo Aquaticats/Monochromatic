@@ -175,18 +175,23 @@ export async function readyBasesOf({
   /**
    Records found so far.
    */
-  const bases: UtmBaseRecord[] = [];
-  for (const folder of folders) {
-    // oxlint-disable-next-line no-await-in-loop -- one folder's record read at a time
+  /**
+   Records read from each folder, absent when one has no ready record.
+   */
+  const found = await Promise.all(folders.map(async function readFolder(folder,) {
+    /**
+     Record of one folder, or the absent sentinel.
+     */
     const record = await readReadyBaseRecord({
       alias,
       bundle: baseBundleOf(folder,),
       folder,
     },);
-    if (record !== NO_READY_BASE)
-      bases.push(record,);
-  }
-  return bases;
+    return record;
+  },),);
+  return found.filter(function ready(record,): record is UtmBaseRecord {
+    return record !== NO_READY_BASE;
+  },);
 }
 
 /**
@@ -256,12 +261,17 @@ export async function removeOldBases({
     onLine(`kept the old UTM base${old.length === 1 ? '' : 's'} on host ${alias}: a machine still stands on it`,);
     return true;
   }
-  for (const base of old) {
+  /**
+   Lines one old base removal prints, in the order of the old bases.
+   */
+  const lines = await Promise.all(old.map(async function removeOne(base,) {
     /**
      Folder of one old base.
      */
     const baseFolder = base.folder;
-    // oxlint-disable-next-line no-await-in-loop -- one old base removed at a time
+    /**
+     Answer UTM gave to the delete.
+     */
     const deleted = await runUtmctl({
       alias,
       args: [
@@ -271,19 +281,27 @@ export async function removeOldBases({
     },);
     if (deleted.status !== 0) {
       /**
+       What UTM printed on standard error.
+       */
+      const stderr = deleted.stderr.trim();
+      /**
+       What UTM printed on standard output.
+       */
+      const stdout = deleted.stdout.trim();
+      /**
        What UTM printed for its refusal.
        */
-      const words = deleted.stderr.trim() || deleted.stdout.trim() || 'no output';
-      onLine(`kept the old UTM base ${baseFolder} on host ${alias}: UTM refused to delete it: ${words}`,);
-      continue;
+      const words = (stderr !== '') ? stderr : ((stdout !== '') ? stdout : 'no output');
+      return `kept the old UTM base ${baseFolder} on host ${alias}: UTM refused to delete it: ${words}`;
     }
-    // oxlint-disable-next-line no-await-in-loop -- one old base folder removed at a time
     await runMacScript({
       alias,
       script: `rm -rf -- ${posixQuote(baseFolder,)}`,
     },);
-    onLine(`removed the old UTM base ${baseFolder} on host ${alias}`,);
-  }
+    return `removed the old UTM base ${baseFolder} on host ${alias}`;
+  },),);
+  for (const line of lines)
+    onLine(line,);
   return false;
 }
 
