@@ -6,9 +6,11 @@
  small selection gains little there. The plan writes the choice into the check's matrix leg, which both the job's machine
  and its last step read.
 
- Such a check takes one machine for all its packages. Namespace keeps the cache volume only of a job that ends green
- (measured on 2026-12-26 in run 51950381251), so the job ends green there also with a red package, and the check's own
- answer turns the run's status red. With several legs one leg's answer would hide another's.
+ A check takes one Namespace machine for all its packages until its time expected there passes ten minutes, and two
+ machines above that, so the crates are cut over two cache volumes. Namespace keeps the cache volume only of a job that
+ ends green (measured on 2026-12-26 in run 51950381251): one machine keeps its job green there also with a red package,
+ and the check's own answer turns the run's status red. With two machines each leg ends its job red when its packages do
+ not pass, so the job result the status job reads covers every leg.
 
  Imports only sibling modules that import `node:` builtins, because the plan runs with the runner's own Node.
 
@@ -22,6 +24,11 @@ import { NAMESPACE_RUNNER_PREFIX, } from './namespace-machine-setup-inputs.ts';
  2026-12-26 (doc/decision/ci-provider.md).
  */
 export const SAVING_THAT_PAYS_MILLISECONDS: number = 720_000;
+
+/**
+ The time a check is expected to take on one Namespace machine before a second machine pays: ten minutes.
+ */
+export const SECOND_MACHINE_MILLISECONDS: number = 600_000;
 
 /**
  Whether a check takes a Namespace machine.
@@ -53,4 +60,55 @@ export function takesNamespaceMachine({
 },): boolean {
   if (!runnerName.startsWith(NAMESPACE_RUNNER_PREFIX,)) return false;
   return (estimatedMilliseconds - (estimatedMilliseconds / timesFaster)) >= SAVING_THAT_PAYS_MILLISECONDS;
+}
+
+/**
+ How many Namespace machines a check takes, from the time it is expected to take there and how many crates it has.
+
+ Zero means the check stays on GitHub's machines. One or two means a Namespace machine each, never more than there are
+ crates, because a crate cannot be cut over two machines.
+
+ @param estimatedMilliseconds - what the selected packages take on GitHub's machines, summed
+
+ @param timesFaster - how many times faster one Namespace machine does the same work
+
+ @param runnerName - the name of the runner the plan runs on
+
+ @param packageCount - how many crates the check runs, so no machine is left without one
+
+ @returns zero, one or two Namespace machines
+
+ @example
+ ```ts
+ namespaceMachineCountOf({ estimatedMilliseconds: 3_600_000, timesFaster: 4, runnerName: 'nsc-runner-1', packageCount: 20 }); // 2
+ ```
+ */
+export function namespaceMachineCountOf({
+  estimatedMilliseconds,
+  timesFaster,
+  runnerName,
+  packageCount = Number.POSITIVE_INFINITY,
+}: {
+  readonly estimatedMilliseconds: number;
+  readonly timesFaster: number;
+  readonly runnerName: string;
+  readonly packageCount?: number;
+},): number {
+  if (!takesNamespaceMachine({
+    estimatedMilliseconds,
+    timesFaster,
+    runnerName,
+  },)) return 0;
+  /**
+   What one Namespace machine is expected to take.
+   */
+  const expectedMilliseconds = estimatedMilliseconds / timesFaster;
+  /**
+   How many machines the expected time calls for.
+   */
+  const wanted = expectedMilliseconds > SECOND_MACHINE_MILLISECONDS ? 2 : 1;
+  return Math.min(
+    wanted,
+    packageCount,
+  );
 }

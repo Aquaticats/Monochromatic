@@ -65,7 +65,9 @@ export {
 } from './ci-push-checks-rust-crates-at-once.ts';
 export { runInBoundedPool, } from './run-in-a-bounded-pool.ts';
 export {
+  namespaceMachineCountOf,
   SAVING_THAT_PAYS_MILLISECONDS,
+  SECOND_MACHINE_MILLISECONDS,
   takesNamespaceMachine,
 } from './ci-push-checks-where-the-rust-jobs-run.ts';
 export { rustLintSampleOf, } from './ci-push-checks-rust-sample.ts';
@@ -73,6 +75,7 @@ export {
   RUST_LINT_SETUP_MILLISECONDS,
   RUST_LINT_SHARD_TARGET_MILLISECONDS,
   RUST_LINT_TIMES_FASTER_ON_NAMESPACE,
+  RUST_LINT_TIMES_LONGER_IN_A_PART_RUN,
   rustLintMillisecondsOf,
   rustLintShardCountOf,
   rustLintShardFoldersOf,

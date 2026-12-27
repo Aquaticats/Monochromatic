@@ -61,6 +61,7 @@
   "package/search-shadow/cli": 10000,
   "package/show-in-file-manager/core-rust": 10000,
   "package/starting-and-watching-programs/core-rust": 10000,
+  "package/system-monitor/app": 410000,
   "package/trash-and-put-back/core-rust": 12000,
   "package/wg/cli-quicker-exempt": 3000,
   "package/windows-firewall/command-app": 25000,

@@ -2118,7 +2118,12 @@ await describe({
               const last = stepsOf({ job: jobOf({ id, },), },).at(-1,);
               expect(last?.fields.get('run',),).toBe(GATE_RUN,);
               expect(last?.fields.get('if',),).toBe(`\${{ !cancelled() }}`,);
-              expect(last?.fields.get('continue-on-error',),).toBe(NAMESPACE_CACHE_TAG_OF_JOB.has(id,) ? `\${{ matrix.namespace == true }}` : undefined,);
+              const expected = id === 'closure-rust'
+                ? `\${{ matrix.namespace == true }}`
+                : NAMESPACE_CACHE_TAG_OF_JOB.has(id,)
+                  ? `\${{ matrix.namespace == true && matrix.shards == 1 }}`
+                  : undefined;
+              expect(last?.fields.get('continue-on-error',),).toBe(expected,);
               /**
                The step's whole text, which holds its environment block.
                */
