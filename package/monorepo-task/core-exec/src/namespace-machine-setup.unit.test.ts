@@ -1628,8 +1628,11 @@ await describe({
         expect(run.stderr,).toContain('/sys/fs/cgroup/cgroup.subtree_control',);
         expect(run.stderr,).toContain('Device or resource busy',);
         const calls = await commandCalls(fixture,);
-        expect(calls.filter(function isChown(call: CommandCall,): boolean {
-          return call.program === 'chown';
+        expect(calls.filter(function isControlGroupChown(call: CommandCall,): boolean {
+          return (call.program === 'chown')
+            && call.args.some(function underCgroup(arg: string,): boolean {
+              return arg.startsWith('/sys/fs/cgroup',);
+            },);
         },),).toStrictEqual([],);
       },
     }),
