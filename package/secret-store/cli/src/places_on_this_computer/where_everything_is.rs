@@ -123,6 +123,18 @@ pub const FOR_SUDO: &str = "/etc/sudoers.d/secret-store";
 pub const FOR_APPARMOR: &str = "/etc/apparmor.d/secret-store";
 
 /// What:
+/// The settings for Podman that a terminal with stand-ins names.
+/// Why:
+/// They count only for what is started from such a terminal,
+/// so they are not in a folder where Podman looks by itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FOR_CONTAINERS = '/usr/local/share/secret-store-for-containers.conf';
+/// ```
+pub const FOR_CONTAINERS: &str = "/usr/local/share/secret-store-for-containers.conf";
+
+/// What:
 /// Where the service sees the folder with the secrets.
 /// Why:
 /// systemd shows it nothing else of any home folder.
