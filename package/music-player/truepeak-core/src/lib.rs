@@ -391,6 +391,7 @@ pub use crate::policy::{
 
 /// Re-exports the file-derived probe inputs (provenance and bones in one call).
 pub use crate::inputs::{
+    ReadAt,
     probe_inputs_from_bytes,
     probe_inputs_from_file,
     probe_inputs_from_read_at,
@@ -516,7 +517,6 @@ pub use crate::cache_flow::{
 pub use crate::cache_content::{
     FileReadAt,
     Format as ContentFormat,
-    ReadAt,
     content_id,
 };
 

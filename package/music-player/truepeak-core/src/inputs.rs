@@ -41,6 +41,12 @@ use std::io::{
 /// Imports the borrowed path type.
 use std::path::Path;
 
+/// The random-access reader trait.
+#[path = "inputs_read_at.rs"]
+mod read_at;
+/// The trait the platform sources implement.
+pub use read_at::ReadAt;
+
 /// Whether `bytes` start a FLAC container (directly or behind a nonstandard ID3v2 tag).
 ///
 /// What:
@@ -156,7 +162,7 @@ fn sniff_flac_prefix(
 
 /// Fills `into` from `offset` through a random-access reader.
 fn read_exact_at(
-    reader: &dyn crate::cache_content::ReadAt,
+    reader: &dyn ReadAt,
     mut offset: u64,
     mut into: &mut [u8],
 ) -> io::Result<()> {
@@ -179,7 +185,7 @@ fn read_exact_at(
 ///  a phone descriptor or content reader must not pull a long film into memory
 ///  to learn that it is not lossless.
 pub fn probe_inputs_from_read_at(
-    reader: &dyn crate::cache_content::ReadAt,
+    reader: &dyn ReadAt,
     policy: &Policy,
 ) -> (TrackProvenance, Option<Vec<usize>>) {
     let length = reader.size();
