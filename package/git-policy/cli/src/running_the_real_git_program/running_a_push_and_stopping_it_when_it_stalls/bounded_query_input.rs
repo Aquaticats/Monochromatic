@@ -140,6 +140,9 @@ struct Progress {
     /// Why the writer stopped before the end,
     /// once it knows of it.
     failure: Option<String>,
+    /// Whether the command closed its input itself,
+    /// which means it ended or refused and its own status and words are the answer.
+    closed_by_the_command: bool,
 }
 
 impl InputProgress {
@@ -174,15 +177,23 @@ impl InputProgress {
         }
     }
 
+    /// Records that the command closed its input,
+    /// which is only noted because the command's own answer is the answer.
+    fn record_closed_by_the_command(&self) {
+        if let Ok(mut slot) = self.0.lock() {
+            slot.closed_by_the_command = true;
+        }
+    }
+
     /// What the request could not be written whole for,
-    /// or nothing when every byte reached the command.
+    /// or nothing when every byte reached the command or the command closed its input itself.
     /// Why:
-    ///   A command that ended while bytes remain cannot have read them,
-    /// so the answer was made from a prefix of the request even where the writer had not yet noticed the broken pipe.
+    ///   A command that closes its input while bytes remain has ended or refused it,
+    /// so its own words and status are the answer and the broken pipe is only noted.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// progress.failure ?? (progress.written < progress.total ? `after ${progress.written} of ${progress.total} bytes` : undefined)
+    /// progress.closedByTheCommand ? undefined : progress.failure ?? (progress.written < progress.total ? `after ${progress.written} of ${progress.total} bytes` : undefined)
     /// ```
     fn cut_short(&self) -> Option<String> {
         let Ok(slot) = self.0.lock() else {
@@ -190,6 +201,9 @@ impl InputProgress {
                 "how much of its request was written could not be read",
             ));
         };
+        if slot.closed_by_the_command {
+            return None;
+        }
         if let Some(reason) = slot.failure.as_ref() {
             return Some(reason.clone());
         }
@@ -315,8 +329,8 @@ fn write_within_the_window(
                 }
                 std::thread::sleep(FEEDING_PAUSE);
             }
-            // A command that closed its end before every byte was written answered from a prefix of the request: the loop runs
-            //  only while bytes remain, so nothing here is "what it wanted".
+            // A command that closes its end before every byte was written ended or refused the request, so its own words
+            //  and status are the answer and this broken pipe is only noted.
             Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => {
                 let reason: String = format!(
                     "it closed its input after {} of {} bytes, so {} of them were not written",
@@ -328,7 +342,7 @@ fn write_within_the_window(
                     "monochromatic-git-policy-cli",
                     format!("a second-pass command {reason}").as_str(),
                 );
-                progress.record(reason);
+                progress.record_closed_by_the_command();
                 break;
             }
             Err(error) => {
