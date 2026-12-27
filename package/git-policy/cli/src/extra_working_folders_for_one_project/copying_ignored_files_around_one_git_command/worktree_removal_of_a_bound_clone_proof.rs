@@ -228,10 +228,7 @@ pub(super) fn pending_removal_refusal(
         ProvedCloneAbsence::Stands => {
             if !standing_is_the_plans_unmount {
                 return Some(BoundSlotRemovalAnswer {
-                    stderr: with_set_aside_line(
-                        set_aside_line,
-                        an_unmounted_clones_sentence(slot),
-                    ),
+                    stderr: with_set_aside_line(set_aside_line, an_unmounted_clones_sentence(slot)),
                     code: REFUSED_EXIT_CODE,
                 });
             }
