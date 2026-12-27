@@ -191,11 +191,11 @@ alphas too ([D187](../../package/music-player/design/decisions.md)).
 Nothing plays on the phone before its volume reads 0
 (the same decision,
 and step 9 of "Cut a release" in the [release runbook](../runbook/release-the-music-player.md)).
-Why Android ignored the command that sets the volume is being looked for on
-`docs/troubleshooting-android-ignores-a-volume-command-without-an-error`,
-and whether the check of the volume holds in every state is tried there on an emulator without sound;
-until that is known,
-nothing plays on the phone at all.
+[Why Android ignored the command that sets the volume](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md) is known,
+and the check of the volume never said silent while a volume was up in eight states of an emulator.
+On the phone itself `cmd audio set-volume 3 0` was not tried yet:
+its two readings are looked at the next time the phone is plugged in,
+before anything plays there.
 0.2.1-alpha.4 is on both,
 and it is what runs on the computer since 2026-12-27 04:06.
 
