@@ -1,6 +1,7 @@
 //! What:
 //!     Reads stored reranker scores by model,
-//!     instruction and both text hashes,
+//!     instruction and both text hashes through the small key table that stores each model
+//!     and instruction once,
 //!     and writes several rerank answers and their cost rows in one transaction.
 //! Why:
 //!     A score stays when files move and is asked again only when a text changes,
@@ -69,8 +70,7 @@ use std::collections::HashSet;
 /// What:
 ///     One directional reranker score ready to store.
 /// Why:
-///     A score is keyed by model,
-///     instruction and the SHA-256 of the query text and document text in the direction asked.
+///     A score is keyed by the key row holding the model and instruction and by the SHA-256 of the query text and document text in the direction asked.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,7 +194,7 @@ impl VectorStore {
     /// What:
     ///     Prepares the stored-score lookup on this connection.
     /// Why:
-    ///     A version 1 file has no `rerank_scores` table yet,
+    ///     A version 1 or 2 file predates the version 3 score tables,
     ///     so its lookup answers `None` for every key.
     ///
     /// In TS you'd write (pseudocode):
@@ -202,15 +202,15 @@ impl VectorStore {
     /// prepareScoreLookup(): ScoreLookup | undefined
     /// ```
     pub(crate) fn prepare_score_lookup(&self) -> Result<Option<ScoreLookup<'_>>, String> {
-        if self.schema_version_value < 2 {
-            // `None` says the database predates the score table, so no score is stored yet.
+        if self.schema_version_value < 3 {
+            // `None` says the database predates the version 3 score tables, so no score is stored yet.
             return Ok(None);
         }
         // `prepare` compiles the key lookup once for every candidate pair.
         let statement = self
             .connection
             .prepare(
-                "SELECT score FROM rerank_scores WHERE model = ?1 AND instruction = ?2 AND query_sha256 = ?3 AND document_sha256 = ?4",
+                "SELECT score FROM rerank_scores WHERE score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2) AND query_sha256 = ?3 AND document_sha256 = ?4",
             )
             .map_err(|error| {
                 return format!(
@@ -246,8 +246,8 @@ impl VectorStore {
         // `FnMut` is a function that may change what it captured, here the caller's lists.
         Visit: FnMut([u8; 32], [u8; 32], f64),
     {
-        // Version 1 databases have no score table, so there is nothing to visit.
-        if self.schema_version_value < 2 {
+        // Version 1 and 2 databases store no version 3 score rows, so there is nothing to visit.
+        if self.schema_version_value < 3 {
             return Ok(());
         }
         // One closure builds the message for each of the failures of this query.
@@ -264,12 +264,10 @@ impl VectorStore {
                 "SELECT forward.query_sha256, forward.document_sha256, (forward.score + backward.score) / 2
                  FROM rerank_scores AS forward
                  JOIN rerank_scores AS backward
-                   ON backward.model = forward.model
-                  AND backward.instruction = forward.instruction
+                   ON backward.score_key_id = forward.score_key_id
                   AND backward.query_sha256 = forward.document_sha256
                   AND backward.document_sha256 = forward.query_sha256
-                 WHERE forward.model = ?1
-                   AND forward.instruction = ?2
+                 WHERE forward.score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2)
                    AND forward.query_sha256 < forward.document_sha256",
             )
             .map_err(failed)?;
@@ -301,7 +299,7 @@ impl VectorStore {
         instruction: &str,
     ) -> Result<HashSet<[u8; 32]>, String> {
         let mut queries: HashSet<[u8; 32]> = HashSet::new();
-        if self.schema_version_value < 2 {
+        if self.schema_version_value < 3 {
             return Ok(queries);
         }
         let failed = |error: rusqlite::Error| -> String {
@@ -314,7 +312,7 @@ impl VectorStore {
         let mut statement = self
             .connection
             .prepare(
-                "SELECT DISTINCT query_sha256 FROM rerank_scores WHERE model = ?1 AND instruction = ?2",
+                "SELECT DISTINCT query_sha256 FROM rerank_scores WHERE score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2)",
             )
             .map_err(failed)?;
         let mut rows = statement
@@ -355,10 +353,22 @@ impl VectorStore {
         })?;
         // The block drops the prepared statements before the transaction is committed.
         {
+            // `prepare` compiles the key insert once for every model and instruction in the batch.
+            let mut key_insert = transaction
+                .prepare(
+                    "INSERT OR IGNORE INTO rerank_score_keys (model, instruction) VALUES (?1, ?2)",
+                )
+                .map_err(|error| {
+                    return format!(
+                        "{}: cannot prepare the rerank score key insert: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                        self.path.display(),
+                        self.command
+                    );
+                })?;
             // `prepare` compiles the score insert once for every score in the batch.
             let mut score_insert = transaction
                 .prepare(
-                    "INSERT OR REPLACE INTO rerank_scores (model, instruction, query_sha256, document_sha256, score) VALUES (?1, ?2, ?3, ?4, ?5)",
+                    "INSERT OR REPLACE INTO rerank_scores (score_key_id, query_sha256, document_sha256, score) VALUES ((SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2), ?3, ?4, ?5)",
                 )
                 .map_err(|error| {
                     return format!(
@@ -368,7 +378,17 @@ impl VectorStore {
                     );
                 })?;
             for free_score in free_scores {
-                // `execute` binds the key and the score of one equal-text pair.
+                // `execute` stores the model and instruction key if the table does not hold it yet.
+                key_insert
+                    .execute(params![free_score.model, free_score.instruction])
+                    .map_err(|error| {
+                        return format!(
+                            "{}: cannot store a free rerank score's key: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                            self.path.display(),
+                            self.command
+                        );
+                    })?;
+                // `execute` binds the key row and the score of one equal-text pair.
                 score_insert
                     .execute(params![
                         free_score.model,
@@ -386,8 +406,18 @@ impl VectorStore {
                     })?;
             }
             for answer in answers {
+                // `execute` stores this answer's model and instruction key if it is not in the table yet.
+                key_insert
+                    .execute(params![answer.model, answer.instruction])
+                    .map_err(|error| {
+                        return format!(
+                            "{}: cannot store a rerank answer's key: {error}; check that the database is intact or move it aside, then run duplicate-prose {} again",
+                            self.path.display(),
+                            self.command
+                        );
+                    })?;
                 for (document_sha256, score) in &answer.document_scores {
-                    // `execute` binds one directional score of this answer.
+                    // `execute` binds one directional score of this answer and its key row.
                     score_insert
                         .execute(params![
                             answer.model,
@@ -465,3 +495,16 @@ impl VectorStore {
         return Ok(());
     }
 }
+
+/// What:
+///     The unit controls of the version 3 rerank score writes and reads.
+/// Why:
+///     They check the compact key table and the lookups without a real Voyage request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // rerank_store.test.ts
+/// ```
+#[cfg(test)]
+#[path = "rerank_store_tests.rs"]
+mod tests;

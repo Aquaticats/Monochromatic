@@ -1297,7 +1297,7 @@ fn both_directions_are_asked_and_averaged() {
     let score_of = |query: &str, document: &str, model: &str, instruction: &str| -> f64 {
         return database
             .query_row(
-                "SELECT score FROM rerank_scores WHERE model = ?1 AND instruction = ?2 AND query_sha256 = ?3 AND document_sha256 = ?4",
+                "SELECT score FROM rerank_scores WHERE score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2) AND query_sha256 = ?3 AND document_sha256 = ?4",
                 rusqlite::params![model, instruction, text_hash(query), text_hash(document)],
                 |row| return row.get::<_, f64>(0),
             )
@@ -1893,7 +1893,7 @@ fn only_pairs_from_the_threshold_reach_the_second_model_with_the_instruction() {
     let instructed_rows: i64 = fixture
         .open_database()
         .query_row(
-            "SELECT COUNT(*) FROM rerank_scores WHERE model = ?1 AND instruction = ?2",
+            "SELECT COUNT(*) FROM rerank_scores WHERE score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2)",
             rusqlite::params![RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION],
             |row| return row.get::<_, i64>(0),
         )
@@ -2049,7 +2049,7 @@ fn scores_returned_in_another_order_are_stored_by_index() {
     let score_row = |query: &str, document: &str| -> f64 {
         return database
             .query_row(
-                "SELECT score FROM rerank_scores WHERE model = ?1 AND instruction = '' AND query_sha256 = ?2 AND document_sha256 = ?3",
+                "SELECT score FROM rerank_scores WHERE score_key_id = (SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = '') AND query_sha256 = ?2 AND document_sha256 = ?3",
                 rusqlite::params![RERANK_LITE_MODEL, text_hash(query), text_hash(document)],
                 |row| return row.get::<_, f64>(0),
             )
@@ -2229,7 +2229,7 @@ fn a_passage_without_a_vector_is_embedded_by_the_same_run() {
 /// What:
 ///     Checks a version 1 database is upgraded in place and keeps its vectors and cost rows.
 /// Why:
-///     The schema grows to version 2 and must not lose anything already paid for.
+///     The schema grows to version 3 and must not lose anything already paid for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

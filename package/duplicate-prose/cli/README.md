@@ -255,9 +255,10 @@ The repository's `.gitignore` ignores the folder through the `*.local.*` pattern
 SQLite is compiled into the binary,
 so no system SQLite library is needed.
 
-The schema carries `PRAGMA user_version = 2` and has three ordinary rowid tables:
+The schema carries `PRAGMA user_version = 3` and has these tables:
 
-- `vectors(id, model, text_sha256, vector)` with `UNIQUE (model, text_sha256)`:
+- `vectors(id, model, text_sha256, vector)` with `UNIQUE (model, text_sha256)`,
+  an ordinary rowid table:
   one row per embedded text,
   where `text_sha256` is the 32-byte SHA-256 of the passage text and `vector` is a 1024-byte blob.
   Each number is divided by the vector's largest absolute number,
@@ -271,23 +272,42 @@ The schema carries `PRAGMA user_version = 2` and has three ordinary rowid tables
   model,
   number of texts (documents for a rerank request),
   tokens and US dollars.
-- `rerank_scores(id, model, instruction, query_sha256, document_sha256, score)`
-  with `UNIQUE (model, instruction, query_sha256, document_sha256)`:
-  one directional reranker score keyed by model,
-  instruction,
-  query text hash and document text hash.
+- `rerank_score_keys(id, model, instruction)` with `UNIQUE (model, instruction)`:
+  one small integer key for each reranker model and instruction pair,
+  kept once in the table of their own.
+- `rerank_scores(score_key_id, query_sha256, document_sha256, score)`
+  with `PRIMARY KEY (score_key_id, query_sha256, document_sha256)` and `WITHOUT ROWID`:
+  one directional reranker score keyed by that small key number,
+  the query text hash and the document text hash.
+  The primary key is the table itself,
+  so no second index repeats the key.
   The two directions under one model and instruction are that model's average,
   so both averages are kept.
+  On a scratch database of 1,000,000 score rows,
+  this layout took about 87 bytes per row,
+  where the version 2 layout took about 426 bytes for the same rows.
 
 A database whose `user_version` is newer than this build's is refused before any write
 and left byte for byte as it was.
-A version 1 file is upgraded in place:
-the vectors move into the version 2 table,
-the score table is created,
-every vector and cost row stays,
-and `VACUUM` gives the freed pages back.
+A version 1 or 2 file is upgraded in place in one transaction:
+the vectors of a version 1 file move into the ordinary rowid table,
+the old version 2 score table is dropped without copying its rows,
+every vector and request row stays,
+and the version 3 score tables are created empty.
+The old score rows are left out on purpose:
+they belong to paragraphs and to instructions this version stops asking,
+and nothing reads them again.
+After the commit,
+`VACUUM` compacts the file
+and `PRAGMA wal_checkpoint(TRUNCATE)` shortens it on disk.
+On the scratch database of 1,000,000 score rows,
+the upgrade transaction took about 34 seconds,
+`VACUUM` took about 0.06 seconds,
+and the checkpoint took about 0.05 seconds.
 The upgrade transaction commits before `VACUUM`,
 so a run ended at any moment keeps every paid row.
+Opening a version 1 or 2 file read-only changes nothing and finds no stored scores,
+which a report or estimate run treats as no stored comparisons.
 
 Each connection waits up to `BUSY_WAIT_TIMEOUT` in `src/vector_store.rs`
 when another process writes the shared database,
@@ -625,7 +645,11 @@ The scoring tests cover:
 - the cost of both models is recorded with their own prices;
 - a text without a vector is embedded by the same run,
   and an estimate says what that would cost;
-- a version 1 database is upgraded in place and keeps its vectors and cost rows;
+- a version 1 or 2 database is upgraded in place and keeps its vectors and cost rows,
+  while old score rows are left out;
+- a version 3 database stores each score key once with no second index;
+- a process killed in the middle of the upgrade leaves the older database whole;
+- an older database opened read-only finds no scores and nothing fails;
 - `--estimate` prints both models' estimates without a key or a schema change;
 - a linked worktree finds the database of its main checkout;
 - a file edited or deleted during the run does not stop it;

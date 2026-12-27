@@ -256,7 +256,7 @@ impl Fixture {
         return Connection::open(self.database_path()).expect("open the fixture database");
     }
 
-    /// Creates a schema version 2 fixture database with all three tables.
+    /// Creates a schema version 3 fixture database with all tables.
     fn create_database(&self) {
         let database_path: PathBuf = self.database_path();
         fs::create_dir_all(
@@ -283,20 +283,24 @@ impl Fixture {
                 tokens INTEGER NOT NULL,
                 us_dollars REAL NOT NULL
             );
-            CREATE TABLE rerank_scores (
+            CREATE TABLE rerank_score_keys (
                 id INTEGER PRIMARY KEY,
                 model TEXT NOT NULL,
                 instruction TEXT NOT NULL,
+                UNIQUE (model, instruction)
+            );
+            CREATE TABLE rerank_scores (
+                score_key_id INTEGER NOT NULL,
                 query_sha256 BLOB NOT NULL,
                 document_sha256 BLOB NOT NULL,
                 score REAL NOT NULL,
-                UNIQUE (model, instruction, query_sha256, document_sha256)
-            );
+                PRIMARY KEY (score_key_id, query_sha256, document_sha256)
+            ) WITHOUT ROWID;
             PRAGMA user_version = {SCHEMA_VERSION};"
         );
         connection
             .execute_batch(sql.as_str())
-            .expect("create the version 2 schema");
+            .expect("create the version 3 schema");
     }
 
     /// Stores one fixture vector for a passage text along one axis.
@@ -343,9 +347,16 @@ impl Fixture {
         instruction: &str,
         score: f64,
     ) {
-        self.open_database()
+        let connection: Connection = self.open_database();
+        connection
             .execute(
-                "INSERT OR REPLACE INTO rerank_scores (model, instruction, query_sha256, document_sha256, score) VALUES (?1, ?2, ?3, ?4, ?5)",
+                "INSERT OR IGNORE INTO rerank_score_keys (model, instruction) VALUES (?1, ?2)",
+                params![model, instruction],
+            )
+            .expect("insert one fixture rerank score key");
+        connection
+            .execute(
+                "INSERT OR REPLACE INTO rerank_scores (score_key_id, query_sha256, document_sha256, score) VALUES ((SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2), ?3, ?4, ?5)",
                 params![
                     model,
                     instruction,
@@ -417,16 +428,28 @@ impl Fixture {
             .transaction()
             .expect("start the fixture score transaction");
         {
+            transaction
+                .execute(
+                    "INSERT OR IGNORE INTO rerank_score_keys (model, instruction) VALUES (?1, ?2)",
+                    params![RERANK_LITE_MODEL, ""],
+                )
+                .expect("insert the fixture lite score key");
+            let score_key_id: i64 = transaction
+                .query_row(
+                    "SELECT id FROM rerank_score_keys WHERE model = ?1 AND instruction = ?2",
+                    params![RERANK_LITE_MODEL, ""],
+                    |row| return row.get::<_, i64>(0),
+                )
+                .expect("read the fixture lite score key");
             let mut insert = transaction
                 .prepare(
-                    "INSERT OR REPLACE INTO rerank_scores (model, instruction, query_sha256, document_sha256, score) VALUES (?1, ?2, ?3, ?4, ?5)",
+                    "INSERT OR REPLACE INTO rerank_scores (score_key_id, query_sha256, document_sha256, score) VALUES (?1, ?2, ?3, ?4)",
                 )
                 .expect("prepare the fixture score insert");
             for (first_text, second_text, score) in pairs {
                 insert
                     .execute(params![
-                        RERANK_LITE_MODEL,
-                        "",
+                        score_key_id,
                         text_hash(first_text),
                         text_hash(second_text),
                         *score
@@ -434,8 +457,7 @@ impl Fixture {
                     .expect("insert one forward fixture lite score");
                 insert
                     .execute(params![
-                        RERANK_LITE_MODEL,
-                        "",
+                        score_key_id,
                         text_hash(second_text),
                         text_hash(first_text),
                         *score

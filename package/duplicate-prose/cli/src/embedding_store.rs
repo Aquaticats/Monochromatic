@@ -1,5 +1,7 @@
 //! What:
-//!     Reads stored vector hashes and writes one embedding answer's vectors and cost row.
+//!     Reads stored vector hashes,
+//!     holds the vector row type,
+//!     and writes one embedding answer's vectors and cost row.
 //! Why:
 //!     The embed command asks Voyage only for texts without a hash,
 //!     and one transaction keeps every paid answer together.
@@ -36,24 +38,37 @@ use rusqlite::params;
 /// ```
 use std::collections::HashSet;
 
-/// Import the open store and the vector row type from the parent module.
+/// Import the open store from the parent module.
 /// What:
-///     `VectorStore` owns the connection and path,
-///     and `StoredVector` pairs one 32-byte hash with its 1024-byte blob.
+///     `VectorStore` owns the connection and path these methods extend.
 /// Why:
-///     These methods extend the store defined in `vector_store.rs`.
+///     The embedding methods live in this file and still belong to the store defined in `vector_store.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { StoredVector, VectorStore } from './vector_store.ts';
+/// import type { VectorStore } from './vector_store.ts';
 /// ```
-use super::{
-    StoredVector,
-    VectorStore,
-};
+use super::VectorStore;
 
 /// What:
-///     Storage operations for the embedding table.
+///     One vector ready to store with the hash of its passage text.
+/// Why:
+///     The request transaction pairs each validated vector with the hash of the text it answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StoredVector = { textSha256: Uint8Array; vectorBytes: Uint8Array };
+/// ```
+pub(crate) struct StoredVector {
+    /// The 32-byte SHA-256 of the passage text this vector belongs to.
+    pub text_sha256: [u8; 32],
+    /// The 1024 signed bytes from `Vectors::bytes_of`,
+    /// kept as unsigned bytes for SQLite's blob type.
+    pub vector_bytes: Vec<u8>,
+}
+
+/// What:
+///     Storage operations for the embedding table and the row type they accept.
 /// Why:
 ///     They live in their own file so the store's open and migration code stays under the line limit.
 ///

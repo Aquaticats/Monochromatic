@@ -168,7 +168,7 @@ pub(crate) fn identical_text_scores(hashes: &HashSet<[u8; 32]>) -> Vec<StoredSco
 ///     Plans the missing directions of one model phase on a fresh read-only connection.
 /// Why:
 ///     The estimate and the real run read stored scores without holding a second writer connection,
-///     and a version 1 file answers `None` for every score.
+///     and a version 1 or 2 file answers `None` for every score.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
