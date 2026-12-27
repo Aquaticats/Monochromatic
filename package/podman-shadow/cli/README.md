@@ -87,10 +87,12 @@ the help of `build`,
 `mount`,
 `machine`,
 `context`,
-`search`,
 `compose`,
 `container` and `image` mount or scp,
 and `volume mount`.
+`search` is not among them:
+it passes over the C shortcut,
+but Podman's Go code opens the note for it later.
 `run alpine --help` is not among them,
 because Podman reads `--help` after the image as the container's argument.
 For the calls whose Podman C shortcut would still open `pause.pid`,

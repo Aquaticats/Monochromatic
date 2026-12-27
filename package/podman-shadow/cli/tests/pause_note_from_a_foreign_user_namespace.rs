@@ -53,35 +53,54 @@ use crate::world::{
     write_program,
 };
 
+/// What:
+/// Two calls of the real podman from a user namespace of their own leave the note and the process as they were.
+/// Why:
+/// `ps` meets the note in the C code before Go starts.
+/// `search` is left out there,
+/// and meets it later in the Go code.
+/// In the fresh folders of this test Podman gives up before it gets there,
+/// so without the protection the call fails here with Podman's own words and the note stays.
+/// With folders that Podman has used before it deletes the note
+/// (`doc/troubleshooting/rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace.md`).
+/// Port 1 of this computer answers nobody,
+/// so no site is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const call of [['ps'], ['search', '--limit', '1', '127.0.0.1:1/x']]) expect(noteAfter(call)).toBe(noteBefore);
+/// ```
 #[test]
 fn a_call_from_a_foreign_user_namespace_keeps_the_pause_note() {
-    let world: World = make_world();
-    put_real_podman_behind_the_shadow(&world);
-    let pause: FixtureProcess = start_pause_process(&world);
-    let pid: u32 = pause.id();
-    let pause_file: PathBuf = pause_pid_file(&world);
-    let note: String = fs::read_to_string(&pause_file).expect("read pause.pid before the call");
-    let output: Output = run_in_child_user_namespace(&world, &["ps"], &[]);
-    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    for arguments in [vec!["ps"], vec!["search", "--limit", "1", "127.0.0.1:1/x"]] {
+        let world: World = make_world();
+        put_real_podman_behind_the_shadow(&world);
+        let pause: FixtureProcess = start_pause_process(&world);
+        let pid: u32 = pause.id();
+        let pause_file: PathBuf = pause_pid_file(&world);
+        let note: String = fs::read_to_string(&pause_file).expect("read pause.pid before the call");
+        let output: Output = run_in_child_user_namespace(&world, &arguments, &[]);
+        let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
 
-    assert_eq!(
-        output.status.code(),
-        Some(PODMAN_GENERIC_ERROR_EXIT_CODE),
-        "{stderr}"
-    );
-    assert!(output.stdout.is_empty(), "{:?}", output.stdout);
-    assert_eq!(stderr.lines().count(), 1, "{stderr}");
-    assert!(
-        stderr.contains("systemd-run --user --pipe --wait"),
-        "{stderr}"
-    );
-    assert!(stderr.contains("outside"), "{stderr}");
-    assert!(!stderr.contains("pause.pid file refers"), "{stderr}");
-    assert_eq!(
-        fs::read_to_string(&pause_file).expect("read pause.pid after the call"),
-        note
-    );
-    assert!(process_exists(pid), "the pause process ended");
+        assert_eq!(
+            fs::read_to_string(&pause_file).ok(),
+            Some(note),
+            "{arguments:?}: the note is not what it was: {stderr}"
+        );
+        assert_eq!(
+            output.status.code(),
+            Some(PODMAN_GENERIC_ERROR_EXIT_CODE),
+            "{arguments:?}: {stderr}"
+        );
+        assert!(output.stdout.is_empty(), "{:?}", output.stdout);
+        assert_eq!(stderr.lines().count(), 1, "{stderr}");
+        assert!(
+            stderr.contains("systemd-run --user --pipe --wait"),
+            "{stderr}"
+        );
+        assert!(stderr.contains("outside"), "{stderr}");
+        assert!(process_exists(pid), "the pause process ended");
+    }
 }
 
 #[test]

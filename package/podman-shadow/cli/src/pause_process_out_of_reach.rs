@@ -65,8 +65,12 @@ pub enum PauseNoteDecision {
     /// Start the real Podman with `XDG_RUNTIME_DIR` removed.
     StartWithoutRuntimeDir,
     /// Do not start the real Podman;
-    /// print this one line and answer Podman's own status 125.
-    Refuse(String),
+    /// print one line and answer Podman's own status 125.
+    Refuse(
+        /// That line,
+        /// which names the note and says how to call Podman from outside.
+        String,
+    ),
 }
 
 /// What:
@@ -231,31 +235,5 @@ pub fn decision_for_call(
 
 /// The unit tests of the user namespace map reading.
 #[cfg(test)]
-mod tests {
-    /// Import the decision under test.
-    use super::{
-        pid_of_a_pause_file,
-        uid_map_is_the_initial_user_namespace,
-    };
-
-    #[test]
-    fn the_first_user_namespace_map_is_recognized() {
-        let text: String = format!("0 0 {}\n", u32::MAX);
-        assert!(uid_map_is_the_initial_user_namespace(&text));
-    }
-
-    #[test]
-    fn a_user_namespace_of_its_own_is_not_the_first() {
-        let uid: u32 = unsafe { libc::geteuid() };
-        let text: String = format!("{uid} {uid} 1\n");
-        assert!(!uid_map_is_the_initial_user_namespace(&text));
-    }
-
-    #[test]
-    fn a_pause_file_without_a_positive_number_names_nothing() {
-        assert_eq!(pid_of_a_pause_file(""), None);
-        assert_eq!(pid_of_a_pause_file("0"), None);
-        assert_eq!(pid_of_a_pause_file("not a number"), None);
-        assert_eq!(pid_of_a_pause_file(" 42\n"), Some(42));
-    }
-}
+#[path = "pause_process_out_of_reach_tests.rs"]
+mod pause_process_out_of_reach_tests;

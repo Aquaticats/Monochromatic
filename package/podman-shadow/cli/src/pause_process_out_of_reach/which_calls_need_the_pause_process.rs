@@ -189,11 +189,13 @@ pub(super) fn can_use_shortcut(words: &[&str]) -> bool {
 /// `machine`,
 /// `version`,
 /// `context`,
-/// `search`,
 /// `compose`,
 /// `container` and `image` mount or scp,
 /// and `volume mount` need no pause process
-/// (`can_use_shortcut` and the `ParentNSRequired` annotations of Podman 6.2.1);
+/// (the `ParentNSRequired` annotations of Podman 6.2.1,
+/// and commands without a setup of their own).
+/// `search` is left out by `can_use_shortcut` and has no such annotation,
+/// so it does need one.
 /// a call the shadow cannot read answers false so the real program starts.
 ///
 /// In TS you'd write (pseudocode):
@@ -236,7 +238,7 @@ fn command_path_needs_a_pause_process(
     let first: &str = words[first_index];
     if matches!(
         first,
-        "mount" | "machine" | "version" | "context" | "search" | "compose" | "help" | "completion"
+        "mount" | "machine" | "version" | "context" | "compose" | "help" | "completion"
     ) {
         return false;
     }
