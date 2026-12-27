@@ -1967,6 +1967,7 @@ jobs:
         .cargo/config.toml
         chromapm.lock.json
         clippy.toml
+        package/audio-file-facts/core-rust/**
         package/file-read-ahead/core-rust/**
         package/music-player/android-app/BUILD
         package/music-player/android-app/rust/**
@@ -1976,6 +1977,7 @@ jobs:
         package/music-player/sound-output-recovery/**
         package/music-player/truepeak-core/**
         package/sound-engine/core-rust/**
+        package/speed-comparison-in-turns/core-rust/**
         package/time-growth-with-input-size/core-rust/**
         package/waiting-in-tests/core-rust/**
         !**/target/**
