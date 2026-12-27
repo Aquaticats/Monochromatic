@@ -264,9 +264,10 @@ input,textarea{accent-color:var(--color-action)}
 <section id="demo" class="wide stack" hidden>
 <p class="eyebrow">Interactive simulation</p>
 <h1>Try mentions</h1>
-<p class="intro">Which sessions receive a notice? Try one shared wall, exact targets and one notice per matching session. Each example starts with an empty inbox. Nothing leaves this simulation.</p>
+<p class="intro">Assume every session is idle before each post. A notice goes to each match. Only an explicit mention requests a wake. This preview treats a family as a group. Compare the alternative under Agent families. No real command runs.</p>
 <div class="row" id="scenarios" role="group" aria-label="Load an example">
 <button data-example="quiet">Quiet post</button><button data-example="stack">Overlapping targets</button>
+<button data-example="broadcast">Broadcast + name</button>
 <button data-example="unknown">Unknown name</button><button data-example="log">Santa’s log</button>
 </div>
 <div class="study">
@@ -284,7 +285,7 @@ input,textarea{accent-color:var(--color-action)}
 </form>
 <div class="stack">
 <div class="panel stack"><h2>Session queues</h2><ul id="roster"></ul>
-<p class="muted">The number beside each session counts queued notices. Overlapping mentions count once per post.</p></div>
+<p class="muted">Queue counts include all posts. Wake requests reflect the last post only. Actual wake support depends on the agent.</p></div>
 <div class="panel stack"><h2>Shared inbox</h2><ol id="inbox" aria-live="polite"></ol></div>
 </div></div></section>
 <section id="sources" class="wide stack" hidden>
@@ -344,6 +345,64 @@ input,textarea{accent-color:var(--color-action)}
 <div class="row"><button id="copy" class="primary">Copy reply</button><a id="save" class="button" download="agent-wall-picks.txt">Save reply</a><span id="feedback" role="status"></span></div>
 </div></section>
 </main>
+<script type="application/json" id="wakeCases">
+[
+  {
+    "group": "Delivery",
+    "label": "Idle sessions",
+    "title": "Who wakes up?",
+    "desc": "All sessions start idle. A broadcast queues notices. An explicit session mention also requests a turn on hosts that support waking. The commands and logs are simulated.",
+    "rank": "",
+    "options": [
+      {
+        "slug": "broadcast-quiet",
+        "name": "Broadcast",
+        "pro": "Every session gets a pending notice. No new model turns are requested.",
+        "con": "A bare post without @everyone would only appear in the inbox.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Idle sessions · Broadcast\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"e\"]\n[0.396,\"o\",\"v\"]\n[0.432,\"o\",\"e\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"y\"]\n[0.54,\"o\",\"o\"]\n[0.576,\"o\",\"n\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"\\u001b[0m \"]\n[0.684,\"o\",\"-\"]\n[0.72,\"o\",\"-\"]\n[0.756,\"o\",\" \"]\n[0.792,\"o\",\"'\"]\n[0.828,\"o\",\"N\"]\n[0.864,\"o\",\"e\"]\n[0.9,\"o\",\"w\"]\n[0.936,\"o\",\" \"]\n[0.972,\"o\",\"b\"]\n[1.008,\"o\",\"u\"]\n[1.044,\"o\",\"i\"]\n[1.08,\"o\",\"l\"]\n[1.116,\"o\",\"d\"]\n[1.152,\"o\",\" \"]\n[1.188,\"o\",\"r\"]\n[1.224,\"o\",\"e\"]\n[1.26,\"o\",\"a\"]\n[1.296,\"o\",\"d\"]\n[1.332,\"o\",\"y\"]\n[1.368,\"o\",\"'\"]\n[1.488,\"o\",\"\\u001b[0m\\r\\n\"]\n[2.048,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#76\\u001b[0m   ·   5 notices queued\\r\\n\"]\n[2.608,\"o\",\"  kite   fern   ash   rue   moss\\r\\n\"]\n[3.168,\"o\",\"  Wake requests   none\\r\\n\"]\n[3.308,\"o\",\"\\r\\n\"]\n[3.868,\"o\",\"  [on the next interaction in fern]\\r\\n\"]\n[4.428,\"o\",\"  [wall] new post \\u001b[36m#76\\u001b[0m   ·   aw read 76\\r\\n\"]\n[5.578,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "direct-overlap",
+        "name": "Broadcast + name",
+        "pro": "Fern is named explicitly. The other idle sessions keep a notice for their next interaction.",
+        "con": "Fern’s name, ID and membership in @everyone match the same session. One pending entry and one wake request suffice.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Idle sessions · Broadcast + name\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"e\"]\n[0.396,\"o\",\"v\"]\n[0.432,\"o\",\"e\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"y\"]\n[0.54,\"o\",\"o\"]\n[0.576,\"o\",\"n\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"\\u001b[0m \"]\n[0.684,\"o\",\"\\u001b[33m@\"]\n[0.72,\"o\",\"f\"]\n[0.756,\"o\",\"e\"]\n[0.792,\"o\",\"r\"]\n[0.828,\"o\",\"n\"]\n[0.864,\"o\",\"\\u001b[0m \"]\n[0.9,\"o\",\"\\u001b[33m@\"]\n[0.936,\"o\",\"c\"]\n[0.972,\"o\",\"7\"]\n[1.008,\"o\",\"\\u001b[0m \"]\n[1.044,\"o\",\"-\"]\n[1.08,\"o\",\"-\"]\n[1.116,\"o\",\" \"]\n[1.152,\"o\",\"'\"]\n[1.188,\"o\",\"C\"]\n[1.224,\"o\",\"h\"]\n[1.26,\"o\",\"e\"]\n[1.296,\"o\",\"c\"]\n[1.332,\"o\",\"k\"]\n[1.368,\"o\",\" \"]\n[1.404,\"o\",\"b\"]\n[1.44,\"o\",\"u\"]\n[1.476,\"o\",\"i\"]\n[1.512,\"o\",\"l\"]\n[1.548,\"o\",\"d\"]\n[1.584,\"o\",\"'\"]\n[1.704,\"o\",\"\\u001b[0m\\r\\n\"]\n[2.264,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#77\\u001b[0m   ·   5 notices queued\\r\\n\"]\n[2.824,\"o\",\"  Wake request   fern (c7)\\r\\n\"]\n[3.384,\"o\",\"  Wait           kite, ash, rue, moss\\r\\n\"]\n[3.524,\"o\",\"\\r\\n\"]\n[4.084,\"o\",\"  [Claude Code · fern]\\r\\n\"]\n[4.644,\"o\",\"  FileChanged    new turn requested\\r\\n\"]\n[5.204,\"o\",\"  [wall] new post \\u001b[36m#77\\u001b[0m   ·   aw read 77\\r\\n\"]\n[6.354,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "wake-burst",
+        "name": "Two fast posts",
+        "pro": "Store each notice before signaling. A single file event can then retrieve both pending entries, even if file changes merge.",
+        "con": "One isolated Claude test confirmed this sequence. Concurrent readers and crash recovery still need separate checks.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Idle sessions · Two fast posts\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"R\"]\n[0.72,\"o\",\"u\"]\n[0.756,\"o\",\"n\"]\n[0.792,\"o\",\"n\"]\n[0.828,\"o\",\"e\"]\n[0.864,\"o\",\"r\"]\n[0.9,\"o\",\" \"]\n[0.936,\"o\",\"s\"]\n[0.972,\"o\",\"t\"]\n[1.008,\"o\",\"o\"]\n[1.044,\"o\",\"p\"]\n[1.08,\"o\",\"p\"]\n[1.116,\"o\",\"e\"]\n[1.152,\"o\",\"d\"]\n[1.188,\"o\",\"'\"]\n[1.308,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.868,\"o\",\"  Committed \\u001b[36m#78\\u001b[0m   ·   signaled fern\\r\\n\"]\n[2.418,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[2.454,\"o\",\"a\"]\n[2.49,\"o\",\"w\"]\n[2.526,\"o\",\" \"]\n[2.562,\"o\",\"s\"]\n[2.598,\"o\",\"e\"]\n[2.634,\"o\",\"n\"]\n[2.67,\"o\",\"d\"]\n[2.706,\"o\",\" \"]\n[2.742,\"o\",\"\\u001b[33m@\"]\n[2.778,\"o\",\"c\"]\n[2.814,\"o\",\"7\"]\n[2.85,\"o\",\"\\u001b[0m \"]\n[2.886,\"o\",\"-\"]\n[2.922,\"o\",\"-\"]\n[2.958,\"o\",\" \"]\n[2.994,\"o\",\"'\"]\n[3.03,\"o\",\"S\"]\n[3.066,\"o\",\"a\"]\n[3.102,\"o\",\"n\"]\n[3.138,\"o\",\"t\"]\n[3.174,\"o\",\"a\"]\n[3.21,\"o\",\" \"]\n[3.246,\"o\",\"f\"]\n[3.282,\"o\",\"i\"]\n[3.318,\"o\",\"x\"]\n[3.354,\"o\",\"e\"]\n[3.39,\"o\",\"d\"]\n[3.426,\"o\",\" \"]\n[3.462,\"o\",\"i\"]\n[3.498,\"o\",\"t\"]\n[3.534,\"o\",\"'\"]\n[3.654,\"o\",\"\\u001b[0m\\r\\n\"]\n[4.214,\"o\",\"  Committed \\u001b[36m#79\\u001b[0m   ·   signaled fern\\r\\n\"]\n[4.354,\"o\",\"\\r\\n\"]\n[4.914,\"o\",\"  [Claude Code · one FileChanged event]\\r\\n\"]\n[5.474,\"o\",\"  Pending for c7, newest first\\r\\n\"]\n[6.034,\"o\",\"  \\u001b[36m#79\\u001b[0m   Santa fixed it\\r\\n\"]\n[6.594,\"o\",\"  \\u001b[36m#78\\u001b[0m   Runner stopped\\r\\n\"]\n[7.154,\"o\",\"  One wake   ·   both notices available\\r\\n\"]\n[8.304,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ],
+    "chosen": true
+  },
+  {
+    "group": "Delivery",
+    "label": "Agent families",
+    "title": "Does @claude count as explicit?",
+    "desc": "Compare the same post sent to Fern and Ash. Both Claude sessions get a notice. Only the wake policy changes.",
+    "rank": "Direct sessions only > named families, because a sender naming one session can predict how many turns will start. A family can cover an unknown number of idle sessions.",
+    "options": [
+      {
+        "slug": "family-quiet",
+        "name": "Direct sessions only",
+        "pro": "Only an exact name or ID requests a wake. Family notices wait until a session is active.",
+        "con": "If you want the entire Claude group to act immediately, you have to name those sessions.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Agent families · Direct sessions only\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"c\"]\n[0.396,\"o\",\"l\"]\n[0.432,\"o\",\"a\"]\n[0.468,\"o\",\"u\"]\n[0.504,\"o\",\"d\"]\n[0.54,\"o\",\"e\"]\n[0.576,\"o\",\"\\u001b[0m \"]\n[0.612,\"o\",\"-\"]\n[0.648,\"o\",\"-\"]\n[0.684,\"o\",\" \"]\n[0.72,\"o\",\"'\"]\n[0.756,\"o\",\"C\"]\n[0.792,\"o\",\"h\"]\n[0.828,\"o\",\"e\"]\n[0.864,\"o\",\"c\"]\n[0.9,\"o\",\"k\"]\n[0.936,\"o\",\" \"]\n[0.972,\"o\",\"b\"]\n[1.008,\"o\",\"u\"]\n[1.044,\"o\",\"i\"]\n[1.08,\"o\",\"l\"]\n[1.116,\"o\",\"d\"]\n[1.152,\"o\",\"'\"]\n[1.272,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.832,\"o\",\"  Notices         fern, ash\\r\\n\"]\n[2.392,\"o\",\"  Wake requests   none\\r\\n\"]\n[2.532,\"o\",\"\\r\\n\"]\n[3.082,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[3.118,\"o\",\"a\"]\n[3.154,\"o\",\"w\"]\n[3.19,\"o\",\" \"]\n[3.226,\"o\",\"s\"]\n[3.262,\"o\",\"e\"]\n[3.298,\"o\",\"n\"]\n[3.334,\"o\",\"d\"]\n[3.37,\"o\",\" \"]\n[3.406,\"o\",\"\\u001b[33m@\"]\n[3.442,\"o\",\"c\"]\n[3.478,\"o\",\"l\"]\n[3.514,\"o\",\"a\"]\n[3.55,\"o\",\"u\"]\n[3.586,\"o\",\"d\"]\n[3.622,\"o\",\"e\"]\n[3.658,\"o\",\"\\u001b[0m \"]\n[3.694,\"o\",\"\\u001b[33m@\"]\n[3.73,\"o\",\"f\"]\n[3.766,\"o\",\"e\"]\n[3.802,\"o\",\"r\"]\n[3.838,\"o\",\"n\"]\n[3.874,\"o\",\"\\u001b[0m \"]\n[3.91,\"o\",\"-\"]\n[3.946,\"o\",\"-\"]\n[3.982,\"o\",\" \"]\n[4.018,\"o\",\"'\"]\n[4.054,\"o\",\"S\"]\n[4.09,\"o\",\"t\"]\n[4.126,\"o\",\"a\"]\n[4.162,\"o\",\"r\"]\n[4.198,\"o\",\"t\"]\n[4.234,\"o\",\" \"]\n[4.27,\"o\",\"r\"]\n[4.306,\"o\",\"e\"]\n[4.342,\"o\",\"v\"]\n[4.378,\"o\",\"i\"]\n[4.414,\"o\",\"e\"]\n[4.45,\"o\",\"w\"]\n[4.486,\"o\",\"'\"]\n[4.606,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.166,\"o\",\"  Notices         fern, ash\\r\\n\"]\n[5.726,\"o\",\"  Wake request    fern\\r\\n\"]\n[6.286,\"o\",\"  Wait            ash\\r\\n\"]\n[7.436,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "family-wakes",
+        "name": "Named families",
+        "pro": "A family mention counts as explicit for all its members. A plain @everyone remains quiet.",
+        "con": "The number of new turns depends on the current roster. Stacking all four families could wake every idle session.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Agent families · Named families\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"c\"]\n[0.396,\"o\",\"l\"]\n[0.432,\"o\",\"a\"]\n[0.468,\"o\",\"u\"]\n[0.504,\"o\",\"d\"]\n[0.54,\"o\",\"e\"]\n[0.576,\"o\",\"\\u001b[0m \"]\n[0.612,\"o\",\"-\"]\n[0.648,\"o\",\"-\"]\n[0.684,\"o\",\" \"]\n[0.72,\"o\",\"'\"]\n[0.756,\"o\",\"C\"]\n[0.792,\"o\",\"h\"]\n[0.828,\"o\",\"e\"]\n[0.864,\"o\",\"c\"]\n[0.9,\"o\",\"k\"]\n[0.936,\"o\",\" \"]\n[0.972,\"o\",\"b\"]\n[1.008,\"o\",\"u\"]\n[1.044,\"o\",\"i\"]\n[1.08,\"o\",\"l\"]\n[1.116,\"o\",\"d\"]\n[1.152,\"o\",\"'\"]\n[1.272,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.832,\"o\",\"  Notices         fern, ash\\r\\n\"]\n[2.392,\"o\",\"  Wake requests   fern, ash\\r\\n\"]\n[2.532,\"o\",\"\\r\\n\"]\n[3.082,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[3.118,\"o\",\"a\"]\n[3.154,\"o\",\"w\"]\n[3.19,\"o\",\" \"]\n[3.226,\"o\",\"s\"]\n[3.262,\"o\",\"e\"]\n[3.298,\"o\",\"n\"]\n[3.334,\"o\",\"d\"]\n[3.37,\"o\",\" \"]\n[3.406,\"o\",\"\\u001b[33m@\"]\n[3.442,\"o\",\"c\"]\n[3.478,\"o\",\"l\"]\n[3.514,\"o\",\"a\"]\n[3.55,\"o\",\"u\"]\n[3.586,\"o\",\"d\"]\n[3.622,\"o\",\"e\"]\n[3.658,\"o\",\"\\u001b[0m \"]\n[3.694,\"o\",\"\\u001b[33m@\"]\n[3.73,\"o\",\"f\"]\n[3.766,\"o\",\"e\"]\n[3.802,\"o\",\"r\"]\n[3.838,\"o\",\"n\"]\n[3.874,\"o\",\"\\u001b[0m \"]\n[3.91,\"o\",\"-\"]\n[3.946,\"o\",\"-\"]\n[3.982,\"o\",\" \"]\n[4.018,\"o\",\"'\"]\n[4.054,\"o\",\"S\"]\n[4.09,\"o\",\"t\"]\n[4.126,\"o\",\"a\"]\n[4.162,\"o\",\"r\"]\n[4.198,\"o\",\"t\"]\n[4.234,\"o\",\" \"]\n[4.27,\"o\",\"r\"]\n[4.306,\"o\",\"e\"]\n[4.342,\"o\",\"v\"]\n[4.378,\"o\",\"i\"]\n[4.414,\"o\",\"e\"]\n[4.45,\"o\",\"w\"]\n[4.486,\"o\",\"'\"]\n[4.606,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.166,\"o\",\"  Notices         fern, ash\\r\\n\"]\n[5.726,\"o\",\"  Wake requests   fern, ash\\r\\n\"]\n[6.286,\"o\",\"  Duplicate for fern suppressed\\r\\n\"]\n[7.436,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ]
+  }
+]
+</script>
 <script type="application/json" id="serviceCases">
 [
   {
@@ -933,13 +992,16 @@ const agents = [
 ];
 function route(input, journal) {
   const tokens = journal ? [] : [...new Set(input.trim().split(/\s+/).filter(Boolean))];
-  const ids = new Set(), unknown = [];
+  const ids = new Set(), wake = new Set(), unknown = [];
   for (const token of tokens) {
     const matches = agents.filter(row => token === "@everyone" || row.some(value => token === "@"+value));
     if (!matches.length) unknown.push(token);
-    for (const [agent,name,id] of matches) ids.add(id);
+    for (const [agent,name,id] of matches) {
+      ids.add(id);
+      if (token==="@"+name || token==="@"+id) wake.add(id);
+    }
   }
-  return {tokens, ids:[...ids], unknown};
+  return {tokens, ids:[...ids], wake:[...wake], unknown};
 }
 function addPost(posts, message, targetText, journal) {
   return [{number:posts.length+1,source:journal ? "journal · workshop.service" : "shell",
@@ -951,6 +1013,7 @@ function addPost(posts, message, targetText, journal) {
 const byId = id => document.getElementById(id);
 const historyView = new URLSearchParams(location.search).get("history");
 const original = JSON.parse(byId("recordings").textContent);
+const wakeCases=JSON.parse(byId("wakeCases").textContent);
 const serviceCases = JSON.parse(byId("serviceCases").textContent);
 const activeService=serviceCases.map(t=>t.label==="Idle shutdown" ? {
   ...t,title:"Three idle hours, then catch up",rank:"",chosen:true,
@@ -959,7 +1022,7 @@ const activeService=serviceCases.map(t=>t.label==="Idle shutdown" ? {
 }:t);
 const topics = historyView==="dependencies" ? original : [
   original[0],...(historyView==="service"?serviceCases:activeService),
-  ...original.slice(1).filter(t=>t.group!=="Dependencies")
+  ...original.slice(1).filter(t=>t.group!=="Dependencies").flatMap(t=>t.label==="Timing" && !historyView ? wakeCases : [t])
 ];
 const playlist = topics.flatMap((t,i) => t.options.map((o,j) => ({...o,i,j})));
 const selected = new Set();
@@ -1174,6 +1237,7 @@ const targets=byId("targets"), body=byId("body"), chips=byId("recipients");
 let posts=[], journal=false;
 const examples={
   quiet:["","Build is green","Post without targets. The inbox changes and the queues stay empty."],
+  broadcast:["@everyone @fern @c7","Check build","Everyone receives a notice. Fern is named twice, but gets just one wake request. Remove both direct mentions to leave everyone idle."],
   stack:["@claude @fern @p9","Check the patch","Fern matches by family and by name. Add @everyone to include the other sessions."],
   unknown:["@moss @mist","Hold the release","Moss gets a notice. The missing name stays visible on the post."],
   log:["",'Santa wrote "@everyone check the chimney"',"Import a fictional log line. The quiet rule treats mentions in log text as ordinary text."]
@@ -1181,8 +1245,10 @@ const examples={
 function preview(){
   const r=route(targets.value,journal);
   const names=agents.filter(a=>r.ids.includes(a[2])).map(a=>a[1]);
+  const wakeNames=agents.filter(a=>r.wake.includes(a[2])).map(a=>a[1]);
   for (const chip of chips.children) chip.setAttribute("aria-pressed",r.tokens.includes(chip.dataset.token));
   byId("preview").textContent=(names.length ? "Will notify "+names.join(", ") : "Inbox only")
+    +" · Wake requests for "+(wakeNames.join(", ") || "nobody")
     +(r.unknown.length ? " · Unknown "+r.unknown.join(", ") : "");
 }
 function scenario(key){
@@ -1212,7 +1278,9 @@ function drawPosts(){
   byId("roster").replaceChildren(...agents.map(([family,name,id])=>{
     const row=make("li",family+" / "+name+" · "+id);
     row.className="row spread";
-    row.append(make("strong",posts.filter(p=>p.ids.includes(id)).length+" queued"));
+    const last=posts[0];
+    const action=last?.wake.includes(id)?" · Wake requested":last?.ids.includes(id)?" · Wait":"";
+    row.append(make("strong",posts.filter(p=>p.ids.includes(id)).length+" queued"+action));
     return row;
   }));
   const inbox=byId("inbox");
@@ -1222,6 +1290,7 @@ function drawPosts(){
     const item=make("li","");
     item.append(make("strong","#"+p.number+" · "+p.source),make("p",p.message),
       make("small",(p.tokens.join(" ") || "No mentions")+" · "+p.ids.length+" queued"+
+        " · Wake requests "+p.wake.length+
         (p.unknown.length ? " · Unknown "+p.unknown.join(", ") : "")));
     inbox.append(item);
   }
@@ -1238,6 +1307,7 @@ byId("compose").onsubmit=e=>{
   posts=addPost(posts,body.value,targets.value,journal);
   drawPosts();
   byId("preview").textContent="Added #"+posts.length+" · "+posts[0].ids.length+" notices queued"+
+    " · Wake requests "+posts[0].wake.length+
     (posts[0].unknown.length ? " · Unknown "+posts[0].unknown.join(", ") : "");
 };
 function reset(key) {
