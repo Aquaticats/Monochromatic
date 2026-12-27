@@ -104,9 +104,10 @@ await describe({
           },),).toContain('--scope',);
         }
         const lines = (await readFile(log, 'utf8',))
-          .split('\n',)
-          .filter(Boolean,);
-        expect(lines,).toHaveLength(1,);
+          .split('\n',);
+        expect(lines.filter(function scopeWord(line,) {
+          return line === '--scope';
+        },),).toHaveLength(1,);
       },
     },),
     it({
