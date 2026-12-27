@@ -19,6 +19,8 @@ export const FUZZ_TASK_MILLISECONDS: Readonly<Record<string, number>> = {
   '//package/css/core-edit.fuzz:fuzz.coverage': 2_999,
   '//package/forbidden-strings/cli.fuzz:smoke': 555_043,
   '//package/forbidden-strings/core.fuzz:smoke': 252_396,
+  // On a rented machine of the same size on 2026-12-25 (package/git-policy/cli.fuzz/README.md, "Campaigns").
+  '//package/git-policy/cli.fuzz:smoke': 2_340_000,
   '//package/git-policy/cli.fuzz:test.planted': 3_121_183,
   '//package/jsonc-edit/core-rust.fuzz:smoke': 154_902,
   '//package/jsonc-edit/core-ts.fuzz:fuzz': 5_063,

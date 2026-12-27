@@ -84,10 +84,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     tasks: ['//package/upstream-fork/deepmerge-ts.fuzz:fuzz',],
   },
   {
-    reason: 'its instrumented build needs more memory than a hosted runner has',
-    tasks: ['//package/git-policy/cli.fuzz:smoke',],
-  },
-  {
     reason: 'spends money or needs a credential that no job holds',
     tasks: [
       '//package/llm/image-diff:test.live',
