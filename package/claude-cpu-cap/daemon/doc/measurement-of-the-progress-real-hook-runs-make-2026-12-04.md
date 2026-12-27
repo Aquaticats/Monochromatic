@@ -1,6 +1,6 @@
 # The progress real hook runs make, measured on 2026-12-04
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 This page is the measurement behind the watcher's test for a hook run
 (`package/claude-cpu-cap/daemon/README.md`,
 "What a hook run is,
