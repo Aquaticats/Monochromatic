@@ -76,8 +76,8 @@ use std::time::{
 /// import { thisTestNeedsADelegatedScope } from 'crate/cgroup_test_support';
 /// ```
 use crate::cgroup_test_support::{
-    NOT_RUN_PREFIX,
     this_test_needs_a_delegated_scope,
+    NOT_RUN_PREFIX,
 };
 /// What:
 /// `use crate::control_group::{RouteSettings, detect_route};` imports the discovery and the settings that replace the program it
@@ -91,8 +91,8 @@ use crate::cgroup_test_support::{
 /// import { RouteSettings, detectRoute } from 'crate/control_group';
 /// ```
 use crate::control_group::{
-    RouteSettings,
     detect_route,
+    RouteSettings,
 };
 /// What:
 /// `use crate::control_group_route_discovery::ASKING_AGAIN_ATTEMPTS;` imports how many times the question is put before a
@@ -282,7 +282,17 @@ fn a_manager_that_answers_nothing_is_asked_once_and_ends_the_discovery_with_its_
     this_test_needs_a_delegated_scope();
     let directory = scratch();
     let log: PathBuf = directory.path().join("calls");
-    // What:     `program` is the stand-in: it writes down every ask and then does nothing for ten minutes, so only the bound ends it.
+    let fifo: PathBuf = directory.path().join("the-line-it-never-reads");
+    let finished: PathBuf = directory.path().join("the-manager-ended-by-itself");
+    assert!(
+        std::process::Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {fifo:?}"
+    );
+    // What:     `program` is the stand-in: it writes down every ask and then waits inside bash without a child, so only its bound kills it; `finished` appears only if it was waited for.
     // Why:      An ask that spends its own deadline is the one failure a second ask cannot change.
     //
     // In TS you'd write (pseudocode):
@@ -293,8 +303,10 @@ fn a_manager_that_answers_nothing_is_asked_once_and_ends_the_discovery_with_its_
         directory.path(),
         "systemctl-never-answers",
         &format!(
-            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{log}'\nexec sleep 600\n",
-            log = log.display()
+            "#!/bin/bash\nprintf '%s\\n' \"$*\" >> '{log}'\nexec 3<> '{fifo}'\nread -r -t 5 -u 3 line\n: > '{finished}'\n",
+            log = log.display(),
+            fifo = fifo.display(),
+            finished = finished.display(),
         ),
     );
     // The bound of this control is short, so a discovery that asked again would take about twice it.
@@ -323,8 +335,8 @@ fn a_manager_that_answers_nothing_is_asked_once_and_ends_the_discovery_with_its_
         "the discovery answered after {elapsed:?}, before the bound of {bound:?} it gives the manager"
     );
     assert!(
-        elapsed < bound * 3,
-        "the discovery answered after {elapsed:?}, so more than the one bound of {bound:?} was spent"
+        !finished.exists(),
+        "the discovery waited for the silent manager to end by itself: {finished:?} appeared"
     );
 }
 

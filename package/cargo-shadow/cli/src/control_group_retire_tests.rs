@@ -129,11 +129,11 @@ use super::{
 /// The shared fixtures of a delegated scope (the route,
 /// the waits and the not-run line).
 use crate::cgroup_test_support::{
-    NOT_RUN_PREFIX,
     delegated_route,
     start_in_scope,
     this_test_needs_a_delegated_scope,
     wait_up_to,
+    NOT_RUN_PREFIX,
 };
 /// What:
 /// `use crate::control_group::retire::{KILL_REAP_GRACE, RETIRE_BOUND, retire, retire_unit};` imports the step under
@@ -148,13 +148,13 @@ use crate::cgroup_test_support::{
 /// import { RETIRE_BOUND, retire, retireUnit } from 'crate/control_group/retire';
 /// ```
 use crate::control_group::retire::{
-    AN_EMPTY_LINE_WAS_READ_THEN,
+    retire,
+    retire_unit,
     Emptiness,
+    AN_EMPTY_LINE_WAS_READ_THEN,
     MAY_BE_LEFT_LOADED,
     NO_MEMBER_IS_SHOWN_LEFT,
     RETIRE_BOUND,
-    retire,
-    retire_unit,
 };
 /// What:
 /// `use crate::control_group::{ControlGroup, Membership, Record, Route, View, namespace_id, query, view_of};` imports the scope
@@ -170,13 +170,13 @@ use crate::control_group::retire::{
 /// import { ControlGroup, Membership, Record, Route, View, namespaceId, query, viewOf } from 'crate/control_group';
 /// ```
 use crate::control_group::{
+    namespace_id,
+    query,
+    view_of,
     ControlGroup,
     Membership,
     Record,
     Route,
-    namespace_id,
-    query,
-    view_of,
 };
 /// What:
 /// `use crate::control_group_process_identity::parse_stat;` imports the reader of a `stat` file's state letter.
@@ -232,8 +232,8 @@ use crate::failpoints::retire_reads::{
 /// import { Point, arm } from 'crate/failpoints';
 /// ```
 use crate::failpoints::{
-    Point,
     arm,
+    Point,
 };
 
 /// How long a planted unit is given to appear in the manager.
@@ -861,11 +861,24 @@ fn the_one_question_is_bounded_and_its_killed_program_is_reaped() {
     let directory = crate::test_scratch::scratch();
     let stand_in: PathBuf = directory.path().join("silent-systemctl");
     let pid_file: PathBuf = directory.path().join("pid");
+    let fifo: PathBuf = directory.path().join("a-line-it-never-reads");
+    let finished: PathBuf = directory.path().join("the-manager-ended-by-itself");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {fifo:?}"
+    );
+    // The stand-in waits inside bash without starting a child; `finished` appears only if its shell was waited for instead of killed at the bound.
     fs::write(
         &stand_in,
         format!(
-            "#!/bin/sh\necho $$ > '{pid}'\nexec sleep 30\n",
-            pid = pid_file.display()
+            "#!/bin/bash\necho $$ > '{pid}'\nexec 3<> '{fifo}'\nread -r -t 5 -u 3 line\n: > '{finished}'\n",
+            pid = pid_file.display(),
+            fifo = fifo.display(),
+            finished = finished.display(),
         ),
     )
     .expect("write the stand-in");
@@ -886,8 +899,8 @@ fn the_one_question_is_bounded_and_its_killed_program_is_reaped() {
         "the question answered after {elapsed:?}, before its bound of {bound:?}"
     );
     assert!(
-        elapsed < bound + KILL_REAP_GRACE + Duration::from_millis(1000),
-        "the question answered after {elapsed:?}: more than one bound and its reap grace of {KILL_REAP_GRACE:?}"
+        !finished.exists(),
+        "the question waited for the silent manager to end by itself: {finished:?} appeared"
     );
     assert!(
         refused.contains("--no-ask-password"),
@@ -1604,7 +1617,26 @@ fn the_question_keeps_the_bound_it_promises() {
     );
     let directory = crate::test_scratch::scratch();
     let stand_in: PathBuf = directory.path().join("never-answering-systemctl");
-    fs::write(&stand_in, "#!/bin/sh\nexec sleep 600\n").expect("write the stand-in");
+    let fifo: PathBuf = directory.path().join("a-line-it-never-reads");
+    let finished: PathBuf = directory.path().join("the-manager-ended-by-itself");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {fifo:?}"
+    );
+    // The stand-in waits inside bash without starting a child; `finished` appears only if its shell was waited for instead of killed at the bound.
+    fs::write(
+        &stand_in,
+        format!(
+            "#!/bin/bash\nexec 3<> '{fifo}'\nread -r -t 20 -u 3 line\n: > '{finished}'\n",
+            fifo = fifo.display(),
+            finished = finished.display(),
+        ),
+    )
+    .expect("write the stand-in");
     fs::set_permissions(&stand_in, fs::Permissions::from_mode(0o755)).expect("make it executable");
 
     let began: Instant = Instant::now();
@@ -1621,8 +1653,8 @@ fn the_question_keeps_the_bound_it_promises() {
         "the question answered after {elapsed:?}, before the bound of {RETIRE_BOUND:?} it was given"
     );
     assert!(
-        elapsed < RETIRE_BOUND + KILL_REAP_GRACE + Duration::from_secs(1),
-        "a manager that never answers held the run for {elapsed:?}, past the bound of {RETIRE_BOUND:?} and its reap grace of {KILL_REAP_GRACE:?}"
+        !finished.exists(),
+        "the question waited for the silent manager to end by itself: {finished:?} appeared"
     );
     assert!(
         reason.contains(&format!("did not answer within {RETIRE_BOUND:?}")),

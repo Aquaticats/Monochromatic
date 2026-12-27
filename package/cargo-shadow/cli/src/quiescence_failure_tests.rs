@@ -32,15 +32,13 @@ use std::time::{
 };
 
 use crate::bounded_run::{
-    Bound,
-    RunError,
     on_start_for_test,
     on_startup_for_test,
     output_within,
+    Bound,
+    RunError,
 };
 use crate::cgroup_test_support::{
-    STATE_WAIT,
-    TestScope,
     assert_ran_in_recorded_scope,
     assert_scope_record,
     group_of,
@@ -49,16 +47,18 @@ use crate::cgroup_test_support::{
     v2_path_of_cgroup_file,
     wait_until,
     wait_up_to,
+    TestScope,
+    STATE_WAIT,
 };
 use crate::control_group::{
-    RouteSettings,
     detect_route,
+    RouteSettings,
 };
 use crate::control_group_stop::populated_at;
 use crate::crates::LockSnapshot;
 use crate::failpoints::{
-    Point,
     arm,
+    Point,
 };
 use crate::journal::begin;
 use crate::journal_support::journal_dirs;
@@ -657,8 +657,8 @@ fn the_words_of_one_arm_name_which_run_of_the_iteration_printed_them() {
 /// // it('a scope directory the kernel has taken the group's file out of is read as a scope with no member', ...)
 /// ```
 #[test]
-fn a_scope_directory_the_kernel_has_taken_the_group_s_own_file_out_of_lists_no_member_to_the_read_that_judges_it()
- {
+fn a_scope_directory_the_kernel_has_taken_the_group_s_own_file_out_of_lists_no_member_to_the_read_that_judges_it(
+) {
     // What:     `let root: tempfile::TempDir = scratch()` is a disposable directory of this test's own, and
     //           `root.path().join("cargo-shadow-the-stand-in.scope")` is the stand-in for a scope's directory.
     // Why:      The kernel removes a dying group's files one at a time and its directory after the last of them, so a reader
@@ -998,8 +998,8 @@ impl Drop for AGroupBelowTheScopeHoldingAMember {
 /// quiescence is shown and the error is the startup failure itself (the control,
 /// which shows that the refusal comes from the failed stop and not from the startup failure alone).
 #[test]
-fn a_failed_startup_completion_with_a_writer_running_is_not_quiescent_when_the_scope_cannot_be_emptied()
- {
+fn a_failed_startup_completion_with_a_writer_running_is_not_quiescent_when_the_scope_cannot_be_emptied(
+) {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     for stuck in [true, false] {
         let root = repository();
@@ -1200,9 +1200,30 @@ fn two_starts_and_an_unrelated_spawn_overlap_inside_startup_without_sharing_a_bo
 /// `each_missing_capability_class_gives_the_notice_and_the_weaker_path_records_before_the_start`.
 #[test]
 fn a_manager_that_does_not_answer_ends_the_discovery_at_its_deadline() {
+    let directory = scratch();
+    let stand_in: PathBuf = directory.path().join("silent-systemctl");
+    let fifo: PathBuf = directory.path().join("the-line-it-never-reads");
+    let finished: PathBuf = directory.path().join("the-manager-ended-by-itself");
+    let made = Command::new("mkfifo").arg(&fifo).status().expect("mkfifo");
+    assert!(made.success(), "mkfifo {fifo:?}");
+    // The stand-in waits inside bash without starting a child; when the discovery ends it its shell is killed, and `finished` appears only if the command was waited for.
+    fs::write(
+        &stand_in,
+        format!(
+            "#!/bin/bash\nexec 3<> '{fifo}'\nread -r -t 5 -u 3 line\n: > '{finished}'\n",
+            fifo = fifo.display(),
+            finished = finished.display(),
+        ),
+    )
+    .expect("write the stand-in");
+    fs::set_permissions(
+        &stand_in,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("make it executable");
     let settings: RouteSettings = RouteSettings {
-        systemctl: "sleep".to_string(),
-        question: Some(vec!["60".to_string()]),
+        systemctl: stand_in.display().to_string(),
+        question: Some(vec!["--user".to_string(), "show".to_string()]),
         discovery_bound: Duration::from_millis(300),
         ..RouteSettings::default()
     };
@@ -1212,9 +1233,13 @@ fn a_manager_that_does_not_answer_ends_the_discovery_at_its_deadline() {
 
     assert!(refused.to_string().contains("did not answer"), "{refused}");
     assert!(
-        started.elapsed() < Duration::from_secs(10),
-        "the discovery waited {:?}",
+        started.elapsed() >= Duration::from_millis(300),
+        "the discovery answered after {:?}, before its deadline",
         started.elapsed()
+    );
+    assert!(
+        !finished.exists(),
+        "the discovery waited for the silent manager to end by itself: {finished:?} appeared"
     );
 }
 

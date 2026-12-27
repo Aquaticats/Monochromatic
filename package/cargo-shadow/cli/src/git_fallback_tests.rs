@@ -20,9 +20,9 @@
 use std::fs;
 // Imports `std::os::unix::fs::{PermissionsExt, symlink}`.
 use std::os::unix::fs::{
+    symlink,
     OpenOptionsExt,
     PermissionsExt,
-    symlink,
 };
 use std::process::Command;
 // Imports `std::path::{Path, PathBuf}`.
@@ -58,8 +58,6 @@ use crate::constants::WARNING_LEAD;
 use crate::git_base::resolve_trust_base_with;
 // Imports `crate::git_differential_tests::{Fixture, TO...`.
 use crate::git_differential_tests::{
-    Fixture,
-    TOPIC_TRACKS_BASE,
     assert_agrees,
     assert_agrees_at,
     assert_declines,
@@ -70,6 +68,8 @@ use crate::git_differential_tests::{
     oracle,
     write_config,
     write_ref,
+    Fixture,
+    TOPIC_TRACKS_BASE,
 };
 // Imports `crate::git_refs::{GitProgram, NativeEnviron...`.
 use crate::git_refs::{
@@ -844,21 +844,44 @@ fn a_git_that_outlives_its_bound_is_stopped_and_named() {
     // Typed binding: `environment: NativeEnvironment`.
     let mut environment: NativeEnvironment = controlled(&fixture);
     let directory = scratch();
-    // Replace the shell so the timeout only needs to reap its own child.
-    // `bounded_run_tests` separately checks descendants left by a command.
-    environment.git.program = script(directory.path(), "slow-git", "exec sleep 5");
-    environment.git.bound = Duration::from_millis(300);
-    let started = Instant::now();
-
-    // `None`: the present or the absent value of an `Option`.
-    // Borrow `&fixture.work`: lends the value without copying or giving it away.
-    let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
-
-    // Macro `assert!`: builds or prints text (or a list) from a template.
+    let started_marker: std::path::PathBuf = directory.path().join("git-started");
+    let finished: std::path::PathBuf = directory.path().join("git-finished");
+    let mut limit: Duration = Duration::from_millis(300);
+    let mut judged = None;
+    for _attempt in 0..6 {
+        // Replace the shell so the timeout only needs to reap its own child.
+        // `bounded_run_tests` separately checks descendants left by a command.
+        let looks: u128 = (limit + Duration::from_secs(5)).as_millis() / 50;
+        let body: String = format!(
+            ": > {started}; i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}",
+            started = started_marker.display(),
+            finished = finished.display(),
+        );
+        environment.git.program = script(directory.path(), "slow-git", &body);
+        environment.git.bound = limit;
+        let began = Instant::now();
+        // `None`: the present or the absent value of an `Option`.
+        // Borrow `&fixture.work`: lends the value without copying or giving it away.
+        let base = resolve_trust_base_with(&fixture.work, false, None, &environment);
+        let elapsed: Duration = began.elapsed();
+        if started_marker.exists() {
+            judged = Some((base, limit, elapsed));
+            break;
+        }
+        let _ = std::fs::remove_file(&started_marker);
+        let _ = std::fs::remove_file(&finished);
+        limit *= 2;
+    }
+    let (base, limit, elapsed) =
+        judged.expect("the slow git never started, so the bound was not its lifetime");
     assert!(
-        started.elapsed() < Duration::from_secs(3),
-        "{:?}",
-        started.elapsed()
+        elapsed >= limit,
+        "the call returned after {elapsed:?}, before its bound of {limit:?}"
+    );
+    // The stand-in writes `finished` only after its fallback, so absent here means the call did not wait for it to end by itself.
+    assert!(
+        !finished.exists(),
+        "the call waited for the slow git to end by itself: {finished:?} appeared"
     );
     // Typed binding: `message: String`.
     let message: String = base.commit.expect_err("a stopped git has no answer");
