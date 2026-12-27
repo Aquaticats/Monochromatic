@@ -6662,8 +6662,8 @@ the words and how it is built.
   It is not drawn ([D19](#d19-no-album-art-permanently)).
 - A value stands right below its label,
   and short facts stand side by side in columns,
-  up to three,
-  as many as the width and the text size leave room for.
+  as many as the width and the text size leave room for,
+  up to five.
   They are read from left to right and then downwards,
   in the order of this decision.
   A value that does not fit its cell on one line takes the whole width.
@@ -6681,6 +6681,16 @@ the words and how it is built.
   And then:
   "Use columns where appropriate."
   How the columns are laid out is **written by Claude**.
+- The dialog uses nearly the whole window,
+  up to a width of 840.
+  On a screen with a hinge or a fold nothing of it lies on that line:
+  with a vertical one it stands whole in the right half.
+  The owner,
+  on 2026-12-26:
+  "since the popup is modal,
+  we don't need to limit their sizes too much - just take care to not make text land on hinges on hinge-ful screens
+  (this means some screens would have it only on the right side)."
+  The number is **written by Claude**.
 - Several values of one tag stand in one row.
   The same value from two kinds of tags in one file stands there once.
 - "Created" is left out where the system does not know it,
