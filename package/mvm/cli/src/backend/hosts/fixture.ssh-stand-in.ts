@@ -35,7 +35,7 @@ import {
   WINDOWS_DEV_TOOLS_MANIFEST_PATH,
   WINDOWS_RUN_COMMIT_COMMAND_PATH,
   WINDOWS_RUN_COMMIT_SETUP_PATH,
-} from '../../../dist/final/node/index.mjs';
+} from '../../windows-guest-paths.ts';
 
 /**
  State directory the stand-in reads its world from.
