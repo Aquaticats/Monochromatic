@@ -12787,43 +12787,21 @@ The same defect was fixed twice in the index-lock tests (`2b33c7bd32` and `35cd5
 ### Git's own fsmonitor
 
 Git's file-system monitor is off,
-by the owner's decision of 2026-11-03:
-
-- "If git's fsmonitor is fundamentally broken and cannot be easily or meaningfully worked around,
-  disable git's fsmonitor globally entirely and make doctor say so."
+by the owner's decision of 2026-11-03
+(recorded under "Disable the built-in monitor globally (adopted)" in [the fsmonitor note][fsmonitor-note]).
 
 Why:
-Git 2.56.0's Linux daemon registers an inotify watch for every directory before it starts answering
-(`compat/fsmonitor/fsm-listen-linux.c`,
-then `ipc_server_start_async`),
+Git 2.56.0's Linux daemon registers an inotify watch for every directory before it starts answering,
 and a Git process that finds no listening daemon starts one and waits for it for up to `fsmonitor.startTimeout`
-(60 s by default;
-`builtin/fsmonitor--daemon.c`).
-On the owner's main checkout,
-where linked worktrees live inside the checkout,
-one daemon watched 2,269,377 directories
-and spent 117.7 s of CPU and 734 MB to start,
-and 261 daemons held 4,591,335 watches in all.
-A commit of 7.7 s spent 6.5 s with the wrapper's Git child waiting for `git fsmonitor--daemon start`,
-while a running daemon saved about 7 ms per `git status` (16 ms off,
-9 ms on,
-five alternating runs each).
-The measurements and the cause are in `doc/troubleshooting/git-fsmonitor-daemon-start-wait.md`.
+(60 s by default).
+[The fsmonitor note][fsmonitor-note] holds the measurements and the cause.
 
 What the wrapper does now:
 
-- The Git it starts for its own work passes `-c core.fsmonitor=false`:
-  the commit's index builds and trees,
-  `read-tree`,
-  `diff-tree`,
-  `reset`,
-  the scratch commit,
-  the landing and service steps,
-  and its queries.
-  A Git that reads the index asks the file-watching daemon first and waits for it,
-  so a step that found no daemon took 60 s twice in one commit.
-  The option is part of the prefix every real-Git start already carries,
-  so it adds no process and no start.
+- The Git it starts for its own work passes `-c core.fsmonitor=false`,
+  so no start of the wrapper's own Git asks the daemon;
+  [Real Git starts with traditional hooks off](SPEC.md#real-git-starts-with-traditional-hooks-off) in `SPEC.md`
+  lists those starts and their reason.
 - A command the person typed is forwarded with their configuration untouched,
   so the person's `core.fsmonitor` stays for what they run themselves.
 - It never writes `core.fsmonitor` in any repository,
@@ -12832,31 +12810,15 @@ What the wrapper does now:
   The setting is the person's configuration,
   and it is off there:
   the person's global `~/.gitconfig` holds `core.fsmonitor = false`.
-- `git monochromatic-git-policy-cli doctor` says so on standard error.
-  When `core.fsmonitor` is false or unset it prints one line that Git's fsmonitor is off by the owner's decision of
-  2026-11-03,
-  with the file and scope of the entry that decided (or "not set"),
-  the reason in one sentence,
-  and the path of the document above.
-  When the last entry of `core.fsmonitor` in any scope turns it on (true,
-  a true word,
-  a number other than zero,
-  a key without a value,
-  or a hook path) it prints a finding that names the file and the scope and the command that
-  turns it off for that scope,
-  such as `git config --global core.fsmonitor false`.
-  A value from `-c` or the environment has no file,
-  so the finding says to remove it there.
+- `git monochromatic-git-policy-cli doctor` says on standard error whether `core.fsmonitor` is off,
+  with the file and scope of the entry that decided and the command that turns it off when a scope turns it on.
   Doctor reports and never writes configuration,
   and its exit status does not depend on this line.
-  Doctor reads one more configuration listing with `--show-origin` for this,
-  because the snapshot the commit path reads names scopes but not files.
+  [Doctor](SPEC.md#doctor) in `SPEC.md` gives the exact values and lines.
 
 The wrapper's own Git is the exception,
-because the owner chose it on 2026-11-10:
-asked "Should the wrapper switch fsmonitor off for its own internal Git commands only?",
-the owner chose "B:
-off for internal Git (Recommended)".
+by the owner's choice of 2026-11-10
+(recorded under "Switch it off for the wrapper's own Git only (adopted 2026-11-10)" in [the fsmonitor note][fsmonitor-note]).
 So `-c core.fsmonitor=false` reaches every Git the wrapper starts for its own work,
 and never a command the person typed
 (this section;
@@ -14938,3 +14900,4 @@ and 8 leftovers are a small price for never failing one.
   ../../../doc/troubleshooting/a-rented-gates-kernel-cannot-answer-six-of-its-controls.md#the-image-the-gate-machine-boots
 [capped-build-measurement]:
   ../../../doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md#the-capped-builds-stall-measured-and-given-its-own-bound-2026-11-24t1951-0500
+[fsmonitor-note]: ../../../doc/troubleshooting/git-fsmonitor-daemon-start-wait.md

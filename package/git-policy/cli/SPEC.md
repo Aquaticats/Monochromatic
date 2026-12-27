@@ -20392,18 +20392,12 @@ and otherwise the wrapper says what it found and prints the command that clears 
 - "You should (almost) never be waiting."
 - "Invoke real git as rarely as possible."
 - "Fix even pre-existing issues of the pkgs you own."
-- Git's own file-system monitor is off in the person's global configuration,
-  by the owner's decision of 2026-11-03
-  (see the README section "Git's own fsmonitor";
-  `git monochromatic-git-policy-cli doctor` says so),
-  and the Git the wrapper starts for its own work passes `-c core.fsmonitor=false`
-  (owner decision,
-  2026-11-10;
-  see "Real Git starts with traditional hooks off").
-  Nothing here sets,
+- Nothing here sets,
   unsets or pins `core.fsmonitor`,
   and no tier of the judgement counts the daemon's descriptors
-  or working directory as evidence of anything.
+  or working directory as evidence of anything
+  (the person's own configuration and the wrapper's Git are in
+  "Real Git starts with traditional hooks off" and the README section "Git's own fsmonitor").
 
 #### What Git guarantees about who holds a lock
 
@@ -21292,33 +21286,18 @@ and its queries.
 A command the person typed is forwarded and keeps the person's setting.
 Git's own file-watching daemon registers a watch on every directory of the work tree before it answers,
 and a Git that reads the index waits for it for up to `fsmonitor.startTimeout` (60 s by default),
-so a commit step must not depend on the daemon being there or starting;
-two steps of one commit waited 60 s each for it
+so a commit step must not depend on the daemon being there or starting
 (`doc/troubleshooting/git-fsmonitor-daemon-start-wait.md`).
 A program `core.fsmonitor` names is not reached by the hooks path or by any event switch
 (measured on Git 2.56.0,
 including with `hook.fsmonitor-watchman.enabled=false`),
 which is why the setting itself is passed.
-Owner decisions,
-in order,
-quoted with the date each was superseded:
-"To stop the fsmonitor program - we don't need to."
-(kept the wrapper from stopping the monitor;
-superseded 2026-11-03),
-"If git's fsmonitor is fundamentally broken and cannot be easily or meaningfully worked around,
-disable git's fsmonitor globally entirely and make doctor say so."
-(2026-11-03;
-recorded in `README.md`,
-"Git's own fsmonitor"),
-and,
-asked "Should the wrapper switch fsmonitor off for its own internal Git commands only?",
-"B:
-off for internal Git (Recommended)" (2026-11-10;
-`package/git-policy/cli/README.md`,
-"The wrapper's own Git and fsmonitor";
-that questions-file section left for it on 2026-11-19;
-this amends the decision of 2026-11-03,
-which stands for the person's own Git).
+The owner decided on 2026-11-10 that the wrapper's own Git passes `-c core.fsmonitor=false`
+(recorded under "Switch it off for the wrapper's own Git only (adopted 2026-11-10)" in
+`doc/troubleshooting/git-fsmonitor-daemon-start-wait.md`;
+that questions-file section left for it on 2026-11-19),
+which amends the decision of 2026-11-03 that stands for the person's own Git
+(recorded under "Disable the built-in monitor globally (adopted)" in the same document).
 So the setting is off in the person's global configuration,
 `git monochromatic-git-policy-cli doctor` says so,
 and the wrapper still neither starts nor stops a monitor daemon.
@@ -27559,14 +27538,8 @@ and stay;
 a program that is a hook event is switched off.
 `core.fsmonitor` is among them,
 and the wrapper's own Git passes `-c core.fsmonitor=false` rather than relying on the person's setting;
-a command the person typed keeps it:
-it is off in the person's global configuration
-(owner decisions,
-2026-11-03 and 2026-11-10,
-the later one asking "Should the wrapper switch fsmonitor off for its own internal Git commands only?"
-and answering "B:
-off for internal Git (Recommended)"),
-and `git monochromatic-git-policy-cli doctor` says so.
+a command the person typed keeps it
+("Real Git starts with traditional hooks off" states the decisions and the configuration).
 The configuration file has no command or executable field
 ([`Configuration`](README.md#configuration) in `README.md`),
 and a `postCommit` key is a configuration error
