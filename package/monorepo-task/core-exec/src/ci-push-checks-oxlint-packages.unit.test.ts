@@ -328,7 +328,7 @@ await describe({
       name: packagesOfTypeScriptFiles.name,
       children: [
         it({
-          name: 'maps each changed file to its package folder, each once and ordered, leaving out paths outside package folders',
+          name: 'maps each changed file to its package folder and root files to the root mark, each once and ordered, leaving doc alone',
           fn: async () => {
             expect(packagesOfTypeScriptFiles({ files: [
               'package/b/core/src/one.ts',
@@ -336,7 +336,9 @@ await describe({
               'package/b/core/src/three.ts',
               'doc/a.ts',
               'oxlint.config.ts',
-            ], },),).toStrictEqual(['package/a/core', 'package/b/core',],);
+            ], },),).toStrictEqual(['.', 'package/a/core', 'package/b/core',],);
+            expect(packagesOfTypeScriptFiles({ files: ['.changeset/changelog.ts', '.pnpmfile.mjs',], },),)
+              .toStrictEqual(['.',],);
             expect(packagesOfTypeScriptFiles({ files: [], },),).toStrictEqual([],);
           },
         },),
@@ -553,6 +555,122 @@ await describe({
             },),).toBe(1,);
             expect(errors.join('\n',),).toContain('::error::package/b/core failed Oxlint with 0 warnings and 2 errors (exit status 1)',);
             expect(red,).toStrictEqual([['package/b/core',],],);
+          },
+        },),
+        it({
+          name: 'lints the root\'s own files with their paths when the root mark is selected, and prints each file as passed',
+          fn: async () => {
+            const { run: runGit } = recordingGit({
+              listing: '.changeset/changelog.ts\0.pnpmfile.mjs\0oxlint.config.ts\0',
+            },);
+            /**
+             What each lint run was asked.
+             */
+            const asked: { readonly folder: string; readonly paths?: readonly string[]; }[] = [];
+            /**
+             The lines the check printed.
+             */
+            const printed: string[] = [];
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              runTask: async function record(request,) {
+                asked.push({ folder: request.folder, ...(request.paths === undefined ? {} : { paths: request.paths, }), },);
+                return { status: OK_STATUS, stdout: oxlintOutput({ warnings: 0, errors: 0, },), };
+              },
+              packages: '.',
+              hasTask: async function everyTask() {
+                return true;
+              },
+              print: function keep(line,) {
+                printed.push(line,);
+              },
+              printError: function ignoreError() {
+                // No error is expected.
+              },
+            },),).toBe(0,);
+            expect(asked,).toStrictEqual([{
+              folder: '.',
+              paths: ['.changeset/changelog.ts', '.pnpmfile.mjs', 'oxlint.config.ts',],
+            },],);
+            expect(printed,).toContain('Passed .changeset/changelog.ts: 0 warnings and 0 errors',);
+            expect(printed,).toContain('Passed .pnpmfile.mjs: 0 warnings and 0 errors',);
+            expect(printed,).toContain('Passed oxlint.config.ts: 0 warnings and 0 errors',);
+          },
+        },),
+        it({
+          name: 'names the root\'s own files when their lint fails and records the root mark red',
+          fn: async () => {
+            const { run: runGit } = recordingGit({ listing: 'oxlint.config.ts\0', },);
+            /**
+             The error lines the check printed.
+             */
+            const errors: string[] = [];
+            /**
+             The red folders the check reported for its record.
+             */
+            const red: string[][] = [];
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              runTask: async function failing() {
+                return { status: FAILED_STATUS, stdout: `  ! typescript(no-explicit-any)\n${oxlintOutput({ warnings: 0, errors: 1, },)}`, };
+              },
+              packages: '.',
+              hasTask: async function everyTask() {
+                return true;
+              },
+              print: function ignore() {
+                // The error line is the assertion.
+              },
+              printError: function keepError(line,) {
+                errors.push(line,);
+              },
+              onRecord: async function keepRed({ redPackages, },) {
+                red.push([...redPackages,],);
+              },
+            },),).toBe(1,);
+            expect(errors.join('\n',),).toContain("::error::the root's own files failed Oxlint with 0 warnings and 1 errors (exit status 1)",);
+            expect(red,).toStrictEqual([['.',],],);
+          },
+        },),
+        it({
+          name: 'fails the root mark red without running Oxlint when it finds no root file to lint',
+          fn: async () => {
+            const { run: runGit } = recordingGit({ listing: '', },);
+            /**
+             The error lines the check printed.
+             */
+            const errors: string[] = [];
+            /**
+             The red folders the check reported for its record.
+             */
+            const red: string[][] = [];
+            expect(await oxlintChangedPackages({
+              since: SINCE_COMMIT,
+              cwd: '/checkout',
+              runGit,
+              runTask: async function unexpected() {
+                throw new Error('lint must not run without a root file',);
+              },
+              packages: '.',
+              hasTask: async function everyTask() {
+                return true;
+              },
+              print: function ignore() {
+                // The error line is the assertion.
+              },
+              printError: function keepError(line,) {
+                errors.push(line,);
+              },
+              onRecord: async function keepRed({ redPackages, },) {
+                red.push([...redPackages,],);
+              },
+            },),).toBe(1,);
+            expect(errors.join('\n',),).toContain("::error::the root's own files found no source file to lint");
+            expect(red,).toStrictEqual([['.',],],);
           },
         },),
         it({

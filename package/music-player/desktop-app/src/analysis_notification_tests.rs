@@ -36,7 +36,7 @@ fn a_given_up_indicator_is_tried_again_after_the_permission_changed_and_only_the
         connect: Box::new(move || {
             return crate::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
-                Duration::from_secs(3),
+                crate::time_limits_for_tests::A_HANG,
             );
         }),
     });
@@ -80,7 +80,7 @@ fn an_indicator_whose_update_fails_is_withdrawn() {
         connect: Box::new(move || {
             return crate::dbus_step_bound::connect(
                 zbus::connection::Builder::address(address.as_str()),
-                Duration::from_secs(3),
+                crate::time_limits_for_tests::A_HANG,
             );
         }),
     });

@@ -38,6 +38,11 @@ import {
   parseOxlintFindings as parseOxlintFindingsOf,
   type OxlintFindings as OxlintFindingsShape,
 } from './ci-push-checks-oxlint-findings.ts';
+import {
+  OXLINT_ROOT_FOLDER,
+  rootFolderLabelOf,
+  rootLintFilesOf,
+} from './ci-push-checks-oxlint-root-files.ts';
 import type { OxlintShard, } from './ci-push-checks-oxlint-shards.ts';
 import {
   say,
@@ -389,7 +394,7 @@ export async function oxlintChangedPackages({
     return 0;
   }
   for (const folder of lostTask) {
-    printError(`::error::${folder} is listed and declares no Oxlint task, so it stays red until the task returns or the package leaves the tree`,);
+    printError(`::error::${rootFolderLabelOf(folder,)} is listed and declares no Oxlint task, so it stays red until the task returns or the package leaves the tree`,);
   }
   print(`Linting ${String(lintedPackages.length,)} changed package(s) with Oxlint: ${lintedPackages.join(' ',)}`,);
   await prepare({ cwd, },);
@@ -408,13 +413,20 @@ export async function oxlintChangedPackages({
    Build results already seen in this run, so a package built as a dependency is not built again for its own lint.
    */
   const builtAnswers = new Map<string, OxlintProgramAnswer>();
+  /**
+   The root's own files, read once when the root's folder is selected.
+   */
+  const rootFiles = lintedPackages.includes(OXLINT_ROOT_FOLDER,) ? await rootLintFilesOf({
+    cwd,
+    run: runGit,
+  },) : [];
   // One package's task runs at a time: the builds and stores it reads are shared by the checkout.
   /* oxlint-disable eslint/no-await-in-loop -- each package task shares the checkout's pnpm store and build outputs, so the runs are ordered. */
   for (const folder of lintedPackages) {
     /**
      The folders to build before this package's lint, dependencies first and the package last when it needs one.
      */
-    const buildLayout = await buildFoldersOf({
+    const buildLayout = folder === OXLINT_ROOT_FOLDER ? [] : await buildFoldersOf({
       folder,
       cwd,
       hasBuild,
@@ -477,12 +489,18 @@ export async function oxlintChangedPackages({
       }
       continue;
     }
+    if ((folder === OXLINT_ROOT_FOLDER) && (rootFiles.length === 0)) {
+      failedPackages.push(folder,);
+      printError(`::error::${rootFolderLabelOf(folder,)} found no source file to lint, so the check fails instead of linting the whole tree`,);
+      continue;
+    }
     /**
      What running this package's task left.
      */
     const answer = await runTask({
       folder,
       cwd,
+      ...(folder === OXLINT_ROOT_FOLDER ? { paths: rootFiles, } : {}),
     },);
     /**
      The counts Oxlint's summary line reported, or nothing when it printed none.
@@ -493,7 +511,9 @@ export async function oxlintChangedPackages({
      */
     const clean = isCleanOxlintRun({ answer, },);
     if (clean) {
-      print(`Passed ${folder}: 0 warnings and 0 errors`,);
+      if (folder === OXLINT_ROOT_FOLDER) {
+        for (const file of rootFiles) print(`Passed ${file}: 0 warnings and 0 errors`,);
+      } else print(`Passed ${folder}: 0 warnings and 0 errors`,);
       continue;
     }
     failedPackages.push(folder,);
@@ -504,8 +524,8 @@ export async function oxlintChangedPackages({
       ? `${findingsTextOf({ counts: counts.value, },)} (exit status ${String(answer.status,)})`
       : `exit status ${String(answer.status,)} with no Oxlint summary`;
     printError(answer.stoppedAfterMilliseconds === undefined
-      ? `::error::${folder} failed Oxlint with ${actual}`
-      : `::error::${folder} was stopped in Oxlint after ${
+      ? `::error::${rootFolderLabelOf(folder,)} failed Oxlint with ${actual}`
+      : `::error::${rootFolderLabelOf(folder,)} was stopped in Oxlint after ${
         String(answer.stoppedAfterMilliseconds / MILLISECONDS_PER_SECOND,)
       } s, because its linter had not ended`,);
     if (answer.stdout !== '') {

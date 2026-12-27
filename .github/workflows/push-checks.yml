@@ -537,7 +537,7 @@ jobs:
       - name: record windows-firewall-tests ci-push-checks-windows-firewall-tests-v1 ${{ steps.plan.outputs.check-windows-firewall-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-windows-firewall-tests-carry != '' }}
         run: echo windows-firewall-tests carried forward its last pass at this commit
-      - name: record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v6 ${{ steps.plan.outputs.check-oxlint-packages-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-oxlint-packages-carry != '' }}
         run: echo oxlint-packages carried forward its last pass at this commit
       - name: record package-tests ci-push-checks-package-tests-v2 ${{ steps.plan.outputs.check-package-tests-carry }}
@@ -905,7 +905,7 @@ jobs:
 # The record step runs whenever the lint step wrote its state, including when a package is red, so the packages that
 # passed are recorded at this head while the red ones stay selected for the next push. Each shard writes its own part,
 # and the plan reads the record only when every shard's part is present.
-      - name: record oxlint-packages ci-push-checks-oxlint-packages-v5 ${{ steps.oxlint-packages.outputs.record-state }}
+      - name: record oxlint-packages ci-push-checks-oxlint-packages-v6 ${{ steps.oxlint-packages.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-oxlint-packages-record != 'never' && needs.plan.outputs.check-oxlint-packages-runs == 'true' && steps.oxlint-packages.outputs.record-state != '' }}
         run: echo The Oxlint package check recorded its state at this commit
 # A shard that failed makes the matrix job's conclusion red, which the last job reads for every shard at once.

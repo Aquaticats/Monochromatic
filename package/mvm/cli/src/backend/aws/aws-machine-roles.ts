@@ -6,109 +6,34 @@
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { isRefusedWith, } from './aws-call-refusals.ts';
+import {
+  MACHINE_MAY,
+  SCHEDULER_MAY,
+  trustOf,
+} from './aws-role-policies.ts';
+import {
+  afterUncertain,
+  roleStanding,
+  unlessThere,
+} from './aws-role-follow-up.ts';
 import { AWS_ACCOUNT_REGION, } from './config.ts';
-import { AwsCallError, } from './failure.ts';
+import {
+  AwsCallError,
+  AwsUncertainError,
+} from './failure.ts';
 import { requiredText, } from './machine-answers.ts';
 import {
   AWS_BOUNDARY_POLICY,
   AWS_MACHINE_POLICY,
   AWS_MACHINE_ROLE,
-  AWS_MARK_TAG,
-  AWS_MARK_VALUE,
   AWS_SCHEDULER_POLICY,
   AWS_SCHEDULER_ROLE,
 } from './machine-settings.ts';
+import { readAws, } from './read-aws.ts';
 import { at, } from './records.ts';
-import {
-  runAws,
-  tellAws,
-} from './runner.ts';
-
-/**
- Logger root for mvm after removing the package log shim.
- */
-const l = tagged({ tag: 'mvm', },);
-
-/**
- Makes something, taking "it is there already" as done: a create that was ended
- halfway, or another one running beside this, leaves parts standing.
-
- @param make - the call that makes it
-
- @example
- ```ts
- await unlessThere(async () => { await tellAws({ args: ['iam', 'create-role'], region: AWS_ACCOUNT_REGION }); });
- ```
- */
-export async function unlessThere(make: () => Promise<void>,): Promise<void> {
-  try {
-    await make();
-  }
-  catch (error: unknown) {
-    if ((!isRefusedWith({
-      code: 'EntityAlreadyExists',
-      error,
-    },)) && (!isRefusedWith({
-      code: 'LimitExceeded',
-      error,
-    },))) {
-      throw error;
-    }
-    l.debug(`already there: ${Error.isError(error,) ? error.name : 'a refusal'}`,);
-  }
-}
-
-/**
- The policy naming who may take a role.
-
- @param service - Amazon service that takes it
-
- @returns the policy's JSON text
- */
-function trustOf(service: string,): string {
-  return JSON.stringify({
-    Statement: [{
-      Action: 'sts:AssumeRole',
-      Effect: 'Allow',
-      Principal: { Service: service, },
-    },],
-    Version: '2012-10-17',
-  },);
-}
-
-/**
- What a machine's role lets it do: Amazon's smallest Session Manager role.
- */
-const MACHINE_MAY = JSON.stringify({
-  Statement: [{
-    Action: [
-      'ssm:UpdateInstanceInformation',
-      'ssmmessages:CreateControlChannel',
-      'ssmmessages:CreateDataChannel',
-      'ssmmessages:OpenControlChannel',
-      'ssmmessages:OpenDataChannel',
-    ],
-    Effect: 'Allow',
-    Resource: '*',
-  },],
-  Version: '2012-10-17',
-},);
-
-/**
- What the scheduler's role lets it do: end a machine mvm marked.
- */
-const SCHEDULER_MAY = JSON.stringify({
-  Statement: [{
-    Action: 'ec2:TerminateInstances',
-    Condition: { StringEquals: { [`aws:ResourceTag/${AWS_MARK_TAG}`]: AWS_MARK_VALUE, }, },
-    Effect: 'Allow',
-    Resource: 'arn:aws:ec2:*:*:instance/*',
-  },],
-  Version: '2012-10-17',
-},);
+import { tellWriteAws, } from './write-aws.ts';
 
 /**
  Makes a role under the boundary and writes its inline policy.
@@ -140,19 +65,37 @@ async function makeRole({
 },): Promise<void> {
   try {
     await unlessThere(async function createRole() {
-      await tellAws({
-        args: [
-          'iam',
-          'create-role',
-          '--role-name',
-          role,
-          '--assume-role-policy-document',
-          trustOf(service,),
-          '--permissions-boundary',
-          boundary,
-        ],
-        region: AWS_ACCOUNT_REGION,
-      },);
+      try {
+        await tellWriteAws({
+          args: [
+            'iam',
+            'create-role',
+            '--role-name',
+            role,
+            '--assume-role-policy-document',
+            trustOf(service,),
+            '--permissions-boundary',
+            boundary,
+          ],
+          region: AWS_ACCOUNT_REGION,
+        },);
+      }
+      catch (error: unknown) {
+        if (!(error instanceof AwsUncertainError))
+          throw error;
+        /**
+         Whether the role stands now, asked before anything is sent again.
+         */
+        const stands = await afterUncertain({
+          look: async function lookRole(): Promise<boolean> {
+            return await roleStanding(role,);
+          },
+          originalError: error,
+          what: `iam create-role in ${AWS_ACCOUNT_REGION}`,
+        },);
+        if (!stands)
+          throw error;
+      }
     },);
   }
   catch (error: unknown) {
@@ -165,7 +108,7 @@ async function makeRole({
       `the account has no policy named ${AWS_BOUNDARY_POLICY}, under which mvm makes its roles: create it from package/mvm/cli/src/backend/aws/permissions/${AWS_BOUNDARY_POLICY}.json (${caughtValueText(error,)})`,
     );
   }
-  await tellAws({
+  await tellWriteAws({
     args: [
       'iam',
       'put-role-policy',
@@ -191,7 +134,7 @@ async function boundaryArn(): Promise<string> {
    */
   const account = requiredText({
     path: ['Account',],
-    value: await runAws({
+    value: await readAws({
       args: [
         'sts',
         'get-caller-identity',
@@ -217,7 +160,7 @@ async function profileStanding(): Promise<{
     /**
      What Amazon answered.
      */
-    const answer = await runAws({
+    const answer = await readAws({
       args: [
         'iam',
         'get-instance-profile',
@@ -290,29 +233,66 @@ async function ensureMachineRole(): Promise<{
   },);
   if (standing.arn === '') {
     await unlessThere(async function createProfile() {
-      await tellAws({
+      try {
+        await tellWriteAws({
+          args: [
+            'iam',
+            'create-instance-profile',
+            '--instance-profile-name',
+            AWS_MACHINE_ROLE,
+          ],
+          region: AWS_ACCOUNT_REGION,
+        },);
+      }
+      catch (error: unknown) {
+        if (!(error instanceof AwsUncertainError))
+          throw error;
+        /**
+         Whether the profile stands now, asked before anything is sent again.
+         */
+        const profile = await afterUncertain({
+          look: async function lookProfile() {
+            return await profileStanding();
+          },
+          originalError: error,
+          what: `iam create-instance-profile in ${AWS_ACCOUNT_REGION}`,
+        },);
+        if (profile.arn === '')
+          throw error;
+      }
+    },);
+  }
+  await unlessThere(async function addRole() {
+    try {
+      await tellWriteAws({
         args: [
           'iam',
-          'create-instance-profile',
+          'add-role-to-instance-profile',
           '--instance-profile-name',
+          AWS_MACHINE_ROLE,
+          '--role-name',
           AWS_MACHINE_ROLE,
         ],
         region: AWS_ACCOUNT_REGION,
       },);
-    },);
-  }
-  await unlessThere(async function addRole() {
-    await tellAws({
-      args: [
-        'iam',
-        'add-role-to-instance-profile',
-        '--instance-profile-name',
-        AWS_MACHINE_ROLE,
-        '--role-name',
-        AWS_MACHINE_ROLE,
-      ],
-      region: AWS_ACCOUNT_REGION,
-    },);
+    }
+    catch (error: unknown) {
+      if (!(error instanceof AwsUncertainError))
+        throw error;
+      /**
+       Whether the profile carries the role now, asked before anything is sent
+       again.
+       */
+      const profile = await afterUncertain({
+        look: async function lookProfile() {
+          return await profileStanding();
+        },
+        originalError: error,
+        what: `iam add-role-to-instance-profile in ${AWS_ACCOUNT_REGION}`,
+      },);
+      if (!profile.hasRole)
+        throw error;
+    }
   },);
   return {
     arn: (await profileStanding()).arn,
@@ -327,7 +307,7 @@ async function ensureMachineRole(): Promise<{
  */
 async function ensureSchedulerRole(): Promise<boolean> {
   try {
-    await runAws({
+    await readAws({
       args: [
         'iam',
         'get-role-policy',
