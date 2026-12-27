@@ -114,6 +114,7 @@ fn two_settlements_of_one_record_at_once_land_it_once() {
         git_dir: git_dir.clone(),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
     write_intent(journal.as_path(), &intent).expect("the intent");

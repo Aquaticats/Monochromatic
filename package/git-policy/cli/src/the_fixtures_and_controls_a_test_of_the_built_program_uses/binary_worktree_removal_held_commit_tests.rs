@@ -760,6 +760,8 @@ fn a_held_commit(label: &str) -> HeldScene {
         locks: vec![common.join(format!("refs/heads/{BRANCH}.lock"))],
         behind: Vec::new(),
         behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
     };
     write(worktree_git_dir.as_path(), &record).expect("the record of the hold");
@@ -1499,6 +1501,8 @@ fn a_held_commit_a_merge_lands(label: &str) -> HeldScene {
         locks: vec![common.join(format!("refs/heads/{BRANCH}.lock"))],
         behind: Vec::new(),
         behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
     };
     write(worktree_git_dir.as_path(), &record_of_the_hold).expect("the record of the hold");

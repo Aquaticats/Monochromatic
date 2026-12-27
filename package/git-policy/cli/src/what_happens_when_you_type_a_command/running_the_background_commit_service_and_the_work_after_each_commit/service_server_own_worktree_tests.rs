@@ -295,6 +295,8 @@ fn a_service_with_a_conflicting_held_commit_ends_at_its_idle_exit() {
             locks: Vec::new(),
             behind: Vec::new(),
             behind_seqs: Vec::new(),
+            behind_captures: Vec::new(),
+            captures: Vec::new(),
             created: String::from("2026-01-01T00:00:00.000Z"),
         };
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::write(

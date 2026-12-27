@@ -77,6 +77,8 @@ fn held_state(label: &str) -> (PathBuf, PathBuf, PathBuf, Held) {
         locks: vec![git_dir.join(LOCK)],
         behind: Vec::new(),
         behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
     };
     write(git_dir.as_path(), &held).expect("the record of the hold");

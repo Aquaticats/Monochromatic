@@ -122,6 +122,7 @@ pub(super) fn hold_a_commit(
         git_dir: git_dir.clone(),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
     write_intent(context.journal.as_path(), &intent).expect("the intent");

@@ -52,6 +52,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_argumen
     GitOutput,
     GitRequest,
 };
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::Path;
 
@@ -245,12 +246,6 @@ pub fn onto(
             ),
         };
     };
-    let site: BuildSite<'_> = BuildSite {
-        context: git,
-        cwd: held.repository.as_path(),
-        scratch: message_folder.path(),
-        signing: None,
-    };
     let old_is_a_commit: bool = !is_zero_object(held.old.as_str());
     let old_parents: Option<Vec<String>> = match old_is_a_commit {
         true => parents_of(git, held.repository.as_path(), held.old.as_str()),
@@ -259,7 +254,8 @@ pub fn onto(
     let mut head: String = current.to_string();
     let mut base: String = held.old.clone();
     let mut written: Vec<String> = Vec::new();
-    for prepared in &held.commits {
+    let mut member_paths: BTreeSet<Vec<u8>> = BTreeSet::new();
+    for (position, prepared) in held.commits.iter().enumerate() {
         // The very same commit lying on the branch already: nothing to carry.
         if is_ancestor(git, held, prepared.as_str(), head.as_str()) {
             base = prepared.clone();
@@ -290,12 +286,13 @@ pub fn onto(
                 };
             }
         }
+        let capture: u64 = held.captures.get(position).copied().unwrap_or(0);
         let merge_base: String = if is_zero_object(held.old.as_str())
             && is_zero_object(base.as_str())
         {
             head.clone()
         } else {
-            match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), message_folder.path()) {
+            match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), &mut member_paths, capture, message_folder.path()) {
                 Ok(tree) => tree,
                 Err(because) => return Replay::Cannot { because },
             }
@@ -336,6 +333,19 @@ pub fn onto(
                 ),
             };
         }
+        let Ok(commit_scratch) = tempfile::tempdir_in(message_folder.path()) else {
+            return Replay::Cannot {
+                because: String::from(
+                    "a temporary directory for the commit message cannot be made",
+                ),
+            };
+        };
+        let site: BuildSite<'_> = BuildSite {
+            context: git,
+            cwd: held.repository.as_path(),
+            scratch: commit_scratch.path(),
+            signing: None,
+        };
         match rebuilt_onto(&fields, &site, merged.as_str(), head.as_str()) {
             Ok(rebuilt) => {
                 written.push(rebuilt.clone());

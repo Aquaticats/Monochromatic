@@ -53,6 +53,14 @@ pub struct Held {
     /// The batch numbers of the records in `behind`,
     /// in the same order.
     pub behind_seqs: Vec<u64>,
+    /// The read times of the commits in `behind`,
+    /// in the same order;
+    /// 0 when unknown.
+    pub behind_captures: Vec<u64>,
+    /// The read time of each commit of this batch,
+    /// in the same order;
+    /// 0 when unknown.
+    pub captures: Vec<u64>,
     /// When the commit was held,
     /// as ISO 8601.
     pub created: String,

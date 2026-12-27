@@ -2539,6 +2539,8 @@ fn the_service_keeps_a_commit_held_after_the_hand_over_on_a_side_reference() {
             locks: vec![linked.common.join("refs/heads/topic.lock")],
             behind: Vec::new(),
             behind_seqs: Vec::new(),
+            behind_captures: Vec::new(),
+            captures: Vec::new(),
             created: String::from("2026-01-01T00:00:00+00:00"),
         };
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::write(admin.as_path(), &record)

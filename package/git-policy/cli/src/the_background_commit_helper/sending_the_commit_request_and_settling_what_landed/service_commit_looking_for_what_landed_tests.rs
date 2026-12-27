@@ -63,6 +63,7 @@ fn a_record(
         git_dir: PathBuf::from("/nowhere/repo/.git"),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
 }
@@ -359,6 +360,8 @@ fn the_held_record_of_the_open_batch_of_a_request_is_found() {
         locks: vec![git_dir.join("refs/heads/main.lock")],
         behind: Vec::new(),
         behind_seqs: Vec::new(),
+        behind_captures: Vec::new(),
+        captures: Vec::new(),
         created: String::from("2026-01-01T00:00:00+00:00"),
     };
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::write(git_dir.as_path(), &held)

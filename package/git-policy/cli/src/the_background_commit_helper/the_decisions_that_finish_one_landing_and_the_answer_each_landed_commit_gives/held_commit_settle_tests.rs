@@ -159,6 +159,7 @@ fn held_batch(
         git_dir: git_dir.clone(),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
     write_intent(journal.as_path(), &intent).expect("the intent");
@@ -535,6 +536,7 @@ fn a_held_commit_lands_in_a_repository_whose_git_directory_is_beside_it() {
         git_dir: git_dir.clone(),
         transports: Vec::new(),
         staging_index: None,
+        captures: Vec::new(),
         corrections: Vec::new(),
     };
     write_intent(journal.as_path(), &intent).expect("the intent");

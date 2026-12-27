@@ -97,86 +97,8 @@ pub fn one(
     held: &Held,
     clearing: Clearing,
 ) -> Settled {
-    let acting: GitContext = context_of(git, held);
+    let acting: GitContext = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::context_of(git, held);
     return one_for(&acting, held, clearing);
-}
-
-/// What:
-///  The Git context every start of a settlement runs in:
-///  the caller's,
-///  with the repository the record names after whatever its own options wrote.
-/// Why:
-///  A Git directory beside the work tree is found only when it is named,
-///  and the record's absolute paths must win over an earlier relative option
-///  (`repository_selection.rs`,
-///  `of_paths`):
-///  Git reads the last of two `--git-dir` options
-///  (measured on 2026-11-10 with 2.56.0,
-///  `git --git-dir=a --git-dir=b rev-parse --absolute-git-dir` answers `b`,
-///  and the same line the other way round answers `a`),
-///  so the record's selection goes after the caller's own.
-///  The caller's own options stay in front,
-///  so a plain layout keeps the context it was given and nothing starts Git that would not have.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const acting = { ...context, globalPrefix: [...context.globalPrefix, ...ofPaths(held.gitDir, held.repository)] };
-/// ```
-fn context_of(
-    git: &GitContext,
-    held: &Held,
-) -> GitContext {
-    let mut prefix: Vec<std::ffi::OsString> = git.global_prefix.clone();
-    prefix.extend(crate::running_the_real_git_program::the_git_repository_and_worktree_one_command_works_on::repository_selection::of_paths(
-        held.git_dir.as_path(),
-        held.repository.as_path(),
-    ));
-    return GitContext {
-        global_prefix: prefix,
-        common_dir: Some(held.common_dir.clone()),
-        ..git.clone()
-    };
-}
-
-/// What:
-///  The branch value a held record's branch names now.
-/// Why:
-///   The service asks it before and after an attempt,
-///  so a conflict or a state it cannot settle is tried again only when the branch moved.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// branchValueNow(git, held) // 'a1b2…' | undefined
-/// ```
-pub(crate) fn branch_value_now(
-    git: &GitContext,
-    held: &Held,
-) -> Option<String> {
-    if let Some(name) = held.reference.text()
-        && name.starts_with("refs/")
-    {
-        let hex_length: usize = if held.old.len() == 64 || held.new.len() == 64 {
-            64
-        } else {
-            40
-        };
-        let refs = crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Refs::new(
-            held.common_dir.as_path(),
-            hex_length,
-        );
-        match refs.lookup(name) {
-            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Found(
-                crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::RefValue::Direct(value),
-            ) => return Some(value),
-            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Missing => {
-                return Some(String::new());
-            }
-            crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Found(_)
-            | crate::reading_what_git_saved_on_disk::reading_branches_tags_and_markers::refs_in_files::Lookup::Unsure => {}
-        }
-    }
-    let acting: GitContext = context_of(git, held);
-    return value_now(&acting, held);
 }
 
 /// What:
@@ -249,15 +171,13 @@ fn one_for(
         };
         // A commit made on a detached HEAD belongs to that detached HEAD: a worktree switched to a branch or detached elsewhere
         //  meanwhile leaves it kept under its side reference, named with how to take it.
-        if held.reference.is_head()
-            && let Some(because) = crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::detached_head_refusal(
-                git,
-                held,
-                current.as_str(),
-                crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::detached_expected(held, &intent).as_str(),
-            )
-            && !landed_below(git, held, &intent, current.as_str())
-        {
+        if let Some(because) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::detached_kept(
+            git,
+            held,
+            &intent,
+            current.as_str(),
+            landed_below(git, held, &intent, current.as_str()),
+        ) {
             return stays_kept(held, because.as_str());
         }
         if landed_below(git, held, &intent, current.as_str()) {
@@ -340,14 +260,13 @@ fn one_for(
                 continue;
             }
             Err(said) => {
-                if held.reference.is_head()
-                    && let Some(because) = crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::detached_head_refusal(
-                        git,
-                        held,
-                        current.as_str(),
-                        crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::detached_expected(held, &intent).as_str(),
-                    )
-                {
+                if let Some(because) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_after_a_batch::detached_kept(
+                    git,
+                    held,
+                    &intent,
+                    current.as_str(),
+                    false,
+                ) {
                     return stays_kept(held, because.as_str());
                 }
                 let locks: Vec<PathBuf> = locks_now(held);
