@@ -318,6 +318,8 @@ without another `cd`.
 The hook works with `set -e`,
 `set -u` and `pipefail` in bash,
 keeps a person's own `PROMPT_COMMAND` and `fish_prompt`,
+keeps the person's own `cd`,
+`pushd` and `popd` functions in bash,
 and leaves the exit status of the last command unchanged.
 
 A list that is not allowed adds no folder,
@@ -338,10 +340,11 @@ in that order,
 instead of behind the person's folders.
 For a bash that is not interactive,
 such as an agent's `bash -c 'cd project && command'`,
-load the hook from the file `BASH_ENV` names,
+put `eval "$(chromapm hook bash)"` in the file `BASH_ENV` names,
 or pass its functions with `export -f` from a shell that loaded the hook.
 For a zsh that is not interactive,
 load the hook from `~/.zshenv` instead of `~/.zshrc`.
+fish reads `~/.config/fish/config.fish` in a shell that is not interactive too.
 
 The hook runs no program on an ordinary prompt or `cd`,
 and the package's speed test compares a shell with the hook against one without it in alternating turns.
