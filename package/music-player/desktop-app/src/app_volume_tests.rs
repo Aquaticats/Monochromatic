@@ -15,7 +15,10 @@ use truepeak_core::app_volume::FULL_APP_VOLUME;
 #[test]
 fn a_missing_value_is_full_volume() {
     assert_eq!(stored_or_full(None), FULL_APP_VOLUME);
-    assert_eq!(stored_or_full(Some(&serde_json::Value::Null)), FULL_APP_VOLUME);
+    assert_eq!(
+        stored_or_full(Some(&serde_json::Value::Null)),
+        FULL_APP_VOLUME
+    );
 }
 
 /// Every whole percentage in range loads unchanged and a value above full counts as full.

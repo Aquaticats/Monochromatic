@@ -746,15 +746,18 @@ fn the_app_volume_defaults_to_full_and_an_old_file_keeps_it() {
 /// and costs other fields nothing.
 #[test]
 fn a_corrupt_app_volume_counts_as_full_and_is_logged() {
-    let text = r#"{"playback_mode":"repeat","app_volume_percent":"loud","auto_play_on_select":false}"#;
+    let text =
+        r#"{"playback_mode":"repeat","app_volume_percent":"loud","auto_play_on_select":false}"#;
     let (loaded, log) = logged_by(|| {
-        return Session::from_json(text)
-            .expect("a corrupt app volume never fails the whole file");
+        return Session::from_json(text).expect("a corrupt app volume never fails the whole file");
     });
     assert_eq!(loaded.app_volume_percent, 100);
     assert_eq!(loaded.playback_mode, PlaybackMode::Repeat);
     assert!(!loaded.auto_play_on_select);
-    assert!(log.contains("app_volume_percent"), "the key is named: {log}");
+    assert!(
+        log.contains("app_volume_percent"),
+        "the key is named: {log}"
+    );
     assert!(log.contains("WARN"), "a warning is logged: {log}");
 }
 

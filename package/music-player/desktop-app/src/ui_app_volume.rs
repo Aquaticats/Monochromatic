@@ -16,10 +16,10 @@ use music_player::app_volume::{
 };
 /// Import the session that stores the setting.
 use music_player::session::Session;
-/// Import the full percentage the state falls back to before loading.
-use truepeak_core::app_volume::FULL_APP_VOLUME;
 /// Import the component handle that reaches the window.
 use slint::ComponentHandle;
+/// Import the full percentage the state falls back to before loading.
+use truepeak_core::app_volume::FULL_APP_VOLUME;
 
 /// Import the window.
 use crate::AppWindow;
@@ -217,7 +217,11 @@ pub(crate) fn commit_volume(
     // ```
     write_screen().app_volume_percent = Some(percent);
     window.set_app_volume_percent(i32::from(percent));
-    tracing::info!(percent, volume = volume_text(percent), "saved the app volume");
+    tracing::info!(
+        percent,
+        volume = volume_text(percent),
+        "saved the app volume"
+    );
     // What:     Save the final percentage through this thread's saver.
     // Why:      The drag has ended and the session keeps the setting.
     //
@@ -251,8 +255,6 @@ pub(crate) fn project_volume(window: &AppWindow) {
     // ```ts
     // const percent = readScreen().appVolumePercent ?? FULL_APP_VOLUME;
     // ```
-    let percent: u8 = read_screen()
-        .app_volume_percent
-        .unwrap_or(FULL_APP_VOLUME);
+    let percent: u8 = read_screen().app_volume_percent.unwrap_or(FULL_APP_VOLUME);
     window.set_app_volume_percent(i32::from(percent));
 }

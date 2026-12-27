@@ -31,6 +31,7 @@ use slint::{
     LogicalPosition,
 };
 
+use crate::AppWindow;
 use crate::ui_screen::{
     project,
     read_state,
@@ -43,7 +44,6 @@ use crate::ui_test_support::{
     settle,
     tap,
 };
-use crate::AppWindow;
 
 /// Height of the test window,
 /// tall enough for the whole Settings list.
@@ -215,8 +215,7 @@ fn volume_text(app: &AppWindow) -> String {
 fn the_volume_row_sits_under_auto_play_in_the_playback_group() {
     let app = open_settings_at(NARROW_WIDTH, WINDOW_HEIGHT);
     let (switch_x, switch_y, switch_w, switch_h) = box_of(&only(&app, "SettingsPage::switch-row"));
-    let (volume_x, volume_y, volume_w, volume_h) =
-        box_of(&only(&app, "SettingsPage::volume-row"));
+    let (volume_x, volume_y, volume_w, volume_h) = box_of(&only(&app, "SettingsPage::volume-row"));
     assert_eq!(volume_x, switch_x, "same side margin as Auto-play");
     assert_eq!(volume_w, switch_w, "same width as Auto-play");
     assert_eq!(
@@ -257,7 +256,10 @@ fn the_slider_is_named_volume_with_its_percentage_and_text() {
     assert_eq!(slider.accessible_value_minimum(), Some(0.0));
     assert_eq!(slider.accessible_value_maximum(), Some(100.0));
     assert_eq!(slider.accessible_value_step(), Some(1.0));
-    assert!(slider.size().height >= 48.0, "the target is at least 48 high");
+    assert!(
+        slider.size().height >= 48.0,
+        "the target is at least 48 high"
+    );
     assert_eq!(volume_text(&app), "100%");
     assert_eq!(app.get_app_volume_percent(), 100);
     assert_eq!(app.get_app_volume_text().as_str(), "100%");

@@ -51,8 +51,10 @@ fn temp_folder(tag: &str) -> PathBuf {
         .duration_since(std::time::UNIX_EPOCH)
         .expect("the clock is after the epoch")
         .as_nanos();
-    let folder = crate::test_scratch::scratch_root()
-        .join(format!("mp-app-volume-{}-{tag}-{nanos}", std::process::id()));
+    let folder = crate::test_scratch::scratch_root().join(format!(
+        "mp-app-volume-{}-{tag}-{nanos}",
+        std::process::id()
+    ));
     std::fs::create_dir_all(&folder).expect("the scratch folder is created");
     return folder;
 }
@@ -282,8 +284,7 @@ fn a_song_level_the_crossing_and_a_measurement_stay_the_same_at_every_percentage
             crossing.spec.channels, 1,
             "the crossing keeps the next song's channels at {percent}%"
         );
-        let measured =
-            crate::truepeak::resolve_full(&first).expect("the fixture tone measures");
+        let measured = crate::truepeak::resolve_full(&first).expect("the fixture tone measures");
         let values = (
             crossing.song as u32,
             crossing.spec.rate,

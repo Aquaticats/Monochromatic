@@ -225,9 +225,7 @@ impl Session {
                 stored.memory_limit.as_ref(),
                 crate::memory_limit::largest_megabytes(),
             ),
-            app_volume_percent: crate::app_volume::stored_or_full(
-                stored.app_volume.as_ref(),
-            ),
+            app_volume_percent: crate::app_volume::stored_or_full(stored.app_volume.as_ref()),
         };
     }
 
@@ -453,11 +451,7 @@ impl Session {
     /// The save happens on the saving thread,
     /// which logs a failure.
     pub fn save_app_volume_percent(percent: u8) -> std::io::Result<()> {
-        Session::update_later(
-            "the app volume setting",
-            percent,
-            set_app_volume_percent,
-        );
+        Session::update_later("the app volume setting", percent, set_app_volume_percent);
         return Ok(());
     }
 
