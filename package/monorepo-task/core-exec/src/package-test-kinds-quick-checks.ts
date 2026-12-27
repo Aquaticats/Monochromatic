@@ -80,17 +80,17 @@ async function runOne({
   const output: string[] = [];
   child.stdout
     .on(
-      'data',
-      function keepStdout(chunk: Buffer,): void {
-        output.push(chunk.toString('utf8',),);
-      },
+    'data',
+    function keepStdout(chunk: Buffer,): void {
+      output.push(chunk.toString('utf8',),);
+    },
     );
   child.stderr
     .on(
-      'data',
-      function keepStderr(chunk: Buffer,): void {
-        output.push(chunk.toString('utf8',),);
-      },
+    'data',
+    function keepStderr(chunk: Buffer,): void {
+      output.push(chunk.toString('utf8',),);
+    },
     );
   /**
    The child's exit status, or null when a signal ended it.

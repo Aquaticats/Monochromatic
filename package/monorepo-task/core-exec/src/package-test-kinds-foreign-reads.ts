@@ -37,43 +37,14 @@ import {
   type CheckoutTree,
 } from './package-test-kinds-tree.ts';
 import { readPathLiteralsOf, } from './package-test-kinds-typescript-reads.ts';
+import type { ForeignReadExemption, } from './package-test-kinds-foreign-read-exemption.ts';
 import { WIDE_REPOSITORY_READ_TESTS, } from './package-test-kinds-wide-repository-reads.ts';
+
 import { typeScriptFactsOf, } from './package-test-kinds-typescript.ts';
 
+export type { ForeignReadExemption, } from './package-test-kinds-foreign-read-exemption.ts';
+
 //region The paths only named, never opened
-
-/**
- One file outside its package that a test names without opening, or one test that only names sample paths, with why no
- declaration is owed for it.
-
- A path the test opens is never excused here: it is declared in the root `BUILD` instead. An excused test is still
- refused when it gains a literal passed directly to a file-reading call.
- */
-export type ForeignReadExemption =
-  | {
-    /**
-     The package folder the test stands in.
-     */
-    readonly folder: string;
-    /**
-     The path pattern the test names without opening.
-     */
-    readonly pattern: string;
-    /**
-     Why the path needs no declaration.
-     */
-    readonly reason: string;
-  }
-    | {
-      /**
-       The test file that only names sample paths.
-       */
-      readonly test: string;
-      /**
-       Why none of its paths needs a declaration.
-       */
-      readonly reason: string;
-    };
 
 /**
  Why a test that only names sample paths needs no declaration for any of them.

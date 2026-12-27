@@ -82,7 +82,7 @@ export function readPathLiteralsOf({ sourceText, }: { readonly sourceText: strin
       continue;
     }
     if ((token.kind === 'string') && calls.some(function isReading(name: string | typeof NOT_A_CALL,): boolean {
-      if (typeof name !== 'string') return false;
+      if (name === NOT_A_CALL) return false;
       return READING_CALLS.has(name,);
     },)) found.add(token.text,);
   }
