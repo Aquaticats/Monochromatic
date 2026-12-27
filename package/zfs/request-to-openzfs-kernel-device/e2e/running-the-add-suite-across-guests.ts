@@ -251,15 +251,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    Every listed test name, or the fallback list when the archive build failed.
    */
-  const namesPromise = namesOf(archiveAndNamesPromise,).then(
-    function onlyTheTwo(names: readonly string[]): readonly string[] {
-      return names.filter(function kept(name: string): boolean {
-        return name === 'zfs_add_guest::a_refused_settle_leaves_a_state_the_next_add_continues'
-          || name === 'zfs_add_guest::old_roots_and_kills::a_root_half_that_never_answers_finishes_with_gits_own_checkout_and_leaves_the_clone_to_the_service'
-          || name === 'zfs_add_guest::unfinished_add::a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot_come_back';
-      },);
-    },
-  );
+  const namesPromise = namesOf(archiveAndNamesPromise,);
   /**
    The guest shares with their names and roles; the last one only runs the delegated account arm.
    */
