@@ -701,7 +701,7 @@ fn a_refused_root_watch_tells_the_walk_no_folder_is_watched() {
         .as_nanos();
     let missing =
         crate::test_scratch::scratch_root().join(format!("mp_refused_root_{nanos}/never-made"));
-    let (tx, _rx) = mpsc::channel::<Change>();
+    let (tx, _rx) = mpsc::channel::<()>();
     let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |_change| {
         let _ = tx.send(());
     })
