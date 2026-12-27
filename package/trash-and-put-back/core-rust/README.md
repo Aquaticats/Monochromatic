@@ -83,11 +83,9 @@ monochromatic_trash_and_put_back::put_back(&trashed)?;
 A file that has taken the old name is never replaced:
 Linux and Windows refuse through the crate,
 macOS through `renamex_np` with `RENAME_EXCL`.
-When the exclusive rename cannot do it (`ENOTSUP`,
-or on FAT a `NotFound` while the file is still in the trash),
-macOS asks again with both paths written through `NSString`'s `fileSystemRepresentation`,
-and if the driver still refuses the exclusive rename,
-makes an empty file under the old name,
+When the drive has no exclusive rename (`ENOTSUP`,
+exFAT for one),
+the package makes an empty file under the old name,
 which fails when the name is taken,
 and renames the trashed file over that empty file of its own.
 On macOS 15.8.5 a FAT volume gives every name decomposed from `read_dir`,
