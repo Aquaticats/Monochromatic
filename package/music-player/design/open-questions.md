@@ -428,7 +428,7 @@ new IME work and native accessibility acceptance.
   padding or hit regions.
   The 12dp mode-button text rule is unrelated.
   The [selected-A Search measurement](evidence/selected-search-crease-geometry.md)
-  reports app-node bounds and sampled pixel-band controls;
+  found no app-node box over the approximate dent;
   the [device metrics](device-metrics.md#physical-crease-and-informational-clearance)
   record that neither establishes a universal glyph-ink margin or selects the minimum floor.
   A first E2 floor form was withdrawn because proportional bars were not distinct mockups.
