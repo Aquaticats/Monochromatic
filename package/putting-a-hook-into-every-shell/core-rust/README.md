@@ -13,7 +13,6 @@ whose tests write start files in a home folder of their own and start real fish,
 bash,
 zsh and pwsh.
 Open:
-`secret` has no PowerShell hook yet,
 the other four tools do not call this package yet,
 and the Windows branch of PowerShell's profile path is written but was not run on Windows.
 
@@ -100,11 +99,6 @@ and one line.
 - A line that somebody put into a block of their own is not taken out,
   because bash and zsh refuse a file with an empty block.
   The person is told to do it by hand.
-
-`secret` offers fish,
-bash and zsh here until it has a PowerShell hook.
-A tool says which shells it has a hook for,
-so `pwsh` stands in the package's own tests with the other three.
 
 ## Use
 

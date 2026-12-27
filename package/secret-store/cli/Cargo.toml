@@ -66,7 +66,7 @@ monochromatic-pattern-for-the-whole-text = { path = "../../pattern-for-the-whole
 
 # Puts a tool's hook into the start file of every shell, and takes it out.
 monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }
-rustix = { workspace = true, features = ["fs", "mount", "net", "param", "process", "rand", "termios", "thread"] }
+rustix = { workspace = true, features = ["fs", "mount", "net", "param", "process", "pty", "rand", "termios", "thread"] }
 
 # Writes the code that fills in the types of the rules.
 serde = { workspace = true, features = ["derive"] }
