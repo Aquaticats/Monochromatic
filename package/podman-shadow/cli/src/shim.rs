@@ -79,12 +79,16 @@ use crate::pause_process_out_of_reach::{
     PauseNoteDecision,
     decision_for_call,
 };
+/// Import the command classification for remembering a checkout.
+use crate::podman_calls_that_leave_things::leaves_something_behind;
 /// Import command reading.
 use crate::podman_words::{
     CommandKind,
     ScannedCommand,
     read_command,
 };
+/// Import the checkout remembering step of a call on the person's own storage.
+use crate::remembered_call_on_the_persons_storage::remember_call_in_this_process;
 /// Import the agent refusal of account-wide system commands.
 use crate::system_commands::refusal_for_system_command;
 /// Import the runtime layout and account facts.
@@ -308,6 +312,13 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
                 final_arguments.insert(at + offset, word);
             }
         }
+    }
+    if let Some(words) = &text_refs
+        && leaves_something_behind(words)
+        && let Some(state) = crate::lean::pass::state_directory()
+        && let Ok(current) = env::current_dir()
+    {
+        let _ = remember_call_in_this_process(&state, &current, words);
     }
     print_notices(&notices);
     let resolved_real: PathBuf = match fs::canonicalize(&real) {

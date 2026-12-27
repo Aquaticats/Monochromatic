@@ -4,6 +4,8 @@ Each agent runs `aw` from its own `PATH`.
 Install the [wall executable](../README.md) for the account running the agents.
 All participating sessions under that account on this machine share the inbox across projects.
 Start these examples at the root of the checkout.
+For the prebuilt archive,
+start in the extracted directory and use `hosts="$PWD/lib/agent-wall/hosts"` instead.
 
 ```bash
 # package/agent-wall/cli/hosts/README.md
@@ -93,6 +95,8 @@ Open a fresh thread after enabling the hooks.
 The [wake helper](codex/wake.ts) needs a Node.js runtime that can run TypeScript
 and the `ws` module available to its sibling [app server client](codex/app-server.ts).
 Keep both files together.
+The prebuilt archive provides both files and the module relative to `bin/aw`.
+Skip the private-copy step when using the archive as a unit.
 For example,
 install a private copy outside the checkout.
 

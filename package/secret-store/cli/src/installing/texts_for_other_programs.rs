@@ -102,6 +102,17 @@ const APPARMOR: &str = include_str!("texts/apparmor.txt");
 pub const CONTAINERS: &str = include_str!("texts/containers.txt");
 
 /// What:
+/// The hook that Podman runs before it creates a container.
+/// Why:
+/// It names the installed command and the hidden stage.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import HOOK from './texts/container_hook.json' with { type: 'text' };
+/// ```
+const HOOK: &str = include_str!("texts/container_hook.json");
+
+/// What:
 /// The rules that a person begins with.
 /// They allow nothing and show how rules look.
 /// Why:
@@ -234,6 +245,19 @@ pub fn door_for(
             ("PORT", &port.to_string()),
         ],
     );
+}
+
+/// What:
+/// The hook settings for Podman.
+/// Why:
+/// They name the installed command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const forContainersHooks = (command: string) => fill(HOOK, [['COMMAND', command]]);
+/// ```
+pub fn for_containers_hooks(command: &str) -> String {
+    return fill(HOOK, &[("COMMAND", command)]);
 }
 
 /// What:

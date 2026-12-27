@@ -18,6 +18,8 @@
 
 import cargoPublishRunJobWithoutMachine from './cargo-publish-run-job-without-machine.json' with { type: 'json' };
 import cargoPublishRunPassed from './cargo-publish-run-passed.json' with { type: 'json' };
+import cargoPublishRunReleaseFailedOnMissingArchive from './cargo-publish-run-release-failed-on-missing-archive.json' with { type: 'json' };
+import cargoPublishRunReleaseFailedOnMissingArchiveAnnotations from './cargo-publish-run-release-failed-on-missing-archive-annotations.json' with { type: 'json' };
 import jobWithoutMachineAnnotations from './job-without-machine-annotations.json' with { type: 'json' };
 import releaseRunFailed from './release-run-failed.json' with { type: 'json' };
 import releaseRunPassed from './release-run-passed.json' with { type: 'json' };
@@ -54,6 +56,21 @@ export const recordedRunJobWithoutMachine: unknown = cargoPublishRunJobWithoutMa
  2026-12-23.
  */
 export const recordedJobWithoutMachineAnnotations: unknown = jobWithoutMachineAnnotations;
+
+/**
+ `cargo-publish.yml` run `52088047303`, attempt 1, asked with `--attempt 1` and
+ `--json=jobs,conclusion,attempt,status,workflowName,createdAt`: GitHub had no machine for the macOS build job of
+ `monochromatic-chromapm` 0.3.0-alpha.17, so the release job ran without its archive and failed, and the run completed
+ with failure. Recorded 2026-12-27.
+ */
+export const recordedRunReleaseFailedOnMissingArchive: unknown = cargoPublishRunReleaseFailedOnMissingArchive;
+
+/**
+ Answers of `gh api repos/{owner}/{repo}/check-runs/<job>/annotations` for every job of run `52088047303`, attempt 1,
+ keyed by the job's numeric identifier. Recorded 2026-12-27.
+ */
+export const recordedReleaseFailedOnMissingArchiveAnnotations: unknown =
+  cargoPublishRunReleaseFailedOnMissingArchiveAnnotations;
 
 /**
  A workflow run recorded while it was still going: `nodejs/node` run `42952699825` of its `Test Linux` workflow,

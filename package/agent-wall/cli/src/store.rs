@@ -254,7 +254,12 @@ pub fn send(
     )?;
     tx.commit()?;
     let verb = if retry.is_some() { "Retried" } else { "Saved" };
-    let mut out = format!("{verb} #{post} · {} notices queued", report.queued.len());
+    let noun = if report.queued.len() == 1 {
+        "notice"
+    } else {
+        "notices"
+    };
+    let mut out = format!("{verb} #{post} · {} {noun} queued", report.queued.len());
     if !report.queued.is_empty() {
         out.push_str(&format!("\nQueued: {}", report.queued.join(", ")));
     }
