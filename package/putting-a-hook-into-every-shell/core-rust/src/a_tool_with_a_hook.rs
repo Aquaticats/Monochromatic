@@ -41,7 +41,7 @@ pub struct Tool {
     pub comment: String,
     /// How the hook is started,
     /// without the shell name,
-    /// such as `secret init` or `chromapm hook`.
+    /// such as `secret init` or `chromapm init`.
     pub how_it_is_started: String,
     /// The shells for which this tool has a hook.
     pub shells: Vec<Shell>,

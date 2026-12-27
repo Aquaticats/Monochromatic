@@ -30,6 +30,9 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   asks,
   and records that this computer allows the list,
   while `forbid` takes that allowance back.
+- `init` puts the hook that follows a checkout's folders on `PATH` into the shells' start files,
+  or prints it for one shell,
+  and `doctor` reports a shell without that line or a start-file line that loads an old `.cache/path` file.
 - `setup` writes the two user units that start one store's cleanup pass.
 
 Every command that reads a plan,
@@ -270,32 +273,28 @@ which can change the list or the allowed copy itself.
 
 ## Hooks in fish, bash, zsh and PowerShell
 
-`chromapm hook bash`,
-`chromapm hook zsh`,
-`chromapm hook fish` and `chromapm hook pwsh` print the shell text that
+`chromapm init` shows the shells of this computer in a list,
+and the shells you tick get one comment and one line in the file they read at start.
+`chromapm init --every-shell` does that for all of them without a question,
+and `chromapm init --no-shell` takes every line out again.
+A line that you wrote by hand,
+such as `eval "$(chromapm init bash)"`,
+counts as there,
+and a line with the old `chromapm hook` command is replaced by the new line.
+`chromapm init bash`,
+`chromapm init zsh`,
+`chromapm init fish` and `chromapm init pwsh` print the shell text that
 puts a checkout's folders on `PATH` while the shell is inside that checkout.
 PowerShell means version 7 or newer.
-Load it in the shell's start file:
+When no shell has the line yet,
+`chromapm doctor` offers the list once to a person at a terminal,
+and an agent or script gets one sentence with `chromapm init --every-shell` in it.
+Other commands stay quiet.
 
-```bash
-# ~/.bashrc
-eval "$(chromapm hook bash)"
-```
-
-```zsh
-# ~/.zshrc
-eval "$(chromapm hook zsh)"
-```
-
-```fish
-# ~/.config/fish/config.fish
-chromapm hook fish | source
-```
-
-```powershell
-# the file PowerShell calls $PROFILE
-. (chromapm hook pwsh | Out-String)
-```
+`chromapm doctor` also names a start-file line that loads `.cache/path.bash`
+or `.cache/path.fish`,
+the files `file-enforcer` no longer writes,
+and says that the line is no longer needed.
 
 The hook walks up from the current folder to the nearest folder that holds
 `.chromapm/environment.list`,
@@ -349,15 +348,14 @@ In an agent shell the folders `.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
 in that order,
 instead of behind the person's folders.
-For a bash that is not interactive,
+The hook counts in shells without a prompt too.
+fish reads `~/.config/fish/config.fish` in a shell that is not interactive.
+A bash that is not interactive,
 such as an agent's `bash -c 'cd project && command'`,
-put `eval "$(chromapm hook bash)"` in the file `BASH_ENV` names,
-or pass its functions with `export -f` from a shell that loaded the hook.
-For a zsh that is not interactive,
-load the hook from `~/.zshenv` instead of `~/.zshrc`.
-fish reads `~/.config/fish/config.fish` in a shell that is not interactive too.
+reads the start file only when `BASH_ENV` names it or a program reads it itself,
+and a zsh that is not interactive reads `~/.zshrc` only when it is sourced.
 A PowerShell that is not interactive loads no profile;
-a script that needs the hook loads the text with `. (chromapm hook pwsh | Out-String)`.
+a script that needs the hook runs the text with `. (chromapm init pwsh | Out-String)`.
 
 The hook runs no program on an ordinary prompt or `cd`,
 and the package's speed test compares a shell with the hook against one without it in alternating turns.
