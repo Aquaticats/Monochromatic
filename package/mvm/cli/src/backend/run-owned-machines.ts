@@ -238,7 +238,10 @@ export async function sweepEndedRunMachines({
   /**
    Folder lines for later commands live in.
    */
-  const messagesDir = join(records.dir, RUN_SWEEP_MESSAGE_DIRECTORY_NAME,);
+  const messagesDir = join(
+    records.dir,
+    RUN_SWEEP_MESSAGE_DIRECTORY_NAME,
+  );
   try {
     await printBackgroundMessages({
       dir: messagesDir,
@@ -364,7 +367,10 @@ export async function workOnEndedRunMachines({
   /**
    Folder lines for later commands live in.
    */
-  const messagesDir = join(records.dir, RUN_SWEEP_MESSAGE_DIRECTORY_NAME,);
+  const messagesDir = join(
+    records.dir,
+    RUN_SWEEP_MESSAGE_DIRECTORY_NAME,
+  );
   /**
    Mark of this computer, so a record copied from another computer is skipped.
    */
@@ -481,10 +487,7 @@ export async function workOnEndedRunMachines({
     }
     try {
       // oxlint-disable-next-line no-await-in-loop -- one machine at a time, each confirmed gone
-      await backend.destroy({
-        ...(record.host === undefined ? {} : { host: record.host, }),
-        word: record.name,
-      },);
+      await backend.destroy({ word: record.name, },);
       /**
        Line a later command reads on standard error.
        */
