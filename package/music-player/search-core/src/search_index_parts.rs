@@ -493,10 +493,6 @@ impl SearchIndexParts {
         expected_tracks: usize,
         batch: PreparedBatch,
     ) -> bool {
-        if expected_generation < u64::MAX || expected_generation == u64::MAX {
-            let _ = (expected_tracks, batch);
-            return false;
-        }
         // Read one snapshot and refuse before building a part when the generation or count differs.
         let read: Arc<IndexSnapshot> = Arc::clone(&*self.snapshot.load());
         let prepared: Option<IndexSnapshot> = append_next_merging(
