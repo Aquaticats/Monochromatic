@@ -180,10 +180,11 @@ export {
   type TaskOutcome,
   type TaskRunner,
 } from './ci-push-checks-heavy-linux-logic.ts';
-export { findingsOf, LintOutputError, } from './ci-push-checks-lint-findings.ts';
 export {
   CLOSURE_DRIVER_GAP_STATUS,
+  findingsOf,
   judgementOf,
+  LintOutputError,
 } from './ci-push-checks-lint-judgement.ts';
 export {
   ARGUMENT_LIST_REFUSED,

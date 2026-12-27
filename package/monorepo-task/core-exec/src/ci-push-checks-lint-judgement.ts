@@ -19,6 +19,12 @@ import {
 } from './ci-push-checks-lint-findings.ts';
 import { annotationDataOf, } from './github-actions-step-support.ts';
 
+export {
+  findingsOf,
+  LintOutputError,
+  type LintFinding,
+} from './ci-push-checks-lint-findings.ts';
+
 //region The status the check decides
 
 /**
