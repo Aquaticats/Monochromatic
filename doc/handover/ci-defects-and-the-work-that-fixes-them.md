@@ -121,16 +121,15 @@ Being worked on:
   because the player's next alpha starts by itself.
 - **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
   for the cases whose code or test changed.
-  The first nightly run (52099269565) goes over all 580 cases.
-  Its first leg judged 139 of them:
-  118 passed,
-  17 have a test that is red with the safeguard in place,
-  and four name a test that fits several.
-  Those are to be mended when all legs have ended,
-  and issue 1023 gets the answer.
-  The Rust tests of a push started them too,
-  without a container and all red (run 52099016973);
-  `fix/monorepo-task-core-exec-the-rust-tests-leave-the-guard-inspections-to-the-night` ends that.
+  The first nightly run (52099269565) went over all 580 cases in 40 to 72 minutes a leg:
+  527 passed and 53 are red.
+  33 of those name a test that fits several and two a text their test no longer prints
+  (`fix/ide-app-a-guard-case-names-one-test`),
+  17 hover cases have a test that is red with the safeguard in place
+  (`fix/ide-app-the-hover-guard-cases-start-from-a-green-test`),
+  and the test of grapheme snapping stays green without it
+  (`fix/ide-app-the-grapheme-snap-safeguard-has-a-test-that-notices`).
+  Issue 1023 gets the answer when they have landed.
 - **The nightly run takes nearly all of GitHub's machines**:
   19 of 20 on 2026-12-27,
   while branch checks and releases waited.
