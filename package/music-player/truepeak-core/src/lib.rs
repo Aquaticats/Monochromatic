@@ -139,6 +139,7 @@ mod inputs;
 #[cfg(feature = "held-container")]
 pub mod held_container;
 
+/// Tests of Matroska seeking through the shared retry and reopen helpers.
 #[cfg(all(test, feature = "held-container"))]
 #[path = "held_container_seek_tests.rs"]
 mod held_container_seek_tests;
@@ -146,6 +147,7 @@ mod held_container_seek_tests;
 #[cfg(all(test, feature = "held-container"))]
 #[path = "held_container_tests.rs"]
 mod held_container_tests;
+/// Invented Matroska files for the shared seek tests.
 #[cfg(all(test, feature = "held-container"))]
 #[path = "matroska_test_files.rs"]
 mod matroska_test_files;
