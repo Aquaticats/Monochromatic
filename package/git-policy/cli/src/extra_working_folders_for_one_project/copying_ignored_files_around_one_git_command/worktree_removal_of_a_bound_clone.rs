@@ -610,9 +610,6 @@ pub fn the_removal_with(
                     intent.operation == MountOperation::Unmount
                         && intent.nonce == plan.facts.unmount_nonce
                 }
-                // A clone carrying no request has had no mount request written since the plan's own unmount,
-                // so the plan's standing record of that unmount still describes the clone.
-                Ok(IntentReading::Absent) => true,
                 _ => false,
             },
             _other => false,
