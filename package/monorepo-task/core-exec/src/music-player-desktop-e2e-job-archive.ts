@@ -83,32 +83,22 @@ export function setupLineOf(
 }
 
 /**
- Unpacks the packed Linux x64 file this job built and checks the program it holds prints this version.
+ Finds the packed Linux x64 file. The step asks for it before it installs anything, so a missing file ends it at once.
 
  @param version - Product version the release publishes
 
- @param extracted - Folder to unpack into
+ @returns The packed file's absolute path
 
- @returns The unpacked program's path
-
- @throws {@link SetupFailedError} When the packed file is absent, does not unpack, or its program prints another version
+ @throws {@link SetupFailedError} When the packed file is absent
 
  @example
  ```ts
- const program = await unpackPackedProgram({ version, extracted, },);
+ const archive = await packedArchiveOf({ version, },);
  ```
  */
-export async function unpackPackedProgram(
-  {
-    version,
-    extracted,
-  }: {
-    readonly extracted: string;
-    readonly version: string;
-  },
-): Promise<string> {
+export async function packedArchiveOf({ version, }: { readonly version: string; },): Promise<string> {
   /**
-   The packed file the packaging step of this job wrote.
+   The packed file the packaging step wrote.
    */
   const archive = resolve(
     'dist',
@@ -120,6 +110,38 @@ export async function unpackPackedProgram(
       reason: `${archive} is not there, so the bytes about to be published cannot be the ones under test. The build-linux-x64 job's packaging step wrote it and uploaded it as asset-linux-x64, which this job downloads into dist/.`,
     },),);
   }
+  return archive;
+}
+
+/**
+ Unpacks the packed Linux x64 file and checks the program it holds prints this version.
+
+ @param archive - The packed file
+
+ @param version - Product version the release publishes
+
+ @param extracted - Folder to unpack into
+
+ @returns The unpacked program's path
+
+ @throws {@link SetupFailedError} When the packed file does not unpack, or its program prints another version
+
+ @example
+ ```ts
+ const program = await unpackPackedProgram({ archive, version, extracted, },);
+ ```
+ */
+export async function unpackPackedProgram(
+  {
+    archive,
+    version,
+    extracted,
+  }: {
+    readonly archive: string;
+    readonly extracted: string;
+    readonly version: string;
+  },
+): Promise<string> {
   await mkdir(
     extracted,
     { recursive: true, },

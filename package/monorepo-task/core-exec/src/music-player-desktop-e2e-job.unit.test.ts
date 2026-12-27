@@ -3,8 +3,8 @@
  read from a suite run, and the step program's own exit and last lines with stand-ins for apt, systemd, PipeWire and
  the desktop end-to-end command.
 
- No test here starts a real systemd unit, sound server or player: the stand-ins answer from the environment, and the
- packed archive is a temporary file built by the fixture.
+ No test here starts a real systemd unit, sound server or player, or asks for root: every fixture begins with stand-ins for
+ the commands that reach the system, which answer from the environment, and the packed archive is a temporary file.
 
  @module
  */
@@ -13,6 +13,7 @@ import {
   chmod,
   copyFile,
   mkdir,
+  readdir,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -140,10 +141,18 @@ process.stdout.write('152 passed, 0 failed, 1 not injectable; 298.0 s\\n');
 `;
 
 /**
- The stand-in `sudo`: apt calls succeed, loginctl follows `FAKE_LINGER_EXIT`.
+ File among a fixture's records that names every command asked of `sudo`.
+ */
+const SUDO_RECORD = 'sudo.txt';
+
+/**
+ The stand-in `sudo`: it records what was asked of it, apt calls succeed, loginctl follows `FAKE_LINGER_EXIT`.
  */
 const FAKE_SUDO = `
+import { appendFileSync } from 'node:fs';
+import { join } from 'node:path';
 const args = process.argv.slice(2);
+appendFileSync(join(process.env.${FAKE_RECORD_DIRECTORY_VARIABLE}, '${SUDO_RECORD}'), args.join(' ') + '\\n');
 if (args[0] === 'loginctl') process.exit(Number(process.env.FAKE_LINGER_EXIT ?? '0'));
 process.exit(0);
 `;
@@ -178,7 +187,40 @@ process.exit(0);
 `;
 
 /**
- Sets up a fixture with the packed file, the fake compositor archive, the stand-ins and the fake end-to-end command.
+ Makes a fixture whose search path begins with stand-ins for every command of the step that reaches the system, so no
+ test can ask the real computer for root, a unit or a sound server, whatever it leaves out.
+
+ @returns The fixture with its stand-ins
+
+ @example
+ ```ts
+ await using fixture = await createJobFixture();
+ ```
+ */
+async function createJobFixture(): Promise<StepFixture> {
+  const fixture = await createStepFixture();
+  await fixture.writeProgram({
+    name: 'sudo',
+    source: FAKE_SUDO,
+  },);
+  await fixture.writeProgram({
+    name: 'systemd-run',
+    source: FAKE_SYSTEMD_RUN,
+  },);
+  await fixture.writeProgram({
+    name: 'pactl',
+    source: FAKE_PACTL,
+  },);
+  for (const daemon of ['pipewire', 'pipewire-pulse', 'wireplumber',])
+    await fixture.writeProgram({
+      name: daemon,
+      source: FAKE_DAEMON,
+    },);
+  return fixture;
+}
+
+/**
+ Sets up a fixture with the packed file, the fake compositor archive and the fake end-to-end command.
 
  @param fixture - The disposable fixture
  @param options - Checksum override and environment for the run
@@ -232,23 +274,6 @@ async function prepareFixture(
       bodyFile: compositor.path,
     },
   ],);
-  await fixture.writeProgram({
-    name: 'sudo',
-    source: FAKE_SUDO,
-  },);
-  await fixture.writeProgram({
-    name: 'systemd-run',
-    source: FAKE_SYSTEMD_RUN,
-  },);
-  await fixture.writeProgram({
-    name: 'pactl',
-    source: FAKE_PACTL,
-  },);
-  for (const daemon of ['pipewire', 'pipewire-pulse', 'wireplumber',])
-    await fixture.writeProgram({
-      name: daemon,
-      source: FAKE_DAEMON,
-    },);
   /**
    The fake end-to-end command the step program starts.
    */
@@ -384,21 +409,22 @@ await describe({
       name: 'the step program',
       children: [
         it({
-          name: 'fails red as a setup that did not come up when the packed release file is missing',
+          name: 'fails red before anything is installed when the packed release file is missing',
           fn: async ({ expect, }) => {
-            await using fixture = await createStepFixture();
+            await using fixture = await createJobFixture();
             const run = await runProgramIn(fixture,);
             expect(run.status,).toBe(1,);
             const last = run.stdout.trim().split('\n',)
               .at(-1,) ?? '';
             expect(last,).toContain('SETUP FAILED: the packed Linux x64 file:');
             expect(last,).toContain(archiveNameOf(VERSION,),);
+            expect(await readdir(fixture.records,),).not.toContain(SUDO_RECORD,);
           },
         },),
         it({
           name: 'fails red as a setup that did not come up when the compositor archive does not match its lock checksum',
           fn: async ({ expect, }) => {
-            await using fixture = await createStepFixture();
+            await using fixture = await createJobFixture();
             await prepareFixture(fixture, { lockSha256: '0'.repeat(64,), },);
             const run = await runProgramIn(fixture,);
             expect(run.status,).toBe(1,);
@@ -411,7 +437,7 @@ await describe({
         it({
           name: 'fails red as a setup that did not come up when the systemd user session does not answer',
           fn: async ({ expect, }) => {
-            await using fixture = await createStepFixture();
+            await using fixture = await createJobFixture();
             await prepareFixture(fixture,);
             const run = await runProgramIn(fixture, {
               FAKE_SYSTEMD_RUN_EXIT: '1',
@@ -426,10 +452,11 @@ await describe({
         it({
           name: 'unpacks the packed file, brings up the job user session and PipeWire, and passes a green suite with the summary last',
           fn: async ({ expect, }) => {
-            await using fixture = await createStepFixture();
+            await using fixture = await createJobFixture();
             await prepareFixture(fixture,);
             const run = await runProgramIn(fixture,);
             expect(run.status,).toBe(0,);
+            expect(await readFile(join(fixture.records, SUDO_RECORD,), 'utf8',),).toContain('apt-get install',);
             const lines = run.stdout.trim().split('\n',);
             expect(lines.at(-1,),).toBe('152 passed, 0 failed, 1 not injectable; 298.0 s',);
             const recorded = JSON.parse((await readFile(join(fixture.records, 'e2e-run.json',), 'utf8')).trim(),) as {
@@ -451,7 +478,7 @@ await describe({
         it({
           name: 'ends with the red checks as the last lines and writes them into the step summary',
           fn: async ({ expect, }) => {
-            await using fixture = await createStepFixture();
+            await using fixture = await createJobFixture();
             await prepareFixture(fixture,);
             const run = await runProgramIn(fixture, { FAKE_E2E_EXIT: '1', },);
             expect(run.status,).toBe(1,);

@@ -45,6 +45,7 @@ import {
 } from './github-actions-step-support.ts';
 import {
   compositorPathOf,
+  packedArchiveOf,
   SetupFailedError,
   setupLineOf,
   unpackPackedProgram,
@@ -122,11 +123,15 @@ async function runDesktopE2e(): Promise<void> {
    */
   let verdictLines: readonly string[] = [];
   try {
+    /**
+     The packed file, asked for before anything is installed.
+     */
+    const archive = await packedArchiveOf({ version, },);
     await installSuitePackages();
     /**
-     The unpacked program, from the packed file this job built.
+     The unpacked program, from the packed file.
      */
-    const program = await unpackPackedProgram({ version, extracted: folders.extracted, },);
+    const program = await unpackPackedProgram({ archive, version, extracted: folders.extracted, },);
     say(`testing the packed program ${program} from ${archiveNameOf(version,)}`);
     /**
      The locked compositor, by absolute path.
