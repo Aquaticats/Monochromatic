@@ -152,7 +152,7 @@ by comparing each `BUILD` file with the tasks the workflows and the push-checks 
 
 First counted on 2026-12-24:
 263 packages needed tests and 13 had every kind.
-On 2026-12-27 the package test kinds check judged 284 packages and found none missing.
+On 2026-12-27 the package test kinds check judged 285 packages and found none missing.
 
 - **Four packages still need a speed test** (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-27:
@@ -163,7 +163,7 @@ On 2026-12-27 the package test kinds check judged 284 packages and found none mi
   On 2026-12-24 there were 249.
   Since 2026-12-25T09:50-05:00 a package without one is refused unless `speed_test_entries.json` says why:
   on 2026-12-27 the test is still to be written for 4,
-  another package's test covers 61,
+  another package's test covers 62,
   and nothing in it takes time for 42.
   Which package needs which test is in [the audit](../audit/ci-speed-tests-which-packages-need-one-2026-12-24.md).
   The entries "covered by" come from what imports what,
@@ -290,11 +290,11 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   and a fresh checkout as in CI does not meet this.
   Open.
 
-- **235 of 1,429 test,
+- **235 of 1,432 test,
   lint and inspection tasks run in no workflow**,
   each with its reason in `ci-push-checks-test-tasks-no-job-runs.data.ts`
   (2026-12-27;
-  the check counted 1,194 that jobs run and 235 listed;
+  the check counted 1,197 that jobs run and 235 listed;
   [what the test tasks were on 2026-12-24](../audit/test-tasks-that-no-workflow-runs-2026-12-24.md)).
   Most need arguments,
   a rented machine,
