@@ -805,6 +805,31 @@
         }
       }
     },
+    "cargo:monochromatic-duplicate-prose": {
+      "request": "github:Aquaticats/Monochromatic@latest",
+      "version": "0.1.0-alpha.1",
+      "route": "archive",
+      "bins": [
+        "duplicate-prose"
+      ],
+      "os": [
+        "linux"
+      ],
+      "env": {},
+      "options": {
+        "tagPrefix": "monochromatic-duplicate-prose-v"
+      },
+      "artifacts": {
+        "linux-arm64": {
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-duplicate-prose-v0.1.0-alpha.1/monochromatic-duplicate-prose-0.1.0-alpha.1-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "40ac85cfd1b5fb5146a1cb12f01c7b98836e5e8aa4c2acfe4dfee982cf702544"
+        },
+        "linux-x64": {
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-duplicate-prose-v0.1.0-alpha.1/monochromatic-duplicate-prose-0.1.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "52973496cba61def972ad5d17d5bd8c5dd35f3b9f57595185655f318e890831e"
+        }
+      }
+    },
     "cargo:monochromatic-pnpm-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "version": "0.1.3-alpha.14",
@@ -1818,5 +1843,5 @@
       }
     }
   },
-  "digest": "sha256:19a55329caa2a0a15195eecf06408fdb51a3b82eaf5abab989f03f879e432433"
+  "digest": "sha256:78d59ac83adb8fe3a1f11f0cae6503bc5cf813f991be96dccd75cbab72480324"
 }

@@ -6549,3 +6549,134 @@ A player that runs on the computer is not closed:
 it keeps the old program until the owner quits it.
 The steps are in [the release runbook](../../../doc/runbook/release-the-music-player.md),
 "Cut a release".
+
+### D188. File details shows everything there is about a song (2026-12-26T19:48:00-05:00)
+
+The owner asked whether File details shows too little,
+saw built versions of it
+([the page](questions/file-details-shows-more.html)) and answered:
+"Everything and the kitchen sink,
+just order smartly."
+Then:
+"Order - you choose."
+and "I'm pre-approving this."
+
+So both apps show every tag the file holds and everything that is known about its sound and the file itself.
+
+**Written by Claude:**
+the order,
+the words and how it is built.
+
+- The rows stand in groups,
+  from what people ask first to what nearly nobody asks.
+  A row or a group that has nothing to say is left out,
+  except the rows of Sound and File:
+  those say "Unknown".
+  1.  The file name and its folder.
+  2.  The recording,
+      right below and without a heading:
+      Title,
+      Subtitle,
+      Version,
+      Artist,
+      Album,
+      Album artist,
+      Track ("4 of 12"),
+      Disc ("1 of 2"),
+      Date,
+      Genre.
+  3.  **Sound**:
+      Format with its bit depth ("FLAC,
+      24-bit"),
+      Bit rate,
+      Sample rate,
+      Channels,
+      Duration,
+      True peak,
+      Playback level.
+  4.  **File**:
+      File size,
+      Modified,
+      Created,
+      Picture ("JPEG,
+      1000 × 1000,
+      240 KB"),
+      Encoder,
+      Encoder settings,
+      Encoded by.
+  5.  **People**:
+      Composer,
+      Lyricist,
+      Writer,
+      Arranger,
+      Conductor,
+      Ensemble,
+      Soloist,
+      Performer,
+      Remixer,
+      Producer,
+      Engineer and whoever else is named.
+  6.  **Release**:
+      Work,
+      Movement,
+      Label,
+      Catalog number,
+      original date,
+      artist and album,
+      Country,
+      Medium,
+      Type,
+      Copyright,
+      License,
+      Language,
+      Mood,
+      Tempo,
+      Key,
+      Grouping,
+      Rating and the like.
+  7.  **Levels written in the file**:
+      ReplayGain and the like.
+      The player does not use them:
+      it measures.
+  8.  **Comments and lyrics**:
+      each text below its label and over the whole width.
+  9.  **Chapters**:
+      time and title.
+  10. **Links and numbers**:
+      web addresses,
+      ISRC,
+      barcode,
+      MusicBrainz,
+      AccurateRip.
+  11. **Other tags**:
+      whatever has no place so far,
+      under the name it has in the file.
+      Data that is no text says only how much it is.
+- Everything stands in one list that scrolls,
+  and nothing hides behind a "show more".
+  The owner:
+  "people can scroll,
+  so that's why we can get away with putting everything in there."
+- Playback level says by how much the player turns the song down.
+  It never turns one up.
+- A picture in the file is told as a line of text.
+  It is not drawn ([D19](#d19-no-album-art-permanently)).
+- Several values of one tag stand in one row.
+  The same value from two kinds of tags in one file stands there once.
+- The file's words are shown as they are.
+- Reading comes from one package,
+  `package/audio-file-facts/core-rust`,
+  which gives both apps the finished rows in this order.
+  The apps add what only they know:
+  name,
+  folder,
+  size,
+  dates,
+  true peak and playback level.
+  Android's own reader (`MediaExtractor`) goes from this dialog:
+  what the player can play,
+  the package can read.
+- The dialog opens at once when the file answers quickly,
+  with everything in it.
+  When a drive is slow it opens as tall as the window allows and says that it is reading,
+  so nothing moves when the rows come.
