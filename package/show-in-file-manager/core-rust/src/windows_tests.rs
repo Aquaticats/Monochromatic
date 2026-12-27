@@ -8,10 +8,7 @@ use std::path::{
     PathBuf,
 };
 use std::sync::mpsc;
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 use monochromatic_waiting_in_tests::wait_for;
 use windows::Win32::System::Com::{
@@ -33,13 +30,6 @@ use windows::Win32::UI::Shell::{
     IShellWindows,
     IWebBrowser2,
     ShellWindows,
-};
-use windows::Win32::UI::WindowsAndMessaging::{
-    DispatchMessageW,
-    MSG,
-    PM_REMOVE,
-    PeekMessageW,
-    TranslateMessage,
 };
 use windows::core::{
     BSTR,
@@ -576,44 +566,6 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
         chosen.push(&names[first]);
         let last: usize = first + FILES_PER_NAME_KIND - 1;
         chosen.push(&names[last]);
-    }
-    let debug_file: PathBuf = folder.join(&names[0]);
-    let debug_file_two: PathBuf = folder.join(&names[1]);
-    if !debug_file.as_os_str().is_empty() {
-        let debug_baseline: Vec<isize> = handles_of(&explorer_windows(&shell));
-        let debug_direct: Result<(), String> = super::select_item(&debug_file);
-        std::thread::sleep(Duration::from_secs(2));
-        let debug_windows_one: Vec<ExplorerWindow> = explorer_windows(&shell);
-        let mut selected_one: Vec<String> = Vec::new();
-        for window in &debug_windows_one {
-            for path in &window.selected {
-                selected_one.push(path.clone());
-            }
-        }
-        close_windows_outside(&shell, &debug_baseline);
-        let debug_direct_two: Result<(), String> = super::select_item(&debug_file_two);
-        let until: Instant = Instant::now() + Duration::from_secs(3);
-        let mut message: MSG = MSG::default();
-        while Instant::now() < until {
-            while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.0 != 0 {
-                unsafe {
-                    let _ = TranslateMessage(&message);
-                    DispatchMessageW(&message);
-                }
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
-        let debug_windows_two: Vec<ExplorerWindow> = explorer_windows(&shell);
-        let mut selected_two: Vec<String> = Vec::new();
-        for window in &debug_windows_two {
-            for path in &window.selected {
-                selected_two.push(path.clone());
-            }
-        }
-        close_windows_outside(&shell, &debug_baseline);
-        panic!(
-            "direct: first {debug_direct:?} selected_one={selected_one:?}; second {debug_direct_two:?} selected_two={selected_two:?}"
-        );
     }
     for name in &chosen {
         let file: PathBuf = folder.join(name);

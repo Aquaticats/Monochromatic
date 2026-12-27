@@ -6,6 +6,11 @@
 use std::os::windows::ffi::OsStrExt;
 /// Imports the borrowed path type.
 use std::path::Path;
+/// Imports the duration the shell message pump runs after the selection call.
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Imports the shell result handle.
 use windows::Win32::Foundation::HINSTANCE;
@@ -32,8 +37,16 @@ use windows::Win32::UI::Shell::{
     SHOpenFolderAndSelectItems,
     ShellExecuteW,
 };
-/// Imports the window-show command that ShellExecuteW takes.
-use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+/// Imports the message loop calls that let the shell finish the selection,
+/// and the window-show command that ShellExecuteW takes.
+use windows::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW,
+    MSG,
+    PM_REMOVE,
+    PeekMessageW,
+    SW_SHOWNORMAL,
+    TranslateMessage,
+};
 /// Imports the HRESULT result type,
 /// the Win32 boolean and wide string pointer.
 use windows::core::{
@@ -135,6 +148,34 @@ impl Drop for OwnedPidl {
     }
 }
 
+/// How long the worker's COM apartment pumps messages after a successful selection call.
+/// Why:
+///     `SHOpenFolderAndSelectItems` returns before Explorer has applied the selection;
+///     measured on GitHub `windows-2025` in run 52052471308,
+///     two seconds without a message pump left no selection and three seconds with one did.
+const SELECTION_PUMP: Duration = Duration::from_secs(3);
+
+/// What:
+///     `pump_messages_for` dispatches the calling thread's Windows messages for `span`.
+/// Why:
+///     the shell finishes the selection through this thread's apartment messages,
+///     so the worker thread must dispatch them before it leaves COM.
+fn pump_messages_for(span: Duration) {
+    let until: Instant = Instant::now() + span;
+    let mut message: MSG = MSG::default();
+    while Instant::now() < until {
+        // SAFETY: `message` is a valid writable buffer for this thread's queue.
+        while unsafe { PeekMessageW(&mut message, None, 0, 0, PM_REMOVE) }.0 != 0 {
+            // SAFETY: `message` was filled by PeekMessageW above.
+            unsafe {
+                let _ = TranslateMessage(&message);
+                DispatchMessageW(&message);
+            }
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 /// What:
 ///     `wide_path` encodes a path as a null-terminated UTF-16 buffer.
 /// Why:
@@ -166,6 +207,9 @@ pub(crate) fn show(
         }
     };
     let selected: Result<(), String> = select_item(path);
+    if selected.is_ok() {
+        pump_messages_for(SELECTION_PUMP);
+    }
     drop(apartment);
     return match selected {
         Ok(()) => Ok(Shown::Selected),
