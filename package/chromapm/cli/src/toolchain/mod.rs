@@ -305,6 +305,9 @@ pub mod status_cmd;
 /// The tool environment (`ANDROID_HOME` and the like) as a generated JSON declaration.
 pub mod tool_env;
 
+/// The `current` link beside the versions of a tool whose variable names its folder.
+pub mod the_current_link_beside_versions;
+
 /// The `install` command.
 pub mod sync;
 

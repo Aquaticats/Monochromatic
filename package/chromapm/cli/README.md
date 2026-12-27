@@ -1373,6 +1373,8 @@ llama-cpu-cli \
   `go-install` and `android-sdk` routes install directly under the toolchain root
   that are neither one of their tool's two newest finished versions nor a version a known lock pins
   (a crate this repository publishes keeps its newest finished copy alone),
+  also keeps the version a `current` link beside the versions names,
+  and settles those links before deleting anything so none is left leading nowhere,
   and the superseded versions of this repository's release archives (see "Cleanup").
   Before it deletes anything it says one line on standard error for each tool folder no known lock names,
   naming the folder and the `--lockfile` flag that keeps a copy in it,
@@ -1746,6 +1748,35 @@ and the environment launcher reads that declaration for every child it starts.
   JSON string escaping carries quotes and backslashes back unchanged.
 - The variables reach a process only when the environment launcher computes its environment;
   the launcher itself is the subject of `package/environment/launcher`.
+
+For each row whose `env` block has a value naming its own version folder
+(`JAVA_HOME: "java/{version}"` for `java`,
+and `ANDROID_HOME` and `ANDROID_SDK_ROOT` for `android-sdk`),
+`install` keeps a link named `current` beside the versions,
+`<toolchain root>/<tool folder>/current`.
+It leads to the locked version's home,
+the same directory `.cache/chromapm.env.json` names for that variable,
+so `~/.config/environment.d` can name `.../java/current` or `.../android-sdk/current`
+and the account settings do not change with each version.
+The declaration in `.cache/chromapm.env.json` keeps the version paths as before,
+which `cargo-shadow`,
+`gradlew` and the writer of library checksums read.
+
+The link is there at every moment:
+a new link is renamed over the old one in one step,
+never removed first,
+and only after the new version's install finished.
+Several checkouts share one toolchain root and can lock different versions.
+The link never moves back to an older version while a newer one stands,
+unless that older version is the only one left.
+So a checkout whose lock pins an older version still declares that older version in its own
+`.cache/chromapm.env.json`,
+while the shared `current` link can keep leading to the newer version another checkout installed.
+A directory or ordinary file already named `current` that chromapm did not make stays,
+and that `install` prints one warning line naming it.
+`store prune` keeps the version a `current` link names even when the count and locks would delete it,
+repairs a link that leads nowhere to the newest finished version it keeps,
+and removes the link when no version is left to point at.
 
 ### Updating named tools
 
@@ -3701,7 +3732,11 @@ and this repository's own crates are the arm of `plan_prune` the three records a
 The version directories the `archive`,
 `cargo-git`,
 `go-install` and `android-sdk` routes install into keep the tool's two newest finished versions and every version
-a known lock pins.
+a known lock pins,
+and also keep the version a `current` link beside the versions names,
+because an account's environment names that link;
+before deleting any version this pass settles such a link,
+repairing one that leads nowhere to the newest finished version it keeps and removing it when none is left.
 That is the answer of 2026-11-15,
 "Only keep the newest 2 of any tool" with "Newest two plus pinned",
 at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
