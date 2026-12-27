@@ -21,6 +21,7 @@
 //! export * from './signing_in_with_ssh';
 //! export * from './places_on_this_computer';
 //! export * from './being_the_service';
+//! export * from './certificate_folder_of_a_container';
 //! export * from './starting_programs';
 //! export * from './preparing_containers';
 //! export * from './installing';
@@ -66,6 +67,10 @@ pub mod places_on_this_computer;
 
 /// The service as systemd runs it.
 pub mod being_the_service;
+
+/// The certificate folder of one container,
+/// its lock and the removal of old folders.
+pub mod certificate_folder_of_a_container;
 
 /// Starts programs with stand-ins or with real values.
 pub mod starting_programs;

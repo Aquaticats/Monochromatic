@@ -82,14 +82,19 @@ type Registration = {
   readonly settings: BashPokeSettings;
 
   /**
-   Resolved shell, injected so registration stays synchronous and testable.
+   Resolves the shell for one command, injected so registration stays synchronous and testable.
    */
-  readonly shell: ShellInvocation;
+  readonly resolveShell: () => Promise<ShellInvocation>;
 
   /**
    Temp root for spool files, injectable so tests use disposable directories.
    */
   readonly tmp?: string;
+
+  /**
+   Environment handed to the child shell, injectable so tests isolate shell start files.
+   */
+  readonly env?: NodeJS.ProcessEnv;
 
   /**
    Clock, injectable so elapsed time is deterministic in tests.
@@ -131,9 +136,11 @@ function pendingBashResult(): PendingBashResult {
  
  @param settings - loaded settings
  
- @param shell - resolved shell invocation
+ @param resolveShell - resolves the shell invocation for one command
  
  @param tmp - temp root for spool files
+ 
+ @param env - environment handed to the child shell
  
  @param now - clock used for start timestamps
  
@@ -141,15 +148,16 @@ function pendingBashResult(): PendingBashResult {
  
  @example
  ```ts
- registerBashPoke({ pi, settings, shell, },);
+ registerBashPoke({ pi, settings, resolveShell, },);
  ```
  */
 function registerBashPoke(
   {
     pi,
     settings,
-    shell,
+    resolveShell,
     tmp,
+    env,
     now,
   }: Registration,
 ): void {
@@ -350,6 +358,11 @@ function registerBashPoke(
       const binding = bindingFor(ctx, );
 
       /**
+       Shell that runs this command, resolved when the person presses Enter.
+       */
+      const shell = await resolveShell();
+
+      /**
        Job running detached, whose completion is reported separately so the
        editor gets control back immediately.
        */
@@ -361,6 +374,7 @@ function registerBashPoke(
         tailChars: settings.pokeTailChars,
         killGraceMs: settings.killGraceMs,
         ...(tmp === undefined ? {} : { tmp, }),
+        ...(env === undefined ? {} : { env, }),
         onChunk(): void {
           binding.progress
             .refresh();

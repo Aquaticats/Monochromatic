@@ -27,17 +27,24 @@ use notify::event::{
     RemoveKind,
     RenameMode,
 };
-/// Imports `BTreeSet` from `std::collections`.
-///  `BTreeSet` is a sorted set of owned strings (TS:
+/// Imports `BTreeMap`,
+/// `BTreeSet` from `std::collections`.
+///  `BTreeMap` records when each open write began,
+/// and `BTreeSet` is a sorted set of owned strings (TS:
 /// `Set`,
 /// iterated in order).
-use std::collections::BTreeSet;
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 /// Imports `Path`,
 /// `PathBuf` from `std::path`.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Imports `Instant` from `std::time`.
+use std::time::Instant;
 
 /// What:
 ///  Whether a path is a regular file right now,
@@ -125,17 +132,18 @@ pub fn pending_matters(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function collectChanged(root, received, changed, pending, announced): void {
+/// function collectChanged(root, received, changed, pending, announced, now): void {
 ///   const event = received.ok; if (!event) return;
-///   classify event kind; for each path skip staging; if unsettled pending.add(rel), else pending.delete(rel), changed.add(rel)
+///   classify event kind; for each path skip staging; if unsettled pending.set(rel, now), else pending.delete(rel), changed.add(rel)
 /// }
 /// ```
 pub fn collect_changed(
     root: &Path,
     received: Result<notify::Event, notify::Error>,
     changed: &mut BTreeSet<String>,
-    pending: &mut BTreeSet<String>,
+    pending: &mut BTreeMap<String, Instant>,
     announced: &mut BTreeSet<String>,
+    now: Instant,
 ) -> bool {
     // What: `let Ok(event) = received else { return false };` binds the event or says no rescan is needed.
     // Why: A watcher error carries no path to classify and no lost-event flag.
@@ -173,19 +181,30 @@ pub fn collect_changed(
         // What: `unsettled` is true for a data write or a newly created regular file.
         // Why: Those start a write that only its close after writing makes whole.
         let unsettled = match event.kind {
-            EventKind::Modify(ModifyKind::Data(_)) => true,
+            EventKind::Modify(ModifyKind::Data(_))
+            | EventKind::Modify(ModifyKind::Any)
+            | EventKind::Modify(ModifyKind::Other) => true,
             EventKind::Create(CreateKind::File) => is_regular_file(&path),
             _ => false,
         };
         if unsettled {
-            pending.insert(key.clone());
+            // What: The first observation keeps its time; later data events of a growing file do not restart it.
+            // Why: A writer that never closes must still reach its output after the bounded wait.
+            pending.entry(key.clone()).or_insert(now);
             changed.remove(&key);
             announced.remove(&key);
-        } else {
-            pending.remove(&key);
-            announced.remove(&key);
-            changed.insert(key);
+            continue;
         }
+        // What: A metadata change on a path with an open write is not its close.
+        // Why: A chmod or timestamp change mid-write must not make the half-written source read.
+        if matches!(event.kind, EventKind::Modify(ModifyKind::Metadata(_)))
+            && pending.contains_key(&key)
+        {
+            continue;
+        }
+        pending.remove(&key);
+        announced.remove(&key);
+        changed.insert(key);
     }
     return false;
 }

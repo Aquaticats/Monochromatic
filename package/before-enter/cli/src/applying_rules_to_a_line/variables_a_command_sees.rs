@@ -545,6 +545,27 @@ pub fn write_variables(
     shell: Shell,
     operations: &[CompiledEnvOp],
 ) -> String {
+    // PowerShell has no `NAME=value` in front of a command,
+    // so the `env` program carries each variable as one quoted word of its own.
+    if shell == Shell::Pwsh {
+        let mut arguments: String = String::new();
+        for operation in operations {
+            match operation {
+                CompiledEnvOp::Remove {
+                    name,
+                } => arguments.push_str(&format!("--unset={name} ")),
+                CompiledEnvOp::Set {
+                    name,
+                    value,
+                } => {
+                    let assignment: String = format!("{name}={value}");
+                    arguments.push_str(&quote_value(shell, &assignment));
+                    arguments.push(' ');
+                }
+            }
+        }
+        return format!("env {arguments}");
+    }
     let mut assignments: String = String::new();
     let mut removals: String = String::new();
     for operation in operations {

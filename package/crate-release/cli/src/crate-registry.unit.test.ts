@@ -17,7 +17,6 @@ import {
   registryCrateNames,
 } from './crate-registry.ts';
 import {
-  manifestFileName,
   registryFileName,
 } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
@@ -29,9 +28,7 @@ const validRegistry = {
   'monochromatic-git-policy-cli': {
     crateDir: 'package/git-policy/cli',
     scope: 'git-policy/cli',
-    pinFiles: ['package/git-policy/cli.fuzz/Cargo.toml'],
     checkBins: ['monochromatic-git-policy-cli'],
-    lockDirs: ['package/git-policy/cli.fuzz'],
   },
   'plain-crate': {
     crateDir: 'package/plain/cli',
@@ -181,9 +178,7 @@ await describe({
             expect(registry.get('monochromatic-git-policy-cli')).toEqual({
               crateDirectory: 'package/git-policy/cli',
               scope: 'git-policy/cli',
-              pinFiles: ['package/git-policy/cli.fuzz/Cargo.toml'],
               checkBins: ['monochromatic-git-policy-cli'],
-              lockDirectories: ['package/git-policy/cli.fuzz'],
               publishSettings: emptyPublishSettings,
             });
           },
@@ -254,14 +249,12 @@ await describe({
           },
         }),
         it({
-          name: 'reads an entry with only the required fields as one without pins, binaries or lock directories',
+          name: 'reads an entry with only the required fields as one without binaries or a dispatch gate',
           fn: async () => {
             expect(parseCrateRegistry(JSON.stringify(validRegistry)).get('plain-crate')).toEqual({
               crateDirectory: 'package/plain/cli',
               scope: 'plain/cli',
-              pinFiles: [],
               checkBins: [],
-              lockDirectories: [],
               publishSettings: emptyPublishSettings,
             });
           },
@@ -311,22 +304,22 @@ await describe({
           name: 'refuses a field the registry does not define and lists the fields it does',
           fn: async () => {
             expectRefusal({ registry: { a: { crateDir: 'p', scope: 's', lockTasks: ['x'] } }, mention: '["lockTasks"]' });
-            expectRefusal({ registry: { a: { crateDir: 'p', scope: 's', lockTasks: ['x'] } }, mention: 'lockDirs' });
+            expectRefusal({ registry: { a: { crateDir: 'p', scope: 's', pinFiles: [] } }, mention: '["pinFiles"]' });
+            expectRefusal({ registry: { a: { crateDir: 'p', scope: 's', lockDirs: [] } }, mention: '["lockDirs"]' });
+            expectRefusal({ registry: { a: { crateDir: 'p', scope: 's', lockTasks: ['x'] } }, mention: 'checkBins' });
           },
         }),
         it({
           name: 'refuses a list field that is not a list of text',
           fn: async () => {
-            expectRefusal({ registry: { a: { crateDir: 'p', scope: 's', pinFiles: 'x' } }, mention: '"pinFiles" as a list of text' });
+            expectRefusal({ registry: { a: { crateDir: 'p', scope: 's', checkBins: 'x' } }, mention: '"checkBins" as a list of text' });
             expectRefusal({ registry: { a: { crateDir: 'p', scope: 's', checkBins: [1] } }, mention: '"checkBins" as a list of text' });
           },
         }),
         it({
-          name: 'refuses paths that leave the repository or are not manifests, and binary names with shell syntax',
+          name: 'refuses paths that leave the repository, and binary names with shell syntax',
           fn: async () => {
             expectRefusal({ registry: { a: { crateDir: '../x', scope: 's' } }, mention: '"crateDir"' });
-            expectRefusal({ registry: { a: { crateDir: 'p', scope: 's', pinFiles: ['p/Other.toml'] } }, mention: manifestFileName });
-            expectRefusal({ registry: { a: { crateDir: 'p', scope: 's', lockDirs: ['/abs'] } }, mention: '"lockDirs"' });
             expectRefusal({ registry: { a: { crateDir: 'p', scope: 's', checkBins: ['a;b'] } }, mention: '"checkBins"' });
             expectRefusal({ registry: { a: { crateDir: 'p', scope: 'a):b' } }, mention: '"scope"' });
           },
@@ -434,11 +427,6 @@ await describe({
             }))).flat();
             expect(named.length).toBeGreaterThan(0);
             expect(registryCrateNames(registry).toSorted()).toEqual([...new Set(named)].toSorted());
-            expect(findCrate({ registry, name: 'forbidden-strings' }).pinFiles).toEqual([
-              'package/git-policy/cli/Cargo.toml',
-              'package/forbidden-strings/cli.fuzz/Cargo.toml',
-              'package/forbidden-strings/core.bench/Cargo.toml',
-            ]);
           },
         }),
       ],

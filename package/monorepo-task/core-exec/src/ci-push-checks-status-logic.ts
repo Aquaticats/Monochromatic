@@ -9,9 +9,14 @@
  run at all.
 
  A check's own step outcome is its answer. A job that carries several checks ends red when any of them fails, so its
- conclusion says nothing about one of them. Only a sharded check, for which the plan writes `check-<id>-matrix`, takes its
- job's conclusion too: each shard publishes the same output, so the outcome says what one shard did and the conclusion
- says what all of them did. A job conclusion the workflow did not hand over is never read as a pass.
+ conclusion says nothing about one of them. A sharded check, for which the plan writes `check-<id>-matrix`, takes its
+ job's conclusion too: a failed shard turns the job red on GitHub's machines and in every other sharded job, while the
+ two Rust jobs keep their last step green on a Namespace machine so that Namespace keeps their cache volumes. Those two
+ jobs publish each Namespace leg's outcome under `<id>-outcome-<shard>`, and this program asks for each Namespace leg the
+ plan's matrix names, failing one that wrote none. A leg on a GitHub machine that is red turns the job red, and the job's
+ conclusion answers for all of those legs together. The other sharded jobs publish one `<id>-outcome`, which says what
+ one shard did, so the conclusion says what all of them did. A job conclusion the workflow did not hand over is never
+ read as a pass.
 
  The workflow runs one whole run at a time per event and ref, and a newer pending run replaces only the waiting run
  before any of its jobs start. A run that starts therefore keeps every job it selected, and no job is replaced while it
@@ -28,6 +33,11 @@
  */
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
+import {
+  legShardsOf,
+  MATRIX_KEY_TAIL,
+  RUNS_KEY_LEAD,
+} from './ci-push-checks-status-namespace-legs.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
 
 //region The words the answer is written in
@@ -56,10 +66,6 @@ const THROUGH_JOB_RESULTS: ReadonlySet<string> = new Set([
 ],);
 
 /**
- The key the plan's answers name one check's decision under.
- */
-const RUNS_KEY_LEAD = 'check-';
-/**
  The key the plan's answers name one check's decision under, as its last part.
  */
 const RUNS_KEY_TAIL = '-runs';
@@ -76,9 +82,13 @@ const REASON_KEY_TAIL = '-reason';
  */
 const OUTCOME_KEY_TAIL = '-outcome';
 /**
- The key the plan's answers name a sharded check's matrix under, as its last part.
+ The checks whose job keeps its last step green on a Namespace machine, so each Namespace leg publishes its outcome under a
+ name with its shard number instead of one name the last leg would override.
  */
-const MATRIX_KEY_TAIL = '-matrix';
+const LEG_OUTCOME_CHECKS: ReadonlySet<string> = new Set([
+  'rust-lint',
+  'rust-tests',
+],);
 
 /**
  The job that holds the plan, as `jobs.<id>` spells it.
@@ -104,7 +114,8 @@ export const QUICK_JOB = 'quick';
  One job's own answer, as the workflow hands it over.
 
  `result` is the job's conclusion and `outputs` holds the job's `outputs` block, in which every check of that job
- publishes its own step outcome under `<id>-outcome`.
+ publishes its own step outcome under `<id>-outcome`, and the two Rust checks publish each Namespace leg's under
+ `<id>-outcome-<shard>`.
  */
 export type JobAnswer = {
   /**
@@ -280,6 +291,54 @@ function outcomeOf({
 }
 
 /**
+ The outcomes one check's job published for the legs its matrix names.
+
+ @param input - the plan's answers and every job's own answer
+
+ @param check - the check whose leg outcomes are read
+
+ @returns each leg's outcome by shard number, or an empty map when no job published any
+
+ @example
+ ```ts
+ legOutcomesOf({ input, check }); // Map { 1 => 'success', 2 => 'success' }
+ ```
+ */
+function legOutcomesOf({
+  input,
+  check,
+}: {
+  readonly input: StatusInput;
+  readonly check: PushCheck;
+},): ReadonlyMap<number, string> {
+  /**
+   The outcomes found on the job's outputs.
+   */
+  const outcomes = new Map<number, string>();
+  /**
+   The prefix every Namespace leg's outcome name starts with.
+   */
+  const lead = `${check.id}${OUTCOME_KEY_TAIL}-`;
+  for (const job of input.jobs) {
+    if (job.job !== check.job) continue;
+    for (const [key, outcome,] of Object.entries(job.outputs,)) {
+      if (!key.startsWith(lead,)) continue;
+      /**
+       The shard number the rest of the name writes.
+       */
+      const shard = Number(key.slice(lead.length,),);
+      if ((!Number.isSafeInteger(shard,)) || (shard < 1)) continue;
+      outcomes.set(
+        shard,
+        outcome,
+      );
+    }
+    return outcomes;
+  }
+  return outcomes;
+}
+
+/**
  The conclusion the job that carries one check reported, or an empty string when the input names no such job.
 
  @param input - the plan's answers and every job's own answer
@@ -359,19 +418,58 @@ export function reportOf({
       detail: reason,
     };
   }
-  /**
-   The outcome the check's own step reported.
-   */
-  const outcome = outcomeOf({
-    input,
-    check,
-  },);
-  if (outcome !== SUCCEEDED) {
-    return {
-      ...named,
-      verdict: 'failed',
-      detail: `${reason}. Its own step ended "${outcome === '' ? 'unreported' : outcome}", so the job it belongs to did not carry it through; read that job's log.`,
-    };
+  if (LEG_OUTCOME_CHECKS.has(check.id,)) {
+    /**
+     The plan's matrix read for this check's Namespace legs.
+     */
+    const legs = legShardsOf({
+      plan: input.plan,
+      id: check.id,
+    },);
+    if (!legs.read) {
+      return {
+        ...named,
+        verdict: 'failed',
+        detail: `${reason}. ${legs.problem}, so nothing says its Namespace legs carried the check through; read the plan's matrix.`,
+      };
+    }
+    /**
+     The outcomes the job published for its Namespace legs.
+     */
+    const legOutcomes = legOutcomesOf({
+      input,
+      check,
+    },);
+    for (const shard of legs.shards) {
+      /**
+       What this Namespace leg reported, or an empty string when it wrote none.
+       */
+      const outcome = legOutcomes.get(shard,)
+        ?? '';
+      if (outcome !== SUCCEEDED) {
+        return {
+          ...named,
+          verdict: 'failed',
+          detail: `${reason}. Its Namespace leg ${String(shard,)} ended "${outcome === '' ? 'unreported' : outcome}", so the job it belongs to did not carry that leg through; read that job's log.`,
+        };
+      }
+    }
+  }
+  else {
+    /**
+     The outcome the check's own step reported.
+     */
+    const outcome = outcomeOf({
+      input,
+      check,
+    },);
+    if (outcome !== SUCCEEDED) {
+      return {
+        ...named,
+        verdict: 'failed',
+        detail: `${reason}. Its own step ended "${outcome === '' ? 'unreported' : outcome}", so the job it belongs to did not carry it through; read that job's log.`,
+      };
+    }
   }
   /**
    The conclusion the job that carries this check reported.

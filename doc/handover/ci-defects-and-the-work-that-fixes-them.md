@@ -104,27 +104,40 @@ Being worked on:
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **`main` passed every push check again at 04:27 on 2026-12-27** (run 52086901771).
-  One test is known to turn it red now and then:
-  `watch_does_not_copy_conflict_markers_and_names_the_source` of `file-enforcer/core-rust`,
-  because the watch really copies a source that is still being written;
-  `fix/file-enforcer-core-rust-a-source-is-read-once-its-writer-has-closed-it` mends the watch.
-- **The Rust tests and Clippy take two Namespace machines above ten expected minutes**
-  on `perf/monorepo-task-core-exec-two-namespace-machines-for-a-long-rust-job`:
-  1,215 seconds became 813 and 974 became 408 (run 52087038391).
-  Before it lands,
-  each machine has to answer for itself,
-  so that both keep their caches when a crate is red.
-- **Both product releases ship ARM64 Linux files that no test ran on.**
-  `feat/a-product-release-runs-its-tests-on-arm64-linux-too` gives their tests a second machine;
-  it lands only after a green dry run of both,
-  because the player's next alpha starts by itself.
+- **`main` passed every push check last at 04:27 on 2026-12-27** (run 52086901771).
+  Since then new packages and lint rules of the day keep it red;
+  each cause has an entry here or a session that mends it.
+- **The Rust tests and Clippy take two Namespace machines above ten expected minutes** since 2026-12-27T08:26-05:00.
+  What is open:
+  the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
+- **The player's release ships ARM64 Linux files that no test ran on.**
+  The source navigator's release tests both architectures since 2026-12-27T08:26-05:00.
+  `feat/the-music-player-release-runs-its-tests-on-arm64-linux-too` gives the player's the second machine,
+  on Ubuntu 26.04;
+  its first trial (run 52105840484) was red on ARM64,
+  and the player's session is told before it lands.
 - **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
   for the cases whose code or test changed.
-  A planted fault turned exactly its own case red (run 52093423000).
-  The first nightly run has no record and goes over all 580 cases:
-  its red cases are to be read and mended,
-  and issue 1023 gets the answer.
+  The first nightly run (52099269565) went over all 580 cases in 40 to 72 minutes a leg:
+  527 passed and 53 are red.
+  33 of those name a test that fits several and two a text their test no longer prints
+  (`fix/ide-app-a-guard-case-names-one-test`),
+  17 hover cases have a test that is red with the safeguard in place
+  (`fix/ide-app-the-hover-guard-cases-start-from-a-green-test`),
+  and the test of grapheme snapping stays green without it
+  (`fix/ide-app-the-grapheme-snap-safeguard-has-a-test-that-notices`).
+  Issue 1023 gets the answer when they have landed.
+- **The nightly run takes nearly all of GitHub's machines**:
+  19 of 20 on 2026-12-27,
+  while branch checks and releases waited.
+  `perf/push-checks-the-nightly-run-leaves-machines-to-who-waits` bounds it to 12.
+- **`package/agent-wall/cli` lacks what the checks of its kind need**
+  (run 52099016973):
+  `fix/agent-wall-cli-type-check-clippy-and-format-as-the-other-crates-have-them` brings its type check and format,
+  `fix/agent-wall-cli-its-type-check-follows-the-repository` the bounds of its containers and release jobs,
+  and its speed test is open.
+  A Codex session of the owner writes the package,
+  and messages do not reach it.
 ## Main is red and does not say why
 
 - **Two container tests have no measured time**:
