@@ -88,7 +88,10 @@ fn a_whole_index_with_skip_hash_is_whole() {
         staged_repository(root.as_path(), "repo", &[], &[("index.skipHash", "true")]);
     let bytes: Vec<u8> = index_bytes_of(repo.as_path());
     assert!(
-        bytes.len() >= 20 && bytes[bytes.len() - 20..].iter().all(|byte| *byte == 0),
+        bytes.len() >= 20
+            && bytes[bytes.len() - 20..]
+                .iter()
+                .all(|byte| return *byte == 0),
         "Git wrote the all-zero trailer"
     );
     let path: PathBuf = root.join("index-copy");
@@ -120,7 +123,10 @@ fn a_whole_sha256_index_and_a_sha256_skip_hash_index_are_whole() {
     fixture_git(repo.as_path(), &["add", "a.txt"]);
     let skipped: Vec<u8> = index_bytes_of(repo.as_path());
     assert!(
-        skipped.len() >= 32 && skipped[skipped.len() - 32..].iter().all(|byte| *byte == 0),
+        skipped.len() >= 32
+            && skipped[skipped.len() - 32..]
+                .iter()
+                .all(|byte| return *byte == 0),
         "Git wrote the all-zero SHA-256 trailer"
     );
     assert_eq!(

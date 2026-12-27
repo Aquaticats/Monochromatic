@@ -1638,15 +1638,15 @@ fn a_whole_index_lock_of_every_kind_is_kept() {
     );
     remove(sha_root.as_path());
     let skip_root: PathBuf = fixture("whole-index-kept-skip-hash");
-    let repo: PathBuf = repository(skip_root.as_path(), "repo");
-    fixture_git(repo.as_path(), &["config", "index.skipHash", "true"]);
-    std::fs::write(repo.join("a.txt"), b"one\n").expect("a.txt");
-    fixture_git(repo.as_path(), &["add", "a.txt"]);
-    fixture_git(repo.as_path(), &["commit", "--quiet", "--message=one"]);
-    let skip_index: PathBuf = repo.join(".git").join("index");
-    let lock: PathBuf = lock_path_of(&skip_index);
+    let skip_repo: PathBuf = repository(skip_root.as_path(), "repo");
+    fixture_git(skip_repo.as_path(), &["config", "index.skipHash", "true"]);
+    std::fs::write(skip_repo.join("a.txt"), b"one\n").expect("a.txt");
+    fixture_git(skip_repo.as_path(), &["add", "a.txt"]);
+    fixture_git(skip_repo.as_path(), &["commit", "--quiet", "--message=one"]);
+    let skip_index: PathBuf = skip_repo.join(".git").join("index");
+    let skip_lock: PathBuf = lock_path_of(&skip_index);
     let skip_whole: Vec<u8> = std::fs::read(&skip_index).expect("the skipHash index");
-    std::fs::write(&lock, skip_whole.as_slice()).expect("a skipHash lock");
+    std::fs::write(&skip_lock, skip_whole.as_slice()).expect("a skipHash lock");
     assert_eq!(
         remove_if_unowned(&SYSTEM, &skip_index, &complete_and_empty),
         Unheld::Kept,

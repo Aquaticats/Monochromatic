@@ -65,14 +65,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::marker_of_file;
-use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::whole_index_judged_from_the_file::{
-    IndexContent,
-    judge_index_at,
-};
-use std::io::{
-    Seek,
-    SeekFrom,
-};
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::lock_content_is_removable;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::Platform;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::rename_unsupported;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::{
@@ -195,40 +188,6 @@ enum Walk<'a> {
 /// ```
 fn remove_empty_set_aside_folder(folder: &Path) {
     let _removed = std::fs::remove_dir(folder);
-}
-
-/// What:
-///  Whether the open lock carries no service marker and its content may be removed:
-///  empty,
-///  or content that is not a whole index.
-/// Why:
-///  A whole index is what a native `git commit --all`,
-///  `--only` or with paths keeps in the lock through its editor,
-///  and content whose index cannot be judged keeps the lock as it did before.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function lockContentIsRemovable(file, index) {
-///   file.seek(0);
-///   if (markerOfFile(file)) return false;
-///   const content = judgeIndexAt(file, index);
-///   return content === 'empty' || content === 'not-whole';
-/// }
-/// ```
-fn lock_content_is_removable(
-    file: &mut std::fs::File,
-    index: &Path,
-) -> bool {
-    if file.seek(SeekFrom::Start(0)).is_err() {
-        return false;
-    }
-    if marker_of_file(file).is_some() {
-        return false;
-    }
-    return match judge_index_at(file, index) {
-        IndexContent::Empty | IndexContent::NotWholeIndex => true,
-        IndexContent::WholeIndex | IndexContent::Unjudged(_) => false,
-    };
 }
 
 /// What:

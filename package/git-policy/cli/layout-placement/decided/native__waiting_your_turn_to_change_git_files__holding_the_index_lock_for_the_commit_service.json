@@ -28,5 +28,11 @@
     "folder": "holding_the_index_lock_for_the_commit_service",
     "file": "service_index_unheld_removal_proof",
     "why": "It holds what a removal of an unheld index lock proved and the lines the journal and the person are told about it."
+  },
+  "native/waiting_your_turn_to_change_git_files/holding_the_index_lock_for_the_commit_service/service_index_unheld_removal_content.rs": {
+    "crate": "cli",
+    "folder": "holding_the_index_lock_for_the_commit_service",
+    "file": "service_index_unheld_removal_content",
+    "why": "It decides whether an open index lock carries no service marker and its content may be removed."
   }
 }

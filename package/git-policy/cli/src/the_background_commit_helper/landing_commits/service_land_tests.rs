@@ -1115,9 +1115,11 @@ fn an_absent_pid_number_is_waited_for_and_changes_nothing() {
         head,
         "the branch did not move"
     );
-    assert_eq!(
-        std::fs::read_to_string(&lock).expect("the foreign lock stands"),
-        "foreign"
+    assert!(
+        std::fs::read(&lock)
+            .expect("the foreign lock stands")
+            .starts_with(b"DIRC"),
+        "the whole index lock still stands"
     );
     assert_eq!(
         list_intents(world.context.journal.as_path(), OPEN_EXTENSION).len(),
@@ -1472,9 +1474,11 @@ fn a_foreign_index_lock_at_the_ceiling_withdraws_the_commit_and_keeps_it_on_a_si
         head,
         "the branch did not move"
     );
-    assert_eq!(
-        std::fs::read_to_string(&lock).expect("the foreign lock stands"),
-        "foreign"
+    assert!(
+        std::fs::read(&lock)
+            .expect("the foreign lock stands")
+            .starts_with(b"DIRC"),
+        "the whole index lock still stands"
     );
     assert_eq!(
         list_intents(world.context.journal.as_path(), OPEN_EXTENSION).len(),
@@ -3137,9 +3141,11 @@ fn a_restart_leaves_the_batch_open_while_a_foreign_lock_is_held() {
         before,
         "the index was not touched"
     );
-    assert_eq!(
-        std::fs::read_to_string(&lock).expect("the foreign lock stands"),
-        "foreign"
+    assert!(
+        std::fs::read(&lock)
+            .expect("the foreign lock stands")
+            .starts_with(b"DIRC"),
+        "the whole index lock still stands"
     );
     std::fs::remove_file(&lock).expect("the foreign program lets go");
     recover(&world.context);
@@ -3390,10 +3396,12 @@ struct ForeignIndexLock {
 impl ForeignIndexLock {
     /// Hold the lock at `path`,
     /// as a program that is not the service would:
-    /// with content in it,
+    /// with the whole index in it,
     /// which is what keeps the landing from judging it a lock nothing holds and removing it.
     fn take(path: &Path) -> Self {
-        std::fs::write(path, "foreign").expect("foreign lock");
+        let index: PathBuf = path.parent().unwrap_or(Path::new(".")).join("index");
+        let whole: Vec<u8> = std::fs::read(index.as_path()).expect("the whole index");
+        std::fs::write(path, whole).expect("foreign lock");
         return Self {
             path: path.to_path_buf(),
         };
