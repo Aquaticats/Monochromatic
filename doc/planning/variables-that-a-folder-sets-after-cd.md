@@ -50,6 +50,19 @@ in one file for the whole account:
 After `cd` into the project the variable is set,
 and after leaving it is what it was before.
 
+`folder-variables init` shows the shells of this computer in a list,
+and puts the hook into the start file of the shells that are ticked.
+`folder-variables init --every-shell` does it for all of them without a question,
+and `folder-variables init --no-shell` takes every line out.
+A line written by hand counts as there,
+and a line with the old `hook` command is replaced by the new line.
+`folder-variables init fish`,
+`bash`,
+`zsh` or `pwsh` prints the hook itself.
+The hook counts in shells without a prompt too,
+so an agent's program that reads the start file once finds what the hook gives.
+`folder-variables doctor` says when a shell of this computer lacks the line and what to type.
+
 ## How it decides
 
 - An entry is three lists of regexes:
@@ -238,6 +251,7 @@ It changes nothing.
 
 - What is not in order:
   the hook is not loaded in this terminal,
+  a shell of this computer lacks the line in its start file,
   a file cannot be read or has a mistake,
   or a pattern allows more than it seems.
 - What the project of the current folder gets,

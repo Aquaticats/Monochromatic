@@ -176,13 +176,13 @@ fn lines_written_by_hand_count_as_there() {
             Tool::new(
                 "folder-variables",
                 "# folder-variables",
-                "folder-variables hook",
+                "folder-variables init",
                 &[Shell::Fish, Shell::Bash, Shell::Zsh],
             ),
             vec![
-                (Shell::Bash, "eval \"$(folder-variables hook bash)\""),
-                (Shell::Zsh, "eval \"$(folder-variables hook zsh)\""),
-                (Shell::Fish, "folder-variables hook fish | source"),
+                (Shell::Bash, "eval \"$(folder-variables init bash)\""),
+                (Shell::Zsh, "eval \"$(folder-variables init zsh)\""),
+                (Shell::Fish, "folder-variables init fish | source"),
             ],
         ),
     ] {
@@ -207,6 +207,35 @@ fn lines_written_by_hand_count_as_there() {
             );
         }
     }
+}
+
+/// What:
+/// A line of an earlier command is replaced by the current line when the line is added,
+/// and taken out when the line is removed.
+/// Why:
+/// An old command would fail after an update,
+/// so its line must not stay beside the new one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tool = demo_tool(&[Shell::Bash]).replacingEarlierStartCommands(['demo hook']);
+/// expect(addTheLine(tool, 'bash', 'one\neval "$(demo hook bash)"\ntwo\n')).toBe('one\ntwo\n# Loads...\n...');
+/// ```
+#[test]
+fn an_earlier_command_line_is_replaced_and_removed() {
+    let home = fixture("settings-earlier-command");
+    let tool = demo_tool(&[Shell::Bash]).replacing_earlier_start_commands(&["demo hook"]);
+    let file = SettingsFile::of(Shell::Bash, &home, |_| return None);
+    fs::write(&file.path, "one\neval \"$(demo hook bash)\"\ntwo\n").expect("writes");
+    assert!(!file.has_the_line(&tool).expect("reads"));
+    assert!(file.has_any_line(&tool).expect("reads"));
+    file.add_the_line(&tool).expect("adds");
+    let added = fs::read_to_string(&file.path).expect("reads");
+    assert!(!added.contains("demo hook"), "{added}");
+    assert!(added.contains(&file.line(&tool)), "{added}");
+    assert!(added.contains(&tool.comment), "{added}");
+    file.remove_the_line(&tool).expect("removes");
+    assert_eq!(fs::read_to_string(&file.path).expect("reads"), "one\ntwo\n");
 }
 
 /// A comment that names the command is not our line,
