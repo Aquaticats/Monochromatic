@@ -53,12 +53,14 @@ fn after_two_seconds() -> Monitor {
         readings: vec![free(1_500.0), free(400.0), up_to(30.0, 120.0)],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     monitor.take(Moment {
         new_lines: Vec::new(),
         readings: vec![free(3_000.0), None, up_to(60.0, 120.0)],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     return monitor;
 }
@@ -84,6 +86,7 @@ fn a_drawing_is_kept_until_its_size_or_its_readings_change() {
         readings: vec![free(9_500.0), free(1.0), up_to(60.0, 120.0)],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     assert_eq!(
         monitor
@@ -108,6 +111,7 @@ fn a_pool_that_grows_changes_the_scale() {
         readings: vec![None, None, up_to(60.0, 240.0)],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     assert_eq!(monitor.newest_text(SPACE, 0), "25%");
     monitor.take(Moment::default());
@@ -129,6 +133,7 @@ fn time_without_readings_moves_the_past_away() {
         readings: vec![free(100.0), None, None],
         missing: None,
         skipped: 9,
+        is_the_last_once_more: false,
     });
     let ten_seconds_ago: f32 = 1.0 - 10.0 / 300.0;
     assert_eq!(monitor.text_under(CLOCKS, 0, ten_seconds_ago), "3.00 GHz");
@@ -164,6 +169,7 @@ fn a_change_of_the_page_is_shown_at_once() {
             readings: vec![free(1.0), None, up_to(12.0, 120.0)],
             missing: None,
             skipped: 0,
+            is_the_last_once_more: false,
         });
     }
     assert_eq!(monitor.text_under(SPACE, 0, 0.0), "10%");
@@ -232,6 +238,7 @@ fn a_frozen_view_stands_still_and_misses_nothing() {
             readings: vec![free(9_500.0), free(1.0), up_to(90.0, 120.0), free(40.0)],
             missing: None,
             skipped: 0,
+            is_the_last_once_more: false,
         });
     }
     assert!(monitor.is_frozen());
@@ -274,6 +281,7 @@ fn graphs_mark_the_same_moment_and_not_the_same_place() {
             readings: vec![free(100.0), free(100.0), up_to(60.0, 120.0)],
             missing: None,
             skipped: 0,
+            is_the_last_once_more: false,
         });
     }
     change(monitor.page_mut(), |arrangement| {
@@ -307,6 +315,7 @@ fn the_limit_line_stays_at_the_limit() {
             readings: vec![up_to(value, 95.0)],
             missing: None,
             skipped: 0,
+            is_the_last_once_more: false,
         });
     };
     monitor.take(Moment {
@@ -314,6 +323,7 @@ fn the_limit_line_stays_at_the_limit() {
         readings: vec![up_to(60.0, 95.0)],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     assert_eq!(monitor.limit_line(0, 100.0, 101.0), (0.0, 0.0));
     read(&mut monitor, 95.0);

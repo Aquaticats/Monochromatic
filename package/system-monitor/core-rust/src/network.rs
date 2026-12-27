@@ -39,11 +39,11 @@ use crate::folders_of_the_kernel::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Reading, type Sheet } from './sheet_of_readings.ts';
+/// import { type Sheet, withoutAnEnd } from './sheet_of_readings.ts';
 /// ```
 use crate::sheet_of_readings::{
-    Reading,
     Sheet,
+    without_an_end,
 };
 /// Counters into speeds.
 ///
@@ -196,12 +196,14 @@ impl Network {
             key: format!("network/{name}/speed"),
             title: title.to_string(),
             stacked: false,
+            starts_hidden: false,
             place: FirstPlace::of(part, name, Shows::Speed),
         };
         let errors = FirstGraph {
             key: format!("network/{name}/errors"),
             title: format!("{title} errors"),
             stacked: false,
+            starts_hidden: false,
             place: FirstPlace::of(part, name, Shows::Errors),
         };
         let about: &str = kind_of(folders, name);
@@ -248,10 +250,8 @@ impl Network {
             ),
         ] {
             let key: String = format!("network/{name}/{what}");
-            let Some(value) = self.counters.per_second(&key, count, seconds) else {
-                continue;
-            };
-            sheet.put(
+            let speed_now: Option<f64> = self.counters.per_second(&key, count, seconds);
+            sheet.put_when_known(
                 Line {
                     key,
                     name: label.to_string(),
@@ -263,10 +263,7 @@ impl Network {
                     is_headline: false,
                     first_graph: graph.clone(),
                 },
-                Reading {
-                    value,
-                    top: None,
-                },
+                speed_now.map(without_an_end),
             );
         }
     }

@@ -128,6 +128,37 @@ pub struct Everything {
     sheet: Sheet,
 }
 
+/// What:
+///     Tells the log how long each reader took,
+///     with `RUST_LOG=debug`.
+/// Why:
+///     A device that is slow to answer delays all readers behind it.
+struct Steps {
+    /// When the present step began.
+    since: Instant,
+}
+
+/// The methods of the steps.
+impl Steps {
+    /// The first step begins now.
+    fn start() -> Self {
+        return Self {
+            since: Instant::now(),
+        };
+    }
+
+    /// The step with this name is over,
+    /// and the next one begins.
+    fn done(
+        &mut self,
+        reader: &str,
+    ) {
+        let now: Instant = Instant::now();
+        tracing::debug!(reader, took = ?now.duration_since(self.since), "read");
+        self.since = now;
+    }
+}
+
 /// The methods of the reader of everything.
 impl Everything {
     /// What:
@@ -149,16 +180,25 @@ impl Everything {
             None => 0.0,
         };
         self.sheet.start_a_new_moment();
+        let mut steps: Steps = Steps::start();
         self.processor.read(&self.folders, &mut self.sheet);
+        steps.done("processor");
         self.memory.read(&self.folders, seconds, &mut self.sheet);
-        self.graphics_cards.read(&mut self.sheet);
+        steps.done("memory");
+        self.graphics_cards.read(&self.folders, &mut self.sheet);
+        steps.done("graphics cards");
         self.used_space.read(&self.folders, &mut self.sheet);
+        steps.done("used space");
         self.load_and_pressure
             .read(&self.folders, seconds, &mut self.sheet);
+        steps.done("load and pressure");
         self.disks.read(&self.folders, seconds, &mut self.sheet);
+        steps.done("disks");
         self.network.read(&self.folders, seconds, &mut self.sheet);
+        steps.done("network");
         self.sensors
             .read(&self.folders, &self.graphics_cards.names(), &mut self.sheet);
+        steps.done("sensors");
         return &self.sheet;
     }
 

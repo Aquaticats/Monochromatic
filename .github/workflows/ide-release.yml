@@ -245,7 +245,7 @@ jobs:
         install-dependencies: 'false'
         # The image tasks run package/test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts, which imports
         # @monochromatic-dev/logger-core and @monochromatic-dev/container-limit-core by name; without a link node stops with
-        # ERR_MODULE_NOT_FOUND (run 42447007710, 2026-11-08, step "Build the base image (terminal release)").
+        # ERR_MODULE_NOT_FOUND (run 42447007710, 2026-11-08, in the step that built the base image).
         install-filter: '@monochromatic-dev/test-harness-core-matrix...'
 
     # The matrix names the architecture; the runner must really be it, or every later gate would check the wrong build.
@@ -279,11 +279,6 @@ jobs:
       id: container-bound
       run: node package/ide/app/bin/container-bounds-for-ci-runner.ts
 
-    # The IDE release image is built FROM localhost/monochromatic/terminal-release, which only the terminal package's
-    # image:release task builds (the ide tasks build the ide image on demand but not its base).
-    - name: Build the base image (terminal release)
-      run: pants --no-pantsd export-codegen //package/terminal/app:image.release
-
     - name: Build the IDE release build image
       run: pants --no-pantsd export-codegen //package/ide/app:image.release
 
@@ -291,7 +286,7 @@ jobs:
     # runner that refuses one of them fails here and not an hour into the build. The Alpine jobs of
     # music-player-release.yml prove --memory and --cpus on this runner image; --pids-limit and --ulimit were not proven; the disk weight is refused (CONTAINER_LIMIT_DISK_WEIGHT above).
     # The compiler version goes to the release notes: the image installs the stable toolchain of the day it is built
-    # (package/terminal/app/Containerfile.release), so each leg records which one. A matrix job cannot hand a value to
+    # (package/ide/app/Containerfile.release), so each leg records which one. A matrix job cannot hand a value to
     # a later job as an output (the legs would overwrite each other), so the line travels as a small artifact. Its name
     # does not start with asset-, so it is never released. The compiler must also be native for the runner: its host
     # triple is the target of this leg's build.

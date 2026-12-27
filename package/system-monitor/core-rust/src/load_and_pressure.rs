@@ -125,6 +125,7 @@ fn read_load(
                 key: "load".to_string(),
                 title: "Load".to_string(),
                 stacked: false,
+                starts_hidden: false,
                 place: FirstPlace::of(Part::Processor, "", Shows::Operations),
             },
         },
@@ -184,10 +185,15 @@ impl LoadAndPressure {
             ("full", "All waited", pressure.full.total),
         ] {
             let key: String = format!("pressure/{file}/{kind}");
-            let Some(waited) = self.waited.per_second(&key, total, seconds) else {
-                continue;
-            };
-            sheet.put(
+            let mut share: Option<Reading> = None;
+            if let Some(waited) = self.waited.per_second(&key, total, seconds) {
+                share = Some(Reading {
+                    // The counter and the clock are read a moment apart, so a full second can come out a little above 100.
+                    value: (waited / MICROSECONDS * WHOLE).min(WHOLE),
+                    top: Some(WHOLE),
+                });
+            }
+            sheet.put_when_known(
                 Line {
                     key,
                     name: name.to_string(),
@@ -202,14 +208,11 @@ impl LoadAndPressure {
                         key: format!("pressure/{file}"),
                         title: title.to_string(),
                         stacked: false,
+                        starts_hidden: false,
                         place: FirstPlace::of(part, "", Shows::Waiting),
                     },
                 },
-                Reading {
-                    // The counter and the clock are read a moment apart, so a full second can come out a little above 100.
-                    value: (waited / MICROSECONDS * WHOLE).min(WHOLE),
-                    top: Some(WHOLE),
-                },
+                share,
             );
         }
     }

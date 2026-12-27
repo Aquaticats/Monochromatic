@@ -8,7 +8,7 @@ and waits for what it does.
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 
 This crate is test support.
-The window tests of `package/terminal/app` and `package/file-manager/app` take it as a dev-dependency.
+The window tests of `package-paused/terminal/app` and `package-paused/file-manager/app` take it as a dev-dependency.
 
 ## What a started program gets
 

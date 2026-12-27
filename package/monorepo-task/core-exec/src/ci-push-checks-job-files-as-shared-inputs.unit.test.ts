@@ -546,7 +546,6 @@ await describe({
                   'ci-push-checks-browser-tests-changed.ts',
                   'ci-push-checks-browser-tests-task.ts',
                   'playwright-image.ts',
-                  'ensure-oxlint-config.ts',
                   'pants-command-goal-guard.ts',
                 ],
               ],
