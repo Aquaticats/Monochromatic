@@ -109,7 +109,7 @@ pub(super) fn output_of(
 ///     under the same bound and with the same empty input as a call of `podman`.
 ///     `&str` is borrowed text.
 /// Why:
-///     `service-install` asks the user manager this way.
+///     The automatic service asks the user manager this way when it takes the old installed units away.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
