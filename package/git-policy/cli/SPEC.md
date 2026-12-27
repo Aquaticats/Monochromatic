@@ -17628,9 +17628,11 @@ on the commit path:
   A command waits,
   bounded by `MERGE_LOCK_CEILING`,
   for the commit service's own live hold on `index.lock`
-  to end while it lands a held commit whose reference lock is gone,
+  to end while it lands a held commit whose reference lock is gone
+  or finishes its own landing,
   and then settles that held commit itself;
-  it waits for no other lock.
+  it waits for no other lock,
+  and the service waits for no hold of its own.
   At a command's start held commits whose locks are gone are settled before a saved merge is made again,
   and a saved merge made again is finished by the same command,
   so the next command after the reference lock goes lands both

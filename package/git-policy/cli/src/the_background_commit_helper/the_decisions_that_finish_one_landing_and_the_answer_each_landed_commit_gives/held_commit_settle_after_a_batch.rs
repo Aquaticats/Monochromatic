@@ -43,6 +43,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
     holder_is_running,
     marker_of,
 };
+/// A marked lock no process holds is set aside at the ceiling.
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::SYSTEM;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal::remove_if_unowned;
+use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan_where_only_a_writer_counts;
 /// The bound on waiting for the commit service's own live hold.
 use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 use std::path::{
@@ -65,6 +69,21 @@ use std::time::{
 ///  although the command is the next one after the reference lock went.
 ///  A lock any other program holds is not waited for,
 ///  and the wait ends at the merge ceiling.
+/// Whether `lock` is held by this process's own commit service,
+/// so the service never waits for its own hold.
+fn service_holds_the_lock(lock: &Path) -> bool {
+    let Some(marked) = marker_of(lock) else {
+        return false;
+    };
+    let Some(holder) = marked.holder.as_ref() else {
+        return false;
+    };
+    if holder.0 == i64::from(std::process::id()) {
+        return false;
+    }
+    return holder_is_running(Some(holder));
+}
+
 pub(crate) fn settle_a_held_commit_while_the_service_holds_the_index(
     git: &GitContext,
     git_dir: &Path,
@@ -72,7 +91,7 @@ pub(crate) fn settle_a_held_commit_while_the_service_holds_the_index(
     let began: Instant = Instant::now();
     loop {
         let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(git, git_dir, Clearing::Never);
-        let mut service_index: Option<PathBuf> = None;
+        let mut service_index: Option<(PathBuf, PathBuf)> = None;
         for (held, outcome) in &settled {
             let Settled::WaitsForLocks(standing) = outcome else {
                 continue;
@@ -80,19 +99,31 @@ pub(crate) fn settle_a_held_commit_while_the_service_holds_the_index(
             let index_lock: PathBuf = lock_path_of(held.index.as_path());
             if standing.len() == 1
                 && standing[0] == index_lock
-                && matches!(
-                    marker_of(index_lock.as_path()),
-                    Some(marked) if holder_is_running(marked.holder.as_ref())
-                )
+                && service_holds_the_lock(index_lock.as_path())
             {
-                service_index = Some(index_lock);
+                service_index = Some((index_lock, held.index.clone()));
             }
         }
-        let Some(index_lock) = service_index else {
-            return;
+        // A held record that is already gone still leaves the service finishing its own landing
+        //  under the same marked index lock, and a merge install would wait a command for that hold too.
+        let index_lock: PathBuf = if let Some((lock, _index)) = service_index.as_ref() {
+            lock.clone()
+        } else {
+            git_dir.join("index.lock")
         };
+        let index: PathBuf = git_dir.join("index");
+        if service_index.is_none() && !service_holds_the_lock(index_lock.as_path()) {
+            return;
+        }
         let remaining: Duration = MERGE_LOCK_CEILING.saturating_sub(began.elapsed());
         if remaining.is_zero() {
+            // A service that has ended left the marked lock behind; the same proof that
+            //  clears a dead owner's index lock sets it aside so this command can go on.
+            let _cleared = remove_if_unowned(
+                &SYSTEM,
+                index.as_path(),
+                &the_bounded_holder_scan_where_only_a_writer_counts,
+            );
             return;
         }
         let watch: Option<Watch> = index_lock.parent().and_then(Watch::on);
