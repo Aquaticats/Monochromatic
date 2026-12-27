@@ -50,6 +50,19 @@ in one file for the whole account:
 After `cd` into the project the variable is set,
 and after leaving it is what it was before.
 
+`folder-variables init` shows the shells of this computer in a list,
+and puts the hook into the start file of the shells that are ticked.
+`folder-variables init --every-shell` does it for all of them without a question,
+and `folder-variables init --no-shell` takes every line out.
+A line written by hand counts as there,
+and a line with the old `hook` command is replaced by the new line.
+`folder-variables init fish`,
+`bash`,
+`zsh` or `pwsh` prints the hook itself.
+The hook counts in shells without a prompt too,
+so an agent's program that reads the start file once finds what the hook gives.
+`folder-variables doctor` says when a shell of this computer lacks the line and what to type.
+
 ## How it decides
 
 - An entry is three lists of regexes:
@@ -141,14 +154,15 @@ and after leaving it is what it was before.
 
 ### Inserting
 
-(the owner chose "Variables and folder" on 2026-12-27).
+The owner chose "Variables and folder" on 2026-12-27.
 A file that several people or worktrees share cannot know who uses it and where it is.
 
 - `${NAME}` is a variable as it was before the project,
   and `${configDir}` is always the folder that holds the project's file.
   The owner chose that name,
   as it "avoids mistaking it for a PROJECT or some other env var",
-  and TypeScript has [the same one](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html)
+  and TypeScript has
+  [the same one](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-5.html)
   for the folder of a `tsconfig.json`.
   Other variables of the same file are not seen,
   and nothing carries over from one project into the next.
@@ -173,8 +187,8 @@ A file that several people or worktrees share cannot know who uses it and where 
 
 ### Appending
 
-(the owner asked "Should we only support append but not prepend?",
-and Claude agreed).
+The owner asked "Should we only support append but not prepend?",
+and Claude agreed.
 
 - `append` puts a text behind what is there,
   with the `separator` between them:
@@ -237,6 +251,7 @@ It changes nothing.
 
 - What is not in order:
   the hook is not loaded in this terminal,
+  a shell of this computer lacks the line in its start file,
   a file cannot be read or has a mistake,
   or a pattern allows more than it seems.
 - What the project of the current folder gets,
@@ -246,8 +261,10 @@ It changes nothing.
 
 ## What must hold
 
-- `cd project && command` works in fish,
-  bash and zsh.
+- The hook asks before each prompt and when the folder changes,
+  so `cd project && command` works in fish,
+  bash,
+  zsh and PowerShell 7.
 - A variable that the person changed meanwhile stays as they left it.
 - It works beside the hooks of chromapm and of `secret`,
   whatever order they are loaded in.
@@ -260,23 +277,24 @@ It changes nothing.
 Read on 2026-12-27.
 No program was found that decides about the variables of a folder by pairs of patterns.
 
-- **sudo** has the same pair for variables,
+- sudo has the same pair for variables,
   in another place:
   "if the pattern includes an equal sign (=),
-  both the variables name and value must match" (`env_keep` in the manual of `sudoers`).
+  both the variables name and value must match"
+  (`env_keep` in the manual of `sudoers`).
   Its patterns know only `*`.
-- **Emacs** has the same idea for the settings that a folder brings along
+- Emacs has the same idea for the settings that a folder brings along
   ([Safety of File Variables](https://www.gnu.org/software/emacs/manual/html_node/emacs/Safe-File-Variables.html)):
   a list of pairs of a name and a value that count without a question,
   and a class of "risky" names that such a question never adds to the list.
   It asks about everything else,
   and it can trust a whole folder.
-- **sshd** lets a person allow names with patterns (`AcceptEnv`),
+- sshd lets a person allow names with patterns (`AcceptEnv`),
   and not values.
   Its manual warns of `LD_PRELOAD`.
-- **direnv**,
-  **mise**,
-  **shadowenv** and [cascade](https://github.com/unrss/cascade) ask about a file or a folder as a whole.
+- direnv,
+  mise,
+  shadowenv and [cascade](https://github.com/unrss/cascade) ask about a file or a folder as a whole.
   What is allowed then can do anything.
 - [envy](https://github.com/mre/envy) keeps the values themselves in the file of the person,
   so a project brings nothing.

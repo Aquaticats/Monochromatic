@@ -13,9 +13,9 @@ whose tests write start files in a home folder of their own and start real fish,
 bash,
 zsh and pwsh.
 Open:
-`secret` has no PowerShell hook yet,
-the other four tools do not call this package yet,
-and the Windows branch of PowerShell's profile path is written but was not run on Windows.
+`async-prompt` does not call this package yet,
+because it ships for Windows,
+where this package does not build yet.
 
 Puts a tool's hook into the start file of every shell it has a hook for.
 Fish,
@@ -30,7 +30,7 @@ A tool decides these things:
   which says what the line does and which command changes it,
 - how its hook is started,
   written without the shell name,
-  such as `secret init` or `chromapm hook`,
+  such as `secret init` or `chromapm init`,
 - which shells it has a hook for,
 - whether the hook also counts in a shell in which nobody types,
   such as the one an agent starts.
@@ -63,8 +63,9 @@ not in a tool.
   An agent is not asked,
   and gets one sentence with `--every-shell` in it.
 
-In `chromapm` and `folder-variables` the word was `hook`,
+In `folder-variables` the word was `hook`,
 and nobody uses it yet.
+In `chromapm` a line with the old `hook` command is replaced by the new line.
 
 ## What is written
 
@@ -89,8 +90,13 @@ and one line.
   `TOOL init fish | source` and,
   for PowerShell,
   `Invoke-Expression (TOOL init pwsh | Out-String)`.
+- A tool can name a command that started its hook before.
+  A line with that command is replaced by the current line when the hook is put there,
+  and taken out when it is removed.
+  This is how a tool whose old command is gone moves a line that somebody wrote by hand.
 - `before-enter` has to come after everything else that changes what Enter does.
-  So a new line goes in front of its line.
+  So a new line goes in front of its line,
+  and a before-enter line that stands earlier in the file is moved to the end when its line is added.
 - A file is written in one step,
   a link is followed to the real file,
   and its rights stay.
@@ -100,11 +106,6 @@ and one line.
 - A line that somebody put into a block of their own is not taken out,
   because bash and zsh refuse a file with an empty block.
   The person is told to do it by hand.
-
-`secret` offers fish,
-bash and zsh here until it has a PowerShell hook.
-A tool says which shells it has a hook for,
-so `pwsh` stands in the package's own tests with the other three.
 
 ## Use
 

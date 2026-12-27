@@ -448,6 +448,25 @@ pub fn call_works_on_the_persons_own_storage(arguments: &[&str]) -> bool {
     });
 }
 
+/// What:
+/// `pub fn call_works_on_the_persons_own_storage_without_asking_the_manager(arguments: &[&str], facts: &StorageFacts) -> bool`
+/// answers whether the call works on the person's own storage when all four XDG variables stand at their usual places.
+/// Why:
+/// A checkout remembered within the day asks the manager nothing,
+/// so the usual XDG folders are compared without the socket question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function callWorksOnThePersonsOwnStorageWithoutAskingTheManager(arguments: string[], facts: StorageFacts): boolean { return cheapChecksHold(arguments, facts) && xdgFoldersMatchTheManager(facts, undefined); }
+/// ```
+pub fn call_works_on_the_persons_own_storage_without_asking_the_manager(
+    arguments: &[&str],
+    facts: &StorageFacts,
+) -> bool {
+    return cheap_storage_checks_hold(arguments, facts)
+        && xdg_folders_match_the_manager(facts, None);
+}
+
 /// The tests of the storage question.
 #[cfg(test)]
 #[path = "storage_of_the_person_tests.rs"]

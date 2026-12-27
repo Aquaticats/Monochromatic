@@ -104,6 +104,9 @@ The recorder itself also refuses any platform other than Linux x64.
 
 A scenario is a committed `.ts` file whose default export holds `name`,
 `title`,
+optional `shell`,
+which is `bash` when absent,
+`fish` or `zsh`,
 optional `columns` and `rows` (default 100 by 30),
 optional pacing settings,
 sample files,
@@ -461,11 +464,7 @@ then call the recorder with its built entry and the name the scenario types:
 ```sh
 # package/terminal-recording/recorder/README.md
 pants --no-pantsd export-codegen //package/terminal-recording/recorder:build
-node package/terminal-recording/recorder/dist/final/node/cli.mjs record \
-  package/terminal-recording/recorder/tests/fixtures/sample.scenario.ts \
-  --cli package/terminal-recording/recorder/dist/final/node/cli.mjs \
-  --name terminal-recorder \
-  --out /path/to/package/asset/readme/sample.cast
+node package/terminal-recording/recorder/dist/final/node/cli.mjs record package/terminal-recording/recorder/tests/fixtures/sample.scenario.ts --cli package/terminal-recording/recorder/dist/final/node/cli.mjs --name terminal-recorder --out /path/to/package/asset/readme/sample.cast
 ```
 
 A program that selects a mode by the name it was started under adds each
@@ -497,7 +496,9 @@ Inside the container:
   the host name is `recording`,
   the home folder is `/home/recorder`,
   and the prompt is `recorder@recording:~$ `.
-- the shell is `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
+- the shell is the entry of the scenario's `shell` field,
+  and bash when the field is absent.
+  Bash runs `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
   Its start-up sets the plain prompt,
   creates the invented `XDG_RUNTIME_DIR`
   (`/home/recorder/.run`) with owner-only permissions,
@@ -515,6 +516,50 @@ Inside the container:
 
 The cast header's `env.RECORDING_IMAGE` records the image name and its digest-qualified id,
 for example `localhost/monochromatic/terminal-recording:latest@sha256:...`.
+The cast header's `env.SHELL` and `command` name the chosen shell and its
+command.
+
+### Shells a scenario can name
+
+A scenario's optional `shell` field names the shell asciinema records.
+Absent it means `bash`,
+and a bash scenario records the same command,
+start file and `SHELL` value as before the field existed.
+
+Every shell is one entry in `src/recorded-shell.ts`:
+its name in `RECORDED_SHELL_NAMES`,
+its executable inside the recording image
+(also set as `SHELL` in the container and captured in the cast header),
+the complete asciinema `--command` string,
+and its start files,
+each with a relative path under `/recording/input` and its text.
+The start file sets the invented prompt,
+creates the invented `XDG_RUNTIME_DIR` when it is missing,
+keeps shell history out of the throwaway home,
+and sources the scenario's own start file in the invented home
+(`~/.bashrc` for bash,
+`~/.config/fish/config.fish` for fish,
+`~/.zshrc` for zsh).
+The recording image's `Containerfile` installs the shell,
+and a test scenario records in it.
+
+`bash` records `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
+`fish` records `/usr/bin/fish --no-config --private --interactive --features=no-query-term,no-mark-prompt --init-command 'source /recording/input/recording-fish'`.
+`--no-config` makes the staged start file the only configuration fish reads,
+`--private` stores no history,
+and `--features=no-query-term,no-mark-prompt` stops fish waiting for terminal
+answers the recording pseudo-terminal never sends and keeps OSC 133 prompt
+markers out of the cast.
+The fish start file also turns autosuggestions off,
+so the recording shows no dim ghost text from the image's filesystem.
+
+`zsh` records `ZDOTDIR=/recording/input/recording-zsh /usr/bin/zsh --no-globalrcs --interactive`.
+`ZDOTDIR` makes the staged start file `recording-zsh/.zshrc` the start file zsh reads,
+so the new-user questions of `zsh-newuser-install` never ask;
+`--no-globalrcs` keeps the image's `/etc/zsh` start files out.
+The zsh start file turns `PROMPT_SP` off,
+so zsh's end-of-line mark does not clear the row at every prompt,
+and zsh has no suggestions or highlighting beyond a plain zsh.
 
 Before writing the final `.cast`,
 the recorder scans it for private data.
@@ -524,8 +569,7 @@ A finding fails the recording and leaves the destination untouched.
 
 ```sh
 # package/terminal-recording/recorder/README.md
-node package/terminal-recording/recorder/dist/final/node/cli.mjs scan \
-  package/demo/asset/readme/demo.cast
+node package/terminal-recording/recorder/dist/final/node/cli.mjs scan package/demo/asset/readme/demo.cast
 ```
 
 The scan refuses:
@@ -551,9 +595,7 @@ and never repeat the matched private value.
 
 ```sh
 # package/terminal-recording/recorder/README.md
-node package/terminal-recording/recorder/dist/final/node/cli.mjs compare \
-  package/demo/asset/readme/a.cast \
-  package/demo/asset/readme/b.cast
+node package/terminal-recording/recorder/dist/final/node/cli.mjs compare package/demo/asset/readme/a.cast package/demo/asset/readme/b.cast
 ```
 
 A match prints `match:` and exits 0;
@@ -849,6 +891,9 @@ updating and closing the issue against a stand-in for the GitHub API.
 `test.container` records the committed sample fixture twice in the container,
 matches the replays,
 places sample files and records an outside change with its caption,
+records fish and zsh scenarios with their start files,
+prompts,
+sample files and outside changes,
 grants a scenario the capability,
 sysctl,
 packages and kernel module it names,

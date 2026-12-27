@@ -2,16 +2,38 @@
 //! Follow and bookmark verification never wait for a line on the service thread.
 //! The explicit local reads ask for one page at most.
 
-use std::io::{BufRead, BufReader, ErrorKind};
+use std::io::{
+    BufRead,
+    BufReader,
+    ErrorKind,
+};
 use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
-use std::process::{Child, Command, Stdio};
-use std::time::{Duration, Instant};
+use std::process::{
+    Child,
+    Command,
+    Stdio,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{
+    Context,
+    Result,
+    bail,
+    ensure,
+};
 use serde_json::Value;
 
-use super::{LEVELS, Source, US_PER_SECOND, Unit, severity};
+use super::{
+    LEVELS,
+    Source,
+    US_PER_SECOND,
+    Unit,
+    severity,
+};
 
 // Reuse the per-query journal budget of the Garage alert reader,
 // package/garage-file-sync/linux-client/src/alert-journal.ts (JOURNAL_TIMEOUT_MS).
@@ -24,7 +46,10 @@ pub(super) enum Query {
     Follow,
 }
 
-fn command(unit: &Unit, original: bool) -> Command {
+fn command(
+    unit: &Unit,
+    original: bool,
+) -> Command {
     let mut cmd = Command::new("journalctl");
     cmd.args(["--output=json", "--no-pager"])
         .arg(if unit.user { "--user" } else { "--system" })
@@ -40,13 +65,19 @@ fn command(unit: &Unit, original: bool) -> Command {
     return cmd;
 }
 
-fn lookup(cmd: &mut Command, cursor: &str) {
+fn lookup(
+    cmd: &mut Command,
+    cursor: &str,
+) {
     // Seeking a cursor can return a nearby entry if the original has expired.
     // The caller must compare the returned opaque cursor before using the row.
     cmd.arg(format!("--cursor={cursor}")).arg("--lines=+1");
 }
 
-pub(super) fn follow_command(source: &Source, query: &Query) -> Result<Command> {
+pub(super) fn follow_command(
+    source: &Source,
+    query: &Query,
+) -> Result<Command> {
     let mut cmd = command(&source.unit, false);
     if matches!(query, Query::Check) {
         lookup(
@@ -130,12 +161,20 @@ pub(super) struct Follower {
 }
 
 impl Follower {
-    pub(super) fn start(source: &Source, query: Query, live_since: i64) -> Result<Self> {
+    pub(super) fn start(
+        source: &Source,
+        query: Query,
+        live_since: i64,
+    ) -> Result<Self> {
         let mut cmd = follow_command(source, &query)?;
         return Self::spawn(&mut cmd, matches!(query, Query::Check), live_since);
     }
 
-    pub(super) fn spawn(cmd: &mut Command, checking: bool, live_since: i64) -> Result<Self> {
+    pub(super) fn spawn(
+        cmd: &mut Command,
+        checking: bool,
+        live_since: i64,
+    ) -> Result<Self> {
         let pipe = Pipe::start(cmd)?;
         pipe.stream.set_nonblocking(true)?;
         return Ok(Self {
@@ -224,7 +263,10 @@ pub(super) fn read_page(cmd: &mut Command) -> Result<Vec<Value>> {
         .context("Invalid journal JSON");
 }
 
-pub(super) fn preview(unit: &Unit, priority: usize) -> Result<String> {
+pub(super) fn preview(
+    unit: &Unit,
+    priority: usize,
+) -> Result<String> {
     // --lines without a count uses journalctl's own default page size.
     let rows = read_page(command(unit, false).args(["--lines", "--reverse"]))?;
     let mut output = Vec::new();
@@ -240,13 +282,20 @@ pub(super) fn preview(unit: &Unit, priority: usize) -> Result<String> {
     return Ok(output.join("\n"));
 }
 
-pub(super) fn show(unit: &Unit, cursor: &str) -> Result<String> {
+pub(super) fn show(
+    unit: &Unit,
+    cursor: &str,
+) -> Result<String> {
     let mut cmd = command(unit, true);
     lookup(&mut cmd, cursor);
     return original(&read_page(&mut cmd)?, unit, cursor);
 }
 
-pub(super) fn original(rows: &[Value], unit: &Unit, cursor: &str) -> Result<String> {
+pub(super) fn original(
+    rows: &[Value],
+    unit: &Unit,
+    cursor: &str,
+) -> Result<String> {
     let Some(row) = rows.first().filter(|row| {
         return unit.matches(row) && row["__CURSOR"].as_str() == Some(cursor);
     }) else {

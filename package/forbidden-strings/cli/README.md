@@ -83,46 +83,39 @@ so it reports only the findings.
 
 ## What's different
 
-### Native binary startup
-
-Rust with `lto = true`,
- `codegen-units = 1`,
- `opt-level = 3`,
-`panic = "unwind"`,
- `overflow-checks = true`,
- `strip = true`.
- No Node startup and no WASM init.
- Explicit regex rules compile once per distinct content;
-later invocations reload compact exact-literal groups plus regex-only engine bytes and rebuild one Aho-Corasick
-matcher,
-which meets the measured sub-100 ms pre-commit budget.
-
-### Linear-time matching
-
-The engine is derivative and product based with no backtracking,
- so no rule combination can exhibit catastrophic-backtracking behaviour.
-A set-level SIMD prefilter lets clean lines skip per-rule work.
-
-### Set-algebra rules
-
-Intersection `A & B` and complement `~(A)` are first-class in the dialect,
- so "match X but not Y" needs no lookaround.
- PCRE-family engines
-(gitleaks,
- trufflehog,
- secretlint,
- plain RE2) cannot do this;
- their workaround is per-rule allowlists,
- which scale badly.
-
-### Sensitive rules can live out-of-band
-
-The committed baseline holds non-sensitive rules;
- the gitignored appendix and the CI-only `FORBIDDEN_STRINGS_LIST` secret hold sensitive rules.
- Failure output never prints the matched substring,
- the surrounding line,
- or the rule pattern,
- so a rule body itself can be a secret.
+- Native binary startup.
+  Rust with `lto = true`,
+   `codegen-units = 1`,
+   `opt-level = 3`,
+  `panic = "unwind"`,
+   `overflow-checks = true`,
+   `strip = true`.
+   No Node startup and no WASM init.
+   Explicit regex rules compile once per distinct content;
+  later invocations reload compact exact-literal groups plus regex-only engine bytes and rebuild one Aho-Corasick
+  matcher,
+  which meets the measured sub-100 ms pre-commit budget.
+- Linear-time matching.
+  The engine is derivative and product based with no backtracking,
+   so no rule combination can exhibit catastrophic-backtracking behaviour.
+  A set-level SIMD prefilter lets clean lines skip per-rule work.
+- Set-algebra rules.
+  Intersection `A & B` and complement `~(A)` are first-class in the dialect,
+   so "match X but not Y" needs no lookaround.
+   PCRE-family engines
+  (gitleaks,
+   trufflehog,
+   secretlint,
+   plain RE2) cannot do this;
+   their workaround is per-rule allowlists,
+   which scale badly.
+- Sensitive rules can live out-of-band.
+  The committed baseline holds non-sensitive rules;
+   the gitignored appendix and the CI-only `FORBIDDEN_STRINGS_LIST` secret hold sensitive rules.
+   Failure output never prints the matched substring,
+   the surrounding line,
+   or the rule pattern,
+   so a rule body itself can be a secret.
 
 ## When to pick something else
 
@@ -185,20 +178,17 @@ The example below installs 0.7.0 on x86_64 Linux:
 
 ```sh
 # package/forbidden-strings/cli/README.md
-version=0.7.0
-target=x86_64-unknown-linux-gnu
-base="https://github.com/Aquaticats/Monochromatic/releases/download/forbidden-strings-v${version}"
-curl --fail --location --remote-name "${base}/forbidden-strings-${version}-${target}.tar.gz"
-curl --fail --location --remote-name "${base}/forbidden-strings-${version}-sha256sums.txt"
-sha256sum --check --ignore-missing "forbidden-strings-${version}-sha256sums.txt"
-gh attestation verify "forbidden-strings-${version}-${target}.tar.gz" \
-  --repo Aquaticats/Monochromatic
-tar --extract --gzip --file "forbidden-strings-${version}-${target}.tar.gz"
-install --directory --mode=0755 "${HOME}/.local/bin"
-install --mode=0755 "forbidden-strings-${version}-${target}/forbidden-strings" \
-  "${HOME}/.local/bin/"
-"${HOME}/.local/bin/forbidden-strings" --version
+curl --fail --location --remote-name "https://github.com/Aquaticats/Monochromatic/releases/download/forbidden-strings-v0.7.0/forbidden-strings-0.7.0-x86_64-unknown-linux-gnu.tar.gz"
+curl --fail --location --remote-name "https://github.com/Aquaticats/Monochromatic/releases/download/forbidden-strings-v0.7.0/forbidden-strings-0.7.0-sha256sums.txt"
+sha256sum --check --ignore-missing "forbidden-strings-0.7.0-sha256sums.txt"
+gh attestation verify "forbidden-strings-0.7.0-x86_64-unknown-linux-gnu.tar.gz" --repo Aquaticats/Monochromatic
+tar --extract --gzip --file "forbidden-strings-0.7.0-x86_64-unknown-linux-gnu.tar.gz"
+install --directory --mode=0755 "$HOME/.local/bin"
+install --mode=0755 "forbidden-strings-0.7.0-x86_64-unknown-linux-gnu/forbidden-strings" "$HOME/.local/bin/"
+"$HOME/.local/bin/forbidden-strings" --version
 ```
+
+Replace `0.7.0` and `x86_64-unknown-linux-gnu` throughout for another release or platform.
 
 `sha256sum --check --ignore-missing` checks the downloaded archive against the release's checksums file,
 and `gh attestation verify` checks its SLSA build provenance from this repository's release workflow.
@@ -267,7 +257,8 @@ The pieces:
   a repository root holding `forbidden-strings.append.txt` makes the scanner
   load that shared appendix and the optional `forbidden-strings.append.local.txt`,
   resolved against the repository root;
-  a clean clone therefore scans with the shared one alone and no environment variable is needed.
+  a clean clone therefore scans with the shared one alone and no environment
+  variable is needed.
   No file is generated from them.
 - A compiled runtime artifact lives under the current user's native cache root,
   partitioned by scanner version,
@@ -297,7 +288,8 @@ The rules list is resolved in this order:
 then `FORBIDDEN_STRINGS_RULES` environment variable,
 then the implicit default:
 when the repository root holds `forbidden-strings.append.txt`,
-the scanner loads that shared appendix plus the optional `forbidden-strings.append.local.txt`,
+the scanner loads that shared appendix plus the optional
+`forbidden-strings.append.local.txt`,
 resolved against the repository root;
 otherwise it loads `forbidden-strings.local.txt` at the repository root
 (or in the current working directory outside a Git repository).
@@ -331,7 +323,7 @@ and `%LOCALAPPDATA%` on Windows.
 forbidden-strings --rules ./other-rules.txt --all
 
 # via env var (CI-friendly: materialize from a secret, then run)
-FORBIDDEN_STRINGS_RULES=./materialized.txt forbidden-strings --all
+env FORBIDDEN_STRINGS_RULES=./materialized.txt forbidden-strings --all
 
 # eagerly compile one rules file without scanning
 forbidden-strings compile-rules --rules ./other-rules.txt
@@ -404,7 +396,8 @@ path  := one or more characters, none of them ","
 - A value with no `,` and no trailing `?` is one required entry equal to the whole value,
   which is exactly what it meant before lists existed.
   The only values whose meaning changed are those containing a `,` or ending in `?`.
-- Relative entries resolve against the repository root when the process runs inside a Git repository,
+- Relative entries resolve against the repository root when the process runs
+  inside a Git repository,
   and against the working directory otherwise.
   Absolute entries are used as written.
   The implicit appendix list resolves its paths against the repository root,
@@ -487,7 +480,8 @@ With `--builtin-rules`:
 - When no rules file resolves at all
   (no `--rules`,
    no env var,
-   and no `forbidden-strings.local.txt` at the repository root or in the working directory outside a repository),
+   and no `forbidden-strings.local.txt` at the repository root or in the working
+   directory outside a repository),
   the baseline alone is the ruleset;
    passing the flag is itself the configuration.
 - An explicitly named missing file
@@ -504,7 +498,8 @@ forbidden-strings --builtin-rules --rules ./rules.txt --all
 ```
 
 `--all` and positional files are mutually exclusive:
-passing both exits 2 with a usage error instead of silently dropping the positional list.
+passing both exits 2 with a usage error instead of silently dropping the
+positional list.
 
 ## Rule file format
 
@@ -850,13 +845,12 @@ because several threads list and scan the files.
 Callers that need the same order every time should sort the report,
 sending stderr into the pipe:
 
-```bash
-# bash, from the folder to scan
-set -o pipefail
-forbidden-strings --all 2>&1 | sort
+```sh
+# from the folder to scan
+bash -c 'set -o pipefail; forbidden-strings --all 2>&1 | sort'
 ```
 
-`pipefail` keeps the scanner's exit code,
+The `set -o pipefail` in the wrapper keeps the scanner's exit code,
 which the pipe would otherwise replace with the one from `sort`.
 
 Exit codes:
@@ -1118,7 +1112,8 @@ instead of scanning a name that names no file.
 ## Walker behaviour
 
 - `--all` semantics.
-  Walks the working tree from the repository root when the process runs inside a repository,
+  Walks the working tree from the repository root when the process runs inside a
+  repository,
   and from the working directory otherwise,
   via `ignore::WalkBuilder` in `src/walk.rs`:
   `.hidden(false)` (dotfiles like `.github/`,
@@ -1171,7 +1166,8 @@ instead of scanning a name that names no file.
    so secrets there fire;
    the tail past 8 KiB is skipped.
    Constant `BIN_PROBE_SIZE` in `src/lib.rs`.
-  A NUL-free file larger than the probe is streamed through `src/streaming_file_scan.rs` in chunks of complete lines,
+  A NUL-free file larger than the probe is streamed through `src/streaming_file_scan.rs`
+  in chunks of complete lines,
   so a multi-gigabyte text file does not stay whole in one worker's memory;
   line numbers remain file-wide.
 - Self-skip set.
@@ -1240,76 +1236,61 @@ and crash-reproduction guidance.
 
 ## Architecture
 
-### Two-form loader
-
-`src/rule/frx` owns the rule-file format
-and preserves whether each rule was written as a bare literal
-or an explicit regex.
-Bare literals still escape into the verbose dialect for the public engine compiler;
-runtime scanning instead retains their exact bytes.
-`/PATTERN/FLAGS` lines and multiline tail sections remain restricted regex rules,
-validated under their original global rule ids.
-
-### Hybrid runtime matcher
-
-`src/runtime_matcher.rs` de-duplicates exact literals into one overlapping Aho-Corasick matcher
-and compiles only explicit regex rules into `RegexSet`.
-Both subset-local outputs map back to original ids,
-sort,
-and de-duplicate before finding attribution.
-
-### Content-addressed runtime cache
-
-`src/runtime_cache/` hashes exact authoritative text,
-selects a scanner-version and platform partition,
-validates scanner-owned envelope metadata,
-rebuilds the literal matcher from compact groups,
-and decodes optional regex-only engine bytes.
-Scan-time repair and `compile-rules` share the same atomic publisher,
-which fills a private temporary file and renames it over the artifact,
-syncing nothing:
-a reader validates the whole artifact,
-so one a crash tore is rejected and recompiled,
-and forcing the bytes to the device only made the caller wait for a derived file.
-
-### Line-based batch scan
-
-`src/frx_scan.rs` splits each file's bytes into lines once
-and hands the buffer plus line-start offsets through a common matcher interface.
-Runtime sets merge Aho-Corasick and regex-subset ids;
-the built-in baseline retains `RegexSet::line_matches`.
-Each set runs under a `catch_unwind` boundary so a matcher fault fails closed as a synthetic finding.
-
-### Build-time baseline precompilation
-
-`build.rs` compiles `data/builtin-rules.txt` through the engine once at build time and serializes it (`to_bytes`);
-`lib.rs` embeds the blob with `include_bytes!` and the loader rebuilds it via the validating `from_bytes`,
-never recompiling.
-This trusted embedded path remains separate from the mutable runtime cache envelope.
-Cargo compiles build scripts' dependencies unoptimized by default,
-so `Cargo.toml` sets `build-override` `opt-level = 3` for the release and dev profiles,
-and the engine builds the baseline's rules on one worker thread per core
-(see [the Cargo build-override write-up][cargo-build-override-opt-level]).
-
-### Concurrent load and walk
-
-Rule loading and `--all` file walking run concurrently via `rayon::join` (they share no state);
- files then fan out across the rayon thread pool for the parallel scan.
-
-### `ignore` crate walker + in-process gix-index union
-
-`--all` uses `ignore::WalkBuilder`
-(honouring `.gitignore`,
- `.git/info/exclude`,
- and global excludes) and unions the result
-with an in-process `gix_index::File` read of `.git/index` so `git add -f` files are still discovered.
- See `src/walk.rs`.
-
-### Bundled `data/betterleaks-default-config.toml`
-
-Upstream-vendored provenance for the betterleaks port;
- the embedded baseline is derived from it,
- and `port-betterleaks-relaxations.ts` records the lossy translations applied during the port.
+- Two-form loader.
+  `src/rule/frx` owns the rule-file format
+  and preserves whether each rule was written as a bare literal
+  or an explicit regex.
+  Bare literals still escape into the verbose dialect for the public engine compiler;
+  runtime scanning instead retains their exact bytes.
+  `/PATTERN/FLAGS` lines and multiline tail sections remain restricted regex rules,
+  validated under their original global rule ids.
+- Hybrid runtime matcher.
+  `src/runtime_matcher.rs` de-duplicates exact literals into one overlapping Aho-Corasick matcher
+  and compiles only explicit regex rules into `RegexSet`.
+  Both subset-local outputs map back to original ids,
+  sort,
+  and de-duplicate before finding attribution.
+- Content-addressed runtime cache.
+  `src/runtime_cache/` hashes exact authoritative text,
+  selects a scanner-version and platform partition,
+  validates scanner-owned envelope metadata,
+  rebuilds the literal matcher from compact groups,
+  and decodes optional regex-only engine bytes.
+  Scan-time repair and `compile-rules` share the same atomic publisher,
+  which fills a private temporary file and renames it over the artifact,
+  syncing nothing:
+  a reader validates the whole artifact,
+  so one a crash tore is rejected and recompiled,
+  and forcing the bytes to the device only made the caller wait for a derived file.
+- Line-based batch scan.
+  `src/frx_scan.rs` splits each file's bytes into lines once
+  and hands the buffer plus line-start offsets through a common matcher interface.
+  Runtime sets merge Aho-Corasick and regex-subset ids;
+  the built-in baseline retains `RegexSet::line_matches`.
+  Each set runs under a `catch_unwind` boundary so a matcher fault fails closed as a synthetic finding.
+- Build-time baseline precompilation.
+  `build.rs` compiles `data/builtin-rules.txt` through the engine once at build time and serializes it (`to_bytes`);
+  `lib.rs` embeds the blob with `include_bytes!` and the loader rebuilds it via the validating `from_bytes`,
+  never recompiling.
+  This trusted embedded path remains separate from the mutable runtime cache envelope.
+  Cargo compiles build scripts' dependencies unoptimized by default,
+  so `Cargo.toml` sets `build-override` `opt-level = 3` for the release and dev profiles,
+  and the engine builds the baseline's rules on one worker thread per core
+  (see [the Cargo build-override write-up][cargo-build-override-opt-level]).
+- Concurrent load and walk.
+  Rule loading and `--all` file walking run concurrently via `rayon::join` (they share no state);
+   files then fan out across the rayon thread pool for the parallel scan.
+- `ignore` crate walker + in-process gix-index union.
+  `--all` uses `ignore::WalkBuilder`
+  (honouring `.gitignore`,
+   `.git/info/exclude`,
+   and global excludes) and unions the result
+  with an in-process `gix_index::File` read of `.git/index` so `git add -f` files are still discovered.
+   See `src/walk.rs`.
+- Bundled `data/betterleaks-default-config.toml`.
+  Upstream-vendored provenance for the betterleaks port;
+   the embedded baseline is derived from it,
+   and `port-betterleaks-relaxations.ts` records the lossy translations applied during the port.
 
 ## Script linting
 

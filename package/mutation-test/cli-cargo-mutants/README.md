@@ -87,10 +87,7 @@ which asks the labelled `systemd-run` stand-in to refuse the unit for `sub.rs` s
 
 ```bash
 # Pants target: any Rust product, with its own campaign task
-pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.parallel -- \
-  --task //package/some/cli:mutation.scoped --tag-env SOME_IMAGE_TAG \
-  --image-repository localhost/some-test --from-tag development \
-  --scope-prefix src/ <label> <file.rs>...
+pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.parallel -- --task //package/some/cli:mutation.scoped --tag-env SOME_IMAGE_TAG --image-repository localhost/some-test --from-tag development --scope-prefix src/ '<label>' '<file.rs>...'
 ```
 
 The launcher starts one capped `systemd-run --user` unit per file and returns at once.
@@ -310,8 +307,7 @@ Two files that collapse to one unit name make the launch fail before anything st
 ## Slot limiter
 
 ```bash
-pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.gate-slot -- \
-  pants --no-pantsd export-codegen //package/some/cli:test.container
+pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.gate-slot -- pants --no-pantsd export-codegen //package/some/cli:test.container
 ```
 
 The limiter holds no lock.

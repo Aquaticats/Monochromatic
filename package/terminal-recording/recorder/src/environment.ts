@@ -259,7 +259,10 @@ export function createPodmanRecordingEnvironment({
       /**
        Container rights requested by the scenario, absent when none.
        */
-      const { container: scenarioContainer, } = request.scenario;
+      const {
+        container: scenarioContainer,
+        shell: scenarioShell,
+      } = request.scenario;
       /**
        Complete podman run argument list for this recording.
        */
@@ -272,6 +275,9 @@ export function createPodmanRecordingEnvironment({
         ...scenarioContainer === undefined
           ? {}
           : { container: scenarioContainer, },
+        ...scenarioShell === undefined
+          ? {}
+          : { shell: scenarioShell, },
       },);
       /**
        Podman container name for this recording, derived from its unique staging folder.

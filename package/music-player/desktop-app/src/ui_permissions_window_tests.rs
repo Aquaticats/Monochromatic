@@ -151,6 +151,7 @@ fn the_list_names_the_row_under_the_keyboard() {
             "template-0",
             "template-1",
             "auto-play",
+            "volume",
             "invert-theme",
             "text-size",
             "memory",

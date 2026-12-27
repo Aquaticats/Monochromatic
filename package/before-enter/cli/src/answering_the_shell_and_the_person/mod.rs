@@ -21,6 +21,9 @@
 //! - `asking_about_a_held_line.rs`
 //! - `hook_text_for_each_shell.rs`
 //! - `telling_where_the_rules_are.rs`
+//! - `telling_how_a_rule_acted.rs`
+//! - `offering_the_start_line.rs`
+//! - `checking_and_explaining_a_line.rs`
 //! - `running_the_command_line.rs`
 //!
 //! In TS you'd write (pseudocode):
@@ -37,6 +40,9 @@
 //! export * from './asking_about_a_held_line';
 //! export * from './hook_text_for_each_shell';
 //! export * from './telling_where_the_rules_are';
+//! export * from './telling_how_a_rule_acted';
+//! export * from './offering_the_start_line';
+//! export * from './checking_and_explaining_a_line';
 //! export * from './running_the_command_line';
 //! ```
 
@@ -72,6 +78,16 @@ pub mod hook_text_for_each_shell;
 
 /// Writes where the rule folder is and what is in its files.
 pub mod telling_where_the_rules_are;
+
+/// Words what one rule looked at and did,
+/// for `explain`.
+pub mod telling_how_a_rule_acted;
+
+/// Offers the start line and changes the start files of the shells.
+pub mod offering_the_start_line;
+
+/// Checks one typed line and explains what the rules did with it.
+pub mod checking_and_explaining_a_line;
 
 /// Runs `init`,
 /// `check`,

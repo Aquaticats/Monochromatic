@@ -773,10 +773,8 @@ and after each edit of the unit file:
 # Install the built watcher copy before restarting the unit.
 pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install
 # systemd/claude-cpu-watch.service is the single source of the unit; the installed file is a copy of it.
-cp "${HOME}/Monochromatic/package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service" \
-  "${HOME}/.config/systemd/user/claude-cpu-watch.service.new"
-mv --no-target-directory "${HOME}/.config/systemd/user/claude-cpu-watch.service.new" \
-  "${HOME}/.config/systemd/user/claude-cpu-watch.service"
+cp "$HOME/Monochromatic/package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service" "$HOME/.config/systemd/user/claude-cpu-watch.service.new"
+mv --no-target-directory "$HOME/.config/systemd/user/claude-cpu-watch.service.new" "$HOME/.config/systemd/user/claude-cpu-watch.service"
 systemctl --user daemon-reload
 systemctl --user restart claude-cpu-watch.service
 ```

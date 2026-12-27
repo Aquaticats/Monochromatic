@@ -187,6 +187,7 @@ fn shell_command(shell: Shell) -> (&'static str, Vec<&'static str>) {
         Shell::Bash => ("bash", vec!["--norc", "-c"]),
         Shell::Zsh => ("zsh", vec!["-f", "-c"]),
         Shell::Fish => ("fish", vec!["--no-config", "-c"]),
+        Shell::Pwsh => ("pwsh", vec!["-NoProfile", "-Command"]),
     };
 }
 

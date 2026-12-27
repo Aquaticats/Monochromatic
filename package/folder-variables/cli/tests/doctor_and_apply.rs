@@ -92,6 +92,7 @@ fn doctor_says_the_hook_is_not_loaded_and_ends_one() {
 #[test]
 fn doctor_reports_set_and_not_allowed_without_fault_for_a_value_not_allowed() {
     let world: World = world(Some(ALLOWED));
+    common::install_hook_lines(&world);
     let project: PathBuf = folder(&world, "work/proj");
     write_project(
         &project,
@@ -117,6 +118,7 @@ fn doctor_reports_set_and_not_allowed_without_fault_for_a_value_not_allowed() {
 #[test]
 fn doctor_says_the_usual_slip_of_another_folder_and_which_entry() {
     let world: World = world(Some(ALLOWED));
+    common::install_hook_lines(&world);
     let project: PathBuf = folder(&world, "work/dev/proj");
     write_project(&project, r#"{ "APP_ENV": "prod" }"#);
     let output_3 = run_doctor(&world, &project, true, &[]);
@@ -171,6 +173,50 @@ fn a_pattern_warning_does_not_stop_the_pair_from_counting() {
     let script: String = String::from_utf8_lossy(&output_5.stdout).into_owned();
     assert!(script.contains("export SAFE='anything'"), "{script}");
     assert_eq!(output_5.status.code(), Some(0));
+}
+
+#[test]
+fn apply_for_pwsh_quotes_values_and_writes_powershell_assignments() {
+    let value: &str = "a 'b' `c` $d\nnext é中";
+    let world: World = world(Some(
+        r#"{
+      "allowed": [
+        { "name": ["SAFE"], "value": ["(?s).*"], "in": ["~/work/.*"] }
+      ]
+    }"#,
+    ));
+    let project: PathBuf = folder(&world, "work/proj");
+    let json: String = format!(
+        "{{ \"SAFE\": \"{}\" }}",
+        value
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('\n', "\\n")
+    );
+    write_project(&project, &json);
+    let mut command = Command::new(&world.binary);
+    command.arg("apply");
+    command.arg("--shell=pwsh");
+    command.arg(format!("--folder={}", project.display()));
+    command.current_dir(&project);
+    command.env_clear();
+    command.env("HOME", &world.home);
+    command.env("XDG_CONFIG_HOME", world.home.join(".config"));
+    command.env("PATH", format!("{}:/usr/bin:/bin", world.bin.display()));
+    command.env("LANG", "C.UTF-8");
+    let output = command.output().expect("run apply for pwsh");
+    let script: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    let quoted: String = value.replace('\'', "''");
+    assert!(
+        script.contains(&format!("$env:SAFE = '{quoted}'\n")),
+        "{script}"
+    );
+    assert!(
+        script.contains("$env:FOLDER_VARIABLES_RECORD = '"),
+        "{script}"
+    );
+    assert!(!script.contains("export "), "{script}");
+    assert_eq!(output.status.code(), Some(0));
 }
 
 #[test]

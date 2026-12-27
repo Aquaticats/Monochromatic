@@ -584,21 +584,11 @@ the next real publish tries them:
 ```bash
 # .github/workflows/site-publish.yml
 node package/monorepo-task/core-exec/src/site-publish-create-release.ts
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" \
-  --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" \
-  --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS" \
-  --rewrite-all
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/publish/fastly-task.ts --build "$BUILD"
+pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
+pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS" --rewrite-all
+pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/fastly-task.ts --build "$BUILD"
 node package/monorepo-task/core-exec/src/site-publish-wait-for-origin.ts
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/publish/verify-task.ts --build "$BUILD" \
-  --base https://aquati.cat --base https://amazon.aquati.cat \
-  --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat \
-  --base https://mirror.fastly.aquati.cat
+pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/verify-task.ts --build "$BUILD" --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat --base https://mirror.fastly.aquati.cat
 ```
 
 Locally,

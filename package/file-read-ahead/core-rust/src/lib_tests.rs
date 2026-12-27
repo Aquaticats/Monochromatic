@@ -6,6 +6,10 @@
 
 /// Everything of the crate under test.
 use super::*;
+use std::io::{
+    Seek,
+    SeekFrom,
+};
 /// A lock,
 /// its signal and a shared pointer for the pretended drive.
 use std::sync::{

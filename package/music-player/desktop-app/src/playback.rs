@@ -47,11 +47,11 @@ use std::path::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const AUDIO_EXTENSIONS = ["flac", "wav", "wave", "mp3", "ogg", "oga", "opus",
-///   "m4a", "m4b", "mp4", "aac", "aiff", "aif", "aifc"] as const;
+///   "m4a", "m4b", "mp4", "webm", "mkv", "mka", "aac", "aiff", "aif", "aifc"] as const;
 /// ```
 const AUDIO_EXTENSIONS: &[&str] = &[
-    "flac", "wav", "wave", "mp3", "ogg", "oga", "opus", "m4a", "m4b", "mp4", "aac", "aiff", "aif",
-    "aifc",
+    "flac", "wav", "wave", "mp3", "ogg", "oga", "opus", "m4a", "m4b", "mp4", "webm", "mkv", "mka",
+    "aac", "aiff", "aif", "aifc",
 ];
 
 /// What:

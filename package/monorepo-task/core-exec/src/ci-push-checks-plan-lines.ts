@@ -4,6 +4,11 @@
  @module
  */
 
+import {
+  NIGHTLY_FIRST_SLOT,
+  nightlySlotCountOf,
+  slottedMatrixOf,
+} from './ci-push-checks-nightly-machines.ts';
 import type {
   CheckDecision,
   WorkflowEventName,
@@ -26,11 +31,13 @@ import type {
 
  @param recordsDetail - the store's own line, or why this run read none
 
+ @param bounded - whether this run's jobs share the numbered nightly slots
+
  @returns the lines, in a stable order: the run's own facts, then each check's
 
  @example
  ```ts
- outputLinesOf({ event: 'push', headCommit, decisions, recordsDetail: '2 run(s) read' });
+ outputLinesOf({ event: 'push', headCommit, decisions, recordsDetail: '2 run(s) read', bounded: false });
  ```
  */
 export function outputLinesOf({
@@ -38,11 +45,13 @@ export function outputLinesOf({
   headCommit,
   decisions,
   recordsDetail,
+  bounded,
 }: {
   readonly event: WorkflowEventName;
   readonly headCommit: string;
   readonly decisions: readonly CheckDecision[];
   readonly recordsDetail: string;
+  readonly bounded: boolean;
 },): readonly string[] {
   /**
    The checks the workflow must run, in catalogue order.
@@ -63,9 +72,18 @@ export function outputLinesOf({
     `event=${event}`,
     `head=${headCommit}`,
     `records=${recordsDetail}`,
+    `bounded=${String(bounded,)}`,
     `checks-run=${idsOf(running,)}`,
     `checks-failed=${idsOf(failing,)}`,
   ];
+  /**
+   How many numbered concurrency slots this run's jobs share.
+   */
+  const slotCount = nightlySlotCountOf({ decisions, },);
+  /**
+   The next slot number a matrix leg takes.
+   */
+  let nextSlot = NIGHTLY_FIRST_SLOT;
   for (const decision of decisions) {
     lines.push(
       `check-${decision.id}-runs=${String(decision.run,)}`,
@@ -79,7 +97,28 @@ export function outputLinesOf({
       lines.push(`check-${decision.id}-packages=${decision.packages}`,);
     }
     if (decision.matrix !== undefined) {
-      lines.push(`check-${decision.id}-matrix=${decision.matrix}`,);
+      /**
+       The matrix with a slot number on each running leg that holds a GitHub machine.
+       */
+      const slotted = decision.run
+        ? slottedMatrixOf({
+          matrix: decision.matrix,
+          firstSlot: nextSlot,
+          slotCount,
+        },)
+        : undefined;
+      /**
+       The matrix text with its slots, and the next slot number after it.
+       */
+      const {
+        matrix: slottedMatrix,
+        nextSlot: afterSlot,
+      } = slotted ?? {
+        matrix: decision.matrix,
+        nextSlot,
+      };
+      nextSlot = afterSlot;
+      lines.push(`check-${decision.id}-matrix=${slottedMatrix}`,);
     }
   }
   return lines;

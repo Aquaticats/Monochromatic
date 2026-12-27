@@ -5,6 +5,7 @@ EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
 Shadows `podman`.
 Started as `podman`,
 it deals with six Podman quirks for one call,
+starts the automatic cleaning when podman can leave something behind,
 then replaces itself with the real `podman`.
 Standard output is the real podman's,
 byte for byte,
@@ -17,20 +18,66 @@ Why it exists:
 terminals with stand-ins of `secret-store` need builds to start each step with its stand-in runtime,
 and Podman 6.2.1 has faults that stop containers or copy an address that answers nowhere.
 The design is in `doc/planning/a-podman-of-ours-in-front.md`.
-It is not linked anywhere yet.
+It belongs into the tools of the whole account,
+as `podman` in `~/.local/bin`,
+because the folders of a checkout stand behind `/usr/bin` in a person's terminal
+(see "Install").
 
 ## Modes
 
 - Started as `podman` (a link to the binary,
   such as one in a folder first on `PATH`),
-  it is the shadow described below.
+  it is the shadow described below,
+  and a call that can leave something behind also starts the automatic cleaning service.
 - Started under any other name,
   such as `podman-shadow`,
   it runs the `lean` subcommand,
-  which removes what Podman leaves behind after its age,
+  which runs one pass by hand or removes what Podman leaves behind after its age,
   or answers `--help` and `--version`.
   The artifact is deliberately not named `podman`,
   so a build output or a folder on `PATH` never shadows podman by accident.
+
+## Install
+
+It has to stand in front of the installed `podman` on `PATH`,
+in every terminal and every folder.
+`chromapm` puts it there:
+this entry goes into the tools of the account,
+`~/.config/monochromatic-dev/toolchain/chromapm.plan.jsonc`:
+
+```json
+"cargo:monochromatic-podman-shadow": {
+  "request": "github:Aquaticats/Monochromatic@latest",
+  "route": "archive",
+  "bins": ["podman-shadow"],
+  "os": ["linux"],
+  "options": {
+    "tagPrefix": "monochromatic-podman-shadow-v",
+    "postinstall": {
+      "when": "always",
+      "link": { "sourceBin": "podman-shadow", "linkName": "podman" }
+    }
+  }
+}
+```
+
+Then these two commands fetch it and link it as `podman` in `~/.local/bin`:
+
+```sh
+# in any folder, in fish, bash, zsh or PowerShell
+chromapm update --global cargo:monochromatic-podman-shadow
+chromapm install --global
+```
+
+`~/.local/bin` has to stand before `/usr/bin` on `PATH`.
+Nothing else is installed:
+the cleaning starts with the first call that can leave something behind,
+and takes the units of an older install away.
+
+Pants asks each `podman` on `PATH` for its version without handing it a `PATH`.
+This program cannot find the real one then,
+says so and ends with status `127`,
+and Pants takes the installed `podman`.
 
 ## How it hands over
 
@@ -214,7 +261,8 @@ and pause processes nobody needs.
 EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE.
 Its releases are alphas and are on GitHub as archives,
 in no registry.
-No timer runs it until somebody runs `podman-shadow lean service-install`.
+A call of `podman` that can leave something behind starts the automatic cleaning service,
+and a person can still run one pass by hand with `podman-shadow lean`.
 
 It works as the account that starts it,
 never as root.
@@ -229,7 +277,6 @@ podman-shadow lean --dry-run
 podman-shadow lean --repository ~/Monochromatic
 podman-shadow lean --deadline-minutes 30
 podman-shadow lean end-pause-process --runtime-folder /path/to/a/runtime/folder
-podman-shadow lean --repository ~/Monochromatic service-install
 ```
 
 - `--dry-run` removes nothing,
@@ -340,9 +387,19 @@ median 0.953 ms,
 and after the 1 ms pause that lets systemd read the login line first the whole Rust question took 1.957 to 2.273 ms);
 a manager that does not answer by then counts as one that cannot be told.
 The record is one small file per main checkout below `checkouts` in `$XDG_STATE_HOME/podman-lean`,
-or in `~/.local/state/podman-lean`:
-written whole in one step,
-and touched at most once a day.
+or in `~/.local/state/podman-lean`,
+named by the hash of the checkout path and holding the checkout path,
+the mount point under which it stood,
+and a header line for the form of the content.
+It is staged in the state folder beside `checkouts` and renamed into place,
+so a process killed while writing leaves nothing below `checkouts`,
+and it is touched at most once a day.
+A record that is empty,
+of an older form or otherwise not what it has to be is not read as a record,
+and the next call writes it anew.
+Only names of sixteen lowercase hexadecimal digits are read as records;
+a staged file or other leftover there is left alone until it is older than a day,
+and is then removed.
 A failure to write it is silent and never stops or delays the call.
 A hundred worktrees of one repository make one record.
 
@@ -381,8 +438,20 @@ Exit status:
    A checkout that cannot be read now,
    wholly or in part,
    keeps every named image and volume in that pass and the pass says which checkout it was.
-   A remembered checkout is forgotten only when its folder is not there
-   while the folder above it is there and can be read.
+   When a remembered checkout's folder is not there,
+   the pass walks upward to the nearest folder still there,
+   and compares the mount point covering that folder with the mount point recorded for the checkout.
+   The same mount point means the disk is there and the checkout was deleted,
+   so its record is forgotten.
+   Another mount point means the disk is not mounted,
+   so every named image and volume stays.
+   A checkout folder that still exists on another mount point now,
+   such as an empty mount point folder after its disk went,
+   also keeps everything named.
+   A record of a disk that never comes back is forgotten once it was untouched for longer than the pass's longest age.
+   A record that is empty or malformed is no record:
+   it is ignored rather than failing the whole list,
+   and removed once it is older than a day.
    With no checkout remembered,
    nothing with a name goes.
 4. It judges containers,
@@ -394,75 +463,113 @@ Each removal line goes to standard error before the removal,
 and the summary goes to standard output;
 both start with `podman-lean:`.
 
-### Running it from a timer
+### The automatic service
+
+Nothing is installed.
+A call of `podman` that can leave something behind and works on the person's own storage:
+
+1. records when podman was last used in `last-use` in `$XDG_STATE_HOME/podman-lean`,
+   or `~/.local/state/podman-lean`;
+2. asks the account's user manager for a transient service unit,
+   named `podman-shadow-lean-<pid>-<nanoseconds>.service`,
+   with `systemd-run --user` when no service holds the lifetime lock `service.lock`.
+   The call does not wait for the unit and prints nothing about it.
+   Without a user manager,
+   or when it does not answer,
+   the call goes on without a word.
+   A call that works on another storage,
+   such as one with a throwaway `HOME` or other XDG folders,
+   starts neither the service nor a record.
+   `podman --version`,
+   `podman ps` and the like start nothing.
+
+The service runs under the manager of the account,
+so the end of a terminal or of an agent's run does not end it.
+It runs only one at a time:
+its process holds an exclusive lock on `service.lock` until it ends.
+The transient unit carries the limits of the old installed unit beside their measurements:
+`MemoryMax`,
+`TasksMax`,
+`CPUQuota`,
+`IOWeight=5`,
+`Nice=15`,
+`IOSchedulingClass=idle`,
+and `KillMode=process`.
+It gets only the manager's own environment and starts the program by its whole path.
+Its first pass runs soon after its start when the last pass is an hour old,
+missed hours make one pass,
+and after that a pass runs when the last one is an hour old.
+The end waits for a pass that runs.
+Three hours after the last recorded use it releases its lifetime lock and ends.
+A pass calls the real `/usr/bin/podman` and never the shadow,
+so a pass does not count as a use.
+
+A call in the moment of the service's end finds the service or starts a new one.
+The order on both sides is:
+
+- the call sets `last-use` first,
+  then takes `service-change.lock`,
+  then tries `service.lock`,
+  then checks the start marker `service-starting`,
+  writes it,
+  and releases `service-change.lock` before it starts the unit;
+- the service checks `last-use` without the lock while the hour is not passing,
+  and when the three hours are old it takes `service-change.lock`,
+  reads `last-use` again under it,
+  drops `service.lock` while it still holds the change lock,
+  clears the start marker,
+  and releases the change lock.
+
+Thus a call that set `last-use` before the service read it keeps the service alive,
+and a call that set it after that read waits for the change lock and then finds `service.lock` free.
+The start marker is trusted for ten seconds only:
+if a call stops between marking and starting the unit its marker expires,
+and the next call starts the service.
+A start that races another is harmless:
+only one service can hold `service.lock`,
+and the other unit exits at once.
+
+Where to read what it did:
 
 ```sh
 # package/podman-shadow/cli/README.md
-podman-shadow lean --repository ~/Monochromatic service-install
-systemctl --user list-timers podman-lean.timer
-journalctl --user --unit=podman-lean.service
+journalctl --user --unit='podman-shadow-lean-*.service'
 ```
 
-`service-install` writes `podman-lean.service` and `podman-lean.timer` into `~/.config/systemd/user`
-and enables the timer,
-so one pass runs each hour.
-It writes the same unit names the old program used,
-and their `ExecStart` is `podman-shadow lean`,
-so an install replaces those units without adding a second timer.
-An older installed `podman-lean` and its running timer are left alone until someone runs this install.
-The journal command shows the passes and what each printed.
-It refuses when the installed program,
-`.cache/chromapm-bin/podman-shadow` of the main checkout,
-is not there.
+Each pass prints its removal lines on standard error and its summary on standard output,
+both starting with `podman-lean:`,
+as a manual pass does.
 
-- `--no-enable` writes the units and enables and starts nothing.
-- `--unit-directory` writes them somewhere else.
-- It exits 0 when the units are written and,
-  without `--no-enable`,
-  the timer is enabled,
-  and 1 when not.
-  `--dry-run` and `--deadline-minutes` are refused with it (exit 2).
+To stop it now:
 
-The service is `Type=oneshot`:
-its `ExecStart` names the program,
-`lean` and `--repository` whole,
-in quotes and with `:` in front so that no character of a folder's name is read as anything else,
-and its `PATH` holds `%h/.local/bin`,
-`%h/.cargo/bin`,
-`/usr/local/bin`,
-`/usr/bin` and `/bin`,
-where `git` and `podman` are looked for.
-A pass needs nothing from a terminal:
-every program it starts gets an empty input and is waited for within a bound.
-The limits and what they were measured from stand beside them in the unit.
+```sh
+# package/podman-shadow/cli/README.md
+systemctl --user stop 'podman-shadow-lean-*.service'
+```
 
-The timer runs on the clock hour.
-An hour that comes while a pass still runs starts no second pass beside it;
-one more starts when that pass ends,
-however many hours came meanwhile.
-`Persistent=true` makes up the hours missed while the machine was off or nobody was logged in by one pass,
-not one for each.
-Without lingering (`loginctl enable-linger`) the timer runs only while the account is logged in.
+The next call of podman that can leave something behind starts it again.
+To keep it from starting:
 
-#### Installing again
+```sh
+# package/podman-shadow/cli/README.md
+touch "${XDG_STATE_HOME:-$HOME/.local/state}/podman-lean/no-automatic-cleaning"
+systemctl --user stop 'podman-shadow-lean-*.service'
+```
 
-The install never reloads the user manager
-([the record of this workstation's reload](../../../doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md)).
-A manager that already holds one of the units is made to let go of it:
-the failed state of the service is cleared,
-the timer is stopped,
-and the install waits up to five seconds.
-The service is never stopped,
-so a pass that is running is not cut.
-A manager that started with the timer enabled,
-which is every login or boot after an install,
-never lets go of it,
-and so does one whose pass is running
-([the manager that started with the unit enabled](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-manager-that-started-with-the-unit-enabled-keeps-it-and-no-reload-free-step-makes-it-read-the-new-file)).
-The install then starts the timer again when it was running,
-says which of the two the manager holds as an older copy,
-and exits 1.
-The files are written all the same.
+Remove that file to allow it again.
+`podman-shadow lean` still runs one pass by hand at any time.
+
+#### The old installed units
+
+An older install wrote `podman-lean.service` and `podman-lean.timer` into the user's systemd folder.
+The service takes them away once when their first line says this program or `podman-lean` wrote them,
+without a reload of the manager and without stopping a pass that runs:
+it clears the failed state of the old service,
+stops and disables only the old timer,
+waits up to five seconds for the manager to let go,
+and removes the two files.
+A file whose first line is something else is left untouched,
+and a second start finds nothing and changes nothing.
 
 #### The pause process and `KillMode=process`
 
@@ -478,7 +585,7 @@ a `podman` command a killed pass left behind is not ended by systemd either,
 and runs on until it ends.
 
 Two passes at once,
-one by the timer and one a person starts,
+one by the automatic service and one a person starts,
 do no harm:
 a removing pass holds a lock on `pass.lock` in its state directory until it ends,
 and a second one says so and does nothing.
@@ -885,9 +992,31 @@ the agent refusal,
 the line about a mounted folder in a private mount namespace,
 and the pause note guard with the real Podman and a private runtime folder,
 which lives in `tests/pause_note_from_a_foreign_user_namespace.rs`.
-The `lean` subcommand's pass,
-pause process step and timer install have their tests in `src/lean`,
-`tests/program.rs` and `tests/service_install.rs`.
+The `lean` subcommand's pass and pause process step have their tests in `src/lean` and `tests/program.rs`.
+The automatic cleaning's start and end protocol,
+the one service and the steps stopped at every point,
+is tested in `src/lean/automatic_cleaning/protocol_tests.rs`;
+its pass schedule and the transient unit's arguments with the measured limits and `KillMode=process`
+in `src/lean/automatic_cleaning/service_loop_tests.rs`;
+the removal of the old installed units in `src/lean/automatic_cleaning/old_installed_units_tests.rs`;
+and the measured limits in `src/lean/service_units_tests.rs`.
+The cleaning against a real service manager is tested in `tests/automatic_cleaning_in_a_real_manager.rs`:
+the test starts one bounded rootless container whose systemd user manager is its own,
+never this computer's manager,
+and runs inside it the call-side step that starts a transient unit,
+its first pass,
+missed hours making one pass,
+a pass not counting as a use,
+the service ending after three idle hours,
+a call in the moment of the end leaving one service,
+the old installed units taken away without cutting a running old pass,
+two passes at once,
+and a stop of the service mid first podman call leaving its pause process alive.
+That last scenario uses a stand-in podman whose first call starts a sleeping child in the service's control group,
+not real Podman;
+the unit's `KillMode=process` is what the scenario checks.
+A call from a throwaway home starting no service and writing no state is tested in `tests/remembered_checkouts.rs`.
+The server of that test's fake `systemd-run` is a stand-in written for the test.
 The storage question is tested for each way of another storage in `src/storage_of_the_person_tests.rs`,
 for the files `CONTAINERS_CONF` and `CONTAINERS_CONF_OVERRIDE` name in
 `src/storage_of_the_person_containers_conf_tests.rs` and `src/containers_conf_file_that_moves_storage_tests.rs`,
@@ -902,7 +1031,32 @@ and a manager that never answers in `src/manager_xdg_folders_tests.rs`.
 Reading a source file with non-text bytes and passing over one that vanished is tested in
 `src/lean/container_references_tests.rs`,
 the pass over remembered checkouts in `src/lean/pass_tests.rs`,
+the mount point recorded and judged for a gone folder,
+a disk not mounted,
+a disk below another one,
+an empty mount point folder,
+escape sequences in mountinfo and old records in
+`src/remembered_checkout_on_its_mount_tests.rs`,
+the same with a real bind mount in a private namespace in
+`src/remembered_checkout_on_its_real_mount_tests.rs`,
+leftover and malformed records in `src/remembered_checkouts_tests.rs`,
 and a call from a test's own home leaving no trace in `tests/remembered_checkouts.rs`.
+
+The call-side state step is compared in turns of thread processor time against recording the last use alone,
+which every qualifying call writes anyway,
+in `tests/how_much_the_running_service_costs.rs`.
+Measured on 2026-12-27 on this machine:
+with a service holding its lifetime lock `service.lock`,
+ratios `2.436`,
+`2.447` and `2.422`,
+allowed `3.68`;
+with no service running,
+ratios `2.689`,
+`2.628` and `2.624`,
+allowed `4.04`.
+Each turn ran the step fifty times;
+the near-fastest turns were `0.84` to `0.86` ms against `0.34` to `0.35` ms.
+The real-manager scenario also checks that a call while a service runs asks for no second unit.
 
 The speed test compares `podman --version` and one `podman run` that can leave a container behind
 through the shadow with the same fake podman without it,

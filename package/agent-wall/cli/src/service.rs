@@ -2,25 +2,69 @@
 //! The socket and database have private parent directories.
 //! The server holds the lock for its lifetime so a losing starter cannot unlink a live socket.
 use crate::{
-    command::{Action, Caller, Request, Response},
-    delivery, history, hooks, journal, sessions, store,
+    command::{
+        Action,
+        Caller,
+        Request,
+        Response,
+    },
+    delivery,
+    history,
+    hooks,
+    journal,
+    sessions,
+    store,
 };
-use anyhow::{Context, Result, bail, ensure};
-use rusqlite::{Connection, params};
+use anyhow::{
+    Context,
+    Result,
+    bail,
+    ensure,
+};
+use rusqlite::{
+    Connection,
+    params,
+};
 use std::{
     env,
-    fs::{self, DirBuilder, OpenOptions},
-    io::{BufRead, BufReader, Write},
+    fs::{
+        self,
+        DirBuilder,
+        OpenOptions,
+    },
+    io::{
+        BufRead,
+        BufReader,
+        Write,
+    },
     os::unix::{
-        fs::{DirBuilderExt, MetadataExt},
-        net::{UnixListener, UnixStream},
+        fs::{
+            DirBuilderExt,
+            MetadataExt,
+        },
+        net::{
+            UnixListener,
+            UnixStream,
+        },
         process::CommandExt,
     },
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
-    sync::mpsc::{self, RecvTimeoutError},
+    path::{
+        Path,
+        PathBuf,
+    },
+    process::{
+        Command,
+        Stdio,
+    },
+    sync::mpsc::{
+        self,
+        RecvTimeoutError,
+    },
     thread,
-    time::{Duration, Instant},
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 // Owner decision in doc/decision/agent-wall.md. Only client activity resets this clock.
@@ -150,7 +194,10 @@ fn connect(paths: &Paths) -> Result<UnixStream> {
     }
 }
 
-pub fn request(paths: &Paths, action: Action) -> Result<Response> {
+pub fn request(
+    paths: &Paths,
+    action: Action,
+) -> Result<Response> {
     let request = Request {
         version: env!("CARGO_PKG_VERSION").into(),
         caller: Caller::current(),
@@ -169,7 +216,10 @@ pub fn request(paths: &Paths, action: Action) -> Result<Response> {
     return Ok(replacement);
 }
 
-fn exchange(paths: &Paths, request: &Request) -> Result<Response> {
+fn exchange(
+    paths: &Paths,
+    request: &Request,
+) -> Result<Response> {
     let mut socket = if matches!(request.action, Action::Shutdown) {
         match UnixStream::connect(&paths.socket) {
             Ok(s) => s,
@@ -200,21 +250,39 @@ fn exchange(paths: &Paths, request: &Request) -> Result<Response> {
     return Ok(reply);
 }
 
-fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> Result<Response> {
-    let Request { caller, action, .. } = request;
+fn dispatch(
+    paths: &Paths,
+    db: &mut Connection,
+    request: Request,
+) -> Result<Response> {
+    let Request {
+        caller,
+        action,
+        ..
+    } = request;
     let identify = |conn: &Connection| -> Result<sessions::Sender> {
         return Ok(sessions::identify(&caller, &sessions::roster(conn)?));
     };
     let out = match action {
-        Action::Send { targets, words } => {
+        Action::Send {
+            targets,
+            words,
+        } => {
             let sender = identify(db)?;
             return store::send(db, sender, &targets, Some(&words.join(" ")), None);
         }
-        Action::Notify { id, targets } => {
+        Action::Notify {
+            id,
+            targets,
+        } => {
             let sender = identify(db)?;
             return store::send(db, sender, &targets, None, Some(id));
         }
-        Action::Name { agent, id, name } => {
+        Action::Name {
+            agent,
+            id,
+            name,
+        } => {
             let session = delivery::lookup(db, &agent, &id)?;
             ensure!(
                 !name.is_empty()
@@ -237,13 +305,17 @@ fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> Result<Resp
             limit,
             json,
         } => history::read(db, id, before, limit, json)?,
-        Action::Status { id } => history::status(db, id)?,
+        Action::Status {
+            id,
+        } => history::status(db, id)?,
         Action::Clear {
             before,
             preview,
             confirm,
         } => history::clear(db, before, preview, confirm)?,
-        Action::Who { json } => {
+        Action::Who {
+            json,
+        } => {
             let sessions = sessions::roster(db)?;
             if json {
                 serde_json::to_string(&sessions)?
@@ -277,7 +349,10 @@ fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> Result<Resp
                 .display()
                 .to_string()
         }
-        Action::Unregister { agent, id } => {
+        Action::Unregister {
+            agent,
+            id,
+        } => {
             for s in sessions::roster(db)? {
                 if s.agent == agent && s.id == id {
                     sessions::retire(db, &paths.runtime, s.run)?;
@@ -285,7 +360,11 @@ fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> Result<Resp
             }
             String::new()
         }
-        Action::Pending { agent, id, json } => {
+        Action::Pending {
+            agent,
+            id,
+            json,
+        } => {
             let run = delivery::lookup(db, &agent, &id)?.run;
             let notices = delivery::claim(db, run, sessions::parent(caller.pid)?, false)?;
             if json {
@@ -298,7 +377,11 @@ fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> Result<Resp
                     .join("\n")
             }
         }
-        Action::Ack { agent, id, posts } => {
+        Action::Ack {
+            agent,
+            id,
+            posts,
+        } => {
             delivery::ack(db, delivery::lookup(db, &agent, &id)?.run, &posts)?;
             String::new()
         }
@@ -307,14 +390,19 @@ fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> Result<Resp
             event,
             payload,
         } => return hooks::handle(db, &paths.runtime, &caller, &agent, &event, &payload),
-        Action::Journal { args } => journal::command(db, &args)?,
+        Action::Journal {
+            args,
+        } => journal::command(db, &args)?,
         Action::Shutdown => String::from("Stopped. Inbox retained."),
         Action::Serve => bail!("The server is already running"),
     };
     return Ok(Response::text(out));
 }
 
-fn reply(mut stream: UnixStream, result: Result<Response>) {
+fn reply(
+    mut stream: UnixStream,
+    result: Result<Response>,
+) {
     let value = result.unwrap_or_else(|error| {
         return Response {
             warning: format!("aw: {error:#}"),
@@ -427,12 +515,17 @@ pub fn serve(paths: &Paths) -> Result<()> {
                     );
                     return Ok(());
                 }
-                if let Action::Journal { args: query } = &message.action
+                if let Action::Journal {
+                    args: query,
+                } = &message.action
                     && matches!(query.first().map(String::as_str), Some("preview" | "show"))
                 {
                     let file = paths.database();
                     thread::spawn(move || {
-                        let Action::Journal { args } = message.action else {
+                        let Action::Journal {
+                            args,
+                        } = message.action
+                        else {
                             unreachable!()
                         };
                         let result = Connection::open(file)

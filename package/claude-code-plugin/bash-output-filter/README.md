@@ -36,7 +36,7 @@ set -o pipefail && original_command 2>&1 | node '.../filter.mjs' && true
 The filter script path is quoted for the shell,
 so an install path with spaces or other metacharacters still runs the filter.
 
-### Key design decisions
+Key design decisions:
 
 - Allowlist gate with denylist:
    commands whose first character is not ASCII alphanumeric or one of `_/.~"'-` are left alone;
@@ -243,7 +243,11 @@ but output filtering still applies to subagents.
 A main session started with `--agent` has `agent_type` without `agent_id`
 and remains in scope.
 Separate `spawn-claude` child sessions are main sessions in their own processes and remain in scope.
-PowerShell is unchanged.
+PowerShell is unchanged:
+its `PreToolUse` calls get neither output filtering nor the one-second foreground timeout.
+Covering it would need its own `PowerShell` matcher,
+a PowerShell 7 wrapper that filters output without losing `$LASTEXITCODE`,
+and its own foreground timeout handling.
 
 ### Output filtering and buffering
 

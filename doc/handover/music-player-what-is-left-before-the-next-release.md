@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 05:36 (UTC-05:00).
+State of 2026-12-27 09:35 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -22,11 +22,11 @@ The Flatpak installs from our own repository and starts;
 
 The published file was tried on the owner's phone on 2026-12-26 at 17:58.
 
-## Four alphas are out
+## Five alphas are out
 
-[0.2.1-alpha.4](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.4),
-published on 2026-12-27 at 02:10,
-follows those of 2026-12-26 at 10:24,
+[0.2.1-alpha.5](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.5),
+published on 2026-12-27 at 09:26,
+follows that of the same day at 02:10 and those of 2026-12-26 at 10:24,
 15:49 and 19:12;
 [the records](../runbook/release-the-music-player.md) say what was checked.
 What they changed since 0.2.0 also belongs into the changelog of the next plain version:
@@ -43,6 +43,9 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 - File details,
   "Show in file manager" and the trash on a FAT drive of a Mac,
   as [`changelog/0.2.1-alpha.4.md`](../../package/music-player/changelog/0.2.1-alpha.4.md) tells them.
+- The volume slider,
+  WebM and Matroska,
+  FFmpeg and what else [`changelog/0.2.1-alpha.5.md`](../../package/music-player/changelog/0.2.1-alpha.5.md) tells.
 
 ## Before a change lands
 
@@ -57,6 +60,20 @@ Each night the same tests run on `main` when something they read changed since t
 as the check `music-player-desktop-tests` of `push-checks`.
 That finds what landed without a run by hand;
 it does not replace the run before landing.
+
+## Rented machines
+
+A run on a rented machine takes one of the names `mp-android-1`,
+`mp-android-2`,
+`mp-apk`,
+`mp-engine` and `mp-desktop-1` to `mp-desktop-5`,
+never a new one:
+the name is the prepared disk.
+A new name starts without one
+(on 2026-12-27 thirteen tests of the app took 16.5 minutes and an app build 10,
+against 3 to 4 with a prepared disk),
+and because all sessions share one disk quota,
+it pushes out the oldest prepared disk of another.
 
 ## The open issues at GitHub
 
@@ -121,6 +138,24 @@ and 4 lost their mend in a later change.
     look at pictures of the slider and show them to the owner,
     land,
     and install the release on the computer and the phone.
+- 0.2.1-alpha.5 is not on the owner's phone yet:
+  a unit of the coordinating session waits until it is plugged in
+  and installs it with its volume read as 0.
+  Then the record in the release runbook gets its last sentence.
+- For the next alpha,
+  each on a branch of its own.
+  What is finished is brought together on `feat/music-player-what-follows-0.2.1-alpha.5`,
+  so that one check of each system serves all:
+  - File details for a file only FFmpeg reads,
+    `fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`;
+    read and found good and brought together;
+    an `ffprobe` that never answers becomes a scenario of `package/music-player/desktop-e2e`.
+  - The divider lines of Settings in tabletop posture,
+    which cut through the text,
+    `fix/music-player-android-app-divider-lines-move-with-the-text-in-tabletop`.
+  - The README pictures of Settings with the slider,
+    `docs/music-player-readme-pictures-of-the-desktop-settings-show-the-volume-slider` and
+    `docs/music-player-readme-pictures-of-the-android-settings-show-the-volume-slider`.
 - Not decided:
   what Android,
   and a computer without FFmpeg,
@@ -139,6 +174,14 @@ and 4 lost their mend in a later change.
   An alpha leaves it out (D185).
   Until that is on `main`,
   the run is started by hand on a rented machine.
+  The code is written and read;
+  its two trial releases at GitHub are missing,
+  one that passes and one that has to fail.
+  The first reached 151 of 152 checks there on 2026-12-27;
+  the check that failed killed the player after its measuring had already ended,
+  and is being made to kill by state.
+  A branch that changes the workflow builds every platform in a dry run whatever `platforms` says,
+  so these two never run at the same time.
   The CI session adds ARM64 Linux to the job `tests` of the same workflow at the same time;
   whoever lands second merges.
 - The owner opens issues at Symphonia
@@ -155,7 +198,7 @@ and 4 lost their mend in a later change.
   Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
   [Issue 7330](https://github.com/Aquaticats/Monochromatic/issues/7330) reminds the owner to post;
   the 32-bit FLAC report is added there when its cause is proven.
-- On `main` since 2026-12-27 and for the next alpha:
+- In 0.2.1-alpha.5:
   UniFFI comes from its makers and no longer from a copy of our own,
   and the daily update follows their `main`
   ([D191](../../package/music-player/design/decisions.md)).

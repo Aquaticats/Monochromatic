@@ -36,13 +36,16 @@ Three manual runs of `push-checks.yml` on
 `perf/monorepo-task-core-exec-the-android-checks-keep-their-unchanged-rust-build`
 with `checks=music-player-android-app` measured the change.
 
-The key is GitHub's own `hashFiles` over the Android job's `ANDROID_APP_RUST_INPUTS`:
-every crate folder the app's native manifest reaches through `path` entries,
+The key is GitHub's own `hashFiles` over the Android job's `ANDROID_APP_RUST_INPUTS`
+and the digest of the `chromapm.lock.json` rows the two cached tasks use,
+which `package/monorepo-task/core-exec/src/ci-push-checks-android-app-rust-key.ts` writes to the key step's output.
+The patterns cover every crate folder the app's native manifest reaches through `path` entries,
 the one file `search-core` names outside them with `#[path]`,
 the root `.cargo/config.toml` and `clippy.toml`,
-`chromapm.lock.json` and the app's `BUILD`,
+and the app's `BUILD`,
 with `**/target/**` excluded.
-No program of ours computes or names the key,
+`chromapm.lock.json` is left out of the patterns,
+because a change of another tool's row leaves the digest unchanged,
 and no Cargo target folder is kept.
 `build.native` skips when its `10 MB` entry of `app/src/main/jniLibs` and a mark is restored;
 `lint.clippy` skips when its `235 B` mark is restored;

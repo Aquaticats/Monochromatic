@@ -106,9 +106,7 @@ This takes the newest one for x86_64:
 
 ```sh
 # any folder; needs the gh command
-tag=$(gh release list --repo Aquaticats/Monochromatic --limit 200 --json tagName \
-  --jq '[.[].tagName | select(startswith("monochromatic-duplicate-prose-v"))][0]')
-gh release download "$tag" --repo Aquaticats/Monochromatic --pattern '*x86_64-unknown-linux-gnu.tar.gz'
+gh release download "$(gh release list --repo Aquaticats/Monochromatic --limit 200 --json tagName --jq '[.[].tagName | select(startswith("monochromatic-duplicate-prose-v"))][0]')" --repo Aquaticats/Monochromatic --pattern '*x86_64-unknown-linux-gnu.tar.gz'
 tar --extract --gzip --file monochromatic-duplicate-prose-*-x86_64-unknown-linux-gnu.tar.gz
 install -D --target-directory="$HOME/.local/bin" monochromatic-duplicate-prose-*/duplicate-prose
 ```

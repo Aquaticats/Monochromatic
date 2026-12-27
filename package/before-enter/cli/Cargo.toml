@@ -10,6 +10,7 @@ include = [
   "src/**/*.bash",
   "src/**/*.fish",
   "src/**/*.zsh",
+  "src/**/*.ps1",
   # A `uses/` link only shows which folder uses which; cargo follows links,
   # so without this line the package would hold a copy of the folder behind each one.
   "!src/**/uses/**",
@@ -51,6 +52,9 @@ monochromatic-desktop-notification = { path = "../../desktop-notification/core-r
 
 # Reads the rule files (`.jsonc`) into the types of src/reading_rule_files/rules_as_written.rs.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1", features = ["serde"] }
+
+# Puts the hook into the start files of the four shells (src/answering_the_shell_and_the_person/offering_the_start_line.rs).
+monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }
 
 # Checks capture names and compiles the shared rewrite.with grammar.
 monochromatic-rewrite-template = { path = "../../rewrite-template/core-rust", version = "=0.1.0-alpha.1" }

@@ -197,8 +197,17 @@ After `pnpm install`,
 the `spawn-claude` bin is hoisted to the workspace root `node_modules/.bin/spawn-claude`.
 Add that directory to `PATH` from the workspace root:
 
+In bash,
+zsh and fish:
+
 ```sh
 export PATH="$PWD/node_modules/.bin:$PATH"
+```
+
+On PowerShell 7:
+
+```powershell
+$env:PATH = "$PWD/node_modules/.bin:$env:PATH"
 ```
 
 Standalone installs must put a `spawn-claude` command on `PATH` themselves;

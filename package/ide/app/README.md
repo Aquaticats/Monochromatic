@@ -3494,54 +3494,23 @@ and `render/MainMinimap.kt`.
   A press is mapped through the layout the window has when it lands,
   and that layout is not final for a while:
   the hints of lines no request has asked about arrive later and take rows.
-  A first press at the bottom of a file whose first request covered only the first screens
-  landed where the incomplete layout put it,
-  and the same press after a visit elsewhere landed about nine lines further down
-  (`package/css/cli/src/build.unit.test.ts` in a window of 1080 by 1880 logical px:
-  line 214 against line 223).
-  The window therefore keeps the last press as its place on the track,
-  with the share of the scroll range the view stood at before it
-  (the picture slides by that share of its overhang,
-  so it is part of what the press means),
-  and with what the press left behind:
-  the scroll offset,
-  the caret,
-  the stamp of the text,
-  and the size of the view.
-  When a new layout is installed while all of them still hold,
+  The window therefore keeps the last press until something else moves the view or the caret,
+  changes the text or resizes the view,
+  and when a new layout is installed while none of those has happened,
   the same press is mapped through the new layout,
   and the view and the caret go there in the frame that shows the new rows.
   The new place is what is left behind then,
-  so a further change of the layout aims the press once more,
-  and nothing is aimed while the layout stays as it is.
-  The press is forgotten as soon as the view is placed anywhere else
-  (a wheel step even when it returns to the same offset,
-  a key,
-  a drag that moved the view,
-  a page step,
-  a find jump,
-  a tree click),
-  the caret moves,
-  the text changes by an edit,
-  a reload,
-  or another file,
-  or the view changes size;
-  a scroll step the toolkit has made and the window has not yet been told of counts too.
+  so a further change of the layout aims the press once more.
   A press that is still held has not been followed:
   the box is dragged from the aimed place with the live layout,
   as it is without an aim.
   The caret moves with the view,
   also by several lines,
   because the press names a place in the layout and the caret goes to the place it names.
-  The correction comes with the answer that brings the rows,
-  about a quarter of a second after the press
-  (the settling time of the hint request plus the server's answer),
-  in the one frame that also shows those rows.
-  The view then stands on other lines,
-  so the hints of those lines were asked for after the settling time again,
-  one request more than the same press costs when every row is already there;
-  since 2026-10-24 the request is skipped when stored answers already cover its lines
-  (see "Inlay hints and diagnostics").
+  [The rule and its measurements](../../../doc/troubleshooting/typescript-7-inlay-hints-outside-the-requested-range.md#re-aim-once-of-a-minimap-press-built)
+  give the fields the press keeps at both ends,
+  every way the aim stops,
+  the first-visit difference and the quarter-second timing.
 - A press on the box starts a drag without a jump.
   A press outside the box jumps and then continues as a drag of the box from where the jump left it
   (`ScrollBar.mousePressed`:
@@ -5596,6 +5565,9 @@ plus the companion grammars their queries inject for content the repository cont
 [The runtime language plan][runtime-languages] records the measurement,
 each grammar's revision and license,
 and language-server presence on this host.
+Fish and PowerShell scripts are read as the Helix languages `fish` and `powershell`
+and paint with the same colors as a shell script,
+using the grammars of that same pinned Helix revision.
 The published `manifest.json` lists the bundled grammars:
 a file whose recognized language is not listed stays plain text,
 while a listed grammar that fails to load is reported as a broken installation.

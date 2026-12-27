@@ -230,6 +230,7 @@ dependencies = [
  "libc",
  "monochromatic-jsonc-edit",
  "monochromatic-pattern-for-the-whole-text",
+ "monochromatic-putting-a-hook-into-every-shell",
  "monochromatic-speed-comparison-in-turns",
  "portable-pty",
  "tempfile",
@@ -246,6 +247,14 @@ dependencies = [
  "psl",
  "regex",
  "regex-syntax",
+]
+
+[[package]]
+name = "monochromatic-putting-a-hook-into-every-shell"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "rustix",
+ "zeroize",
 ]
 
 [[package]]
@@ -537,3 +546,9 @@ checksum = "80d0f4e272c85def139476380b12f9ac60926689dd2e01d4923222f40580869d"
 dependencies = [
  "winapi",
 ]
+
+[[package]]
+name = "zeroize"
+version = "1.9.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"

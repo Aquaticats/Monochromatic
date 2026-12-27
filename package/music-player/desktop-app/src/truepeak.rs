@@ -358,52 +358,51 @@ fn inputs_from_held(
     return probe_inputs_from_bytes(&bytes, policy);
 }
 
-/// What:
-///     `fn read_a_drive_file_whole(path)` reads every byte of a file,
-///     counted as open from its opening to its end;
-///     `?` hands an error on to the caller,
-///     and `Vec<u8>` is a growable list of bytes.
-/// Why:
-///     An eject waits for what is counted,
-///     and refuses what would open while the drive is leaving,
-///     which `std::fs::read` knows nothing of.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readADriveFileWhole(path: string): Uint8Array {
-///   using file = Counted.open(path); // throws while the drive is leaving
-///   return file.readToEnd();
-/// }
-/// ```
-fn read_a_drive_file_whole(path: &Path) -> std::io::Result<Vec<u8>> {
-    let mut file = crate::files_on_the_drive::Counted::<std::fs::File>::open(path)?;
-    let mut bytes: Vec<u8> = Vec::new();
-    file.read_to_end(&mut bytes)?;
-    return Ok(bytes);
-}
-
 /// Read the probe inputs of a file on the drive while its open is counted and refused.
 /// What:
 /// `path` is the file to read and `policy` the probe policy;
 /// the answer is the provenance and optional bones seeds,
 /// or the uninformed provenance when the file cannot be read.
 /// Why:
-/// the selected track is measured on a thread of its own,
-/// so its whole-file read must be counted as an open file and refused while the drive is leaving.
+/// a non-FLAC file is answered from its first bytes,
+/// so the selected track's estimate never pulls a long film into memory,
+/// while the open stays counted and refused while the drive is leaving.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function probeInputsFromADriveFile(path: string, policy: Policy): [TrackProvenance, number[] | undefined] {
-///   let bytes = readFileSync(path); // counted and refused while the drive is leaving
-///   return probeInputsFromBytes(bytes, policy);
+///   using file = Counted.open(path); // throws while the drive is leaving
+///   return probeInputsFromStream(file, policy);
 /// }
 /// ```
 fn probe_inputs_from_a_drive_file(
     path: &Path,
     policy: &truepeak_core::Policy,
 ) -> (truepeak_core::TrackProvenance, Option<Vec<usize>>) {
-    let bytes: Vec<u8> = match read_a_drive_file_whole(path) {
-        Ok(bytes) => bytes,
+    let mut file = match crate::files_on_the_drive::Counted::<std::fs::File>::open(path) {
+        Ok(file) => file,
+        Err(error) => {
+            tracing::warn!(
+                path = %path.display(),
+                cause = %error,
+                "could not open file for probe inputs; using the bare bucket"
+            );
+            return (truepeak_core::TrackProvenance::unknown(), None);
+        }
+    };
+    let length = match file.metadata() {
+        Ok(metadata) => metadata.len(),
+        Err(error) => {
+            tracing::warn!(
+                path = %path.display(),
+                cause = %error,
+                "could not look at file for probe inputs; using the bare bucket"
+            );
+            return (truepeak_core::TrackProvenance::unknown(), None);
+        }
+    };
+    return match truepeak_core::probe_inputs_from_stream(&mut file, length, policy) {
+        Ok(inputs) => inputs,
         Err(error) => {
             tracing::warn!(
                 path = %path.display(),
@@ -413,7 +412,6 @@ fn probe_inputs_from_a_drive_file(
             return (truepeak_core::TrackProvenance::unknown(), None);
         }
     };
-    return probe_inputs_from_bytes(&bytes, policy);
 }
 
 /// Repeatedly restarting a decoder for individual windows can cost more than reading the entire track.

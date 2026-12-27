@@ -11,6 +11,7 @@ include = [
   "src/hooks/*.bash",
   "src/hooks/*.fish",
   "src/hooks/*.zsh",
+  "src/hooks/*.ps1",
   "Cargo.toml",
   "Cargo.lock",
   "README.md",
@@ -21,6 +22,11 @@ license = "LGPL-3.0-or-later"
 readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "Sets a project's variables after cd, only as far as the person's allowed pairs of whole-text patterns permit."
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/{ name }-v{ version }/{ name }-{ version }-{ target }{ archive-suffix }"
+bin-dir = "{ name }-{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
@@ -40,7 +46,7 @@ name = "folder-variables"
 path = "src/main.rs"
 
 [dependencies]
-# Owns the grammar of `hook`, `doctor` and the hidden `apply`.
+# Owns the grammar of `init`, `doctor` and the hidden `apply`.
 clap = { workspace = true, features = ["derive"] }
 
 # Reads `.folder-variables.jsonc` and the person's allowed file with comments and source positions.
@@ -49,8 +55,11 @@ monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.
 # Reads every regex as a whole-text pattern and asks whether it is broad or has a bare dot.
 monochromatic-pattern-for-the-whole-text = { path = "../../pattern-for-the-whole-text/core-rust", version = "=0.1.0-alpha.1" }
 
+# Puts a tool's hook into the start file of every shell, and takes it out.
+monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }
+
 [dev-dependencies]
-# Real bash, zsh and fish sessions through a pseudo-terminal in the hook tests.
+# Real bash, zsh, fish and PowerShell sessions through a pseudo-terminal in the hook tests.
 portable-pty = { workspace = true }
 
 # Takes turns of two programs and judges the ratio (tests/how_long_a_prompt_without_a_change_takes.rs).

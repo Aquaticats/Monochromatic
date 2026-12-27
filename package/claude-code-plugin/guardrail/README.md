@@ -2,16 +2,95 @@
 
 PreToolUse hook that guards Agent,
 Bash,
+PowerShell,
 and file-editing tool calls with these checks:
 poll blocking,
 resume polling prevention,
 `bun test` blocking,
 process-name wait loop blocking,
 mutating real-Git path blocking,
-literal-`rm`-path blocking,
-and here-document blocking.
+literal-deletion-path blocking,
+and (for Bash) here-document blocking.
 It also [notes heavy work on a loaded computer](#a-note-before-heavy-work-on-a-loaded-computer),
 and refuses nothing for that.
+
+## PowerShell tool
+
+Claude Code's built-in `PowerShell` tool is named exactly `PowerShell`
+([tools reference](https://code.claude.com/docs/en/tools-reference#powershell-tool)).
+Its `PreToolUse` input carries the same fields as `Bash`
+([hooks reference](https://code.claude.com/docs/en/hooks#pretooluse)):
+`command` (the PowerShell command string),
+`description`,
+`timeout`,
+and `run_in_background`.
+The `PowerShellToolInput` type in `@monochromatic-dev/claude-code-plugin-hook-type` mirrors that shape.
+
+Claude Code enables the tool on Linux,
+macOS and WSL when `CLAUDE_CODE_USE_POWERSHELL_TOOL=1` is set in settings,
+and then requires PowerShell 7 or newer (`pwsh` on `PATH`).
+On Windows it detects PowerShell 7 or newer (`pwsh.exe`) automatically,
+falling back to Windows PowerShell 5.1 when no 7 or newer is found
+([tools reference](https://code.claude.com/docs/en/tools-reference),
+[settings](https://code.claude.com/docs/en/settings)).
+These guards cover PowerShell 7 or newer only.
+The installed Claude Code 2.1.358 (`claude --version`) documents the same tool name and fields.
+
+The plugin manifest for `guardrail` has no tool matcher,
+so the hook already receives every `PowerShell` call,
+and the handler now runs the checks that make sense for PowerShell 7:
+
+- Bun test runner ban:
+  `bun test` calls are refused,
+  including through `&` and literal nested `pwsh -Command` scripts.
+- Process-name wait loops:
+  `pgrep` or `pidof` inside a PowerShell `while`,
+  `do`,
+  `for` or `foreach` loop is refused.
+- Real-Git mutations:
+  a mutating Git subcommand through a literal real-Git path
+  (`& '/usr/bin/git' commit`,
+  `C:\Git\bin\git.exe commit`) or after an `$env:PATH` assignment naming the real-Git folder is refused.
+  Read-only Git subcommands and the wrapper `git` word stay allowed.
+- Literal deletion paths:
+  `Remove-Item` and its aliases (`rm`,
+  `del`,
+  `rd`,
+  `ri`,
+  `erase`),
+  plus POSIX `rm`,
+  `rmdir`,
+  `unlink`,
+  `shred` and `find -delete`,
+  are refused when a target is a variable or subexpression,
+  is supplied by a pipeline,
+  or collapses to `/`,
+  a drive root,
+  the home folder,
+  a top-level folder,
+  a doubled separator,
+  or a segment named `undefined` or `null`.
+  Single-quoted paths such as `'$target'`,
+  literal paths,
+  globs and `~` stay allowed.
+  A `.ps1` script file that the command runs (`./clean.ps1`,
+  `. ./clean.ps1`,
+  `pwsh -File clean.ps1`) is read and checked the same way.
+- Here-strings,
+  not here-documents:
+  PowerShell has no here-document syntax;
+  its here-strings (`@'...'@` and `@"..."@`) are string literals and stay allowed.
+  The Bash here-document check does not run for PowerShell.
+- Unread PowerShell syntax:
+  when the PowerShell reader cannot follow a construct
+  (an unterminated quote or here-string,
+  a computed command name such as `& $command`,
+  or an unsupported construct),
+  the call is allowed with an `additionalContext` sentence for the agent naming what could not be read.
+
+The checks do not run for Windows PowerShell 5.1 syntax,
+and the file-editing tools' script checks still recognize Bash shell scripts only;
+a `.ps1` file written or edited through `Write` or `Edit` is not judged by them.
 
 ## Problem
 
@@ -67,12 +146,16 @@ The handler implements denial responses for these cases:
    it is denied with a message explaining that background agents notify automatically.
 
 3. `bun test` blocking:
-    when a Bash call invokes `bun test`,
+    when a Bash or PowerShell call invokes `bun test`,
     it is denied with a message directing the caller to `pants --no-pantsd export-codegen //package/<path>:test.unit`
    (or `node <file>` for ad-hoc single-file runs).
 
 4. Process-name wait loop blocking:
-   when a Bash call runs `pgrep` or `pidof` inside a `while` or `until` loop,
+   when a Bash or PowerShell call runs `pgrep` or `pidof` inside a loop
+   (`while` or `until` in Bash;
+   `while`,
+   `do`,
+   `for` or `foreach` in PowerShell),
    including inside a `bash -c` script string,
    it is denied with a message explaining the self-match and pointing at PID-based waits
    (`timeout 600 tail --pid=<pid> --follow /dev/null`,
@@ -81,19 +164,21 @@ The handler implements denial responses for these cases:
    `ps | grep` loops are not detected.
 
 5. Mutating real-Git path blocking:
-    when a Bash call runs a mutating Git subcommand outside the repository's `git` wrapper
+    when a Bash or PowerShell call runs a mutating Git subcommand outside the repository's `git` wrapper
    (as in `/usr/bin/git commit`,
    `PATH=/usr/bin:$PATH git commit`,
    `command -p git commit`,
    `env -i git commit`,
-   or `env -u PATH git commit`),
+   `env -u PATH git commit`,
+   `& '/usr/bin/git' commit`,
+   or `$env:PATH = '<real-Git-folder>'; git commit`),
    it is denied with a message naming `git -C <repository-root> <subcommand>` instead.
    The repository's `git` on PATH is a wrapper that applies commit-time policies
    and pushes after a commit;
    each of those forms starts the real binary and skips all of them.
 
 6. Literal deletion path blocking:
-    when a Bash call would run a deletion whose target is written through a variable,
+    when a Bash or PowerShell call would run a deletion whose target is written through a variable,
    a substitution,
    or an arithmetic expression,
    or whose target collapsed to a broader path,
@@ -101,11 +186,15 @@ The handler implements denial responses for these cases:
    the offending word,
    and the check that fired,
    and that says to write each path literally in a single deletion command.
+   In PowerShell the deletion programs are `Remove-Item` and its aliases plus `rm`,
+    `rmdir`,
+    `unlink`,
+    `shred` and `find -delete`.
    A `Write`,
    `Edit`,
    or `MultiEdit` call is denied when the file it would leave on disk holds such a deletion the file does not hold now.
 
-7. Here-document blocking:
+7. Here-document blocking (Bash only):
     when a Bash call holds a here-document (`<<WORD`),
    also inside `$(...)`,
    a process substitution or a `bash -c '...'` string,
@@ -428,6 +517,29 @@ beside `invokesBunTest`.
    `source env.sh`,
    or `./cleanup` with a shell shebang),
    read from disk relative to the call's working directory.
+- PowerShell:
+   a command that runs such a deletion with `Remove-Item`
+   or its `rm`,
+   `del`,
+   `rd`,
+   `ri` and `erase` aliases,
+   or with `rm`,
+   `rmdir`,
+   `unlink`,
+   `shred` or `find -delete`,
+   one whose target another command supplies through a pipeline,
+   one whose target is a variable or subexpression,
+   or whose target collapsed to `/`,
+   a drive root,
+   the home folder,
+   a top-level folder,
+   a path holding `//`,
+   or a segment named `undefined` or `null`,
+   and one inside a `.ps1` script file the command runs
+   (`./clean.ps1`,
+   `. ./clean.ps1`,
+   or `pwsh -File clean.ps1`),
+   read from disk relative to the call's working directory.
 - Write:
    a write of a shell script,
    judged by the text it leaves.
@@ -565,7 +677,7 @@ Document the uncertainty without treating it as a request for investigation or a
 
 ## A note before heavy work on a loaded computer
 
-A `Bash` call that starts heavy work while the computer is loaded runs as asked,
+A `Bash` or `PowerShell` call that starts heavy work while the computer is loaded runs as asked,
 and the hook answers it with `additionalContext` and no permission decision.
 Claude Code puts that text beside the result of the call.
 It says what is how busy and gives a command for this very work.

@@ -244,8 +244,10 @@ and once every sink has answered one `warn` record naming the dropped count is w
    the one web storage sink whose records remain inspectable after tab close
   or a full browser restart
 - stderr:
-   writes every unsuppressed record to `process.stderr` in the console sink's `[level] [ISO timestamp] message` shape,
-   with the same verbose and `MONOCHROMATIC_WARN` rules and control-character neutralization;
+   writes every unsuppressed record to `process.stderr` in the console sink's
+   `[level] [ISO timestamp] message` shape,
+   with the same verbose and `MONOCHROMATIC_WARN`
+   rules and control-character neutralization;
    `createStderrSink()` lets a CLI that prints its result on stdout keep its
    reasoning off stdout without hand-rolling a `Logger`
 - noop:
@@ -491,11 +493,7 @@ the storage-sink browser tests run in the Playwright container:
 
 ```sh
 pants --no-pantsd export-codegen //package/logger/core:build
-pants --no-pantsd run //:test.browser -- \
-  package/logger/core/src/sink/indexed-db.browser.test.ts \
-  package/logger/core/src/sink/local-storage.browser.test.ts \
-  package/logger/core/src/sink/opfs.browser.test.ts \
-  package/logger/core/src/sink/session-storage.browser.test.ts
+pants --no-pantsd run //:test.browser -- package/logger/core/src/sink/indexed-db.browser.test.ts package/logger/core/src/sink/local-storage.browser.test.ts package/logger/core/src/sink/opfs.browser.test.ts package/logger/core/src/sink/session-storage.browser.test.ts
 ```
 
 The root `pants --no-pantsd run //:test.browser` runs every active package's browser tests.

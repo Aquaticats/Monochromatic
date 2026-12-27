@@ -73,7 +73,7 @@ which finds the binary.
 The started program is named `cargo`,
 so `pgrep`,
 `pkill` and a process list find it by that name.
-`argv[0]` is the name the caller used,
+`argv[0]` is the tool's own name,
 not the path the search found the program at.
 See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-name-a-started-program-shows) for how the name is made and what the route gives up.
 
@@ -3060,7 +3060,8 @@ The mechanisms
   (`:2023`);
   `<tree>/.rustc_info.json` is read on every build
   (`src/cargo/context/mod.rs:461`,
-  `src/cargo/util/rustc.rs:238`) and written only when its contents changed
+  `src/cargo/util/rustc.rs:238`)
+  and written only when its contents changed
   (`:305`);
   the lock files are opened without a write
   (`src/cargo/compiler/layout.rs:266-276`,
@@ -3076,7 +3077,8 @@ The mechanisms
   on every start of a subcommand that may compile
   (not `metadata`,
   `tree`,
-  `fmt` and their like) (`mark_built` in `src/lean_keyed_folder.rs`).
+  `fmt` and their like)
+  (`mark_built` in `src/lean_keyed_folder.rs`).
   A folder the shadow did not key,
   used only by builds that find everything fresh,
   can still look old;
@@ -3176,7 +3178,8 @@ The mechanisms
   A folder that is kept because it cannot be judged
   (a time or a profile directory that cannot be read,
   a lock that cannot be taken,
-  a lock table or a process table that cannot be read) is named in the run's lines too,
+  a lock table or a process table that cannot be read)
+  is named in the run's lines too,
   so it does not stay unnoticed.
   A dry run reads ages and takes the same profile locks and process scan for its verdict,
   removes nothing,
@@ -3609,17 +3612,12 @@ The units pass has its own dry-run notes under "Removal by age".
 
 ### What a deletion inside the build folder changes, and why nothing deletes on a timer now
 
-The account's twenty-four-hour cleanup of the build folder is suspended,
-and it never ran.
-The owner allowed it on 2026-11-28 (recorded at 2026-11-28T19:16:37-05:00)
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The 24-hour cleanup of cargo's build folder is allowed its lock")
-and suspended it the same evening at 2026-11-28T20:11:29-05:00,
-before its first run,
-in the answer "Suspend,
-propose it in lean" of the same record
-(section "The 24-hour rule is suspended,
-and age-based removal is to be proposed inside the cleanup tool").
+**The account's twenty-four-hour cleanup of the build folder is suspended,
+and it never ran.**
+The owner allowed it
+([the answer of 2026-11-28](../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-24-hour-cleanup-of-cargos-build-folder-is-allowed-its-lock))
+and suspended it the same evening before its first run
+([the next answer](../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-24-hour-rule-is-suspended-and-age-based-removal-is-to-be-proposed-inside-the-cleanup-tool)).
 `~/.config/user-tmpfiles.d/cargo-build.conf` holds only that answer's comment,
 so nothing empties `~/.cargo/build` on a timer.
 Removal by age is behaviour now:
@@ -3657,14 +3655,12 @@ The units pass carries a third planner between the older-compiler sweep and the 
 and it removes a build unit whole,
 `fingerprint/` and `out/` with it,
 once nothing read it for the bar.
-The owner's words asked for this
-("remove a build unit whole (fingerprint and outputs together) once it was not built for a day",
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`)
-and then chose what the day reads:
-"Turn on relatime for the dataset.",
+The owner asked for a unit to go whole once it was not built for a day
+([the answer of 2026-11-28](../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-24-hour-rule-is-suspended-and-age-based-removal-is-to-be-proposed-inside-the-cleanup-tool))
+and chose the file system's access time as what that day reads
+([the answer of 2026-11-29](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#which-time-the-cleanups-day-reads-access-time-with-relatime-on-the-build-folders-dataset)),
 so the time is the file system's own record that something read the unit,
-and no cargo setting and no shadow run has to keep it
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
+and no cargo setting and no shadow run has to keep it.
 The rule,
 its evidence and what it cannot see are recorded beside this file in
 [doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md).
@@ -4319,7 +4315,8 @@ the walk that finds a tree's profile directories enters a mount below the tree,
   `implicit_member_directories`).
 
 Nothing waits without end:
-every walk obeys the run's deadline and every `rustup` and `systemctl` call has its own.
+every walk obeys the run's deadline and every
+  `rustup` and `systemctl` call has its own.
 `lean` never starts `cargo`,
 never starts itself,
 and takes no lock of its own (the claim is the rename).
@@ -4807,7 +4804,7 @@ in both ways of having none,
 nine rounds of the binary of the branch that became `0.1.5-alpha.17` beside `0.1.5-alpha.15` and a byte-identical copy of each:
 every call made one ask,
 and that branch's call no longer than the released binary's by more than the rounds themselves vary,
-1.01 to 1.28 times it per round where neither variable is set (median 1.11)
+**1.01 to 1.28 times it per round where neither variable is set (median 1.11)**
 and **0.87 to 1.05 times it where the runtime directory holds no socket (median 1.00)**,
 with a byte-identical copy of each moving by as much (0.83 to 1.43 and 0.87 to 1.15),
 about 40 ms a call for both binaries where the round before this one measured about 43 ms,

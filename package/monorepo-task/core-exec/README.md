@@ -300,18 +300,13 @@ through the real `dprint` binary on a multi-line TOML 1.1 inline table and on a
 single-line inline table with a trailing comma,
 and keeps a doubled-comma case as the rejected control.
 
-`src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` was removed on 2026-12-19.
-The owner called the premise that unit tests reading their package's build must run after it "invalid under our model"
-and chose "Remove guard and build steps (Recommended)"
-(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-section "Unit tests read the build,
-and a test task builds nothing").
-The packages named in its `GUARDED_PACKAGES` list no longer declare a build step on any test task.
+`src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` was removed on 2026-12-19,
+and the packages named in its `GUARDED_PACKAGES` list no longer declare a build step on any test task
+([the owner's answer](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#unit-tests-read-the-build-and-a-test-task-builds-nothing)).
 Unit tests import the built `dist`,
 `//:buildAndTest` builds and then tests,
 and a test task builds nothing
-(`.agents/skills/testing-practices/SKILL.md`,
-section "Test framework").
+([the testing skill](../../../.agents/skills/testing-practices/SKILL.md#test-framework)).
 A package that reads its own built output is built before its tests by the caller or by `//:buildAndTest`.
 The guard's report of how many tasks outside its list read built files without building first went with the guard.
 
@@ -622,7 +617,8 @@ the measured caps and the check bounds are in
 `doc/planning/toolchain-always-latest.md` ("The daily update" and "Checking every package after the update").
 The unit starts `node` with `src/daily-update.ts` itself.
 Before any step the update puts the checkout's own folders in front of the `PATH` it inherited,
-in the order the repository declaration listed them:
+in the order the
+repository declaration listed them:
 the shadow folders (`.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin`,
 `.cache/cargo-shadow-bin`),
@@ -954,7 +950,8 @@ usually the night before's.
   so build it again after its sources change.
 
 When this update committed a `Cargo.lock`,
-`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry once for every committed lock,
+`src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry
+once for every committed lock,
 so that a later build here needs no network for the new crates.
 A fetch compiles nothing.
 No committed lock skips the task.
@@ -1675,8 +1672,7 @@ Run it on a checkout after packing:
 
 ```sh
 # from the repository root; it replaces package/logger/core/dist with the packed files
-NPM_PACKAGE=logger/core NPM_PACK_DIR=/path/to/npm-pack RUNNER_TEMP=/path/to/scratch \
-  node package/monorepo-task/core-exec/src/test-packed-npm-package.ts
+env NPM_PACKAGE=logger/core NPM_PACK_DIR=/path/to/npm-pack RUNNER_TEMP=/path/to/scratch node package/monorepo-task/core-exec/src/test-packed-npm-package.ts
 ```
 
 ## The cache prune and Kotlin linter publish steps
@@ -2230,14 +2226,48 @@ no reviewer from another vendor has read it.
 - the whole workflow takes one running run and one waiting run per event and ref,
   under `cancel-in-progress: false`:
   the group names the workflow,
-  the event and the ref,
-  and no job carries a concurrency group.
+  the event and the ref.
   A newer push replaces only the waiting run before any of its jobs start,
   and the running run finishes every job it selected.
   The replaced waiting run writes no plan,
   no carry and no check run,
   so its commit shows no status from this workflow;
   the next run that starts plans every check at its carried pass over the range that includes the overtaken changes.
+  A push,
+  pull request,
+  merge group or branch-check job carries a concurrency group named for its run,
+  its job and its matrix shard,
+  so it never waits behind another job of its own run.
+  The plan writes `bounded=true` for the schedule and for a hand-started run that names no checks,
+  packages or cases over the whole tree,
+  and `bounded=false` for a branch check that names checks or packages;
+  only a job with `bounded=true` takes one of the numbered nightly slots below,
+  and no other job shares a slot with it.
+- a whole run nobody waits for holds at most 12 of GitHub's 20 machines at once:
+  the bound is `NIGHTLY_GITHUB_MACHINES` in `src/ci-push-checks-nightly-machines.ts`,
+  leaving 8 free for push runs,
+  branch checks,
+  product releases and the account's other repositories.
+  The plan job itself holds no slot.
+  The plan writes each running matrix leg's numbered slot into the check's matrix answer,
+  and every single-machine job of the workflow holds a numbered slot too,
+  in a run-scoped concurrency group with `queue: max`.
+  A leg on a Namespace machine holds none of GitHub's machines and takes no slot.
+  The desktop player's Windows job called from
+  `.github/workflows/music-player-tests-on-windows-and-mac.yml` holds one machine outside the slots,
+  so a run that starts it shares 11 slots instead of 12.
+  Fixed single-job slots and counted matrix slots both start at 0;
+  the three long single jobs hold slots 8 to 10,
+  while the short single jobs hold slots 0 to 7,
+  so the first eight matrix legs do not fall on the long single jobs' slots.
+  Simulated with the job times of run 51937708363 plus four guard-inspection legs of two hours each,
+  the old consecutive single-job slots gave a peak of 12 machines at once and an end after 201.4 minutes,
+  and the spread slots give the same peak of 12 and an end after 200.3 minutes,
+  against 1433.4 machine minutes of work.
+  The run 51937708363 jobs alone took 953.4 machine minutes and ended after 123 minutes.
+  `src/ci-push-checks-nightly-machines.unit.test.ts` counts every single-machine job and every matrix leg
+  from the workflow and the plan's answers,
+  and fails for a job that breaks the bound or takes a slot on a branch check.
 - A newer commit of a pull request ends the run of the older one:
   each of its runs looks at all the request changes and leaves no record,
   so the older run says nothing the newer does not.
@@ -2274,7 +2304,7 @@ no reviewer from another vendor has read it.
 - `src/push-checks-workflow.unit.test.ts` pins the file:
   the triggers,
   the workflow-level concurrency group and its `cancel-in-progress`,
-  that no job carries a concurrency group,
+  that every job running on a machine carries a concurrency group of its own,
   the toml-edit fuzz step's own timeout,
   one record step per check guarded by that check's own outcome,
   the last step of every job with a check,
@@ -2338,8 +2368,17 @@ so a check that passed is not called failed because another check turned its job
 A check the plan split into shards,
 which it tells by writing `check-<id>-matrix`,
 takes its job's conclusion too,
-because every shard publishes the same output.
-That also names such a check when a shard's job failed outside the check itself.
+and that also names such a check when a shard's job failed outside the check itself.
+The Rust tests and Rust lint jobs publish each Namespace leg's outcome under `<id>-outcome-<shard>`,
+with a static output name for each of at most `MOST_NAMESPACE_LEGS` Namespace legs
+because GitHub evaluates output keys without a matrix value,
+and the status job asks for the outcome of every Namespace leg the plan's matrix names,
+failing one that wrote none so a leg that never started does not look green.
+A leg on a GitHub machine that is red turns the job red,
+and the job conclusion answers for all of those legs together.
+Each other sharded job publishes one `<id>-outcome`,
+which says what one shard did,
+so the job conclusion says what all of them did.
 A job whose result the workflow did not hand over is never read as a pass.
 
 ### The history the plan deepens
@@ -3170,7 +3209,8 @@ its dependencies' completed times are added.
 
 A joint call is green only when it ends with status 0,
 prints no line that Pants ran no target,
-and prints a completed line for every task or one of the targets it runs after.
+and prints a completed
+line for every task or one of the targets it runs after.
 Otherwise,
 including when one address matched nothing while another ran,
 each task in the call runs once more alone,
@@ -3181,19 +3221,22 @@ it shares something with the others or judges by time,
 and a pass alone would hide that until the next run.
 
 Tasks that cannot share a call run alone,
-each with its reason in `src/ci-push-checks-package-tests-serial-tasks.data.ts`:
+each with its reason in
+`src/ci-push-checks-package-tests-serial-tasks.data.ts`:
 
 - `//package/music-player/design:verify:cover-picker:revisit` writes `questions/cover-picker-revisit.html`,
   which `//package/music-player/design:lint:cover-picker:revisit` reads.
 - `//package/music-player/design:verify:first-run:access` writes `questions/first-run-access.html`,
   which `//package/music-player/design:lint:first-run:access` reads.
-- `//package/music-player/design:verify:search:filename-comparison` writes `questions/search-filename-comparison.html`,
+- `//package/music-player/design:verify:search:filename-comparison` writes
+  `questions/search-filename-comparison.html`,
   which `//package/music-player/design:lint:search:filename-comparison` reads.
 - `//package/music-player/design:verify:template-editor` writes `questions/template-editor.html`,
   which `//package/music-player/design:lint:template-editor` reads.
 - A `run_shell_command` target,
   as `//package/monorepo-task/core-exec:lint:parse` is,
-  runs alone because Pants runs it through `run`,
+  runs alone because Pants runs it
+  through `run`,
   one target a call,
   and `export-codegen` runs nothing for it.
 
@@ -3393,7 +3436,8 @@ The tests run whatever the type check answered,
 so one push names both,
 and the further tasks run in one call when they may share one,
 alone otherwise,
-and each alone once more when a joint call is red.
+and each alone once more when a joint
+call is red.
 The log holds a `task-time <task> <milliseconds>` line for each of those further tasks,
 from its completed line in the joint call or from its own run,
 which is what a task's place on the list of tasks no job runs is weighed by.
@@ -3685,12 +3729,19 @@ which the Playwright configurations leave out.
 Status:
 unapproved and non-final,
 written by Claude on 2026-12-26,
+revised by Claude on 2026-12-27,
 no review by another vendor has read it.
 
-The closure rule check,
-the Rust lint check and the Rust tests check take one Namespace machine of 16 processors
+The closure rule check takes one Namespace machine of 16 processors
 when that saves at least twelve minutes of a GitHub machine,
 and GitHub's machines otherwise.
+The Rust lint check and the Rust tests check take one Namespace machine when that saves at least twelve minutes,
+and GitHub's machines otherwise.
+When the time one of those two checks is expected to take on a Namespace machine is above ten minutes,
+it takes two Namespace machines and cuts its crates over them;
+below that it keeps one.
+`ci-push-checks-where-the-rust-jobs-run.ts` decides that number for both checks,
+from the measured times of the selected crates and never more machines than crates.
 The Rust tests check runs several crates at once there:
 with an empty cache one machine took 1,537 seconds for its whole step over 83 crates
 (run 51985617526),
@@ -3702,17 +3753,23 @@ and with the last run's build in the cache several at once took 661 seconds
 (`ci-push-checks-rust-tests-shards.ts`).
 There the crate with the longest listed time starts first,
 and the crates whose needs name `runs-alone` run after all others.
-`ci-push-checks-where-the-rust-jobs-run.ts` decides it in the plan,
-from the measured times of the selected packages.
 Those times come from runs over every package,
 where an earlier crate has compiled what a later one shares.
 A part run took Clippy more than twice as long for the same crates
 (runs 52038703240 and 52046965297),
 so the plan counts them twice
 (`RUST_LINT_TIMES_LONGER_IN_A_PART_RUN` in `ci-push-checks-rust-lint-shards.ts`).
-The plan writes the choice into the check's matrix leg as `namespace`,
-which the job's `runs-on` and its last step read,
+The plan writes each leg into the check's matrix with its `shard` and `shards` and `namespace`,
+which the job's `runs-on`,
+its name and its last step read,
 so the number of legs and the machine always fit each other.
+Each leg finds its share of the crates through the check's shard reader,
+which deals the crates longest first onto the lightest machine and breaks ties by folder path,
+so the same selection gives the same crate to the same machine on every run as far as the times allow.
+Two machines keep two cache volumes,
+so a crate whose build a machine already holds finds it there on the next run.
+A crate whose needs name `runs-alone` stays in one leg,
+where the pool runs it while no other crate of that leg runs.
 A plan that itself runs on a GitHub machine sends them there:
 the daily run,
 a request from a fork,
@@ -3726,18 +3783,63 @@ the file-time list file and the IDE target folder.
 The list gives unchanged tracked files and an unchanged watched system library folder a time older than the cached build,
 and gives changed content the present time,
 while Cargo's configuration selects content fingerprints for crate sources.
-Each check has a volume of its own,
+Each check has a volume of its own for every machine it takes,
 and one leg takes every selected package,
-so the volume holds what every crate built.
+or each of two legs takes its share,
+so the volume holds what its crates built.
 
 Namespace keeps the volume only of a job that ends green
 (run 51950381251).
-So the last step of such a job names the red packages and does not turn the job red.
+On one machine and on each of two the last step of such a job names the red packages and does not turn the job red.
 The step of the check stays red,
-the job hands its outcome to the job `status`,
-and that turns the run red.
+each Namespace leg publishes the check's outcome under a name with its shard number
+(`rust-tests-outcome-<shard>` or `rust-lint-outcome-<shard>`),
+with a static output name for each of at most `MOST_NAMESPACE_LEGS` Namespace legs
+since GitHub takes no matrix value in an output key,
+and the job `status` asks for the outcome of every Namespace leg the plan's matrix names.
+A Namespace leg that wrote no outcome is not passed,
+so a leg that never started does not look green,
+and a red leg turns the run red while Namespace keeps the volume.
+On GitHub's machines the job conclusion answers for every leg.
 A job with a green mark on a Namespace machine therefore does not say that its check passed:
 read the job "one status for this commit".
+On GitHub's machines the last step still turns the job red when a check failed.
+Each leg records its part of the pass as `part=<index>/<total>`,
+and the plan joins the parts when every one is present.
+
+The 75 crates of run 52071599303,
+dispatched by hand with only `rust-tests` and `rust-lint`,
+took two Namespace machines on branch `perf/monorepo-task-core-exec-two-namespace-machines-for-a-long-rust-job`
+in runs 52083386231 (the first,
+filling the volumes) and 52087038391 (the measurement),
+both at commit `ee0fb526432`:
+
+- The Rust tests job:
+  leg 1 ended in 563 and 813 seconds,
+  its test step in 414 and 674 seconds,
+  where its crates' own times add to 877 and 1,804 seconds
+  and the longest is 158.8 seconds (`package/chromapm/cli`) in the first run
+  and 265.8 seconds (`package/ide/app`) in the second;
+  leg 2 ended in 331 and 345 seconds,
+  its test step in 239 and 256 seconds,
+  where its crates add to 970 and 1,002 seconds
+  and the longest is 238.4 and 255.9 seconds (`package/music-player/desktop-app`).
+  One machine took 1,215 seconds for the same crates in run 52071599303,
+  so leg 1 in the measurement ended 33.1 percent sooner,
+  three seconds short of a third.
+- Clippy:
+  leg 1 ended in 155 and 157 seconds,
+  its lint step in 44 and 49 seconds;
+  leg 2 ended in 165 and 408 seconds,
+  its lint step in 47 and 302 seconds,
+  where one machine took 974 seconds in run 52071599303.
+
+Each leg takes the same listed sum,
+3,862 and 3,861 seconds for the 75 crates,
+but the times beside other crates are not the listed one-after-another times,
+so the real work differed between the legs (1,804 against 1,002 seconds of tests in the measurement).
+Another run's leg 1 took 1,052 seconds (run 52084566887),
+and its crates' listed sums are what the cut still balances.
 
 ### The Rust lint check
 
@@ -3791,7 +3893,8 @@ the state token,
 the summary lines,
 the start limit and the task limits are unchanged.
 A prerequisite task that only prepares a container image is left out in a job that runs the crate on the runner itself,
-which is `rust-lint` and `rust-tests` for `package/ide/app`.
+which is `rust-lint`,
+`rust-tests` and the release workflows' `tests` job for `package/ide/app`.
 The measured-time line keeps the form `measured-time rust-lint <folder> <milliseconds>`.
 
 #### What the measured times mean for the shards
@@ -3799,7 +3902,7 @@ The measured-time line keeps the form `measured-time rust-lint <folder> <millise
 The list `ci-push-checks-rust-lint-times.data.json` holds GitHub's times,
 one crate after another.
 A new crate has no listed time until a night has run;
-`package/system-monitor/app` alone took 333 seconds where the plan expected 20.
+`package/system-monitor/app` alone took 410 seconds in run 52073946953 where the plan expected 60.
 The job prints the measured-time line only when it ran one crate at a time,
 which is how GitHub's machines of 4 processors and 16 GiB run,
 and prints none when crates ran beside each other,
@@ -4017,7 +4120,8 @@ A leg stops starting crates after `START_LIMIT_MINUTES` and records the ones it 
 - No incremental cache and no debugging data,
   in the Cargo home's `config.toml`,
   which Pants passes on.
-- Outside `rust-lint` and `rust-tests`,
+- Outside `rust-lint`,
+  `rust-tests` and the release workflows' `tests` job,
   for `package/ide/app`,
   the terminal's container image,
   which its `lint.clippy` builds its own image from
@@ -4041,6 +4145,10 @@ Each crate test puts this package's `cargo-nextest` link first on `PATH`,
 and `CARGO_HOME/bin` on `PATH` after it,
 which adds `--no-fail-fast` to a `nextest run` that names no fail-fast option,
 so every red test of a red crate is named.
+It also hands nextest `src/cargo-nextest-wrapper-ends-a-hanging-test.toml`,
+which ends a test after five minutes and names it,
+unless the crate's own `.config/nextest.toml` says otherwise:
+a crate whose task is stopped as a whole prints no test's name.
 Each matrix leg is one shard,
 which fetches each of its crates' locked dependencies and runs the target through Pants.
 `ci-push-checks-rust-tests-run.ts` runs up to the machine's share of crates at once,
@@ -4337,6 +4445,10 @@ The one entry this check writes is the nested compositor's release binary,
 restored only when the `hashFiles` key matches,
 saved only by a run of `main` after a fresh build,
 and pruned under the `nested-compositor-v1` family.
+The key carries the runner's operating system and architecture,
+so a leg never restores a binary built for the other
+architecture,
+and the cache pruning groups each operating system and architecture under a family of its own.
 
 #### The record
 
@@ -4516,8 +4628,7 @@ and records nothing:
 
 ```sh
 # repository root
-gh workflow run push-checks.yml --ref <branch> --field checks=container-tests \
-  --field packages='package/search-shadow/cli //package/ide/app:test.cli'
+gh workflow run push-checks.yml --ref '<branch>' --field checks=container-tests --field packages='package/search-shadow/cli //package/ide/app:test.cli'
 ```
 
 ### The fuzz check
@@ -4670,7 +4781,8 @@ and a record store that cannot be read fails the check without running it.
 The marker is `ci-push-checks-guard-inspections-v1`.
 
 The eleven guard tasks are no longer on the list of tasks no job runs,
-and the task-list check counts them as run by this job through `GUARD_INSPECTION_TASK_ADDRESSES`.
+and the task-list check counts them as run by this job through
+`GUARD_INSPECTION_TASK_ADDRESSES`.
 
 A manual run that names the check runs the cases in its `cases` input,
 or every case when it names none:
@@ -4773,14 +4885,16 @@ which `src/ci-push-checks-closure-package-times.data.ts` loads from
 `src/ci-push-checks-closure-package-times.data.json` with where it comes from.
 The packages of one folder below `package/`,
 such as the crates of `package/git-policy`,
-go to one shard:
+go to one shard while the family fits a leg beside the shared build a cut would repeat:
 they depend on much the same,
 and a shard compiles a dependency they build alike once.
-Each such family goes,
+A family past what a leg aims for is cut into its largest crate against the rest,
+with that shared build counted again on the rest's part.
+Each such family or part goes,
 longest first,
 onto the lightest shard,
 so every selected package is in exactly one shard
-and no run starts more shards than it has families;
+and no run starts more shards than it has parts;
 `src/ci-push-checks-closure-rust.unit.test.ts` controls those properties.
 A shard aims for twenty minutes.
 A run that one shard would hold for longer than ten takes a second one,
@@ -4980,17 +5094,26 @@ A task passes when it exits 0 and also shows that it did its work
 The app's suite has to report at least one test class for each `*Test.kt` file under `app/src/test`,
 so a `--tests` filter or a moved folder turns the check red instead of passing on a handful of classes.
 
-The app's Rust build and Clippy are kept by GitHub's own `hashFiles` over the job's `ANDROID_APP_RUST_INPUTS`
-(`.github/workflows/push-checks.yml`).
+The app's Rust build and Clippy are keyed by GitHub's own `hashFiles` over the job's `ANDROID_APP_RUST_INPUTS`
+(`.github/workflows/push-checks.yml`) and by the digest of the `chromapm.lock.json` rows the two tasks use,
+which `src/ci-push-checks-android-app-rust-key.ts` writes to the key step's output.
 The patterns cover every crate folder the app's native manifest reaches through `path` entries,
 the one file outside them named by `#[path]` in `search-core`,
-the root `.cargo/config.toml` and `clippy.toml`,
-`chromapm.lock.json` and the app's `BUILD`,
+the root `.cargo/config.toml` and `clippy.toml`
+and the app's `BUILD`,
 and exclude `**/target/**` and the app's build outputs.
-`src/ci-push-checks-android-app-rust-inputs.ts` follows each crate's `Cargo.toml` and reads every `#[path]`,
+`chromapm.lock.json` is not among the patterns,
+because a change of another tool's row must leave the key.
+`src/ci-push-checks-android-app-rust-tool-rows.ts` names the rows the tasks use
+(`rust`,
+`cargo:cargo-ndk`,
+`cmake` and `android-sdk`),
+and the unit test reads the two tasks' own scripts and fails when a locked tool one starts is missing from the list.
+`src/ci-push-checks-android-app-rust-inputs.ts` follows each crate's `Cargo.toml` and reads every
+`#[path]`,
 `include!`,
 `include_str!` and `include_bytes!`.
-`src/ci-push-checks-android-app-checks.ts` calls it before its first task,
+`src/ci-push-checks-android-app-checks.ts` calls the input check before its first task,
 so the Android checks turn red and name each uncovered path when a new crate or file is missing from the list,
 and `src/ci-push-checks-android-app-rust-inputs.unit.test.ts` holds the same check over the repository.
 
@@ -5426,7 +5549,9 @@ plus one newer run waiting;
 a newer push replaces only the waiting run,
 before it starts.
 The workflow's own `concurrency` block therefore holds one group per event and ref with `cancel-in-progress: false`,
-and no job carries a concurrency group.
+and no job competes with that workflow group:
+nightly and whole-tree manual jobs share numbered slot groups of their own run,
+and push runs and branch checks carry unique groups of their own.
 
 What a commit whose run was replaced shows:
 its waiting run is cancelled before any job starts,
@@ -6784,12 +6909,17 @@ and `.github/actions/release-rust-tests/action.yml` runs the steps of the push c
 in the same order,
 saving no cache and writing no record step.
 
-- The IDE release's `tests` job and both legs of its `build` job run on Namespace machines of 16 processors and 32 GiB,
+- Both releases' `tests` jobs have an `x64` and an `arm64` leg.
+  The IDE release's `build` job has the same two legs.
+  The IDE's `arm64` legs run on GitHub's `ubuntu-24.04-arm`.
+  The IDE's `x64` legs run on Namespace machines of 16 processors and 32 GiB,
   Ubuntu 24.04 with the privileged container feature and no cache volume or cache label,
   and every run stays on GitHub's runner while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
   `.github/actions/namespace-machine-setup` prepares each machine with `caches: 'false'` and `containers: 'true'`.
   The container bound follows the machine through `package/ide/app/bin/container-bounds-for-ci-runner.ts`.
-  The music player's `tests` job stays on `ubuntu-latest`.
+  The music player's `x64` tests leg stays on `ubuntu-latest`,
+  and its `arm64` tests leg runs on GitHub's `ubuntu-26.04-arm`,
+  because Ubuntu 24.04 has no KDE Frameworks 6 that the desktop notification tests call.
 - The IDE release tests `package/ide/app` and every crate it reaches;
   the music player release tests `package/music-player/desktop-app`,
   `package/music-player/android-app` and every crate they reach.

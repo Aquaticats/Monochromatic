@@ -119,12 +119,48 @@ Being worked on:
   `feat/a-product-release-runs-its-tests-on-arm64-linux-too` gives their tests a second machine;
   it lands only after a green dry run of both,
   because the player's next alpha starts by itself.
+- **`main` passed every push check last at 04:27 on 2026-12-27** (run 52086901771).
+  Run 52116756598 (13:37 UTC) took 17.5 minutes,
+  run 52107348207 before it 57.
+  Red after the mends of that day,
+  each with a session that has it:
+  the Hyper-V tests of `mvm`,
+  which take several times as long since the merges between 05:18 and 06:41 of that day
+  (`perf/mvm-cli-the-hyper-v-commands-are-as-quick-as-before`),
+  `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
+  the speed test of `putting-a-hook-into-every-shell/core-rust`,
+  and the owner's new lint rules.
+- **The Rust tests and Clippy take two Namespace machines above ten expected minutes** since 2026-12-27T08:26-05:00.
+  What is open:
+  the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
+- **Both product releases test on ARM64 Linux too** since 2026-12-27T09:09-05:00.
+  One desktop test of the player is red there and is itself at fault;
+  the player's session mends it before the next release that is no alpha
+  (`fix/music-player-the-film-stretch-test-decides-by-state`).
 - **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
   for the cases whose code or test changed.
-  A planted fault turned exactly its own case red (run 52093423000).
-  The first nightly run has no record and goes over all 580 cases:
-  its red cases are to be read and mended,
-  and issue 1023 gets the answer.
+  The first nightly run (52099269565) went over all 580 cases in 40 to 72 minutes a leg and found 53 red.
+  Their mends are on `main` since 2026-12-27T09:41-05:00:
+  the script counted a test twice that starts itself again (33 cases),
+  the scripts did not build a server their window tests start (17),
+  two texts were old,
+  and one safeguard had no test that noticed its absence.
+  What is open:
+  the nightly run of 2026-12-28 has to pass them,
+  then issue 1023 gets its answer.
+- **The nightly run holds at most 12 of GitHub's 20 machines** since 2026-12-27T09:31-05:00;
+  before that it held 19 while branch checks and releases waited.
+  What is open:
+  the peak and the length of its first run,
+  on 2026-12-28 at about 11:07 UTC.
+  The simulation says 12 machines and 200 minutes.
+- **`package/agent-wall/cli` lacks a speed test.**
+  Its type check,
+  Clippy,
+  format and the bounds of its containers and release jobs are on `main` since 2026-12-27T09:49-05:00.
+  The speed test waits for three writers of another session that split its files.
+  A Codex session of the owner writes the package,
+  and messages do not reach it.
 ## Main is red and does not say why
 
 - Two container tests have no measured time:
@@ -193,6 +229,17 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
   so it says when that changes;
   the next step is to join each level without copying the text below it.
 - `music-player/desktop-e2e` loads every session's code at each start
+- **`no-arrow-function` reads a file again for arrow functions inside each other.**
+  Its test holds the known behavior.
+  Decided by Claude on 2026-12-27:
+  not rewritten,
+  because no file here nests them deep enough to cost time.
+- **Nested phrases of `i18n-compose/core` take the square of their depth**,
+  because the joined text is copied whole at each level to read its last character.
+  Its test measures a depth no page reaches and says when that changes.
+  Decided by Claude on 2026-12-27:
+  not rewritten before a page needs it.
+- **`music-player/desktop-e2e` loads every session's code at each start**
   (about 15 times an empty Node program,
   by its test of 2026-12-25).
   `music-player/readme-gallery` imports a subcommand's code only when it is asked for,

@@ -18,7 +18,7 @@ import {
   CRATE_TEST_MILLISECONDS,
   DEFAULT_CRATE_TEST_MILLISECONDS,
 } from './ci-push-checks-rust-tests-times.data.ts';
-import { takesNamespaceMachine, } from './ci-push-checks-where-the-rust-jobs-run.ts';
+import { namespaceMachineCountOf, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 
 //region The measured shard sizing
 
@@ -36,8 +36,10 @@ export const RUST_TESTS_SETUP_MILLISECONDS: number = 130_000;
  How many times faster one Namespace machine finishes the tests than GitHub's machines one after another do, when nothing
  is built yet. The step took 1,537 seconds for 83 crates on one machine of 16 processors and 32 GB on 2026-12-26 with an
  empty cache (run 51985617526), where the list sums to 9,281 with the 30-second default for the crates no run measured.
- With the last run's build in the cache it took 661 seconds for 78 crates (run 51974561335). The figure is the one for an
- empty cache, because a machine can start without the cache at any time.
+ With the last run's build in the cache it took 661 seconds for 78 crates (run 51974561335). In the two runs of
+ 2026-12-27 UTC the 82 crates of run 52069167487 list 7,767 seconds and their tests took 1,227 seconds, 6.3 times faster,
+ and the 75 crates of run 52071599303 list 7,724 seconds and their tests took 1,086 seconds, 7.1 times faster. Rounded down
+ the figure stays six, the one for an empty cache, because a machine can start without the cache at any time.
  */
 export const RUST_TESTS_TIMES_FASTER_ON_NAMESPACE: number = 6;
 
@@ -98,11 +100,16 @@ export function rustTestsShardMatrixOf({
     },
     0,
   );
-  if (takesNamespaceMachine({
+  /**
+   How many Namespace machines the check takes.
+   */
+  const machines = namespaceMachineCountOf({
     estimatedMilliseconds: estimated,
     timesFaster: RUST_TESTS_TIMES_FASTER_ON_NAMESPACE,
     runnerName,
-  },)) return namespaceMachineMatrix();
+    packageCount: folders.length,
+  },);
+  if (machines > 0) return namespaceMachineMatrix({ machines, },);
   // More shards than crates would leave a shard with nothing to test, which the step refuses.
   return shardMatrixOf({
     shards: Math.min(

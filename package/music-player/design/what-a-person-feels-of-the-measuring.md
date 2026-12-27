@@ -23,7 +23,8 @@ while 209,
 a click on a song sounded within 64 ms while measuring on the three local storages,
 on the fast disk some 20 ms later than without,
 which nobody hears;
-and the longest turn of the engine thread was not longer with measuring except by 1.8 ms on the fast disk,
+and the longest turn of the engine thread was not longer with measuring
+except by 1.8 ms on the fast disk,
 where both were under 7 ms.
 The desktop's current-track worker at normal priority,
 the third place in the earlier draft,
@@ -60,7 +61,8 @@ the ratio is the median of the pair ratios with its range.
   57,
   and one click not detected, -1).
   The median ratio per pair is 1.53,
-  spread 0.95 to 2.06 over the four detected pairs.
+  spread 0.95 to 2.06
+  over the four detected pairs.
   So a click is some 20 ms later while measuring,
   in three of four pairs.
 - Imitated hard disk:
@@ -135,11 +137,13 @@ with measuring against without:
   0 and 10 songs;
   on the share ten songs were still measured in its without arm.
 - No difference seen,
-  and the smallest difference that would have shown is one underrun,
+  and the smallest difference that would have shown
+  is one underrun,
   or one silent 10 ms block.
 
 The longest turn of the engine thread,
-from the instrumented engine's ten-second windows:
+from the instrumented engine's
+ten-second windows:
 
 - Disk:
   6.9 ms with measuring against 5.1 ms without,
@@ -160,7 +164,8 @@ from the instrumented engine's ten-second windows:
   14 against 11.
 - One pair per storage,
   so no spread;
-  the share's own stall is the largest turn in both arms,
+  the share's own stall is the largest
+  turn in both arms,
   not a measuring cost.
 
 ## How the figures were taken and what they do not show
@@ -181,8 +186,10 @@ from the instrumented engine's ten-second windows:
   These are models,
   not the owner's drive,
   card or network.
-- The engine's longest turn came from a counter compiled into the throwaway build only and logged every 10 s;
-  it does not include macro work without a turn,
+- The engine's longest turn came from a counter compiled into the throwaway
+  build only and logged every 10 s;
+  it does not include macro work without
+  a turn,
   and the turn counter counts a park as a turn.
 - The arms are in turns on the same machine,
   five clicks each
@@ -199,13 +206,13 @@ from the instrumented engine's ten-second windows:
 
 ## The ranked list now
 
-1. A gap in the music while an Android foreground service measures.
+1. **A gap in the music while an Android foreground service measures.**
    Mended on 2026-12-25:
    its threads run at a lower priority than the music (nice 9),
    and its reads take turns behind what is heard
    (`rust/src/measuring_reads_take_turns.rs`).
    On a Pixel 6 no underrun was counted.
-2. A slow start on Android when an unmeasured song is tapped.
+2. **A slow start on Android when an unmeasured song is tapped.**
    The estimate now takes the bytes the engine holds or is reading:
    the engine lists its held playing and next files by device,
    inode,
@@ -219,9 +226,9 @@ from the instrumented engine's ten-second windows:
    `open_borrowed_fd_for_measuring`).
    A file the engine does not hold,
    or one changed meanwhile,
-   is read through its descriptor as before.
+   reads only the prefix its probe needs through its descriptor.
    The probe reads only what `probe_inputs_from_bytes` needs:
-   the first four bytes for an MP3 or an Opus file,
+   at most ten bytes for an MP3 or an Opus file,
    the ten-byte ID3v2 header and four bytes after its tag and footer for an ID3-prefixed file,
    and four bytes `fLaC` for a FLAC's lossless provenance.
    FLAC bones need the whole stream's frame walk,
@@ -241,7 +248,7 @@ from the instrumented engine's ten-second windows:
    3.267 and 6.410 ms after,
    three runs each.
    No phone figures here.
-3. A measuring reader keeps its song's turn on a card that pays for every file change.
+3. **A measuring reader keeps its song's turn on a card that pays for every file change.**
    Android's charging job reads several files at once;
    an earlier imitated-card run took 2,323 ms with four readers against 1,100 ms with one.
    Now a reader keeps the drive while it keeps asking for the next piece of its song,
@@ -280,11 +287,11 @@ from the instrumented engine's ten-second windows:
    `a_reader_that_ends_early_lets_the_others_go_on`
    and `a_reader_whose_memory_is_full_lets_the_others_go_on`
    in `package/music-player/android-app/rust/src/measuring_reads_keep_the_drive_tests.rs`.
-4. A warm phone on battery while the player is open.
+4. **A warm phone on battery while the player is open.**
    From `THERMAL_STATUS_MODERATE` on the app measures with one thread (`PlayerInFront.kt`);
    on a Pixel 6 that was 34 to 71 songs a minute.
    The foreground service has no charging rule.
-5. A cloud library downloaded while the app runs.
+5. **A cloud library downloaded while the app runs.**
    D165 already accepted this download.
    A quit now raises one shared quit sign as soon as the quit is asked for
    (`desktop-app/src/engine_quit_from_any_thread.rs::EngineQuit::quit` calls
@@ -312,7 +319,7 @@ from the instrumented engine's ten-second windows:
    `controller_quit_tests::a_quit_keeps_the_levels_measured_until_then_and_the_place`,
    `engine_quit_tests::a_quit_on_a_drive_that_answers_ends_within_the_waits_it_had`
    and `engine_quit_tests::a_drive_that_hangs_in_one_read_ends_the_process_in_time`.
-   Written by Claude.
+   This is **written by Claude**.
 
 The desktop's current-track worker at normal priority is off this list:
 the figures ask for no change.
@@ -380,7 +387,8 @@ the figures ask for no change.
 
 ### Threads and read-ahead
 
-- Desktop starts with one reader and doubles while the rate rises by a quarter of what the added readers would bring,
+- Desktop starts with one reader and doubles while the rate rises by a quarter
+  of what the added readers would bring,
   up to one per logical core,
   dropping when the rate falls
   (`measure/how_many_readers.rs::ReaderCount`,
@@ -446,7 +454,8 @@ the figures ask for no change.
   `service_jni_support.rs::probe_inputs_from_fd`,
   `decode.rs::open_borrowed_fd`,
   `open_borrowed_fd_for_measuring`).
-  A file the engine does not hold still reads its descriptor whole for probe inputs
+  A file the engine does not hold reads only its probe prefix
+  (the whole file only when it is FLAC)
   and reads head and tail for content identity.
 - Android's start gain runs on IO threads (`NormalizationGainResolver.kt::resolve`)
   while the engine reads the same file ahead,

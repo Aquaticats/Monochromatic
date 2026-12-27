@@ -177,6 +177,108 @@ await describe({
             expect(shell.args, ).toEqual([constants.SHELL_COMMAND_FLAG, ]);
           },
         }, ),
+        it({
+          name: 'uses Pi shellPath before the person shell and PATH',
+          fn: async () => {
+            const shell = await resolveShell({
+              pathValue: '/usr/bin',
+              shellPath: '/configured/fish',
+              userShellPath: '/usr/bin/zsh',
+              exists: probeAllowing([
+                constants.ABSOLUTE_BASH_PATH,
+                '/usr/bin/zsh',
+                '/configured/fish',
+              ], ),
+            }, );
+            expect(shell.command, ).toBe('/configured/fish');
+            expect(shell.args, ).toEqual([constants.SHELL_COMMAND_FLAG, ]);
+          },
+        }, ),
+        it({
+          name: 'gives PowerShell the non-interactive command arguments',
+          fn: async () => {
+            const shell = await resolveShell({
+              pathValue: '/usr/bin',
+              shellPath: '/configured/pwsh',
+              exists: probeAllowing([
+                constants.ABSOLUTE_BASH_PATH,
+                '/configured/pwsh',
+              ], ),
+            }, );
+            expect(shell.command, ).toBe('/configured/pwsh');
+            // Copied from Pi's POWERSHELL_ARGS in dist/utils/shell.js:192.
+            expect(shell.args, ).toEqual([
+              '-NoProfile',
+              '-NonInteractive',
+              '-ExecutionPolicy',
+              'Bypass',
+              '-Command',
+            ], );
+          },
+        }, ),
+        it({
+          name: 'uses the person shell when Pi names no shellPath',
+          fn: async () => {
+            const shell = await resolveShell({
+              pathValue: '/usr/bin',
+              userShellPath: '/usr/bin/fish',
+              exists: probeAllowing([
+                constants.ABSOLUTE_BASH_PATH,
+                '/usr/bin/fish',
+              ], ),
+            }, );
+            expect(shell.command, ).toBe('/usr/bin/fish');
+            expect(shell.args, ).toEqual([constants.SHELL_COMMAND_FLAG, ]);
+          },
+        }, ),
+        it({
+          name: 'treats an empty shellPath as unset and uses the person shell',
+          fn: async () => {
+            const shell = await resolveShell({
+              pathValue: '/usr/bin',
+              shellPath: '',
+              userShellPath: '/usr/bin/zsh',
+              exists: probeAllowing([
+                constants.ABSOLUTE_BASH_PATH,
+                '/usr/bin/zsh',
+              ], ),
+            }, );
+            expect(shell.command, ).toBe('/usr/bin/zsh');
+          },
+        }, ),
+        it({
+          name: 'expands a leading tilde in Pi shellPath',
+          fn: async () => {
+            const shell = await resolveShell({
+              pathValue: '/usr/bin',
+              shellPath: '~/shells/fish',
+              home: '/fixture/home',
+              exists: probeAllowing([
+                constants.ABSOLUTE_BASH_PATH,
+                '/fixture/home/shells/fish',
+              ], ),
+            }, );
+            expect(shell.command, ).toBe('/fixture/home/shells/fish');
+          },
+        }, ),
+        it({
+          name: 'throws when Pi shellPath is not executable',
+          fn: async () => {
+            let caught: unknown;
+            try {
+              await resolveShell({
+                pathValue: '/usr/bin',
+                shellPath: '/configured/missing-shell',
+                exists: probeAllowing([constants.ABSOLUTE_BASH_PATH, ], ),
+              }, );
+            }
+            catch (error: unknown) {
+              caught = error;
+            }
+            expect(caught, ).toBeInstanceOf(Error, );
+            expect(String(caught, ), ).toContain('/configured/missing-shell');
+          },
+        }, ),
       ],
     }, ),
 

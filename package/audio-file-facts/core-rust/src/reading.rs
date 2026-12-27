@@ -29,7 +29,8 @@ use crate::wave_info::collect_wave_tags;
 use crate::words::{
     codec_bit_depth_kind,
     codec_display_name,
-    format_display_name,
+    format_name_for,
+    pcm_bit_rate_bps,
 };
 /// Import the channels type for counting.
 use symphonia::core::audio::Channels;
@@ -144,7 +145,23 @@ pub fn read_facts(
         }
     }
 
-    let format_name = format_display_name(format_info.short_name, codec_name.as_deref());
+    let mut has_moving_picture = false;
+    for track in tracks.iter() {
+        if track.track_type() == Some(TrackType::Video) {
+            has_moving_picture = true;
+            break;
+        }
+    }
+    let sound_bit_rate_bps = match audio_params {
+        Some(params) => pcm_bit_rate_bps(
+            params.codec,
+            params.sample_rate,
+            params.channels.as_ref().map(count_channels),
+            params.bits_per_sample.or(params.bits_per_coded_sample),
+        ),
+        None => None,
+    };
+    let format_name = format_name_for(format_info.short_name, codec_name.as_deref(), extension);
     let mut tag_records: Vec<TagRecord> = Vec::new();
     let audio_id = audio_track.map(track_id_of);
     let mut metadata = format.metadata();
@@ -177,6 +194,8 @@ pub fn read_facts(
         format_name,
         bits_per_sample,
         float_bits,
+        has_moving_picture,
+        sound_bit_rate_bps,
         sample_rate,
         channels,
         duration_secs,

@@ -102,8 +102,17 @@ The repository root depends on this package as a workspace dev dependency,
 so `pnpm install` links `spawn-pi` into the workspace root `node_modules/.bin` for normal repo shells.
 Add that directory to `PATH` from the workspace root:
 
+In bash,
+zsh and fish:
+
 ```sh
 export PATH="$PWD/node_modules/.bin:$PATH"
+```
+
+On PowerShell 7:
+
+```powershell
+$env:PATH = "$PWD/node_modules/.bin:$env:PATH"
 ```
 
 For local development without installing:

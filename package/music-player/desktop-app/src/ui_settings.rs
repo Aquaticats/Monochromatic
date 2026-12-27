@@ -132,6 +132,17 @@ pub(crate) fn wire(
     crate::ui_memory::set_applier(move |chosen| {
         engine_for_memory.set_memory_limit(chosen);
     });
+    // What:     Give the app volume slider a closure that sends each percentage to the engine.
+    // Why:      The sound follows while the slider moves and the kept value reaches the engine before playback.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uiAppVolume.setApplier((percent) => engine.setAppVolume(percent));
+    // ```
+    let engine_for_volume: Rc<Engine> = Rc::clone(engine);
+    crate::ui_app_volume::set_applier(move |percent| {
+        engine_for_volume.set_app_volume(percent);
+    });
     let stored = Session::load();
     let (track_rows, playing) = (stored.track_rows_template, stored.playing_template);
     let auto_play_on_select = stored.auto_play_on_select;
@@ -143,6 +154,14 @@ pub(crate) fn wire(
         "loaded the Auto-play on select setting"
     );
     crate::ui_text_size::load_into_state();
+    // What:     Load the kept app volume into the screen state and send it to the engine.
+    // Why:      The Settings row shows it and the first sound already has it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uiAppVolume.loadIntoState();
+    // ```
+    crate::ui_app_volume::load_into_state();
     // What:     Load the saved memory limit into the screen state. Comment on the new call.
     // Why:      The first projection shows Automatic or the saved size.
     //
@@ -236,6 +255,14 @@ pub(crate) fn wire_callbacks(app: &AppWindow) {
     // uiMemory.wireCallbacks(app);
     // ```
     crate::ui_memory::wire_callbacks(app);
+    // What:     Register the app volume slider's live and committed callbacks.
+    // Why:      A drag is heard while it moves and saved when it ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uiAppVolume.wireCallbacks(app);
+    // ```
+    crate::ui_app_volume::wire_callbacks(app);
     wire_editor(app);
 }
 

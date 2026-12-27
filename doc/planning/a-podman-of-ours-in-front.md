@@ -47,6 +47,10 @@ The folders of the other shadows are in front of `/usr/bin` only for agents.
 A terminal of the owner finds `/usr/bin/podman` first.
 The Git wrapper is in `~/.local/bin` for that reason,
 and this program needs the same place.
+It stands there on the owner's computer since 2026-12-27T10:11:33-05:00,
+from the tools of the account and not from the lock of this repository
+(`package/podman-shadow/cli/README.md`,
+section "Install").
 
 ## Quirks it deals with
 

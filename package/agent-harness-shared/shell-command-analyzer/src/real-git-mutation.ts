@@ -30,6 +30,7 @@ import { shellScriptPayloads, } from './shell-script-payloads.ts';
 import {
   comparableDirectories,
   commandExcludesWrapper,
+  searchPathNamesRealGitDirectory,
   statementReassignsSearchPath,
 } from './search-path-reaches-wrapper.ts';
 import type { ShellCommandInfo, } from './types.ts';
@@ -188,6 +189,166 @@ function commandVerdict({
         .slice(1,),),
     nestedSources,
     searchPathExcludesWrapper: excludesWrapper,
+  };
+}
+
+/**
+ Context a real-Git guard compares command words with.
+ */
+export type RealGitGuardContext = {
+  /**
+   Executable names that identify the real Git, normalized for the platform.
+   */
+  readonly realGitBasenames: ReadonlySet<string>;
+  /**
+   Folders holding the real Git executable, in comparable spelling.
+   */
+  readonly realGitDirectories: ReadonlySet<string>;
+  /**
+   Platform controlling executable-name case sensitivity.
+   */
+  readonly platform: NodeJS.Platform;
+};
+
+/**
+ Checks one command's innermost words for a mutating real-Git invocation.
+
+ The caller has already chosen the words and says whether a search-path
+ assignment outside this record left the command without the wrapper.
+ Wrapper assignments inside the words (`env PATH=...`) are read here.
+
+ @param words - command word followed by its arguments, wrappers included
+
+ @param searchPathExcludesWrapper - whether an earlier assignment left a path without the wrapper
+
+ @param context - executable names, folders and platform the guard compares against
+
+ @returns whether the words run a mutating real-Git invocation
+
+ @example
+ ```ts
+ wordsMutateRealGitOutsideWrapper({ words: ['/usr/bin/git', 'commit'], searchPathExcludesWrapper: false, context });
+ ```
+ */
+export function wordsMutateRealGitOutsideWrapper({
+  words,
+  searchPathExcludesWrapper,
+  context,
+}: {
+  readonly words: readonly string[];
+  readonly searchPathExcludesWrapper: boolean;
+  readonly context: RealGitGuardContext;
+},): boolean {
+  /**
+   Innermost program words and wrapper effects the command line spells.
+   */
+  const wrapped = unwrapWrappers({ words, },);
+  if (wrapped.reachesAnotherHost)
+    return false;
+  /**
+   Whether wrapper assignments in front of the program use a search path without the wrapper.
+   */
+  const wrapperAssignsWithoutWrapper = wrapped.assignments
+    .some(function assignmentNamesRealGitFolder(assignment,): boolean {
+      return (assignment.name === 'PATH')
+        && searchPathNamesRealGitDirectory({
+          value: assignment.value,
+          realGitDirectories: context.realGitDirectories,
+        },);
+    },);
+  /**
+   Whether the command searches a path without the wrapper.
+   */
+  const excludesWrapper = searchPathExcludesWrapper
+    || wrapperAssignsWithoutWrapper
+    || wrapped.usesDefaultSearchPath
+    || wrapped.unsetVariables
+      .includes('PATH',);
+  /**
+   Program word of the innermost command.
+   */
+  const [name,] = wrapped.words;
+  if ((name === undefined)
+    || (!context.realGitBasenames
+      .has(normalizeExecutableName({
+        name: lastPathSegment(name,),
+        platform: context.platform,
+      },),))) {
+    return false;
+  }
+  /**
+   Whether the command word spells the executable as a path, which needs no search path.
+   */
+  const spellsPath = looksLikeExecutablePath(name,);
+  return (spellsPath || excludesWrapper)
+    && mutatesRepository(wrapped.words
+      .slice(1,),);
+}
+
+/**
+ Resolves the real-Git guard context this host exposes.
+
+ Resolution failure leaves the guard inactive rather than throwing,
+ because a throwing hook would fail every shell call.
+
+ @param realGitBasenames - executable names to use instead of the resolved install
+
+ @param realGitDirectories - folders to use instead of the resolved install's folder
+
+ @returns comparison context, or {@link REAL_GIT_UNRESOLVED} when no real Git executable resolves
+
+ @example
+ ```ts
+ await realGitGuardContextOf({});
+ ```
+ */
+export async function realGitGuardContextOf({
+  realGitBasenames,
+  realGitDirectories,
+}: {
+  readonly realGitBasenames?: readonly string[];
+  readonly realGitDirectories?: readonly string[];
+},): Promise<RealGitGuardContext | typeof REAL_GIT_UNRESOLVED> {
+  /**
+   Platform controlling executable-name case sensitivity.
+   */
+  const { platform, } = process;
+  /**
+   Whether either list must come from the executable this host resolves.
+   */
+  const needsResolution = (realGitBasenames === undefined) || (realGitDirectories === undefined);
+  /**
+   Absolute path of the real Git this host exposes, when a default is needed.
+   */
+  const resolvedPath = needsResolution
+    ? await realGitPathOrNone()
+    : REAL_GIT_UNRESOLVED;
+  /**
+   Executable names that mark a word as the real Git.
+   */
+  const resolvedBasenames = realGitBasenames
+    ?? ((typeof resolvedPath) === 'symbol' ? [] : [lastPathSegment(resolvedPath,)]);
+  /**
+   Comparable executable names after platform normalization.
+   */
+  const normalizedBasenames = new Set(resolvedBasenames
+    .map(function normalizedBasename(name,): string {
+      return normalizeExecutableName({
+        name,
+        platform,
+      },);
+    },),);
+  if (normalizedBasenames.size === 0)
+    return REAL_GIT_UNRESOLVED;
+  /**
+   Folders that hold the real Git, read in the comparison form a search-path entry uses.
+   */
+  const normalizedDirectories = comparableDirectories(realGitDirectories
+    ?? ((typeof resolvedPath) === 'symbol' ? [] : [dirname(resolvedPath,)]),);
+  return {
+    realGitBasenames: normalizedBasenames,
+    realGitDirectories: normalizedDirectories,
+    platform,
   };
 }
 

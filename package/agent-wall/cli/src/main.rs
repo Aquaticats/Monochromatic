@@ -12,10 +12,19 @@ mod service;
 mod sessions;
 mod store;
 
-use anyhow::{Context, Result};
-use command::{Action, Response};
+use anyhow::{
+    Context,
+    Result,
+};
+use command::{
+    Action,
+    Response,
+};
 use std::{
-    io::{self, Write},
+    io::{
+        self,
+        Write,
+    },
     process::ExitCode,
 };
 
@@ -44,8 +53,15 @@ fn run() -> Result<ExitCode> {
     }
     if let Some((agent, id, posts)) = ack {
         // ACK only after handing the reference to the host's output channel.
-        service::request(&paths, Action::Ack { agent, id, posts })
-            .context("Acknowledging the wall notice")?;
+        service::request(
+            &paths,
+            Action::Ack {
+                agent,
+                id,
+                posts,
+            },
+        )
+        .context("Acknowledging the wall notice")?;
     }
     if wake {
         // Claude's asyncRewake contract is exit 2 with a fixed reference on stderr.

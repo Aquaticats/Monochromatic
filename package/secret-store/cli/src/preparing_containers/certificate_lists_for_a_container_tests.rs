@@ -19,6 +19,45 @@
 /// ```ts
 /// import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 /// ```
+/// What:
+/// Runs the test binary again for one collision test.
+/// Why:
+/// The name counter starts at zero in a fresh process,
+/// so a folder planted at its name is the one it meets first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::{
+    Command,
+    Output,
+};
+
+/// What:
+/// A length of time.
+/// Why:
+/// The sweep keeps folders younger than an hour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A number of milliseconds.
+/// ```
+use std::time::{
+    Duration,
+    SystemTime,
+};
+
+/// What:
+/// Files,
+/// folders and links.
+/// Why:
+/// Each test makes an image folder of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+/// ```
 use std::{
     fs,
     io::Read,
@@ -325,5 +364,155 @@ fn the_folder_is_in_the_runtime_folder() {
     assert_eq!(
         folder_base(person),
         PathBuf::from(format!("/run/user/{person}"))
+    );
+}
+
+/// What:
+/// A folder name for a process number no test uses.
+/// Why:
+/// The sweep looks at the name of every certificate folder it finds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const anOldFolderNamed = (base: string, number: number) => join(base, `secret-store-certificates-4294967295-${number}`);
+/// ```
+fn an_old_folder_named(
+    base: &Path,
+    number: u32,
+) -> PathBuf {
+    return base.join(format!("secret-store-certificates-4294967295-{number}"));
+}
+
+/// What:
+/// Sets a folder's modification time two hours back.
+/// Why:
+/// The sweep removes only folders older than an hour.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utimesSync } from 'node:fs';
+/// ```
+fn make_old(folder: &Path) {
+    // What:
+    // The moment two hours before now.
+    // Why:
+    // It is older than the hour the sweep waits.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    // ```
+    let two_hours_ago: SystemTime = SystemTime::now()
+        .checked_sub(Duration::from_secs(2 * 60 * 60))
+        .expect("the clock is past the start of the computer");
+    // What:
+    // The open handle of the folder.
+    // Why:
+    // Its modification time is set through the handle.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const handle = openSync(folder, 'r');
+    // ```
+    let handle: fs::File = fs::File::open(folder).expect("the folder opens");
+    handle
+        .set_modified(two_hours_ago)
+        .expect("the folder time is set");
+}
+
+/// The next preparation removes an old folder nobody holds,
+/// and keeps an old folder a door holds and a young one.
+#[test]
+fn an_old_folder_nobody_holds_is_removed_when_the_next_container_is_prepared() {
+    let base: PathBuf = fixture("certificate-lists-old-folders");
+    let lists = TheTwoLists {
+        ours: b"OURS\n".to_vec(),
+        all_and_ours: b"ALL\n".to_vec(),
+    };
+    let stale: PathBuf = an_old_folder_named(&base, 0);
+    let young: PathBuf = an_old_folder_named(&base, 1);
+    fs::create_dir(&stale).expect("makes a folder");
+    fs::create_dir(&young).expect("makes a folder");
+    make_old(&stale);
+    let _chosen: PathBuf = make_folder_for_one_container(&base, &lists).expect("can be made");
+    assert!(young.exists(), "a young folder stays");
+    assert!(!stale.exists(), "an old folder nobody holds goes");
+}
+
+/// What:
+/// The marker that tells the collision test it is the child process.
+/// Why:
+/// The parent starts the same test binary again for the child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FRESH = 'SECRET_STORE_TEST_FRESH_COUNTER';
+/// ```
+const FRESH: &str = "SECRET_STORE_TEST_FRESH_COUNTER";
+
+/// What:
+/// The whole test name to start again.
+/// Why:
+/// `--exact` needs the name the test harness lists.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const theTestName = (name: string) => `${modulePathWithoutCrate()}::${name}`;
+/// ```
+fn the_test_name(name: &str) -> String {
+    let module: &str = module_path!();
+    let without_crate: &str = match module.split_once("::") {
+        Some((_, rest)) => rest,
+        None => module,
+    };
+    return format!("{without_crate}::{name}");
+}
+
+/// A new folder takes the next free name when a folder with the first name is there.
+/// Two containers never share one folder,
+/// even after the process number of the first came around again.
+#[test]
+fn the_next_free_name_is_kept_when_its_name_is_taken() {
+    if std::env::var(FRESH).is_err() {
+        let name: String = the_test_name("the_next_free_name_is_kept_when_its_name_is_taken");
+        let output: Output =
+            Command::new(std::env::current_exe().expect("the test binary has a path"))
+                .args(["--exact", &name, "--nocapture"])
+                .env(FRESH, "yes")
+                .output()
+                .expect("the test binary starts again");
+        let whole: String = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(
+            output.status.success() && whole.contains("1 passed"),
+            "the collision test failed in a fresh process:\n{whole}"
+        );
+        return;
+    }
+    let base: PathBuf = fixture("certificate-lists-taken-name");
+    let lists = TheTwoLists {
+        ours: b"OURS\n".to_vec(),
+        all_and_ours: b"ALL\n".to_vec(),
+    };
+    let taken: PathBuf = base.join(format!(
+        "secret-store-certificates-{}-0",
+        std::process::id()
+    ));
+    fs::create_dir(&taken).expect("makes a folder");
+    write_lists(&taken, &lists).expect("writes");
+    let chosen: PathBuf = make_folder_for_one_container(&base, &lists).expect("can be made");
+    assert_ne!(chosen, taken, "the taken name is not used again");
+    assert_eq!(
+        fs::read(chosen.join("ours.pem")).expect("reads"),
+        lists.ours,
+        "the new folder holds its own lists"
+    );
+    assert_eq!(
+        fs::read(taken.join("ours.pem")).expect("reads"),
+        lists.ours,
+        "the other container keeps its folder"
     );
 }

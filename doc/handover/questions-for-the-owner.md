@@ -30,6 +30,47 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## May copies of fresh files stop waiting for the disk
+
+Asked with the question tool on 2026-12-27T08:02:49-05:00 and not answered.
+Nothing waits for it.
+
+On the owner's computer `cp` of a tiny file that was just written took 139,
+108 and 37 seconds on that morning,
+while the disk was busy;
+the same copy without cloning took 3 to 4 milliseconds each time.
+`cp` clones on ZFS,
+and a clone of a file that is not on the disk yet waits until ZFS has written what it collected.
+On a quiet disk nobody notices.
+`zfs_bclone_wait_dirty` decides it:
+1 waits,
+which is what ZFS brings,
+and with 0 the clone gives up at once and `cp` copies the bytes
+([what was measured](../troubleshooting/zfs-block-cloning-waits-for-a-freshly-written-source-to-sync.md)).
+Both ways to change it need the owner's key or password.
+
+- Set it to 0 now and for good (what Claude would do).
+  For it:
+  no program waits for the disk only to copy a fresh file,
+  also after a restart,
+  and one line in `/etc/modprobe.d/zfs.conf` takes it back.
+  Against it:
+  a fresh file that is copied takes its space twice.
+- Set it to 0 until the next restart.
+  For it:
+  the owner can watch it first.
+  Against it:
+  after a restart the wait is back,
+  and nobody remembers why.
+- Leave it.
+  For it:
+  every copy stays a clone and saves space.
+  Against it:
+  on a busy disk programs that copy fresh files wait for a minute or more.
+
+The first is before the second because it solves it for good,
+and the second before the third because it helps at once.
+
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
 Asked on 2026-12-25;

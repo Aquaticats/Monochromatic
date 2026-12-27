@@ -1,15 +1,38 @@
 //! SQLite owns pending notices.
 //! The file and any host wake are only delivery mechanisms.
-use crate::sessions::{self, Session};
-use anyhow::{Context, Result, ensure};
-use rusqlite::{Connection, params};
+use crate::sessions::{
+    self,
+    Session,
+};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
+use rusqlite::{
+    Connection,
+    params,
+};
 use serde::Serialize;
 use std::{
     env,
-    fs::{self, OpenOptions},
-    path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
-    time::{Duration, Instant},
+    fs::{
+        self,
+        OpenOptions,
+    },
+    path::{
+        Path,
+        PathBuf,
+    },
+    process::{
+        Child,
+        Command,
+        Stdio,
+    },
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 #[derive(Serialize)]
@@ -22,13 +45,20 @@ pub fn reference(id: i64) -> String {
     return format!("[wall] peer post #{id} · aw read {id}");
 }
 
-pub fn prepare_file(runtime: &Path, run: i64) -> Result<PathBuf> {
+pub fn prepare_file(
+    runtime: &Path,
+    run: i64,
+) -> Result<PathBuf> {
     let path = sessions::signal_path(runtime, run);
     OpenOptions::new().create(true).append(true).open(&path)?;
     return Ok(path);
 }
 
-pub fn lookup(db: &Connection, agent: &str, id: &str) -> Result<Session> {
+pub fn lookup(
+    db: &Connection,
+    agent: &str,
+    id: &str,
+) -> Result<Session> {
     return sessions::roster(db)?
         .into_iter()
         .find(|s| return s.agent == agent && s.id == id)
@@ -38,7 +68,12 @@ pub fn lookup(db: &Connection, agent: &str, id: &str) -> Result<Session> {
 /// One conditional update claims the entire pending batch,
 /// even if both a tool hook and a file hook see the same signal.
 /// A passive group notice cannot make a FileChanged event wake Claude.
-pub fn claim(db: &Connection, run: i64, pid: u32, direct_only: bool) -> Result<Vec<Notice>> {
+pub fn claim(
+    db: &Connection,
+    run: i64,
+    pid: u32,
+    direct_only: bool,
+) -> Result<Vec<Notice>> {
     let birth = sessions::birth(pid)?;
     let mut query = db.prepare(
         "UPDATE deliveries SET state='claimed',claimant=?1,birth=?2,attempts=attempts+1
@@ -58,7 +93,11 @@ pub fn claim(db: &Connection, run: i64, pid: u32, direct_only: bool) -> Result<V
     return Ok(batch);
 }
 
-pub fn ack(db: &Connection, run: i64, ids: &[i64]) -> Result<()> {
+pub fn ack(
+    db: &Connection,
+    run: i64,
+    ids: &[i64],
+) -> Result<()> {
     for id in ids {
         db.execute(
             "UPDATE deliveries SET state='handed off' WHERE run=? AND post=? AND state='claimed'",
@@ -108,7 +147,10 @@ fn codex_script() -> Result<PathBuf> {
 }
 
 impl Signals {
-    fn finish(&mut self, db: &Connection) -> Result<()> {
+    fn finish(
+        &mut self,
+        db: &Connection,
+    ) -> Result<()> {
         let mut index = 0;
         while index < self.active.len() {
             let job = &mut self.active[index];
@@ -140,7 +182,11 @@ impl Signals {
         return Ok(());
     }
 
-    pub fn tick(&mut self, db: &Connection, runtime: &Path) -> Result<()> {
+    pub fn tick(
+        &mut self,
+        db: &Connection,
+        runtime: &Path,
+    ) -> Result<()> {
         self.finish(db)?;
         let mut query =
             db.prepare("SELECT run,post,claimant,birth FROM deliveries WHERE state='claimed'")?;

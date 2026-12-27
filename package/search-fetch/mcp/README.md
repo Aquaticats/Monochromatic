@@ -101,8 +101,7 @@ verified on this machine:
 
 ```bash
 ocr config set mcp_servers.search-fetch.command node
-ocr config set mcp_servers.search-fetch.args \
-  '["/absolute/path/to/Monochromatic/package/search-fetch/mcp/dist/final/node/index.mjs"]'
+ocr config set mcp_servers.search-fetch.args '["/absolute/path/to/Monochromatic/package/search-fetch/mcp/dist/final/node/index.mjs"]'
 ```
 
 Optional allowlist restricting the exposed tools:

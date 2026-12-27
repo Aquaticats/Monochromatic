@@ -12,7 +12,10 @@ use super::*;
 const WORKSHOP: &str = "--user-unit=workshop.service";
 const PRIORITY: &str = "--priority=err";
 
-fn run(db: &mut Connection, args: &[&str]) -> Result<String> {
+fn run(
+    db: &mut Connection,
+    args: &[&str],
+) -> Result<String> {
     let words: Vec<_> = args.iter().map(|arg| return String::from(*arg)).collect();
     return command(db, &words);
 }
@@ -32,7 +35,10 @@ fn configured() -> Result<(Connection, Source)> {
     return Ok((db, source));
 }
 
-fn entry(source: &Source, cursor: &str) -> Value {
+fn entry(
+    source: &Source,
+    cursor: &str,
+) -> Value {
     return json!({
         "_SYSTEMD_USER_UNIT": source.unit.name,
         "PRIORITY": source.priority.to_string(),
@@ -131,7 +137,10 @@ fn failed_bookmark_write_rolls_back_the_post_and_its_lookup() -> Result<()> {
     return Ok(());
 }
 
-fn flags(source: &Source, query: Query) -> Result<Vec<String>> {
+fn flags(
+    source: &Source,
+    query: Query,
+) -> Result<Vec<String>> {
     let cmd = reader::follow_command(source, &query)?;
     return Ok(cmd
         .get_args()

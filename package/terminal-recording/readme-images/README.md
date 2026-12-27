@@ -47,11 +47,7 @@ Run the command on a cast already at `package/.../asset/readme/<stem>.cast`:
 
 ```sh
 # Repository root
-pants --no-pantsd run //:node -- \
-  package/terminal-recording/readme-images/bin/readme-images.ts \
-  package/example/cli/asset/readme/demo.cast \
-  'Running the example command' \
-  2.5
+pants --no-pantsd run //:node -- package/terminal-recording/readme-images/bin/readme-images.ts package/example/cli/asset/readme/demo.cast 'Running the example command' 2.5
 ```
 
 The command writes the four pictures beside the cast and prints the snippet to standard output.

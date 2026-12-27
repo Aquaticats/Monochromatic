@@ -72,8 +72,7 @@ as `package/mcp/mvm` and `package/search-fetch/mcp` are:
 
 ```sh
 # run once, from any folder
-claude mcp add --scope user advisor -- \
-  node /absolute/path/to/Monochromatic/package/advisor/claude-code-mcp/dist/final/node/index.mjs
+claude mcp add --scope user advisor -- node /absolute/path/to/Monochromatic/package/advisor/claude-code-mcp/dist/final/node/index.mjs
 ```
 
 The user-scope entry that command writes:

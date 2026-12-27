@@ -37,7 +37,13 @@ use std::time::{
 };
 
 /// Import the shell names and prompt marks.
+use folder_variables::doing_what_is_asked::offering_to_every_shell::{
+    shell_with_a_hook,
+    tool,
+};
 use folder_variables::shells::Shell;
+use monochromatic_putting_a_hook_into_every_shell::settings_files_of_shells::SettingsFile;
+use monochromatic_putting_a_hook_into_every_shell::the_line_of_a_shell::line_for;
 
 /// Import portable-pty's terminal types.
 use portable_pty::{
@@ -51,10 +57,210 @@ use portable_pty::{
 /// Import the disposable folder maker.
 use tempfile::TempDir;
 
+/// What:
+/// The line that loads the hook in one shell.
+/// Why:
+/// A test writes it into the start file it gives the shell.
+pub fn hook_line(shell: Shell) -> String {
+    return line_for(&tool(), shell_with_a_hook(shell));
+}
+
+/// What:
+/// Writes the current line of folder-variables into all four start files of a world.
+/// Why:
+/// A test of something else can start from a computer whose shells have the hook.
+pub fn install_hook_lines(world: &World) {
+    let variable = |name: &str| -> Option<std::ffi::OsString> {
+        return match name {
+            "XDG_CONFIG_HOME" => Some(world.home.join(".config").into_os_string()),
+            "ZDOTDIR" => Some(world.home.clone().into_os_string()),
+            _ => None,
+        };
+    };
+    for shell in shells() {
+        let file = SettingsFile::of(shell_with_a_hook(shell), &world.home, variable);
+        file.add_the_line(&tool()).expect("add the line");
+    }
+}
+
+/// What:
+/// The start file that belongs to one shell in a world.
+/// Why:
+/// Tests of init check the file that the line is written into.
+pub fn start_file_of(
+    world: &World,
+    shell: Shell,
+) -> PathBuf {
+    return match shell {
+        Shell::Bash => world.home.join(".bashrc"),
+        Shell::Zsh => world.home.join(".zshrc"),
+        Shell::Fish => world.home.join(".config").join("fish").join("config.fish"),
+        Shell::Pwsh => world
+            .home
+            .join(".config")
+            .join("powershell")
+            .join("Microsoft.PowerShell_profile.ps1"),
+    };
+}
+
+/// What:
+/// Finds an executable program on PATH.
+/// Why:
+/// A test that installs into real shells needs their real paths.
+pub fn program_on_path(name: &str) -> PathBuf {
+    let Some(path_value) = std::env::var_os("PATH") else {
+        panic!("PATH is not set, so {name} cannot be found");
+    };
+    for folder in std::env::split_paths(&path_value) {
+        let candidate: PathBuf = folder.join(name);
+        if let Ok(metadata) = fs::metadata(&candidate)
+            && metadata.is_file()
+            && (metadata.permissions().mode() & 0o111) != 0
+        {
+            return candidate;
+        }
+    }
+    panic!("{name} is not installed on PATH");
+}
+
 /// The prompt every test shell prints.
 pub const PROMPT: &str = "P> ";
 /// The mark a shell prints after a command finishes.
 pub const PROMPT_READY: &str = "\x1b]99;ready\x07";
+/// How long a test waits for the shell to answer.
+/// Why:
+/// A loaded computer can take longer than a quiet one to start PowerShell.
+const WAIT_LIMIT: Duration = Duration::from_secs(30);
+
+/// What:
+/// Finds the real PowerShell 7 program.
+/// Why:
+/// The tests type into a real pwsh,
+/// either from PATH or from the checkout's toolchain folder.
+pub fn pwsh_binary() -> PathBuf {
+    let mut folders: Vec<PathBuf> = Vec::new();
+    if let Some(path_value) = std::env::var_os("PATH") {
+        folders.extend(std::env::split_paths(&path_value));
+    }
+    if let Some(checkout_root) = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3) {
+        folders.push(checkout_root.join(".cache").join("chromapm-bin"));
+    }
+    for directory in folders {
+        let candidate: PathBuf = directory.join("pwsh");
+        if let Ok(metadata) = fs::metadata(&candidate)
+            && metadata.is_file()
+            && (metadata.permissions().mode() & 0o111) != 0
+        {
+            return candidate;
+        }
+    }
+    panic!(
+        "pwsh is not installed: it is on neither PATH nor this checkout's .cache/chromapm-bin; install it with `pants --no-pantsd run //:chromapm.install` in the repository root"
+    );
+}
+
+/// What:
+/// Quotes one text as a PowerShell single-quoted literal.
+/// Why:
+/// Fixture paths and test values go into commands typed into pwsh.
+pub fn pwsh_quote(text: &str) -> String {
+    return format!("'{}'", text.replace('\'', "''"));
+}
+
+/// What:
+/// The shells every hook test runs in.
+/// Why:
+/// Each hook promise is checked in bash,
+/// zsh,
+/// fish and PowerShell.
+pub fn shells() -> [Shell; 4] {
+    return [Shell::Bash, Shell::Zsh, Shell::Fish, Shell::Pwsh];
+}
+
+/// What:
+/// The command that prints one variable as `VAL=<value>`.
+/// Why:
+/// Every shell states its variable differently.
+pub fn print_var_command(
+    shell: Shell,
+    name: &str,
+) -> String {
+    return match shell {
+        Shell::Pwsh => format!("Write-Output \"VAL=<$env:{name}>\""),
+        Shell::Bash | Shell::Zsh | Shell::Fish => {
+            format!("printf 'VAL=<%s>\\n' \"${name}\"")
+        }
+    };
+}
+
+/// What:
+/// The command that sets one variable to a fixed text.
+/// Why:
+/// A person's command has its own syntax in each shell.
+pub fn set_var_command(
+    shell: Shell,
+    name: &str,
+    value: &str,
+) -> String {
+    return match shell {
+        Shell::Bash | Shell::Zsh => {
+            let escaped: String = value.replace('\'', "'\\''");
+            format!("export {name}='{escaped}'")
+        }
+        Shell::Fish => {
+            let escaped: String = value.replace('\\', "\\\\").replace('\'', "\\'");
+            format!("set -gx {name} '{escaped}'")
+        }
+        Shell::Pwsh => format!("$env:{name} = {}", pwsh_quote(value)),
+    };
+}
+
+/// What:
+/// The command that removes one variable.
+/// Why:
+/// Unsetting has its own syntax in each shell.
+pub fn unset_var_command(
+    shell: Shell,
+    name: &str,
+) -> String {
+    return match shell {
+        Shell::Bash | Shell::Zsh => format!("unset {name}"),
+        Shell::Fish => format!("set -e -g {name}"),
+        Shell::Pwsh => format!("$env:{name} = $null"),
+    };
+}
+
+/// What:
+/// The command that writes one variable's exact text to a file.
+/// Why:
+/// The value-with-shell-signs test compares the bytes the shell holds.
+pub fn write_var_to_file_command(
+    shell: Shell,
+    name: &str,
+    path: &Path,
+) -> String {
+    let path_text: String = path.display().to_string();
+    return match shell {
+        Shell::Pwsh => format!(
+            "[System.IO.File]::WriteAllText({}, $env:{name}, [System.Text.UTF8Encoding]::new($false))",
+            pwsh_quote(&path_text)
+        ),
+        Shell::Bash | Shell::Zsh | Shell::Fish => {
+            format!("printf '%s' \"${name}\" > {}", pwsh_quote(&path_text))
+        }
+    };
+}
+
+/// What:
+/// A command that succeeds and does nothing.
+/// Why:
+/// A prompt check after an ordinary command must start no program.
+pub fn noop_command(shell: Shell) -> String {
+    return match shell {
+        Shell::Pwsh => String::from("$null = 1"),
+        Shell::Bash | Shell::Zsh | Shell::Fish => String::from("true"),
+    };
+}
 
 /// The terminal questions fish may ask,
 /// with the answers it accepts.
@@ -216,6 +422,7 @@ impl Session {
             Shell::Bash => String::from("bash"),
             Shell::Zsh => String::from("zsh"),
             Shell::Fish => String::from("fish"),
+            Shell::Pwsh => pwsh_binary().display().to_string(),
         };
         let arguments: Vec<String> = match shell {
             Shell::Bash => vec![
@@ -225,6 +432,13 @@ impl Session {
                 String::from("-i"),
             ],
             Shell::Zsh | Shell::Fish => vec![String::from("-i")],
+            Shell::Pwsh => vec![
+                String::from("-NoLogo"),
+                String::from("-NoProfile"),
+                String::from("-NoExit"),
+                String::from("-Command"),
+                format!(". {}", pwsh_quote(&path.display().to_string())),
+            ],
         };
         let pair = native_pty_system()
             .openpty(PtySize {
@@ -237,7 +451,13 @@ impl Session {
         let mut command = CommandBuilder::new(program);
         command.env_clear();
         command.env("HOME", world.home.display().to_string());
-        command.env("PATH", format!("{}:/usr/bin:/bin", world.bin.display()));
+        let mut path_folders: Vec<String> = vec![world.bin.display().to_string()];
+        if let Some(parent) = pwsh_binary().parent() {
+            path_folders.push(parent.display().to_string());
+        }
+        path_folders.push(String::from("/usr/bin"));
+        path_folders.push(String::from("/bin"));
+        command.env("PATH", path_folders.join(":"));
         command.env(
             "XDG_CONFIG_HOME",
             world.home.join(".config").display().to_string(),
@@ -253,6 +473,8 @@ impl Session {
         command.env("ZDOTDIR", world.home.display().to_string());
         command.env("TERM", "xterm-256color");
         command.env("LANG", "C.UTF-8");
+        command.env("POWERSHELL_TELEMETRY_OPTOUT", "1");
+        command.env("POWERSHELL_UPDATECHECK", "Off");
         command.env("USER", "test");
         command.env("LOGNAME", "test");
         command.env(
@@ -291,7 +513,7 @@ impl Session {
             raw: Vec::new(),
             scan: Vec::new(),
         };
-        session.wait_for(prompt, Duration::from_secs(8));
+        session.wait_for(prompt, WAIT_LIMIT);
         session.wait_quiet(Duration::from_millis(150));
         return session;
     }
@@ -311,7 +533,7 @@ impl Session {
             writer.flush().expect("flush terminal");
         }
         let started: Instant = Instant::now();
-        while started.elapsed() < Duration::from_secs(8) {
+        while started.elapsed() < WAIT_LIMIT {
             if self.since(mark).contains(PROMPT_READY) {
                 break;
             }
@@ -461,13 +683,13 @@ fn start_file(
     after_hook: &[String],
     prompt: &str,
 ) -> PathBuf {
-    let (first, marker, hook, path): (String, String, &str, PathBuf) = match shell {
+    let (first, marker, hook, path): (String, String, String, PathBuf) = match shell {
         Shell::Bash => (
             format!("PS1='{prompt}'\nHISTFILE=/dev/null\n"),
             String::from(
                 "__test_mark_prompt() { printf '\\033]99;ready\\007'; }\nif [[ ${PROMPT_COMMAND[*]-} != *__test_mark_prompt* ]]; then\n  if [[ $(declare -p PROMPT_COMMAND 2> /dev/null) == 'declare -a'* ]]; then\n    PROMPT_COMMAND+=(__test_mark_prompt)\n  else\n    PROMPT_COMMAND=\"${PROMPT_COMMAND:+$PROMPT_COMMAND$'\\n'}__test_mark_prompt\"\n  fi\nfi\n",
             ),
-            "eval \"$(folder-variables hook bash)\"",
+            hook_line(shell),
             world.home.join("bashrc"),
         ),
         Shell::Zsh => (
@@ -475,7 +697,7 @@ fn start_file(
             String::from(
                 "__test_mark_prompt() { print -rn -- $'\\e]99;ready\\a'; }\nprecmd_functions+=(__test_mark_prompt)\n",
             ),
-            "eval \"$(folder-variables hook zsh)\"",
+            hook_line(shell),
             world.home.join(".zshrc"),
         ),
         Shell::Fish => (
@@ -483,12 +705,22 @@ fn start_file(
             String::from(
                 "function __test_mark_prompt --on-event fish_prompt\n  printf '\\e]99;ready\\a'\nend\n",
             ),
-            "folder-variables hook fish | source",
+            hook_line(shell),
             world.home.join(".config").join("fish").join("config.fish"),
+        ),
+        Shell::Pwsh => (
+            String::new(),
+            String::new(),
+            hook_line(shell),
+            world.home.join("pwsh_start.ps1"),
         ),
     };
     let prompt_line: String = match shell {
         Shell::Fish => format!("function fish_prompt; printf '{prompt}'; end\n"),
+        Shell::Pwsh => format!(
+            "function global:prompt {{ return \"`e]99;ready`a\" + {} }}\n",
+            pwsh_quote(prompt)
+        ),
         Shell::Bash | Shell::Zsh => String::new(),
     };
     let mut text: String = first;
@@ -498,7 +730,7 @@ fn start_file(
         text.push('\n');
     }
     text.push_str(&marker);
-    text.push_str(hook);
+    text.push_str(&hook);
     text.push('\n');
     for line in after_hook {
         text.push_str(line);

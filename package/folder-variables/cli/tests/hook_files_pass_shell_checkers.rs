@@ -4,6 +4,8 @@
 //! The hooks are files with their own extension,
 //! and the shell that loads one parses it first.
 
+mod common;
+
 use std::io::Write;
 use std::process::{
     Command,
@@ -12,10 +14,10 @@ use std::process::{
 
 fn hook_output(shell: &str) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_folder-variables"))
-        .arg("hook")
+        .arg("init")
         .arg(shell)
         .output()
-        .expect("run folder-variables hook");
+        .expect("run folder-variables init");
     assert!(
         output.status.success(),
         "{shell}: {}",
@@ -26,10 +28,28 @@ fn hook_output(shell: &str) -> String {
 
 #[test]
 fn each_shells_checker_reads_its_hook() {
+    let pwsh_program: String = common::pwsh_binary().display().to_string();
+    let pwsh_checker: String = String::from(
+        "$errors = $null; $tokens = $null; [void][System.Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(), [ref]$tokens, [ref]$errors); if ($errors.Count -gt 0) { $errors | ForEach-Object { [Console]::Error.WriteLine($_.Message) }; exit 1 }",
+    );
     for (shell, program, arguments) in [
-        ("bash", "bash", vec!["-n"]),
-        ("zsh", "zsh", vec!["-n"]),
-        ("fish", "fish", vec!["--no-execute"]),
+        ("bash", String::from("bash"), vec![String::from("-n")]),
+        ("zsh", String::from("zsh"), vec![String::from("-n")]),
+        (
+            "fish",
+            String::from("fish"),
+            vec![String::from("--no-execute")],
+        ),
+        (
+            "pwsh",
+            pwsh_program,
+            vec![
+                String::from("-NoLogo"),
+                String::from("-NoProfile"),
+                String::from("-Command"),
+                pwsh_checker,
+            ],
+        ),
     ] {
         let text: String = hook_output(shell);
         for forbidden in ["=~", "--regex", "grep ", "sed ", "awk ", "stat "] {
@@ -38,7 +58,7 @@ fn each_shells_checker_reads_its_hook() {
                 "{shell} hook contains {forbidden:?}"
             );
         }
-        let mut child = Command::new(program)
+        let mut child = Command::new(&program)
             .args(&arguments)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

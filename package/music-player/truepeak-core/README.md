@@ -67,7 +67,7 @@ and deletes a file;
 `AppFolder` keeps notes and the writer number in the app's own folder.
 Desktop implements them on real paths in `desktop-app/src/music_folder_library_service.rs`,
 and Android implements them from its folder grant and file descriptors.
-Written by Claude:
+This is **written by Claude**:
 `CacheFolder::open_for_read` and `CacheFolder::open_for_append` hand back the one opened record-file handle,
 the shared logic drops it at the end of that read or write and keeps none for the folder's life,
 so one Android append of levels opens its file once and closes it once.
@@ -196,6 +196,14 @@ so playback cannot overflow the converter.
    `default_policy`:
    the shipped policy and the identity tuple
   that keys cache measurements.
+- `probe_inputs_from_file`,
+   `probe_inputs_from_stream`,
+   `probe_inputs_from_read_at`:
+   read the provenance and lossless bones inputs of a file.
+   A file that is not FLAC is answered from a short prefix,
+   its first 10 bytes or the 4 bytes behind an ID3 tag,
+   so measuring a long file never reads it whole for its inputs;
+   only a FLAC is read whole.
 - `seek_to_the_place`:
    the two steps both apps take after a seek,
    so that sound starts at the place asked for:
@@ -487,7 +495,7 @@ so a look or take-over at a million files scales with the library.
 
 ## Peak cache
 
-The rule for this cache and its callers:
+**The rule for this cache and its callers**:
 measure and cache on disk and cache in memory aggressively,
 and only evict what doesn't fit.
 The memory it may take is the cap in `src/cache_budget.rs`.
