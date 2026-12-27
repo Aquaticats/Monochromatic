@@ -65,15 +65,20 @@ await describe({
       fn: async () => {
         expectTypeOf<DeepMergeOptions>().not.toBeAny();
         expectTypeOf<DeepMergeOptions>().toHaveProperty('mergeArrays',);
+        expectTypeOf<DeepMergeOptions>().toHaveProperty('onMaxDepth',);
         expectTypeOf<DeepMergeIntoOptions>().toHaveProperty('mergeArrays',);
+        expectTypeOf<DeepMergeIntoOptions>().toHaveProperty('onMaxDepth',);
         expectTypeOf<DeepMergeFastUnsafeOptions>().not.toHaveProperty('metaDataUpdater',);
         expectTypeOf<DeepMergeIntoFastUnsafeOptions>().not.toHaveProperty('maxDepth',);
         expectTypeOf<DeepMergeUtils['actions']>().toEqualTypeOf<Readonly<{ defaultMerge: symbol; skip: symbol; }>>();
         expectTypeOf<DeepMergeIntoUtils['actions']>().toEqualTypeOf<Readonly<{ defaultMerge: symbol; }>>();
         expectTypeOf<DeepMergeFastUnsafeUtils>().toEqualTypeOf<DeepMergeUtils<undefined>>();
         expectTypeOf<DeepMergeIntoFastUnsafeUtils>().toEqualTypeOf<DeepMergeIntoUtils<undefined>>();
-        expectTypeOf<DeepMergeMetaData>().toBeUnknown();
-        expectTypeOf<undefined>().toExtend<DeepMergeBuiltInMetaData>();
+        expectTypeOf<Record<PropertyKey, unknown>>().toExtend<DeepMergeMetaData>();
+        expectTypeOf<undefined>().toExtend<DeepMergeMetaData>();
+        expectTypeOf<undefined>().not.toExtend<DeepMergeBuiltInMetaData>();
+        expectTypeOf<DeepMergeBuiltInMetaData>().toExtend<DeepMergeMetaData>();
+        expectTypeOf<string>().not.toExtend<DeepMergeMetaData>();
         expectTypeOf<DeepMergeMergeInfo>().toHaveProperty('key',);
         expectTypeOf<DeepMergeValueReference<number>>().toEqualTypeOf<{ value: number; }>();
       },

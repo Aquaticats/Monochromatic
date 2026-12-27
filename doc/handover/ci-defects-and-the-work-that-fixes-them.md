@@ -110,10 +110,11 @@ Being worked on:
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **`main` is red since run 52071599303 until `deepmerge-ts` 9 is followed**:
-  the daily update of 2026-12-27 moved that library over a major version,
-  and `package/upstream-fork/deepmerge-ts.fuzz` still describes version 8;
-  `fix/upstream-fork-deepmerge-ts-fuzz-follows-version-9` follows it.
+- **`main` is red for the merge 75ca2752c2f in `package/chromapm/cli`** (run 52079189344):
+  formatting,
+  one file over the line limit,
+  and the verbs `allow` and `forbid` in `package/wg/cli-quicker-exempt`.
+  The session that made the merge mends all three.
 - **No test is known to turn `main` red now and then** since 2026-12-27.
 
 ## Main is red and does not say why

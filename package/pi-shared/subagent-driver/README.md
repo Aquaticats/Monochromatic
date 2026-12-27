@@ -313,14 +313,23 @@ because a merge can land while the worktree is made.
   A walk stops at a folder that holds a `package.json`,
   because what lies below a package is its sources.
 - The question is the main checkout's commit,
-  `git rev-parse HEAD`,
-  against the commit recorded in `.cache/pi-plugin-built-files.json` of that checkout,
-  and against the hash the record keeps of every built file.
-  A record naming another commit is stale;
+  read from its own `.git/HEAD` and ref files first,
+  without starting a Git process,
+  and the metadata stamps the record keeps of every built file
+  (`<path>\t<size>\t<mtimeNs>\t<ino>`).
+  When the record names that commit and every stamp still matches its built file by stat alone,
+  the refresh answers current at once:
+  no walk of `package/`,
+  no hashing and no Git child.
+  Only when that cheap question cannot prove it current does the refresh ask `git rev-parse HEAD`,
+  walk `package/`,
+  hash each built file,
+  and compare the commit against `.cache/pi-plugin-built-files.json`,
+  where a record naming another commit is stale,
   a file whose hash is not the record's was replaced,
   deleted or built by hand since,
-  and is rebuilt whatever the commit says;
-  a record that is there and cannot be read makes every file be built again.
+  and is rebuilt whatever the commit says,
+  and a record that is there and cannot be read makes every file be built again.
 - A stale record asks `git diff --name-only <recorded> <head> -- package
   pnpm-lock.yaml pnpm-workspace.yaml` which paths moved,
   and rebuilds only the plugins whose inputs those paths touch
@@ -427,11 +436,40 @@ because a merge can land while the worktree is made.
   because the refresh reads the checkout's manifests and never the account's settings,
   so it does not learn such a plugin exists;
   and a session started before a merge keeps the code it loaded.
-- A start pays one walk of `package/` (40 to 58 ms),
-  one `git rev-parse` (40 to 44 ms) and one hash of each built file (1 to 10 ms) when every file is current,
-  measured interleaved in one scope on 2026-11-30;
-  the working-tree and install questions (98 to 231 ms for the first) are asked only when a build is due,
+- What the full way reads when every file is current was found on 2026-12-27:
+  the walk of `package/` openat-ed 7,439 directories and manifests under it,
+  including 2,580 under `package/zfs/request-to-openzfs-kernel-device/target`,
+  1,566 under `package/git-policy/cli.container-tests` and 1,560 under `package/ide/app`,
+  because it enters build and test-fixture trees of packages that hold no `package.json`,
+  and then it hashed the eighteen built files.
+  On the main checkout that took 7,947 openat calls,
+  5.65 MB of characters in 1,894 read calls
+  and 0.857 s in the earlier measurement of 9.38 MB disk read in 1,787 read calls.
+  With the cheap question the same start made 101 openat calls,
+  read 0.38 MB of characters in 251 read calls and took 0.168 s
+  (measured on 2026-12-27 in a fixture checkout whose record and stamps matched).
+  The working-tree and install questions (98 to 231 ms for the first) are asked only when a build is due,
   and so is the task listing a package's steps are read from.
+
+#### What a Pi start reads from the disk
+
+- The refresh in "The built files Pi loads":
+  one cheap answer of `.git/HEAD`,
+  the ref file and one stat
+  for each recorded built file when nothing changed.
+- The finished runs' evidence,
+  read once per run that is new or changed since the memory file was written,
+  described under "What names a run with no watch running".
+- The run's feed while the driver waits for work it left running,
+  kept while the file's metadata is unchanged,
+  described under "How a run ends".
+- `package/pi-plugin/refresh-before-load` runs `file-enforcer write --outputs local` once at every Pi session start.
+  On 2026-12-27 a fresh worktree server of `file-enforcer` read 31.28 MB from the disk,
+  46.11 MB of characters in 6,309 read calls and took 2.95 s for that request even when nothing had drifted,
+  because the program plans every rule against the checkout before it keeps only local outputs.
+  That read belongs to `package/file-enforcer`,
+  another program's,
+  and is written here and left unchanged.
 
 ### The driver's own built files, rebuilt before a batch starts
 
@@ -7565,6 +7603,12 @@ each summary naming the position the cut landed at (issue 6299).
 The feed is read as it is written,
 so a line its writer has not finished is no record yet and is left alone:
 that is what `src/whole-lines-of-a-feed.ts` does for every reader of a feed.
+A driver waiting for the work a run left running asks the feed on every watch tick,
+so `src/feed-text-kept-while-the-file-is-unchanged.ts` keeps the text it last read
+and answers it again while the feed's metadata is unchanged;
+a tick that re-read a 90,068 byte feed 20 times read 1,801,652 characters in 43 read calls,
+and the same wait with the kept text read 90,363 characters in 24 read calls
+(measured on 2026-12-27 in alternating runs).
 
 A read that fails after the agent ended its turn does not end the run at once.
 The driver asks again on every look while that failure stands,
@@ -8322,10 +8366,29 @@ so the run's unit journal holds it,
 and a session that reads a journal meets a stuck run there,
 without opening a folder or starting a watch.
 The finished runs are read when the first call opens and then only when an open call passes the limit already held,
-which costs this machine's runs folder 2,882 ms a reading
-(3,128 finished runs and 191,119 finished calls,
-read with `evidenceFromRunsFolder` on 2026-11-30),
-and a folder that gives no limit yet is read once per `LOOK_INTERVAL_MILLISECONDS`,
+and what the evidence takes from each run is kept per run beside the runs folder,
+  in `.<runs folder name>-finished-evidence.json`.
+Its first line is `{"format":1}` and each line after holds one run folder's name,
+the metadata stamp of its `summary.json` (`size:mtimeNs:ino`),
+its `totalMilliseconds`,
+whether that length counts as work,
+and the durations of its ended calls from its feed.
+A start stats each finished summary,
+reads only the feeds of runs that are new or changed since the file was written,
+drops the records of runs that are gone,
+computes the evidence with `evidenceOfFinishedRunNumbers` as `evidenceFromRunsFolder` does,
+and rewrites the file by atomic rename only when something changed;
+a file of another format,
+a damaged line or an unreadable file counts as nothing remembered.
+Measured on 2026-12-27 on the real runs folder with one more finished run in each round,
+old `evidenceFromRunsFolder` against the memory in turns:
+- old read 110,044,179 / 110,044,310 / 110,044,441 characters in 2,691 / 2,694 / 2,697 read calls,
+  made 957 / 959 / 961 openat calls and took 1,792 / 2,119 / 1,563 ms;
+- the memory read 392,967 / 393,147 / 393,337 characters in 7 / 6 / 7 read calls,
+  made 99 / 98 / 99 openat calls and took 513 / 584 / 683 ms;
+- both answered the same evidence in every round (419,
+  420 and 421 finished runs).
+A folder that gives no limit yet is read once per `LOOK_INTERVAL_MILLISECONDS`,
 the five minutes the watch leaves between two of its looks,
 rather than on every look.
 

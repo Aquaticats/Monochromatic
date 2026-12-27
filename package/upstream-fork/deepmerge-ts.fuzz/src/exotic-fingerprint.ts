@@ -14,7 +14,7 @@
  @module
  */
 
-import { kindOf, } from './model.ts';
+import { kindOf, } from './model-value-kind.ts';
 
 /**
  Stable numeric identities for objects and symbols within one fingerprint

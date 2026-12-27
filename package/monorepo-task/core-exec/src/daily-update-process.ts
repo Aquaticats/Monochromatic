@@ -20,6 +20,7 @@ import { renewMeasuredTimesForUpdate, } from './daily-update-renew-measured-time
 import { takeRunLock, } from './daily-update-lock.ts';
 import { DAILY_UPDATE_LOCK_FILE, } from './cache-folder-paths.ts';
 import { dailyUpdateGroups, } from './daily-update-plan.ts';
+import { searchPathWithCheckoutFolders, } from './daily-update-checkout-folders-on-search-path.ts';
 
 /**
  Ask the same GitHub client that files the issues while the checkout is still available.
@@ -130,6 +131,18 @@ export async function main(argv: readonly string[],): Promise<number> {
    Absolute path of the repository, the working directory by default.
    */
   const repository = values.repository ?? process.cwd();
+  // Every step runs with the checkout's own folders before the search path this process inherited.
+  /**
+   Search path this process inherited.
+   */
+  const inheritedSearchPath = process.env
+    .PATH
+    ?? '';
+  process.env
+    .PATH = await searchPathWithCheckoutFolders({
+      checkout: repository,
+      searchPath: inheritedSearchPath,
+    },);
   /**
    Path of the machine-global lock the global group restores on failure.
    */
