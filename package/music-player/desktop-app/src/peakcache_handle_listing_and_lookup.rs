@@ -41,6 +41,8 @@ impl CacheHandle {
     /// beginListing(): void { this.readTx.send({ kind: "beginListing" }); }
     /// ```
     pub(crate) fn begin_listing(&self) {
+        #[cfg(test)]
+        self.record_listing_call(super::ListingCall::Begin);
         let _ = self.read_tx.send(Read::BeginListing);
     }
 
@@ -59,6 +61,8 @@ impl CacheHandle {
         &self,
         folder: Vec<String>,
     ) {
+        #[cfg(test)]
+        self.record_listing_call(super::ListingCall::Locks(folder.clone()));
         let _ = self.read_tx.send(Read::TryFolderLocks {
             folder,
         });
@@ -80,6 +84,8 @@ impl CacheHandle {
     /// }
     /// ```
     pub(crate) fn finish_listing(&self) {
+        #[cfg(test)]
+        self.record_listing_call(super::ListingCall::Finish);
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
         if self.read_tx.send(Read::FinishListing {
             reply: reply_tx,
@@ -147,9 +153,50 @@ impl CacheHandle {
         &self,
         pages: Vec<crate::peakcache::pages::PageListingChunk>,
     ) {
+        #[cfg(test)]
+        {
+            let paths: Vec<std::path::PathBuf> = pages
+                .iter()
+                .flat_map(|chunk| return chunk.rows.iter().map(|row| return row.path.clone()))
+                .collect();
+            self.record_listing_call(super::ListingCall::Page(paths));
+        }
         let _ = self.read_tx.send(Read::AddPageListing {
             pages,
         });
+    }
+
+    /// Record one listing call for tests.
+    #[cfg(test)]
+    fn record_listing_call(
+        &self,
+        call: super::ListingCall,
+    ) {
+        self.listing_log
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(call);
+    }
+
+    /// What calls reached the listing side so far,
+    /// for tests.
+    #[cfg(test)]
+    pub(crate) fn listing_calls(&self) -> Vec<super::ListingCall> {
+        return self
+            .listing_log
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+    }
+
+    /// Forget the calls recorded so far,
+    /// for tests.
+    #[cfg(test)]
+    pub(crate) fn clear_listing_calls(&self) {
+        self.listing_log
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
     }
 
     /// What:

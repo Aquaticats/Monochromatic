@@ -38,6 +38,10 @@ use truepeak_core::facts_of_a_library::{
 #[path = "controller_evicted_level_tests.rs"]
 mod evicted_level;
 
+/// Tests of a folder that is left while its look still walks it.
+#[path = "controller_left_folder_tests.rs"]
+mod left_folder;
+
 /// Write a real audio fixture at `path`.
 fn put_fixture(
     path: &Path,
