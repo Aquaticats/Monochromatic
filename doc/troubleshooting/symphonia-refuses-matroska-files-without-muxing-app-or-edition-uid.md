@@ -852,11 +852,9 @@ with no text to paste:
   but still writes no `EditionUID`,
   so Symphonia still refuses the Matroska remux.
 - Reproduction repository for chapters without `EditionUID`:
-  [Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction][chapters-repro],
-  private until the coordinating session opens it.
-- Reproduction repository for a missing element no player needs:
-  [Aquaticat/symphonia-mkv-missing-element-no-player-needs-reproduction][missing-element-repro],
-  private until the coordinating session opens it.
+  [Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction][chapters-repro].
+- Reproduction repository for a missing mandatory element:
+  [Aquaticat/symphonia-mkv-missing-mandatory-element-reproduction][missing-element-repro].
 - Size of the `EditionUID` fix:
   one file,
   `symphonia-format-mkv/src/segment.rs`,
@@ -918,11 +916,19 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
    both prototype patches failed before and passed after on those invented files,
    as recorded under [Prototype patches].
 7. Make the reproduction runnable by others:
-   two reproduction repositories were made on 2026-12-26 by another agent
-   and are private until the coordinating session opens them:
+   two reproduction repositories,
+   public since 2026-12-26T23:23:58-05:00
+   ("with public repro repos",
+   the owner on 2026-12-26):
    [Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction][chapters-repro]
    and
-   [Aquaticat/symphonia-mkv-missing-element-no-player-needs-reproduction][missing-element-repro].
+   [Aquaticat/symphonia-mkv-missing-mandatory-element-reproduction][missing-element-repro].
+   Every file,
+   every commit and every author line was read before that.
+   Two runs of each fail only on the step that expects the file to open,
+   with Symphonia 0.6.1 and with `main`:
+   [the first][chapters-run-1] and [the second][chapters-run-2] run for the chapters,
+   [the first][element-run-1] and [the second][element-run-2] run for the missing elements.
 8. Verdict:
    **Written by Claude**:
    ready for the owner to write and file,
@@ -935,6 +941,8 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
 
 [android-extensions]: ../../package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/AudioExtensions.kt
 [chapters-repro]: https://github.com/Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction
+[chapters-run-1]: https://github.com/Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction/actions/runs/52056096786
+[chapters-run-2]: https://github.com/Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction/actions/runs/52056106680
 [contributing]: https://github.com/pdeljanov/Symphonia/blob/a0fded45fa47152393f544ce1a65fa56c9b3a46a/CONTRIBUTING.md?plain=1#L63-L76
 [desktop-extensions]: ../../package/music-player/desktop-app/src/playback.rs
 [demuxer-error]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-format-mkv/src/demuxer.rs#L668-L698
@@ -943,7 +951,9 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
 [edition-uid-patch]: symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid-edition-uid.patch
 [main-edition]: https://github.com/pdeljanov/Symphonia/blob/a0fded45fa47152393f544ce1a65fa56c9b3a46a/symphonia-format-mkv/src/segment.rs#L1851
 [main-info]: https://github.com/pdeljanov/Symphonia/blob/a0fded45fa47152393f544ce1a65fa56c9b3a46a/symphonia-format-mkv/src/segment.rs#L1031-L1036
-[missing-element-repro]: https://github.com/Aquaticat/symphonia-mkv-missing-element-no-player-needs-reproduction
+[element-run-1]: https://github.com/Aquaticat/symphonia-mkv-missing-mandatory-element-reproduction/actions/runs/52056223472
+[element-run-2]: https://github.com/Aquaticat/symphonia-mkv-missing-mandatory-element-reproduction/actions/runs/52056232853
+[missing-element-repro]: https://github.com/Aquaticat/symphonia-mkv-missing-mandatory-element-reproduction
 [muxing-writing-app-patch]: symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid-muxing-writing-app.patch
 [readme]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/README.md?plain=1#L83
 [repro-rs]: symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid-repro.rs
