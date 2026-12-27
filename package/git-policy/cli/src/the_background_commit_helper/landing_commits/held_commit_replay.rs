@@ -315,12 +315,6 @@ pub fn onto(
             ),
         };
     };
-    let site: BuildSite<'_> = BuildSite {
-        context: git,
-        cwd: held.repository.as_path(),
-        scratch: message_folder.path(),
-        signing: None,
-    };
     let mut head: String = current.to_string();
     let mut base: String = held.old.clone();
     let mut written: Vec<String> = Vec::new();
@@ -394,6 +388,19 @@ pub fn onto(
                 ),
             };
         }
+        let Ok(commit_scratch) = tempfile::tempdir_in(message_folder.path()) else {
+            return Replay::Cannot {
+                because: String::from(
+                    "a temporary directory for the commit message cannot be made",
+                ),
+            };
+        };
+        let site: BuildSite<'_> = BuildSite {
+            context: git,
+            cwd: held.repository.as_path(),
+            scratch: commit_scratch.path(),
+            signing: None,
+        };
         match rebuilt_onto(&fields, &site, merged.as_str(), head.as_str()) {
             Ok(rebuilt) => {
                 written.push(rebuilt.clone());
