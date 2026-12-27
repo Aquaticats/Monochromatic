@@ -126,18 +126,18 @@ clone in "Auto-prototype when constraints 1-5 hold or sorta-hold".
 
 ## Required sections
 
-1. **Title (`#`)**:
+1. Title (`#`):
     one-line problem statement naming the tool,
     the version,
     the surface trigger,
     and the resulting failure mode.
     See the resharp doc's title for the shape.
-2. **Symptom**:
+2. Symptom:
     what the user sees.
     Quote error strings verbatim,
     list the surface-syntax patterns that trigger them,
     and note which error variant each pattern produces when more than one exists.
-3. **Root cause**:
+3. Root cause:
     the call chain that produces the failure,
     walked step by step.
     Every claim about source code cites `path/to/file.ext:LINE` and quotes the relevant code excerpt in a fenced block.
@@ -156,7 +156,7 @@ clone in "Auto-prototype when constraints 1-5 hold or sorta-hold".
    that disproved it,
     so the next investigator does not re-derive the bad cause (the resharp doc's "earlier alternation-count reading was
    wrong" paragraph is the shape).
-4. **Verification**:
+4. Verification:
     version under test (with crates.
    io checksum,
    commit hash,
@@ -168,15 +168,15 @@ clone in "Auto-prototype when constraints 1-5 hold or sorta-hold".
     patterns that work cleanly and patterns that fail.
     When multiple error variants exist,
    split the failing catalog by variant so each failure mode is enumerated.
-5. **Verified workarounds**:
+5. Verified workarounds:
     each workaround is a runnable patch with its tradeoffs named (what semantics shift,
     what edge cases slip through).
     A workaround whose tradeoffs you have not stated is not verified.
-6. **What does not work**:
+6. What does not work:
     approaches you tried and rejected,
     with the reason each failed.
     Saves the next investigator from re-discovering dead ends.
-7. **Upstream filing decision**:
+7. Upstream filing decision:
     a new-issue draft,
     an additive-comment draft,
     or an explicit "nothing to add" note,
