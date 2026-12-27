@@ -7,7 +7,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const tool = (): Tool => new Tool('secret', COMMENT, '/usr/local/bin/secret init', [Fish, Bash, Zsh]);
+//! const tool = (): Tool => new Tool('secret', COMMENT, '/usr/local/bin/secret init', Shell.ALL);
 //! ```
 
 /// What:
@@ -61,7 +61,7 @@ use monochromatic_putting_a_hook_into_every_shell::{
 /// What:
 /// The shell names that `secret init` takes.
 /// Why:
-/// The script it prints is written for these three shells.
+/// Each of them has a script of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -106,23 +106,18 @@ const COMMENT: &str =
 /// What:
 /// What `secret` hands the package.
 /// Why:
-/// It has a hook for fish,
-/// bash and zsh until its PowerShell hook lands.
+/// It has a hook for every shell that the package knows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const tool = (): Tool => new Tool('secret', COMMENT, `${COMMAND} init`, [ShellWithAHook.Fish, ShellWithAHook.Bash, ShellWithAHook.Zsh]);
+/// const tool = (): Tool => new Tool('secret', COMMENT, `${COMMAND} init`, ShellWithAHook.ALL);
 /// ```
 fn tool() -> Tool {
     return Tool::new(
         "secret",
         COMMENT,
         &format!("{COMMAND} init"),
-        &[
-            ShellWithAHook::Fish,
-            ShellWithAHook::Bash,
-            ShellWithAHook::Zsh,
-        ],
+        &ShellWithAHook::ALL,
     );
 }
 
@@ -225,6 +220,7 @@ pub fn explain_the_line(shell: Shell) -> Result<i32, String> {
         Shell::Fish => ShellWithAHook::Fish,
         Shell::Bash => ShellWithAHook::Bash,
         Shell::Zsh => ShellWithAHook::Zsh,
+        Shell::Pwsh => ShellWithAHook::Pwsh,
     };
     return Ok(package::explain_the_line(
         &tool(),

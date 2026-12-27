@@ -30,11 +30,10 @@ use super::tool;
 /// ```
 use crate::places_on_this_computer::where_everything_is::COMMAND;
 
-/// `secret` hands three shells,
-/// without PowerShell,
+/// `secret` has a hook for every shell,
 /// and its line starts the installed command.
 #[test]
-fn secret_offers_three_shells_from_the_installed_command() {
+fn secret_offers_every_shell_from_the_installed_command() {
     let described = tool();
     assert_eq!(described.name, "secret");
     assert_eq!(described.comment, super::COMMENT);
@@ -45,6 +44,6 @@ fn secret_offers_three_shells_from_the_installed_command() {
             .iter()
             .map(|shell| return shell.name())
             .collect::<Vec<&str>>(),
-        vec!["fish", "bash", "zsh"]
+        vec!["fish", "bash", "zsh", "pwsh"]
     );
 }
