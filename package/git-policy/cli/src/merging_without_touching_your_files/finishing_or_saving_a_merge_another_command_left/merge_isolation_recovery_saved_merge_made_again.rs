@@ -16,6 +16,7 @@
 //! ```
 
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name_awaiting;
 /// The paths the merge changes and how the worktree stands at each.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::Change;
 /// The steps the install is built from:
@@ -145,8 +146,10 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // const typed = intent.typedRef; if (typed === undefined) return noEnding(undefined);
     // ```
-    let Some(typed) = intent.typed_ref.as_deref() else {
-        return no_ending(Ok(None));
+    let typed: &str = match intent.typed_ref.as_deref() {
+        Some(found) => found,
+        None if intent.saved_behind_index_lock => "",
+        None => return no_ending(Ok(None)),
     };
     // What: a capture of the person's own bytes, from the instant the merge was saved.
     // Why:  the ending that puts those bytes back is the one this decision leaves alone, because the make-again
@@ -166,9 +169,17 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // const tip = await resolveCommit(place, root, typed); if (tip === undefined) return noEnding(undefined);
     // ```
-    let tip_now: Option<String> = match resolve_commit_awaiting(place, root, typed).await {
-        Ok(found) => found,
-        Err(_unread) => return no_ending(Ok(None)),
+    let tip_now: Option<String> = if intent.saved_behind_index_lock {
+        let second_parent: String = format!("{}^2", intent.new_oid);
+        match resolve_commit_awaiting(place, root, second_parent.as_str()).await {
+            Ok(found) => found,
+            Err(_unread) => return no_ending(Ok(None)),
+        }
+    } else {
+        match resolve_commit_awaiting(place, root, typed).await {
+            Ok(found) => found,
+            Err(_unread) => return no_ending(Ok(None)),
+        }
     };
     let Some(tip) = tip_now else {
         return no_ending(Ok(None));
@@ -394,9 +405,22 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```
     let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
     let target_ref: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+    let landed_subject: String = if typed.is_empty() {
+        let short: String = short_name_awaiting(
+            &place.git,
+            root,
+            place.git_dir.as_path(),
+            None,
+            tip.as_str(),
+        )
+        .await;
+        format!("the pulled commit {short}")
+    } else {
+        String::from(typed)
+    };
     let line: String = the_parked_merge_landed(
         side_ref,
-        typed,
+        landed_subject.as_str(),
         target_ref,
         intent.new_oid.as_str(),
         remerged.as_str(),

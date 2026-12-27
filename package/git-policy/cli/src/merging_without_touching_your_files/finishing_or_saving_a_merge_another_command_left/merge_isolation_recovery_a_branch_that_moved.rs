@@ -164,9 +164,8 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
         //  head or the moved head: those bytes are committed in a head now. A person's uncommitted edit in the same file
         //  differs from both head entries of that file, and an edit in another file differs from the head entry for that
         //  other file, so neither can be removed here; the capture still holds them and no merge is made again.
-        if intent.typed_ref.is_some()
-            && let Some(capture) = intent.carried.as_ref()
-        {
+        let mut carried_left: bool = intent.carried.is_some();
+        if let Some(capture) = intent.carried.as_ref() {
             let mut listings: Vec<Vec<u8>> = Vec::new();
             let mut read_failed: bool = false;
             for commit in [intent.old_oid.as_str(), head] {
@@ -189,11 +188,11 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
                     listings[0].as_slice(),
                     listings[1].as_slice(),
                 );
-                let no_kept_paths: bool = match filtered.as_ref() {
-                    None => true,
-                    Some(kept) => kept.paths.is_empty(),
+                carried_left = match filtered.as_ref() {
+                    None => false,
+                    Some(kept) => !kept.paths.is_empty(),
                 };
-                if no_kept_paths {
+                if !carried_left && (intent.typed_ref.is_some() || intent.saved_behind_index_lock) {
                     let mut without: MergeIntent = intent.clone();
                     without.carried = None;
                     if let Some(action) =
@@ -218,7 +217,7 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
         // ```ts
         // if (typedRef && !carried) { if (indexHeldOrMergeOpen) out.write(waits); return waits; }
         // ```
-        if intent.typed_ref.is_some() && intent.carried.is_none() {
+        if (intent.typed_ref.is_some() || intent.saved_behind_index_lock) && !carried_left {
             if a_merge_is_open_in(&place.git_dir) || !may_write(&place.git_dir, false, out) {
                 let waits: String = saved_merge_waits_for_the_index_lock(
                     target,
