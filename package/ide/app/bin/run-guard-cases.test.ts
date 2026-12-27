@@ -525,6 +525,30 @@ void test(
 );
 
 void test(
+  'cargo test observations count only cargo\'s own run when a test runs itself in a child process',
+  () => {
+    const output = [
+      'running 1 test',
+      'running 1 test',
+      'test guards::one ... ok',
+      '',
+      'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s',
+      '',
+      'test guards::one ... ok',
+      '',
+      'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s'
+    ].join('\n');
+    const observed = cargoTestObservation({
+      status: PASS_STATUS,
+      output,
+      test: 'guards::one'
+    });
+    assert.equal(observed.match, 'one');
+    assert.equal(observed.passed, true);
+  }
+);
+
+void test(
   'cargo test observations read the summary counts and the printed name',
   () => {
     const one = cargoTestObservation({

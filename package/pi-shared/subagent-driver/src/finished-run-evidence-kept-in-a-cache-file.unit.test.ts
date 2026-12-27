@@ -149,7 +149,7 @@ await describe({
           totalMilliseconds: 120_000,
         },);
         /**
-         The feed folders the memory read, in the order it read them.
+         The feed folders the memory read. It reads several at once, so their order says nothing.
          */
         const feedsRead: string[] = [];
         /**
@@ -166,7 +166,7 @@ await describe({
           runsFolder,
           closedCallTimes,
         },);
-        expect(feedsRead,).toEqual(['first-1', 'second-1',],);
+        expect(feedsRead.toSorted(),).toEqual(['first-1', 'second-1',],);
         expect(first.finishedRuns,).toBe(2,);
         feedsRead.length = 0;
         await writeFinishedRun({

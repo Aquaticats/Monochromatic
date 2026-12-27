@@ -279,23 +279,26 @@ export async function endedWithin({
   readonly ms: number
 }): Promise<boolean> {
   /**
+   What: the switch of the clock this race runs against.
+   */
+  const clock = new AbortController();
+  /**
    What: stops the clock once the race is decided.
 
    Why: a clock left running keeps the program alive for the rest of `ms`, a minute for a session that ended at once.
    */
-  const clock = new AbortController();
-  try {
-    return await Promise.race([
-      endedNow(exited),
-      stillRunningAfter({
-        ms,
-        signal: clock.signal
-      })
-    ]);
-  }
-  finally {
-    clock.abort();
-  }
+  using _clockStops = {
+    [Symbol.dispose](): void {
+      clock.abort();
+    }
+  };
+  return await Promise.race([
+    endedNow(exited),
+    stillRunningAfter({
+      ms,
+      signal: clock.signal
+    })
+  ]);
 }
 
 /**
