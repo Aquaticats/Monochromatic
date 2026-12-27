@@ -3,7 +3,12 @@ name: music-player-tests-on-windows-and-mac
 # Runs the desktop player's Windows x64 (MSVC) and macOS tests for a branch, without a release build or package. Both
 # jobs call ./.github/actions/music-player-desktop with tests_only, so the tests and their setup have one home, the same
 # composite action the release calls. The Windows path inside that action is the same
-# ./.github/actions/music-player-windows-tests the release runs.
+# ./.github/actions/music-player-windows-tests the release runs. In the tests_only path, after the app's tests, both
+# systems also run the tests of every package the app is built from: the list comes from cargo metadata --filter-platform
+# (development dependencies included, never a hand-written list), each package runs locked into the app's target directory
+# so the app's compiled dependencies are reused, one failure does not stop the others, a package with no test on that
+# system is not a failure, ignored tests stay ignored, and the step ends naming every package that failed. The tests-only
+# cache prune reads the same metadata so every repository package's own artifacts stay out of the saved entry.
 #
 # Start it by hand for any branch on Namespace machines (machines defaults to namespace):
 #   gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
@@ -28,6 +33,12 @@ name: music-player-tests-on-windows-and-mac
 # - Each job starts the same tests the release runs: Windows tests through music-player-windows-tests, macOS through
 #   music-player-desktop's macOS steps. No test step is copied into this file.
 # - Both systems passed in run 51956509192 and failed on purpose with one planted failing test each in run 51955560253.
+# - With the packages the app is built from (18 packages): run 52041179051 (2026-12-27) was red on purpose with one
+#   planted test in opened-files; all 18 ran on both systems and the step named opened-files while the others continued.
+#   Windows job 8.88 minutes (533 s), 142 units at 16 a minute; macOS job 6.43 minutes (386 s), 386 units at 60 a minute.
+#   Run 52043806267 (2026-12-27): Windows green in all 18 packages, 8.73 minutes (524 s), 140 units; macOS red only in
+#   trash-and-put-back's fat_there_and_back, 5.35 minutes (321 s), 321 units. The longest measured job is 8.88 minutes,
+#   inside the 45-minute limit. **Written by Claude**.
 # - A new run for the same branch ends the older one.
 
 on:
