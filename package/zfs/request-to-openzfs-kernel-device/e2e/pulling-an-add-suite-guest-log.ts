@@ -113,7 +113,7 @@ export async function runSuiteShare({
       'log=/root/step10-suite.log',
       'marker=/root/step10-suite-cut-off',
       'rm --force "$marker" "$log"',
-      `setsid sh -c ${shellQuote(repeats === 1 ? `${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > "$log" 2>&1` : `for round in ${rounds}; do ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} >> "$log" 2>&1 || exit $?; done`,)} &`,
+      `setsid sh -c ${shellQuote(repeats === 1 ? `${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > /root/step10-suite.log 2>&1` : `for round in ${rounds}; do ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} >> /root/step10-suite.log 2>&1 || exit $?; done`,)} &`,
       'pid=$!',
       'last=""',
       'stalled=0',
