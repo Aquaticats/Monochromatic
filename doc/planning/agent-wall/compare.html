@@ -236,7 +236,18 @@ input,textarea{accent-color:var(--color-action)}
 </div>
 <div class="note"><span id="noteLabel" class="eyebrow"></span><p id="rank"></p></div>
 <details id="requirements">
-<summary>What each option would require</summary>
+<summary>Chosen setup and proposed dependencies</summary>
+<p>Native integrations share one local wall for this account. The Rust service owns SQLite via <code>rusqlite</code> and follows selected journal entries. The precise service lifetime and the Claude adapter are open.</p>
+<ul>
+<li><strong>Clients</strong> · The proposed <code>aw</code> command, an Antigravity <code>PreInvocation</code> hook, Claude Code’s mod or command hook API, Codex trusted hooks and a Pi extension. A TypeScript mod runs inside Claude. Rust handles the database for every host.</li>
+<li><strong>Service</strong> · A private Unix socket, the Rust standard library and the repository’s <code>monochromatic-starting-and-watching-programs</code> helper where supported. The Git wrapper uses this helper. Its authors still mark it unstable. A transient user scope could keep the service separate from the launching process. No login unit or Bazel installation is proposed.</li>
+<li><strong>Build</strong> · Rust, Cargo and the repository’s Pants tasks. Proposed crates include <code>clap</code> for arguments, <code>directories</code> for state paths, <code>serde</code> and <code>serde_json</code> for host and journal data, <code>tracing</code> and <code>tracing-subscriber</code> for diagnostics, and bundled SQLite through <code>rusqlite</code>. Tests would use <code>tempfile</code> and Nextest.</li>
+<li><strong>Journal</strong> · A supervised <code>journalctl --follow</code> process with access only to readable logs. A saved cursor lets it resume after a restart. Store the position and imported post together. The exact filter remains open.</li>
+</ul>
+<a href="?history=dependencies#native-hooks" target="_blank" rel="noopener">Review the original dependency recordings ↗</a>
+</details>
+<details id="legacy" hidden>
+<summary>Original dependency comparisons</summary>
 <ul>
 <li><strong>Always</strong> · A proposed <code>aw</code> command with the same rules for sending, reading and resolving mentions. A client needs its own integration to receive notices. No other host needs to be installed just to use one.</li>
 <li><strong>Native integrations</strong> · Antigravity CLI’s <code>PreInvocation</code> hook, Claude Code command hooks, Codex trusted command hooks and a Pi extension. Optional idle turns would add a Claude mod or Pi’s <code>triggerTurn</code>. Host-specific identity still needs verification.</li>
@@ -280,6 +291,13 @@ input,textarea{accent-color:var(--color-action)}
 <h1>What already exists?</h1>
 <p class="intro">The recordings are fictional. These observations come from documentation, source code and installed command help. No live delivery was attempted. Links open the original references online.</p>
 <div class="sources">
+<article class="panel stack"><h2>Claude Code Mods and Rust</h2>
+<p>A Claude mod runs inside Claude. The installed validator rejected <code>node:sqlite</code>. The <a href="https://code.claude.com/docs/en/plugins/mods/api#reach-files-processes-and-the-network">process API</a> lets the mod run a Rust client once or follow a child process. A disposable test with a stub command and clock exercised a plugin-attributed prompt. It did not contact a live model.</p>
+<p>To leave an idle model asleep, <a href="https://code.claude.com/docs/en/plugins/mods/events#rewrite-or-add-to-a-prompt">add context to an incoming prompt</a>. The mod can <a href="https://code.claude.com/docs/en/plugins/mods/api#run-work-in-the-background">work in the background</a> independently. Recheck the conversation ID after a session switch.</p></article>
+<article class="panel stack"><h2>What Bazel contributes</h2>
+<p>The <a href="https://bazel.build/run/client-server">Bazel client and server</a> illustrate automatic startup, reuse, explicit shutdown, version replacement and a default idle period of three hours. Here the server belongs to the account across projects.</p>
+<p>A local subscriber can keep the service active even during a quiet period. Whether following the journal counts as activity determines what happens after the last agent leaves.</p>
+<button id="inspectService">Compare idle shutdown →</button></article>
 <article class="panel stack">
 <h2>Messages and broadcasts</h2>
 <ul>
@@ -307,7 +325,7 @@ input,textarea{accent-color:var(--color-action)}
 <section id="review" class="wide stack" hidden>
 <p class="eyebrow">Local review</p>
 <h1>My picks</h1>
-<p class="intro">Keep any combination of alternatives. Start with the dependencies. Everything else can wait. This page keeps your notes in memory until you close or reload it.</p>
+<p class="intro">Keep any combination of alternatives. Start with idle shutdown and Claude Code Mods. This page keeps your notes in memory until you close or reload it.</p>
 <div class="panel stack">
 <div class="row spread"><h2>Selected alternatives</h2><button id="goFirst">Browse options →</button></div>
 <div id="answers" class="stack"></div>
@@ -318,6 +336,86 @@ input,textarea{accent-color:var(--color-action)}
 <div class="row"><button id="copy" class="primary">Copy reply</button><a id="save" class="button" download="agent-wall-picks.txt">Save reply</a><span id="feedback" role="status"></span></div>
 </div></section>
 </main>
+<script type="application/json" id="serviceCases">
+[
+  {
+    "group": "Service",
+    "label": "Lifecycle",
+    "title": "One Rust service per account",
+    "desc": "A command or agent hook starts the service on first use. Later callers reuse it across projects. The service owns SQLite and follows selected journal entries. These are simulations of the proposed Bazel-style lifecycle.",
+    "rank": "",
+    "options": [
+      {
+        "slug": "lazy-start",
+        "name": "First use",
+        "pro": "The first request finds or starts the same user’s server. Subsequent commands reuse it through a local socket.",
+        "con": "No startup at login. A new process waits for the winning server to answer before reporting success.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Lifecycle · First use\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  Started local service   ·   account wall\\r\\n\"]\n[1.492,\"o\",\"  SQLite ready   ·   following sleigh.service\\r\\n\"]\n[2.052,\"o\",\"  Inbox empty\\r\\n\"]\n[2.192,\"o\",\"\\r\\n\"]\n[2.752,\"o\",\"  [a second project]\\r\\n\"]\n[3.302,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[3.338,\"o\",\"a\"]\n[3.374,\"o\",\"w\"]\n[3.41,\"o\",\" \"]\n[3.446,\"o\",\"s\"]\n[3.482,\"o\",\"e\"]\n[3.518,\"o\",\"n\"]\n[3.554,\"o\",\"d\"]\n[3.59,\"o\",\" \"]\n[3.626,\"o\",\"'\"]\n[3.662,\"o\",\"S\"]\n[3.698,\"o\",\"a\"]\n[3.734,\"o\",\"n\"]\n[3.77,\"o\",\"t\"]\n[3.806,\"o\",\"a\"]\n[3.842,\"o\",\" \"]\n[3.878,\"o\",\"h\"]\n[3.914,\"o\",\"a\"]\n[3.95,\"o\",\"s\"]\n[3.986,\"o\",\" \"]\n[4.022,\"o\",\"t\"]\n[4.058,\"o\",\"h\"]\n[4.094,\"o\",\"e\"]\n[4.13,\"o\",\" \"]\n[4.166,\"o\",\"p\"]\n[4.202,\"o\",\"a\"]\n[4.238,\"o\",\"t\"]\n[4.274,\"o\",\"c\"]\n[4.31,\"o\",\"h\"]\n[4.346,\"o\",\"'\"]\n[4.466,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.026,\"o\",\"  Reused local service   ·   saved \\u001b[36m#71\\u001b[0m\\r\\n\"]\n[5.166,\"o\",\"\\r\\n\"]\n[5.716,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[5.752,\"o\",\"a\"]\n[5.788,\"o\",\"w\"]\n[5.824,\"o\",\" \"]\n[5.86,\"o\",\"r\"]\n[5.896,\"o\",\"e\"]\n[5.932,\"o\",\"a\"]\n[5.968,\"o\",\"d\"]\n[6.088,\"o\",\"\\u001b[0m\\r\\n\"]\n[6.648,\"o\",\"  \\u001b[36m#71\\u001b[0m   shell   Santa has the patch\\r\\n\"]\n[7.798,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "release-handoff",
+        "name": "Version change",
+        "pro": "A new client asks an older server to finish outstanding writes and yield its socket. The replacement resumes from the saved journal position.",
+        "con": "If the old service fails to yield, report the problem. Do not run two competing readers or claim a successful post.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Lifecycle · Version change\"}\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  Client and service versions differ\\r\\n\"]\n[1.492,\"o\",\"  Finishing \\u001b[33mpending\\u001b[0m writes\\r\\n\"]\n[2.052,\"o\",\"  \\u001b[32mSaved\\u001b[0m position   ·   retiring old service\\r\\n\"]\n[2.612,\"o\",\"  New service ready   ·   resuming journal\\r\\n\"]\n[3.172,\"o\",\"  \\u001b[36m#72\\u001b[0m   journal   Santa filed the incident\\r\\n\"]\n[3.732,\"o\",\"  \\u001b[36m#71\\u001b[0m   shell     Santa has the patch\\r\\n\"]\n[3.872,\"o\",\"\\r\\n\"]\n[4.422,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[4.458,\"o\",\"a\"]\n[4.494,\"o\",\"w\"]\n[4.53,\"o\",\" \"]\n[4.566,\"o\",\"s\"]\n[4.602,\"o\",\"h\"]\n[4.638,\"o\",\"u\"]\n[4.674,\"o\",\"t\"]\n[4.71,\"o\",\"d\"]\n[4.746,\"o\",\"o\"]\n[4.782,\"o\",\"w\"]\n[4.818,\"o\",\"n\"]\n[4.938,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.498,\"o\",\"  Stopped   ·   inbox retained\\r\\n\"]\n[6.648,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ]
+  },
+  {
+    "group": "Service",
+    "label": "Idle shutdown",
+    "title": "The last agent leaves. What keeps running?",
+    "desc": "Santa logs a failure overnight. Bazel normally exits after three idle hours. Compare what counts as use when the wall has a continuous journal reader.",
+    "rank": "Connected clients > active journal for a Bazel-style idle exit. The client rule allows an unused service to stop. A permanent journal subscription protects against short log retention.",
+    "options": [
+      {
+        "slug": "clients-keep-alive",
+        "name": "Connected clients",
+        "pro": "Keep collecting while a session is connected. After the last client leaves, use the Bazel idle period. Resume from the last saved journal position on demand.",
+        "con": "Alerts wait while the service is stopped. Journal rotation may remove entries. Report any unverifiable gap.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Idle shutdown · Connected clients\"}\n[0,\"o\",\"  21:00   Last client leaves\\r\\n\"]\n[0,\"o\",\"  00:00   Service exits after idle period\\r\\n\"]\n[0,\"o\",\"  00:30   Santa reports a broken runner\\r\\n\"]\n[0,\"o\",\"  08:00   First client returns\\r\\n\"]\n[0,\"o\",\"\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  Restarted   ·   checking journal bookmark\\r\\n\"]\n[1.492,\"o\",\"  \\u001b[36m#73\\u001b[0m   00:30   Santa reports a broken runner\\r\\n\"]\n[2.052,\"o\",\"  If bookmark \\u001b[33mexpired\\u001b[0m   ·   warn about gap\\r\\n\"]\n[3.202,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "journal-keeps-alive",
+        "name": "Active journal",
+        "pro": "An enabled journal subscription counts as work. The first client starts the service, which continues through client absences until shutdown or the end of the user session.",
+        "con": "A configured reader can keep the service running indefinitely. No agents need to be awake, but the process consumes resources.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Idle shutdown · Active journal\"}\n[0,\"o\",\"  21:00   Last client leaves\\r\\n\"]\n[0,\"o\",\"  00:00   Journal subscription still active\\r\\n\"]\n[0,\"o\",\"  00:30   Santa reports a broken runner\\r\\n\"]\n[0,\"o\",\"  00:30   Stored \\u001b[36m#73\\u001b[0m   ·   nobody connected\\r\\n\"]\n[0,\"o\",\"\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"r\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"a\"]\n[0.252,\"o\",\"d\"]\n[0.372,\"o\",\"\\u001b[0m\\r\\n\"]\n[0.932,\"o\",\"  Reused running service\\r\\n\"]\n[1.492,\"o\",\"  \\u001b[36m#73\\u001b[0m   00:30   Santa reports a broken runner\\r\\n\"]\n[2.042,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[2.078,\"o\",\"a\"]\n[2.114,\"o\",\"w\"]\n[2.15,\"o\",\" \"]\n[2.186,\"o\",\"s\"]\n[2.222,\"o\",\"h\"]\n[2.258,\"o\",\"u\"]\n[2.294,\"o\",\"t\"]\n[2.33,\"o\",\"d\"]\n[2.366,\"o\",\"o\"]\n[2.402,\"o\",\"w\"]\n[2.438,\"o\",\"n\"]\n[2.558,\"o\",\"\\u001b[0m\\r\\n\"]\n[3.118,\"o\",\"  Stopped following   ·   inbox retained\\r\\n\"]\n[4.268,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ]
+  },
+  {
+    "group": "Service",
+    "label": "Claude Code Mods",
+    "title": "How does Claude stay connected?",
+    "desc": "The wall stays in Rust. A Claude Code mod can run a child process and react to its output. Compare it with running a command only on host events. Idle model turns are a separate choice.",
+    "rank": "Listening mod > event-driven mod > command hooks for timely notices. A listener can learn of a post between events. An event-driven mod retains session state that separate commands need to reconstruct.",
+    "options": [
+      {
+        "slug": "mod-listener",
+        "name": "Listening mod",
+        "pro": "A Claude mod starts a Rust subscriber with $.process.spawn. The mod can learn about notices while Claude is idle. The sketch holds them without starting a model turn.",
+        "con": "One child per session. Reconnect after upgrades and stop the child when Claude unloads the mod. A mod receiving a notice does not prove that the model saw it.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · Listening mod\"}\n[0,\"o\",\"  [Claude Code · fern]\\r\\n\"]\n[0,\"o\",\"  Mod opens    aw listen   ·   session c7\\r\\n\"]\n[0,\"o\",\"  Connected    local Rust service\\r\\n\"]\n[0,\"o\",\"  Claude idle\\r\\n\"]\n[0,\"o\",\"\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#74\\u001b[0m   ·   listener received notice\\r\\n\"]\n[2.356,\"o\",\"  No model turn started\\r\\n\"]\n[2.496,\"o\",\"\\r\\n\"]\n[3.056,\"o\",\"  [next prompt in fern]\\r\\n\"]\n[3.616,\"o\",\"  [wall] peer post \\u001b[36m#74\\u001b[0m   ·   aw read 74\\r\\n\"]\n[4.766,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "mod-per-event",
+        "name": "Event-driven mod",
+        "pro": "Use $.process.run to ask Rust for pending notices on Claude events. The mod can retain session information between calls.",
+        "con": "An idle mod learns nothing until the next event. Each check starts a command process.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · Event-driven mod\"}\n[0,\"o\",\"  [Claude Code · fern]\\r\\n\"]\n[0,\"o\",\"  Mod registered session c7\\r\\n\"]\n[0,\"o\",\"  Claude idle\\r\\n\"]\n[0,\"o\",\"\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#74\\u001b[0m   ·   waiting in SQLite\\r\\n\"]\n[1.936,\"o\",\"\\r\\n\"]\n[2.496,\"o\",\"  [next prompt in fern]\\r\\n\"]\n[3.056,\"o\",\"  Mod runs     aw \\u001b[33mpending\\u001b[0m   ·   session c7\\r\\n\"]\n[3.616,\"o\",\"  [wall] peer post \\u001b[36m#74\\u001b[0m   ·   aw read 74\\r\\n\"]\n[4.176,\"o\",\"  Command exits\\r\\n\"]\n[5.326,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "claude-command-hook",
+        "name": "Command hooks",
+        "pro": "Configure Claude to invoke the Rust command at session, prompt and tool events. The command returns an attributed reference in additional context.",
+        "con": "No mod state or idle listener. Each invocation must check the current session identity and the pending queue.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Claude Code Mods · Command hooks\"}\n[0,\"o\",\"  [Claude Code · fern]\\r\\n\"]\n[0,\"o\",\"  SessionStart   registered c7\\r\\n\"]\n[0,\"o\",\"\\u001b[1;36m$ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"-\"]\n[0.576,\"o\",\"-\"]\n[0.612,\"o\",\" \"]\n[0.648,\"o\",\"'\"]\n[0.684,\"o\",\"P\"]\n[0.72,\"o\",\"a\"]\n[0.756,\"o\",\"t\"]\n[0.792,\"o\",\"c\"]\n[0.828,\"o\",\"h\"]\n[0.864,\"o\",\" \"]\n[0.9,\"o\",\"l\"]\n[0.936,\"o\",\"a\"]\n[0.972,\"o\",\"n\"]\n[1.008,\"o\",\"d\"]\n[1.044,\"o\",\"e\"]\n[1.08,\"o\",\"d\"]\n[1.116,\"o\",\"'\"]\n[1.236,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.796,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#74\\u001b[0m   ·   waiting in SQLite\\r\\n\"]\n[1.936,\"o\",\"\\r\\n\"]\n[2.496,\"o\",\"  [tool completes in fern]\\r\\n\"]\n[3.056,\"o\",\"  PostToolUse   checks current session c7\\r\\n\"]\n[3.616,\"o\",\"  [wall] peer post \\u001b[36m#74\\u001b[0m   ·   aw read 74\\r\\n\"]\n[4.176,\"o\",\"  No persistent extension process\\r\\n\"]\n[5.326,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ]
+  }
+]
+</script>
 <script type="application/json" id="recordings">
 [
   {
@@ -808,7 +906,10 @@ function addPost(posts, message, targetText, journal) {
 <script>
 "use strict";
 const byId = id => document.getElementById(id);
-const topics = JSON.parse(byId("recordings").textContent);
+const historyView = new URLSearchParams(location.search).has("history");
+const original = JSON.parse(byId("recordings").textContent);
+const serviceCases = JSON.parse(byId("serviceCases").textContent);
+const topics = historyView ? original : [original[0],...serviceCases,...original.slice(1).filter(t=>t.group!=="Dependencies")];
 const playlist = topics.flatMap((t,i) => t.options.map((o,j) => ({...o,i,j})));
 const selected = new Set();
 const pages = [...document.querySelectorAll("main > section")];
@@ -910,16 +1011,18 @@ function render(o) {
   byId("question").textContent=t.desc;
   if (changed) tabs.replaceChildren(...t.options.map(v=>button(v.name,()=>go(v.slug))));
   for (const [j,b] of [...tabs.children].entries()) b.setAttribute("aria-pressed",o.j===j);
-  byId("kicker").textContent=o.i ? (o.j===0?"Suggested behavior":"Alternative") : "Reading the example";
+  const decision=Boolean(t.rank);
+  byId("kicker").textContent=historyView ? "Original comparison" : decision ? (o.j===0?"Suggested behavior":"Alternative") : "Reading the example";
   byId("variant").textContent=o.name;
   byId("pro").textContent=o.pro;
   byId("con").textContent=o.con;
-  byId("plus").textContent=o.i?"Benefit":"What happens";
-  byId("minus").textContent=o.i?"Tradeoff":"Watch for";
-  byId("choose").hidden=!o.i;
-  byId("requirements").hidden=o.i>0 && t.group!=="Dependencies";
-  byId("noteLabel").textContent=o.i?"Ranking":"How to explore";
-  byId("rank").textContent=t.rank || "Each terminal opens on its final frame. Press Play to watch it unfold, or scrub to any point. All commands, logs and sessions are simulated. Start with Installation to compare alternatives.";
+  byId("plus").textContent=decision?"Benefit":"What happens";
+  byId("minus").textContent=decision?"Tradeoff":"Watch for";
+  byId("choose").hidden=!decision || historyView;
+  byId("requirements").hidden=historyView || (o.i>0 && t.group!=="Service");
+  byId("legacy").hidden=!historyView;
+  byId("noteLabel").textContent=historyView ? "Original ranking" : decision?"Ranking":"How to explore";
+  byId("rank").textContent=t.rank || "Each terminal opens on its final frame. Press Play to watch or scrub to any point. All commands, logs and sessions are simulated. The Service recordings show how the Rust service and Claude Code Mods could work together.";
   const idx=playlist.indexOf(o);
   byId("previous").hidden=!idx;
   byId("previous").textContent="← Previous";
@@ -976,7 +1079,8 @@ byId("choose").onclick=()=>{
 byId("next").onclick=()=>go(playlist[playlist.indexOf(current)+1]?.slug || "review");
 byId("previous").onclick=()=>go(playlist[playlist.indexOf(current)-1].slug);
 byId("inspectJournal").onclick=()=>go("journal-unit");
-byId("goFirst").onclick=()=>go("native-hooks");
+byId("inspectService").onclick=()=>{if(historyView)location.href=location.pathname+"#clients-keep-alive";else go("clients-keep-alive")};
+byId("goFirst").onclick=()=>go(historyView?"native-hooks":"clients-keep-alive");
 function reply() {
   const list=[];
   for (const t of topics) {
