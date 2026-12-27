@@ -21,7 +21,7 @@ use crate::music_folder_library_service::{
 use crate::peakcache::CacheHandle;
 use crate::refresh_test_support::TempTree;
 use crate::sweep_report::KnownFact;
-use std::sync::Arc;
+use crate::time_limits_for_tests::returns_while_held;
 use std::time::{
     Duration,
     Instant,
@@ -189,36 +189,12 @@ fn hold(cache: &CacheHandle) -> std::sync::mpsc::Sender<()> {
     return cache.hold_actor_for_test();
 }
 
-/// Runs `action` while the cache actor is held,
-/// letting the actor go only after `action` has returned.
-/// A call that waits for the actor is released at `A_HANG` and fails there,
-/// so no limit on a loaded machine decides the test.
-fn returns_while_the_cache_actor_is_held<T>(
-    what: &str,
-    release: &std::sync::mpsc::Sender<()>,
-    action: impl FnOnce() -> T,
-) -> T {
+/// Lets the held cache actor go when `release` is told.
+fn let_the_actor_go(release: &std::sync::mpsc::Sender<()>) -> impl FnOnce() + Send + 'static {
     let escaped = release.clone();
-    let timed_out = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let flag = Arc::clone(&timed_out);
-    let (stop_tx, stop_rx) = std::sync::mpsc::channel::<()>();
-    let guard = std::thread::spawn(move || {
-        if stop_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
-            .is_err()
-        {
-            flag.store(true, std::sync::atomic::Ordering::SeqCst);
-            let _ = escaped.send(());
-        }
-    });
-    let answer = action();
-    let _ = stop_tx.send(());
-    guard.join().expect("the guard thread finishes");
-    assert!(
-        !timed_out.load(std::sync::atomic::Ordering::SeqCst),
-        "{what}"
-    );
-    return answer;
+    return move || {
+        let _ = escaped.send(());
+    };
 }
 
 #[test]
@@ -237,9 +213,9 @@ fn a_level_that_just_came_is_known_while_the_cache_thread_is_held() {
     let mut controller = controller_over(cache.clone());
     let track = tree.path("a.flac");
     let release = hold(&cache);
-    returns_while_the_cache_actor_is_held(
+    returns_while_held(
         "the controller waited for the cache's thread",
-        &release,
+        let_the_actor_go(&release),
         || {
             controller.apply_fact_changes(measured(&track, 0.5));
             assert_eq!(controller.known_gain(&track), Some(0.5));
@@ -257,9 +233,9 @@ fn a_forgotten_level_does_not_come_back_from_the_table_while_the_cache_thread_is
     let _ = cache.read_stats();
     assert_eq!(cache.gain_of_path(&track), Some(0.5));
     let release = hold(&cache);
-    returns_while_the_cache_actor_is_held(
+    returns_while_held(
         "forgetting waited for the cache's thread",
-        &release,
+        let_the_actor_go(&release),
         || {
             cache.forget_gains(vec![track.clone()]);
             assert_eq!(cache.gain_of_path(&track), None);
@@ -284,9 +260,9 @@ fn a_quit_with_a_held_cache_thread_stores_no_other_tracks_name() {
         ..crate::session::Session::default()
     };
     let release = hold(&cache);
-    let saved = returns_while_the_cache_actor_is_held(
+    let saved = returns_while_held(
         "the quit waited for the cache's thread",
-        &release,
+        let_the_actor_go(&release),
         || return controller.session_over(stored),
     );
     assert_eq!(saved.selected_sealed, None);
@@ -306,9 +282,9 @@ fn a_state_stored_while_the_cache_thread_is_held_is_stored_again_with_its_sealed
         written_at_nanos: 7,
     };
     let release = hold(&cache);
-    returns_while_the_cache_actor_is_held(
+    returns_while_held(
         "the pause waited for the cache's thread",
-        &release,
+        let_the_actor_go(&release),
         || {
             controller.store_listening_state_in_session(&state);
             let while_held = crate::session::Session::load();

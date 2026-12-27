@@ -14,12 +14,6 @@
 // Why:      Tests inspect the controller fields directly.
 use super::*;
 
-// What:     `use std::sync::atomic::{AtomicBool, Ordering};`. A thread-safe test flag.
-// Why:      The held-actor guard thread reports whether it had to release the actor after a timeout.
-use std::sync::atomic::{
-    AtomicBool,
-    Ordering,
-};
 // What:     `use std::sync::mpsc;`. One-shot channels for manual peak results.
 // Why:      Tests feed a late result without a real measurement worker.
 use std::sync::mpsc;
@@ -61,33 +55,6 @@ use truepeak_core::{
 // What:     `const RATE: u32 = 8_000;`. The test stream rate.
 // Why:      One second is 8000 samples, so a one-second block is small.
 const RATE: u32 = 8_000;
-
-/// Runs `action` while the cache actor is held,
-/// releasing the actor only after `action` has returned.
-/// A start that waits for the actor is released at `A_HANG` and fails there,
-/// so no limit on a loaded machine decides the test.
-fn without_waiting_for_the_held_actor(
-    what: &str,
-    hold: mpsc::Sender<()>,
-    action: impl FnOnce(),
-) {
-    let timed_out = Arc::new(AtomicBool::new(false));
-    let flag = Arc::clone(&timed_out);
-    let (stop_tx, stop_rx) = mpsc::channel::<()>();
-    let guard = thread::spawn(move || {
-        if stop_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
-            .is_err()
-        {
-            flag.store(true, Ordering::SeqCst);
-            let _ = hold.send(());
-        }
-    });
-    action();
-    let _ = stop_tx.send(());
-    guard.join().expect("the guard thread should finish");
-    assert!(!timed_out.load(Ordering::SeqCst), "{what}");
-}
 
 // What:     `fn approx_eq(a: f32, b: f32) -> bool`. Float comparison with a small tolerance.
 // Why:      Late-gain movement and f32 rounding need a tolerance.
@@ -291,9 +258,11 @@ fn a_start_returns_while_the_cache_actor_is_held_busy() {
     let hold = cache.hold_actor_for_test();
     let mut controller = controller_with_cache(cache);
     let path = dir.join("track.flac");
-    without_waiting_for_the_held_actor(
+    crate::time_limits_for_tests::returns_while_held(
         "prepare_peak_for_path waited for the held cache actor",
-        hold,
+        move || {
+            let _ = hold.send(());
+        },
         || {
             controller.prepare_peak_for_path(&path, spec(RATE, 1));
             assert!(approx_eq(
@@ -1024,9 +993,11 @@ fn a_table_hit_publishes_the_cached_peak_by_message_without_waiting() {
         cache.clone(),
     );
     let hold = cache.hold_actor_for_test();
-    without_waiting_for_the_held_actor(
+    crate::time_limits_for_tests::returns_while_held(
         "a table-hit start waited for the held cache actor",
-        hold,
+        move || {
+            let _ = hold.send(());
+        },
         || {
             controller.prepare_peak_for_path(&path, spec(RATE, 1));
             assert!(approx_eq(controller.audio.current_gain(), decision.gain));

@@ -15,7 +15,10 @@ use std::time::{
 };
 
 use super::*;
-use crate::time_limits_for_tests::A_HANG;
+use crate::time_limits_for_tests::{
+    A_HANG,
+    returns_within_a_hang,
+};
 use crate::unplayable_notification_bus_support::{
     Behavior,
     PrivateBus,
@@ -53,21 +56,6 @@ fn files(names: &[&str]) -> Vec<PathBuf> {
         .iter()
         .map(|name| return PathBuf::from("/invented/library").join(name))
         .collect();
-}
-
-/// Runs `action` on a thread of its own and fails at `A_HANG` when it has not ended:
-/// only a call that waits for the silent stand-in reaches the limit.
-fn returns_within_a_hang(
-    what: &str,
-    action: impl FnOnce() + Send + 'static,
-) {
-    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
-    let thread = std::thread::spawn(move || {
-        action();
-        let _ = done_tx.send(());
-    });
-    assert!(done_rx.recv_timeout(A_HANG).is_ok(), "{what}");
-    thread.join().expect("the action's thread ends");
 }
 
 #[test]

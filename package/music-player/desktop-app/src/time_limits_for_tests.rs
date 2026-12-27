@@ -48,6 +48,94 @@ use std::time::Duration;
 /// ```
 pub(crate) const A_HANG: Duration = Duration::from_secs(300);
 
+/// The shared flag and channel the guard thread of `returns_while_held` uses.
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicBool,
+        Ordering,
+    },
+    mpsc,
+};
+/// The threads `returns_within_a_hang` starts and `returns_while_held` guards.
+use std::thread;
+
+/// What:
+/// `returns_within_a_hang` runs `action` on a thread of its own,
+/// gives `action`'s answer back,
+/// and fails with `what` when `action` has not returned by `A_HANG`.
+/// Why:
+/// a call that must not wait for a silent stand-in returns while the stand-in is still silent;
+/// a call that waits for it returns only after the stand-in's own bound,
+/// which is longer than `A_HANG`,
+/// so it fails there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function returnsWithinAHang<T>(what: string, action: () => T): T {
+///   const done = Promise.withResolvers<T>();
+///   const thread = startThread(() => done.resolve(action()));
+///   return first(done.promise, timeout(A_HANG).then(() => panic(what)));
+/// }
+/// ```
+pub(crate) fn returns_within_a_hang<T: Send + 'static>(
+    what: &str,
+    action: impl FnOnce() -> T + Send + 'static,
+) -> T {
+    let (done_tx, done_rx) = mpsc::channel::<T>();
+    let worker = thread::spawn(move || {
+        let answer: T = action();
+        let _ = done_tx.send(answer);
+    });
+    let Ok(answer) = done_rx.recv_timeout(A_HANG) else {
+        panic!("{what}");
+    };
+    worker.join().expect("the action's thread ends");
+    return answer;
+}
+
+/// What:
+/// `returns_while_held` runs `action` on this thread while a stand-in stays held,
+/// calls `release` only after `action` returned,
+/// and calls `release` at `A_HANG` and fails with `what` when `action` has not returned by then.
+/// Why:
+/// the held stand-in (a hung drive,
+/// a held cache thread,
+/// a stopped write) stays closed until the call under test returns,
+/// so the test proves the order and not the machine's speed;
+/// a call that waits for the stand-in is let go at `A_HANG` and fails there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function returnsWhileHeld<T>(what: string, release: () => void, action: () => T): T {
+///   const guard = setTimeout(() => { timedOut = true; release(); }, A_HANG);
+///   const answer = action();
+///   clearTimeout(guard);
+///   assert(!timedOut, what);
+///   return answer;
+/// }
+/// ```
+pub(crate) fn returns_while_held<T>(
+    what: &str,
+    release: impl FnOnce() + Send + 'static,
+    action: impl FnOnce() -> T,
+) -> T {
+    let timed_out = Arc::new(AtomicBool::new(false));
+    let flag = Arc::clone(&timed_out);
+    let (stop_tx, stop_rx) = mpsc::channel::<()>();
+    let guard = thread::spawn(move || {
+        if stop_rx.recv_timeout(A_HANG).is_err() {
+            flag.store(true, Ordering::SeqCst);
+            release();
+        }
+    });
+    let answer: T = action();
+    let _ = stop_tx.send(());
+    guard.join().expect("the guard thread finishes");
+    assert!(!timed_out.load(Ordering::SeqCst), "{what}");
+    return answer;
+}
+
 /// What:
 /// `NEXTEST_CONFIG` is the committed nextest configuration of this package.
 /// Why:

@@ -22,6 +22,7 @@ use super::worker::{
     URGENCY_NORMAL,
 };
 use super::*;
+use crate::time_limits_for_tests::returns_within_a_hang;
 use crate::unplayable_notification_bus_support::{
     Behavior,
     Call,
@@ -72,21 +73,6 @@ fn notifier_on_within(
             counted.fetch_add(1, Ordering::SeqCst);
         }),
     });
-}
-
-/// Runs `action` on a thread of its own and fails at `PATIENCE` when it has not ended:
-/// only a call that waits for the silent stand-in reaches the limit.
-fn returns_within_a_hang(
-    what: &str,
-    action: impl FnOnce() + Send + 'static,
-) {
-    let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
-    let thread = std::thread::spawn(move || {
-        action();
-        let _ = done_tx.send(());
-    });
-    assert!(done_rx.recv_timeout(PATIENCE).is_ok(), "{what}");
-    thread.join().expect("the action's thread ends");
 }
 
 /// A bus,

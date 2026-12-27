@@ -164,10 +164,16 @@ fn the_menu_opens_while_the_drive_does_not_answer_and_the_size_fills_its_place_l
     let app = window();
     let drive = HeldDrive::install(Duration::from_millis(1));
     open_menu(&app);
+    // The read may start after the menu opened; it cannot answer until let go.
+    let end = Instant::now() + PATIENCE;
+    while drive.started() == 0 {
+        assert!(Instant::now() < end, "the size read never started");
+        std::thread::sleep(Duration::from_millis(1));
+    }
     assert_eq!(
         drive.started(),
         1,
-        "the size read started and stayed held while the menu opened"
+        "the size read stayed held while the menu opened"
     );
     assert_eq!(value(&app), "", "no size is known yet");
     let before = places(&app);

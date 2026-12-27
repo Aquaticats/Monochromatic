@@ -108,31 +108,23 @@ fn the_next_library_opens_without_making_the_caller_wait_for_the_old_one() {
             .is_ok(),
         "the old worker reached its slow write"
     );
-    let timed_out = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let flag = Arc::clone(&timed_out);
-    let escape = release_tx.clone();
-    let (stop_tx, stop_rx) = std::sync::mpsc::channel::<()>();
-    let guard = std::thread::spawn(move || {
-        if stop_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
-            .is_err()
-        {
-            flag.store(true, std::sync::atomic::Ordering::SeqCst);
-            let _ = escape.send(());
-        }
-    });
     let closed_on = previous.closing_thread_in_a_test();
-    let next = MusicFolderLibrary::open_after(request, std::thread::current(), Some(previous));
-    let opened = next_event(&next);
-    let still_held = !finished.load(std::sync::atomic::Ordering::SeqCst);
-    let dropped_by = *closed_on
-        .lock()
-        .expect("the closing thread cell is readable");
-    let _ = stop_tx.send(());
-    guard.join().expect("the guard thread finishes");
-    assert!(
-        !timed_out.load(std::sync::atomic::Ordering::SeqCst),
-        "opening the next library waited for the old worker's write"
+    let escape = release_tx.clone();
+    let (next, opened, still_held, dropped_by) = crate::time_limits_for_tests::returns_while_held(
+        "opening the next library waited for the old worker's write",
+        move || {
+            let _ = escape.send(());
+        },
+        || {
+            let next =
+                MusicFolderLibrary::open_after(request, std::thread::current(), Some(previous));
+            let opened = next_event(&next);
+            let still_held = !finished.load(std::sync::atomic::Ordering::SeqCst);
+            let dropped_by = *closed_on
+                .lock()
+                .expect("the closing thread cell is readable");
+            return (next, opened, still_held, dropped_by);
+        },
     );
     assert!(
         still_held,

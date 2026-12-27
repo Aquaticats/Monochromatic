@@ -18,7 +18,11 @@ use crate::folder_write_failure::{
     FolderWriteFailureNotice,
     FolderWriteFailureSituation,
 };
-use crate::time_limits_for_tests::A_HANG;
+use crate::time_limits_for_tests::{
+    A_HANG,
+    returns_while_held,
+    returns_within_a_hang,
+};
 use crate::unplayable_notification_bus_support::{
     Behavior,
     PrivateBus,
@@ -100,21 +104,6 @@ fn wait_for_calls(
         count,
         "the expected number of notifications arrived"
     );
-}
-
-/// Runs `action` on a thread of its own and fails at `A_HANG` when it has not ended:
-/// only a call that waits for the silent stand-in reaches the limit.
-fn returns_within_a_hang(
-    what: &str,
-    action: impl FnOnce() + Send + 'static,
-) {
-    let (done_tx, done_rx) = mpsc::channel::<()>();
-    let thread = std::thread::spawn(move || {
-        action();
-        let _ = done_tx.send(());
-    });
-    assert!(done_rx.recv_timeout(A_HANG).is_ok(), "{what}");
-    thread.join().expect("the action's thread ends");
 }
 
 #[test]
@@ -458,23 +447,17 @@ fn the_help_page_opener_is_not_waited_for() {
     assert!(made.success(), "the gate pipe is made");
     let mut command = std::process::Command::new("cat");
     command.arg(&gate);
-    let timed_out = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let flag = Arc::clone(&timed_out);
     let gate_for_guard = gate.clone();
-    let (stop_tx, stop_rx) = mpsc::channel::<()>();
-    let guard = std::thread::spawn(move || {
-        if stop_rx.recv_timeout(A_HANG).is_err() {
-            flag.store(true, std::sync::atomic::Ordering::SeqCst);
+    let (thread, finished_early) = returns_while_held(
+        "the caller did not wait for the program",
+        move || {
             let _ = std::fs::write(&gate_for_guard, b"go\n");
-        }
-    });
-    let thread = run_on_a_thread(command).expect("a thread starts");
-    let finished_early = thread.is_finished();
-    let _ = stop_tx.send(());
-    guard.join().expect("the guard thread finishes");
-    assert!(
-        !timed_out.load(std::sync::atomic::Ordering::SeqCst),
-        "the caller did not wait for the program"
+        },
+        || {
+            let thread = run_on_a_thread(command).expect("a thread starts");
+            let finished_early = thread.is_finished();
+            return (thread, finished_early);
+        },
     );
     assert!(!finished_early, "the program is still running");
     std::fs::write(&gate, b"go\n").expect("the program is let go");

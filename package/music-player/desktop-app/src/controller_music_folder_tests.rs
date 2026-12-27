@@ -204,37 +204,6 @@ fn release_gate(gate: &(Mutex<bool>, std::sync::Condvar)) {
     wake.notify_all();
 }
 
-/// Runs `action` while the cache folder operation stays held behind `gate`,
-/// letting it go only after `action` returned.
-/// A call that waits for the folder is let go at `A_HANG` and fails there,
-/// so no limit on a loaded machine decides the test.
-fn returns_while_the_cache_folder_is_held(
-    what: &str,
-    gate: &Arc<(Mutex<bool>, std::sync::Condvar)>,
-    action: impl FnOnce(),
-) {
-    let gate_for_guard = Arc::clone(gate);
-    let timed_out = Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let flag = Arc::clone(&timed_out);
-    let (stop_tx, stop_rx) = std::sync::mpsc::channel::<()>();
-    let guard = std::thread::spawn(move || {
-        if stop_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
-            .is_err()
-        {
-            flag.store(true, std::sync::atomic::Ordering::SeqCst);
-            release_gate(&gate_for_guard);
-        }
-    });
-    action();
-    let _ = stop_tx.send(());
-    guard.join().expect("the guard thread finishes");
-    assert!(
-        !timed_out.load(std::sync::atomic::Ordering::SeqCst),
-        "{what}"
-    );
-}
-
 /// Open the folder with the cache and wait until the saved list is shown.
 fn open_cached_folder(
     controller: &mut Controller,
@@ -607,9 +576,10 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
             wrote_after_release.store(true, std::sync::atomic::Ordering::SeqCst);
         })),
     }));
-    returns_while_the_cache_folder_is_held(
+    let gate_for_guard = Arc::clone(&gate);
+    crate::time_limits_for_tests::returns_while_held(
         "opening another library waited for the hanging folder operation",
-        &gate,
+        move || release_gate(&gate_for_guard),
         || {
             controller.handle_command(Command::OpenRoot {
                 root: second.clone(),
@@ -628,9 +598,10 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         !wrote.load(std::sync::atomic::Ordering::SeqCst),
         "the hanging folder operation was still held after opening another library"
     );
-    returns_while_the_cache_folder_is_held(
+    let gate_for_guard = Arc::clone(&gate);
+    crate::time_limits_for_tests::returns_while_held(
         "playing and skipping waited for the hanging folder operation",
-        &gate,
+        move || release_gate(&gate_for_guard),
         || {
             controller.handle_command(Command::TogglePlay);
             controller.handle_command(Command::Next);
@@ -640,9 +611,10 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         !wrote.load(std::sync::atomic::Ordering::SeqCst),
         "the hanging folder operation was still held after playing and skipping"
     );
-    returns_while_the_cache_folder_is_held(
+    let gate_for_guard = Arc::clone(&gate);
+    crate::time_limits_for_tests::returns_while_held(
         "opening a library without a cache waited for the hanging folder operation",
-        &gate,
+        move || release_gate(&gate_for_guard),
         || {
             controller.handle_command(Command::OpenRoot {
                 root: third.clone(),
@@ -655,9 +627,10 @@ fn a_hanging_cache_folder_never_stops_playing_skipping_opening_or_quitting() {
         !wrote.load(std::sync::atomic::Ordering::SeqCst),
         "the hanging folder operation was still held after opening a library without a cache"
     );
-    returns_while_the_cache_folder_is_held(
+    let gate_for_guard = Arc::clone(&gate);
+    crate::time_limits_for_tests::returns_while_held(
         "quitting waited for the hanging folder operation",
-        &gate,
+        move || release_gate(&gate_for_guard),
         || {
             drop(controller);
         },
@@ -1170,9 +1143,10 @@ fn a_blocked_cache_folder_never_stops_opening_or_commands_even_without_a_hidden_
             wrote_after_release.store(true, std::sync::atomic::Ordering::SeqCst);
         })),
     }));
-    returns_while_the_cache_folder_is_held(
+    let gate_for_guard = Arc::clone(&gate);
+    crate::time_limits_for_tests::returns_while_held(
         "opening waited for the blocked cache folder",
-        &gate,
+        move || release_gate(&gate_for_guard),
         || {
             controller.handle_command(Command::OpenRoot {
                 root: root.clone(),
@@ -1191,9 +1165,10 @@ fn a_blocked_cache_folder_never_stops_opening_or_commands_even_without_a_hidden_
         !wrote.load(std::sync::atomic::Ordering::SeqCst),
         "the folder operation was still held after opening"
     );
-    returns_while_the_cache_folder_is_held(
+    let gate_for_guard = Arc::clone(&gate);
+    crate::time_limits_for_tests::returns_while_held(
         "commands waited for the blocked cache folder",
-        &gate,
+        move || release_gate(&gate_for_guard),
         || {
             controller.handle_command(Command::TogglePlay);
             controller.handle_command(Command::Next);
