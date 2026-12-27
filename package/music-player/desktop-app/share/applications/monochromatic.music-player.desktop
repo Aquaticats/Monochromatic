@@ -11,4 +11,4 @@ Icon=music-player
 Terminal=false
 StartupNotify=true
 StartupWMClass=monochromatic.music-player
-MimeType=audio/flac;audio/mpeg;audio/ogg;audio/opus;audio/x-wav;audio/mp4;audio/aac;
+MimeType=audio/flac;audio/mpeg;audio/ogg;audio/opus;audio/x-wav;audio/mp4;audio/webm;audio/x-matroska;audio/aac;

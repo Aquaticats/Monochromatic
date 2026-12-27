@@ -1240,6 +1240,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    ogg/oga,
   opus,
    m4a/m4b/mp4,
+   webm/mkv/mka,
    aac,
    aiff/aif/aifc),
    so cover art,

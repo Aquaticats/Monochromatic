@@ -149,6 +149,12 @@ fn is_audio_file_matches_extensions_case_insensitively() {
     // What:     a mixed-case extension on a nested path matches.
     // Why:      Confirm path components do not affect the extension test.
     assert!(is_audio_file(Path::new("/x/y/b.OpUs")));
+    assert!(is_audio_file(Path::new("song.webm")));
+    assert!(is_audio_file(Path::new("SONG.WEBM")));
+    assert!(is_audio_file(Path::new("song.mkv")));
+    assert!(is_audio_file(Path::new("SONG.MKV")));
+    assert!(is_audio_file(Path::new("song.mka")));
+    assert!(is_audio_file(Path::new("SONG.MKA")));
     // What:     `assert!(!is_audio_file(Path::new("cover.jpg")));`. `!` negates;
     //           a non-audio extension is rejected.
     // Why:      Cover art must not enter the queue.
@@ -224,6 +230,9 @@ const MACOS_SYSTEM_EXTENSIONS_BY_TYPE: &[(&str, &[&str])] = &[
     ("com.apple.protected-mpeg-4-audio-b", &["m4b"]),
     ("public.mpeg-4-audio", &["mp4"]),
     ("public.mpeg-4", &["mp4"]),
+    ("org.webmproject.webm", &["webm"]),
+    ("org.matroska.mkv", &["mkv"]),
+    ("org.matroska.mka", &["mka"]),
     ("public.aac-audio", &["aac"]),
     ("public.aiff-audio", &["aiff", "aif"]),
     ("public.aifc-audio", &["aifc"]),
@@ -486,4 +495,23 @@ fn windows_setup_registers_exactly_the_players_audio_extensions() {
         declared, expected,
         "windows/music-player.iss OpenWithProgids entries must cover exactly AUDIO_EXTENSIONS"
     );
+}
+
+#[test]
+fn linux_desktop_and_flatpak_list_the_same_audio_mime_types() {
+    let desktop =
+        include_str!("../share/applications/monochromatic.music-player.desktop");
+    let flatpak = include_str!("../flatpak/dev.monochromatic.musicplayer.desktop");
+    let desktop_line = desktop
+        .lines()
+        .find(|line| return line.starts_with("MimeType="))
+        .expect("the Linux desktop entry lists MIME types");
+    let flatpak_line = flatpak
+        .lines()
+        .find(|line| return line.starts_with("MimeType="))
+        .expect("the Flatpak desktop entry lists MIME types");
+    assert_eq!(flatpak_line, desktop_line);
+    for mime in ["audio/webm", "audio/x-matroska"] {
+        assert!(desktop_line.contains(mime), "missing {mime}");
+    }
 }
