@@ -66,6 +66,8 @@ A WebM,
 Matroska or MP4 file with a picture plays as sound:
 its first audio track plays,
 and a picture-only file is refused as having no audio track.
+An Ogg file joined from several streams (`cat a.ogg b.ogg > c.ogg`) plays only its first one
+([issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331)).
 The phone's own library (MediaStore) lists no films:
 that would need the permission to see videos and would put every camera video among the songs,
 so films are listed only from a chosen folder (D193).

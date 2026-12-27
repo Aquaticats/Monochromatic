@@ -932,6 +932,8 @@ A WebM,
 Matroska or MP4 file with a picture plays as sound:
 its first audio track plays,
 and a picture-only file is refused as having no audio track.
+An Ogg file joined from several streams (`cat a.ogg b.ogg > c.ogg`) plays only its first one
+([issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331)).
 Seeking in a WebM or Matroska file retries from further back and opens the reader again before each retry after the first,
 because Symphonia 0.6.1's cue seek with a relative position lands late and keeps stale frames in its queue;
 see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
