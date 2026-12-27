@@ -86,7 +86,7 @@ fn every_entry_but_the_pointer_moves_into_one_new_folder_of_its_own() {
     assert!(!slot_path.join("notes.txt").exists());
     assert!(!slot_path.join("nested").exists());
     assert!(slot_path.join(".git").is_file());
-    let manifest = crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::read(
+    let manifest = crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::read(
         checkout.as_path(),
         name.as_str(),
     )
