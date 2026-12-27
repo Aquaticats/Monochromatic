@@ -291,6 +291,9 @@ fn dns_reply(query: &[u8]) -> Option<Vec<u8>> {
         return None;
     }
     let kind = u16::from_be_bytes([query[question_end - 4], query[question_end - 3]]);
+    if name.eq_ignore_ascii_case("hangs.by.names.") && kind == 1 {
+        return None;
+    }
     let found = name.eq_ignore_ascii_case("found.by.names.") && kind == 1;
     let mut reply: Vec<u8> = Vec::new();
     reply.extend_from_slice(&query[0..2]);

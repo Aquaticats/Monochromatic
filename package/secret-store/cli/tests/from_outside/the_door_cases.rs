@@ -95,6 +95,7 @@ use crate::the_door_actors::{
     run_the_cleanup_role,
     run_the_door_command,
     split_an_answer,
+    start_a_client,
     start_a_container,
     start_a_holding_client,
     start_a_process_in_the_netns,
@@ -150,6 +151,7 @@ pub fn run_the_world(folder_text: &str) {
     check_in_the_rules(&folder, &service, first.pid, port);
     check_found_by_hosts(&folder, first.pid, port);
     check_found_by_names(&folder, first.pid, port);
+    check_a_hanging_site_does_not_hold_another(&folder, first.pid, port);
     check_other_names_refused(&folder, first.pid, port);
     check_service_refused(&folder, first.pid, port);
     check_service_answers_without_mark(&folder, &service, first.pid, port);
@@ -507,6 +509,41 @@ fn check_found_by_names(
     let (head, body) = split_an_answer(&answer);
     assert_eq!(status_of(&head), 200, "{answer:?}");
     assert_eq!(body, "from-container\nping\n", "{answer:?}");
+}
+
+/// What:
+/// Checks that a site whose lookup hangs does not hold another site.
+/// Why:
+/// Each connection must get its answer without waiting for another one.
+fn check_a_hanging_site_does_not_hold_another(
+    folder: &std::path::Path,
+    pid: u32,
+    port: u16,
+) {
+    let (mut hanging, _response) = start_a_client(
+        pid,
+        folder,
+        "hanging-lookup",
+        port,
+        b"CONNECT hangs.by.names:18080 HTTP/1.1\r\nHost: hangs.by.names:18080\r\n\r\n",
+        "simple",
+        b"",
+    );
+    std::thread::sleep(Duration::from_millis(200));
+    let second = run_a_client(
+        pid,
+        folder,
+        "while-lookup-hangs",
+        port,
+        b"CONNECT found.by.names:18080 HTTP/1.1\r\nHost: found.by.names:18080\r\n\r\n",
+        "tunnel",
+        b"ping\n",
+    );
+    let _ = hanging.kill();
+    let _ = wait_for_a_child(&mut hanging, 5);
+    let (head, body) = split_an_answer(&second);
+    assert_eq!(status_of(&head), 200, "{second:?}");
+    assert_eq!(body, "from-container\nping\n", "{second:?}");
 }
 
 /// What:

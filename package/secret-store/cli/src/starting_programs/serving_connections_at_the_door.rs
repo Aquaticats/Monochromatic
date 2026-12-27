@@ -52,6 +52,7 @@ use std::net::{
 /// // Built in: a number.
 /// ```
 use std::os::fd::{
+    AsFd,
     AsRawFd,
     OwnedFd,
 };
@@ -102,6 +103,7 @@ use crate::starting_programs::limits_of_the_door::{
     LONGEST_REQUEST,
     LONGEST_SERVICE_ANSWER,
     MOST_CONNECTIONS_AT_ONCE,
+    REQUEST_SOCKET_MESSAGE,
     WAITING_LIMIT,
 };
 
@@ -133,7 +135,10 @@ use crate::starting_programs::a_request_at_the_door::{
 /// ```ts
 /// import { receiveSockets } from './sockets_and_mounts_between_namespaces.ts';
 /// ```
-use crate::starting_programs::sockets_and_mounts_between_namespaces::receive_sockets;
+use crate::starting_programs::sockets_and_mounts_between_namespaces::{
+    receive_sockets,
+    send_sockets,
+};
 
 /// What:
 /// Serves connections on the door until the container ends.
@@ -418,21 +423,51 @@ fn reach_from_inside(
     waiting: std::time::Duration,
 ) -> Result<TcpStream, String> {
     // What:
-    // The shared connection, held for this one request.
+    // A pair of connections for this request alone.
     // Why:
-    // Its answers come back in the same order as the requests.
+    // The helper inside answers this end by itself,
+    // so a late answer goes nowhere after this side stops waiting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [here, there] = socketPair();
+    // ```
+    let (mut here, there) = UnixStream::pair().map_err(|problem| {
+        return format!("a request to the helper inside the container cannot be prepared: {problem}");
+    })?;
+    // What:
+    // The shared connection, held only for handing over one end of the pair.
+    // Why:
+    // One byte and one descriptor tell the helper inside that a connection waits.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const held = channel.lock();
+    // sendMessage(held, 'R', [there]);
     // ```
-    let mut held: MutexGuard<'_, UnixStream> = channel
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    held.set_read_timeout(Some(waiting)).map_err(|problem| {
+    {
+        let held: MutexGuard<'_, UnixStream> = channel
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        send_sockets(&held, REQUEST_SOCKET_MESSAGE, &[there.as_fd()]).map_err(|problem| {
+            return format!("the helper inside the container cannot be asked: {problem}");
+        })?;
+    }
+    // What:
+    // Closes this side's handle on the end that the helper inside owns.
+    // Why:
+    // Only the helper inside keeps it,
+    // so its late answer finds this end closed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // there.close();
+    // ```
+    drop(there);
+    here.set_read_timeout(Some(waiting)).map_err(|problem| {
         return format!("the wait for the helper inside the container cannot be bounded: {problem}");
     })?;
-    held.set_write_timeout(Some(waiting)).map_err(|problem| {
+    here.set_write_timeout(Some(waiting)).map_err(|problem| {
         return format!("the wait for the helper inside the container cannot be bounded: {problem}");
     })?;
     // What:
@@ -442,9 +477,9 @@ fn reach_from_inside(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // await writeAll(held, authority + '\n');
+    // await writeAll(here, authority + '\n');
     // ```
-    held.write_all(format!("{authority}\n").as_bytes())
+    here.write_all(format!("{authority}\n").as_bytes())
         .map_err(|problem| {
             return format!("the helper inside the container cannot be asked: {problem}");
         })?;
@@ -465,16 +500,10 @@ fn reach_from_inside(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const { received, sockets } = await receiveSockets(held, message);
+    // const { received, sockets } = await receiveSockets(here, message);
     // ```
-    let (received, sockets) = receive_sockets(&*held, &mut message).map_err(|problem| {
+    let (received, sockets) = receive_sockets(&here, &mut message).map_err(|problem| {
         return format!("the helper inside the container gave no answer: {problem}");
-    })?;
-    held.set_read_timeout(None).map_err(|problem| {
-        return format!("the time limit for the helper inside the container cannot be removed: {problem}");
-    })?;
-    held.set_write_timeout(None).map_err(|problem| {
-        return format!("the time limit for the helper inside the container cannot be removed: {problem}");
     })?;
     if let Ok([stream]) = <[OwnedFd; 1]>::try_from(sockets) {
         return Ok(TcpStream::from(stream));
@@ -501,3 +530,17 @@ fn reach_from_inside(
         "the helper inside the container gave no answer",
     ));
 }
+
+/// What:
+/// The tests of this file,
+/// which are built only for testing.
+/// Why:
+/// They are kept in a file of their own beside this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // serving_connections_at_the_door.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "serving_connections_at_the_door_tests.rs"]
+mod tests;

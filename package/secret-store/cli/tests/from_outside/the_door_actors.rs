@@ -592,7 +592,7 @@ pub fn end_a_process(child: &mut Child) {
 /// Starts one client inside the container's network.
 /// Why:
 /// A client that must run beside the test is started without waiting.
-fn start_a_client(
+pub fn start_a_client(
     container_pid: u32,
     folder: &std::path::Path,
     name: &str,

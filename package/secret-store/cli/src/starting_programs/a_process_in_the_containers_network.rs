@@ -62,7 +62,10 @@ use std::net::{
 /// ```ts
 /// // Built in: a number.
 /// ```
-use std::os::fd::AsFd;
+use std::os::fd::{
+    AsFd,
+    OwnedFd,
+};
 
 /// What:
 /// A connection within this computer.
@@ -153,6 +156,7 @@ use rustix::{
 use crate::starting_programs::limits_of_the_door::{
     LONGEST_INNER_MESSAGE,
     MOST_CONNECTIONS_AT_ONCE,
+    REQUEST_SOCKET_MESSAGE,
 };
 
 /// What:
@@ -167,6 +171,7 @@ use crate::starting_programs::limits_of_the_door::{
 use crate::starting_programs::sockets_and_mounts_between_namespaces::{
     make_the_mounts_private,
     put_in_place,
+    receive_sockets,
     send_sockets,
 };
 
@@ -303,55 +308,125 @@ pub(super) fn live_in_the_container_network(
     drop(listener);
     loop {
         // What:
-        // The next site and port to reach from inside the container.
+        // The one connection that the other helper handed over for a request.
         // Why:
-        // The other helper asks when the service said the site is not in the rules.
+        // Each request has a connection of its own,
+        // so one that waits or answers late cannot reach another request.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const line = await readLine(channel);
+        // const { received, sockets } = await receiveSockets(channel, message);
         // ```
-        let Some(line): Option<String> = read_one_line(channel, LONGEST_INNER_MESSAGE).map_err(|problem| {
+        let mut message = [0u8; LONGEST_INNER_MESSAGE];
+        let (received, sockets) = receive_sockets(channel, &mut message).map_err(|problem| {
             return format!("a request from the other helper cannot be read: {problem}");
-        })? else {
+        })?;
+        if received == 0 && sockets.is_empty() {
             return Ok(());
+        }
+        if received != REQUEST_SOCKET_MESSAGE.len()
+            || &message[..received] != REQUEST_SOCKET_MESSAGE
+        {
+            return Err(String::from(
+                "the other helper sent a message without the mark of a request",
+            ));
+        }
+        // What:
+        // The end of the pair that belongs to this request alone.
+        // Why:
+        // This helper reads the site from it and answers over it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const request = sockets[0];
+        // ```
+        let Ok([request]) = <[OwnedFd; 1]>::try_from(sockets) else {
+            return Err(String::from(
+                "the other helper sent a request without one connection",
+            ));
         };
+        let mut request: UnixStream = UnixStream::from(request);
         // What:
-        // The site and port without its line break.
+        // A thread for this request alone.
         // Why:
-        // It goes to name lookup and to the connection.
+        // A lookup or connection that waits must not hold up another request.
+        // Its number is bounded by the connections of the other helper.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const authority = line.trimEnd();
+        // void answerRequest(request, waiting);
         // ```
-        let authority_text: String = line.trim_end().to_owned();
-        // What:
-        // The connection made from inside the container.
-        // Why:
-        // It reaches other containers and sites as the container does.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const result = await connectInside(authority, waiting);
-        // ```
-        let made: Result<TcpStream, String> = connect_inside(&authority_text, waiting);
-        match made {
-            Ok(stream) => {
-                send_sockets(channel, b"C", &[stream.as_fd()]).map_err(|problem| {
-                    return format!("a connection from inside the container cannot be handed over: {problem}");
-                })?;
-                drop(stream);
-            }
-            Err(problem) => {
-                channel
-                    .write_all(format!("E{problem}\n").as_bytes())
-                    .map_err(|failed| {
-                        return format!("a failure from inside the container cannot be told: {failed}");
-                    })?;
-            }
+        std::thread::spawn(move || {
+            let _ = answer_request_from_inside(&mut request, waiting);
+        });
+    }
+}
+
+/// What:
+/// Answers one request over the connection that belongs to it.
+/// Why:
+/// The helper inside reads its site,
+/// connects from inside the container,
+/// and sends the socket or the failure back over the same connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function answerRequestFromInside(request: Socket, waiting: Duration): Promise<void>;
+/// ```
+fn answer_request_from_inside(
+    request: &mut UnixStream,
+    waiting: Duration,
+) -> io::Result<()> {
+    let Some(line): Option<String> = read_one_line(request, LONGEST_INNER_MESSAGE)? else {
+        return Ok(());
+    };
+    // What:
+    // The site and port without its line break.
+    // Why:
+    // It goes to name lookup and to the connection.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const authority = line.trimEnd();
+    // ```
+    let authority_text: String = line.trim_end().to_owned();
+    // What:
+    // The connection made from inside the container.
+    // Why:
+    // It reaches other containers and sites as the container does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const result = await connectInside(authority, waiting);
+    // ```
+    let made: Result<TcpStream, String> = connect_inside(&authority_text, waiting);
+    match made {
+        Ok(stream) => {
+            // What:
+            // The other side may have stopped waiting and closed this connection.
+            // Why:
+            // A late answer goes nowhere, and this request is done either way.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { sendMessage(request, 'C', [stream]); } catch { /* late answer */ }
+            // ```
+            let _ = send_sockets(request, b"C", &[stream.as_fd()]);
+        }
+        Err(problem) => {
+            // What:
+            // A closed other side throws the failure away.
+            // Why:
+            // Nobody waits for this answer any more.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // try { write(request, 'E' + problem); } catch { /* late answer */ }
+            // ```
+            let _ = request.write_all(format!("E{problem}\n").as_bytes());
         }
     }
+    return Ok(());
 }
 
 // What:

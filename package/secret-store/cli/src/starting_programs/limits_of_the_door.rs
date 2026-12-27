@@ -98,6 +98,18 @@ pub const MOST_CONNECTIONS_AT_ONCE: usize = 64;
 pub(super) const LONGEST_INNER_MESSAGE: usize = 4096;
 
 /// What:
+/// The one byte that goes with a connection handed to the helper inside.
+/// Why:
+/// The helper inside waits for the door first,
+/// and then for one message per connection with its socket beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REQUEST_SOCKET_MESSAGE = 'R';
+/// ```
+pub(super) const REQUEST_SOCKET_MESSAGE: &[u8] = b"R";
+
+/// What:
 /// The longest error message the helper writes before the command returns,
 /// in bytes.
 /// Why:
