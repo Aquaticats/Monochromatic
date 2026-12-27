@@ -89,6 +89,7 @@ use crate::doing_what_is_asked::{
         which_to_show,
     },
     offering_to_every_shell::{
+        every_shell,
         offer_to_every_shell,
         somebody_is_there,
         take_the_lines_back,
@@ -352,8 +353,11 @@ pub(super) fn install_from_the_command_line(
         "secret is installed, which is the command, its service, settings for sudo and Podman and the folder ~/.config/secret"
     };
     let code: i32 = ThroughSudo::prepare(&this_program()?, &for_sudo)?.wait(allows)?;
-    if code != 0 || !somebody_is_there() {
+    if code != 0 {
         return Ok(code);
+    }
+    if !somebody_is_there() {
+        return every_shell();
     }
     say("");
     return offer_to_every_shell();

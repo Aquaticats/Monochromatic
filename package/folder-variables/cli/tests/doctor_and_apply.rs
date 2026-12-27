@@ -174,6 +174,50 @@ fn a_pattern_warning_does_not_stop_the_pair_from_counting() {
 }
 
 #[test]
+fn apply_for_pwsh_quotes_values_and_writes_powershell_assignments() {
+    let value: &str = "a 'b' `c` $d\nnext é中";
+    let world: World = world(Some(
+        r#"{
+      "allowed": [
+        { "name": ["SAFE"], "value": ["(?s).*"], "in": ["~/work/.*"] }
+      ]
+    }"#,
+    ));
+    let project: PathBuf = folder(&world, "work/proj");
+    let json: String = format!(
+        "{{ \"SAFE\": \"{}\" }}",
+        value
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"")
+            .replace('\n', "\\n")
+    );
+    write_project(&project, &json);
+    let mut command = Command::new(&world.binary);
+    command.arg("apply");
+    command.arg("--shell=pwsh");
+    command.arg(format!("--folder={}", project.display()));
+    command.current_dir(&project);
+    command.env_clear();
+    command.env("HOME", &world.home);
+    command.env("XDG_CONFIG_HOME", world.home.join(".config"));
+    command.env("PATH", format!("{}:/usr/bin:/bin", world.bin.display()));
+    command.env("LANG", "C.UTF-8");
+    let output = command.output().expect("run apply for pwsh");
+    let script: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    let quoted: String = value.replace('\'', "''");
+    assert!(
+        script.contains(&format!("$env:SAFE = '{quoted}'\n")),
+        "{script}"
+    );
+    assert!(
+        script.contains("$env:FOLDER_VARIABLES_RECORD = '"),
+        "{script}"
+    );
+    assert!(!script.contains("export "), "{script}");
+    assert_eq!(output.status.code(), Some(0));
+}
+
+#[test]
 fn a_link_inside_an_allowed_folder_does_not_count() {
     let world: World = world(Some(ALLOWED));
     let real: PathBuf = folder(&world, "other/proj");

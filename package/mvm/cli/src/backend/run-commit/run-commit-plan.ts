@@ -37,7 +37,7 @@ import {
 } from './run-commit-name-words.ts';
 import { nameLimitsOfProvider, } from './place-name-limits.ts';
 import {
-  resultTargetsOf,
+  resultTargetsForOs,
   type RunCommitResultTarget,
 } from './run-commit-results.ts';
 import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
@@ -58,6 +58,7 @@ const l = tagged({ tag: 'mvm', },);
  The parsed arguments one `run-commit` call carries.
  */
 export type RunCommitArguments = {
+  readonly image?: string;
   readonly name?: string;
   readonly location?: string;
   readonly prefix?: string;
@@ -178,16 +179,21 @@ export type RunCommitPlan = {
 export async function prepareRunCommitPlan({
   architecture,
   args,
+  guestOs = 'linux',
   root,
 }: {
   readonly architecture?: DevToolsArchitecture;
   readonly args: RunCommitArguments;
+  readonly guestOs?: 'linux' | 'windows';
   readonly root: string;
 },): Promise<RunCommitPlan> {
   /**
    Named result files and the host paths they are copied to.
    */
-  const results = resultTargetsOf(args.pull ?? [],);
+  const results = resultTargetsForOs({
+    guestPaths: args.pull ?? [],
+    style: guestOs === 'windows' ? 'windows' : 'posix',
+  },);
   /**
    Worktree whose HEAD is run.
    */
@@ -241,22 +247,31 @@ export async function prepareRunCommitPlan({
   /**
    What the command line asks the guest preparation for.
    */
-  const needs = await runCommitNeedsOf({
-    root,
-    words: args.words,
-  },);
-  for (const line of linesOfToolsLeftOut(needs,)) {
-    tagged({
-      l,
-      tag: prepareRunCommitPlan.name,
-    },)
-      .info(line,);
+  const needs = (guestOs === 'windows')
+    ? undefined
+    : await runCommitNeedsOf({
+      root,
+      words: args.words,
+    },);
+  if (needs !== undefined) {
+    for (const line of linesOfToolsLeftOut(needs,)) {
+      tagged({
+        l,
+        tag: prepareRunCommitPlan.name,
+      },)
+        .info(line,);
+    }
   }
   /**
-   Prepared toolchain lines, or none when the command needs no toolchain.
+   Prepared toolchain lines, or none when the command needs no toolchain or
+   the Windows base already carries it.
    */
   const preparationLines = await (async function toolchainLinesOf(): Promise<readonly string[]> {
-    if ((!needs.needsToolchain) || (needs.lockRoot === undefined))
+    if (needs === undefined)
+      return [];
+    if (!needs.needsToolchain)
+      return [];
+    if (needs.lockRoot === undefined)
       return [];
     /**
      Pins and digest read from the worktree's lock file.

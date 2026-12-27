@@ -72,11 +72,13 @@ export async function readWhatTheCommandLeft({
    */
   const [failures, metrics,] = await Promise.all([
     bringBackRunCommitResults({
+      ...(port.guestCheckoutDir === undefined ? {} : { guestCheckoutDir: port.guestCheckoutDir, }),
+      ...(port.guestPathStyle === undefined ? {} : { guestPathStyle: port.guestPathStyle, }),
       machineName,
       pullFile: port.pullFile,
       targets: results,
     },),
-    reports
+    (reports && (port.writesGuestMetrics !== false))
       ? runCommitMetricsTextOf({
         machineName,
         port,
