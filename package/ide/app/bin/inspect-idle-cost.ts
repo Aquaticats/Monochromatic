@@ -86,6 +86,10 @@ export function spread(values: readonly number[]): string {
     sorted.at(-1)
   ].join('/');
 }
+/**
+ Settings with no accepted sample, named in the failure that ends a run which measured nothing.
+ */
+const unmeasured: string[] = [];
 for (const count of folderCounts) {
   for (const variant of variants) {
     /**
@@ -101,6 +105,7 @@ for (const count of folderCounts) {
     const kept = all.filter(function filterRow(row) {
       return ((row.rejected === undefined) || (row.rejected === '')); 
     });
+    if (kept.length === 0) unmeasured.push(`folders=${  count} sweep=${  variant.sweep}s`);
     console.log([
       'SUMMARY',
       `folders=${  count}`,
@@ -119,6 +124,7 @@ for (const count of folderCounts) {
     ].join(' '));
   }
 }
+if (unmeasured.length > 0) throw new Error(`No accepted idle-cost sample for ${unmeasured.join('; ')}; this run measured nothing for those settings; inspect ${artifact}`);
 console.log(`Idle cost results: ${  join(
   artifact,
   'results.json'
