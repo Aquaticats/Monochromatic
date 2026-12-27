@@ -352,6 +352,15 @@ impl ScreenState {
     pub fn menu_target(&self) -> Option<(usize, String, std::path::PathBuf)> {
         return self.menu_song.clone();
     }
+
+    /// The measure of the path the File details dialog inspects,
+    /// or `None` when it has none.
+    /// Why:
+    /// the window compares the inspected measure before and after new ones arrive.
+    pub fn details_measure(&self) -> Option<music_player::track_measure::TrackMeasure> {
+        let path = self.details_target.as_deref()?;
+        return self.measures.get(path);
+    }
 }
 
 /// What:

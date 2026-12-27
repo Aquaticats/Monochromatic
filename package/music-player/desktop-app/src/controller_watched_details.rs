@@ -41,6 +41,24 @@ impl Controller {
         });
     }
 
+    /// Whether `measures` names the watched file.
+    /// Why:
+    /// a sweep report records the measured song only when the dialog watches it.
+    pub(crate) fn watched_is_measured(
+        &self,
+        measures: &[(PathBuf, TrackMeasure)],
+    ) -> bool {
+        let Some(watched) = self.watched_details.as_deref() else {
+            return false;
+        };
+        for (path, _) in measures {
+            if path == watched {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// The watched file's gain when `measures` names it.
     /// Why:
     /// a sweep report drains its measurements into the facts before this reads the known gain.
@@ -48,11 +66,13 @@ impl Controller {
         &self,
         measures: &[(PathBuf, TrackMeasure)],
     ) -> Option<(PathBuf, Option<f32>)> {
-        let found = self.watched_details.as_ref().filter(|candidate| {
-            return measures.iter().any(|(path, _)| return path == *candidate);
-        });
-        let watched = found?;
-        return Some((watched.to_path_buf(), self.known_gain(watched)));
+        let watched = self.watched_details.as_deref()?;
+        for (path, _) in measures {
+            if path == watched {
+                return Some((watched.to_path_buf(), self.known_gain(watched)));
+            }
+        }
+        return None;
     }
 
     /// Send a watched level that arrived with a sweep report.

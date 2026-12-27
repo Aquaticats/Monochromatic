@@ -224,14 +224,9 @@ pub(crate) fn apply_update(
         Update::Measures(measures) | Update::CachedMeasures(measures) => {
             let (shown_changed, details_changed) = {
                 let mut state = write_screen();
-                let target = state.details_target.clone();
-                let before = target
-                    .as_deref()
-                    .and_then(|path| return state.measures.get(path));
+                let before = state.details_measure();
                 apply_measures(&mut state.measures, measures);
-                let after = target
-                    .as_deref()
-                    .and_then(|path| return state.measures.get(path));
+                let after = state.details_measure();
                 let mut shown_changed = state.measures_touch_selected_page(measures);
                 // An installed decoder can disappear while its old measurements remain available.
                 if let Update::Measures(current) = update {
@@ -258,6 +253,7 @@ pub(crate) fn apply_update(
             total,
         } => crate::ui_notification_reason::measuring(app, *done, *total),
         Update::SourceRoot(name) => {
+            crate::ui_file_details::cancel_pending();
             {
                 let mut state = write_screen();
                 state.set_source_root_name(name.clone());
@@ -326,6 +322,7 @@ pub(crate) fn apply_update(
         Update::Reading {
             name,
         } => {
+            crate::ui_file_details::cancel_pending();
             tracing::info!(name = %name, "the folder is being read");
             {
                 let mut state = write_screen();
@@ -417,6 +414,9 @@ pub(crate) fn apply_update(
             crate::ui_state_log::emit(app, "playback-mode");
         }
         Update::KeystoreEvent(_) | Update::LevelsNeedKeyring(_) | Update::AnotherFolderOpened => {
+            if matches!(update, Update::AnotherFolderOpened) {
+                crate::ui_file_details::cancel_pending();
+            }
             crate::keystore_notices::apply_update(app, update);
             return;
         }
