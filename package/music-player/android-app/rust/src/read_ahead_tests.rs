@@ -5,11 +5,17 @@
 
 /// The player of held files under test.
 use super::ReadAhead;
-/// The function under test for a measured track.
-use super::for_measuring;
+/// The function under test for a measured track,
+/// and the start of one held file without a player.
+use super::{
+    for_measuring,
+    start_held,
+};
 /// A real WAV file of the given samples,
 /// returned open.
 use crate::engine_worker::test_output::wav_track;
+/// The look at whether a held file is a film.
+use crate::read_ahead_held_file::limit_picture_room_of_held;
 /// The drive,
 /// the piece size and the stamp the held files read through.
 use monochromatic_file_read_ahead::{
@@ -663,11 +669,51 @@ fn a_leaving_volume_lets_a_half_read_next_go_and_closes_its_file() {
     wait_until("the next track's file closed", || {
         return next_closed.load(Ordering::SeqCst);
     });
-    assert_eq!(
-        next_reads.load(Ordering::SeqCst),
-        2,
-        "no piece is read after it was let go"
+    // The look at whether it is a film may have asked for the end of the file before,
+    // and that piece still comes.
+    let first_two_and_the_end = 3;
+    assert!(
+        next_reads.load(Ordering::SeqCst) <= first_two_and_the_end,
+        "it is not read on after it was let go"
     );
+}
+
+// The look at whether a song is a film runs on a thread of its own,
+// so it can get the last piece it asked for and end after the song was let go;
+// it must not start the reading again.
+#[test]
+fn a_late_look_for_a_film_does_not_read_a_song_on_that_was_let_go() {
+    let room = 64 * PIECE_BYTES;
+    let entered = Arc::new(AtomicBool::new(false));
+    let gate: Arc<(Mutex<bool>, Condvar)> = Arc::new((Mutex::new(false), Condvar::new()));
+    let file = wav_holding(4 * PIECE_BYTES);
+    let length = file.metadata().expect("its length").len();
+    let held = start_held(
+        Box::new(HalfRead {
+            file,
+            reads: Arc::new(AtomicUsize::new(0)),
+            entered: Arc::clone(&entered),
+            gate: Arc::clone(&gate),
+            closed: Arc::new(AtomicBool::new(false)),
+        }),
+        room,
+    );
+    wait_until("the second piece being read", || {
+        return entered.load(Ordering::SeqCst);
+    });
+    held.allow(room, false);
+    let (lock, signalled) = &*gate;
+    *lock.lock().expect("gate") = true;
+    signalled.notify_all();
+    // The look reads the start and the end of the file and leaves a piece between them.
+    limit_picture_room_of_held(&held, Some(length));
+    // Asked in this order,
+    // a piece that is being read fails the first and one that came fails the second.
+    assert!(
+        held.has_nothing_to_read(),
+        "the song that was let go is not read on"
+    );
+    assert!(!held.is_whole(), "the piece between is left out");
 }
 
 // A whole next track holds no file and stays when its card leaves.
