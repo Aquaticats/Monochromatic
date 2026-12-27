@@ -690,6 +690,7 @@ await describe({
             for (const [text, line, word,] of [
               ['# comment\nfiles(name="a")\nfor name in names:\n    pass\n', 3, 'for',],
               ['files(name="a")\nif True:\n    pass\n', 2, 'if',],
+              ['files(name="a")\nif (True):\n    pass\n', 2, 'if',],
               ['files(name="a")\n\ndef helper():\n    pass\n', 3, 'def',],
               ['files(name="a")\nvalues = [name for name in names]\n', 2, 'for',],
             ] as const) {
@@ -932,7 +933,7 @@ await describe({
               ],
               [
                 ROOT,
-                `${ROOT}x = 1\n`,
+                `${ROOT}for x in y:\n`,
               ],
               [
                 ROOT,
