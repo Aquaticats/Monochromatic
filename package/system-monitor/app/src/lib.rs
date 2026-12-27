@@ -71,6 +71,9 @@
 //! - `what_the_pointer_does.rs`:
 //!   clicks,
 //!   drags and boxes
+//! - `what_a_drag_shows.rs`:
+//!   the box,
+//!   the bar and the outline of a drag
 //! - `words_for_hidden_graphs.rs`:
 //!   the sentence about graphs that were hidden
 //! - `what_the_menu_does.rs`:
@@ -214,6 +217,9 @@ mod time_span;
 mod under_the_pointer;
 /// The values of a graph and the end of its scale.
 mod values_of_a_graph;
+/// The box,
+/// the bar and the outline of a drag.
+mod what_a_drag_shows;
 /// The texts of a graph.
 mod what_a_graph_says;
 /// The keyboard.

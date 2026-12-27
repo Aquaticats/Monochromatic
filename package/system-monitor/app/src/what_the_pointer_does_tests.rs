@@ -70,6 +70,11 @@ fn middle(number: u32) -> Spot {
     );
 }
 
+/// The mark in the lower left corner of a graph in the first row.
+fn mark(number: u32) -> Spot {
+    return at(16.0 + number as f32 * 200.0, 90.0);
+}
+
 /// Presses and lets go at one place.
 fn click(
     page: &mut Page,
@@ -110,7 +115,32 @@ fn each_part_of_a_graph_is_found() {
     assert_eq!(Under::Gap.graph(), None);
 }
 
-/// A plain click selects one graph,
+/// Whoever only looks at graphs selects none by clicking them.
+/// Shift+click still reaches from the one that was clicked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a click on a page without a selection selects nothing', () => ...);
+/// ```
+#[test]
+fn a_click_on_a_page_without_a_selection_selects_nothing() {
+    let mut page: Page = page_of(5);
+    click(&mut page, middle(1), NONE);
+    click(&mut page, middle(2), NONE);
+    assert!(page.selected().is_empty());
+    assert_eq!(page.current(), Some(2));
+    click(&mut page, middle(4), SHIFT);
+    assert_eq!(page.selected(), [2, 3, 4]);
+    // Now there is a selection, so a click chooses.
+    click(&mut page, middle(0), NONE);
+    assert_eq!(page.selected(), [0]);
+    // Without one it is as at first.
+    click(&mut page, at(204.0, 50.0), NONE);
+    click(&mut page, middle(1), NONE);
+    assert!(page.selected().is_empty());
+}
+
+/// Beside a selection a plain click selects one graph,
 /// Control adds and takes away,
 /// and Shift reaches from the last one.
 ///
@@ -121,7 +151,7 @@ fn each_part_of_a_graph_is_found() {
 #[test]
 fn clicks_select_as_in_dolphin() {
     let mut page: Page = page_of(8);
-    click(&mut page, middle(1), NONE);
+    click(&mut page, mark(1), NONE);
     assert_eq!(page.selected(), [1]);
     click(&mut page, middle(3), CONTROL);
     assert_eq!(page.selected(), [1, 3]);
@@ -164,7 +194,6 @@ fn a_click_on_a_selected_graph_waits_for_the_button() {
 #[test]
 fn the_mark_adds_and_takes_away() {
     let mut page: Page = page_of(3);
-    let mark = |number: u32| -> Spot { return at(16.0 + number as f32 * 200.0, 90.0) };
     click(&mut page, mark(0), NONE);
     click(&mut page, mark(2), NONE);
     assert_eq!(page.selected(), [0, 2]);
@@ -185,7 +214,8 @@ fn the_mark_adds_and_takes_away() {
 #[test]
 fn the_right_button_selects_for_the_menu() {
     let mut page: Page = page_of(5);
-    click(&mut page, middle(0), NONE);
+    page.press(Button::Right, middle(0), NONE);
+    assert_eq!(page.selected(), [0]);
     click(&mut page, middle(1), CONTROL);
     page.press(Button::Right, middle(1), NONE);
     assert_eq!(page.selected(), [0, 1]);
@@ -232,7 +262,7 @@ fn selecting_makes_every_click_add_or_take_away() {
 fn a_box_selects_what_it_touches() {
     let mut page: Page = page_of(2 * IN_A_ROW);
     let below: i32 = IN_A_ROW as i32;
-    click(&mut page, middle(0), NONE);
+    click(&mut page, mark(0), NONE);
     // From the gap behind the first graph into the second row.
     let from: Spot = at(204.0, 50.0);
     drag(&mut page, from, at(420.0, 130.0), NONE);
@@ -278,6 +308,7 @@ fn selected_graphs_move_together() {
     let mut page: Page = page_of(5);
     drag(&mut page, middle(0), at(108.0, 58.0), NONE);
     assert_eq!(order_of(&page), [0, 1, 2, 3, 4]);
+    click(&mut page, mark(0), NONE);
     click(&mut page, middle(1), CONTROL);
     page.press(Button::Left, middle(1), NONE);
     page.drag(at(590.0, 50.0), NONE);
@@ -291,19 +322,28 @@ fn selected_graphs_move_together() {
     assert_eq!(order_of(&page), [0, 1, 2, 3, 4]);
 }
 
-/// A graph that is not selected is selected by dragging it.
+/// A graph can be dragged without selecting it first.
+/// It counts as selected while it moves,
+/// and stays so only when there was a selection before.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('dragging selects', () => ...);
+/// test('dragging leaves a page without a selection without one', () => ...);
 /// ```
 #[test]
-fn dragging_selects() {
+fn dragging_leaves_a_page_without_a_selection_without_one() {
     let mut page: Page = page_of(5);
-    click(&mut page, middle(0), NONE);
-    drag(&mut page, middle(4), at(10.0, 50.0), NONE);
-    assert_eq!(order_of(&page), [4, 0, 1, 2, 3]);
+    page.press(Button::Left, middle(4), NONE);
+    page.drag(at(10.0, 50.0), NONE);
     assert_eq!(page.selected(), [4]);
+    page.drag(at(12.0, 50.0), NONE);
+    page.release(at(12.0, 50.0));
+    assert_eq!(order_of(&page), [4, 0, 1, 2, 3]);
+    assert!(page.selected().is_empty());
+    click(&mut page, mark(0), NONE);
+    drag(&mut page, middle(4), at(10.0, 50.0), NONE);
+    assert_eq!(order_of(&page), [3, 4, 0, 1, 2]);
+    assert_eq!(page.selected(), [3]);
 }
 
 /// A graph taken out with Control and then dragged moves all the same.
@@ -315,7 +355,7 @@ fn dragging_selects() {
 #[test]
 fn a_graph_taken_out_can_still_be_dragged() {
     let mut page: Page = page_of(5);
-    click(&mut page, middle(0), NONE);
+    click(&mut page, mark(0), NONE);
     drag(&mut page, middle(0), at(990.0, 50.0), CONTROL);
     assert_eq!(order_of(&page), [1, 2, 3, 4, 0]);
 }
@@ -329,7 +369,7 @@ fn a_graph_taken_out_can_still_be_dragged() {
 #[test]
 fn the_corner_resizes_all_selected_graphs() {
     let mut page: Page = page_of(3);
-    click(&mut page, middle(0), NONE);
+    click(&mut page, mark(0), NONE);
     click(&mut page, middle(1), CONTROL);
     let corner: Spot = at(195.0, 95.0);
     page.press(Button::Left, corner, NONE);
@@ -360,8 +400,24 @@ fn a_click_on_the_corner_changes_nothing() {
     let mut page: Page = page_of(3);
     click(&mut page, at(195.0, 95.0), NONE);
     assert!(!page.can_undo());
-    assert_eq!(page.selected(), [0]);
+    assert!(page.selected().is_empty());
     assert_eq!(page.new_outline(), None);
+}
+
+/// The corner resizes a graph that is not selected,
+/// and leaves it so.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the corner needs no selection', () => ...);
+/// ```
+#[test]
+fn the_corner_needs_no_selection() {
+    let mut page: Page = page_of(3);
+    drag(&mut page, at(195.0, 95.0), at(410.0, 290.0), NONE);
+    let graph = page.arrangement().graph(0).expect("the first graph");
+    assert_eq!((graph.width, graph.height), (4, 3));
+    assert!(page.selected().is_empty());
 }
 
 /// Escape ends a drag and leaves everything where it was.
@@ -377,6 +433,7 @@ fn a_drag_can_be_given_up() {
     page.press(Button::Left, middle(0), NONE);
     page.drag(at(590.0, 50.0), NONE);
     assert!(page.give_up());
+    assert!(page.selected().is_empty());
     page.release(at(590.0, 50.0));
     assert_eq!(order_of(&page), [0, 1, 2]);
     assert!(!page.can_undo());
