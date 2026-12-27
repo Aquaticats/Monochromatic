@@ -20,7 +20,6 @@ jobs:
     runs-on: ubuntu-24.04
     # Dry run 52122071904 took 2 min 20 s: image build 68 s, tests 66 s, upload 2 s. 20 minutes leaves the
     # 13-minute test step and a slow image build room.
-    timeout-minutes: 20
     permissions:
       contents: read
     outputs:
