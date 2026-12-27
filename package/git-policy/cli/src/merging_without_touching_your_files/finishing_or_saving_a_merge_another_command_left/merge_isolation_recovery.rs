@@ -232,10 +232,9 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
                     let lock =
                         reference_lock_that_can_refuse_write(place, target).unwrap_or_else(|| {
                             if target == "HEAD" {
-                                place.git_dir.join("HEAD.lock")
-                            } else {
-                                place.common_dir.join(format!("{target}.lock"))
+                                return place.git_dir.join("HEAD.lock");
                             }
+                            return place.common_dir.join(format!("{target}.lock"));
                         });
                     let line: String = put_back_saved_line(target, side_ref, lock.as_path());
                     let _noted = out.write_all(line.as_bytes());

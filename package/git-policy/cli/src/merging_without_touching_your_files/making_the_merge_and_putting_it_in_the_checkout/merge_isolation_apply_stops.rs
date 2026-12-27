@@ -363,10 +363,12 @@ fn the_end_in_the_state_read(
             crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
         )
         .ok()
-        .and_then(|bytes| {
-            return crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::parse_merge_intent(bytes.as_slice());
+        .and_then(|record_bytes| {
+            return crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::parse_merge_intent(record_bytes.as_slice());
         })
-        .and_then(|fresh| fresh.side_ref);
+        .and_then(|fresh| {
+            return fresh.side_ref;
+        });
         if let Some(side_ref) = saved_side_ref {
             let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
             let common: &Path = session

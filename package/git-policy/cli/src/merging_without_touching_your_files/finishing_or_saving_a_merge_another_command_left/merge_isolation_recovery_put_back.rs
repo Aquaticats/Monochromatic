@@ -158,10 +158,9 @@ pub(crate) fn save_merge_before_put_back(
     let lock: PathBuf = crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::reference_lock_that_can_refuse_write(place, target)
         .unwrap_or_else(|| {
             if target == "HEAD" {
-                place.git_dir.join("HEAD.lock")
-            } else {
-                place.common_dir.join(format!("{target}.lock"))
+                return place.git_dir.join("HEAD.lock");
             }
+            return place.common_dir.join(format!("{target}.lock"));
         });
     return Ok(SavedForPutBack {
         side_ref,
