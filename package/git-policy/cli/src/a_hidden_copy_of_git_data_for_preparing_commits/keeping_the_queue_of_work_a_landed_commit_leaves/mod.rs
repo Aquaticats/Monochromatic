@@ -11,6 +11,9 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `worktree_turn.rs`:
+//!   the one turn of each worktree that the service's two slow lanes share,
+//!   and the weak map that lets its entry go when nobody holds or waits for it.
 //! - `work_item_record.rs`:
 //!   the durable work-item record of asynchronous work (review,
 //!   push,
@@ -27,9 +30,18 @@
 //!   and the sentence a command says about one.
 //! - `landed_sweep_one_per_repository.rs`:
 //!   the right of one landed sweep to run for a repository while its thread is alive.
+//! - `work_item_recovery_of_a_gone_claimant.rs`:
+//!   what the recovery asks about a claim's holder before it asks the lease.
+//! - `claim_expiry_and_temporary_names.rs`:
+//!   the wait until a held claim may be looked at again,
+//!   and a recovery's temporary file names.
+//! - `a_filling_waits_for_a_relink_of_its_worktree.rs`:
+//!   whether a filling record must stay pending while a relink of its worktree stands.
 //! - `work_item_claim_taking.rs`:
 //!   the steps that take one pending record out of the queue,
 //!   and the stamp that keeps a claim's lease readable.
+//! - `claiming_a_batch_of_pending_records.rs`:
+//!   claiming a bounded batch of pending records for one look of the drain.
 //! - `work_item_settling.rs`:
 //!   moving a held item's claim to its state,
 //!   starting the claim's lease again,
@@ -42,8 +54,6 @@
 //!   and finding what is already there.
 //! - `work_item_holding.rs`:
 //!   the steps of a work item that waits for its producer's approval.
-//! - `work_item_recovery_of_a_gone_claimant.rs`:
-//!   what the recovery asks about a claim's holder before it asks the lease.
 //! - `landed_sweep_progress.rs`:
 //!   the worktrees one landed sweep has already looked at,
 //!   so its next try goes on with the worktrees that are left.
@@ -63,6 +73,10 @@
 //! ```ts
 //! // keeping_the_queue_of_work_a_landed_commit_leaves/index.ts: one `export * from './file'` per module below.
 //! ```
+/// The one turn of each worktree that the service's two slow lanes share,
+/// and the weak map that lets its entry go when nobody holds or waits for it.
+pub mod worktree_turn;
+
 /// The durable work-item record of asynchronous work (review,
 /// push,
 /// maintenance) left for a resident consumer:
@@ -76,9 +90,19 @@ pub mod work_item_record;
 /// and the sentence a command says about one.
 pub mod push_record_waiting_for_its_programs;
 
+/// Whether a filling record must stay pending while a relink of its worktree stands.
+pub mod a_filling_waits_for_a_relink_of_its_worktree;
+
 /// The steps that take one pending record out of the queue,
 /// and the stamp that keeps a claim's lease readable.
 pub mod work_item_claim_taking;
+
+/// Claiming every pending item of given kinds for a control.
+#[cfg(test)]
+pub mod claim_every_pending_record_for_controls;
+
+/// Claiming a bounded batch of pending records for one look of the drain.
+pub mod claiming_a_batch_of_pending_records;
 
 /// Moving a held item's claim to its state,
 /// starting the claim's lease again,
@@ -99,6 +123,12 @@ pub mod landed_sweep_progress;
 /// The right of one landed sweep to run for a repository while its thread is alive.
 pub mod landed_sweep_one_per_repository;
 
+/// The wait until a held claim may be looked at again,
+/// and a recovery's temporary file names.
+pub mod claim_expiry_and_temporary_names;
+
+/// Returning claims whose lease ran out to `pending` or `failed`,
+/// and removing a recovery's stray temporary files.
 pub mod work_item_recovery;
 
 /// Writing one producer's record,

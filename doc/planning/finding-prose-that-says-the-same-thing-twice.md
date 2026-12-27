@@ -3,8 +3,8 @@
 **Written by Claude**,
 2026-12-26.
 Status:
-built and in use from `main`,
-not released.
+built and in use,
+released as an alpha on GitHub since 2026-12-26.
 
 ## What the owner decided
 
@@ -360,6 +360,61 @@ took 10.6 seconds and cost 0.017 US dollars.
 A second run took 3.7 seconds and cost nothing.
 The most memory seen was 190 MB.
 
+### Whether another Voyage model finds more
+
+The owner asked on 2026-12-26 whether
+[contextualized chunk embeddings](https://docs.voyageai.com/docs/contextualized-chunk-embeddings) would help,
+and how `voyage-code-3` compares with the `voyage-4` series.
+
+17580 paragraphs of 604 living documents were embedded with each model.
+Files with a mail address and those too long for one request were left out.
+The same 1500 random paragraphs then asked for their five nearest neighbours in other files,
+and the usual two rerankers read every proposed pair.
+461 pairs scored 0.72 or more.
+Found among them:
+
+- `voyage-4-large`,
+  in use,
+  0.12 US dollars per million tokens:
+  353.
+- `voyage-4`,
+  0.06:
+  362.
+- `voyage-code-3`,
+  0.18,
+  listed by Voyage as an older model:
+  362.
+- `voyage-code-4`,
+  0.12:
+  297.
+- `voyage-context-4`,
+  0.12:
+  295.
+
+Drawing the 1500 paragraphs again a thousand times puts `voyage-context-4` 33 to 84 pairs behind `voyage-4-large`
+and `voyage-code-4` 34 to 81 behind.
+`voyage-4` and `voyage-code-3` cannot be told apart from it.
+
+`voyage-context-4` puts the rest of the document into each paragraph's vector,
+which helps a question find its paragraph
+and pulls equal ideas from different documents apart.
+Its vectors also change with every edit of the file,
+so a stored vector could not be kept by the paragraph's own text.
+
+Neither a second model nor more neighbours is worth its cost.
+Five of `voyage-4-large` find 353 pairs in 7500 read ones,
+ten find 421 in 15000,
+and five each of it and `voyage-context-4` find 392 in 13207.
+Counted by paragraphs with at least one match it is 223,
+226 and 225.
+
+The rerankers judged the pairs,
+no person did,
+and they read each paragraph without its document.
+The test cost 0.77 US dollars at list price.
+Code was not measured;
+slopo uses `voyage-code-4` for it.
+
 ### Why everything is compared
 
 Claude had proposed to hide groups that hold only records,
@@ -377,6 +432,12 @@ The report of 2026-12-26T17:55:44-05:00 had 8828 groups,
   more than half of the passages open with a question of the filing checklist in the `troubleshooting-doc` skill,
   such as "Would the repo welcome our contribution?",
   often answered with "not applicable".
+  The owner then chose that a note whose problem is not upstream's
+  answers only the first question.
+  The skill says so since,
+  and 138 old notes lost about 300 answers that said nothing.
+  Answers with a fact in them stayed,
+  so 645 of these groups are left.
 - In a sample of twenty,
   others were one fact copied between neighbouring notes.
 - Hiding them would not change what a person sees first:

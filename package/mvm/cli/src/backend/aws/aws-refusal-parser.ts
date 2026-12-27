@@ -13,6 +13,7 @@ import {
   parseXmlRoot,
   type ParsedXmlElement,
 } from './aws-answer-text.ts';
+import type { AwsAnswerProtocol, } from './aws-request-types.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -220,9 +221,11 @@ function shortCode({
  */
 function jsonRefusalWords({
   body,
+  headerCode,
   status,
 }: {
   readonly body: string;
+  readonly headerCode?: string;
   readonly status: number;
 },): AwsRefusalWords {
   try {
@@ -250,9 +253,13 @@ function jsonRefusalWords({
     const message = ((typeof parsed.message) === 'string')
       ? parsed.message
       : (((typeof parsed.Message) === 'string') ? parsed.Message : '');
+    /**
+     Code of the answer, preferring the error-type header a REST-JSON service sends.
+     */
+    const chosen = ((headerCode === undefined) || (headerCode === '')) ? rawCode : headerCode;
     return {
       code: shortCode({
-        ...((rawCode === undefined) ? {} : { rawCode, }),
+        ...((chosen === undefined) ? {} : { rawCode: chosen, }),
         status,
       },),
       message,
@@ -292,17 +299,20 @@ function jsonRefusalWords({
  */
 export function refusalWords({
   body,
+  headerCode,
   protocol,
   status,
 }: {
   readonly body: string;
-  readonly protocol: 'json' | 'query';
+  readonly headerCode?: string;
+  readonly protocol: AwsAnswerProtocol;
   readonly status: number;
 },): AwsRefusalWords {
   return (protocol === 'query')
     ? xmlRefusalWords(body,)
     : jsonRefusalWords({
       body,
+      ...((headerCode === undefined) ? {} : { headerCode, }),
       status,
     },);
 }

@@ -23,6 +23,7 @@
 
 use super::add_capture::Capture;
 use super::add_capture_record::{
+    check_the_records_owner,
     count_from_prefix,
     encode_capture,
     parse_capture,
@@ -33,10 +34,7 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use std::ffi::OsStr;
 use std::io::Read as _;
-use std::os::unix::fs::{
-    MetadataExt as _,
-    OpenOptionsExt,
-};
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{
     Path,
     PathBuf,
@@ -148,6 +146,7 @@ pub fn publish_capture(
         capture_staging_name(slot).as_str(),
         capture_name(slot).as_str(),
         bytes.as_slice(),
+        true,
     );
 }
 
@@ -216,6 +215,7 @@ pub fn publish_marker(
         marker_staging_name(slot).as_str(),
         marker_name(slot).as_str(),
         bytes.as_slice(),
+        false,
     );
 }
 
@@ -250,6 +250,7 @@ pub(crate) fn publish_waiver_marker(
         marker_staging_name(slot).as_str(),
         marker_name(slot).as_str(),
         bytes.as_slice(),
+        false,
     );
 }
 
@@ -391,6 +392,7 @@ fn publish_once(
     staging: &str,
     name: &str,
     bytes: &[u8],
+    stop_half_written: bool,
 ) -> std::io::Result<()> {
     use std::io::Write as _;
     let staging_path: PathBuf = home_path(home, staging)?;
@@ -400,6 +402,19 @@ fn publish_once(
         .create_new(true)
         .mode(RECORD_MODE)
         .open(staging_path.as_path())?;
+    let stop_half: bool = stop_half_written
+        && crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(
+            crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_route_stop_after_variable::STOP_AFTER_VARIABLE,
+        )
+        .as_deref()
+            == Some("capture-half-written");
+    if stop_half {
+        let half: usize = bytes.len() / 2;
+        file.write_all(&bytes[..half])?;
+        file.sync_all()?;
+        // SAFETY: the call sends this process a signal and touches nothing else.
+        unsafe { libc::raise(libc::SIGKILL) };
+    }
     file.write_all(bytes)?;
     file.sync_all()?;
     crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_owned_removal::link_open_file_at(&file, home, OsStr::new(name))?;
@@ -428,36 +443,6 @@ fn prefix_of(
     let mut bytes: Vec<u8> = Vec::new();
     file.take(most).read_to_end(&mut bytes)?;
     return Ok(bytes);
-}
-
-/// Refuse a record another account owns or one this account's group or others may write.
-fn check_the_records_owner(path: &Path) -> Result<(), String> {
-    let found: std::fs::Metadata = match std::fs::symlink_metadata(path) {
-        Ok(found) => found,
-        Err(error) => {
-            return Err(format!(
-                "the capture {} cannot be examined ({error})",
-                path.display()
-            ));
-        }
-    };
-    // SAFETY: `geteuid` has no preconditions and reads this process's own identity.
-    let ours: u32 = unsafe { libc::geteuid() };
-    if found.uid() != ours {
-        return Err(format!(
-            "the capture {} belongs to account {}, and this is account {ours}; Ways forward: read it and delete it as its owner, then run the add again",
-            path.display(),
-            found.uid()
-        ));
-    }
-    if found.mode() & 0o077 != 0 {
-        return Err(format!(
-            "the capture {} may be written by this account's group or others (mode {:o}); Ways forward: stop the account that could write it and delete the record, then run the add again",
-            path.display(),
-            found.mode() & 0o777
-        ));
-    }
-    return Ok(());
 }
 
 /// Controls stay out of the release executable.

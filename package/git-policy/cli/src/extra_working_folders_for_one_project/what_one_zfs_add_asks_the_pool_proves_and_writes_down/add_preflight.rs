@@ -312,6 +312,9 @@ fn refuse_a_container_that_cannot_serve_clones(facts: &DatasetFacts) -> Result<(
         } => Err(StepRefusal::refused(format!(
             "the clone container `{container}` cannot be judged from this account: {reason}. No claim, slot, Git registration, snapshot or clone was written. Ways forward: as root, read the container's properties (`zfs get mountpoint,canmount,setuid,devices {operand_container}`), then run the add again"
         ))),
+        CheckOutcome::Hint {
+            ..
+        } => Ok(()),
     };
 }
 

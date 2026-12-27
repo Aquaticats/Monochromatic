@@ -170,6 +170,35 @@ fn an_inventory_is_published_once() {
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
 }
 
+/// A record whose phase and fields the parser refuses is refused by the writer,
+/// and no binding file is published.
+#[test]
+fn write_binding_refuses_a_record_its_parser_would_refuse() {
+    let (root, folder) = home("publish-unreadable-record");
+    let handle: std::fs::File = std::fs::File::open(folder.as_path()).expect("the home opens");
+    let slot: PathBuf = root.join("worktrees").join("topic");
+    let registration: PathBuf = root.join(".git").join("worktrees").join("topic");
+    let mut record: BindingRecord = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::record_naming(
+        Phase::Snapshotted,
+        slot.as_path(),
+        registration.as_path(),
+        None,
+    );
+    // A registered record that keeps the snapshot fields is one the parser refuses.
+    record.phase = Phase::Registered;
+    let refused: std::io::Error = write_binding(&handle, "topic", &record)
+        .expect_err("the writer refuses a record its reader would refuse");
+    assert!(
+        refused.to_string().contains("would not be read back"),
+        "{refused}"
+    );
+    assert!(
+        !folder.join(binding_name("topic")).exists(),
+        "no refused record is published"
+    );
+    monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
+}
+
 /// A record another account could write refuses,
 /// and one over its bound refuses with both numbers.
 #[test]

@@ -41,7 +41,7 @@ use super::add_ask_the_commit_service::ask_the_commit_service;
 /// ```ts
 /// import { say } from './add_proof_clone_written_record';
 /// ```
-use super::add_proof_clone_written_record::say;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_clone_written_record::say;
 /// Import the handing over of a second copy that will not go.
 /// What:
 ///  A comparison killed earlier may have left a second clone of the same origin snapshot.
@@ -482,13 +482,14 @@ pub(super) fn ask_for_the_set_aside_clones(
     steps: &Steps<'_>,
     record: &BindingRecord,
 ) {
-    // `into_iter` hands the clones over one by one, `filter` keeps those the arrow function passes,
-    // `map` takes each one's dataset name, and `collect` makes an array of them.
-    let datasets: Vec<String> = given_up_clones(steps.route.common_dir.as_path())
-        .into_iter()
-        .filter(|one| return one.record.nonce == record.nonce)
-        .map(|one| return format!("`{}`", one.record.clone_dataset))
-        .collect();
+    // The loop keeps each clone of this add's nonce and names its dataset.
+    let mut datasets: Vec<String> = Vec::new();
+    for one in given_up_clones(steps.route.common_dir.as_path()) {
+        if one.record.nonce != record.nonce {
+            continue;
+        }
+        datasets.push(format!("`{}`", one.record.clone_dataset));
+    }
     if datasets.is_empty() {
         return;
     }

@@ -104,6 +104,39 @@ fn a_written_manifest_reads_back_as_the_trashs_own() {
 }
 
 /// What:
+///  A manifest the leave-out wrote while the trash was seen on one mount of its filesystem
+///  is still the trash's own when the same directory is written and read on another mount of it.
+/// Why:
+///  ZFS gives one mounted dataset a different device number each time it is mounted,
+///  so the device recorded while the clone stood at the add's slot is not the device the clone shows
+///  when a later command mounts it at its slot or at a private proof slot to prove the tree.
+///  The inode and birth time are the directory's own and do not move between mounts.
+#[test]
+fn a_manifest_from_another_mount_of_the_same_trash_is_still_its_own() {
+    let root: PathBuf = fixture("trash-own-manifest-remounted");
+    let name: String = "1".repeat(40);
+    let manifest: TrashManifest = planted(root.as_path(), name.as_str(), 1);
+    let remounted: TrashManifest = TrashManifest {
+        trash: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId {
+            device: manifest.trash.device.wrapping_add(1),
+            ..manifest.trash
+        },
+        ..manifest.clone()
+    };
+    write(root.as_path(), &remounted).expect("the manifest is written");
+    assert_eq!(
+        read(root.as_path(), name.as_str()),
+        Some(remounted.clone()),
+        "the same inode and birth time on another device are this trash's own"
+    );
+    assert!(
+        its_own(&opened(root.as_path(), name.as_str()), name.as_str()).is_some(),
+        "and the emptying takes the file for its own after the mount changed"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A trash that carries no manifest proves nothing,
 /// and neither does a damaged one,
 /// or one whose identities name another directory.

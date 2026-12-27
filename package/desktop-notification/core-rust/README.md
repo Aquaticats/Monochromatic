@@ -190,7 +190,17 @@ What Plasma does with the two encoded texts all the same:
   entities included
   (`libnotificationmanager/jobsmodel.cpp:105`).
 
-The job view was read in the source of Plasma 6.8.4 and not seen on a running desktop;
+The job names no desktop entry,
+only the app's name and icon in its hints.
+Plasma sends the progress of a job that names one,
+and the number of such jobs,
+to that app's taskbar button as well
+([what it sends](../../../doc/troubleshooting/plasma-shows-a-jobs-progress-on-the-apps-taskbar-button.md)).
+An app that shows a progress of its own there would see the two take turns.
+So the taskbar button is the app's alone,
+and an app that wants the job there sends it itself.
+
+What the texts look like was read in the source of Plasma 6.8.4 and not seen on a running desktop;
 the tests play the job server on a private bus.
 
 ### Channels and critical urgency

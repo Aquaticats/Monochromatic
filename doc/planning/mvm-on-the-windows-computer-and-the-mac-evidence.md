@@ -3139,6 +3139,21 @@ account or owner machine name is written here.
   and its `destroy` removed it and left the Windows computer with no
   `mvm-*` VM,
   task or machine folder.
+- **Windows screen job through `auto`:**
+  `auto create auto-win-trial-1 --image windows --screen on --needs-vm own-kernel`
+  asked the Hyper-V host first and took 43,627 ms;
+  it named `host ... (hyper-v)` and the reason
+  `the job needs a Windows screen, which only this host offers`;
+  `exec auto-win-trial-1 -- 'cmd /c ver'` exited 0 and printed
+  `Microsoft Windows [Version 10.0.26100.1742]`;
+  `screenshot auto-win-trial-1` through `auto` saved a PNG whose viewed picture showed the
+  Windows logon window `C:\Windows\system32\LogonUI.exe` with
+  `Press Ctrl-Alt-Del to unlock`,
+  not a black frame;
+  `list` named `auto-win-trial-1` on provider `hyper-v`;
+  `destroy auto-win-trial-1` took 4,130 ms and removed its provider record;
+  afterwards the Windows computer listed no `mvm-auto-win-trial-1` VM,
+  no scheduled task matching that name and no folder matching it in `C:\ProgramData\mvm`.
 - **macOS under UTM through `auto`:**
   a first create with the default local data folder refused writing its
   `ssh-keygen` key with `Permission denied`;

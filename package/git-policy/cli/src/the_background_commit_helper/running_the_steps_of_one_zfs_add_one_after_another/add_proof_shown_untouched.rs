@@ -56,6 +56,10 @@ use super::add_proof_no_object_changed_since_it_was_made::{
 /// ```ts
 /// import type { TheProofPlace } from './add_proof_objects';
 /// ```
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_proof_clone_written_record::{
+    ReadsWrittenSpace,
+    say,
+};
 use super::add_proof_objects::TheProofPlace;
 /// Import the type of a change time.
 /// What:
@@ -277,4 +281,57 @@ fn the_reason_of_a_late_change(change: LateChange) -> String {
         None => String::from("the copy's own folder"),
     };
     return format!("`{path}` was changed while the copy's change times were read");
+}
+
+/// What:
+///  Whether the copy still counts the written space it had when it was made.
+///  A read that fails is said and answers no.
+/// Why:
+///  Only the very same value proves nobody wrote:
+///  every change to a file rewrites its metadata in new space.
+pub(super) fn the_copy_holds_what_it_was_made_with(
+    pool: &dyn ReadsWrittenSpace,
+    slot: &str,
+    record: &BindingRecord,
+    made_with: u64,
+) -> bool {
+    return match pool.written_after_a_sync(
+        record.pool.as_str(),
+        record.clone_dataset.as_str(),
+        record.origin_snapshot.as_str(),
+    ) {
+        Ok(now) if now == made_with => true,
+        Ok(now) => {
+            say(format!(
+                "the first copy for `{slot}` counts {now} bytes as written and counted {made_with} when it was made, so something may have written into it"
+            )
+            .as_str());
+            false
+        }
+        Err(reason) => {
+            say(format!(
+                "the pool cannot say what was written into the first copy for `{slot}` ({reason})"
+            )
+            .as_str());
+            false
+        }
+    };
+}
+
+/// The written space the copy counts now,
+/// or the sentence saying why the pool cannot say.
+pub(super) fn written_now(
+    place: TheProofPlace<'_>,
+    record: &BindingRecord,
+) -> Result<u64, String> {
+    return match place.device.written_after_a_sync(
+        record.pool.as_str(),
+        record.clone_dataset.as_str(),
+        record.origin_snapshot.as_str(),
+    ) {
+        Ok(written) => Ok(written),
+        Err(reason) => Err(format!(
+            "the pool cannot say what was written into the copy ({reason})"
+        )),
+    };
 }

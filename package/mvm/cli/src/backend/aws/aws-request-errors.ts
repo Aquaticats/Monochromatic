@@ -4,7 +4,10 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
 import { AWS_CALL_DEADLINE_ENV, } from './config.ts';
+import { AWS_RETRY_MS_ENV, } from './machine-settings.ts';
 import type { AwsAnswerProtocol, } from './aws-request-types.ts';
 import {
   refusalWords,
@@ -13,6 +16,8 @@ import {
 import { maskAwsText, } from './masking.ts';
 import {
   AwsCallError,
+  AwsNotSentError,
+  AwsUncertainError,
   awsFailureOf,
   profileWords,
   type AwsSignInError,
@@ -55,7 +60,18 @@ const FIRST_SERVER_ERROR_STATUS = 500;
 const LAST_SERVER_ERROR_STATUS = 599;
 
 /**
- Amazon's codes that mean the request came too fast.
+ Amazon's codes that prove a request was turned away before acting.
+
+ Amazon's Common Errors page (https://docs.aws.amazon.com/AWSEC2/latest/APIReference/CommonErrors.html)
+ words `ThrottlingException` as "The request was denied due to request
+ throttling.", and `TooManyRequestsException` carries the same words. EC2's
+ error overview (https://docs.aws.amazon.com/AWSEC2/latest/APIReference/errors-overview.html)
+ names `RequestLimitExceeded` for throttled requests: "Amazon EC2 API requests
+ are throttled to help maintain the performance of the service. If your requests
+ have been throttled, you get the following error: Client.RequestLimitExceeded."
+ `SlowDown` is S3's throttling code. No other server error of EC2's overview
+ (ServiceUnavailable, InternalError, InternalFailure, ServerInternal,
+ Unavailable) says it refused before acting, so those may have acted.
  */
 const THROTTLING_CODES: ReadonlySet<string> = new Set([
   'RequestLimitExceeded',
@@ -73,7 +89,8 @@ const THROTTLING_CODES: ReadonlySet<string> = new Set([
 
 /**
  The pause before asking attempt `attempt + 1` after one refusal: one second,
- doubled each time, capped at twenty.
+ doubled each time, capped at twenty, or the first pause {@link AWS_RETRY_MS_ENV}
+ names so a test does not spend its waits.
 
  @param attempt - the attempt that just failed, starting at one
 
@@ -85,8 +102,23 @@ const THROTTLING_CODES: ReadonlySet<string> = new Set([
  ```
  */
 export function awsRetryPauseMs(attempt: number,): number {
+  /**
+   Text of the override variable.
+   */
+  const text = (process.env[AWS_RETRY_MS_ENV] ?? '').trim();
+  /**
+   Override value, or NaN when absent.
+   */
+  const configured = Number(text,);
+  /**
+   First pause this call starts from.
+   */
+  const first = ((text !== '') && Number.isInteger(configured,)
+    && (configured >= 0))
+    ? configured
+    : RETRY_FIRST_PAUSE_MS;
   return Math.min(
-    RETRY_FIRST_PAUSE_MS * (2 ** (attempt - 1)),
+    first * (2 ** (attempt - 1)),
     RETRY_MAX_PAUSE_MS,
   );
 }
@@ -117,8 +149,8 @@ export function deadlineError({
 }: {
   readonly deadlineMs: number;
   readonly what: string;
-},): AwsCallError {
-  return new AwsCallError(
+},): AwsUncertainError {
+  return new AwsUncertainError(
     `aws ${what} did not finish before its ${String(deadlineMs,)}ms deadline; set ${AWS_CALL_DEADLINE_ENV} to give it longer`,
   );
 }
@@ -147,8 +179,8 @@ export function noAnswerError({
   readonly profile: string;
   readonly reason: string;
   readonly what: string;
-},): AwsCallError {
-  return new AwsCallError(
+},): AwsUncertainError {
+  return new AwsUncertainError(
     `aws ${what} got no answer: ${maskAwsText(reason,)}; check the sign-in with \`aws sso login${profileWords(profile)}\`, check what the account may do at package/mvm/cli/src/backend/aws/permissions/README.md, and run the command again`,
   );
 }
@@ -178,6 +210,7 @@ export function noAnswerError({
  */
 export function refusalError({
   body,
+  headerCode,
   operation,
   profile,
   protocol,
@@ -185,6 +218,7 @@ export function refusalError({
   what,
 }: {
   readonly body: string;
+  readonly headerCode?: string;
   readonly operation: string;
   readonly profile: string;
   readonly protocol: AwsAnswerProtocol;
@@ -196,6 +230,7 @@ export function refusalError({
    */
   const refusal: AwsRefusalWords = refusalWords({
     body,
+    ...((headerCode === undefined) ? {} : { headerCode, }),
     protocol,
     status,
   });
@@ -235,6 +270,65 @@ export function isRetryableAnswer({
   return (status === TOO_MANY_REQUESTS_STATUS)
     || ((status >= FIRST_SERVER_ERROR_STATUS) && (status <= LAST_SERVER_ERROR_STATUS))
     || THROTTLING_CODES.has(code,);
+}
+
+/**
+ The error a request becomes when its failure proves it never reached Amazon:
+ no attempt called `fetch`.
+
+ @param what - the call, as messages name it
+
+ @param error - what stopped the request before `fetch`
+
+ @returns a new {@link AwsNotSentError} with identifiers masked
+
+ @example
+ ```ts
+ throw notSentError({ error, what: 'ec2 create-fleet in us-east-1' });
+ ```
+ */
+export function notSentError({
+  error,
+  what,
+}: {
+  readonly error: unknown;
+  readonly what: string;
+},): AwsNotSentError {
+  /**
+   Safe words of the failure.
+   */
+  const words = (error instanceof AwsCallError)
+    ? error.message
+    : `aws ${what} could not be sent: ${maskAwsText(caughtValueText(error,),)}`;
+  return new AwsNotSentError(words,);
+}
+
+/**
+ Whether a refusal that ended a change may have acted anyway: a 5xx or 429
+ status unless Amazon's code proves the request was turned away before acting.
+
+ @param status - HTTP status of the refusal
+
+ @param code - Amazon's code, empty when none was read
+
+ @returns whether the change may have reached Amazon's work
+
+ @example
+ ```ts
+ refusalMayHaveActed({ code: '', status: 500 }); // true
+ refusalMayHaveActed({ code: 'ThrottlingException', status: 429 }); // false
+ ```
+ */
+export function refusalMayHaveActed({
+  code,
+  status,
+}: {
+  readonly code: string;
+  readonly status: number;
+},): boolean {
+  return ((status === TOO_MANY_REQUESTS_STATUS)
+    || ((status >= FIRST_SERVER_ERROR_STATUS) && (status <= LAST_SERVER_ERROR_STATUS)))
+    && (!THROTTLING_CODES.has(code,));
 }
 
 

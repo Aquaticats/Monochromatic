@@ -267,6 +267,7 @@ pub(crate) fn land_group(
     );
     match result {
         Ok(outcomes) => {
+            let _cleared = crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_answer_of_one_git_step_of_a_side_reference::take_ceiling_step();
             // What this batch landed is remembered before any answer, so a commit sent back in the same batch is told about it.
             answers.remember_what_landed(fresh.as_slice(), outcomes.as_slice());
             crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("before-ack");
@@ -279,6 +280,25 @@ pub(crate) fn land_group(
             }
         }
         Err(code) => {
+            // What: the sentence a failed step kept, logged before the answers that name only the code.
+            // Why:  without it a landing that answered `unavailable` left no line saying which step failed or what the system answered.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const sentence = takeCeilingStep(); if (sentence) serviceError(`batch ${seq} failed with ${code}: ${sentence}`)
+            // ```
+            let sentence: Option<String> = crate::waiting_your_turn_to_change_git_files::keeping_one_commit_on_the_wrappers_own_side_reference::the_answer_of_one_git_step_of_a_side_reference::take_ceiling_step();
+            if let Some(words) = sentence.as_deref() {
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::error(
+                    format!(
+                        "batch {} in {} failed with {} before its commit landed: {words}",
+                        *seq,
+                        context.journal.display(),
+                        code.word()
+                    )
+                    .as_str(),
+                );
+            }
             for (position, (request, stream, arrival)) in fresh.iter().enumerate() {
                 stream.send(&ServiceMessage::Failed {
                     id: request.id.clone(),

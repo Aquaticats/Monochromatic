@@ -356,6 +356,22 @@ const THE_PROPERTY_LIST_THAT_IS_NOT_BUILT: &[&str] = &["add_str"];
 const MAY_HOLD: &[MayHold] = &[];
 
 /// What:
+///  The one property line the route may write:
+///  the origin snapshot mount request property,
+///  by its constant.
+/// Why:
+///  The root half needs that one local property on the clone;
+///  every other property list is still a finding,
+///  so a second property fails here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_ONE_ALLOWED_PROPERTY_LINE = 'properties.add_str(ORIGIN_SNAPSHOT_MOUNT_PROPERTY, request_text(request));';
+/// ```
+const THE_ONE_ALLOWED_PROPERTY_LINE: &str =
+    "properties.add_str(ORIGIN_SNAPSHOT_MOUNT_PROPERTY, request_text(request));";
+
+/// What:
 ///  `SCOPE_ANCHORS` is the text that proves the scope still reaches the request this ban was written for.
 /// Why:
 ///  A prefix that reached nothing would pass every tree,
@@ -391,7 +407,11 @@ fn the_clone_request_sends_no_property() {
         "the scope reached no file holding what this ban is about:\n{}",
         abandoned.join("\n")
     );
-    let holding = lines_calling_one_of(sources.as_slice(), THE_PROPERTY_LIST_THAT_IS_NOT_BUILT);
+    let holding: Vec<HoldingLine> =
+        lines_calling_one_of(sources.as_slice(), THE_PROPERTY_LIST_THAT_IS_NOT_BUILT)
+            .into_iter()
+            .filter(|held| return held.line != THE_ONE_ALLOWED_PROPERTY_LINE)
+            .collect();
     let unexplained: Vec<String> = lines_no_entry_excuses(holding.as_slice(), MAY_HOLD);
     assert!(
         unexplained.is_empty(),
@@ -487,4 +507,27 @@ fn the_scan_flags_a_property_in_a_receiver_file() {
         lines_calling_one_of(request.as_slice(), THE_PROPERTY_LIST_THAT_IS_NOT_BUILT).is_empty(),
         "the request the route makes is no property list"
     );
+}
+
+/// What:
+///  A second property written beside the allowed one is still a finding.
+/// Why:
+///  The allowance names the one property by its constant and excuses no other line,
+///  so a clone request that sends a second property fails here.
+#[test]
+fn a_second_property_beside_the_allowed_one_is_a_finding() {
+    let planted: Vec<(String, String)> = vec![(
+        String::from("add_zfs.rs"),
+        format!(
+            "fn made() {{\n    {THE_ONE_ALLOWED_PROPERTY_LINE}\n    properties.add_str(OTHER_PROPERTY, value);\n}}\n"
+        ),
+    )];
+    let holding: Vec<HoldingLine> =
+        lines_calling_one_of(planted.as_slice(), THE_PROPERTY_LIST_THAT_IS_NOT_BUILT)
+            .into_iter()
+            .filter(|held| return held.line != THE_ONE_ALLOWED_PROPERTY_LINE)
+            .collect();
+    let unexplained: Vec<String> = lines_no_entry_excuses(holding.as_slice(), MAY_HOLD);
+    assert_eq!(unexplained.len(), 1, "{unexplained:?}");
+    assert!(unexplained[0].contains("OTHER_PROPERTY"), "{unexplained:?}");
 }

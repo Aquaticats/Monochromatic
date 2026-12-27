@@ -19,31 +19,15 @@
 
 use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
+    live_owner_at_generation,
     take_claim,
 };
-use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
-    capture_name,
-    clone_written_name,
-    kept_path_name,
-    left_out_changes_name,
-    marker_name,
-    remove_capture,
-    restore_changes_name,
-    settle_name,
-    unanswered_proof_name,
-};
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::remove_capture;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
     Attempt,
     AttemptState,
     read_attempt,
     write_attempt,
-};
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_record_names::{
-    attempt_name,
-    clean_removes_name,
-    give_way_name,
 };
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -51,181 +35,27 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     RecordRefusalAtTheFile,
     read_binding,
 };
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    is_leave_out_list_temp_name,
+    remove_lists_for_slot,
+};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    CLONE_INVENTORY_SUFFIX,
-    ORIGIN_INVENTORY_SUFFIX,
+    SWEPT_CUT_OFF_ADD_SUFFIX,
     binding_name,
     claim_prefix,
     home_folder,
 };
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file;
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
+use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::add_record_names;
+use super::sweeping_the_cut_off_adds_with_nothing_left_record_folder::slots_to_look_at;
 
-/// What:
-///  The two questions the pool is asked before a record may go:
-///  whether one named object is absent,
-///  and whether the pool answers at all.
-/// Why:
-///  A pool that cannot be asked is no proof that a clone or a snapshot is gone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface PoolLook { objectIsAbsent(name: string): boolean; poolIsReadable(): void; }
-/// ```
-pub(crate) trait PoolLook {
-    /// Whether the named dataset or snapshot is absent from the pool,
-    /// or the pool refused the read.
-    fn object_is_absent(
-        &self,
-        name: &str,
-    ) -> Result<bool, String>;
-    /// Whether the pool could be opened and read.
-    fn pool_is_readable(&self) -> Result<(), String>;
-}
-
-/// What:
-///  The release's answer to [`PoolLook`],
-///  through the kernel's ZFS device.
-/// Why:
-///  The commit service's sweep asks the real pool once,
-///  while the controls answer with a stand-in.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class LivePoolLook implements PoolLook { ... }
-/// ```
-pub(crate) struct LivePoolLook {
-    /// The opened device,
-    /// or the refusal that kept it closed.
-    device: Result<OpenedDevice, String>,
-}
-
-impl LivePoolLook {
-    /// Open the kernel's ZFS device once for this sweep.
-    pub(crate) fn open() -> LivePoolLook {
-        return LivePoolLook {
-            device: OpenedDevice::open(),
-        };
-    }
-}
-
-impl PoolLook for LivePoolLook {
-    fn object_is_absent(
-        &self,
-        name: &str,
-    ) -> Result<bool, String> {
-        let device: &OpenedDevice = match &self.device {
-            Ok(device) => device,
-            Err(reason) => return Err(reason.clone()),
-        };
-        return match device.identity_of(name) {
-            Ok(_identity) => Ok(false),
-            Err(reason)
-                if reason.contains("ENOENT") || reason.contains("No such file or directory") =>
-            {
-                Ok(true)
-            }
-            Err(reason) => Err(reason),
-        };
-    }
-
-    fn pool_is_readable(&self) -> Result<(), String> {
-        return match &self.device {
-            Ok(_device) => Ok(()),
-            Err(reason) => Err(reason.clone()),
-        };
-    }
-}
-
-/// The records one add at one slot leaves in the record folder.
-fn add_record_names(slot: &str) -> Vec<String> {
-    return vec![
-        String::from(binding_name(slot)),
-        capture_name(slot),
-        marker_name(slot),
-        settle_name(slot),
-        fill_tree_name(slot),
-        kept_path_name(slot),
-        unanswered_proof_name(slot),
-        left_out_changes_name(slot),
-        restore_changes_name(slot),
-        clone_written_name(slot),
-        clean_removes_name(slot),
-        attempt_name(slot),
-        give_way_name(slot),
-        format!("{slot}.capture.pending"),
-        format!("{slot}.compare-clone"),
-        format!("{slot}{ORIGIN_INVENTORY_SUFFIX}"),
-        format!("{slot}{CLONE_INVENTORY_SUFFIX}"),
-    ];
-}
-
-/// The slot whose add record a file name is,
-/// or nothing for another file such as a claim or a retirement receipt.
-fn slot_of_add_record(name: &str) -> Option<String> {
-    let suffixes: [&str; 15] = [
-        ".binding",
-        ".capture",
-        ".capture.passed",
-        ".settle",
-        ".fill-tree",
-        ".kept-tree",
-        ".proof-unanswered",
-        ".left-out-changes",
-        ".restore-changes",
-        ".clone-written",
-        ".clean-removes",
-        ".capture.pending",
-        ".compare-clone",
-        ORIGIN_INVENTORY_SUFFIX,
-        CLONE_INVENTORY_SUFFIX,
-    ];
-    for suffix in suffixes {
-        if let Some(slot) = name.strip_suffix(suffix)
-            && !slot.is_empty()
-        {
-            return Some(String::from(slot));
-        }
-    }
-    return None;
-}
-
-/// Each slot with an add record in the record folder.
-fn slots_to_look_at(home: &Path) -> Result<BTreeSet<String>, String> {
-    let listing: std::fs::ReadDir = match std::fs::read_dir(home) {
-        Ok(listing) => listing,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeSet::new()),
-        Err(error) => {
-            return Err(format!(
-                "the record folder {} cannot be listed ({error})",
-                home.display()
-            ));
-        }
-    };
-    let mut slots: BTreeSet<String> = BTreeSet::new();
-    for listed in listing {
-        let entry: std::fs::DirEntry = match listed {
-            Ok(found) => found,
-            Err(error) => {
-                return Err(format!(
-                    "the record folder {} cannot be listed ({error})",
-                    home.display()
-                ));
-            }
-        };
-        let Some(name) = entry.file_name().to_str().map(String::from) else {
-            continue;
-        };
-        if let Some(slot) = slot_of_add_record(name.as_str()) {
-            slots.insert(slot);
-        }
-    }
-    return Ok(slots);
-}
+use super::sweeping_the_cut_off_adds_with_nothing_left_pool::PoolLook;
 
 /// Why a slot's record cannot go yet,
 /// naming the proof that is missing.
@@ -360,23 +190,55 @@ fn settle_this_slot(
             }
         }
     }
-    remove_the_records(home, slot);
+    leave_the_mark_and_remove_the_records(home, slot).map_err(Left::Unknown)?;
     return Ok(Some(format!(
         "removed the cut-off add record of `{slot}`: no clone, no snapshot, no registration, no mount and no folder is left"
     )));
 }
 
-/// Remove every record of one add at one slot,
-/// keeping the claim generation files.
-fn remove_the_records(
+/// What:
+///  Leave the sweep's mark in place of one slot's records and then remove them,
+///  keeping the claim generation files.
+/// Why:
+///  Doctor must still tell a swept cut-off add from a folder a person deleted by hand,
+///  and writing the mark before removing anything keeps that truth if the pass is killed between the two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leaveTheMarkAndRemoveTheRecords(home: string, slot: string): Result<void, string>;
+/// ```
+fn leave_the_mark_and_remove_the_records(
     home: &Path,
     slot: &str,
-) {
+) -> Result<(), String> {
+    // What: the mark is one private file named for the slot, beside the records it replaces.
+    // Why:  it survives the removal without growing the store by more than the records took.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const mark = join(home, `${slot}${SWEPT_CUT_OFF_ADD_SUFFIX}`);
+    // ```
+    let mark: PathBuf = home.join(format!("{slot}{SWEPT_CUT_OFF_ADD_SUFFIX}"));
+    // What: `replace_private_file` publishes the mark whole in one rename.
+    // Why:  a kill leaves either no mark with the records still standing or the whole mark.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // replacePrivateFile(mark, 'swept\n');
+    // ```
+    if let Err(error) = replace_private_file(mark.as_path(), b"swept\n") {
+        return Err(format!(
+            "the mark of the swept cut-off add `{slot}` cannot be written at {} ({error}), so its records stay",
+            mark.display()
+        ));
+    }
     remove_capture(home, slot);
     for name in add_record_names(slot) {
         let path: PathBuf = home.join(name.as_str());
         let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
     }
+    remove_lists_for_slot(home, slot);
+    return Ok(());
 }
 
 /// Record why the sweep could not settle one slot,
@@ -388,8 +250,10 @@ fn note_why(
     nonce: &str,
     why: &str,
 ) {
-    let same: bool = read_attempt(home, slot, None)
-        .is_some_and(|attempt| return attempt.state == AttemptState::Stays && attempt.said == why);
+    let same: bool = match read_attempt(home, slot, None) {
+        Some(attempt) => attempt.state == AttemptState::Stays && attempt.said == why,
+        None => false,
+    };
     if same {
         return;
     }
@@ -459,9 +323,10 @@ pub(crate) fn sweep_cut_off_adds_with_nothing_left(
                 continue;
             }
         };
-        let nonce: String = read_binding(home.as_path(), slot.as_str())
-            .map(|record| return String::from(record.nonce.as_str()))
-            .unwrap_or_default();
+        let nonce: String = match read_binding(home.as_path(), slot.as_str()) {
+            Ok(record) => String::from(record.nonce.as_str()),
+            Err(_unreadable) => String::new(),
+        };
         let result = settle_this_slot(common_dir, home.as_path(), slot.as_str(), pool);
         let _released: Result<(), _> = claim.release();
         match result {
@@ -473,7 +338,63 @@ pub(crate) fn sweep_cut_off_adds_with_nothing_left(
             }
         }
     }
+    remove_leave_out_list_temps_when_no_writer_lives(home.as_path());
     return lines;
+}
+
+/// What:
+///  The slot and claim generation a claim file name carries,
+///  or nothing when the name is no claim's.
+/// Why:
+///  A sweep removes temporary kept-list files only when no live claim stands beside them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimSlotAndGeneration = (name: string) => { /* rsplitOnce('.claim.') and parse the generation */ };
+/// ```
+fn claim_slot_and_generation(name: &str) -> Option<(&str, u64)> {
+    let (slot, number) = name.rsplit_once(".claim.")?;
+    let generation: u64 = number.parse().ok()?;
+    if slot.is_empty() || generation == 0 {
+        return None;
+    }
+    return Some((slot, generation));
+}
+
+/// Remove temporary kept-list files left by killed writers,
+/// when no live claim stands in the record folder.
+/// Why:
+///  A list write happens under its slot's claim,
+/// so while any claim is live,
+///  no temporary list in the folder is proven to have lost its writer;
+///  an unreadable claim also keeps every temporary list.
+fn remove_leave_out_list_temps_when_no_writer_lives(home: &Path) {
+    let Ok(listing) = std::fs::read_dir(home) else {
+        return;
+    };
+    let mut temps: Vec<PathBuf> = Vec::new();
+    for listed in listing {
+        let Ok(entry) = listed else {
+            return;
+        };
+        let Some(name) = entry.file_name().to_str().map(String::from) else {
+            continue;
+        };
+        if is_leave_out_list_temp_name(name.as_str()) {
+            temps.push(entry.path());
+        }
+        let Some((slot, generation)) = claim_slot_and_generation(name.as_str()) else {
+            continue;
+        };
+        let prefix: OsString = claim_prefix(slot);
+        match live_owner_at_generation(home, prefix.as_os_str(), generation) {
+            Ok(None) => {}
+            Ok(Some(_)) | Err(_) => return,
+        }
+    }
+    for path in temps {
+        let _removed: std::io::Result<()> = std::fs::remove_file(path.as_path());
+    }
 }
 
 /// Controls stay out of the release executable.

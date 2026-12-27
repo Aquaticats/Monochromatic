@@ -26,11 +26,15 @@ use super::add_proof_kept_path::remove_kept_path;
 use super::add_proof_compare_clone_removal_cleanup::destroy_the_adds_origin_snapshot;
 use super::add_proof_fallback::{
     FallbackEnd,
-    TheClonesFate,
     finish_with_gits_own_checkout,
+};
+use super::add_proof_fallback_checkout::{
+    TheClonesFate,
+    gits_own_checkout_ended,
     release_and_checkout_with_git,
     remove_the_adds_records,
 };
+use super::add_proof_fallback_safe_checkout::hold_fallback_step;
 use super::add_proof_left_over_comparison_clone::{
     AnUnansweredHandler,
     hand_over_a_second_clone_that_will_not_go,
@@ -64,6 +68,11 @@ use super::add_proof_retry::{
     settle_refused_line,
 };
 use super::add_route_report::end_step_with;
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_mount::{
+    UnmountAskEnd,
+    unmount_the_origin_snapshot,
+};
+use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_origin_snapshot_receipts::origin_snapshot_mount_path;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -148,6 +157,15 @@ pub(crate) fn settle_this_attempt_for_a_retry(
     reason: &str,
     attempt: u32,
 ) -> Result<RetrySettleEnd, StepRefusal> {
+    // What: a resumed retry settle killed after its snapshot destroy left `registered` with no fields,
+    //  and one killed after its clone destroy wrote `snapshotted` without clone fields.
+    // Why:  the parser refuses a `settling` write without a clone GUID, so this state continues the cleanup it stopped in.
+    let stopped_after_the_clone_or_snapshot_was_forgotten: bool = record.phase == Phase::Registered
+        || (record.phase == Phase::Snapshotted && record.clone_guid.is_none());
+    if stopped_after_the_clone_or_snapshot_was_forgotten {
+        return_the_slot_to_registered(steps, record)?;
+        return Ok(RetrySettleEnd::Retry);
+    }
     if record.phase != Phase::Settling || record.settle_reason != Some(SettleReason::Proof) {
         record.phase = Phase::Settling;
         record.settle_reason = Some(SettleReason::Proof);
@@ -186,7 +204,35 @@ fn run_the_retry_settle(
     reason: &str,
     attempt: u32,
 ) -> Result<RetrySettleEnd, StepRefusal> {
+    // What: Git's own checkout already ended in this slot.
+    // Why:  only the add's records are still owed, and rerunning the settle must not touch the person's work.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (gitsOwnCheckoutEnded(slotPath, slot, record)) { removeTheAddsRecords(steps); return { kind: 'fell-back', lines: [] }; }
+    // ```
+    if gits_own_checkout_ended(
+        steps.route.destination.as_path(),
+        steps.route.slot.as_str(),
+        record,
+    )? {
+        remove_the_adds_records(steps)?;
+        return Ok(RetrySettleEnd::FellBack(Vec::new()));
+    }
     let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
+    // What: the origin snapshot mount is asked to go before the clone that carries its request is destroyed.
+    // Why:  the request property lives on the clone, and a still-mounted snapshot makes its destroy refuse busy.
+    if origin_snapshot_mount_path(record.nonce.as_str()).is_dir() && record.clone_guid.is_some() {
+        match unmount_the_origin_snapshot(steps, record)? {
+            UnmountAskEnd::Gone => {}
+            UnmountAskEnd::Left(mut line) => {
+                if !line.ends_with('\n') {
+                    line.push('\n');
+                }
+                steps.out.borrow_mut().push(line);
+            }
+        }
+    }
     let tree: Option<String> =
         settle_marker_tree(steps, record, SettleNext::Retry, attempt, reason)?;
     if held_clone {
@@ -253,26 +299,59 @@ fn run_the_retry_settle(
     )
     .map_err(StepRefusal::refused)?
     {
+        hold_fallback_step(steps, "fallback-before-checkout")?;
+        steps.stops.after("fallback-before-checkout");
         let lines: Vec<String> =
             release_and_checkout_with_git(steps, record, TheClonesFate::Destroyed)?;
+        hold_fallback_step(steps, "fallback-checked-out")?;
+        steps.stops.after("fallback-checked-out");
         remove_the_adds_records(steps)?;
         return Ok(RetrySettleEnd::FellBack(lines));
     }
-    if matches!(
-        record.phase,
-        Phase::Mounted | Phase::Cloned | Phase::Settling
-    ) {
+    return_the_slot_to_registered(steps, record)?;
+    return Ok(RetrySettleEnd::Retry);
+}
+
+/// What:
+///  Clear this attempt's clone fields and destroy what it made after its clone is gone,
+///  ending at `registered` with every record of the attempt removed.
+/// Why:
+///  Both a running retry settle and a later add that resumes one stopped between its writes finish this same tail,
+///  and the clone fields go before the phase that drops them.
+///
+/// # Errors
+/// The clone inventory cannot be removed,
+/// the origin snapshot cannot be destroyed,
+/// or a record cannot be written or removed.
+fn return_the_slot_to_registered(
+    steps: &Steps<'_>,
+    record: &mut BindingRecord,
+) -> Result<(), StepRefusal> {
+    // What: a record that still names its clone moves to `snapshotted` with the clone fields cleared.
+    // Why:  the parser refuses `registered` while origin fields stand and `settling` without a clone GUID,
+    //  so this write is the valid step between destroying the clone and destroying the snapshot.
+    let clone_fields_stand: bool = record.clone_guid.is_some()
+        && matches!(
+            record.phase,
+            Phase::Mounted | Phase::Cloned | Phase::Settling | Phase::Snapshotted
+        );
+    if clone_fields_stand {
         record.phase = Phase::Snapshotted;
         record.settle_reason = None;
         record.clone_guid = None;
         record.clone_createtxg = None;
         write_the_record(steps, record)?;
+        // What: a control's stop between the two writes kills the add here.
+        // Why:  the next add meets `snapshotted` without clone fields and finishes this tail.
+        steps.stops.after("retry-clone-forgotten");
     }
     remove_a_record(
         steps.home_path,
         clone_inventory_name(steps.route.slot.as_str()).as_str(),
     )?;
     destroy_the_adds_origin_snapshot(steps.device, record).map_err(StepRefusal::refused)?;
+    // What: the origin snapshot fields go with the phase that no longer names a snapshot.
+    // Why:  a `registered` record carrying origin fields is one the parser refuses.
     if record.phase != Phase::Registered || record.origin_snapshot_guid.is_some() {
         record.phase = Phase::Registered;
         record.settle_reason = None;
@@ -288,9 +367,10 @@ fn run_the_retry_settle(
     )?;
     remove_capture(steps.home_path, steps.route.slot.as_str());
     remove_kept_path(steps.home_path, steps.route.slot.as_str());
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(steps.home_path, steps.route.slot.as_str());
     remove_settle_marker(steps.home_path, steps.route.slot.as_str())
         .map_err(StepRefusal::refused)?;
-    return Ok(RetrySettleEnd::Retry);
+    return Ok(());
 }
 
 /// What:
@@ -321,6 +401,7 @@ fn start_over_beside_the_set_aside_clone(
     remove_a_record(steps.home_path, origin_inventory_name(slot).as_str())?;
     remove_capture(steps.home_path, slot);
     remove_kept_path(steps.home_path, slot);
+    crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::remove_lists_for_slot(steps.home_path, slot);
     // `map_err` turns a refusal's text into the step's refusal.
     give_the_add_new_names(slot, record).map_err(StepRefusal::refused)?;
     write_the_record(steps, record)?;
@@ -371,16 +452,16 @@ pub(crate) fn resume_a_proof_settle(
                     FallbackEnd::Filled(trash) => Ok(ResumedSettle::Filled(trash)),
                 }
             }
-            SettleNext::Fill => match resume_the_kept_clone(steps, record)? {
+            SettleNext::Fill => match resume_the_kept_clone(steps, record, marker.tree.as_deref())?
+            {
                 KeptCloneFill::Filled(trash) => Ok(ResumedSettle::Filled(*trash)),
                 KeptCloneFill::AlreadyFilled => Ok(ResumedSettle::Nothing),
             },
         };
     }
     if record.phase == Phase::Settling && record.settle_reason == Some(SettleReason::Proof) {
-        let reason: String = String::from(
-            "the frozen proof refused the clone and a killed command left its settle marker",
-        );
+        let reason: String =
+            String::from("a killed command left the slot settling; the add continues its fallback");
         return match finish_with_gits_own_checkout(steps, record, reason.as_str())? {
             FallbackEnd::FellBack(lines) => Ok(ResumedSettle::FellBack(lines)),
             FallbackEnd::Filled(trash) => Ok(ResumedSettle::Filled(trash)),

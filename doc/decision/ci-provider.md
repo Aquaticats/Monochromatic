@@ -44,8 +44,7 @@ What runs there:
   as many as its processors and memory hold,
   where a GitHub machine runs one after another.
   With an empty cache the Rust tests over all crates took 1,537 seconds there with six at once
-  (run 51985617526)
-  and 2,179 one crate after another
+  (run 51985617526) and 2,179 one crate after another
   (run 51965926356);
   with the last run's build in the cache they took 849
   (run 51989568214).
@@ -78,6 +77,12 @@ What stays on GitHub's machines:
   the owner's choice that day);
   before,
   it asked only for people who never had a change accepted here.
+- The release of a Rust crate.
+  Its jobs waited for a machine for most of the 33 minutes of run 51943652747
+  while the Rust tests held up to twelve of GitHub's twenty;
+  run 52026225487 took 19 minutes on 2026-12-26,
+  17 of them work,
+  so a move cannot save the twelve minutes the owner named.
 - A job that holds a secret,
   until the owner has said that the secret may go there.
   The quick checks hold the list of the string scanner.

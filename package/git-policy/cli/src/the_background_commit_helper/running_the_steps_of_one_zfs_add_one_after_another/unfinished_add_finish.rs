@@ -68,7 +68,13 @@ pub(super) fn fill_is_ready_to_exchange(record: &BindingRecord) -> bool {
     let Some(admin_path) = record.registration_path() else {
         return false;
     };
-    if record.phase != Phase::Mounted || record.pointer.is_none() {
+    let mounted: bool = record.phase == Phase::Mounted
+        || (record.phase == Phase::Cloned
+            && matches!(
+                super::add_proof_unmounted_clone::the_clone_is_mounted(slot_path.as_path(), record,),
+                Ok(true)
+            ));
+    if !mounted || record.pointer.is_none() {
         return false;
     }
     let git_entry: PathBuf = slot_path.join(".git");

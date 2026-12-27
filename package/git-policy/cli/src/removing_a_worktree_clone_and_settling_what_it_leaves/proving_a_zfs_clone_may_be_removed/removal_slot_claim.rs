@@ -49,45 +49,19 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     open_or_create_home,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_stop::RemovalStop;
-/// Import the record of a try to settle and the word that makes it let go.
+/// Import the one taker the add and the removal share.
 /// What:
-///  The record says who tries;
-///  the word is what the try watches for.
+///  `take_the_slot_claim_over_a_try_to_settle` takes the slot's claim,
+///  asking a running try of the commit service to let go while it looks again.
 /// Why:
-///  A removal waits for a try's claim and for no other owner's.
+///  A removal waits for a try's claim and for no other owner's,
+///  and it uses the same mechanism as an add.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readAttempt, askToGiveWay, withdrawTheWordToGiveWay } from './unfinished_add_attempt_record';
+/// import { takeTheSlotClaimOverATryToSettle } from './taking_the_slot_claim_over_a_try_to_settle';
 /// ```
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_attempt_record::{
-    ask_to_give_way,
-    the_live_owner_is_a_try_to_settle,
-    withdraw_the_word_to_give_way,
-};
-/// Import the bound of one bulk step.
-/// What:
-///  `OBJECT_STEP_CEILING` is how long one bulk step may take.
-/// Why:
-///  A try that does not let go within it is stuck,
-///  and the removal then says who holds the slot.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { OBJECT_STEP_CEILING } from './longest_waits';
-/// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::OBJECT_STEP_CEILING;
-/// Import the runtime's door.
-/// What:
-///  `run_on_runtime` waits for one future from a function that is not one.
-/// Why:
-///  The pause between two asks must not be a thread's own sleep.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: await.
-/// ```
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::taking_the_slot_claim_over_a_try_to_settle::take_the_slot_claim_over_a_try_to_settle;
 use std::path::{
     Path,
     PathBuf,
@@ -205,15 +179,12 @@ pub fn take_the_removals_claim(
     };
 }
 
-/// How long a removal waits between two asks for a claim a try to settle still holds.
-const BETWEEN_TWO_ASKS: std::time::Duration = std::time::Duration::from_millis(50);
-
 /// What:
 ///  [`take_the_removals_claim`],
 ///  and where the live owner is the commit service's try to settle an unfinished add,
 ///  ask it to let go and take the claim when it has.
 /// Why:
-///  A removal a person typed wins over a try,
+///  A removal or an add a person typed wins over a try,
 ///  which reads every file of the clone and may stand for minutes.
 ///  The wrapper never starts itself,
 ///  so the try runs inside the service and cannot be ended from outside.
@@ -231,52 +202,23 @@ pub(crate) fn take_the_claim_over_a_try_to_settle(
     slot: &str,
 ) -> Result<RemovalClaim, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
-    let began: std::time::Instant = std::time::Instant::now();
-    // What: `loop` repeats until a `return`.
-    // Why:  The try gives the claim back between two of its own steps.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (;;) { ... }
-    // ```
-    loop {
-        let taken: Result<RemovalClaim, RemovalStop> = take_the_removals_claim(common_dir, slot);
-        // What: `if let Err(..) = &taken && ..` looks into a failure of one shape without taking it.
-        // Why:  Only a claim the try holds is waited for.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (taken.error?.kind === 'the-slot-is-claimed' && aTryHolds(home, slot, taken.error.pid)) { ... }
-        // ```
-        if let Err(RemovalStop::TheSlotIsClaimed {
-            pid,
-            ..
-        }) = &taken
-            && a_try_holds(home.as_path(), slot, *pid)
-            && began.elapsed() < OBJECT_STEP_CEILING
-            && ask_to_give_way(home.as_path(), slot).is_ok()
-            && pause(BETWEEN_TWO_ASKS)
-        {
-            continue;
-        }
-        withdraw_the_word_to_give_way(home.as_path(), slot);
-        return taken;
-    }
-}
-
-/// Whether the claim's live owner is the process whose record says it is trying to settle this slot.
-fn a_try_holds(
-    home: &Path,
-    slot: &str,
-    owner: i64,
-) -> bool {
-    return the_live_owner_is_a_try_to_settle(home, slot, owner, None);
-}
-
-/// Wait on the runtime's timer,
-/// answering false where no runtime can run.
-fn pause(length: std::time::Duration) -> bool {
-    return run_on_runtime(async move { tokio::time::sleep(length).await }).is_ok();
+    a_record_home_or_its_stop(open_or_create_home(common_dir), slot, home.as_path())?;
+    return match take_the_slot_claim_over_a_try_to_settle(home.as_path(), slot) {
+        Ok(ClaimOutcome::Held(claim)) => Ok(RemovalClaim {
+            claim,
+            slot: String::from(slot),
+        }),
+        Ok(ClaimOutcome::Busy(owner)) => Err(RemovalStop::TheSlotIsClaimed {
+            slot: String::from(slot),
+            pid: owner.pid,
+            path: owner.path,
+            forced_act_since: owner.forced_act_since,
+        }),
+        Err(error) => Err(RemovalStop::TheClaimCannotBeTaken {
+            slot: String::from(slot),
+            said: format!("{error}"),
+        }),
+    };
 }
 
 /// What:

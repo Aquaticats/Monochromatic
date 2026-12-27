@@ -74,7 +74,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   On `main` since then:
   a refusal counts only its findings (task 279).
   It goes out with the next release.
-  One of its fault tests turned `main` red in about one push of three until 2026-12-26 18:05 (task 299):
+  One of its fault tests turned `main` red in about one push of three until 2026-12-26 18:04 (task 299):
   the kernel can empty the scope before the stop first looks,
   so the fault the test plants in the inspection was not always reached.
   Watch some push runs of `main` that contain the mend.
@@ -221,60 +221,48 @@ the others that of 2026-12-25 13:20.
   joined into the next release.
   A constant moved on 2026-12-25 had broken `cli.fuzz`,
   and alpha.147 passed the gate all the same.
-- **State of the parts of the next release,
-  2026-12-26 at 17:37.**
-  Every part but two is joined into `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills`
-  (`b04cb0c6c27`).
-  The two answers to the read of 14:45 (task 295) joined it at 17:26:
-  `fix/git-policy-cli-a-second-add-keeps-a-worktree-in-use`
-  and `fix/git-policy-cli-a-stopped-add-leaves-no-stuck-record`,
-  each with 123 of 123 in the ZFS suite and no new red in the whole suite.
-  Without the repair the four controls of the stopped add are red;
-  without its two last mends a second add loses a staged change
-  and takes a folder it cannot list for an empty one.
-  The two parts still outside are the repeated add that takes its claim from the service (task 282)
-  and the two commands that meet one saved merge (task 298).
-  They are joined for a trial:
-  - `test/git-policy-cli-gate-rehearsal-of-the-joined-release` (`1b1ce00533e`) holds the repeated add too.
-    The first trial (17:02) had four reds in the ZFS suite and two in the whole suite,
-    none of them a loss:
-    two controls set their case up wrongly and were rewritten,
-    two read words that name the mount while their helper mounted the clone again,
-    one read an old sentence,
-    and one found a printed `git -C` without the helper for its folder.
-    All are mended,
-    three files that grew too long are split by role,
-    and the linter finds nothing in 321 files.
-    Both suites run on it since 17:36.
-  - `fix/git-policy-cli-two-commands-finish-one-saved-merge` (`a1d4cd36790`) holds that trial and task 298.
-    One whole suite runs on it since 17:37;
-    it does not touch the ZFS route.
-  When both are green,
-  the second one becomes the release's branch.
-
-  A control of the delegated account fails on every machine at Beam,
-  whose kernel does not let an account read `/sys/kernel/btf/zfs`;
-  at Google it passes.
+- **alpha.148 is on `main` since 2026-12-26 18:33** (`6c6ad7c5d07`);
+  its publishing runs at GitHub since then,
+  and the install for the account follows by itself
+  (units `release-148-6360` and `install-148-6360`).
+  Its checks:
+  ZFS suite 135 of 135,
+  whole suite 15,842 of 15,843 and container tests 3,368 of 3,369.
+  The two reds were a list and a table that did not know a moved read and a new file;
+  both are mended and both tests ran green alone on the mended state.
   Two second readers found no order of events that loses work
   (`read-of-stopped-adds-and-the-stalled-landing-alpha-148-2026-12-26.md`
   and `read-of-the-repeated-add-alpha-148-2026-12-26.md` in the kept notes of this work).
-  The leave-out list (task 254) has its permission on the dataset of the main checkout since 2026-12-26 17:57;
-  no real add has used it yet,
-  because alpha.147 does not know the list.
-  Left to do:
-  the gate,
-  the release and the install.
-- **Held commits** (task 268) go into the release after this one.
-  The second merge of one pull is made by the reconcile of the automatic push,
+  A control of the delegated account fails on every machine at Beam,
+  whose kernel does not let an account read `/sys/kernel/btf/zfs`;
+  at Google it passes.
+  Left to do after the install:
+  1.  write the 40 marks of the cut-off adds alpha.147 swept without one (`swept-marks-148.sh.txt`),
+      then run `doctor`;
+  2.  ask the owner for the touch of the key,
+      then replace the root handler (`one-touch-148.sh.txt`);
+  3.  remove `pi-ci-count-launcher`;
+  4.  see whether real adds use the leave-out list (task 254),
+      which has its permission on the dataset of the main checkout since 2026-12-26 17:57,
+      and measure adds,
+      fillings and disk use.
+- **Held commits** (task 268) go into the release after this one,
+  on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one` (`e5697d7ef08`).
+  The second merge of one pull was made by the reconcile of the automatic push,
   which did not know a merge the remote holds under another id
   (`auto_push_reconcile_run.rs`);
   mended,
-  on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one` at `12fa4390c36`.
-  It is not ready:
-  its last control without the change has to settle in the isolated way,
-  two folders use each other,
-  and no whole suite ran since.
-  With a new author since 17:02.
+  its control red without the mend and green with it.
+  Open are two pairs of folders that use each other and two pauses that block a thread
+  (an author since 17:52),
+  and a pull behind a held commit that fails now and then under load
+  (`fix/git-policy-cli-a-pull-behind-a-held-commit-under-load`).
+  Its cause is shown:
+  the service's fast-forward writes its record without the mark that keeps two merges of a worktree apart,
+  so a command that settles a saved merge beside it reads its files as half a merge and fails.
+  The first mend let one leftover record hold back every saved merge of the worktree;
+  sent back on 2026-12-26 at 18:44 with the order to take the mark instead.
+  Claude Sonnet reads the whole before it joins a release.
 - **Two commands that meet one saved merge together** (task 298) could both leave it to the next command,
   seen once in a whole suite on 2026-12-26 at 15:27;
   nothing is lost.
@@ -301,17 +289,17 @@ the others that of 2026-12-25 13:20.
   30.2 and 15.0 seconds.
   The other was held by a `du` in another shell,
   which the message did not name.
-  `fix/git-policy-cli-a-removal-waits-while-the-pool-writes`,
-  for the release after the next one.
-  Both suites were green at 17:34,
-  yet Claude's reading found the wrong signal:
-  it takes the age of the pool's open round for writing.
-  A healthy pool keeps a round open for five seconds;
-  of the 98 rounds the real pool listed at 17:35,
-  69 were open for half a second or longer and one wrote for that long.
-  The time that counts is the last column of `txgs`.
-  The wait had no upper limit either.
-  Its author mends both since 17:36.
+  `fix/git-policy-cli-a-removal-waits-while-the-pool-writes` (`028ce5acc58`),
+  for the release after this one:
+  the wait goes on while the group that is being written now,
+  or the last one that was,
+  took half a second or longer in the pool of the clone,
+  or while root's pass runs,
+  and ends after ten minutes at the latest.
+  A healthy pool keeps a round open for five seconds,
+  so an open round says nothing.
+  Nine controls are green and each is red without its line.
+  Both big suites run on it with alpha.148 merged in (unit `rwp-after-148-6360`).
 - **A real case for the next release**:
   `.claude/worktrees/pi-ci-count-launcher`,
   left by an add cut off on 2026-12-25 at 05:52 and by a removal that did not end
@@ -517,6 +505,12 @@ the others that of 2026-12-25 13:20.
   and a full price listing takes 300 s with it in an agent's unit.
   Delete it when task 290 is on `main`.
 - **`mvm` asks Amazon itself** (task 290).
+  Changes go over HTTPS too on `feat/mvm-cli-amazon-changes-go-over-https`;
+  it lands since 2026-12-26 18:43 (unit `land-amazon-changes-6360`).
+  `aws` runs a change only when it provably never left this computer,
+  so a lost answer never makes a second machine;
+  a real run at Amazon at 18:42 handed nothing to `aws` and left nothing behind.
+  After it come the calls for permissions and sign-in and the bake worker (step 5 of the plan).
   A trial that only read gave the same answers as the program,
   but its 6.4 s were no whole price listing:
   it read the first price page of each region,

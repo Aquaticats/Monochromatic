@@ -40,10 +40,15 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 /// import { GIVEN_UP_FOLDER } from './given_up_clone_records';
 /// ```
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::GIVEN_UP_FOLDER;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::leave_out_list_names::{
+    is_leave_out_list_temp_name,
+    list_file_owner,
+};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     CLAIM_PREFIX_SEPARATOR,
     CLAIM_WORD,
     RETIRED_MOUNT_SUFFIX,
+    SWEPT_CUT_OFF_ADD_SUFFIX,
     RecordKind,
     claim_generation_of,
     claim_prefix,
@@ -76,6 +81,8 @@ pub(super) struct SlotNames {
     pub(super) other_records: BTreeSet<String>,
     /// Slots whose finished removal left its `.retired` receipt.
     pub(super) retired: BTreeSet<String>,
+    /// Slots whose cut-off add sweep left its `.swept` mark.
+    pub(super) swept_cut_off_adds: BTreeSet<String>,
     /// Slots an add left its capture for.
     pub(super) captured: BTreeSet<String>,
     /// Slots a live process claims now.
@@ -217,6 +224,7 @@ fn read_name(
 ) {
     // The two folders the wrapper itself keeps beside its records hold no slot's record.
     if is_known_staging_name(name)
+        || is_leave_out_list_temp_name(name)
         || name == FORCED_ACTS_FOLDER
         || name == LEFT_OVER_FOLDER
         || name == GIVEN_UP_FOLDER
@@ -240,10 +248,19 @@ fn read_name(
         slots.retired.insert(String::from(slot));
         return;
     }
+    // A swept cut-off add's mark needs no registration either, and tells doctor why its folder is gone.
+    if let Some(slot) = name.strip_suffix(SWEPT_CUT_OFF_ADD_SUFFIX)
+        && slot_name_refusal(slot).is_none()
+    {
+        slots.swept_cut_off_adds.insert(String::from(slot));
+        return;
+    }
     let (slot, is_binding) = if let Some(record) = record_name_of(name) {
         (record.slot, matches!(record.kind, RecordKind::Binding))
     } else if let Some(owner) = add_record_slot(name) {
         (String::from(owner), false)
+    } else if let Some((owner, _snapshot)) = list_file_owner(name) {
+        (owner, false)
     } else {
         slots.unknown(format!(
             "unrecognized entry {name:?} in {home:?}. This release writes no such name. Read it, and remove it only when nothing of yours, and no newer release, needs it."

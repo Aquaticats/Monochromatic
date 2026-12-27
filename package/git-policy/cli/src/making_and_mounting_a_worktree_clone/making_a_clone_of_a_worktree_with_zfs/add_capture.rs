@@ -338,6 +338,23 @@ impl super::add_capture_tree::PathWalk for CaptureWalk<'_, '_> {
     }
 }
 
+/// What:
+///  The walk's refusal with the command that continues the add after it is mended.
+/// Why:
+///  A refusal here leaves the branch and the locked registration,
+///  and the same add continues from them,
+///  which the person cannot know without being told.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const walkRefusalWithNextCommand = (reason: string) => `${reason}. Once that is mended, run the same command again: it continues where this one stopped`;
+/// ```
+fn the_walk_refusal_with_the_next_command(reason: String) -> String {
+    return format!(
+        "{reason}. Once that is mended, run the same `git worktree add` command again: it continues where this one stopped"
+    );
+}
+
 pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRefusal> {
     let Some(entries): Option<Vec<crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::StatEntry>> =
         stored_stats(input.index_bytes, input.hash_length)
@@ -368,11 +385,7 @@ pub fn capture_the_source(input: &CaptureInput<'_>) -> Result<Capture, CaptureRe
         entries.iter(),
         &mut walk,
     )
-    .map_err(|reason| {
-        return format!(
-            "{reason}. Once that is mended, run the same `git worktree add` command again: it continues where this one stopped"
-        );
-    })?;
+    .map_err(the_walk_refusal_with_the_next_command)?;
     return Ok(Capture {
         nonce: input.nonce.clone(),
         repository: input.repository.as_os_str().as_bytes().to_vec(),

@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T17:26:55-05:00.
+as of 2026-12-26T18:37:51-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -107,16 +107,18 @@ Being worked on:
     (runs 51989568214 and 51985617526),
     where GitHub's nine legs took up to 33
     (run 51985899427).
-  - With the last run's build in the cache the Rust tests still compile 900 crates,
-    this repository's unchanged ones among them
-    (run 51989568214);
-    Building takes 58% of the crates' time there.
-    Four causes are found:
-    the switch for comparing contents did nothing alone,
-    the IDE builds in a folder the cache did not keep,
-    one build script watches the system's library folder,
-    and build scripts compare times and never contents.
-    `perf/monorepo-task-core-exec-the-cache-remembers-when-each-file-changed` mends them.
+  - Since 2026-12-26T18:37:51-05:00 a Namespace machine builds only what changed:
+    in a second run over all crates it compiled 77 crates where the first compiled 8,164,
+    and took 9.5 minutes
+    (runs 52023140444 and 52019543841),
+    where a run with a full cache had taken 17.
+    Since 2026-12-26T19:02:22-05:00 the window apps' Slint is not built again either:
+    their tests took 163 seconds at most where they had taken 387 with an empty volume
+    (runs 52027759717 and 52026220416).
+    Namespace gives a machine an empty volume now and then,
+    whatever a job wrote:
+    of four volumes written two and a half minutes earlier two came back
+    (run 52020350294).
   - Tests that only fail beside others on a busy machine show up now,
     and each is mended where it goes wrong:
     a speed comparison that one misread turn decided
@@ -125,11 +127,14 @@ Being worked on:
     with its session,
     a comparison that called an unsteady control "nothing learned" where the verdict was certain,
     and a picker test that asked for the end of a server a moment early.
-    The Orca test of a Slint window still falls silent beside other crates:
-    a Slint window that gets the focus before its accessibility tree exists is mended,
-    and run 52003101050 shows that it was not the cause.
-    Its crate runs alone until
-    `fix/nested-wayland-session-cli-orca-speaks-while-other-crates-tests-run-beside-it` finds it.
+    Nobody knows why the Orca test of a Slint window fell silent beside other crates twice
+    (runs 51985617526 and 52003101050):
+    it did not in six runs on a rented machine under heavy load and one of all crates.
+    Its crate is tested alone,
+    which costs 25 seconds,
+    and since 2026-12-26T18:31:25-05:00 a silent test prints the session's log,
+    Orca's log and the processes,
+    so the next one shows the cause.
   - The jobs for the scanner and linter and for the Git wrapper are gone since 2026-12-26T12:10-05:00:
     the Rust checks run what they ran.
     The job "heavy Linux checks" is three jobs of at most eight minutes since 2026-12-26T14:03:12-05:00,
@@ -213,23 +218,17 @@ Being worked on:
   and a crate's type check that its Clippy covers counts as run.
   Since 2026-12-26T17:24:27-05:00 a package's lint tasks that need only Node run with its tests,
   and since 2026-12-26T17:25:58-05:00 five of the root's run in the quick checks:
-  jobs run 1,226 of the 1,488 test,
+  and since 2026-12-26T18:30:26-05:00 the lint tasks with a tool of their own and eight inspections of the nested session run too:
+  jobs run 1,241 of the 1,483 test,
   lint and inspection tasks.
   What is left stands in `ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`:
-  - The lint tasks with a tool of their own
-    (`ci/monorepo-task-core-exec-the-lint-tasks-with-a-tool-of-their-own-run-in-the-push-checks`).
-  - The inspections of the nested session
-    (`ci/nested-wayland-session-cli-its-inspections-run-in-the-push-checks`),
-    and after them those of `ide/app`.
-  - `//:lint.dprint` goes with the next landing,
-    as the owner decided on 2026-12-26.
-  - No job lints the three TypeScript files of the root,
-    `.changeset/changelog.ts`,
-    `.pnpmfile.mjs` and `oxlint.config.ts`.
-- **A crate's release mostly waits for GitHub's machines**
-  (9 of 33 minutes were work in run 51943652747);
-  the Rust tests no longer hold up to twelve of the twenty,
-  so the next releases show whether that is enough.
+  - Three inspections of `ide/app` that need a tool
+    (`ci/ide-app-its-inspections-with-a-tool-run-in-the-push-checks`),
+    and 21 that use a container or a window,
+    of which nobody has looked which need the graphics card they name
+    (`docs/planning-which-inspections-of-the-source-navigator-can-run-in-the-push-checks`).
+  - No job lints the three TypeScript files of the root
+    (`ci/monorepo-task-core-exec-oxlint-reads-the-roots-own-typescript`).
 - **A whole run over every package took 36 minutes**
   (run 51981811494),
   up to 13 of them waiting for one of GitHub's 20 machines.
@@ -243,7 +242,12 @@ Being worked on:
   ([where the time goes, and what would shorten it](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
   its session takes four test processes in place of two,
   and has made the Rust parts of the build cacheable,
-  which `perf/monorepo-task-core-exec-the-android-checks-take-the-rust-parts-from-the-last-run` keeps between runs.
+  which `main` keeps between runs since 2026-12-26T18:34:43-05:00.
+  In two runs of a branch the three legs took 756,
+  717 and 771 seconds with an empty cache and 696,
+  681 and 426 with a full one
+  (runs 52017248542 and 52018980984);
+  whether the split by task still fits is the next question.
   After them come the TypeScript tests,
   whose legs took 9 to 12 minutes in run 52014726012 with the times renewed that day,
   where they had taken 7 to 14 in run 52008228071.
