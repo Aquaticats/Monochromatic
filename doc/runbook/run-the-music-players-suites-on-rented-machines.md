@@ -111,9 +111,17 @@ so the rule ends with `environment variable not found: RUSTUP_TOOLCHAIN`
 Rustup's own one comes first here:
 
 ```sh
-# the repository's root on the rented machine
+# the repository's root on the rented machine, in its own bash
+export RUSTUP_HOME=/opt/mvm-dev-tools/rustup
+export PATH="/opt/mvm-dev-tools/rustup-cargo/bin:$PATH:$HOME/.cargo/bin"
+unset RUSTUP_TOOLCHAIN CARGO CARGO_NET_OFFLINE
+command -v cargo-binstall || cargo install --locked cargo-binstall
 # the releases that chromapm.lock.json names for cargo-dylint and dylint-link
-sh -c 'export RUSTUP_HOME=/opt/mvm-dev-tools/rustup; export PATH="/opt/mvm-dev-tools/rustup-cargo/bin:$PATH:$HOME/.cargo/bin"; unset RUSTUP_TOOLCHAIN CARGO CARGO_NET_OFFLINE; command -v cargo-binstall || cargo install --locked cargo-binstall; cargo binstall -y cargo-dylint@6.7.0 dylint-link@6.7.0; (cd package/linter/monochromatic-lint-closure && rustup component add rustc-dev llvm-tools-preview); env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo dylint --path package/linter/monochromatic-lint-closure --manifest-path package/music-player/desktop-app/Cargo.toml -- --locked'
+cargo binstall -y cargo-dylint@6.7.0 dylint-link@6.7.0
+(cd package/linter/monochromatic-lint-closure && rustup component add rustc-dev llvm-tools-preview)
+SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo dylint \
+  --path package/linter/monochromatic-lint-closure \
+  --manifest-path package/music-player/desktop-app/Cargo.toml -- --locked
 ```
 
 The same lines before `monochromatic-lint` let it run the rule by itself.

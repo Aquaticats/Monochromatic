@@ -82,7 +82,7 @@ The token is made in a shell variable and handed to both places from there,
 so it is written to no file:
 
 ```sh
-env token="$(openssl rand -hex 32)" sh -c 'printf "%s" "$token" | ./node_modules/.bin/launcher exec -- wrangler secret put FLATPAK_WRITE_TOKEN --cwd package/config/flatpak-r2-worker; gh api --method PUT repos/Aquaticats/Monochromatic/environments/music-player-flatpak > /dev/null; printf "%s" "$token" | gh secret set MUSIC_PLAYER_FLATPAK_WRITE_TOKEN --env music-player-flatpak --repo Aquaticats/Monochromatic'
+sh -c 'token=$(openssl rand -hex 32); printf "%s" "$token" | ./node_modules/.bin/launcher exec -- wrangler secret put FLATPAK_WRITE_TOKEN --cwd package/config/flatpak-r2-worker; gh api --method PUT repos/Aquaticats/Monochromatic/environments/music-player-flatpak > /dev/null; printf "%s" "$token" | gh secret set MUSIC_PLAYER_FLATPAK_WRITE_TOKEN --env music-player-flatpak --repo Aquaticats/Monochromatic'
 ```
 
 Expected:
