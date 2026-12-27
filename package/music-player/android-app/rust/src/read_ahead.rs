@@ -39,6 +39,8 @@ use monochromatic_file_read_ahead::{
     HeldFile,
     PIECE_BYTES,
 };
+/// Import the prober hint.
+use symphonia::core::formats::probe::Hint;
 /// What:
 ///     `#[path = "read_ahead_memory.rs"] mod read_ahead_memory;` declares the child module that keeps the memory cap,
 ///     the room for passing use and the list of files read for what is heard.
@@ -459,7 +461,7 @@ impl ReadAhead {
         if let Err(error) = std::thread::Builder::new()
             .name("next track picture probe".to_owned())
             .spawn(move || {
-                crate::decode::limit_picture_room_of_held(&held, probe_length);
+                limit_picture_room_of_held(&held, probe_length);
             })
         {
             tracing::warn!(error = %error, "could not start the next track's picture probe");
@@ -526,3 +528,13 @@ impl ReadAhead {
 #[cfg(test)]
 #[path = "read_ahead_tests.rs"]
 mod tests;
+
+/// Reads only the header of a held file,
+/// and gives it the stretch room when it has a moving picture.
+pub(crate) fn limit_picture_room_of_held(
+    held: &monochromatic_file_read_ahead::HeldFile,
+    length: Option<u64>,
+) {
+    let source = crate::read_ahead::reader_source_that_can_be_interrupted(held, length);
+    truepeak_core::held_container::limit_picture_room_of_held(held, Hint::new(), Box::new(source));
+}

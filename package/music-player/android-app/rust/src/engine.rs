@@ -1246,32 +1246,6 @@ impl Engine {
     pub fn output_failure_was_asked(&self) -> bool {
         return self.control.output_failure_asked.load(Ordering::Acquire);
     }
-
-    /// What:
-    ///      `pub fn play_when_ready(&self) -> bool`.
-    ///  A read-only-borrow poller returning a plain `bool`:
-    ///  the last play INTENT Kotlin asked for (its `playWhenReady`),
-    ///           true from a play / load-and-play request until a pause.
-    /// Why:
-    ///       Lets Kotlin distinguish "the user wants playback" from "audio is actually
-    ///           sounding" (which `is_playing` reports).
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// playWhenReady(): boolean { ... }
-    /// ```
-    pub fn play_when_ready(&self) -> bool {
-        // What:     `self.play_intent`. Read the plain (non-atomic) boolean field directly.
-        //           No trailing `;`, so this bare field access is the tail expression and
-        //           the return value.
-        // Why:      Hand back the stored intent unchanged.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.playIntent;
-        // ```
-        return self.play_intent;
-    }
 }
 
 /// What:

@@ -30,7 +30,6 @@ use symphonia::core::formats::{
     FormatReader,
     SeekMode,
     SeekTo,
-    TrackType,
     probe::Hint,
 };
 use symphonia::core::io::{

@@ -462,16 +462,6 @@ pub trait Source: Send {
     ) -> Result<(), PlayerError>;
 }
 
-/// Reads only the header of a held file,
-/// and gives it the stretch room when it has a moving picture.
-pub(crate) fn limit_picture_room_of_held(
-    held: &monochromatic_file_read_ahead::HeldFile,
-    length: Option<u64>,
-) {
-    let source = crate::read_ahead::reader_source_that_can_be_interrupted(held, length);
-    truepeak_core::held_container::limit_picture_room_of_held(held, Hint::new(), Box::new(source));
-}
-
 /// The same probe and route,
 /// given the held file the source reads when there is one.
 pub(crate) fn open_media_source_with_held(
