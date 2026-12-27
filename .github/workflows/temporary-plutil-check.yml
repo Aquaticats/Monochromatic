@@ -12,5 +12,5 @@ jobs:
   plutil:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
       - run: plutil -lint package/music-player/desktop-app/macos/Info.plist
