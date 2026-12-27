@@ -101,6 +101,9 @@ jobs:
             $g.Dispose(); $bmp.Dispose()
           }
           Close-Explorer
+          Start-Explorer "`"$folder`""
+          Start-Sleep -Seconds 2
+          Close-Explorer
           foreach ($case in @('none', 'other')) {
             foreach ($name in $names) {
               Close-Explorer
