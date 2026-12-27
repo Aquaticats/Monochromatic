@@ -9,13 +9,17 @@ use super::*;
 use monochromatic_waiting_in_tests::{
     A_HANG,
     returns_while_held,
+    wait_until,
 };
 use std::io::{
     BufRead,
     BufReader,
 };
 use std::os::fd::AsRawFd;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::{
     Child,
     Command,
@@ -295,7 +299,7 @@ impl Stage {
         return Surroundings {
             bus: Some(self.bus.address.clone()),
             in_flatpak,
-            open_folder: Arc::new(move |folder| {
+            open_folder: Arc::new(move |folder, _token| {
                 opened
                     .lock()
                     .expect("the opened lock is not poisoned")
@@ -420,13 +424,43 @@ fn a_file_manager_error_opens_the_folder() {
 }
 
 #[test]
-fn a_file_manager_that_never_answers_opens_the_folder() {
+fn a_file_manager_that_never_answers_opens_nothing_more() {
     let stage = Stage::new("silent.flac");
     let _service = serve_file_manager(&stage, FileManagerBehaviour::Silent);
     let surroundings = stage.surroundings(false, Duration::from_millis(200));
     let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(answer, Ok(Shown::FolderOpened));
-    assert_eq!(stage.opened_folders().len(), 1);
+    assert_eq!(
+        answer,
+        Err(ShowError::NoAnswer("within 200ms".to_string()))
+    );
+    assert!(
+        stage.opened_folders().is_empty(),
+        "a call that ran out of time opens no second window"
+    );
+}
+
+#[test]
+fn a_file_manager_that_answers_after_the_bound_opens_no_second_window() {
+    let stage = Stage::new("late.flac");
+    let (_service, calls, release) = serve_file_manager(&stage, FileManagerBehaviour::Held);
+    let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+    *release.lock().expect("the release lock is not poisoned") = Some(release_rx);
+    let surroundings = stage.surroundings(false, Duration::from_millis(200));
+    let answer = show_in_surroundings(&stage.song, None, &surroundings);
+    assert_eq!(
+        answer,
+        Err(ShowError::NoAnswer("within 200ms".to_string()))
+    );
+    assert!(
+        stage.opened_folders().is_empty(),
+        "the held file manager answers late, so no folder-only opening runs"
+    );
+    release_tx.send(()).expect("the held service is released");
+    wait_until(
+        "the late answer reached the played file manager",
+        || return calls.lock().expect("the call lock is not poisoned").len() == 1,
+    );
+    assert_eq!(stage.opened_folders().len(), 0);
 }
 
 #[test]
@@ -472,23 +506,29 @@ fn a_portal_error_opens_the_folder() {
 }
 
 #[test]
-fn a_portal_that_never_answers_opens_the_folder() {
+fn a_portal_that_never_answers_opens_nothing_more() {
     let stage = Stage::new("portal-silent.flac");
     let _service = serve_portal(&stage, PortalBehaviour::Silent);
     let surroundings = stage.surroundings(true, Duration::from_millis(200));
     let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(answer, Ok(Shown::FolderOpened));
-    assert_eq!(stage.opened_folders().len(), 1);
+    assert_eq!(
+        answer,
+        Err(ShowError::NoAnswer("within 200ms".to_string()))
+    );
+    assert!(stage.opened_folders().is_empty());
 }
 
 #[test]
-fn a_portal_call_that_never_answers_opens_the_folder() {
+fn a_portal_call_that_never_answers_opens_nothing_more() {
     let stage = Stage::new("portal-hangs.flac");
     let _service = serve_portal(&stage, PortalBehaviour::Hangs);
     let surroundings = stage.surroundings(true, Duration::from_millis(200));
     let answer = show_in_surroundings(&stage.song, None, &surroundings);
-    assert_eq!(answer, Ok(Shown::FolderOpened));
-    assert_eq!(stage.opened_folders().len(), 1);
+    assert_eq!(
+        answer,
+        Err(ShowError::NoAnswer("within 200ms".to_string()))
+    );
+    assert!(stage.opened_folders().is_empty());
 }
 
 #[test]
@@ -529,13 +569,91 @@ fn the_caller_thread_is_free_while_the_file_manager_holds_the_call() {
     assert_eq!(answer, Ok(Shown::Selected));
 }
 
+/// Writes an executable stand-in opener into this stage's folder,
+/// whose body is `body` after the shell's shebang.
+fn stand_in_opener(
+    stage: &Stage,
+    body: &str,
+) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let path: PathBuf = stage.root.join("stand-in-opener.sh");
+    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("the stand-in is written");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))
+        .expect("the stand-in is executable");
+    return path;
+}
+
+#[test]
+fn a_folder_opener_receives_the_activation_token_and_succeeds_on_zero() {
+    let stage = Stage::new("token.flac");
+    let opener = stand_in_opener(
+        &stage,
+        "printf '%s' \"$XDG_ACTIVATION_TOKEN\" > \"$1/token.txt\"",
+    );
+    let folder: &Path = stage.song.parent().expect("a parent");
+    let answer = open_with_program(
+        opener.to_str().expect("the path is UTF-8"),
+        folder,
+        Some("token-9"),
+    );
+    assert_eq!(answer, Ok(()));
+    assert_eq!(
+        std::fs::read_to_string(folder.join("token.txt")).expect("the token file is written"),
+        "token-9"
+    );
+}
+
+#[test]
+fn a_folder_opener_that_exits_nonzero_is_reported() {
+    let stage = Stage::new("exit-fails.flac");
+    let opener = stand_in_opener(&stage, "exit 3");
+    let answer = open_with_program(
+        opener.to_str().expect("the path is UTF-8"),
+        stage.song.parent().expect("a parent"),
+        None,
+    );
+    let error: String = answer.expect_err("a nonzero exit is a failure");
+    assert!(error.contains("exited with"), "got {error:?}");
+    assert!(error.contains('3'), "got {error:?}");
+}
+
+#[test]
+fn a_folder_opener_that_stays_in_the_foreground_counts_as_opened_and_is_reaped_later() {
+    let stage = Stage::new("foreground.flac");
+    let folder: &Path = stage.song.parent().expect("a parent");
+    let opener = stand_in_opener(
+        &stage,
+        "echo $$ > \"$1/pid.txt\"\nwhile [ ! -f \"$1/release\" ]; do sleep 0.01; done",
+    );
+    let opener_path = opener.to_str().expect("the path is UTF-8");
+    let bound = Duration::from_millis(200);
+    let started = std::time::Instant::now();
+    let answer = open_with_program(opener_path, folder, None);
+    let waited: Duration = started.elapsed();
+    assert_eq!(answer, Ok(()));
+    assert!(waited >= bound, "the opener returned after {waited:?}");
+    let pid_text: String = std::fs::read_to_string(folder.join("pid.txt"))
+        .expect("the opener wrote its process id");
+    let pid: &str = pid_text.trim();
+    let process = format!("/proc/{pid}");
+    assert!(
+        Path::new(&process).exists(),
+        "the opener still runs when the answer came"
+    );
+    std::fs::write(folder.join("release"), b"done").expect("the release file is written");
+    wait_until(
+        "the waiting thread reaped the foreground opener",
+        || return !Path::new(&process).exists(),
+    );
+}
+
 #[test]
 fn the_folder_opener_failure_is_reported() {
     let stage = Stage::new("opener-fails.flac");
     let surroundings = Surroundings {
         bus: Some(stage.bus.address.clone()),
         in_flatpak: false,
-        open_folder: Arc::new(|_folder| return Err("xdg-open: not found".to_string())),
+        open_folder: Arc::new(|_folder, _token| return Err("xdg-open: not found".to_string())),
         bound: Duration::from_millis(200),
     };
     let answer = show_in_surroundings(&stage.song, None, &surroundings);
@@ -553,7 +671,7 @@ fn a_root_path_has_no_folder() {
         &Surroundings {
             bus: None,
             in_flatpak: false,
-            open_folder: Arc::new(|_folder| return Ok(())),
+            open_folder: Arc::new(|_folder, _token| return Ok(())),
             bound: Duration::from_millis(10),
         },
     );

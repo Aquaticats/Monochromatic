@@ -426,6 +426,7 @@ fn file_action_error_of_show(error: ShowInFileManagerError) -> FileActionError {
     return match error {
         ShowInFileManagerError::NoFolder(path) => FileActionError::NoParent(path),
         ShowInFileManagerError::CouldNotStart(detail) => FileActionError::Spawn(detail),
+        ShowInFileManagerError::NoAnswer(detail) => FileActionError::NoAnswer(detail),
     };
 }
 

@@ -61,12 +61,19 @@ and makes the same `ShowItems` call on the host.
 The portal is therefore the only route from a Flatpak,
 and the direct call is the shorter route outside one.
 
-Where the call is missing,
-refuses,
-or does not answer within `STEP_BOUND` (three seconds),
-`xdg-open` opens the folder as it did before and the answer is `Shown::FolderOpened`.
+Where the call is missing or answers with an error (`STEP_BOUND` is twenty-five seconds,
+D-Bus's own default call timeout),
+`xdg-open` opens the folder as it did before with the activation token in `XDG_ACTIVATION_TOKEN`,
+and the answer is `Shown::FolderOpened` or a `ShowError::CouldNotStart` when its exit status is not zero.
 The message the player shows then says the folder opened,
 not that the song was shown.
+When the time runs out before the file manager answers,
+nothing else opens and the answer is `ShowError::NoAnswer`,
+which says the file manager did not answer.
+The crate waits for the programs it starts and answers from their exit status;
+one that still runs after two seconds (`XDG_OPEN_FOREGROUND_BOUND`,
+for desktops whose `xdg-open` stays in the foreground) counts as opened,
+and a detached thread keeps waiting for it only to reap it.
 
 ## macOS
 
@@ -75,6 +82,8 @@ which asks Finder for the folder with the file selected and raises Finder.
 It stays as it was:
 it is already the system's selection call and shorter than reaching
 `NSWorkspace`'s `activateFileViewerSelectingURLs` through the Objective-C runtime.
+The crate waits for `open` to end and answers `Shown::Selected` only on a zero exit status;
+any other status or a missing `open` is `ShowError::CouldNotStart`.
 
 ## Windows
 

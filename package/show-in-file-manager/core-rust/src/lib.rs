@@ -86,7 +86,7 @@ pub enum Shown {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ShowError = { kind: 'no-folder'; path: string } | { kind: 'could-not-start'; detail: string };
+/// type ShowError = { kind: 'no-folder'; path: string } | { kind: 'could-not-start'; detail: string } | { kind: 'no-answer'; detail: string };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShowError {
@@ -98,6 +98,13 @@ pub enum ShowError {
     /// No file manager could be started.
     CouldNotStart(
         /// What the system said.
+        String,
+    ),
+    /// The file manager did not answer within its bound,
+    /// so nothing else was opened either.
+    NoAnswer(
+        /// How long it waited,
+        /// worded as the rest of the sentence.
         String,
     ),
 }
@@ -113,6 +120,9 @@ impl fmt::Display for ShowError {
             Self::NoFolder(path) => write!(formatter, "{} has no folder to open", path.display()),
             Self::CouldNotStart(detail) => {
                 write!(formatter, "The file manager could not be started: {detail}")
+            }
+            Self::NoAnswer(detail) => {
+                write!(formatter, "The file manager did not answer {detail}")
             }
         };
     }

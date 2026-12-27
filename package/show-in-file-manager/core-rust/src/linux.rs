@@ -9,10 +9,11 @@
 //! the activation token;
 //! xdg-desktop-portal calls the host's `FileManager1.ShowItems` with the host path and falls
 //! back to opening the folder when that service is absent.
-//! Where the call fails,
-//! is missing or does not answer in time,
+//! Where the call fails
+//! or is missing,
 //! `xdg-open` opens the folder as it did before,
 //! and the answer says only the folder was opened.
+//! A call that times out opens nothing more and answers that the file manager did not answer.
 
 /// Imports the map of options and responses.
 /// What:
@@ -33,12 +34,19 @@ use std::fs::File;
 /// Why:
 ///     the caller lends the file's path.
 use std::path::Path;
+/// Imports the process types of the folder opener and the channel its waiter answers on.
+use std::process::{
+    Child,
+    Command,
+};
 /// Imports the shared owner of the folder opener.
 /// What:
 ///     `Arc` counts owners of one value across threads.
 /// Why:
 ///     the test's stand-in and the production call both keep a folder opener.
 use std::sync::Arc;
+/// Imports the channel that receives an opener's exit status.
+use std::sync::mpsc;
 /// Imports the process id and counter that name a portal request.
 /// What:
 ///     `AtomicU64` is a whole number two threads change without taking turns.
@@ -89,9 +97,21 @@ use crate::{
 
 /// The longest one bus step may take.
 /// Why:
-/// a bus that stops answering or a service that never replies must not hold the worker thread longer.
-/// Three seconds is the bound the player's other bus steps use.
-pub const STEP_BOUND: Duration = Duration::from_secs(3);
+///     a bus that stops answering must not hold the worker thread longer,
+///     and starting a file manager from a slow drive takes longer than the player's other bus steps' three seconds.
+///     Twenty-five seconds is D-Bus's own default call timeout (the D-Bus specification's message timeout).
+///     When it runs out nothing else opens and the answer says the file manager did not answer.
+pub const STEP_BOUND: Duration = Duration::from_secs(25);
+
+/// How long `xdg-open` may stay in the foreground before the folder counts as opened.
+/// Why:
+///     some desktops' `xdg-open` stays in the foreground until the opened folder's window closes.
+///     Written by Claude:
+/// two seconds,
+/// no workload measurement;
+///     on desktops whose `xdg-open` returns it exits in milliseconds,
+///     and the bound only spares the person a message that waits for a foreground opener.
+const XDG_OPEN_FOREGROUND_BOUND: Duration = Duration::from_secs(2);
 
 /// The bus name of the freedesktop file manager interface.
 const FILE_MANAGER_NAME: &str = "org.freedesktop.FileManager1";
@@ -123,8 +143,9 @@ pub(crate) struct Surroundings {
     pub(crate) bus: Option<String>,
     /// Whether the Flatpak sandbox hides `org.freedesktop.FileManager1`.
     pub(crate) in_flatpak: bool,
-    /// Opens a folder with no file selected.
-    pub(crate) open_folder: Arc<dyn Fn(&Path) -> Result<(), String> + Send + Sync>,
+    /// Opens a folder with no file selected,
+    /// giving the activation token to the folder opener.
+    pub(crate) open_folder: Arc<dyn Fn(&Path, Option<&str>) -> Result<(), String> + Send + Sync>,
     /// The longest one bus step may take.
     pub(crate) bound: Duration,
 }
@@ -146,12 +167,87 @@ impl Surroundings {
 }
 
 /// Opens a folder with `xdg-open`,
-/// as the player did before.
-fn open_with_xdg_open(folder: &Path) -> Result<(), String> {
-    return match std::process::Command::new("xdg-open").arg(folder).spawn() {
-        Ok(_child) => Ok(()),
-        Err(error) => Err(format!("xdg-open: {error}")),
+/// as the player did before,
+/// and checks its exit status.
+fn open_with_xdg_open(
+    folder: &Path,
+    activation_token: Option<&str>,
+) -> Result<(), String> {
+    return open_with_program("xdg-open", folder, activation_token);
+}
+
+/// What:
+///     `open_with_program` starts `program` on `folder` with the activation token as
+///     `XDG_ACTIVATION_TOKEN`,
+///     waits for it to end,
+///     and answers from its exit status.
+/// Why:
+///     an opener that stays in the foreground on some desktops is answered as opened after
+///     `XDG_OPEN_FOREGROUND_BOUND`,
+///     and its waiting thread goes on waiting only to clear the dead process away.
+fn open_with_program(
+    program: &str,
+    folder: &Path,
+    activation_token: Option<&str>,
+) -> Result<(), String> {
+    let mut command: Command = Command::new(program);
+    command.arg(folder);
+    if let Some(token) = activation_token {
+        command.env("XDG_ACTIVATION_TOKEN", token);
+    }
+    let child: Child = match command.spawn() {
+        Ok(child) => child,
+        Err(error) => return Err(format!("{program}: {error}")),
     };
+    return wait_for_open_program(child, program, XDG_OPEN_FOREGROUND_BOUND);
+}
+
+/// What:
+///     `wait_for_open_program` waits up to `bound` for `child` to end,
+///     answers from its exit status,
+///     and leaves the process to a thread that goes on waiting when it still runs.
+/// Why:
+///     every started program must be waited for,
+///     and a failed opener must not count as opened.
+fn wait_for_open_program(
+    child: Child,
+    program: &str,
+    bound: Duration,
+) -> Result<(), String> {
+    let (exit_tx, exit_rx) = mpsc::channel();
+    let waiter = std::thread::Builder::new()
+        .name(format!("{program}-wait"))
+        .spawn(move || {
+            let mut opener = child;
+            let _ = exit_tx.send(opener.wait());
+        });
+    if let Err(error) = waiter {
+        return Err(format!("{program}: no thread could wait for it: {error}"));
+    }
+    return match exit_rx.recv_timeout(bound) {
+        Ok(Ok(status)) => {
+            if status.success() {
+                Ok(())
+            } else {
+                Err(format!("{program} exited with {status}"))
+            }
+        }
+        Ok(Err(error)) => Err(format!("{program}: {error}")),
+        Err(mpsc::RecvTimeoutError::Timeout) => Ok(()),
+        Err(mpsc::RecvTimeoutError::Disconnected) => {
+            Err(format!("{program}: its waiter ended without a status"))
+        }
+    };
+}
+
+/// Why one selection call did not open the file selected.
+enum StepFailure {
+    /// The time ran out before the file manager answered;
+    /// nothing else may open.
+    NoAnswer(String),
+    /// The bus or the service answered with an error;
+    /// the folder alone may still open.
+    Refused(String),
 }
 
 /// What:
@@ -178,27 +274,19 @@ pub(crate) fn show_in_surroundings(
     let Some(parent) = path.parent() else {
         return Err(ShowError::NoFolder(path.to_path_buf()));
     };
-    let selected: bool = if surroundings.in_flatpak {
-        match open_directory_through_portal(path, activation_token, surroundings) {
-            Ok(()) => true,
-            Err(reason) => {
-                tracing::debug!(%reason, "the portal did not select the file");
-                false
-            }
-        }
+    let failure: Option<StepFailure> = if surroundings.in_flatpak {
+        open_directory_through_portal(path, activation_token, surroundings).err()
     } else {
-        match announce_selected_item(path, activation_token, surroundings) {
-            Ok(()) => true,
-            Err(reason) => {
-                tracing::debug!(%reason, "FileManager1 did not select the file");
-                false
-            }
-        }
+        announce_selected_item(path, activation_token, surroundings).err()
     };
-    if selected {
-        return Ok(Shown::Selected);
+    match failure {
+        None => return Ok(Shown::Selected),
+        Some(StepFailure::NoAnswer(detail)) => return Err(ShowError::NoAnswer(detail)),
+        Some(StepFailure::Refused(reason)) => {
+            tracing::debug!(%reason, "the selection call failed; opening the folder instead");
+        }
     }
-    return match (surroundings.open_folder)(parent) {
+    return match (surroundings.open_folder)(parent, activation_token) {
         Ok(()) => Ok(Shown::FolderOpened),
         Err(detail) => Err(ShowError::CouldNotStart(detail)),
     };
@@ -213,7 +301,7 @@ fn announce_selected_item(
     path: &Path,
     activation_token: Option<&str>,
     surroundings: &Surroundings,
-) -> Result<(), String> {
+) -> Result<(), StepFailure> {
     let address: String = file_address_of(path);
     let startup_id: &str = activation_token.unwrap_or("");
     let bus: Option<&str> = surroundings.bus.as_deref();
@@ -231,7 +319,7 @@ fn announce_selected_item(
             .await?;
         return Ok(());
     })
-    .map_err(|error| return error.to_string());
+    .map_err(|error| return error.into_failure(bound));
 }
 
 /// What:
@@ -245,8 +333,9 @@ fn open_directory_through_portal(
     path: &Path,
     activation_token: Option<&str>,
     surroundings: &Surroundings,
-) -> Result<(), String> {
-    let file: File = File::open(path).map_err(|error| format!("{}: {error}", path.display()))?;
+) -> Result<(), StepFailure> {
+    let file: File = File::open(path)
+        .map_err(|error| return StepFailure::Refused(format!("{}: {error}", path.display())))?;
     let bus: Option<&str> = surroundings.bus.as_deref();
     let bound: Duration = surroundings.bound;
     let handle_token: String = next_handle_token();
@@ -296,7 +385,47 @@ fn open_directory_through_portal(
             "the portal's response stream ended without an answer".to_string(),
         ));
     })
-    .map_err(|error| return error.to_string());
+    .map_err(|error| return error.into_failure(bound));
+}
+
+/// Why one bounded bus step failed.
+enum StepError {
+    /// The bound ran out before the step or the file manager answered.
+    TimedOut,
+    /// The bus or the service answered with an error.
+    Bus(zbus::Error),
+}
+
+impl StepError {
+    /// What:
+    ///     `into_failure` words the step's failure for the caller that decides on the fallback.
+    /// Why:
+    ///     a timeout opens nothing more while an error answer falls back to the folder alone.
+    fn into_failure(
+        self,
+        bound: Duration,
+    ) -> StepFailure {
+        return match self {
+            Self::TimedOut => StepFailure::NoAnswer(format!("within {bound:?}")),
+            Self::Bus(error) => StepFailure::Refused(error.to_string()),
+        };
+    }
+}
+
+/// What:
+///     `classify_bus_error` tells a timeout the bus reported itself from an error answer.
+/// Why:
+///     zbus reports its own method timeout as an `InputOutput` error of kind `TimedOut`,
+///     and that answer must not open a second window either.
+fn classify_bus_error(error: zbus::Error) -> StepError {
+    let timed_out: bool = match &error {
+        zbus::Error::InputOutput(inner) => inner.kind() == std::io::ErrorKind::TimedOut,
+        _ => false,
+    };
+    if timed_out {
+        return StepError::TimedOut;
+    }
+    return StepError::Bus(error);
 }
 
 /// What:
@@ -307,15 +436,17 @@ fn open_directory_through_portal(
 fn bounded<T>(
     bound: Duration,
     work: impl std::future::Future<Output = zbus::Result<T>>,
-) -> zbus::Result<T> {
+) -> Result<T, StepError> {
     return zbus::block_on(async {
-        let runtime = SharedRuntime::current()?;
+        let runtime = SharedRuntime::current()
+            .map_err(|error| return StepError::Bus(error.into()))?;
         return match runtime.timeout(bound, work).await {
-            Ok(outcome) => outcome,
-            Err(timed_out) => Err(zbus::Error::from(std::io::Error::new(
-                std::io::ErrorKind::TimedOut,
-                format!("the D-Bus step did not finish within {bound:?}: {timed_out}"),
-            ))),
+            Ok(Ok(value)) => Ok(value),
+            Ok(Err(error)) => Err(classify_bus_error(error)),
+            Err(timed_out) => {
+                tracing::debug!(?bound, ?timed_out, "a D-Bus step ran out of time");
+                Err(StepError::TimedOut)
+            }
         };
     });
 }

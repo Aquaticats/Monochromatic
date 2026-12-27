@@ -67,6 +67,13 @@ pub enum FileActionError {
         /// What the system reported.
         String,
     ),
+    /// The file manager did not answer within its bound,
+    /// so nothing else was opened either.
+    NoAnswer(
+        /// How long it waited,
+        /// worded as the rest of the sentence.
+        String,
+    ),
     /// The file could not be moved to the trash;
     /// the text is the whole plain sentence to show.
     Trash(
@@ -118,6 +125,9 @@ impl fmt::Display for FileActionError {
                     "The clipboard could not be written: {}",
                     detail_shown(detail)
                 )
+            }
+            Self::NoAnswer(detail) => {
+                write!(formatter, "The file manager did not answer {}", detail_shown(detail))
             }
             Self::Trash(sentence) | Self::Restore(sentence) => formatter.write_str(sentence),
         };

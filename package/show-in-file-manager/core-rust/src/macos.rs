@@ -11,10 +11,14 @@ use crate::{
 use std::path::Path;
 
 /// What:
-///     `show` asks macOS to open Finder on `path`'s folder with `path` selected.
+///     `show` asks macOS to open Finder on `path`'s folder with `path` selected,
+///     waits for `open` to end,
+///     and answers from its exit status.
 /// Why:
 ///     `open -R` is the system's own reveal call and is shorter than reaching AppKit's
-///     `activateFileViewerSelectingURLs` through the Objective-C runtime.
+///     `activateFileViewerSelectingURLs` through the Objective-C runtime;
+///     a zero exit means Finder was told to show the file,
+///     and any other status is a failure.
 pub(crate) fn show(
     path: &Path,
     _activation_token: Option<&str>,
@@ -22,9 +26,12 @@ pub(crate) fn show(
     return match std::process::Command::new("open")
         .arg("-R")
         .arg(path)
-        .spawn()
+        .status()
     {
-        Ok(_child) => Ok(Shown::Selected),
+        Ok(status) if status.success() => Ok(Shown::Selected),
+        Ok(status) => Err(ShowError::CouldNotStart(format!(
+            "open exited with {status}"
+        ))),
         Err(error) => Err(ShowError::CouldNotStart(format!("open: {error}"))),
     };
 }
