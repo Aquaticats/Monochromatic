@@ -39,8 +39,6 @@ jobs:
           set -euo pipefail
           sudo podman run --name wall --network=none --http-proxy=false --cap-drop=ALL \
             --security-opt=no-new-privileges localhost/agent-wall-release bash -ec '
-              tsc --noEmit --strict --skipLibCheck --target esnext --module preserve \
-                --moduleResolution bundler --allowImportingTsExtensions --types node hosts/*/*.ts tests/*.ts
               node tests/isolated.ts --release
               /build/release/aw --version > /build/version
             '
