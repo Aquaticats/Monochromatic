@@ -43,6 +43,7 @@ The screenshots collect the final frames from the [standalone recordings](record
 
 - [Walkthrough and installation](frames/walkthrough-and-installation.png)
 - [Service lifecycle and Claude Code Mods](frames/service-and-claude-mods.png)
+- [Corrected Claude listener comparison](frames/claude-listeners.png)
 - [Runtime, storage and reach](frames/runtime-storage-and-reach.png)
 - [Reading and filtering the journal](frames/reading-and-filtering-the-journal.png)
 - [Journal posts and addressing](frames/journal-posts-and-addressing.png)
@@ -155,6 +156,52 @@ One headless run printed `SharedImageManager::ProduceMemory` errors on standard 
 The same check with `--disable-gpu` rendered the page without those diagnostics.
 No browser setting changed.
 
-The next step is to settle service activity and the remaining integrations with the owner.
+## Claude listener correction at 2026-12-27T04:51:14-05:00
+
+The owner challenged the comparison with “Your 3 "no bg listener or persistent state" is probably overstating it.”
+Codex retracts that limitation.
+It described one proposed short-lived command.
+Every variant can retain state through the Rust service and SQLite.
+Claude can keep a file watcher running after an individual command exits.
+The [corrected comparison](compare.html#claude-file-watch) includes the alternatives in `3bd236a2d3b` and `3755a015ba9`.
+The [idle policy](../../decision/agent-wall.md) was selected independently.
+
+Codex checked the outputs of an isolated Claude Code 2.1.358 experiment run by its research agent.
+It used a disposable home,
+a loopback-only network namespace,
+Node 26.15.1 and the repository's [local response server][server] with request markers.
+The client ran with `--print --input-format stream-json --output-format stream-json --include-hook-events --verbose`.
+Standard input stayed open after the first result.
+The [session hook][start] registered an existing absolute file through `watchPaths`.
+The runner wrote a fresh marker after each completed turn.
+
+- With [`asyncRewake`][fields] enabled,
+  the [`FileChanged`][watch] command wrote the marker to standard error and exited 2.
+  Claude reported `hook_response FileChanged error 2` on each write.
+  Requests two and three carried the respective markers without another user prompt.
+  The client exited 0.
+- With [`async`][background] enabled,
+  the command returned a JSON `systemMessage` and exited 0.
+  No new turn began in the six seconds before the control prompt.
+  The next request included the marker and that prompt.
+- This establishes delivery on separated writes in that streaming client.
+  It leaves interactive use,
+  concurrent writes,
+  replay after a crash and real model reactions open.
+  A [plugin monitor][monitor] is another way to receive repeated notices.
+  Its declaration passed validation only.
+  It skips print mode and [repository-scope plugins][scope].
+
+The final frame and seek checks covered the active choices in both color schemes.
+All 56 embedded recordings matched their standalone files.
+The owner has yet to choose the Claude adapter and idle wake behavior.
 Review the resulting design with another model vendor before requesting confirmation.
 No independent design review or implementation has taken place.
+
+[server]: ../../../package/claude-code-plugin/source/src/runtime/hook-deadline-probe-stand-in.ts
+[start]: https://code.claude.com/docs/en/hooks#sessionstart-decision-control
+[fields]: https://code.claude.com/docs/en/hooks#command-hook-fields
+[watch]: https://code.claude.com/docs/en/hooks#filechanged
+[background]: https://code.claude.com/docs/en/hooks#run-hooks-in-the-background
+[monitor]: https://code.claude.com/docs/en/plugins/components#monitors
+[scope]: https://code.claude.com/docs/en/plugins/loading#trust-check-and-component-limits-for-repository-plugins
