@@ -332,6 +332,7 @@ core_exec_test_reads = [
     "../../music-player/desktop-app/flatpak/dev.monochromatic.musicplayer.yml",
     "../../music-player/desktop-app/macos/Info.plist",
     "../../music-player/desktop-app/windows/*",
+    "../../music-player/desktop-e2e/src/cli.ts",
     "../../music-player/paired-text/Cargo.toml",
     "../../music-player/paired-text/src/**",
     "../../music-player/search-core/Cargo.lock",

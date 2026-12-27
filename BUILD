@@ -6600,6 +6600,7 @@ files(
         "package/music-player/desktop-app/flatpak/dev.monochromatic.musicplayer.yml",
         "package/music-player/desktop-app/macos/Info.plist",
         "package/music-player/desktop-app/windows/*",
+        "package/music-player/desktop-e2e/src/cli.ts",
         "package/music-player/paired-text/Cargo.toml",
         "package/music-player/paired-text/src/**",
         "package/music-player/search-core/Cargo.lock",
