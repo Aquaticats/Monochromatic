@@ -51,16 +51,16 @@ Its manually ordered lists cannot validate any of those matching rules.
 
 ## Independent membership choice
 
-- **D:
-  direct names only.**
+- D:
+  direct names only.
   Folder names and track filenames can contribute hits;
   parent names stay visible as disambiguating context but do not themselves expand into track hits.
   The sample keeps the six directly named rows.
   This avoids adding parent-only child tracks to the result set,
   but a track whose own filename lacks the query is not a separate hit.
   Whether activating the folder can lead to its contents remains open under review task 129.
-- **P:
-  include immediate-parent-only track hits.**
+- P:
+  include immediate-parent-only track hits.
   The sample adds `Another Xronixle` with `Track · Camellia · parent-only match`.
   It can surface a relevant track directly,
   but a large folder name match could add many child rows in addition to its folder result.

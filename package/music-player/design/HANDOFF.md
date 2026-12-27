@@ -1195,7 +1195,7 @@ Read in this order:
     current status,
    what to do next,
     and how the files work.
-2. **review-notes.md**:
+2. review-notes.md:
    the mistakes made so far and the standing instructions from the user.
     Read this before you build anything.
     **Everything in it is binding,
@@ -1204,18 +1204,18 @@ Read in this order:
     rules here are recorded absolutely and are never to be softened,
     hedged,
     or narrowed to the one candidate that prompted them (5f).
-3. **decisions.md**:
+3. decisions.md:
    every settled decision,
     with the reasoning and what was rejected.
-4. **open-questions.md**:
+4. open-questions.md:
    what is unresolved,
     what was already tried,
     and what to build.
-5. **md3-tokens.md**:
+5. md3-tokens.md:
    verified Material Design 3 spec values and how to look up more.
-6. **device-metrics.md**:
+6. device-metrics.md:
    real screen dimensions for the target device.
-7. **candidates.md**:
+7. candidates.md:
    inventory of the exploratory Design Components in candidates/.
 
 ---
@@ -1225,17 +1225,17 @@ Read in this order:
 A **local-file music player** for people with **big local music libraries**,
 built for:
 
-- **Android**:
+- Android:
   Jetpack Compose
-- **Desktop**:
+- Desktop:
   macOS,
    Windows and Linux,
    in **Slint** (settled 2026-09-03,
    A4;
    the cost of hand-porting MD3 components to it was accepted explicitly)
 
-**This is a product with users,
-not a personal tool.**
+This is a product with users,
+not a personal tool.
 The user,
 when an earlier handoff called it one:
 "this isn't a one-person project.
@@ -1263,9 +1263,9 @@ and where the two platforms disagree the Android constraint wins (for example,
 
 - Not a streaming client.
 - Not a library manager.
-   **Tags are not read,
+   Tags are not read,
     and the only database is the true-peak cache
-    (`package/music-player/desktop-app/README.md`).**
+    (`package/music-player/desktop-app/README.md`).
    The filesystem is the library:
    directories are the organising structure,
    filenames are the titles.
@@ -1313,9 +1313,7 @@ a letter rail that adapts to the library's writing systems (D28),
 and that letter's names as **plain text,
 several per line** (D31).
 
-**The three NOs,
-all learned the hard way (D17,
-review-notes 5b/5d):**
+#### The three NOs, all learned the hard way (D17, review-notes 5b/5d)
 1. No sub-letter segmentation in any form,
    no Ca / Ch / Cr,
     no tabs,
@@ -1361,18 +1359,18 @@ the hardware and the habits better than any design rationale does,
 but "what one person prefers" is no longer a sufficient argument for a product decision.
 The project holds itself to these working standards:
 
-- **Every number comes from a source.**
+- Every number comes from a source.
    Spec figures come from the token files
   (md3-tokens.md);
    device dimensions come from published hardware specs converted to dp (device-metrics.md).
    A remembered number is not a number.
-- **Visual and behavioural questions get built,
-   not described.**
+- Visual and behavioural questions get built,
+   not described.
    If the answer depends on how something looks or moves,
    make two or three real candidates and compare them side by side.
    Prose is for reasoning,
    not for evaluating layouts.
-- **Design calls belong to the designer.**
+- Design calls belong to the designer.
    Bring a recommendation and the reasoning behind it.
    Choices that only the owner can make,
   their library,
@@ -1402,7 +1400,7 @@ The project holds itself to these working standards:
    and the correction that "no chips" meant the styling and not the wrapped layout.
    Write that field into the form first,
    so it cannot be dropped at the end.
-- **Every design-question round is one self-contained HTML form.**
+- Every design-question round is one self-contained HTML form.
   Embed its visual candidates,
    pros,
    cons,
@@ -1424,20 +1422,20 @@ The project holds itself to these working standards:
    place the screenshot inside its screen opening;
   never clip it to reveal the questionnaire surface.
    A chat-only round is not a delivered design question (review-notes 5i and standing standard 9).
-- **Update this handover continuously.**
+- Update this handover continuously.
    Record every correction,
    answer,
    decision,
   candidate and verification result when it happens;
    never wait for the session end
   (review-notes standing standard 10).
-- **Open threads get closed as a set.**
+- Open threads get closed as a set.
    Half-answering a list and leaving the rest as prose wastes a review cycle.
-- **Known defects get flagged,
-   not buried.**
+- Known defects get flagged,
+   not buried.
    Saying "this variant still reflows" costs one sentence;
    letting it be discovered costs the review.
-- **Check every candidate against the recorded NOs before showing it.**
+- Check every candidate against the recorded NOs before showing it.
    Five picker candidates died to rules already written down (review-notes 5d).
    A rejection is recorded as a general NO,
    not as a nuance about one presentation.
@@ -1448,7 +1446,7 @@ The project holds itself to these working standards:
 
 Terms used throughout these docs and in the candidate filenames:
 
-- **transport block**:
+- transport block:
   track title,
    seek slider,
    prev / play / next,
@@ -1459,16 +1457,16 @@ Terms used throughout these docs and in the candidate filenames:
   say "transport block" to them.
    **Volume is no longer an inline slider row**:
    it is an icon button opening a vertical popover slider (D20).
-- **mode control**:
+- mode control:
   the four-way choice for what happens when a track ends:
   Repeat / In order / Shuffle folder / Shuffle all.
    This single control also defines end-of-folder behaviour,
    so there is no separate "what happens at the end" setting.
-- **current-folder identity**:
+- current-folder identity:
   the right-pane app-bar title and selected plain-text target name the active folder.
    There is no separate left-pane current-folder button.
   `Open` shares the left `Folders` app-bar line and changes the directory.
-- **letter rail**:
+- letter rail:
   one column of 48dp letter targets,
    scrolls on its own;
    tapping a letter FILTERS the picker to it.
@@ -1482,7 +1480,7 @@ Terms used throughout these docs and in the candidate filenames:
    #),
    hairline-separated (D28).
    Replaces the earlier "jump strip" (a 9×3 boxed grid the user rejected as "a keyboard").
-- **picker**:
+- picker:
   the folder chooser:
    letter rail + that letter's names as **plain text,
   several per line,
@@ -1490,23 +1488,23 @@ Terms used throughout these docs and in the candidate filenames:
    nothing truncated** (D31).
    It never lists all folders,
    and the names are never pills.
-- **dBTP**:
+- dBTP:
   decibels relative to true peak;
    the measured value shown per track
   (e.g. −1.2 dBTP).
-- **seam / crease**:
+- seam / crease:
   the fold line on the unfolded foldable display.
    **Nothing interactive may cross it**;
    the expanded layout uses the Material-required 24dp spacer down the middle.
-- **cover screen**:
+- cover screen:
   the outer display,
    used when the device is folded (measured 443×994dp at 390dpi;
    the older 411×923dp published-ppi estimate was not measured on the AVD).
-- **tabletop posture**:
+- tabletop posture:
   the device half-folded like a laptop;
    Compose can detect this,
    desktop toolkits cannot.
-- **outlined segmented button**:
+- outlined segmented button:
   the mode control's component (D1,
    reversed from the connected button group on 2026-09-03):
    one non-wrapping Material row with four visible options,
@@ -1519,7 +1517,7 @@ Terms used throughout these docs and in the candidate filenames:
 
 ## 4. Previous status (updated 2026-09-04, resumed session 5)
 
-**Continuation log.**
+Continuation log.
 The supplied archive now lives as the active `package/music-player/design` workspace package.
 No new product decision has landed in session 5 yet.
 The first grilling round was incorrectly sent as chat text;
@@ -2666,20 +2664,20 @@ internal ID `{eae6ad9d-37d6-4ff1-bc7d-07e6422ae946}`.
 The stale permission-question window was closed.
 
 
-**Phase:
+Phase:
 theme work.
 The two theme picks are closed;
-a large amount of light-theme drawing remains.**
+a large amount of light-theme drawing remains.
 
 **A Material Design 3 design system is now formally bound to the project** at `_ds/material-design-3-design-system-…/`.
 Its token sheets are also copied to `candidates/_ds/…` so candidate files can link them without `../` traversal.
 Three things a new session must know about it:
 
-1. **It is authoritative for every role except the dark surfaces.**
+1. It is authoritative for every role except the dark surfaces.
     True black (#000) is a standing rule and beats MD3's dark `surface` role (#141218);
     the five surface-container values are this project's own (D32).
-2. **Its dark scheme lives under `[data-theme="dark"]`,
-    and the host sets that attribute on `<html>`.**
+2. Its dark scheme lives under `[data-theme="dark"]`,
+    and the host sets that attribute on `<html>`.
     Custom properties inherit,
     so a light design built on `var(--md-sys-color-…)` renders dark on a dark-mode host.
     Every design must pin its scheme inline on its own root element (review-notes 5g).
@@ -2699,19 +2697,19 @@ retrofit scope (D33);
 true black restated as a standing rule (B1,
 review-notes 6).
 
-**Theme answers received,
-pending implementation:**
-- **Light theme separation:**
+Theme answers received,
+pending implementation:
+- Light theme separation:
    `1c`,
    with a dynamic `outlineVariant` rail line,
    white vertical center spacer,
    and white horizontal picker/transport divider (D34).
-- **Secondary text in light:**
+- Secondary text in light:
    `3a`;
    custom display templating will let users choose other emphasis,
    so the default remains neutral (D35).
 
-**Open and waiting on the user:**
+Open and waiting on the user:
 the order of remaining work.
 My recommendation is cover screen,
 then accessibility,
@@ -2728,7 +2726,7 @@ settings pane,
 context menu,
 first-run prompt and scan bar all hard-code dark values (open-questions 11d).
 
-**Best current files:**
+Best current files:
 `candidates/unf-j.dc.html` (assembled unfolded screen,
 every session-3 decision applied),
 `candidates/pk-g.dc.html` (picker presentation,
@@ -2740,8 +2738,8 @@ three-up),
 `toast-a`,
 `scan-ef`.
 
-**How session 4 went,
-and what to do differently.**
+How session 4 went,
+and what to do differently.
 Nine forms,
 five re-asked,
 none
@@ -2758,9 +2756,9 @@ rejected patterns kept returning because rejections had been recorded as nuances
 
 ## 4b. Previous status (end of session 3)
 
-**Phase:
+Phase:
 decisions largely closed;
-the light theme is the big unbuilt area.**
+the light theme is the big unbuilt area.
 
 Settled in session 3 (decisions.md D19 to D31,
 A4,
@@ -2803,7 +2801,7 @@ D8 revised):
    small/huge degrade gracefully,
    undrawn (D30).
 
-**Best current files:**
+Best current files:
 `candidates/unf-j.dc.html` (the assembled unfolded screen,
 every session-3 decision applied,
 start here),
@@ -2815,14 +2813,14 @@ D31),
 `candidates/scan-ef.dc.html` (scan E vs F,
 F chosen).
 
-**Biggest unbuilt area:
-the light theme.**
+Biggest unbuilt area:
+the light theme.
 "Follow the OS" means a light scheme is required,
 and not one light surface exists in this project.
 The true-black scheme leans on outlines where lightness would normally separate surfaces,
 so it does not translate by swapping tokens.
 
-**Also open:**
+Also open:
 command bar surface;
 keyboard map IntelliJ pass;
 accessibility pass
@@ -2838,10 +2836,10 @@ the reviewer-sharing question (bundles) was never answered.
 
 ## 4c. Previous status (end of session 2, kept for history)
 
-**Phase:
+Phase:
 exploration nearly closed;
 assembly begun.
-One assembled surface exists.**
+One assembled surface exists.
 
 Settled this session (all in decisions.md,
 D1 and D5 to D18):
@@ -2863,7 +2861,7 @@ D1 and D5 to D18):
    three hexes fixed
   (md3-tokens.md).
 
-**Best current files:**
+Best current files:
 `candidates/unf-h.dc.html` (assembled unfolded screen),
 `candidates/cover-c.dc.html` (cover,
 still carries the OLD connected group and left-hugging transport;
@@ -2874,7 +2872,7 @@ the reference for the transport block),
 `candidates/scroll-a.dc.html` (scrollbar proposal,
 unanswered).
 
-**Unanswered when the session ended:**
+Unanswered when the session ended:
 1. Scrollbar spec (open-questions.md 3b),
    form was posted;
     the user closed it to ask about sharing instead.
@@ -2890,26 +2888,26 @@ unanswered).
     scroll-a,
     Decisions.dc.html,
    or one stacked review page.
-    **The user has not yet said which.**
+    The user has not yet said which.
     Use the "Save as standalone HTML" skill
    (`super_inline_html`;
     each file needs a `<template id="__bundler_thumbnail">`).
    Warn that some mail filters strip .html too;
     Drive/Dropbox link is the fallback.
 
-**Reviewer feedback (a professor,
+Reviewer feedback (a professor,
 2026-09-03),
 NOT yet built,
 NOT yet accepted by the user as decisions;
-treat as strong input and build candidates for each:**
-1. **Volume → icon,
-    vertical popover.**
+treat as strong input and build candidates for each:
+1. Volume → icon,
+    vertical popover.
     The volume slider leaves the transport block;
    a speaker icon opens a vertical slider only when clicked (YouTube's model).
     Reopens D18's transport layout and D14 ("volume kept" on the cover,
    the question there becomes whether the popover is enough).
-2. **Command bar (⌘/Ctrl-Shift-style,
-    "dshift").**
+2. Command bar (⌘/Ctrl-Shift-style,
+    "dshift").
     A type-to-act bar over the app,
    jump to folder,
     switch mode,
@@ -2920,7 +2918,7 @@ treat as strong input and build candidates for each:**
    check what Slint/Compose allow for global hotkeys before promising it on Android.
    Interacts with F1 (keyboard map) and D3/D17 (the picker),
    a command bar may be the better way to reach 1k folders on desktop.
-3. **Sub-dir names must not be a wall of chips**:
+3. Sub-dir names must not be a wall of chips:
    the wrapped-chip picker (unf-h) was called overwhelming.
     D17's **filter** principle stands;
     its **presentation** is reopened.
@@ -2932,8 +2930,8 @@ treat as strong input and build candidates for each:**
     or a denser 40dp list.
     Build 2 to 3 and show them.
 
-**Lessons this session (all in review-notes.md 5b/5c,
-read them):**
+Lessons this session (all in review-notes.md 5b/5c,
+read them):
 - "Handle 1k folders" means COPE,
    never list.
    Cost four rejected candidates.
@@ -2961,7 +2959,7 @@ read them):**
     It still carries the old connected button group and the left-hugging transport.
     (unf-j is done.)
     It still carries the old connected button group and the left-hugging transport.
-2. **Draw the light theme.**
+2. Draw the light theme.
     Start with one surface (the unfolded screen),
     because the outline-carries-separation trick has to be re-solved,
     not re-tokenised.
@@ -2977,7 +2975,7 @@ read them):**
     one IntelliJ-aligned pass** (D25),
    bring back a single revised map,
     not binding-by-binding questions.
-5. **Accessibility pass**:
+5. Accessibility pass:
    focus order,
     screen-reader labels for the transport,
     rail
@@ -2995,13 +2993,13 @@ read them):**
    no special design round remains.
 
 ### Suggested skills for the next session
-- **Save as standalone HTML**:
+- Save as standalone HTML:
   for the reviewer bundles.
 - **Hi-fi design** / **Options**:
   when assembling the remaining surfaces.
-- **Make tweakable**:
+- Make tweakable:
   only if the user asks for switches in the assembled screens.
-- **Web research**:
+- Web research:
   for any further spec value not in md3-tokens.md (Compose Material3 source on GitHub:
    androidx/androidx,
    `compose/material3/material3/src/ commonMain/kotlin/androidx/compose/material3/`).
@@ -3011,7 +3009,7 @@ read them):**
 - Designs are **Design Components**:
    single `Name.dc.html` files that open directly in a browser and can be imported by other DCs.
    Everything in candidates/ is one.
-- **Styling is inline only.**
+- Styling is inline only.
    No stylesheets,
    no CSS classes.
    The only thing allowed in a `<helmet><style>` block is what cannot be inline:
@@ -4635,8 +4633,7 @@ preview decode and focus restoration,
 no clipboard/external resources,
 and dark/light panel roles.
 A fourteen-fault disposable-worktree mutation harness
-(`~/temp/agent/verify-command-guards.mjs`) fails every fault with its intended
-diagnostic and restores to passing.
+(`~/temp/agent/verify-command-guards.mjs`) fails every fault with its intended diagnostic and restores to passing.
 Browser verification of the corrected form:
 0 overflow on desktop and 390 × 500px mobile in both schemes;
 Axe zero violations

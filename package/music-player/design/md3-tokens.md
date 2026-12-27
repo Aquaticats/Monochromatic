@@ -1,6 +1,6 @@
 # Material Design 3: verified token values
 
-**Why this file exists.**
+Why this file exists.
 Three spec numbers were built from memory in phase one and all three were wrong.
 Everything in this file was read from a source.
 If you need a value
@@ -167,7 +167,7 @@ unselected label / icon  on-surface
 disabled opacity         0.38 (text/icon), 0.12 (outline)
 ```
 
-**Status note:**
+Status note:
 the supplied 2026-09-03 archive says the segmented button is no
 longer recommended in the Material 3 Expressive update and directs Expressive products to the connected button group.
 This project remains on baseline Material 3 under A2
@@ -359,7 +359,7 @@ Measured from the local archive after the user caught an improvised dropdown fie
    verified".
 - **State-layer opacities** (hover / focus / pressed),
   in `md-sys-state`.
-- **Elevation levels**:
+- Elevation levels:
   in `md-sys-elevation`.
    Barely relevant here:
    a true-black theme leans on outlines rather than shadows.

@@ -41,8 +41,7 @@ and the rest is not built.
 - macOS and Windows rest on their documents and on the sources of `winit` 0.30.13 and Slint 1.19.1.
   On macOS the system's CoreTypes and `UniformTypeIdentifiers` were read from small command-line
   programs (macOS 27.2.1),
-  Clippy and the tests of `opened-files` and the touched desktop files passed on a GitHub `macos-15`
-  runner,
+  Clippy and the tests of `opened-files` and the touched desktop files passed on a GitHub `macos-15` runner,
   and a branch-only trial workflow there opened tones and folders with `open -a` and with the player
   as default handler for WAV (2026-12-25);
   Finder itself,
@@ -98,8 +97,7 @@ for every desktop system alike.
   and none is invented where the folder has no name
   (**Written by Claude**).
 - The header,
-  the deck's folder line and the media controls name the list "Opened songs"
-  (**Written by Claude**).
+  the deck's folder line and the media controls name the list "Opened songs" (**Written by Claude**).
 - While the list of the open folder is still on its way,
   a second opening of that folder takes over its song.
   A song that the walk has not found yet,
@@ -110,8 +108,7 @@ for every desktop system alike.
   (**Written by Claude**,
   open to a veto).
 - On Linux the first start that finds `identity::app_id()` free on the session bus takes the name,
-  and a later start with songs hands them to the running player over
-  `org.freedesktop.Application.Open`
+  and a later start with songs hands them to the running player over `org.freedesktop.Application.Open`
   ([`package/opened-files/core-rust`](../../opened-files/core-rust/README.md)).
   The later start ends with success before it builds the backend,
   the window,
@@ -135,8 +132,7 @@ for every desktop system alike.
   The Windows crate tests passed on a GitHub `windows-2025` runner (9 of 9,
   2026-12-25);
   the built-player trial on that runner was still building at the run's wall-clock end and is not shown.
-  On macOS the player declares the audio document types and folders in
-  [`Info.plist`](../desktop-app/macos/Info.plist)
+  On macOS the player declares the audio document types and folders in [`Info.plist`](../desktop-app/macos/Info.plist)
   and receives open URLs through an added method on winit's delegate class
   (**Written by Claude**,
   see "macOS" below).
@@ -587,7 +583,7 @@ unapproved):
   the player wrote no line about the song,
   and its last `ui_state` stayed at the same row (folder "Opened songs",
   current index 0).
-- **Show in file manager stays out for a lent song.**
+- Show in file manager stays out for a lent song.
   Today `src/ui_files.rs:144-148` runs `xdg-open` on the song's parent folder;
   inside the Flatpak that `xdg-open` called `org.freedesktop.portal.OpenURI.OpenFile`
   with an fd to the lent folder (seen on the private bus),
@@ -636,8 +632,7 @@ Built as (**Written by Claude**,
 not approved):
 the crate adds `application:openURLs:` to the class `WinitApplicationDelegate` with `class_addMethod`,
 and the player calls it after Slint has made its event loop and before it runs;
-[`opened-files` README](../../opened-files/core-rust/README.md#on-macos)
-holds the method,
+[`opened-files` README](../../opened-files/core-rust/README.md#on-macos) holds the method,
 its fallback,
 the path bytes and the headless tests.
 Another project describes the same way and says it has
@@ -736,8 +731,7 @@ not approved):
 `public.mpeg-4`,
 `public.aac-audio`,
 `public.aiff-audio`,
-`public.aifc-audio`)
-and one folder document type (`public.folder`),
+`public.aifc-audio`) and one folder document type (`public.folder`),
 both `Viewer` with `LSHandlerRank` `Alternate`.
 macOS 27.2.1 was read with `UniformTypeIdentifiers` from a command-line program:
 it maps `.flac` to `org.xiph.flac`,
@@ -805,12 +799,12 @@ and a named pipe that hands them to a running player.
 
 Ways for Explorer:
 
-1. **`DropTarget`.**
+1. `DropTarget`.
    All files at once,
    no limit,
    one process.
    Costs COM code and a class id in the registry.
-2. **Command verb with `Player` and a gathering pause.**
+2. Command verb with `Player` and a gathering pause.
    Little code.
    At most 100 songs,
    one process for each,
@@ -866,7 +860,7 @@ Built as (**Written by Claude**):
   so playing goes on after the activity's stack is gone
   (to be tried:
   swipe the app away while the second song is still to come).
-- **Is the song in a folder the player was given?**
+- Is the song in a folder the player was given?
   For each kept tree of the same authority,
   build the document address under that tree and query it.
   The provider refuses a document outside the tree.
@@ -957,7 +951,7 @@ Built from this (**Written by Claude**):
 
 ## The virtual folder
 
-**What it is.**
+What it is.
 A list of the opened songs as the source,
 in place of a folder.
 Desktop:
@@ -972,21 +966,21 @@ no library file,
 no facts file,
 no place written into any music folder.
 
-**Least code (Written by Claude):**
+Least code (Written by Claude):
 feed the list the walk would have given into the same preparation,
 with the file name as the shown path.
 Everything that works on the queue needs no change.
 
-- **Name:**
+- Name:
   "Opened songs",
   in the header,
   and as the folder line of the media controls (D160).
-- **One page.**
+- One page.
   Loose files sit on letter pages,
   and "In order" and "Shuffle the folder" stay on the current page.
   Opened songs on letter pages would play only those with the same first letter,
   so all of them make one page.
-- **Order:**
+- Order:
   the list's own,
   by file name.
   The first of the opened songs is the first the system named;
@@ -997,18 +991,18 @@ Everything that works on the queue needs no change.
   (desktop paths,
   the portal's host path).
 - **Search and shuffle** work on the queue as they are.
-- **Trash:**
+- Trash:
   offered only where Undo can put the song back,
   so for ordinary files on several drives,
   and not for songs that are only lent (D171).
   A lent song's trash entry would hold the lent path,
   which is gone after logout,
   and Android has no trash for a lent document.
-- **Refresh:**
+- Refresh:
   ask each song again whether it is there,
   drop those that are not.
   Nothing new can appear.
-- **Levels:**
+- Levels:
   into the private cache,
   nowhere else.
   It knows a file by size,
@@ -1020,11 +1014,11 @@ Everything that works on the queue needs no change.
   which for a media or cloud address is a number or an opaque id;
   opened songs must give it the provider's display name,
   or one file gets as many records as it has addresses.
-- **Next start:**
+- Next start:
   the folder the person chose,
   as after every opening from outside (D171).
   The session keeps it and its place untouched meanwhile.
-- **Do not apply:**
+- Do not apply:
   folder pages and letter pages,
   the notice that a folder can only be read,
   the folder chooser's remembered folder,
@@ -1045,14 +1039,14 @@ Everything that works on the queue needs no change.
   read from the running player's setting.
   `--start-playing` still plays.
   A song that is current already is not paused.
-- **The folder is open already:**
+- The folder is open already:
   select,
   without reading anything again.
 - A song in a subfolder of the open folder makes that subfolder the opened one,
   because the song's own folder is the most common parent.
   Where the library's hidden folder lies at the music root,
   it is found upward and used.
-- **Different drives:**
+- Different drives:
   a virtual folder,
   as D171's reading (Written by Claude there) has it.
   "Drive" is the mount point from [`mounted-volumes`](../../mounted-volumes/core-rust/README.md),
@@ -1314,11 +1308,11 @@ and a self-signed certificate.
   the program and the private place,
   with the session and settings in it.
   The measured levels beside the songs stay.
-- **The player's notifications did not appear.**
+- The player's notifications did not appear.
   The same unplayable file gave "Cannot play a file" from the plain program and nothing from the package.
   The player posts under an id of its own;
   posting under the package's identity was not tried.
-- **Three songs opened at once reached one player with one of them.**
+- Three songs opened at once reached one player with one of them.
   The manifest said `MultiSelectModel="Player"` and `%1`;
   one process started,
   with the last song.
@@ -1541,7 +1535,7 @@ D154 asks for it.
 
 Each is one run.
 
-1. **Built.**
+1. Built.
    The `common-folder` crate with its table of cases:
    one song,
    nested folders,
@@ -1549,7 +1543,7 @@ Each is one run.
    two mount points,
    the home folder,
    the root.
-2. **Built.**
+2. Built.
    Desktop:
    several paths,
    the common folder,
@@ -1644,7 +1638,7 @@ Each is one run.
    the built Flatpak in a guest with a portal,
    songs inside and outside Music,
    cold activation.
-   **A person:**
+   A person:
    the same in a real GNOME and Plasma session.
 6. **Built and tried on the GitHub macOS runner** (Written by Claude,
    not approved):
@@ -1660,14 +1654,14 @@ Each is one run.
    Check:
    Clippy and the tests of `opened-files` and the touched desktop files passed on the macOS runner
    and on rented Linux.
-   **The Mac:**
+   The Mac:
    the remaining list under "macOS".
 7. Windows:
    first the trial under "Windows" in a guest,
    then the server,
    the pipe and the registration,
    with tests that write a registry key of their own.
-   **The laptop:**
+   The laptop:
    "Open with" for one,
    20 and 200 songs.
 8. The Android trial listed under "Android",
@@ -1714,7 +1708,7 @@ Each is one run.
     walk notice,
     write warning,
     media index or background scan applies to the visit.
-    **The phone:**
+    The phone:
     Files and a cloud app,
     one and several songs,
     with the app swiped away,
@@ -1737,12 +1731,12 @@ What was asked:
 D171 says the running player takes the songs.
 It says nothing of a start without any.
 
-1. **One player for each person.**
+1. One player for each person.
    Every start goes to the running one.
    Two folders can no longer sound side by side.
-2. **Only songs go to the running one;
+2. Only songs go to the running one;
    a start without them makes a second player,
-   as today.**
+   as today.
    On Linux this rules out `DBusActivatable`,
    which starts no process from the menu,
    so more than about 14,000 songs opened at once start nothing.
@@ -1792,20 +1786,20 @@ Who should?"
     a shortcut and registry entries,
     all removed under Installed apps.
     The plain program stays in the release and stores none of this.
-2.  **A button in the player's Settings.**
+2.  A button in the player's Settings.
     Nothing is written until you press it,
     and the same button takes it away.
     Stored:
     the shortcut and the registry entries.
     Delete the program without pressing it first and they stay.
-3.  **A Windows package.**
+3.  A Windows package.
     One install window,
     and removing it takes everything,
     your settings included.
     It needs a certificate that costs money each month or year,
     or the Store,
     and work before notifications and several songs behave again.
-4.  **Nothing.**
+4.  Nothing.
     To open songs with it you find the program yourself under "Open with".
     The panel keeps saying "Unknown app".
     The player writes nothing for this.

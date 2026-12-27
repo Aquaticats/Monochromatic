@@ -3,7 +3,7 @@
 This page is what to build for D160 in [decisions.md](decisions.md):
 the desktop player answers media keys and the system's media controls on Linux,
 macOS and Windows.
-**Written by Claude.**
+Written by Claude.
 It is unapproved and non-final,
 and the owner has said nothing about it.
 Steps 1 to 3 are built and tested on Linux,
@@ -20,7 +20,7 @@ not on Windows 11.
 Use the crate [`playwire`](https://github.com/SFG5453/playwire) 2.2.0,
 behind a package of our own,
 `package/media-controls/core-rust`.
-**Written by Claude.**
+Written by Claude.
 
 The facts under this come from the crates' published source,
 from throwaway programs on a private session bus on Linux,
@@ -111,7 +111,7 @@ B before C because `mpris-server` already is the code C would write.
 C before D because D wakes a paused player,
 which the job forbids,
 and C's cost is only code.
-**Written by Claude.**
+Written by Claude.
 
 ## What `playwire` leaves to us
 
@@ -152,7 +152,7 @@ and C's cost is only code.
 crate `monochromatic-media-controls`,
 laid out as [desktop-notification](../../desktop-notification/core-rust/README.md) is.
 Add `playwire` through `rust-catalog.toml`.
-**Written by Claude.**
+Written by Claude.
 
 - `MediaControlsThread::spawn(identity, on_request)`,
   `publish(Option<NowPlaying>)`.
@@ -223,7 +223,7 @@ folder or position by itself),
 and which window tests drive without an engine.
 It reads what the window now shows and publishes it,
 so panel and player never disagree.
-**Written by Claude.**
+Written by Claude.
 
 - Title:
   the deck's title (`deck_title`).
@@ -440,7 +440,7 @@ Measured on 2026-12-24 on macOS 27.2.1 (Apple Silicon),
 debug builds,
 from inside the player's process and with `MediaRemote` from outside.
 No key was pressed and no panel looked at.
-**Written by Claude.**
+Written by Claude.
 
 - The player and the package build;
   the window's event loop runs the main queue,
