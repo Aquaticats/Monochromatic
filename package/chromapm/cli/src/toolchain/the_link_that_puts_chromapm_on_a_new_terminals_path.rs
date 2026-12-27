@@ -606,6 +606,17 @@ pub(crate) fn link_the_newest_copy_into_the_persons_bin_folder(
                     target: newest,
                 });
             }
+            // What: a program that can be started stands there, such as the account-wide copy that
+            // `chromapm install --global` links.
+            // Why: a new terminal finds it by this name, so there is nothing to make and nothing to warn about.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (isExecutableFile(link)) return { kind: 'already-on-path' };
+            // ```
+            if is_an_executable_file(&link) {
+                return Ok(LinkOutcome::ChromapmAlreadyOnPath);
+            }
             return Ok(LinkOutcome::ForeignEntry {
                 path: link,
             });

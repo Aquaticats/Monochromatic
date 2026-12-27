@@ -299,7 +299,10 @@ Every form of `chromapm init` that adds a line also links `~/.local/bin/chromapm
 when no `chromapm` is found among the folders a new terminal begins with.
 Folders of a checkout do not count there,
 even when the process that runs `init` already has them.
-A file at `~/.local/bin/chromapm` that is not this link is never replaced;
+A `chromapm` that stands at `~/.local/bin/chromapm` and can be started,
+such as the account-wide one of `chromapm install --global`,
+stays and is used.
+Any other file there is never replaced;
 it is named instead.
 Running it a second time changes nothing.
 When `~/.local/bin` is not among the folders a new terminal begins with either,
@@ -408,8 +411,13 @@ The hook counts in shells without a prompt too.
 fish reads `~/.config/fish/config.fish` in a shell that is not interactive.
 A bash that is not interactive,
 such as an agent's `bash -c 'cd project && command'`,
-reads the start file only when `BASH_ENV` names it or a program reads it itself,
-and a zsh that is not interactive reads `~/.zshrc` only when it is sourced.
+reads the start file only when `BASH_ENV` names it or a program reads it itself.
+Many systems begin `~/.bashrc` with a line that ends it for a shell without a prompt
+(`[[ $- != *i* ]] && return` or a `case $- in` block);
+the hook's line stands below that and does not count there,
+unless you move it above.
+Such a shell keeps the `PATH` it was started with.
+A zsh that is not interactive reads `~/.zshrc` only when it is sourced.
 A PowerShell that is not interactive loads no profile;
 a script that needs the hook runs the text with `. (chromapm init pwsh | Out-String)`.
 
