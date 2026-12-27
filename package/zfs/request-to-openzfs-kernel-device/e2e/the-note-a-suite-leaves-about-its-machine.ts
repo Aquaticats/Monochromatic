@@ -356,7 +356,9 @@ export async function writeCreatingRunOwnedNote({
   readonly owner: OwnerIdentity;
 },): Promise<void> {
   await writeRecord({
-    claim: true,
+    // Replacing a stale note of the same name is safe: the create step refuses a name a listing still holds, and a
+    // note is a hint for mvm's sweep, never the authority on whether a machine stands.
+    claim: false,
     path: recordPathOf(name,),
     record: {
       attempt: randomUUID(),
