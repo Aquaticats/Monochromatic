@@ -498,6 +498,23 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/podman/lean/src/podman_real/stopped_containers.rs',
     'package/podman/lean/src/podman_nameless_tests.rs',
     'package/podman/lean/src/podman_stopped_tests.rs',
+    // `podman-shadow` is started as `podman` and becomes the real one with the words of whoever called it, who bounds
+    // what they start. Its own only call is `podman ps --quiet`; its tests write a stand-in `podman`.
+    'package/podman-shadow/cli/Cargo.toml',
+    'package/podman-shadow/cli/src/cli.rs',
+    'package/podman-shadow/cli/src/constants.rs',
+    'package/podman-shadow/cli/src/execute.rs',
+    'package/podman-shadow/cli/src/guard.rs',
+    'package/podman-shadow/cli/src/guard_tests.rs',
+    'package/podman-shadow/cli/src/identity.rs',
+    'package/podman-shadow/cli/src/lib.rs',
+    'package/podman-shadow/cli/src/lookup.rs',
+    'package/podman-shadow/cli/src/main.rs',
+    'package/podman-shadow/cli/src/options.rs',
+    'package/podman-shadow/cli/src/podman_option_scans.rs',
+    'package/podman-shadow/cli/src/podman_words.rs',
+    'package/podman-shadow/cli/src/shim.rs',
+    'package/podman-shadow/cli/src/system_commands.rs',
     // The program and its step over pause processes name the tool; the step reads `/proc` and runs no program.
     'package/podman/lean/Cargo.toml',
     'package/podman/lean/src/main.rs',
