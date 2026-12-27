@@ -970,9 +970,13 @@ await mod.runCommitWithPorts({
       fn: async () => {
         const world = await worldOf({},);
         const fixture = await copyGitRepository({ root: join(ROOT, 'local-fail-git',), },);
-        const blockedPath = join(world.root, 'blocked-data',);
-        await writeFile(blockedPath, 'not a folder\n',);
-        await withEnv(envOf(world, { [HYPER_V_DATA_DIR_ENV]: blockedPath, },), async () => {
+        /**
+         Data folder in which only the folder of the scripts cannot be made, so the machine is made first.
+         */
+        const dataFolder = join(world.root, 'data-with-blocked-scripts',);
+        await mkdir(dataFolder, { recursive: true, },);
+        await writeFile(join(dataFolder, 'run-commit-scripts',), 'not a folder\n',);
+        await withEnv(envOf(world, { [HYPER_V_DATA_DIR_ENV]: dataFolder, },), async () => {
           let refused: unknown;
           try {
             await runCommitWithPorts({
@@ -991,7 +995,7 @@ await mod.runCommitWithPorts({
             refused = error;
           }
           expect(String(refused,),).not.toContain('lost');
-          expect(String(refused,),).toContain('blocked-data',);
+          expect(String(refused,),).toContain('run-commit-scripts',);
         },);
         expect(await standInMachines(world.state,),).toEqual([],);
         expect(await notesOf(world,),).toEqual([],);
