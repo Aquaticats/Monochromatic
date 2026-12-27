@@ -898,7 +898,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.outputs.check-oxlint-packages-runs == 'true' }}
 # The plan asks for a Namespace machine when a hand-started run names it and every package of this leg can run there
 # (ci-push-checks-where-the-typescript-jobs-run.ts).
-    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-8x16-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-oxlint-packages-with-file-times"]') }}
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-2x4-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-oxlint-packages-with-file-times"]') }}
     timeout-minutes: 30
 # The plan sizes the shard count from the measured per-package times in the job log of run 50496832081: 206 packages
 # took 1,680.5 s of package work and 81.8 s of setup, so four round-robin shards hold at most 508.1 s of package work
@@ -960,7 +960,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.outputs.check-package-tests-runs == 'true' }}
 # The plan asks for a Namespace machine when a hand-started run names it and every package of this leg can run there
 # (ci-push-checks-where-the-typescript-jobs-run.ts).
-    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-8x16-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-package-tests-with-file-times"]') }}
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-2x4-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-package-tests-with-file-times"]') }}
 # The plan sizes the shards from each package's measured time (ci-push-checks-tested-package-times.data.ts) and divides a
 # package over the target into parts by its files' measured times (ci-push-checks-tested-package-file-times.data.ts). A leg
 # stops starting packages and parts after START_LIMIT_MINUTES and carries the rest to the next push, so its record step
