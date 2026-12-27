@@ -450,8 +450,9 @@ run the real Git unchanged.
   and a saved merge whose index write meets a brief live Git lock looks again once and finishes,
   while a lock that stays leaves the merge whole on its side ref and the command goes on,
   and a merge's install leaves a marker beside its record before its first write,
-  so a merged file over the branch's old entry counts as that install's work only while the marker stands,
-  while a record left by 0.6.1-alpha.148 is judged as that release judged it,
+  so a merged file over the branch's old entry counts as that install's work only while the marker stands;
+  the record keeps schema version 5 and says its writer leaves the marker in a field 0.6.1-alpha.148 ignores,
+  while a schema 5 record without that field was left by that release and is judged as that release judged it,
    commits it with the parents,
   message and signing native Git would use,
    and lets Git's own fast-forward update move the checkout to it.
@@ -8120,10 +8121,19 @@ A merge saved behind an earlier held commit of its branch waits whole and the co
 while nothing of the merge is installed and that held commit or a lock that can refuse the branch write stands;
 a held commit whose lock still stands holds the merge whole,
 while one that conflicts or whose lock is gone waits for no lock and holds nothing back.
+A saved merge held whole by such a lock says one line for that command naming the lock and that the next command after it goes finishes the merge.
+A branch that moved between recovery's reading of it and the look before the install wrote nothing,
+so the record stays and the command goes on,
+a record without a side ref too.
 A branch write a lock refuses puts back only paths still holding the merge's content,
+by mode and object,
 leaves and names any newer save,
 restores the person's captured work and waits;
-its install marker lets the next command finish a kill in the middle.
+a merge with no side ref gets one before the first byte is put back,
+the line names the reference lock,
+and the put-back runs only while the branch still names the old commit.
+Its putting-back marker lets the next command finish a kill in the middle
+and restore captured edits before any reference lock wait.
 Which held commit waits is asked again at the start of every round of the merge.
 A merge saved behind another program's held index lock is made again from the commit that was typed,
 the second parent of the saved merge,
@@ -8603,6 +8613,11 @@ A request a held batch left out is not told another request's commit is held:
 it is prepared again and ends as a commit of its own,
 held behind the earlier one or landed,
 and a settlement that lands a held commit releases its push the same way the service's own look does.
+An amend of a merge tip lands after the earlier commit as a new commit,
+a second commit of an unborn branch lands from the first,
+and a merge conclusion says it stays kept and names the `git cherry-pick --mainline 1` command that lands it.
+A held request sent again is answered from its held record and lands once,
+and a push left held after the record went is released by the next look or command.
 
 While a commit is held,
 every command in that worktree says so on standard error:

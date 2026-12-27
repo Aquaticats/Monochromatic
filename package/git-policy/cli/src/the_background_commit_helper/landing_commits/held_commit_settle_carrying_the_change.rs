@@ -52,16 +52,6 @@ pub(crate) fn carry(
     intent: &Intent,
     current: &str,
 ) -> Result<(Intent, String), Settled> {
-    if crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_zero_object(
-        intent.old.as_str(),
-    ) {
-        return Err(Settled::Cannot {
-            commit: held.new.clone(),
-            because: String::from(
-                "the branch was created while the lock stood, and the commit was made for a branch that did not exist",
-            ),
-        });
-    }
     return match onto(git, held, current, held.common_dir.as_path()) {
         Replay::Replayed {
             commits,

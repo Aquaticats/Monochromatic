@@ -17497,11 +17497,16 @@ on the commit path:
   while an earlier held commit of the merged branch still waits for a lock,
   the merge is saved on a side ref as a merge that meets a held index lock is,
   and its line names that held commit.
+  A merge that meets a reference lock,
+  and the pull or killed merge recovery finishes under one,
+  keeps its commit on a side ref before its install is put back and lands when the lock goes.
   The question which held commit of the branch waits is asked at the start of every round of that merge,
   because another command can land the held commit between two rounds.
   Recovery asks that same question after the command has settled the held commits:
   a held commit whose lock still stands holds the merge whole,
   while a conflict or a record whose lock is gone waits for no lock and holds nothing back.
+  A saved merge held whole by a reference lock that can refuse the branch write says one line for that command,
+  naming the lock and that a command run once it is free finishes the merge.
   A merge saved behind another program's held index lock is made again from the commit that was typed,
   the second parent of the saved merge,
   also when the typed branch has moved,
@@ -20826,7 +20831,16 @@ and a new commit of a branch whose earlier held commit still waits for a lock is
 with the same locks named and without trying the branch write or spending `REFERENCE_LOCK_WAIT`;
 a held commit that conflicts or cannot be moved stands in nobody's way.
 An amend typed while an earlier commit of its branch is held waits behind it like any other commit
-and lands after it by the rule "The amend a moved branch makes".
+and lands after it by the rule "The amend a moved branch makes",
+including an amend of a merge tip and one of the first commit of a repository.
+A second commit prepared on a branch with no commit yet lands on the commit the first held commit landed,
+with the empty tree as the base:
+a file only the first commit names stays on the branch
+(`git commit -- second.txt` records a tree with that one file).
+A commit that concludes a merge is not carried onto a moved branch:
+the held answer says it stays kept,
+names its kept reference,
+and gives `git cherry-pick --mainline 1` of that reference as the command that lands it and the record to remove after.
 The branch and the index move together:
 when another program takes the index lock after the look,
 the commit waits for that lock too.
@@ -20923,7 +20937,6 @@ A path that conflicts is not landed:
 the record stays,
 the commit stays on its side reference and the paths are named.
 A commit that concludes a merge,
-one amending the first commit of a repository and so having no parent,
 one prepared for a branch that did not exist and that another session created,
 and a signed commit are kept and named the same way,
 with the reason in the line a command prints,
@@ -20938,8 +20951,13 @@ and a command as it starts,
 promotes the held push record of that commit,
 and the service's look wakes the service's after-commit work,
 so the push the commit owes goes out as after any landing.
+The settlement writes a passed verdict beside that held push record,
+so a kill between the held record going and the push release leaves a passed record that the next look of the service or the next command promotes and wakes.
 The command that made the commit had ended when it was held,
 so no post-commit gate ran for it.
+A request whose identity an open batch with a held record names is answered with that record's committed held answer before any landing,
+so a request sent again after a lost answer lands once;
+a request for an empty commit still lands as an empty commit of its own.
 
 Tests,
 red first:
@@ -29316,16 +29334,29 @@ so a refusal stops the command and says the merge is partly installed in that wo
 that is decided by what the index and the checkout hold when the refusal is made,
 not by which step refused,
 so a foreign file or a staged entry met after the install began stops the command too.
+A branch moved between recovery's reading of it and the look before the install wrote nothing:
+recovery keeps the record and lets the command go on,
+and a record without a side ref goes on the same way,
+while a begun merge's refusal still stops the command.
 While nothing of the merge is installed and a held commit of the worktree names its target or a lock that can refuse that target's write stands,
 recovery leaves the merge waiting whole and the command goes on.
+A saved merge held whole by a reference lock says one line for that command naming the lock and that a command run once it is free finishes the merge.
 A branch write that a reference lock refuses after the install puts back only the index entries and files
 still holding the merge's content,
 judging the index and the file of each path on its own,
+by mode and object,
 leaves every other path as it is and names it,
 restores the person's captured work,
 and answers a wait rather than a partly-installed stop.
-The record's install marker stands before the first write of that putting back and goes after the last,
-so a kill in the middle is finished by the next command.
+The put-back runs only while the branch still names the old commit;
+when the branch moved it settles the moved branch instead.
+A record without a side ref gets one before the first byte is put back,
+and the line names the reference lock and says nothing of the merge stands in the checkout and it lands later.
+Each index entry is judged after the lock look,
+under which another program may stage a new version.
+The record's putting-back marker stands before the first write of that putting back and goes after the last,
+so a kill or a held index lock in the middle is finished by the next command,
+and the captured edits come back before any reference lock wait.
 What Git's own update left at each path the merge writes is read once,
 after the checkout moved and before the carry,
 and written beside the record as `<transaction id>.landed`,
@@ -29408,8 +29439,10 @@ A held commit's uncommitted file has no marker beside its record and is not evid
 `a_marker_with_nothing_written_yet_leaves_the_saved_merge_whole` and
 `a_real_git_killed_between_its_files_and_its_index_leaves_a_refused_half_install` in
 `merge_isolation_recovery_lock_waiting_tests.rs`).
-A record left by 0.6.1-alpha.148 has schema version 5 and no install marker,
-and is judged as that release judged it,
+A record of this release keeps schema version 5 and adds `installMarker: true`,
+a field 0.6.1-alpha.148 ignores,
+so both releases read one record;
+a schema 5 record without that field was left by 0.6.1-alpha.148 and is judged as that release judged it,
 with a merged file over the branch's old entry still evidence
 (`an_alpha_148_record_without_a_marker_is_still_read_as_that_release_read_it` in the same file).
 An index entry that the new head holds still counts as the install's when the file at its path is the old one

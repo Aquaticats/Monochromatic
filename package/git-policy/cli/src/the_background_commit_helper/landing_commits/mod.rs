@@ -9,6 +9,9 @@
 //! - `held_commit_replay_member.rs`:
 //!   writing one carried commit of a held batch with its own message scratch folder.
 //!
+//! - `held_commit_replay_reads.rs`:
+//!   the reads of Git objects a held commit replay makes.
+//!
 //! - `held_commit_replay.rs`:
 //!   the change of a held commit put onto the branch as it is now,
 //!   when that branch moved while the lock stood.
@@ -689,6 +692,12 @@ pub mod held_commit_base_behind;
 
 /// Writing one carried commit of a held batch with its own message scratch folder.
 pub mod held_commit_replay_member;
+
+/// The reads of Git objects a held commit replay makes:
+/// parents,
+/// ancestry,
+/// raw commit and whether one cannot be carried.
+pub mod held_commit_replay_reads;
 
 /// The change of a held commit put onto the branch as it is now,
 /// when that branch moved while the lock stood.

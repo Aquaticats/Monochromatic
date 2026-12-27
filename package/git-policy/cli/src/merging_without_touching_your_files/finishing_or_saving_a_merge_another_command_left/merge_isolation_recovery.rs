@@ -27,10 +27,18 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_cleanup::settle_a_saved_merge_over_newer_edits;
 /// The install and the branch move of a merge that is finished from its record.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_complete::complete_awaiting;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::saved_merge_waits_for_the_branch_lock;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::saved_merge_waits_for_the_index_lock;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_parked_conflict::settle_a_parked_conflict_awaiting;
-use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::a_reference_lock_can_refuse_write;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::put_back_marker_exists;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::{
+    PutBackEnding,
+    put_back_saved_line,
+    put_the_install_back_awaiting,
+    save_merge_before_put_back,
+};
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::reference_lock_that_can_refuse_write;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::resolve_commit_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::symbolic_ref_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::the_capture_holds_every_file_in_the_way;
@@ -64,6 +72,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use std::io::Write;
 /// `Path` is a borrowed filesystem path.
 use std::path::Path;
+/// `PathBuf` is an owned filesystem path.
+use std::path::PathBuf;
 
 /// What:
 ///  Settle a merge that is known not to be running:
@@ -206,6 +216,49 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
             });
         }
     }
+    // What: an interrupted putting back is finished as a putting back, before any lock wait.
+    // Why:  the person's captured edits come back before a reference lock makes this command wait, and a kill or a held
+    //  index lock during the putting back leaves the record's marker for this step.
+    if put_back_marker_exists(record) {
+        let saved_intent: MergeIntent = if intent.side_ref.is_none() {
+            save_merge_before_put_back(place, root, intent)?.intent
+        } else {
+            intent.clone()
+        };
+        let ending: PutBackEnding =
+            put_the_install_back_awaiting(place, root, record, &saved_intent, &changes, out)
+                .await?;
+        match ending {
+            PutBackEnding::Done | PutBackEnding::RestoreWaits => {
+                if let Some(side_ref) = saved_intent.side_ref.as_deref() {
+                    let lock =
+                        reference_lock_that_can_refuse_write(place, target).unwrap_or_else(|| {
+                            if target == "HEAD" {
+                                return place.git_dir.join("HEAD.lock");
+                            }
+                            return place.common_dir.join(format!("{target}.lock"));
+                        });
+                    let line: String = put_back_saved_line(target, side_ref, lock.as_path());
+                    let _noted = out.write_all(line.as_bytes());
+                }
+                return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                    the_merges_entries_in_the_checkout: false,
+                    landed: false,
+                    branch_moved: false,
+                }));
+            }
+            PutBackEnding::PathsWait => {
+                return Err(MergeRefusal {
+                    error: RecoveryError(format!(
+                        "the putting back of the merge for {target} waits for the index lock; the record {} was kept and the next \
+                         git command in this worktree finishes the putting back.",
+                        record.display()
+                    )),
+                    began: false,
+                });
+            }
+        }
+    }
     // What: a saved merge is not installed while another merge is open in this checkout.
     // Why:  the install writes the merge's paths into the index and the worktree and then moves the branch, and a branch that
     //       moves under a merge in progress makes that merge's own commit silently carry this one. Nothing of this merge is in
@@ -220,12 +273,22 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
     // What: a merge waits whole while an earlier held commit of its branch is still kept off it or a lock can refuse its branch
     //  write.
     // Why:  installing now would put the merge ahead of that commit, and a lock refused after the install stops every command.
-    if !began && (held_waits || a_reference_lock_can_refuse_write(place, target)) {
-        return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
-            the_merges_entries_in_the_checkout: false,
-            landed: false,
-            branch_moved: false,
-        }));
+    //  A saved merge behind a branch lock that stays says so once for this command, naming the lock and what finishes it.
+    if !began {
+        let refusing_lock: Option<PathBuf> = reference_lock_that_can_refuse_write(place, target);
+        if held_waits || refusing_lock.is_some() {
+            if let Some(side_ref) = intent.side_ref.as_deref()
+                && let Some(lock) = refusing_lock.as_deref()
+            {
+                let line: String = saved_merge_waits_for_the_branch_lock(target, side_ref, lock);
+                let _noted = out.write_all(line.as_bytes());
+            }
+            return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: false,
+                landed: false,
+                branch_moved: false,
+            }));
+        }
     }
     // A merge that was saved on a side ref is finished even though nothing of it is in the checkout yet: the record with a side
     //  ref is what says the merge should land, not the checkout (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`,
@@ -312,7 +375,7 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
     // A lock that outlasts the wait leaves everything as it was; the record stays for the next command, which finishes the
     //  same merge (the recovery is idempotent). A merge with nothing of itself in the checkout did not wait at all, so the
     //  command has to say where that merge is.
-    if complete_awaiting(
+    match complete_awaiting(
         place,
         root,
         record,
@@ -323,21 +386,39 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
         out,
     )
     .await?
-        == Installed::IndexHeld
     {
-        if intent.side_ref.is_some() {
-            let line: String = saved_merge_waits_for_the_index_lock(
+        Installed::IndexHeld => {
+            if intent.side_ref.is_some() {
+                let line: String = saved_merge_waits_for_the_index_lock(
+                    target,
+                    intent.side_ref.as_deref().unwrap_or("its side ref"),
+                    place.git_dir.join("index.lock").as_path(),
+                );
+                let _noted = out.write_all(line.as_bytes());
+            }
+            return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: any_in_index || any_in_worktree,
+                landed: false,
+                branch_moved: false,
+            }));
+        }
+        Installed::PutBack {
+            side_ref,
+            lock,
+        } => {
+            let line: String = crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::put_back_saved_line(
                 target,
-                intent.side_ref.as_deref().unwrap_or("its side ref"),
-                place.git_dir.join("index.lock").as_path(),
+                side_ref.as_str(),
+                lock.as_path(),
             );
             let _noted = out.write_all(line.as_bytes());
+            return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                the_merges_entries_in_the_checkout: false,
+                landed: false,
+                branch_moved: false,
+            }));
         }
-        return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
-            the_merges_entries_in_the_checkout: any_in_index || any_in_worktree,
-            landed: false,
-            branch_moved: false,
-        }));
+        Installed::Written => {}
     }
     // The checkout holds the merge, so the person's own work in its paths is merged with it before the record goes. The
     //  checkout was written by this command, so no earlier reading describes it: the reading of what it left is taken now, and a

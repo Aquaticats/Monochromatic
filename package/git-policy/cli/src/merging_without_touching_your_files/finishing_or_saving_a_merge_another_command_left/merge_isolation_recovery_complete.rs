@@ -29,6 +29,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 };
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::checking_whether_a_merge_landed_in_the_branch::the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::partly_installed;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::untouched;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
     Installed,
     MergeRecoveryAction,
@@ -71,6 +72,8 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
     out: &mut W,
 ) -> Result<Installed, MergeRefusal> {
     let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+    // A control reaches this instant to move the branch as another command would, between recovery's reading of it and this look.
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("merge-recovery-before-install-look");
     if !installed_before {
         let now: Option<String> = resolve_commit_awaiting(place, root, target)
             .await
@@ -93,7 +96,7 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
                 }
                 return Ok(Installed::Written);
             }
-            return Err(partly_installed(RecoveryError(format!(
+            return Err(untouched(RecoveryError(format!(
                 "A merge in {} could not be installed because {target} moved to {head} before its index entries and files were written. \
                  Nothing was changed and the record {} was kept; run any git command again to finish or settle it.",
                 root.display(),
@@ -241,12 +244,58 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
             }
             return Ok(Installed::Written);
         }
-        // A reference lock that refused the branch write is a wait with the install put back, never a stop that leaves the
-        //  merge partly installed; put back the branch's own content and then the person's captured work.
-        if put_the_install_back_awaiting(place, root, record, intent, changes, out).await? {
-            return Ok(Installed::IndexHeld);
+        // What: put the install back only while the branch still names the old commit.
+        // Why:  when another command moved the branch, old content written over the new head would stage a revert of it.
+        if now_names.as_deref() == Some(intent.old_oid.as_str()) {
+            // A reference lock that refused the branch write is a wait with the install put back, never a stop that leaves
+            //  the merge partly installed; keep a record without a side ref on one before anything is put back, then put back
+            //  the branch's own content and the person's captured work.
+            let saved: crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::SavedForPutBack =
+                crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::save_merge_before_put_back(place, root, intent)?;
+            match put_the_install_back_awaiting(
+                place,
+                root,
+                record,
+                &saved.intent,
+                changes,
+                out,
+            )
+            .await?
+            {
+                crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::PutBackEnding::Done
+                | crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::PutBackEnding::RestoreWaits => {
+                    return Ok(Installed::PutBack {
+                        side_ref: saved.side_ref,
+                        lock: saved.lock,
+                    });
+                }
+                crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::PutBackEnding::PathsWait => {
+                    return Err(MergeRefusal {
+                        error: RecoveryError(error.to_string()),
+                        began: true,
+                    });
+                }
+            }
         }
-        // The index and every file of the merge are in place and the branch did not move.
+        if let Some(found) = now_names.as_deref() {
+            let settled: MergeRecoveryAction =
+                settle_moved_branch_awaiting(place, record, intent, found, true, out).await?;
+            if matches!(settled, MergeRecoveryAction::IndexHeld(_)) {
+                return Ok(Installed::IndexHeld);
+            }
+            if settled == MergeRecoveryAction::BranchMoved {
+                return Err(MergeRefusal {
+                    error: RecoveryError(format!(
+                        "{target} moved to {found} while this merge's index entries and files were installed. They were put back to the \
+                         moved head's content and the record {} was kept; run any git command again to settle it.",
+                        record.display()
+                    )),
+                    began: false,
+                });
+            }
+            return Ok(Installed::Written);
+        }
+        // The branch could not be read after the refusal, so nothing proves it still names the old commit.
         return Err(MergeRefusal {
             error: RecoveryError(error.to_string()),
             began: true,

@@ -32,6 +32,11 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed::stored_commit_fields;
+use crate::the_background_commit_helper::landing_commits::held_commit_replay_reads::{
+    is_ancestor,
+    parents_of,
+    raw_commit,
+};
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::conflicts_of_merge_tree;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree_attributes::{
@@ -39,6 +44,7 @@ use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_wo
     attribute_tree_variables_on_the_runtime,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::is_zero_object;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitOutput,
@@ -123,29 +129,6 @@ fn current_value(
     };
 }
 
-/// The parents of a commit,
-/// as the object store names them.
-fn parents_of(
-    git: &GitContext,
-    repository: &Path,
-    commit: &str,
-) -> Option<Vec<String>> {
-    let request: GitRequest = GitRequest::new(
-        repository,
-        &["rev-list", "--parents", "--max-count=1", commit],
-    );
-    let output: GitOutput = run_git(git, &request).ok()?;
-    if !output.succeeded() {
-        return None;
-    }
-    let text: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    let mut words = text.split_whitespace();
-    if words.next() != Some(commit) {
-        return None;
-    }
-    return Some(words.map(str::to_string).collect());
-}
-
 /// What:
 ///  The tree of the prepared commit's change merged onto `head` from `base`.
 /// Why:
@@ -228,58 +211,6 @@ fn merged_tree(
 }
 
 /// What:
-///  Whether `prepared` is `head` or one of its ancestors.
-/// Why:
-///  Only the very same commit lying in the branch makes a held commit truly there already;
-///  another commit whose tree happens to hold the same bytes keeps this commit out of the history.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// git('merge-base', '--is-ancestor', prepared, head).succeeded
-/// ```
-fn is_ancestor(
-    git: &GitContext,
-    held: &Held,
-    prepared: &str,
-    head: &str,
-) -> bool {
-    let request: GitRequest = GitRequest::new(
-        held.repository.as_path(),
-        &["merge-base", "--is-ancestor", prepared, head],
-    );
-    let output: Option<GitOutput> = run_git(git, &request).ok();
-    return match output {
-        Some(answer) => answer.succeeded(),
-        None => false,
-    };
-}
-
-/// What:
-///  The raw commit object `commit`,
-///  as Git stored it.
-/// Why:
-///   The commit made again keeps every header line the prepared one carries,
-///  and the object's bytes are the only record of them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// git('cat-file', 'commit', commit).stdout
-/// ```
-fn raw_commit(
-    git: &GitContext,
-    repository: &Path,
-    commit: &str,
-) -> Option<Vec<u8>> {
-    let request: GitRequest = GitRequest::new(repository, &["cat-file", "commit", commit]);
-    let output: GitOutput = run_git(git, &request).ok()?;
-    return if output.succeeded() {
-        Some(output.stdout)
-    } else {
-        None
-    };
-}
-
-/// What:
 ///  The change of every commit of the held batch onto the branch as it is now.
 /// Why:
 ///   A batch is landed as one chain,
@@ -313,6 +244,11 @@ pub fn onto(
             ),
         };
     };
+    let old_is_a_commit: bool = !is_zero_object(held.old.as_str());
+    let old_parents: Option<Vec<String>> = match old_is_a_commit {
+        true => parents_of(git, held.repository.as_path(), held.old.as_str()),
+        false => None,
+    };
     let mut head: String = current.to_string();
     let mut base: String = held.old.clone();
     let mut written: Vec<String> = Vec::new();
@@ -328,8 +264,10 @@ pub fn onto(
                 because: format!("the commit {prepared} cannot be read"),
             };
         };
+        let is_amend: bool = old_parents.as_ref() == Some(&parents);
         match parents.len() {
             1 => {}
+            0 if !old_is_a_commit || is_amend => {}
             0 => {
                 return Replay::Cannot {
                     because: format!(
@@ -337,6 +275,7 @@ pub fn onto(
                     ),
                 };
             }
+            _ if is_amend => {}
             many => {
                 return Replay::Cannot {
                     because: format!(
@@ -346,9 +285,9 @@ pub fn onto(
             }
         }
         let capture: u64 = held.captures.get(position).copied().unwrap_or(0);
-        let merge_base = match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), &mut member_paths, capture, message_folder.path()) {
-            Ok(tree) => tree,
-            Err(because) => return Replay::Cannot { because },
+        let merge_base: String = match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), &mut member_paths, capture, message_folder.path()) {
+                Ok(tree) => tree,
+                Err(because) => return Replay::Cannot { because },
         };
         let merged: String = match merged_tree(
             git,

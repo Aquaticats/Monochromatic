@@ -354,6 +354,44 @@ fn the_end_in_the_state_read(
             stderr: a_merge_partly_installed_behind_the_lock(reference, lock.as_path(), &bytes),
         });
     }
+    // What: a typed merge whose record had no side ref was put back and saved before the put-back.
+    // Why:  the record now names the side ref that keeps its commit, and the person is told the truth: nothing is in the
+    //  checkout, the reference lock refused the branch write, and the next command lands it.
+    if intent.side_ref.is_none() {
+        let saved_side_ref: Option<String> = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_file(
+            record,
+            crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT,
+        )
+        .ok()
+        .and_then(|record_bytes| {
+            return crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::parse_merge_intent(record_bytes.as_slice());
+        })
+        .and_then(|fresh| {
+            return fresh.side_ref;
+        });
+        if let Some(side_ref) = saved_side_ref {
+            let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+            let common: &Path = session
+                .context
+                .common_dir
+                .as_deref()
+                .unwrap_or(plan.git_dir);
+            let reference_lock: PathBuf = if target == "HEAD" {
+                plan.git_dir.join("HEAD.lock")
+            } else {
+                common.join(format!("{target}.lock"))
+            };
+            return Ok(IsolatedMerge::Finished {
+                code: 0,
+                stdout: String::new(),
+                stderr: crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::put_back_saved_line(
+                    target,
+                    side_ref.as_str(),
+                    reference_lock.as_path(),
+                ),
+            });
+        }
+    }
     // What: which of the two holds the checkout is asked of the checkout, not inferred from the path that reached here.
     // Why:  a merge another command left open ends in the same record a held lock does, and a line that claimed a lock the
     //       repository does not hold would be false.

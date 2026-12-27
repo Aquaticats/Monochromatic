@@ -421,19 +421,29 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
         } else {
             match settle_failed_merge_awaiting(place, record.as_path(), &intent, out).await {
                 Ok(settled) => settled,
-                // A merge that was saved on a side ref has nothing of itself in the checkout, so a command that cannot finish it
-                //  has nothing to be stopped for: it says where the merge is and what blocked it, and goes on. A begun merge's
-                //  refusal still stops the command, because the checkout may hold its files.
-                Err(refusal) if !refusal.began && intent.side_ref.is_some() => {
-                    let side_ref: &str = intent.side_ref.as_deref().unwrap_or("its side ref");
-                    let _noted = out.write_all(
-                        format!(
-                            "monochromatic-git-policy-cli: the merge saved on {side_ref} was not finished, and nothing of it is in the \
-                             checkout; this command goes on. {}\n",
-                            refusal.error.0
-                        )
-                        .as_bytes(),
-                    );
+                // A merge that wrote nothing of itself in this command stops no command: a saved merge on a side ref says where
+                //  it waits and goes on, and a record without a side ref goes on the same way, because nothing it names is in the
+                //  checkout from this command. A begun merge's refusal still stops the command, because the checkout may hold its files.
+                Err(refusal) if !refusal.began => {
+                    let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+                    let _noted = match intent.side_ref.as_deref() {
+                        Some(side_ref) => out.write_all(
+                            format!(
+                                "monochromatic-git-policy-cli: the merge saved on {side_ref} was not finished, and nothing of it is in the \
+                                 checkout; this command goes on. {}\n",
+                                refusal.error.0
+                            )
+                            .as_bytes(),
+                        ),
+                        None => out.write_all(
+                            format!(
+                                "monochromatic-git-policy-cli: the merge for {target} was not finished and this command wrote nothing of it; \
+                                 this command goes on. {}\n",
+                                refusal.error.0
+                            )
+                            .as_bytes(),
+                        ),
+                    };
                     MergeRecoveryAction::DeferredRefused
                 }
                 Err(refusal) => {
