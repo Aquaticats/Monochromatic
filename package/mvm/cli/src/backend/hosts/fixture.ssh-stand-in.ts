@@ -5503,6 +5503,7 @@ async function main(): Promise<number> {
         ],
         { stdio: 'ignore', },
       );
+      holder.unref();
       await writeFile(
         parsed.controlPath,
         parsed.alias,
