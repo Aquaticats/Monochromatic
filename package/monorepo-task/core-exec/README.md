@@ -3515,6 +3515,7 @@ with its reason:
 a lingering user manager,
 unprivileged user namespaces,
 the job's Node on the system path,
+a control group of the process's own,
 a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
@@ -3724,6 +3725,45 @@ so `playwright.e2e.config.ts` allows a case 90 s.
 
 End-to-end suites under `package-paused/`,
 which the Playwright configurations leave out.
+
+### Where the Oxlint and package tests run
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-27,
+citing no owner acceptance and no review by another vendor.
+
+A hand-started run with `machines=namespace` sends `oxlint-packages` and `package-tests` to Namespace machines only when the
+plan itself runs on one.
+`src/ci-push-checks-where-the-typescript-jobs-run.ts` holds that choice and names the runner needs a Namespace machine cannot
+meet.
+Oxlint reads source and runs no package test,
+so every package can run there.
+Package tests split the selected work into two groups:
+one leg holds only packages whose needs a Namespace machine meets and takes a Namespace machine,
+and another holds only packages whose needs it cannot meet and stays on GitHub.
+An Ubuntu package,
+a JDK's `jar`,
+the Android tools,
+a browser,
+a lingering systemd user manager,
+a control group of a process's own,
+a container image pull,
+Git LFS files
+and the released scanner all keep a leg on GitHub.
+The plan writes each leg's `group` into the matrix,
+and the leg's preparation and test steps read only that group's
+packages.
+`package/mvm/cli` names `own-control-group` because its libvirt placement tests refuse the root cgroup `/`,
+where every
+process on a Namespace machine stands.
+
+Each Namespace leg publishes the check's outcome under `<id>-outcome-<shard>`,
+with static output names for the most legs the check can make,
+and the last job reads every Namespace leg the matrix names.
+A Namespace leg that wrote no outcome or ended failure turns the commit red there,
+though the job stays green so Namespace keeps its cache.
+On GitHub's machines the job conclusion answers for every leg.
 
 ### Where the Rust checks run
 
