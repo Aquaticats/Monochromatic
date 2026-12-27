@@ -61,6 +61,13 @@ export {
   pathMatches,
 } from './ci-push-checks-paths.ts';
 export {
+  isOxlintRecordedFolder,
+  isRootLintFilePath,
+  OXLINT_ROOT_FOLDER,
+  rootFolderLabelOf,
+  rootLintFilesOf,
+} from './ci-push-checks-oxlint-root-files.ts';
+export {
   changedTypeScriptFiles,
   isCleanOxlintRun,
   OxlintSelectionError,
