@@ -16,6 +16,7 @@
  @packageDocumentation
  */
 
+import { keyStateLine, } from './conditions.ts';
 import {
   CheckFailureError,
   expect,
@@ -204,22 +205,6 @@ async function ringAfterStep(
       throw error;
     return (await session.last()).ring_folder;
   }
-}
-
-/**
- Condition: a state line carries the key press that caused it.
-
- @param state - a state of the app
-
- @returns whether the line is a key line
-
- @example
- ```ts
- keyStateLine(state,);
- ```
- */
-function keyStateLine(state: UiState,): boolean {
-  return state.reason === 'key';
 }
 
 /**

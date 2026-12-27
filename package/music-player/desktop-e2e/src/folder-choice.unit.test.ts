@@ -71,7 +71,7 @@ const BASE_FIELDS = {
 /**
  Marker returned when no state line matched a wait.
  */
-const NO_STATE_MATCH = Symbol('absent state line in the stand-in state log');
+const NO_STATE_MATCH = Symbol('wait predicate missed every logged line');
 
 /**
  The keys the walk sends, as a string, so a test can prove which ones the app got and in what order.

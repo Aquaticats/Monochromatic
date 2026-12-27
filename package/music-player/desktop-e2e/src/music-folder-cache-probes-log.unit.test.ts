@@ -68,7 +68,7 @@ const BASE_FIELDS = {
 /**
  Marker returned when no state line matched a wait.
  */
-const NO_STATE_MATCH = Symbol('absent state line in the stand-in state log');
+const NO_STATE_MATCH = Symbol('wait predicate missed every logged line');
 
 /**
  Builds a stand-in player whose track list holds the titles and whose Down key either moves the ring after a badge line

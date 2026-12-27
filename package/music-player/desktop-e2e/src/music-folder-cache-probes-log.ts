@@ -18,15 +18,13 @@ import {
   chordKeys,
   focusIs,
 } from './actions.ts';
+import { keyStateLine, } from './conditions.ts';
 import { CheckFailureError, } from './errors.ts';
 import { numbersBelow, } from './numbers-below.ts';
 import { pollUntilDeadline, } from './poll.ts';
 import { press, } from './press.ts';
 import type { Session, } from './session.ts';
-import {
-  stateJsonOf,
-  type UiState,
-} from './ui-state.ts';
+import { stateJsonOf, } from './ui-state.ts';
 
 /**
  How long one key that may change nothing waits for a state line.
@@ -42,22 +40,6 @@ const MAX_LISTED_TRACKS = 64;
  Pause between two reads of the trace or the log while waiting, in milliseconds.
  */
 const PROBE_POLL_MS = 100;
-
-/**
- Condition: a state line carries the key press that caused it.
-
- @param state - a state of the app
-
- @returns whether the line is a key line
-
- @example
- ```ts
- keyStateLine(state,);
- ```
- */
-function keyStateLine(state: UiState,): boolean {
-  return state.reason === 'key';
-}
 
 /**
  Counts the distinct track fingerprints a session's log reports as measured, so a sweep logged twice and a second
