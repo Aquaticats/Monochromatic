@@ -41,13 +41,35 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 ## Where the work stands
 
-Open branches,
-each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-27T04:40:57-05:00.
-Runs on GitHub and landings go through user units,
-`ci-gate-<name>` and `ci-landing-queue-<number>`,
-which outlive the session that started them;
-their logs are `gate-<name>.log` and `queue-<number>.log` in the evidence folder of the session.
+Open branches as of 2026-12-27T13:33:00-05:00.
+Each is written by an agent through Pi and pushed as it grows;
+its report,
+measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/keep/`,
+and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
+An agent that a restart cut off goes on from the session file its run folder names.
+
+- `ci/every-workflow-starts-a-stalled-checkout-again`:
+  written,
+  under check in run 52152726780,
+  then to be landed.
+- `feat/push-checks-the-windows-tests-of-more-crates-run-on-a-push`
+  (`ci-windows-crate-tests-the-scanner`):
+  the Windows tests of three crates on a push;
+  two are green on Windows,
+  `forbidden-strings/cli` is being added.
+- `feat/push-checks-a-hand-started-run-tests-what-a-push-of-the-branch-would`
+  (`ci-hand-run-as-a-push`):
+  a check started by hand tests what a push of the branch would.
+- `feat/package-test-kinds-a-rust-test-declares-the-files-it-reads-elsewhere`
+  (`ci-rust-foreign-reads`):
+  Rust tests that read a file no `BUILD` declares.
+- `ci/codeql-reads-the-git-wrapper-without-losing-its-machine`
+  (`ci-codeql-git-policy`):
+  CodeQL reads the Git wrapper too,
+  with measured memory first.
+
+Landings go through user units named `ci-landing-queue-<number>`;
+one that a restart cut off is started again.
 
 Being worked on:
 
