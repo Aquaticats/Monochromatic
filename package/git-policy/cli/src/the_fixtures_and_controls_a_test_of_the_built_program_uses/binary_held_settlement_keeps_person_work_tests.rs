@@ -437,3 +437,98 @@ fn a_held_commit_whose_change_is_already_on_the_branch_makes_no_empty_commit() {
     );
     remove_settled(&scene.fixture);
 }
+
+/// What:
+///  A signed merge conclusion kept behind a lock's answer names `git merge` of its kept ref,
+///  and typing that command lands the merge with the other branch in the history.
+/// Why:
+///  The merge conclusion cannot be signed again without asking for a key,
+///  so it stays kept and the person is given the command that lands its content and keeps its second parent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdSignedMerge(); expect(said).toContain(`git merge \`refs/cli-git/kept/${seq}\``); typeGitMerge(kept); expect(await isAncestor(B, HEAD)).toBe(true)
+/// ```
+#[test]
+fn a_signed_merge_conclusion_is_landed_by_typing_git_merge_of_its_kept_ref() {
+    let mut scene: Scene = scene_stalled("held-signed-merge-conclusion", None, "");
+    let signer: PathBuf = scene.fixture.root.join("stand-in-gpg");
+    std::fs::write(
+        signer.as_path(),
+        b"#!/bin/sh\ncat > /dev/null\necho '[GNUPG:] SIG_CREATED ' >&2\nprintf -- '-----BEGIN PGP SIGNATURE-----\\n\\nplaceholder\\n-----END PGP SIGNATURE-----\\n'\n",
+    )
+    .expect("the signer");
+    std::fs::set_permissions(
+        signer.as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("executable signer");
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["config", "gpg.program", signer.to_str().expect("UTF-8")],
+    );
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["config", "commit.gpgsign", "true"],
+    );
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["switch", "--quiet", "--create", "side"],
+    );
+    std::fs::write(scene.repo.join("side.txt"), b"side\n").expect("side file");
+    git(&scene.fixture, &scene.repo, &["add", "--", "side.txt"]);
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["commit", "--quiet", "--message=side work"],
+    );
+    let side: String = git_text(&scene.fixture, &scene.repo, &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    git(&scene.fixture, &scene.repo, &["switch", "--quiet", "main"]);
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["merge", "--quiet", "--no-commit", "--no-ff", "side"],
+    );
+    let lock: PathBuf = scene.repo.join(".git/refs/heads/main.lock");
+    plant_a_lock(lock.as_path());
+    let (code, said) = command(&scene, &["commit", "--no-edit"]);
+    assert_eq!(code, Some(0), "the merge conclusion is held: {said}");
+    let held = held_record_of(scene.repo.as_path());
+    let kept: String = git_policy_cli::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(held.seq);
+    assert!(
+        said.contains(format!("git merge `{kept}`").as_str()),
+        "the held answer names git merge of the kept ref: {said}"
+    );
+    end_every_service(&mut scene);
+    git(&scene.fixture, &scene.repo, &["merge", "--abort"]);
+    std::fs::write(scene.repo.join("main.txt"), b"main\n").expect("main file");
+    git(&scene.fixture, &scene.repo, &["add", "--", "main.txt"]);
+    git(
+        &scene.fixture,
+        &scene.repo,
+        &["commit", "--quiet", "--message=another session"],
+    );
+    std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    let (merge_code, merge_said) = command(&scene, &["merge", kept.as_str()]);
+    assert_eq!(
+        merge_code,
+        Some(0),
+        "typing git merge of the kept ref lands it: {merge_said}"
+    );
+    let _is_ancestor = git(
+        &scene.fixture,
+        &scene.repo,
+        &["merge-base", "--is-ancestor", side.as_str(), "HEAD"],
+    );
+    assert_eq!(
+        git_text(&scene.fixture, &scene.repo, &["show", "HEAD:side.txt"]),
+        "side",
+        "the merged branch's content is on the branch"
+    );
+    remove_settled(&scene.fixture);
+}

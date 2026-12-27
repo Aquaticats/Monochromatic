@@ -5458,21 +5458,145 @@ fn the_second_commit_of_an_unborn_branch_lands() {
 }
 
 /// What:
-///  A commit concluding a merge held behind an earlier commit is told it stays kept and how to land it,
-///  not that it lands after the earlier commit.
+///  A merge conclusion of two parents held behind an earlier commit lands on the moved branch
+///  with the moved tip and the other branch as its parents.
 /// Why:
-///  A merge conclusion cannot be carried onto a moved branch;
-///  the held answer must say what really happens and which command lands it.
+///  The reclaimed merge keeps the second parent in the history and brings the merge's tree onto the branch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// heldMergeConclusion(); expect(words).not.toContain('lands after the earlier'); expect(words).toContain('cherry-pick --mainline 1')
+/// heldMergeConclusion(); removeLock(); settle(); expect(HEAD.parents).toEqual([first, B]); expect(isAncestor(B, HEAD)).toBe(true)
+/// ```
+#[test]
+fn a_merge_conclusion_held_behind_a_commit_lands_on_the_moved_branch() {
+    let (world, lock) = base_world("service-land-merge-conclusion-carried");
+    let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    git(
+        world.repo.as_path(),
+        &["switch", "--quiet", "--create", "side"],
+    );
+    std::fs::write(world.repo.join("side.txt"), b"side\n").expect("side file");
+    git(world.repo.as_path(), &["add", "--", "side.txt"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=side work"],
+    );
+    let side: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    git(world.repo.as_path(), &["switch", "--quiet", "main"]);
+    git(
+        world.repo.as_path(),
+        &["merge", "--quiet", "--no-commit", "--no-ff", "side"],
+    );
+    let tree: String = git_text(world.repo.as_path(), &["write-tree"]);
+    git(world.repo.as_path(), &["merge", "--abort"]);
+    let merge_commit: String = git_text(
+        world.repo.as_path(),
+        &[
+            "commit-tree",
+            tree.as_str(),
+            "-p",
+            base.as_str(),
+            "-p",
+            side.as_str(),
+            "-m",
+            "conclusion of merge",
+        ],
+    );
+    plant_lock(lock.as_path());
+    let first: CommitRequest = request(&world, "first", "f.txt", "held f\n");
+    let _held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    std::fs::remove_file(lock.as_path()).expect("lock goes while preparing");
+    let mut conclusion: CommitRequest = request(&world, "conclude", "f.txt", "held f\n");
+    conclusion.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main");
+    conclusion.base = base.clone();
+    conclusion.changes = Vec::new();
+    conclusion.commit = Some(merge_commit);
+    plant_lock(lock.as_path());
+    let (settled_ahead, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+        &world.context.git,
+        world.repo.join(".git").as_path(),
+        crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Proved,
+    );
+    let held_ahead: Option<Vec<PathBuf>> = settled_ahead.into_iter().find_map(|(earlier, outcome)| {
+        if earlier.reference.bytes() != conclusion.reference.bytes() { return None; }
+        if let crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::WaitsForLocks(locks) = outcome {
+            return Some(locks);
+        }
+        return None;
+    });
+    let outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(&world.context, 2, std::slice::from_ref(&conclusion), held_ahead).expect("held");
+    assert!(
+        matches!(outcomes.as_slice(), [Outcome::Held { .. }]),
+        "{outcomes:?}"
+    );
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    let _settled = settle_all(&world);
+    let parents: Vec<String> = git_text(
+        world.repo.as_path(),
+        &["rev-list", "--parents", "--max-count=1", "HEAD"],
+    )
+    .split_whitespace()
+    .map(str::to_string)
+    .collect();
+    assert_eq!(
+        parents.len(),
+        3,
+        "the carried merge conclusion has two parents: {parents:?}"
+    );
+    assert_eq!(parents[2], side, "the other branch stays the second parent");
+    assert_eq!(
+        git_text(world.repo.as_path(), &["log", "-1", "--format=%s"]),
+        "conclusion of merge",
+        "the merge conclusion's message is kept"
+    );
+    git(
+        world.repo.as_path(),
+        &["merge-base", "--is-ancestor", side.as_str(), "HEAD"],
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:side.txt"]),
+        "side",
+        "the merged branch's file is on the branch"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
+///  A merge conclusion that cannot be carried is told it stays kept and names `git merge` of its kept ref.
+/// Why:
+///  A merge conclusion with more than two parents cannot be carried;
+///  `git merge` of the kept commit brings its content and keeps every parent in the history.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// heldMergeConclusion(); expect(words).not.toContain('lands after the earlier'); expect(words).toContain('git merge `refs/cli-git/kept/2`')
 /// ```
 #[test]
 fn a_merge_conclusion_held_behind_a_commit_is_told_it_stays_kept() {
     let (world, lock) = base_world("service-land-merge-conclusion-words");
-    let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
-    let initial: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD^"]);
+    let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    let initial: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD^"])
+        .trim()
+        .to_string();
+    std::fs::write(world.repo.join("third.txt"), b"third\n").expect("third file");
+    git(world.repo.as_path(), &["add", "--", "third.txt"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=third"],
+    );
+    let third: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_string();
+    git(
+        world.repo.as_path(),
+        &["reset", "--hard", "--quiet", base.as_str()],
+    );
     plant_lock(lock.as_path());
     let first: CommitRequest = request(&world, "first", "f.txt", "held f\n");
     let _held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
@@ -5481,7 +5605,7 @@ fn a_merge_conclusion_held_behind_a_commit_is_told_it_stays_kept() {
         &world,
         "conclude",
         "m.txt",
-        &[base.as_str(), initial.as_str()],
+        &[base.as_str(), initial.as_str(), third.as_str()],
     );
     conclusion.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main");
     conclusion.base = base.clone();
@@ -5511,7 +5635,7 @@ fn a_merge_conclusion_held_behind_a_commit_is_told_it_stays_kept() {
         "the held answer does not promise the merge conclusion lands after the earlier commit: {words}"
     );
     assert!(
-        words.contains("cherry-pick --mainline 1"),
+        words.contains("git merge `refs/cli-git/kept/2`"),
         "the held answer names the command that lands it: {words}"
     );
     std::fs::remove_file(lock.as_path()).expect("lock goes");
