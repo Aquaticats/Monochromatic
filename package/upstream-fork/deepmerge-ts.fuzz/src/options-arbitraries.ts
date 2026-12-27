@@ -29,6 +29,7 @@ import type {
   FilterChoice,
   MaxDepthChoice,
   MetaUpdaterChoice,
+  OnMaxDepthChoice,
   OptionsPlan,
 } from './options-plan.ts';
 
@@ -268,6 +269,13 @@ export function optionsPlanArbitrary({ fast, }: { readonly fast: boolean; },): A
         max: MAX_PLANNED_DEPTH,
       },),
     ),
+    onMaxDepth: fast
+      ? constant<OnMaxDepthChoice>('absent',)
+      : constantFrom<OnMaxDepthChoice>(
+        'absent',
+        'defaultMerge',
+        'replacement',
+      ),
     mergeArrays: choice,
     mergeMaps: choice,
     mergeOthers: choice,
@@ -326,9 +334,16 @@ export function intoPlanArbitrary({ fast, }: { readonly fast: boolean; },): Arbi
           'invalidString',
         ),
         integer({
-          min: 1,
+          min: 0,
           max: MAX_PLANNED_DEPTH,
         },),
+      ),
+    onMaxDepth: fast
+      ? constant<OnMaxDepthChoice>('absent',)
+      : constantFrom<OnMaxDepthChoice>(
+        'absent',
+        'defaultMerge',
+        'replacement',
       ),
     mergeArrays: choice,
     mergeMaps: choice,
@@ -338,9 +353,10 @@ export function intoPlanArbitrary({ fast, }: { readonly fast: boolean; },): Arbi
     ),
     mergeRecords: constantFrom<CustomChoice>(
       'absent',
+      'false',
       'defaultMerge',
       'first',
-      ...(fast ? [] : ['metaTag',] as const),
+      ...(fast ? [] : ['metaProbe', 'metaTag',] as const),
     ),
     mergeSets: choice,
   },);

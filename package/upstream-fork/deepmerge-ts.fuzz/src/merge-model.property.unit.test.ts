@@ -5,7 +5,7 @@
  - `deepmerge` on exotic trees (accessors, hidden keys, null prototypes,
    frozen records, `__proto__` keys).
  - `deepmergeCustom({ maxDepth })` for small depths, pinning the documented
-   last-value fallback (Q10).
+   `DeepMergeMaxDepthError` throw and `onMaxDepth` handler.
  - `deepmergeInto` on a writable plain target: the target ends up equal to
    the model's merge of its snapshot and the sources.
  - `deepmergeFastUnsafe` and `deepmergeIntoFastUnsafe` on the same inputs
@@ -19,6 +19,7 @@
 import {
   array,
   assert,
+  boolean,
   integer,
   property,
   tuple,
@@ -35,7 +36,7 @@ import {
 } from './arbitraries.ts';
 import { mergeArgumentsArbitrary, } from './argument-arbitraries.ts';
 import { fuzzRunPlan, } from './fuzz-budget.ts';
-import { modelMerge, } from './model.ts';
+import { modelMerge, ModelMaxDepthError, } from './model.ts';
 import {
   NO_MISMATCH,
   shapeMismatch,
@@ -70,6 +71,45 @@ const exoticArguments = mergeArgumentsArbitrary({ exotic: true, },);
  Exotic argument lists without `__proto__` keys, for the `FastUnsafe` variants.
  */
 const fastArguments = mergeArgumentsArbitrary({ exotic: true, protoKey: false, },);
+
+/**
+ Outcome of one merge call that may throw at the depth cap.
+ */
+type RunOutcome =
+  | {
+    readonly threw: false;
+    readonly value: unknown;
+  }
+    | {
+      readonly threw: true;
+      readonly error: unknown;
+    };
+
+/**
+ Run a merge and capture its value or thrown error.
+
+ @param run - Call to run.
+
+ @returns Whether it threw, and its value or error.
+
+ @example
+ ```ts
+ outcomeOf(() => 1); // { threw: false, value: 1 }
+ ```
+ */
+function outcomeOf(run: () => unknown,): RunOutcome {
+  try {
+    return {
+      threw: false,
+      value: run(),
+    };
+  } catch (error) {
+    return {
+      error,
+      threw: true,
+    };
+  }
+}
 
 /**
  `deepmergeInto` inputs: a writable plain target record plus exotic sources.
@@ -116,19 +156,49 @@ await describe({
       },
     },),
     it({
-      name: 'deepmergeCustom({ maxDepth }) falls back to the last value at the limit',
+      name: 'deepmergeCustom({ maxDepth }) throws at the limit unless onMaxDepth handles it',
       timeout: RUN.timeout,
       fn: async () => {
         await assert(
           property(
             exoticArguments,
             integer({ min: 1, max: MAX_CUSTOM_DEPTH, },),
-            function maxDepthMatchesModel(values, maxDepth,) {
-              expect(shapeMismatch({
-                actual: target.deepmergeCustom({ maxDepth, },)(...values,),
-                expected: modelMerge({ values, maxDepth, },),
-              },),)
-                .toBe(NO_MISMATCH,);
+            boolean(),
+            function maxDepthMatchesModel(values, maxDepth, handled,) {
+              /**
+               Handler that preserves the last-value fallback at the cap.
+               */
+              const onMaxDepth = handled
+                ? function lastAtCap(present: readonly unknown[]) {
+                  return present.at(-1,);
+                }
+                : undefined;
+              /**
+               Runtime options, omitting the handler when absent.
+               */
+              const options = onMaxDepth === undefined
+                ? { maxDepth, }
+                : { maxDepth, onMaxDepth, };
+              const actual = outcomeOf(function runActual() {
+                return target.deepmergeCustom(options,)(...values,);
+              },);
+              const expected = outcomeOf(function runModel() {
+                return modelMerge({ values, maxDepth, onMaxDepth, },);
+              },);
+              if (expected.threw) {
+                expect(expected.error instanceof ModelMaxDepthError,).toBe(true,);
+                expect(actual.threw,).toBe(true,);
+                if (actual.threw) {
+                  expect(actual.error instanceof target.DeepMergeMaxDepthError,).toBe(true,);
+                  expect(Reflect.get(actual.error as object, 'maxDepth',),).toBe(maxDepth,);
+                }
+                return;
+              }
+              expect(actual.threw,).toBe(false,);
+              if (!actual.threw) {
+                expect(shapeMismatch({ actual: actual.value, expected: expected.value, },),)
+                  .toBe(NO_MISMATCH,);
+              }
             },
           ),
           RUN.params,

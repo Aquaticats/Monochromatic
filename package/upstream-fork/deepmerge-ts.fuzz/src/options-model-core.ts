@@ -7,6 +7,7 @@
 import {
   DEFAULT_MAX_DEPTH,
   kindOf,
+  ModelMaxDepthError,
   type ValueKind,
 } from './model.ts';
 import {
@@ -24,10 +25,11 @@ import {
   metaStateAt,
   metaTagMerge,
 } from './options-model-meta.ts';
-import type {
-  MaxDepthChoice,
-  MergeFunctionName,
-  OptionsPlan,
+import {
+  type MaxDepthChoice,
+  type MergeFunctionName,
+  maxDepthReplacement,
+  type OptionsPlan,
 } from './options-plan.ts';
 
 /**
@@ -302,23 +304,29 @@ export function mergeAt(position: Position,): unknown {
     values,
   } = position;
   if (slot === 'targetMapOnly') {
-    /**
-     What the merge would make of the entry if it visited it; its events never happen.
-     */
-    const visited = mergeAt({
-      ...position,
-      context: {
-        ...context,
-        observe: ignoreEvent,
-      },
-      slot: 'target',
-    },);
-    if (!Object.is(
-      visited,
-      values[0],
-    ))
-      throw new ExcludedRegionError('deepmergeInto never visits a Map entry only the target holds',);
-    return visited;
+    try {
+      /**
+       What the merge would make of the entry if it visited it; its events never happen.
+       */
+      const visited = mergeAt({
+        ...position,
+        context: {
+          ...context,
+          observe: ignoreEvent,
+        },
+        slot: 'target',
+      },);
+      if (!Object.is(
+        visited,
+        values[0],
+      ))
+        throw new ExcludedRegionError('deepmergeInto never visits a Map entry only the target holds',);
+      return visited;
+    } catch (error) {
+      if (error instanceof ModelMaxDepthError)
+        throw new ExcludedRegionError('deepmergeInto never visits a Map entry only the target holds',);
+      throw error;
+    }
   }
   /**
    Values after the plan's filter.
@@ -349,16 +357,30 @@ export function mergeAt(position: Position,): unknown {
    */
   const kind = kindOf(present[0],);
   /**
-   Whether the values go to mergeOthers instead of their kind's function.
+   Whether a later value has a different kind.
    */
-  const toOthers = (depth >= context.maxDepth)
-    || (present.length === 1)
-    || (kind === 'other')
-    || present.some(function differs(value,) {
-      return kindOf(value,) !== kind;
+  const differs = present.some(function differentKind(value,) {
+    return kindOf(value,) !== kind;
+  },);
+  if ((present.length === 1) || ((kind !== 'other') && differs)) {
+    return dispatch({
+      kind: 'other',
+      mergeChild,
+      position: {
+        ...position,
+        values: present,
+      },
     },);
+  }
+  if (depth >= context.maxDepth) {
+    if (context.plan.onMaxDepth === 'absent')
+      throw new ModelMaxDepthError(context.maxDepth,);
+    if (context.plan.onMaxDepth === 'defaultMerge')
+      return present.at(-1,);
+    return maxDepthReplacement();
+  }
   return dispatch({
-    kind: toOthers ? 'other' : kind,
+    kind: kind === 'other' ? 'other' : kind,
     mergeChild,
     position: {
       ...position,

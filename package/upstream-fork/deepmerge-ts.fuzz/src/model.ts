@@ -11,7 +11,9 @@
  - `undefined` inputs are dropped before merging (default `filterValues`);
    nothing left means `undefined`.
  - One remaining value is returned as-is (same reference).
- - At or beyond `maxDepth` the last value wins, with no signal (Q10).
+ - At or beyond `maxDepth` same-kind values, leaf values included, use
+   `onMaxDepth` when given and otherwise throw `ModelMaxDepthError`; a single
+   value and values of differing container kinds are exempt.
  - Values of differing kinds, or of kind `other`, resolve to the last value.
  - Records merge key-wise over own enumerable string keys, then own
    enumerable symbol keys, in first-seen order; the result is a fresh plain
@@ -47,6 +49,30 @@ export type ValueKind = 'array' | 'map' | 'other' | 'record' | 'set';
  Default `maxDepth` documented in `docs/API.md`.
  */
 export const DEFAULT_MAX_DEPTH = 1_000;
+
+/**
+ Raised when a tree merge reaches `maxDepth` without an `onMaxDepth` handler.
+
+ @example
+ ```ts
+ throw new ModelMaxDepthError(1);
+ ```
+ */
+export class ModelMaxDepthError extends Error {
+  /**
+   Depth limit that was reached.
+   */
+  readonly maxDepth: number;
+
+  /**
+   @param maxDepth - Depth limit that was reached.
+   */
+  constructor(maxDepth: number,) {
+    super(`The maximum merge depth of ${String(maxDepth,)} was reached.`,);
+    this.name = 'ModelMaxDepthError';
+    this.maxDepth = maxDepth;
+  }
+}
 
 /**
  Classify a value into its documented merge bucket. Plain and null-prototype
@@ -433,13 +459,17 @@ function bucketOf(values: readonly unknown[],): Bucket {
 
  @param depth - Nesting depth of this position; the root is `0`.
 
- @param maxDepth - Depth at which merging stops and the last value wins.
+ @param maxDepth - Depth at which same-kind values stop descending.
+
+ @param onMaxDepth - Handler called at the limit; absent throws {@link ModelMaxDepthError}.
 
  @returns Merged value for this position.
 
+ @throws {@link ModelMaxDepthError} When the limit is reached with no handler.
+
  @example
  ```ts
- mergeAt({ values: [{ a: 1, }, { b: 2, },], depth: 0, maxDepth: 1000, });
+ mergeAt({ values: [{ a: 1, }, { b: 2, },], depth: 0, maxDepth: 1000, onMaxDepth: undefined, });
  ```
  */
 function mergeAt(
@@ -447,10 +477,12 @@ function mergeAt(
     values,
     depth,
     maxDepth,
+    onMaxDepth,
   }: {
     readonly values: readonly unknown[];
     readonly depth: number;
     readonly maxDepth: number;
+    readonly onMaxDepth: ((values: readonly unknown[],) => unknown) | undefined;
   },
 ): unknown {
   /**
@@ -465,13 +497,24 @@ function mergeAt(
    Last present value, the result whenever merging stops.
    */
   const last = present.at(-1,);
-  if ((depth >= maxDepth) || (present.length === 1))
+  if (present.length === 1)
     return last;
+  /**
+   Kind of the first present value.
+   */
+  const kind = kindOf(present[0],);
   /**
    Shared bucket of every input.
    */
   const bucket = bucketOf(present,);
-  if (bucket.kind === 'mixed')
+  if ((kind !== 'other') && (bucket.kind === 'mixed'))
+    return last;
+  if (depth >= maxDepth) {
+    if (onMaxDepth === undefined)
+      throw new ModelMaxDepthError(maxDepth,);
+    return onMaxDepth(present,);
+  }
+  if (kind === 'other')
     return last;
   /**
    Child merge one level deeper, shared by records and Maps.
@@ -485,6 +528,7 @@ function mergeAt(
       values: childValues,
       depth: depth + 1,
       maxDepth,
+      onMaxDepth,
     },);
   }
   if (bucket.kind === 'record') {
@@ -519,7 +563,11 @@ function mergeAt(
 
  @param maxDepth - Stop depth; defaults to the documented `1000`.
 
+ @param onMaxDepth - Handler called at the limit instead of throwing.
+
  @returns Predicted merge result.
+
+ @throws {@link ModelMaxDepthError} When the limit is reached with no handler.
 
  @example
  ```ts
@@ -530,14 +578,17 @@ export function modelMerge(
   {
     values,
     maxDepth = DEFAULT_MAX_DEPTH,
+    onMaxDepth = undefined,
   }: {
     readonly values: readonly unknown[];
     readonly maxDepth?: number;
+    readonly onMaxDepth?: ((values: readonly unknown[],) => unknown) | undefined;
   },
 ): unknown {
   return mergeAt({
     values,
     depth: 0,
     maxDepth,
+    onMaxDepth,
   },);
 }

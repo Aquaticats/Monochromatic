@@ -9,6 +9,7 @@ import {
   type CustomChoice,
   META_TAG_KEY,
   MERGE_FUNCTION_NAMES,
+  maxDepthReplacement,
   type OptionsPlan,
   ROOT_META_MARKER,
   TAGGED_META_MARKER,
@@ -272,6 +273,18 @@ export function buildOptions(plan: OptionsPlan,): Record<string, unknown> {
     options.maxDepth = INVALID_MAX_DEPTH[plan.maxDepth];
   if (plan.metaUpdater === 'tagging')
     options.metaDataUpdater = taggingUpdater();
+  if (plan.onMaxDepth === 'defaultMerge') {
+    options.onMaxDepth = function defaultAtCap(
+      _values: readonly unknown[],
+      utils: ActionUtils,
+    ) {
+      return utils.actions.defaultMerge;
+    };
+  } else if (plan.onMaxDepth === 'replacement') {
+    options.onMaxDepth = function replaceAtCap() {
+      return maxDepthReplacement();
+    };
+  }
   return options;
 }
 
@@ -392,6 +405,19 @@ export function buildIntoOptions(plan: OptionsPlan,): Record<string, unknown> {
       options[name] = false;
     else if (choice !== 'absent')
       options[name] = customIntoFunction(choice,);
+  }
+  if (plan.onMaxDepth === 'defaultMerge') {
+    options.onMaxDepth = function defaultAtCapInto(
+      _slot: IntoSlot,
+      _values: readonly unknown[],
+      utils: ActionUtils,
+    ) {
+      return utils.actions.defaultMerge;
+    };
+  } else if (plan.onMaxDepth === 'replacement') {
+    options.onMaxDepth = function replaceAtCapInto(slot: IntoSlot,) {
+      slot.value = maxDepthReplacement();
+    };
   }
   return options;
 }

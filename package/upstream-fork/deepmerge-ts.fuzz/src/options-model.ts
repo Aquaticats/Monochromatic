@@ -7,11 +7,11 @@
  such point is pinned separately as an intent question in
  `./known-defect-options.unit.test.ts`:
 
- - a container present in only one input, and every value at or past
-   `maxDepth`, goes to `mergeOthers`, never to the container's function;
+ - a container present in only one input goes to `mergeOthers`, and
+   same-kind values at `maxDepth` go to `onMaxDepth` or throw;
  - an option set to `false` resolves to the default `mergeOthers` (the last
    value), not a custom one;
- - invalid `maxDepth` values fall back to 1000.
+ - invalid `maxDepth` values fall back to 1000, as API.md documents.
 
  Plans never return `actions.skip` at the root: that leaks the symbol to the
  caller (known defect).
@@ -36,6 +36,7 @@ import {
   ignoreEvent,
   mergeAt,
 } from './options-model-core.ts';
+import { kindOf, ModelMaxDepthError, } from './model.ts';
 import {
   type ModelEvent,
   SKIP,
@@ -117,6 +118,119 @@ export type IntoPrediction =
     };
 
 /**
+ Apply the root write-back the into variants perform: the target keeps its
+ identity and prototype, and only a replacement of the same kind is copied
+ into it; any other replacement leaves the target unchanged.
+
+ @param target - Caller's target value.
+
+ @param result - Root merge result.
+
+ @returns Target shape after root write-back.
+
+ @example
+ ```ts
+ const expected = applyRootWriteBack({ result: { b: 2, }, target: { a: 1, }, });
+ ```
+ */
+function applyRootWriteBack(
+  {
+    target,
+    result,
+  }: {
+    readonly target: unknown;
+    readonly result: unknown;
+  },
+): unknown {
+  if ((result === target) || ((typeof result) !== 'object') || (result === null))
+    return target;
+  /**
+   Kind of the target, which decides whether a replacement can apply.
+   */
+  const targetKind = kindOf(target,);
+  if (targetKind !== kindOf(result,))
+    return target;
+  /**
+   Prototype the target shell keeps.
+   */
+  const prototype: unknown = Object.getPrototypeOf(target,);
+  if (targetKind === 'record') {
+    /**
+     Fresh record with the target's prototype and the result's own keys.
+     */
+    const copy: object = Object.create(
+      ((typeof prototype) === 'object') ? prototype : null,
+    ) as object;
+    for (const key of Reflect.ownKeys(result,)) {
+      Reflect.defineProperty(
+        copy,
+        key,
+        {
+          configurable: true,
+          enumerable: true,
+          value: Reflect.get(result, key,),
+          writable: true,
+        },
+      );
+    }
+    return copy;
+  }
+  if (targetKind === 'array') {
+    /**
+     Fresh array with the target's prototype, holes, and extra properties.
+     */
+    const copy: unknown[] = [];
+    Reflect.setPrototypeOf(
+      copy,
+      ((typeof prototype) === 'object') ? prototype : null,
+    );
+    for (const key of Reflect.ownKeys(result,)) {
+      if (key === 'length')
+        continue;
+      if (((typeof key) === 'string') && String(Number(key,),) === key) {
+        copy[Number(key,)] = Reflect.get(result, key,);
+      } else {
+        Reflect.defineProperty(
+          copy,
+          key,
+          {
+            configurable: true,
+            enumerable: true,
+            value: Reflect.get(result, key,),
+            writable: true,
+          },
+        );
+      }
+    }
+    copy.length = (result as readonly unknown[]).length;
+    return copy;
+  }
+  if (targetKind === 'set') {
+    /**
+     Fresh Set with the result's elements and the target's prototype.
+     */
+    const copy = new Set(result as ReadonlySet<unknown>,);
+    Reflect.setPrototypeOf(
+      copy,
+      ((typeof prototype) === 'object') ? prototype : null,
+    );
+    return copy;
+  }
+  if (targetKind === 'map') {
+    /**
+     Fresh Map with the result's entries and the target's prototype.
+     */
+    const copy = new Map(result as ReadonlyMap<unknown, unknown>,);
+    Reflect.setPrototypeOf(
+      copy,
+      ((typeof prototype) === 'object') ? prototype : null,
+    );
+    return copy;
+  }
+  return target;
+}
+
+/**
  Predict the target of `deepmergeIntoCustom` (or
  `deepmergeIntoFastUnsafeCustom` when `fast` is set) for a plan.
 
@@ -159,7 +273,7 @@ export function modelMergeIntoWithOptions(
     /**
      Predicted target.
      */
-    const expected = mergeAt({
+    const merged = mergeAt({
       context: contextOf({
         fast,
         into: true,
@@ -171,6 +285,13 @@ export function modelMergeIntoWithOptions(
       depth: 0,
       slot: 'target',
       values,
+    },);
+    /**
+     Target shape after the root write-back.
+     */
+    const expected = applyRootWriteBack({
+      result: merged,
+      target: values[0],
     },);
     for (const event of events)
       observe(event,);
@@ -184,6 +305,11 @@ export function modelMergeIntoWithOptions(
         modelled: false,
         region: error.message,
       };
+    }
+    if (error instanceof ModelMaxDepthError) {
+      for (const event of events)
+        observe(event,);
+      throw error;
     }
     throw error;
   }

@@ -48,6 +48,7 @@ import {
   optionsPlanArbitrary,
   parallelCollectionsArbitrary,
 } from './options-arbitraries.ts';
+import { ModelMaxDepthError, } from './model.ts';
 import {
   buildIntoOptions,
   buildOptions,
@@ -56,6 +57,7 @@ import {
 import {
   modelMergeIntoWithOptions,
   modelMergeWithOptions,
+  type IntoPrediction,
 } from './options-model.ts';
 import type { OptionsPlan, } from './options-plan.ts';
 import {
@@ -85,6 +87,83 @@ const MAX_INTO_SOURCES = 3;
  Runs each widened branch must be reached in.
  */
 const MINIMUM_REACH = minimumReach(RUN.params.numRuns,);
+
+/**
+ Outcome of one merge call that may throw at the depth cap.
+ */
+type RunOutcome =
+  | {
+    readonly threw: false;
+    readonly value: unknown;
+  }
+    | {
+      readonly threw: true;
+      readonly error: unknown;
+    };
+
+/**
+ Run a merge and capture its value or thrown error.
+
+ @param run - Call to run.
+
+ @returns Whether it threw, and its value or error.
+
+ @example
+ ```ts
+ outcomeOf(() => 1); // { threw: false, value: 1 }
+ ```
+ */
+function outcomeOf(run: () => unknown,): RunOutcome {
+  try {
+    return {
+      threw: false,
+      value: run(),
+    };
+  } catch (error) {
+    return {
+      error,
+      threw: true,
+    };
+  }
+}
+
+/**
+ Check a runtime outcome against the model outcome, including a depth-cap
+ throw and its `maxDepth`.
+
+ @param actual - Runtime outcome.
+
+ @param expected - Model outcome.
+
+ @example
+ ```ts
+ expectOutcomeMatches({ actual: { threw: false, value: 1, }, expected: { threw: false, value: 1, }, });
+ ```
+ */
+function expectOutcomeMatches(
+  {
+    actual,
+    expected,
+  }: {
+    readonly actual: RunOutcome;
+    readonly expected: RunOutcome;
+  },
+): void {
+  if (expected.threw) {
+    expect(expected.error instanceof ModelMaxDepthError,).toBe(true,);
+    expect(actual.threw,).toBe(true,);
+    if (!actual.threw)
+      return;
+    expect(actual.error instanceof target.DeepMergeMaxDepthError,).toBe(true,);
+    expect(Reflect.get(actual.error as object, 'maxDepth',),)
+      .toBe((expected.error as ModelMaxDepthError).maxDepth,);
+    return;
+  }
+  expect(actual.threw,).toBe(false,);
+  if (actual.threw)
+    return;
+  expect(shapeMismatch({ actual: actual.value, expected: expected.value, },),).toBe(NO_MISMATCH,);
+}
 
 /**
  `deepmergeCustom` for a plan, with its root metadata when it has some.
@@ -218,11 +297,13 @@ await describe({
             optionsArgumentsArbitrary({ exotic: true, },),
             optionsPlanArbitrary({ fast: false, },),
             function customMatchesModel(values, plan,) {
-              expect(shapeMismatch({
-                actual: customMergeOf(plan,)(...values,),
-                expected: modelMergeWithOptions({ fast: false, observe: customTally.hit, plan, values, },),
-              },),)
-                .toBe(NO_MISMATCH,);
+              const actual = outcomeOf(function runActual() {
+                return customMergeOf(plan,)(...values,);
+              },);
+              const expected = outcomeOf(function runModel() {
+                return modelMergeWithOptions({ fast: false, observe: customTally.hit, plan, values, },);
+              },);
+              expectOutcomeMatches({ actual, expected, },);
               customTally.endRun();
             },
           ),
@@ -244,11 +325,13 @@ await describe({
             optionsArgumentsArbitrary({ exotic: true, protoKey: false, },),
             optionsPlanArbitrary({ fast: true, },),
             function fastCustomMatchesModel(values, plan,) {
-              expect(shapeMismatch({
-                actual: target.deepmergeFastUnsafeCustom(buildOptions(plan,),)(...values,),
-                expected: modelMergeWithOptions({ fast: true, observe: fastTally.hit, plan, values, },),
-              },),)
-                .toBe(NO_MISMATCH,);
+              const actual = outcomeOf(function runActual() {
+                return target.deepmergeFastUnsafeCustom(buildOptions(plan,),)(...values,);
+              },);
+              const expected = outcomeOf(function runModel() {
+                return modelMergeWithOptions({ fast: true, observe: fastTally.hit, plan, values, },);
+              },);
+              expectOutcomeMatches({ actual, expected, },);
               fastTally.endRun();
             },
           ),
@@ -285,11 +368,13 @@ await describe({
                 const merge = fast
                   ? target.deepmergeFastUnsafeCustom(buildOptions(plan,),)
                   : customMergeOf(plan,);
-                expect(shapeMismatch({
-                  actual: merge(...values,),
-                  expected: modelMergeWithOptions({ fast, observe: implicitTally.hit, plan, values, },),
-                },),)
-                  .toBe(NO_MISMATCH,);
+                const actual = outcomeOf(function runActual() {
+                  return merge(...values,);
+                },);
+                const expected = outcomeOf(function runModel() {
+                  return modelMergeWithOptions({ fast, observe: implicitTally.hit, plan, values, },);
+                },);
+                expectOutcomeMatches({ actual, expected, },);
                 implicitTally.endRun();
               },
             ),
@@ -324,20 +409,35 @@ await describe({
                Private target this run may mutate.
                */
               const mutableTarget = snapshotObject(generated,);
-              /**
-               Model prediction from the untouched target.
-               */
-              const prediction = modelMergeIntoWithOptions({
-                fast: false,
-                observe: intoTally.hit,
-                plan,
-                values: [generated, ...sources,],
+              const modelOutcome = outcomeOf(function runModel() {
+                return modelMergeIntoWithOptions({
+                  fast: false,
+                  observe: intoTally.hit,
+                  plan,
+                  values: [generated, ...sources,],
+                },);
               },);
               intoTally.endRun();
+              if (modelOutcome.threw) {
+                const actual = outcomeOf(function runActual() {
+                  return intoMergeOf(plan,)(mutableTarget, ...sources,);
+                },);
+                expectOutcomeMatches({ actual, expected: modelOutcome, },);
+                return;
+              }
+              const prediction = modelOutcome.value as IntoPrediction;
               if (!prediction.modelled)
                 return;
-              intoMergeOf(plan,)(mutableTarget, ...sources,);
-              expect(shapeMismatch({ actual: mutableTarget, expected: prediction.expected, },),).toBe(NO_MISMATCH,);
+              const actual = outcomeOf(function runActual() {
+                return intoMergeOf(plan,)(mutableTarget, ...sources,);
+              },);
+              expectOutcomeMatches({
+                actual,
+                expected: {
+                  threw: false,
+                  value: prediction.expected,
+                },
+              },);
             },
           ),
           RUN.params,
@@ -366,20 +466,35 @@ await describe({
                Private target this run may mutate.
                */
               const mutableTarget = snapshotObject(generated,);
-              /**
-               Model prediction from the untouched target.
-               */
-              const prediction = modelMergeIntoWithOptions({
-                fast: true,
-                observe: fastIntoTally.hit,
-                plan,
-                values: [generated, ...sources,],
+              const modelOutcome = outcomeOf(function runModel() {
+                return modelMergeIntoWithOptions({
+                  fast: true,
+                  observe: fastIntoTally.hit,
+                  plan,
+                  values: [generated, ...sources,],
+                },);
               },);
               fastIntoTally.endRun();
+              if (modelOutcome.threw) {
+                const actual = outcomeOf(function runActual() {
+                  return target.deepmergeIntoFastUnsafeCustom(buildIntoOptions(plan,),)(mutableTarget, ...sources,);
+                },);
+                expectOutcomeMatches({ actual, expected: modelOutcome, },);
+                return;
+              }
+              const prediction = modelOutcome.value as IntoPrediction;
               if (!prediction.modelled)
                 return;
-              target.deepmergeIntoFastUnsafeCustom(buildIntoOptions(plan,),)(mutableTarget, ...sources,);
-              expect(shapeMismatch({ actual: mutableTarget, expected: prediction.expected, },),).toBe(NO_MISMATCH,);
+              const actual = outcomeOf(function runActual() {
+                return target.deepmergeIntoFastUnsafeCustom(buildIntoOptions(plan,),)(mutableTarget, ...sources,);
+              },);
+              expectOutcomeMatches({
+                actual,
+                expected: {
+                  threw: false,
+                  value: prediction.expected,
+                },
+              },);
             },
           ),
           RUN.params,

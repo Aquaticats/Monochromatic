@@ -19,6 +19,7 @@ import { JSON_CASES, } from './json-case.ts';
 import {
   kindOf,
   modelMerge,
+  ModelMaxDepthError,
 } from './model.ts';
 import {
   NO_MISMATCH,
@@ -92,16 +93,27 @@ await describe({
       },
     },),
     it({
-      name: 'maxDepth stops merging and the last value wins',
+      name: 'maxDepth throws at the limit unless onMaxDepth handles it',
       fn: async () => {
         /**
          Later nested record that must win outright below the limit.
          */
         const later = { y: 2, };
         /**
-         Merge stopped at depth 1, so `r` is not merged.
+         Inputs meeting at depth 1, where the cap applies.
          */
-        const merged = modelMerge({ values: [{ r: { x: 1, }, }, { r: later, },], maxDepth: 1, },);
+        const values = [{ r: { x: 1, }, }, { r: later, },];
+        expect(() => modelMerge({ values, maxDepth: 1, },),).toThrow(ModelMaxDepthError,);
+        /**
+         Last-value handler at the cap.
+         */
+        const merged = modelMerge({
+          values,
+          maxDepth: 1,
+          onMaxDepth: function last(present: readonly unknown[]) {
+            return present.at(-1,);
+          },
+        },);
         expect(Reflect.get(merged as object, 'r',),).toBe(later,);
       },
     },),
