@@ -21,7 +21,6 @@
 //! console.error(refusal.message()); process.exit(refusal.exitCode());
 //! ```
 
-use super::the_refusal_for_a_slot_pointer;
 use std::path::PathBuf;
 
 /// The exit code of a caller's mistake.
