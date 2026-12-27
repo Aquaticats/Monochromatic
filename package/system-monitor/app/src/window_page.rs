@@ -55,9 +55,12 @@ use crate::page::Page;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Area } from './placing.ts';
+/// import { type Area, type Placed } from './placing.ts';
 /// ```
-use crate::placing::Area;
+use crate::placing::{
+    Area,
+    Placed,
+};
 /// Seconds as text.
 ///
 /// In TS you'd write (pseudocode):
@@ -159,6 +162,16 @@ fn drag_text(page: &Page) -> String {
 }
 
 /// What:
+///     How many twelfths of the page all rows together are high.
+fn height_of(places: &[Placed]) -> i32 {
+    return match places.last() {
+        // Twelfths of a page are far below two billion.
+        Some(last) => (last.top + last.height).cast_signed(),
+        None => 0,
+    };
+}
+
+/// What:
 ///     Tells the window everything about the page that may have changed.
 ///
 /// In TS you'd write (pseudocode):
@@ -175,6 +188,7 @@ pub fn show_page(
     let arranging: Arranging = app.global::<Arranging>();
     // `wrapping_add` starts over after two billion changes instead of stopping the program.
     arranging.set_version(arranging.get_version().wrapping_add(1));
+    arranging.set_rows_height(height_of(page.places()));
     arranging.set_is_selecting(page.is_selecting());
     arranging.set_current(page.current().unwrap_or(-1));
     let mut current: Area = Area::default();

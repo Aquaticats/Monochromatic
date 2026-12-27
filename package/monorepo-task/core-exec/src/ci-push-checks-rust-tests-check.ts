@@ -97,7 +97,7 @@ const TOOL_NEED = 'tool:';
 
  @example
  ```ts
- toolsOfCrate({ folder: 'package/terminal/app', needs: CRATE_TEST_RUNNER_NEEDS }); // ['zig']
+ toolsOfCrate({ folder: 'package/search-shadow/cli', needs: CRATE_TEST_RUNNER_NEEDS }); // ['ripgrep']
  ```
  */
 function toolsOfCrate({

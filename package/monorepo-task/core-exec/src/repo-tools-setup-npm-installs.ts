@@ -8,7 +8,7 @@
  none to check here; the registry serves the tarball and npm checks it against the integrity the registry publishes, which
  is what a global install outside the repository's own `pnpm-lock.yaml` can check.
 
- `electron` comes the other way: `package/electron-infra/core` depends on the `electron` package, so the job's
+ `electron` comes the other way: `package/nested-wayland-session/cli` depends on the `electron` package, so the job's
  `pnpm install --frozen-lockfile` already holds it at the version `pnpm-lock.yaml` records, checked against that lock's
  integrity value, and no second copy or second version pin is needed. That package does not hold the program either: its
  `install.js` downloads it and checks it against the package's own `checksums.json`, and its `cli.js` is what a command
@@ -95,7 +95,7 @@ export const WORKSPACE_NPM_TOOLS: ReadonlyMap<string, WorkspaceNpmTool> = new Ma
   [
     'electron',
     {
-      dependingFolder: 'package/electron-infra/core',
+      dependingFolder: 'package/nested-wayland-session/cli',
       npmPackage: 'electron',
       installScript: 'install.js',
       program: 'cli.js',

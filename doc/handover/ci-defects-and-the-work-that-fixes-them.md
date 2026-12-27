@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T23:14:48-05:00.
+as of 2026-12-27T01:25:59-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -92,35 +92,48 @@ Being worked on:
   21 inspections of `ide/app` use a container or a window,
   and none can go into a job as it is
   ([what each did, and what to try next][inspections-that-can-run-in-the-push-checks]).
-  The guard inspections among them started again on every computer on 2026-12-26,
-  but their cases name lines the source no longer has;
-  the test that keeps the list runs on every push,
-  the annotation cases are mended on `main`,
-  and three open branches mend the rest,
-  those of the view,
-  the tile and the language:
-  `fix/ide-app-the-view-guard-cases-find-their-safeguards-again`,
-  `fix/ide-app-the-tile-guard-cases-find-their-safeguards-again`
-  and `fix/ide-app-the-language-guard-cases-find-their-safeguards-again`.
+  The guard inspections among them find every safeguard again since 2026-12-27,
+  and a test on every push keeps it so;
+  no job runs the inspections themselves,
+  and `feat/monorepo-task-core-exec-the-guard-inspections-run-at-night-for-what-changed`
+  lets a nightly check run the cases whose code or test changed.
+  Decided by Claude on 2026-12-27,
+  open to the owner's veto:
+  a full pass over its 580 cases takes about four hours of machine time.
 - **The Android unit tests' leg** takes 12 to 14 minutes
   ([where the time goes, and what would shorten it](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
   the player's session keeps the Rust parts of the build cacheable between runs,
-  and `perf/monorepo-task-core-exec-the-android-checks-compile-no-unchanged-rust-crate`
-  compiles none of them when nothing it reads has changed.
+  and `perf/monorepo-task-core-exec-the-android-checks-keep-their-unchanged-rust-build`
+  compiles none of them when nothing it reads has changed
+  (`build.native` 276 seconds and then 0.1,
+  Clippy 98 and then 0.1,
+  runs 52062749020 and 52063998829).
+  It waits for one mend:
+  its mark was honoured on a person's computer too,
+  where every later build would have kept the old library.
+  Nobody waits less for it,
+  since the app's own unit tests are the longest leg.
   Whether the split by task still fits is the question after that.
-- **The scanner's tests use the released scanner**
-  (`perf/monorepo-task-core-exec-the-scans-tests-use-the-released-scanner`).
+- **A red Rust crate names its first red test alone**,
+  because `cargo nextest run` stops there:
+  run 52059526475 ran 508 of the 832 tests of `ide/app` and named one of fifteen red ones.
+  `fix/monorepo-task-core-exec-a-red-crate-names-every-red-test` lets the job run a red crate to its end.
 - **The narrowed checks have not run yet**:
   no pull request has yet run with the checks narrowed for a version-only pull request
   or a new package-list entry,
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **The one list of GitHub runs that every agent waits on** stood still for two hours on 2026-12-26,
-  because the program that writes it lay in a scratch folder and expired.
-  It runs again;
-  `feat/pi-shared-subagent-driver-one-command-asks-github-for-every-agent`
-  gives it a home in `package/pi-shared/subagent-driver`.
+- **Two tests turn `main` red now and then**:
+  - the speed test of one very long line in `forbidden-strings/cli` (`scanning_one_very_long_line_is_linear`)
+    measured 9.7 and 8.4 times the time for four times the input in run 52061703067,
+    above its limit of 8,
+    and its cause is not known;
+    `fix/forbidden-strings-cli-the-long-line-speed-test-judges-the-scan-alone` looks for it;
+  - a test of `async-prompt/cli` (`empty_fresh_results_clear_the_folders_kept_values`)
+    asks whether the worker is gone as soon as the worker has removed its folder,
+    which the worker does before it ends;
+    the Git session has it.
 
 ## Main is red and does not say why
 
@@ -461,6 +474,21 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   In work by the session that owns them.
 - **Five test files of `package/pi-shared/subagent-driver` pass without a user manager or Podman.**
   In work by the session that owns them.
+
+- **Fifteen language tests of `package/ide/app` ran nothing from 2026-11-26 on.**
+  Each starts its own test program again and asks for itself by name with `--exact`;
+  their file had been split,
+  the name was the old one,
+  and a test program that finds no such test ends well.
+  They have their names back on `main` since 2026-12-27,
+  and `run_child` asks for a sign that the test ran;
+  all fifteen ran and passed in run 52059530011.
+  Every other place that starts itself this way was looked at on 2026-12-27,
+  and none runs empty,
+  though the names `async-prompt` takes from a variable were not compared.
+  The shared helper `child_test_process.rs` of `package/disposable-test-folders/core-rust` asks for the proof now,
+  and so do the places that have a helper of their own;
+  the Git session moves its places onto the shared one.
 
 Not a defect:
 `test.push-check` of `package/cargo-shadow/cli` leaves tests out and ends with success by the owner's decision of 2026-11-15,

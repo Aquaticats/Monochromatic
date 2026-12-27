@@ -1,10 +1,7 @@
 # "secret init fish" prints this, and fish reads it when a terminal opens.
 # Everything that begins with __secret_ is only for this file.
-
-# The right command, whatever PATH says.
-function secret --description 'Keep secrets and give programs stand-ins instead'
-    /usr/local/bin/secret $argv
-end
+# The lines here start the installed command by its full path.
+# Which one starts when you type "secret" is up to your PATH.
 
 function __secret_put --description 'Set a variable in this terminal and keep what it was before'
     if set --query --global $argv[1]

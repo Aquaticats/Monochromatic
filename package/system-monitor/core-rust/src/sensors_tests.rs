@@ -264,3 +264,24 @@ fn a_chip_that_is_slow_holds_up_no_other_and_its_answer_counts_at_the_next_look(
     sensors.read(&kernel.folders, &cards(), &mut sheet);
     assert_eq!(value_of(&sheet, DISK), Some(43.85));
 }
+
+/// The clock speed of a card's memory says which step was chosen and not how busy it is,
+/// so only its graph starts hidden.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('only the clock of the memory starts hidden', () => ...);
+/// ```
+#[test]
+fn only_the_clock_of_the_memory_starts_hidden() {
+    let mut sheet: Sheet = Sheet::default();
+    patient().read(&computer().folders, &cards(), &mut sheet);
+    for line in sheet.lines() {
+        assert_eq!(
+            line.first_graph.starts_hidden,
+            line.first_graph.title == "Radeon mem clock",
+            "{}",
+            line.first_graph.title
+        );
+    }
+}

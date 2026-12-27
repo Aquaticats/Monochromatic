@@ -2855,6 +2855,61 @@ and a
 machine with no record are never ended,
 and a refusal keeps the record for the next command.
 
+### A created machine that ends with a process
+
+`mvm create <name> --end-with-process <pid>` makes the machine end with a
+process running on this computer,
+such as the process of a test suite that made it.
+The machine's record names that process's number,
+its start time and this computer,
+as a `run-commit` record does,
+and the record stands before the first request to the provider goes out,
+so a create killed in the middle leaves a machine the sweep can find.
+A create that failed leaves its record too,
+and the next create of that name for the same process goes on from it.
+While that process runs,
+later commands keep the machine.
+Once it is gone,
+the next `mvm` command on that provider ends the machine and its disk and leaves
+one line on standard error for the command after that,
+the same line a `run-commit` sweep leaves:
+`ended mvm-<name> on the <provider> backend, which a run that ended left behind`.
+A process number reused by another process has another start time and counts
+as the named process having ended.
+It works with every rented backend,
+and with `auto` whichever provider the machine lands on,
+including the local places and host computers,
+since their record sweep exists too.
+On a local backend without that sweep,
+such as `windows-sandbox`,
+the option is refused before anything is made and names the reason.
+A process number that does not exist,
+or is not a whole positive number,
+is refused before anything is made,
+and so is the option beside `--from`.
+The option may stand beside `--delete-after`:
+whichever comes first ends the machine,
+Google Cloud or Amazon's own deadline or the sweep after the process.
+`mvm destroy` still ends the machine and removes its record at once.
+A machine whose owner cannot be proved gone is left to its provider's own end:
+the sweep treats a read of the owner's `/proc/<pid>/stat` that failed for any
+reason other than `ENOENT` or `ESRCH` as alive,
+an owner in another process namespace as alive,
+and a namespace link this process cannot read as alive for a record that carries one,
+and a record without a namespace as alive when this process is not in the
+computer's first PID namespace;
+the provider then ends the machine by its own rule,
+such as Google Cloud's
+run duration,
+Beam's idle pause and lifetime,
+or the lifetime of a Beam
+container.
+The option belongs to the command line only:
+the MCP `create_vm` tool has no rule for whose process a tool argument's
+number names,
+so adding it there would need one,
+and the tool keeps its present arguments.
+
 Before local is tried,
 the request must be one a local guest can run
 (Linux,
@@ -3169,7 +3224,7 @@ and a clone that quietly reached the network would be the hole the switch closes
 
 ### Guest names and existing machines
 
-Local names use the [same rules](../guest-name/README.md) as [vmsync](../../vmsync/cli/README.md).
+Local names use the [same rules](../guest-name/README.md) as [vmsync](../../../package-paused/vmsync/cli/README.md).
 Start with an ASCII letter or digit.
 Subsequent characters may also be underscores or hyphens.
 For example,

@@ -115,7 +115,7 @@ which keeps the Bedrock and Google entries covered without adding their optional
 
 The repository-owned goal extension uses this package for independent completion review.
 Auto-mode's legacy judge extension used it before that extension was removed;
-its record is `package/pi-plugin/auto-mode/doc/historical-extension-and-migration.md`.
+its record is `package-paused/pi-plugin/auto-mode/doc/historical-extension-and-migration.md`.
 The size-refusal reading is here,
 because this package already owns the provider failure a caller meets.
 A plugin cannot be a dependency of another plugin.

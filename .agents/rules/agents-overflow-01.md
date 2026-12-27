@@ -6,6 +6,22 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+RBT:
+Commit and push before any reboot,
+and never count on uncommitted files,
+scratch,
+or caches surviving one.
+
+FHU:
+Real jobs may use almost the whole host:
+size `CPUQuota` near `nproc` minus a few threads,
+`MemoryMax` near available memory;
+run independent jobs in parallel.
+
+BOX:
+Run third-party benchmarks without mounts,
+their inputs baked into the image.
+
 DCB:
 Never run,
 or have an agent run,
@@ -663,6 +679,14 @@ A package is complete only with a `README.md`,
 zero lint errors,
 and passing tests that cover every exported code path.
 
+SHW:
+A program's README shows it near the top in what fits its type
+(`.cast`,
+raster or vector picture,
+and so on),
+light and dark if it has both,
+and links its releases and their workflow.
+
 TCV:
 Tests cover every implementation branch (sync/async,
 string/object,
@@ -987,23 +1011,3 @@ doc family (`docs(planning)`),
 root file or tool (`pants`,
 `AGENTS.md`),
 or `*` for multi-package.
-
-GBN:
-Name branches `<type>/<scope>-<subject>`,
-like `feat/git-policy-cli-btrfs-worktree-add`,
-and integration branches for what they bundle.
-Never use a bare counter or review-round suffix.
-
-GCB:
-Multi-package commit bodies have one section per package,
-in package order:
-`<type>(<package>): <what>`,
-a blank line,
-then `<why>`.
-
-GCA:
-A commit message proves inaccurate:
-never amend it.
-Say so,
-ask the user to push if auto-push is off,
-and post a corrective commit comment unasked.

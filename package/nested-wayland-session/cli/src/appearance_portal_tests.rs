@@ -15,6 +15,29 @@ use std::{
     time::Duration,
 };
 
+/// The libtest line that proves the re-executed role ran its one requested test.
+/// Why:
+/// a name that matches no test ends successfully and runs nothing.
+const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
+
+/// Fails the control unless the re-executed role passed its one test.
+fn the_reexecuted_role_ran_its_test(
+    output: &std::process::Output,
+    role: &str,
+) {
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        output.status.success(),
+        "re-executed {role} failed: {}\nstdout:\n{stdout}\nstderr:\n{stderr}",
+        output.status
+    );
+    assert!(
+        stdout.contains(ONE_TEST_PASSED),
+        "re-executed {role} ran no test\nstdout:\n{stdout}\nstderr:\n{stderr}"
+    );
+}
+
 /// Starts the portal on a fresh private bus that lives as long as the returned portal.
 ///
 /// What:
@@ -276,13 +299,9 @@ fn private_bus_never_reads_service_files() -> anyhow::Result<()> {
         .env(PLANTED_ROLE_VARIABLE, "planted")
         .env("XDG_DATA_HOME", &root)
         .env("XDG_DATA_DIRS", &root)
-        .status();
+        .output();
     std::fs::remove_dir_all(&root)?;
-    let finished = status?;
-    assert!(
-        finished.success(),
-        "re-executed planted-service role failed: {finished}"
-    );
+    the_reexecuted_role_ran_its_test(&status?, "planted-service role");
     return Ok(());
 }
 
@@ -469,7 +488,7 @@ fn runtime_switch_never_contacts_environment_session_bus() -> anyhow::Result<()>
     let bus = crate::bus_test_client::block_on(zbus::fdo::DBusProxy::new(&watcher))?;
     let mut connections = crate::bus_test_client::block_on(bus.receive_name_owner_changed())?;
 
-    let status = Command::new(std::env::current_exe()?)
+    let output = Command::new(std::env::current_exe()?)
         .arg("--exact")
         .arg("appearance_portal::tests::runtime_switch_never_contacts_environment_session_bus")
         .arg("--nocapture")
@@ -477,8 +496,8 @@ fn runtime_switch_never_contacts_environment_session_bus() -> anyhow::Result<()>
         .env("DBUS_SESSION_BUS_ADDRESS", decoy.address())
         .env_remove("DBUS_STARTER_ADDRESS")
         .env_remove("DBUS_STARTER_BUS_TYPE")
-        .status()?;
-    assert!(status.success(), "re-executed switch role failed: {status}");
+        .output()?;
+    the_reexecuted_role_ran_its_test(&output, "switch role");
 
     let sentinel = crate::bus_test_client::connect(decoy.address())?;
     let sentinel_name = sentinel

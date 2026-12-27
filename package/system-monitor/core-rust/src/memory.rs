@@ -36,11 +36,12 @@ use crate::folders_of_the_kernel::KernelFolders;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Reading, type Sheet } from './sheet_of_readings.ts';
+/// import { type Reading, type Sheet, withoutAnEnd } from './sheet_of_readings.ts';
 /// ```
 use crate::sheet_of_readings::{
     Reading,
     Sheet,
+    without_an_end,
 };
 /// Counters into speeds.
 ///
@@ -145,6 +146,7 @@ fn graph(
         key: key.to_string(),
         title: title.to_string(),
         stacked,
+        starts_hidden: false,
         place,
     };
 }
@@ -283,13 +285,10 @@ impl Memory {
             let Ok(pages) = u64::try_from(*number) else {
                 continue;
             };
-            let Some(speed) = self
-                .counters
-                .per_second(key, pages * procfs::page_size(), seconds)
-            else {
-                continue;
-            };
-            sheet.put(
+            let speed: Option<f64> =
+                self.counters
+                    .per_second(key, pages * procfs::page_size(), seconds);
+            sheet.put_when_known(
                 line(
                     key,
                     name,
@@ -297,10 +296,7 @@ impl Memory {
                     Some(SWAP_TRAFFIC),
                     &traffic,
                 ),
-                Reading {
-                    value: speed,
-                    top: None,
-                },
+                speed.map(without_an_end),
             );
         }
     }
@@ -345,10 +341,8 @@ impl Memory {
             ("zfs-cache/hits", "Answered from memory", cache.hits),
             ("zfs-cache/misses", "Read from a disk", cache.misses),
         ] {
-            let Some(speed) = self.counters.per_second(key, count, seconds) else {
-                continue;
-            };
-            sheet.put(
+            let speed: Option<f64> = self.counters.per_second(key, count, seconds);
+            sheet.put_when_known(
                 line(
                     key,
                     name,
@@ -356,10 +350,7 @@ impl Memory {
                     Some(READS_THROUGH_ZFS),
                     &reads,
                 ),
-                Reading {
-                    value: speed,
-                    top: None,
-                },
+                speed.map(without_an_end),
             );
         }
     }

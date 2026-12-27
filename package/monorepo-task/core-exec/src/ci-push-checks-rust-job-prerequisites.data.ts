@@ -33,11 +33,10 @@ export type RustJobPrerequisite = {
  The crates that need more than every crate gets, by folder.
  */
 export const RUST_JOB_PREREQUISITES: Readonly<Record<string, RustJobPrerequisite>> = {
-  // Outside the host build jobs, its lint.clippy and its test each build its own container image from the terminal's,
-  // then its runtime and grammars, then work in that container. The release workflow builds the terminal image first
-  // the same way (.github/workflows/ide-release.yml).
+  // Outside the host build jobs, its lint.clippy and its test each work in its container image, which is built first so
+  // that no task spends its own time limit on it.
   'package/ide/app': {
-    tasks: ['//package/terminal/app:image',],
+    tasks: ['//package/ide/app:image',],
     limitMilliseconds: 2_400_000,
     hostBuildJobs: [
       'rust-lint',

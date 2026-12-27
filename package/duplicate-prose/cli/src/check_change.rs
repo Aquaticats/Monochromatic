@@ -1,54 +1,68 @@
 //! What:
-//!     Finds the passages a change touches by comparing each changed file with the same file
+//!     Finds the places a change touches by comparing each changed file with the same file
 //!     at the merge base of `HEAD` and a base revision.
 //! Why:
 //!     A check looks only at prose the change added,
 //!     edited,
 //!     copied or brought from another file,
-//!     and a rename or a passage moved within its file must not count as a change.
+//!     and a rename or a place whose paragraphs only moved within its file must not count as a change.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // checkChange.ts
-//! // touchedPassages(listed: ListedPassages, root: string, base: string): number[]
+//! // touchedPlaces(listed: ListedPlaces, root: string, base: string): number[]
 //! ```
 
-/// Import the passage type and extractor.
+/// Import the paragraph type and extractor.
 /// What:
-///     `passages_of_markdown` turns a file's source into its passages,
+///     `passages_of_markdown_with_minimum_words` turns a file's source into its paragraphs,
 ///     and `Passage` carries the normalized text;
-///     their siblings are the listing scan and the passage settings.
+///     their siblings are the listing scan and the place settings.
 /// Why:
-///     The base revision's file must be split into passages by the same rules as the current file.
+///     The base revision's file must be split into the same paragraph units that make up places,
+///     using the 12-word place paragraph minimum.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { passagesOfMarkdown, type Passage } from './passages.ts';
+/// import { passagesOfMarkdownWithMinimumWords, type Passage } from './passages.ts';
 /// ```
 use crate::passages::{
     Passage,
-    passages_of_markdown,
+    passages_of_markdown_with_minimum_words,
 };
-/// Import the listed passage type.
+/// Import the minimum words a paragraph needs to join a place.
 /// What:
-///     `ListedPassages` holds the current paths and positions read once at the start of the run;
-///     its sibling `PassagePosition` holds one passage's fields.
+///     `MINIMUM_PLACE_PARAGRAPH_WORDS` is the 12-word floor the place splitter uses;
+///     its sibling `MINIMUM_PASSAGE_WORDS` is the 40-word floor a finished place needs.
+/// Why:
+///     A place is made of paragraphs of at least this many words,
+///     so comparing a place's paragraphs with the base file needs the same extraction rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { MINIMUM_PLACE_PARAGRAPH_WORDS } from './places.ts';
+/// ```
+use crate::places::MINIMUM_PLACE_PARAGRAPH_WORDS;
+/// Import the listed place type.
+/// What:
+///     `ListedPlaces` holds the current paths and positions read once at the start of the run;
+///     its sibling `PlacePosition` holds one place's fields.
 /// Why:
 ///     Touched indexes refer to the one list the whole check works on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ListedPassages } from './scoringIndex.ts';
+/// import type { ListedPlaces } from './scoringIndex.ts';
 /// ```
-use crate::scoring_index::ListedPassages;
-/// Import the maps and sets for the change map and passage texts.
+use crate::scoring_index::ListedPlaces;
+/// Import the maps and sets for the change map and paragraph texts.
 /// What:
 ///     `HashMap` keeps path and text lookups,
-///     and `HashSet` keeps the base passage texts;
+///     and `HashSet` keeps the base paragraph texts;
 ///     their siblings are `BTreeMap` and `BTreeSet`,
 ///     which keep sorted order.
 /// Why:
-///     The touched check asks each changed path for its base texts and each text for membership.
+///     The touched check asks each changed path for its base paragraph texts and each paragraph for membership.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,7 +103,7 @@ use std::process::Command;
 /// Why:
 ///     A modified file is compared with its own old path,
 ///     a renamed file with its old path,
-///     and an added or copied file has no base passages.
+///     and an added or copied file has no base paragraphs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,7 +209,7 @@ pub(crate) fn resolve_merge_base(
 ///     with the path it had at the merge base.
 /// Why:
 ///     Renames must compare the new path with the old one,
-///     while added and copied files have no base passages.
+///     while added and copied files have no base paragraphs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -239,15 +253,15 @@ fn changed_base_paths(
                 },
             );
         } else if status.starts_with('C') {
-            // A copied path did not exist at the merge base, so every passage in it is new.
+            // A copied path did not exist at the merge base, so every place in it is new.
             let new_path: &str = fields[position + 1];
             position += 2;
             changes.insert(new_path.to_string(), ChangeBase::Absent);
         } else if status.starts_with('D') {
-            // A deleted path has no current passages to touch.
+            // A deleted path has no current places to touch.
             position += 1;
         } else if status.starts_with('A') {
-            // An added path has no base passages.
+            // An added path has no base paragraphs.
             let path: &str = fields[position];
             position += 1;
             changes.insert(path.to_string(), ChangeBase::Absent);
@@ -267,16 +281,17 @@ fn changed_base_paths(
 }
 
 /// What:
-///     Reads one file from the merge base and collects the texts of its passages.
+///     Reads one file from the merge base and collects the texts of its paragraphs.
 /// Why:
-///     A passage is untouched when the same file at the merge base holds a passage with the same text,
-///     wherever the passage sits now.
+///     A paragraph is untouched when the same file at the merge base holds the same paragraph text,
+///     wherever the paragraph sits now,
+///     and a place is untouched while every one of its paragraphs is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function basePassageTexts(root: string, mergeBase: string, basePath: string): Set<string>
+/// function baseParagraphTexts(root: string, mergeBase: string, basePath: string): Set<string>
 /// ```
-fn base_passage_texts(
+fn base_paragraph_texts(
     root: &Path,
     merge_base: &str,
     base_path: &str,
@@ -290,28 +305,29 @@ fn base_passage_texts(
             "{base_path}: the file at the merge base is not UTF-8 text: {error}; fix the file or pass another --base, then run duplicate-prose check again"
         );
     })?;
-    // `passages_of_markdown` applies the same passage rules to the old file as to the current file.
-    let passages: Vec<Passage> = passages_of_markdown(source.as_str());
-    // `HashSet::new()` holds the old texts so a current passage is compared in one lookup.
+    // The extractor applies the place paragraph minimum to the old file just as the place splitter does now.
+    let paragraphs: Vec<Passage> =
+        passages_of_markdown_with_minimum_words(source.as_str(), MINIMUM_PLACE_PARAGRAPH_WORDS);
+    // `HashSet::new()` holds the old paragraph texts so a current paragraph is compared in one lookup.
     let mut texts: HashSet<String> = HashSet::new();
-    for passage in passages {
-        texts.insert(passage.text);
+    for paragraph in paragraphs {
+        texts.insert(paragraph.text);
     }
     return Ok(texts);
 }
 
 /// What:
-///     Answers which positions of the listed passages the change touches.
+///     Answers which positions of the listed places the change touches.
 /// Why:
-///     A passage is touched when the same file at the merge base holds no passage with the same text;
+///     A place is touched when any paragraph of it has no paragraph with the same text at the merge base;
 ///     a renamed file is compared with its old path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function touchedPassages(listed: ListedPassages, root: string, base: string): number[]
+/// function touchedPlaces(listed: ListedPlaces, root: string, base: string): number[]
 /// ```
-pub(crate) fn touched_passages(
-    listed: &ListedPassages,
+pub(crate) fn touched_places(
+    listed: &ListedPlaces,
     root: &Path,
     base: &str,
 ) -> Result<Vec<usize>, String> {
@@ -322,7 +338,7 @@ pub(crate) fn touched_passages(
     for path in listed.paths.iter() {
         listed_paths.insert(path.as_str());
     }
-    // `HashMap::new()` maps each changed current path to the set of passage texts at the merge base.
+    // `HashMap::new()` maps each changed current path to the set of paragraph texts at the merge base.
     let mut base_texts_by_path: HashMap<String, HashSet<String>> = HashMap::new();
     for (current_path, base_location) in changes.iter() {
         if !listed_paths.contains(current_path.as_str()) {
@@ -332,19 +348,26 @@ pub(crate) fn touched_passages(
             ChangeBase::Absent => HashSet::new(),
             ChangeBase::AtPath {
                 path: old_path,
-            } => base_passage_texts(root, merge_base.as_str(), old_path.as_str())?,
+            } => base_paragraph_texts(root, merge_base.as_str(), old_path.as_str())?,
         };
         base_texts_by_path.insert(current_path.clone(), base_texts);
     }
-    // `Vec::new()` collects the positions of the one listed passage list whose text is new to their file.
+    // `Vec::new()` collects the positions of the one listed place list whose paragraphs are new to their file.
     let mut touched: Vec<usize> = Vec::new();
     for (index, position) in listed.positions.iter().enumerate() {
         let path: &str = listed.paths[position.path_id].as_str();
         let Some(base_texts) = base_texts_by_path.get(path) else {
             continue;
         };
-        if !base_texts.contains(&position.text) {
-            touched.push(index);
+        // A place text joins its paragraphs by line breaks, and normalized paragraph text holds none.
+        let paragraphs: Vec<&str> = position.text.split('\n').collect();
+        // Each joined line has one first paragraph line recorded beside it.
+        debug_assert_eq!(paragraphs.len(), position.paragraph_first_lines.len());
+        for paragraph in paragraphs {
+            if !base_texts.contains(paragraph) {
+                touched.push(index);
+                break;
+            }
         }
     }
     return Ok(touched);

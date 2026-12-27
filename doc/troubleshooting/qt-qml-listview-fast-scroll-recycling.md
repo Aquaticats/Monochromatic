@@ -132,7 +132,7 @@ each worth knowing for any future QML debugging in this repo:
    which inflates frame-interval numbers.
    Measure FPS from `frameSwapped` counted once per second instead,
    and give the real app non-blocking logging (see
-  [the file-manager-qt README](../../package/file-manager/variant-qt/README.md) and the non-blocking-logging work):
+  [the file-manager-qt README](../../package-deprecated/file-manager/variant-qt/README.md) and the non-blocking-logging work):
    `tracing` with a `tracing-appender` non-blocking writer,
    plus a `qInstallMessageHandler` that forwards Qt's own messages into that same off-thread sink.
    Production never enables `QSG_RENDER_TIMING`.

@@ -1116,6 +1116,12 @@ pub mod track_measure;
 pub(crate) mod track_measure_page;
 
 /// What:
+/// `pub mod audio_file_facts;` opens one sound file for the shared facts package.
+/// Why:
+/// File details reads every tag and header fact through it while the drive stays counted open.
+pub mod audio_file_facts;
+
+/// What:
 /// `pub mod duration_probe;` reads a file length from its container header.
 /// Why:
 /// rows show lengths before the slow true-peak measurement finishes.

@@ -1,7 +1,7 @@
 //! What:
 //!     Turns optional file or folder arguments into a filter over reported groups.
 //! Why:
-//!     A person working on one package wants only groups with a passage in that file or folder,
+//!     A person working on one package wants only groups with a place in that file or folder,
 //!     and several paths may be given at once.
 //!
 //! In TS you'd write (pseudocode):
@@ -12,18 +12,18 @@
 
 /// Import the shared records.
 /// What:
-///     `ReportGroup` and `ReportPassage` hold the grouped passages and their paths;
+///     `ReportGroup` and `ReportPlace` hold the grouped places and their paths;
 ///     their siblings are the scoring and formatting records.
 /// Why:
-///     The path filter reads each candidate group's passage paths.
+///     The path filter reads each candidate group's place paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReportGroup, ReportPassage } from './reportModel.ts';
+/// import type { ReportGroup, ReportPlace } from './reportModel.ts';
 /// ```
 use crate::report_model::{
     ReportGroup,
-    ReportPassage,
+    ReportPlace,
 };
 /// Import the borrowed and owned path types.
 /// What:
@@ -48,7 +48,7 @@ use std::path::{
 ///     their siblings `read_dir` and `symlink_metadata` inspect contents or links instead.
 /// Why:
 ///     A relative path argument is resolved from the caller's folder
-///     and then matched against repository-relative passage paths.
+///     and then matched against repository-relative place paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,7 +64,7 @@ use std::{
 ///     One selected path argument,
 ///     either one file or one folder.
 /// Why:
-///     A file matches exactly one passage path while a folder matches every passage under it.
+///     A file matches exactly one place path while a folder matches every place under it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,11 +88,11 @@ enum SelectedPath {
 ///     The path filter built from the command's optional path arguments.
 /// Why:
 ///     Empty arguments select every group,
-///     while any arguments limit the report to groups with at least one matching passage.
+///     while any arguments limit the report to groups with at least one matching place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class PathSelector { matchesGroup(group, passages): boolean }
+/// class PathSelector { matchesGroup(group, places): boolean }
 /// ```
 pub(crate) struct PathSelector {
     /// The selected file and folder entries.
@@ -175,7 +175,7 @@ pub(crate) fn build_path_selector(
 /// What:
 ///     Converts an absolute path under the checkout into its repository-relative slash spelling.
 /// Why:
-///     Passage paths use forward slashes relative to the checkout root,
+///     Place paths use forward slashes relative to the checkout root,
 ///     so matching needs the same spelling on every platform.
 ///
 /// In TS you'd write (pseudocode):
@@ -206,22 +206,22 @@ fn relative_checkout_path(
 }
 
 /// What:
-///     Says whether one group has a passage matching any selected path.
+///     Says whether one group has a place matching any selected path.
 /// Why:
 ///     A selected file matches only its own path,
-///     while a selected folder matches every passage path under that folder.
+///     while a selected folder matches every place path under that folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function matchesGroup(selector: PathSelector, group: ReportGroup, passages: ReportPassage[]): boolean
+/// function matchesGroup(selector: PathSelector, group: ReportGroup, places: ReportPlace[]): boolean
 /// ```
 pub(crate) fn group_matches_selector(
     selector: &PathSelector,
     group: &ReportGroup,
-    passages: &[ReportPassage],
+    places: &[ReportPlace],
 ) -> bool {
-    for passage_index in group.passages.iter() {
-        let path: &str = passages[*passage_index].path.as_str();
+    for place_index in group.places.iter() {
+        let path: &str = places[*place_index].path.as_str();
         for entry in selector.entries.iter() {
             let matches: bool = match entry {
                 SelectedPath::File {

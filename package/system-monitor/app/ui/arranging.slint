@@ -71,6 +71,8 @@ export global Arranging {
     in-out property <string> common-span;
     // How many steps the width and the height of the page have. The program sets it.
     in-out property <int> whole-page: 1;
+    // How many twelfths of the page all rows together are high.
+    in-out property <int> rows-height;
 
     // What a person did just now, or empty text. The number tells two messages with the same words apart.
     in-out property <string> message;
@@ -101,6 +103,8 @@ export global Arranging {
     callback put-away();
     // One graph, or with -1 all of them.
     callback bring-back(graph: int);
+    // Whether the question before a reset is open. Everything that resets opens it first.
+    in-out property <bool> asks-to-reset;
     callback start-over();
     callback undo();
     callback redo();

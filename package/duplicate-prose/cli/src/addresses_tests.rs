@@ -1,5 +1,5 @@
 //! What:
-//!     Unit controls for taking mail addresses out of a passage.
+//!     Unit controls for taking mail addresses out of a place.
 //! Why:
 //!     A missed address goes to Voyage,
 //!     and a look-alike taken out would hide a version or a unit name from the comparison.
