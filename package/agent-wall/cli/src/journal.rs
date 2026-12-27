@@ -1,28 +1,300 @@
-//! The selected pieces of the journal.
-//! Only the local lookup asks for MESSAGE.
-//! The reader owns child processes.
-//! This module owns rules and writes the
-//! bookmark in the same transaction as the post and any pending notices.
+//! What:
+//!     The entry point of the selected journal feature:
+//!     the database tables it adds,
+//!     its clock,
+//!     and the `aw journal` command that dispatches to the rules,
+//!     the importer and the local reader.
+//! Why:
+//!     The service creates these tables at start,
+//!     and every `aw journal` subcommand enters through `command` here;
+//!     the actual rule storage,
+//!     post import and journalctl child handling live
+//!     in the sibling modules so each stays small.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // The journal module's index: schema, clock and command dispatcher.
+//! ```
 
+/// Import the importer's journal follower set.
+/// What:
+///     The `import` submodule holds `save`,
+/// the single-row priority parser,
+///     and `Journal`,
+/// the service's map of running followers;
+/// this declaration
+///     makes that file part of the crate.
+/// Why:
+///     The service loop calls `Journal::tick`,
+/// while this file only dispatches
+///     CLI subcommands,
+/// so the follower code lives beside the rules instead of
+///     here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as importModule from './journal/import.ts';
+/// ```
+mod import;
+/// Import the local journal reader.
+/// What:
+///     The `reader` submodule builds journalctl commands,
+/// runs one-off page
+///     reads and owns the nonblocking follower process.
+/// Why:
+///     `preview` and `show` are answered here by calling into that reader,
+/// and
+///     the service's import tick drives its followers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as reader from './journal/reader.ts';
+/// ```
 mod reader;
+/// Import the saved journal rule model.
+/// What:
+///     The `rules` submodule parses unit selectors,
+/// reads and resolves saved
+///     rules and formats their status.
+/// Why:
+///     This file's `command` dispatches `add`,
+/// `route`,
+/// `remove` and `status`
+///     through those rule functions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as rules from './journal/rules.ts';
+/// ```
+mod rules;
+/// The controls of the journal feature,
+/// compiled only for a test run.
+/// What:
+///     The `tests` submodule is the sidecar file `journal/tests.rs` holding the
+///     journal's fictional-journalctl tests.
+/// Why:
+///     Unit tests stay out of production modules and load only under `cfg(test)`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A test file loaded only by the test runner.
+/// ```
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashMap;
-use std::time::{SystemTime, UNIX_EPOCH};
+/// Re-export the service's journal follower set.
+/// What:
+///     `pub use` exposes `import::Journal` at `journal::Journal`,
+/// so callers
+///     outside this module keep naming `journal::Journal` instead of the
+///     internal submodule path.
+/// Why:
+///     The service creates and ticks `journal::Journal`,
+/// and moving its code
+///     into `journal/import.rs` must not change that public path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { Journal } from './journal/import.ts';
+/// ```
+pub use import::Journal;
 
-use anyhow::{Context, Result, bail, ensure};
-use rusqlite::{Connection, OptionalExtension, params};
-use serde_json::Value;
+/// Import the wall clock source.
+/// What:
+///     `SystemTime` is Rust's clock reading of the current wall time,
+/// and
+///     `UNIX_EPOCH` is the reference point 1970-01-01T00:00:00Z it can be
+///     measured from.
+/// Why:
+///     New journal rules record the current time in microseconds as the floor
+///     of entries they will import.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Date.now()` returns milliseconds since the Unix epoch.
+/// ```
+use std::time::SystemTime;
+/// Import the Unix epoch reference point.
+/// What:
+///     `UNIX_EPOCH` is the `SystemTime` value for 1970-01-01T00:00:00Z.
+/// Why:
+///     Subtracting it from the current time gives microseconds since 1970 for
+///     the `since_us` column.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: the number 0 milliseconds for 1970-01-01T00:00:00Z.
+/// ```
+use std::time::UNIX_EPOCH;
 
-use reader::{Follower, Query};
+/// Import the error-context helper.
+/// What:
+///     `Context` is the `anyhow` trait whose `context` method adds a plain
+///     message to an error from a lower call.
+/// Why:
+///     `command` must explain a missing or non-numeric post ID when `show` is
+///     given one,
+/// instead of exposing a bare parse error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `throw new Error(message, { cause: error })`.
+/// ```
+use anyhow::Context;
+/// Import the success-or-error return type.
+/// What:
+///     `Result<T>` is `anyhow::Result<T>`,
+/// either a `T` or an `anyhow::Error`.
+/// Why:
+///     `init`,
+/// `now_us` and `command` report failures through this type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a function returns `T` or throws.
+/// ```
+use anyhow::Result;
+/// Import the early-error macro.
+/// What:
+///     `bail!(message)` returns a fresh error from the current function,
+/// like
+///     `throw new Error(message)`.
+/// Why:
+///     Unknown journal subcommands and malformed `route` targets must stop the
+///     command with a message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `throw new Error(message);`.
+/// ```
+use anyhow::bail;
+/// Import the condition-check macro.
+/// What:
+///     `ensure!(condition, message)` returns an error when the condition is
+///     false,
+/// like `if (!condition) throw new Error(message)`.
+/// Why:
+///     `add` refuses a duplicate rule and `route` refuses a target that is not
+///     a valid `@family` or `@name`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `if (!condition) throw new Error(message);`.
+/// ```
+use anyhow::ensure;
+/// Import the SQLite connection type.
+/// What:
+///     `Connection` is `rusqlite`'s open handle to the wall's SQLite database;
+///     `rusqlite` is the crate wrapping SQLite for Rust.
+/// Why:
+///     `init` creates the journal tables and `command` reads and changes rules
+///     through this handle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `better-sqlite3`'s `Database` handle.
+/// ```
+use rusqlite::Connection;
+/// Import the optional-query-row helper.
+/// What:
+///     `OptionalExtension` adds `.optional()` to a query result,
+/// turning a
+///     missing row into `None` instead of an error.
+/// Why:
+///     `aw journal show` must distinguish "no journal entry for that post ID"
+///     from a database error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `better-sqlite3`'s `get()` returns `undefined` when no row matches.
+/// ```
+use rusqlite::OptionalExtension;
+/// Import the SQL-parameter helper.
+/// What:
+///     `params!` packs several Rust values into the positional `?` bindings of
+///     one SQL statement.
+/// Why:
+///     `add`,
+/// `route` and `show` bind names,
+/// booleans,
+/// priority numbers and
+///     post IDs without building SQL text from them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `stmt.run(value1, value2, ...)`.
+/// ```
+use rusqlite::params;
+/// Import the rule resolver.
+/// What:
+///     `resolve` finds the one saved journal rule named by a short or exact
+///     unit selector.
+/// Why:
+///     `route`,
+/// `remove` and the tests need one rule from that selector.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolve } from './journal/rules.ts';
+/// ```
+use rules::resolve;
+/// Import the rule argument parser.
+/// What:
+///     `selection` parses one unit selector and one `--priority=LEVEL` argument
+///     into a `Unit` and a priority index.
+/// Why:
+///     `add` and `preview` share the same argument validation through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { selection } from './journal/rules.ts';
+/// ```
+use rules::selection;
+/// Import the rule status formatter.
+/// What:
+///     `status` formats every saved journal rule as the lines `aw journal
+///     status` prints.
+/// Why:
+///     `command` returns that text after status,
+/// add,
+/// route and remove.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { status } from './journal/rules.ts';
+/// ```
+use rules::status;
+/// Import the parsed unit selector type.
+/// What:
+///     `Unit` is one exact systemd service and whether it belongs to the user
+///     or system manager.
+/// Why:
+///     `show` builds a `Unit` from the rule's stored `unit` and `user_unit`
+///     columns before reading the original journal entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Unit } from './journal/rules.ts';
+/// ```
+use rules::Unit;
 
-// syslog priorities run from the most to the least urgent.
-const LEVELS: &[&str] = &[
-    "emerg", "alert", "crit", "err", "warning", "notice", "info", "debug",
-];
-const US_PER_SECOND: i64 = 1_000_000;
-
+/// What:
+///     Creates the journal feature's two SQLite tables when they do not exist:
+///     `journal_sources` for saved rules and their cursor state,
+///     and
+///     `journal_lookup` mapping each saved post to the unit and cursor it came
+///     from so the same entry is not posted twice.
+/// Why:
+///     The service calls this at startup beside `store::init`,
+///     and every rule
+///     or import operation assumes those tables are present.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function init(db: Database): void {
+///   db.exec(`CREATE TABLE IF NOT EXISTS journal_sources (...); CREATE TABLE IF NOT EXISTS journal_lookup (...);`);
+/// }
+/// ```
 pub fn init(db: &Connection) -> Result<()> {
     db.execute_batch(
         "CREATE TABLE IF NOT EXISTS journal_sources (
@@ -41,6 +313,21 @@ pub fn init(db: &Connection) -> Result<()> {
     return Ok(());
 }
 
+/// What:
+///     Reads the current Unix time in microseconds.
+///     `i64` matches the signed 64-bit integer SQLite stores in `since_us` and
+///     the type journalctl timestamps are parsed into;
+///     `u64` would need a cast
+///     before comparing with a stored timestamp.
+/// Why:
+///     A new rule starts importing from the moment it is added,
+///     and a new
+///     follower marks that moment as `live_since` so older entries stay quiet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nowUs(): number { return Date.now() * 1000; }
+/// ```
 fn now_us() -> Result<i64> {
     return Ok(SystemTime::now()
         .duration_since(UNIX_EPOCH)?
@@ -48,175 +335,23 @@ fn now_us() -> Result<i64> {
         .try_into()?);
 }
 
-#[derive(Debug)]
-struct Unit {
-    name: String,
-    user: bool,
-}
-
-impl Unit {
-    fn parse(arg: &str) -> Result<Self> {
-        let (user, name) = if let Some(user_name) = arg.strip_prefix("--user-unit=") {
-            (true, user_name)
-        } else if let Some(system_name) = arg.strip_prefix("--unit=") {
-            (false, system_name)
-        } else {
-            bail!("Expected --user-unit=NAME.service or --unit=NAME.service");
-        };
-        let stem = name.strip_suffix(".service").unwrap_or(name);
-        ensure!(
-            !stem.is_empty()
-                && stem
-                    .bytes()
-                    .all(|b| return b.is_ascii_alphanumeric() || b"@_.:-".contains(&b)),
-            "Use an exact service name without patterns or paths"
-        );
-        return Ok(Self {
-            name: format!("{stem}.service"),
-            user,
-        });
-    }
-
-    fn selector(&self) -> String {
-        let flag = if self.user { "--user-unit" } else { "--unit" };
-        return format!("{flag}={}", self.name);
-    }
-
-    fn matches(&self, row: &Value) -> bool {
-        let key = if self.user {
-            "_SYSTEMD_USER_UNIT"
-        } else {
-            "_SYSTEMD_UNIT"
-        };
-        return row[key].as_str() == Some(self.name.as_str());
-    }
-}
-
-struct Source {
-    id: i64,
-    unit: Unit,
-    priority: usize,
-    targets: Vec<String>,
-    since_us: i64,
-    cursor: Option<String>,
-    gap: bool,
-    problem: Option<String>,
-}
-
-impl Source {
-    fn routing(&self, time: i64, live_since: i64) -> &[String] {
-        if time < live_since {
-            return &[];
-        }
-        return &self.targets;
-    }
-
-    fn resume(&self, db: &Connection, result: &[Value]) -> Result<Query> {
-        let found = result
-            .first()
-            .and_then(|row| return row["__CURSOR"].as_str());
-        if found.is_some() && found == self.cursor.as_deref() {
-            return Ok(Query::Follow);
-        }
-        db.execute(
-            "UPDATE journal_sources SET gap=1, cursor=NULL WHERE id=?",
-            [self.id],
-        )?;
-        return Ok(Query::Recover);
-    }
-}
-
-fn sources(db: &Connection) -> Result<Vec<Source>> {
-    let mut statement = db.prepare(
-        "SELECT id, unit, user_unit, priority, targets, since_us, cursor, gap, problem
-         FROM journal_sources ORDER BY id",
-    )?;
-    let mut rows = statement.query([])?;
-    let mut found = Vec::new();
-    while let Some(row) = rows.next()? {
-        let priority = usize::try_from(row.get::<_, i64>(3)?)?;
-        ensure!(
-            priority < LEVELS.len(),
-            "Unknown journal priority in the wall database"
-        );
-        found.push(Source {
-            id: row.get(0)?,
-            unit: Unit {
-                name: row.get(1)?,
-                user: row.get(2)?,
-            },
-            priority,
-            targets: serde_json::from_str(&row.get::<_, String>(4)?)?,
-            since_us: row.get(5)?,
-            cursor: row.get(6)?,
-            gap: row.get(7)?,
-            problem: row.get(8)?,
-        });
-    }
-    return Ok(found);
-}
-
-fn resolve(db: &Connection, selector: &str) -> Result<Source> {
-    let exact = selector.starts_with("--");
-    let mut matches = sources(db)?.into_iter().filter(|source| {
-        return if exact {
-            source.unit.selector() == selector
-        } else {
-            selector == source.unit.name || format!("{selector}.service") == source.unit.name
-        };
-    });
-    let source = matches
-        .next()
-        .context("No matching journal source. Run aw journal status")?;
-    ensure!(
-        matches.next().is_none(),
-        "Name both scopes separately with --user-unit= or --unit="
-    );
-    return Ok(source);
-}
-
-fn status(db: &Connection) -> Result<String> {
-    let mut lines = Vec::new();
-    for source in sources(db)? {
-        let route = if source.targets.is_empty() {
-            "quiet".into()
-        } else {
-            source.targets.join(" ")
-        };
-        lines.push(format!(
-            "{} --priority={} {route}",
-            source.unit.selector(),
-            LEVELS[source.priority]
-        ));
-        if source.gap {
-            lines.push("  Gap in journal history. The saved entry is no longer readable.".into());
-        }
-        if let Some(problem) = source.problem {
-            lines.push(format!("  {problem}"));
-        }
-    }
-    if lines.is_empty() {
-        return Ok("No sources configured".into());
-    }
-    return Ok(lines.join("\n"));
-}
-
-fn selection(args: &[String]) -> Result<(Unit, usize)> {
-    let [first, second] = args else {
-        bail!("Use one exact --user-unit= or --unit= and one --priority=LEVEL");
-    };
-    let (name, level) = if first.starts_with("--priority=") {
-        (second, first)
-    } else {
-        (first, second)
-    };
-    let priority = LEVELS
-        .iter()
-        .position(|&item| return level.strip_prefix("--priority=") == Some(item))
-        .context("Choose --priority=emerg, alert, crit, err, warning, notice, info or debug")?;
-    return Ok((Unit::parse(name)?, priority));
-}
-
+/// What:
+///     Runs one `aw journal` subcommand from its raw arguments:
+///     no arguments or `status` prints rules,
+///     `preview` runs a one-off journalctl page,
+///     `add` creates a rule from now,
+///     `route` replaces a rule's targets,
+///     `remove` deletes a rule,
+///     and `show POST_ID` reads the original entry for a saved journal post.
+/// Why:
+///     The service dispatches every `Action::Journal` through this one entry
+///     point,
+///     and preview/show run on a separate connection in a worker thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function command(db: Database, args: string[]): string
+/// ```
 pub fn command(db: &mut Connection, args: &[String]) -> Result<String> {
     return match args {
         [] => status(db),
@@ -281,118 +416,4 @@ pub fn command(db: &mut Connection, args: &[String]) -> Result<String> {
         }
         _ => bail!("Use aw journal status, preview, add, route, remove or show"),
     };
-}
-
-fn severity(row: &Value) -> Result<usize> {
-    return row["PRIORITY"]
-        .as_str()
-        .and_then(|n| return n.parse::<usize>().ok())
-        .filter(|&n| return n < LEVELS.len())
-        .context("journalctl returned an unknown priority");
-}
-
-fn save(db: &mut Connection, source: &Source, live_since: i64, batch: &[Value]) -> Result<()> {
-    let tx = db.transaction()?;
-    for row in batch {
-        if !source.unit.matches(row) {
-            continue;
-        }
-        let priority = severity(row)?;
-        let time = row["__REALTIME_TIMESTAMP"]
-            .as_str()
-            .context("Missing journal timestamp")?
-            .parse::<i64>()
-            .context("Invalid journal timestamp")?;
-        if priority > source.priority || time < source.since_us {
-            continue;
-        }
-        let cursor = row["__CURSOR"]
-            .as_str()
-            .filter(|text| return !text.is_empty())
-            .context("Missing journal cursor")?;
-        let seen: bool = tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM journal_lookup WHERE unit=? AND user_unit=? AND cursor=?)",
-            params![source.unit.name, source.unit.user, cursor],
-            |record| return record.get(0),
-        )?;
-        if !seen {
-            let post = crate::store::journal_post(
-                &tx,
-                &source.unit.name,
-                LEVELS[priority],
-                time / US_PER_SECOND,
-                source.routing(time, live_since),
-            )?;
-            tx.execute(
-                "INSERT INTO journal_lookup(post,unit,user_unit,cursor) VALUES(?,?,?,?)",
-                params![post, source.unit.name, source.unit.user, cursor],
-            )?;
-        }
-        let updated = tx.execute(
-            "UPDATE journal_sources SET cursor=?,since_us=? WHERE id=?",
-            params![cursor, time, source.id],
-        )?;
-        ensure!(updated == 1, "Journal source changed during import");
-    }
-    tx.commit()?;
-    return Ok(());
-}
-
-/// Owned by the service.
-/// A follower never keeps the service itself alive.
-#[derive(Default)]
-pub struct Journal {
-    active: HashMap<i64, Follower>,
-}
-
-impl Journal {
-    pub fn tick(&mut self, db: &mut Connection) -> Result<()> {
-        let current = sources(db)?;
-        self.active
-            .retain(|id, _| return current.iter().any(|source| return source.id == *id));
-        for source in current {
-            let polling = self.active.contains_key(&source.id);
-            let result = self.advance(db, &source);
-            // Starting a new process alone does not show it recovered.
-            if !polling && result.is_ok() {
-                continue;
-            }
-            let problem = result.err().map(|error| {
-                self.active.remove(&source.id);
-                return format!(
-                    "journalctl failed for {}. {error:#}. Will retry.",
-                    source.unit.selector()
-                );
-            });
-            if problem != source.problem {
-                db.execute(
-                    "UPDATE journal_sources SET problem=? WHERE id=?",
-                    params![problem, source.id],
-                )?;
-            }
-        }
-        return Ok(());
-    }
-
-    fn advance(&mut self, db: &mut Connection, source: &Source) -> Result<()> {
-        let Some(follower) = self.active.get_mut(&source.id) else {
-            let query = if source.cursor.is_some() {
-                Query::Check
-            } else {
-                Query::Follow
-            };
-            self.active
-                .insert(source.id, Follower::start(source, query, now_us()?)?);
-            return Ok(());
-        };
-        let Some(batch) = follower.poll()? else {
-            return Ok(());
-        };
-        if follower.checking {
-            let query = source.resume(db, &batch)?;
-            *follower = Follower::start(source, query, follower.live_since)?;
-            return Ok(());
-        }
-        return save(db, source, follower.live_since, &batch);
-    }
 }
