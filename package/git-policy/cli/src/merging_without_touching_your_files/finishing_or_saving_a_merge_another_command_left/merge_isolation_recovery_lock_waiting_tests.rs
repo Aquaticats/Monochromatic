@@ -671,7 +671,7 @@ fn a_live_git_lock_at_the_index_write_gets_a_second_look_and_the_merge_finishes(
         "the branch names the merge"
     );
     assert!(!record.exists(), "the record goes once the merge landed");
-    let _killed: bool = live_git.kill().unwrap_or(false);
+    let _killed = live_git.kill();
     let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(live_git, Duration::from_secs(30));
     remove(world.parent.as_path());
 }
@@ -759,7 +759,7 @@ fn a_live_git_lock_that_stays_at_the_index_write_leaves_the_saved_merge_whole() 
     );
     let _removed_lock = std::fs::remove_file(lock.as_path());
     let _removed_pid = std::fs::remove_file(pid_file.as_path());
-    let _killed: bool = live_git.kill().unwrap_or(false);
+    let _killed = live_git.kill();
     let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(live_git, Duration::from_secs(30));
     remove(world.parent.as_path());
 }
