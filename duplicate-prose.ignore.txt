@@ -420,7 +420,7 @@ be107cdad29e # the role summary stays in both pages because each reader needs it
 ac50d8f7b923 # the decision is a dated record that keeps its evidence, and the runbook reader needs to know where the prompt comes from and where it is overridden (sudo-pam-u2f-cue-prompt-wording, sudo-asks-for-a-security-key-touch-or-the-password)
 00a4c068ef67 # every place is a dated record, which keeps its words (symphonia-matroska-cannot-seek-after-its-end, symphonia-matroska-cue-seek-lands-at-zero-timestamp and others)
 0fcd8e8bec56 # every place is a dated record, which keeps its words (symphonia-matroska-cannot-seek-after-its-end, symphonia-mp4-cannot-read-again-after-its-end)
-03e52c9325f7 # each app says which files it plays, and the note and the decision are records (symphonia-refuses-matroska-files-without-muxing-app-or-editi, music-player/android-app and others)
+8ca4c0f35e63 # each app says which files it plays, and the decision is a record (music-player/android-app, decisions and others)
 5ac2f9f34e20 # one of these places explains it since 2026-12-27, and the others keep what their reader needs there (the-forced-removals-order-unmounts-before-the-scan-the-accep, git-policy/cli/SPEC.md)
 203e4ecb4f51 # Every place is a decision or handover record of the past BurntSushi defect and its removal, so each keeps the words of its day (toml-edit-fuzzing, toml-edit/core.fuzz/HANDOVER.fuzzing.md)
 2c71bd8a6526 # The README must state what parseTomlEdit does to CRLF and a bare CR for users, while the decision and handover records keep their rationale, dates and commit (toml-edit-fuzzing, toml-edit/core.fuzz/HANDOVER.fuzzing.md and others)
