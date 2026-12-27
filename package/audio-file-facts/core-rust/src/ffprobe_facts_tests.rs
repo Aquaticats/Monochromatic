@@ -1,4 +1,4 @@
-//! Tests of the conversion from FFmpeg's answers into the package's facts.
+//! Tests over the four ffprobe answers captured for the D190 invented files.
 
 /// Import the package API under test.
 use super::*;
@@ -33,75 +33,27 @@ fn find_row<'a>(
     return None;
 }
 
-/// The ffprobe JSON for an Opus Matroska file names its format and tags.
-#[test]
-fn ffprobe_json_maps_matroska_opus_and_tags() {
-    let text = r#"{
-        "streams": [{
-            "codec_name": "opus",
-            "codec_type": "audio",
-            "sample_fmt": "fltp",
-            "sample_rate": "48000",
-            "channels": 2,
-            "bit_rate": "128000",
-            "tags": {"title": "Stream title"}
-        }],
-        "format": {
-            "format_name": "matroska,webm",
-            "duration": "2.500000",
-            "tags": {"title": "Invented title", "ARTIST": "Invented artist"}
-        }
-    }"#;
-    let converted =
-        facts_from_ffprobe_json(text, Some("mka")).expect("the JSON names a sound stream");
-    assert_eq!(converted.sound_bit_rate.as_deref(), Some("128 kbps"));
-    let groups = ordered_groups(Some(&converted.facts), &app());
-    assert_eq!(
-        find_row(&groups, "Sound", "Format").map(|row| return row.value.as_str()),
-        Some("Opus in Matroska")
-    );
-    assert_eq!(
-        find_row(&groups, "Sound", "Sample rate").map(|row| return row.value.as_str()),
-        Some("48,000 Hz")
-    );
-    assert_eq!(
-        find_row(&groups, "Sound", "Channels").map(|row| return row.value.as_str()),
-        Some("2 (stereo)")
-    );
-    assert_eq!(
-        find_row(&groups, "", "Title").map(|row| return row.value.as_str()),
-        Some("Invented title; Stream title")
-    );
-    assert_eq!(
-        find_row(&groups, "", "Artist").map(|row| return row.value.as_str()),
-        Some("Invented artist")
-    );
-}
+/// The captured ffprobe answer of `invented-flac-768khz.flac`.
+const FLAC_768K: &str = r##"{"streams":[{"index":0,"codec_name":"flac","codec_long_name":"FLAC (Free Lossless Audio Codec)","codec_type":"audio","codec_tag_string":"[0][0][0][0]","codec_tag":"0x0000","sample_fmt":"s16","sample_rate":"768000","channels":2,"channel_layout":"stereo","bits_per_sample":0,"initial_padding":0,"r_frame_rate":"0/0","avg_frame_rate":"0/0","time_base":"1/768000","start_pts":0,"start_time":"0.000000","duration_ts":38400,"duration":"0.050000","bits_per_raw_sample":"16","extradata_size":34,"disposition":{"default":0,"dub":0,"original":0,"comment":0,"lyrics":0,"karaoke":0,"forced":0,"hearing_impaired":0,"visual_impaired":0,"clean_effects":0,"attached_pic":0,"timed_thumbnails":0,"non_diegetic":0,"captions":0,"descriptions":0,"metadata":0,"dependent":0,"still_image":0}}],"format":{"filename":"/tmp/f768.flac","nb_streams":1,"nb_programs":0,"format_name":"flac","format_long_name":"raw FLAC","start_time":"0.000000","duration":"0.050000","size":"20827","bit_rate":"3332320","probe_score":50,"tags":{"encoder":"Lavf63.16.100"}}}"##;
 
-/// A refused 768 kHz FLAC JSON reads its raw bit depth and no sound bit rate.
+/// The captured ffprobe answer of `invented-ima-adpcm-3bits.wav`.
+const IMA_ADPCM: &str = r##"{"streams":[{"index":0,"codec_name":"adpcm_ima_wav","codec_long_name":"ADPCM IMA WAV","codec_type":"audio","codec_tag_string":"[17][0][0][0]","codec_tag":"0x0011","sample_fmt":"s16p","sample_rate":"44100","channels":2,"bits_per_sample":4,"initial_padding":0,"r_frame_rate":"0/0","avg_frame_rate":"0/0","time_base":"1/44100","duration_ts":13230,"duration":"0.300000","bit_rate":"355224","extradata_size":2,"disposition":{"default":0,"dub":0,"original":0,"comment":0,"lyrics":0,"karaoke":0,"forced":0,"hearing_impaired":0,"visual_impaired":0,"clean_effects":0,"attached_pic":0,"timed_thumbnails":0,"non_diegetic":0,"captions":0,"descriptions":0,"metadata":0,"dependent":0,"still_image":0}}],"format":{"filename":"/tmp/fima.wav","nb_streams":1,"nb_programs":0,"format_name":"wav","format_long_name":"WAV / WAVE (Waveform Audio)","duration":"0.300000","size":"14430","bit_rate":"384800","probe_score":99,"tags":{"encoder":"Lavf63.16.100"}}}"##;
+
+/// The captured ffprobe answer of `invented-matroska.mka`.
+const MATROSKA: &str = r##"{"streams":[{"index":0,"codec_name":"flac","codec_long_name":"FLAC (Free Lossless Audio Codec)","codec_type":"audio","codec_tag_string":"[0][0][0][0]","codec_tag":"0x0000","sample_fmt":"s16","sample_rate":"44100","channels":2,"channel_layout":"stereo","bits_per_sample":0,"initial_padding":0,"r_frame_rate":"0/0","avg_frame_rate":"0/0","time_base":"1/1000","start_pts":0,"start_time":"0.000000","bits_per_raw_sample":"16","extradata_size":34,"disposition":{"default":0,"dub":0,"original":0,"comment":0,"lyrics":0,"karaoke":0,"forced":0,"hearing_impaired":0,"visual_impaired":0,"clean_effects":0,"attached_pic":0,"timed_thumbnails":0,"non_diegetic":0,"captions":0,"descriptions":0,"metadata":0,"dependent":0,"still_image":0},"tags":{"DURATION":"00:00:01.000000000"}},{"index":1,"codec_type":"attachment","codec_tag_string":"[0][0][0][0]","codec_tag":"0x0000","r_frame_rate":"0/0","avg_frame_rate":"0/0","time_base":"1/90000","start_pts":0,"start_time":"0.000000","duration_ts":90000,"duration":"1.000000","extradata_size":26,"disposition":{"default":0,"dub":0,"original":0,"comment":0,"lyrics":0,"karaoke":0,"forced":0,"hearing_impaired":0,"visual_impaired":0,"clean_effects":0,"attached_pic":0,"timed_thumbnails":0,"non_diegetic":0,"captions":0,"descriptions":0,"metadata":0,"dependent":0,"still_image":0},"tags":{"filename":"attachment-a.txt","mimetype":"text/plain"}},{"index":2,"codec_type":"attachment","codec_tag_string":"[0][0][0][0]","codec_tag":"0x0000","r_frame_rate":"0/0","avg_frame_rate":"0/0","time_base":"1/90000","start_pts":0,"start_time":"0.000000","duration_ts":90000,"duration":"1.000000","extradata_size":25,"disposition":{"default":0,"dub":0,"original":0,"comment":0,"lyrics":0,"karaoke":0,"forced":0,"hearing_impaired":0,"visual_impaired":0,"clean_effects":0,"attached_pic":0,"timed_thumbnails":0,"non_diegetic":0,"captions":0,"descriptions":0,"metadata":0,"dependent":0,"still_image":0},"tags":{"filename":"attachment-b.txt","mimetype":"text/plain"}}],"format":{"filename":"/tmp/fmkv.mka","nb_streams":3,"nb_programs":0,"format_name":"matroska,webm","format_long_name":"Matroska / WebM","start_time":"0.000000","duration":"1.000000","size":"16660","bit_rate":"133280","probe_score":100,"tags":{"title":"Invented title","ENCODER":"Lavf63.16.100"}}}"##;
+
+/// The captured ffprobe answer of `loud-32-bit-mid-side.flac`.
+const FLAC_32_BIT: &str = r##"{"streams":[{"index":0,"codec_name":"flac","codec_long_name":"FLAC (Free Lossless Audio Codec)","codec_type":"audio","codec_tag_string":"[0][0][0][0]","codec_tag":"0x0000","sample_fmt":"s32","sample_rate":"48000","channels":2,"channel_layout":"stereo","bits_per_sample":0,"initial_padding":0,"r_frame_rate":"0/0","avg_frame_rate":"0/0","time_base":"1/48000","start_pts":0,"start_time":"0.000000","duration_ts":12000,"duration":"0.250000","bits_per_raw_sample":"32","extradata_size":34,"disposition":{"default":0,"dub":0,"original":0,"comment":0,"lyrics":0,"karaoke":0,"forced":0,"hearing_impaired":0,"visual_impaired":0,"clean_effects":0,"attached_pic":0,"timed_thumbnails":0,"non_diegetic":0,"captions":0,"descriptions":0,"metadata":0,"dependent":0,"still_image":0}}],"format":{"filename":"/tmp/f32.flac","nb_streams":1,"nb_programs":0,"format_name":"flac","format_long_name":"raw FLAC","start_time":"0.000000","duration":"0.250000","size":"75723","bit_rate":"2423136","probe_score":100}}"##;
+
+/// The 768 kHz FLAC names its format,
+/// rate,
+/// depth and encoder.
 #[test]
-fn ffprobe_json_reads_flac_raw_bits_and_no_absent_stream_rate() {
-    let text = r#"{
-        "streams": [{
-            "codec_name": "flac",
-            "codec_type": "audio",
-            "sample_fmt": "s16",
-            "sample_rate": "768000",
-            "channels": 2,
-            "bits_per_sample": 0,
-            "bits_per_raw_sample": "16"
-        }],
-        "format": {
-            "format_name": "flac",
-            "duration": "0.050000",
-            "bit_rate": "3332320",
-            "tags": {"encoder": "Lavf63.16.100"}
-        }
-    }"#;
-    let converted =
-        facts_from_ffprobe_json(text, Some("flac")).expect("the JSON names a sound stream");
-    assert_eq!(converted.sound_bit_rate, None);
-    let groups = ordered_groups(Some(&converted.facts), &app());
+fn ffprobe_json_reads_the_768khz_flac() {
+    let facts = facts_from_ffprobe_json(FLAC_768K, Some("flac")).expect("it reads");
+    assert!(!facts.has_moving_picture);
+    assert_eq!(facts.sound_bit_rate_bps, None);
+    let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(
         find_row(&groups, "Sound", "Format").map(|row| return row.value.as_str()),
         Some("FLAC, 16-bit")
@@ -116,25 +68,13 @@ fn ffprobe_json_reads_flac_raw_bits_and_no_absent_stream_rate() {
     );
 }
 
-/// An IMA ADPCM WAV JSON shows its depth and sound track bit rate.
+/// The IMA ADPCM WAV names its format,
+/// depth and sound bit rate.
 #[test]
-fn ffprobe_json_reads_adpcm_wav_depth_and_rate() {
-    let text = r#"{
-        "streams": [{
-            "codec_name": "adpcm_ima_wav",
-            "codec_type": "audio",
-            "sample_fmt": "s16p",
-            "sample_rate": "44100",
-            "channels": 2,
-            "bits_per_sample": 4,
-            "bit_rate": "355224"
-        }],
-        "format": {"format_name": "wav", "duration": "0.300000"}
-    }"#;
-    let converted =
-        facts_from_ffprobe_json(text, Some("wav")).expect("the JSON names a sound stream");
-    assert_eq!(converted.sound_bit_rate.as_deref(), Some("355 kbps"));
-    let groups = ordered_groups(Some(&converted.facts), &app());
+fn ffprobe_json_reads_the_ima_adpcm_wav() {
+    let facts = facts_from_ffprobe_json(IMA_ADPCM, Some("wav")).expect("it reads");
+    assert_eq!(facts.sound_bit_rate_bps, Some(355_224));
+    let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(
         find_row(&groups, "Sound", "Format").map(|row| return row.value.as_str()),
         Some("WAV, 4-bit")
@@ -143,17 +83,18 @@ fn ffprobe_json_reads_adpcm_wav_depth_and_rate() {
         find_row(&groups, "Sound", "Channels").map(|row| return row.value.as_str()),
         Some("2 (stereo)")
     );
+    assert_eq!(
+        find_row(&groups, "Sound", "Bit rate").map(|row| return row.value.as_str()),
+        Some("355 kbps")
+    );
 }
 
-/// ffmpeg's input report gives the same format,
-/// sound and tags without ffprobe.
+/// The Matroska file names its sound and tags and has no moving picture.
 #[test]
-fn ffmpeg_report_reads_a_matroska_input() {
-    let text = "Input #0, matroska,webm, from '/tmp/invented.mka':\n  Metadata:\n    title           : Invented title\n    ENCODER         : Lavf63.16.100\n  Duration: 00:00:01.00, start: 0.000000, bitrate: 133 kb/s\n  Stream #0:0: Audio: flac, 44100 Hz, stereo, s16\n    Metadata:\n      DURATION        : 00:00:01.000000000\nOutput #0, null, to 'pipe:':\n  Stream #0:0: Audio: pcm_s16le, 44100 Hz, stereo, s16, 1411 kb/s\n";
-    let converted =
-        facts_from_ffmpeg_report(text, Some("mka")).expect("the report names a sound stream");
-    assert_eq!(converted.sound_bit_rate, None);
-    let groups = ordered_groups(Some(&converted.facts), &app());
+fn ffprobe_json_reads_the_matroska_file() {
+    let facts = facts_from_ffprobe_json(MATROSKA, Some("mka")).expect("it reads");
+    assert!(!facts.has_moving_picture);
+    let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(
         find_row(&groups, "Sound", "Format").map(|row| return row.value.as_str()),
         Some("FLAC in Matroska, 16-bit")
@@ -163,10 +104,6 @@ fn ffmpeg_report_reads_a_matroska_input() {
         Some("44,100 Hz")
     );
     assert_eq!(
-        find_row(&groups, "Sound", "Channels").map(|row| return row.value.as_str()),
-        Some("2 (stereo)")
-    );
-    assert_eq!(
         find_row(&groups, "", "Title").map(|row| return row.value.as_str()),
         Some("Invented title")
     );
@@ -174,38 +111,44 @@ fn ffmpeg_report_reads_a_matroska_input() {
         find_row(&groups, "File", "Encoder").map(|row| return row.value.as_str()),
         Some("Lavf63.16.100")
     );
-    assert_eq!(
-        find_row(&groups, "Other tags", "DURATION").map(|row| return row.value.as_str()),
-        Some("00:00:01.000000000")
-    );
 }
 
-/// ffmpeg's input report reads the sound track's own bit rate.
+/// The 32-bit FLAC names its raw bit depth.
 #[test]
-fn ffmpeg_report_reads_the_sound_bit_rate() {
-    let text = "Input #0, wav, from '/tmp/invented.wav':\n  Duration: 00:00:00.30, bitrate: 384 kb/s\n  Stream #0:0: Audio: adpcm_ima_wav ([17][0][0][0] / 0x0011), 44100 Hz, 2 channels, s16p, 352 kb/s\nOutput #0, null, to 'pipe:':\n";
-    let converted =
-        facts_from_ffmpeg_report(text, Some("wav")).expect("the report names a sound stream");
-    assert_eq!(converted.sound_bit_rate.as_deref(), Some("352 kbps"));
-    let groups = ordered_groups(Some(&converted.facts), &app());
+fn ffprobe_json_reads_the_32_bit_flac() {
+    let facts = facts_from_ffprobe_json(FLAC_32_BIT, Some("flac")).expect("it reads");
+    let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(
         find_row(&groups, "Sound", "Format").map(|row| return row.value.as_str()),
-        Some("WAV")
+        Some("FLAC, 32-bit")
     );
     assert_eq!(
-        find_row(&groups, "Sound", "Channels").map(|row| return row.value.as_str()),
-        Some("2 (stereo)")
+        find_row(&groups, "Sound", "Sample rate").map(|row| return row.value.as_str()),
+        Some("48,000 Hz")
     );
 }
 
-/// Nonsense or empty answers give no facts,
-/// and keep away the rows they do not know.
+/// A video stream that is not cover art is a moving picture.
+#[test]
+fn a_video_stream_that_is_not_attached_cover_is_a_moving_picture() {
+    let text = r#"{"streams":[
+        {"codec_name":"vp9","codec_type":"video","disposition":{"attached_pic":0}},
+        {"codec_name":"opus","codec_type":"audio","sample_rate":"48000","channels":2}
+    ],"format":{"format_name":"matroska,webm"}}"#;
+    let facts = facts_from_ffprobe_json(text, Some("mka")).expect("it reads");
+    assert!(facts.has_moving_picture);
+    let cover = r#"{"streams":[
+        {"codec_name":"mjpeg","codec_type":"video","disposition":{"attached_pic":1}},
+        {"codec_name":"flac","codec_type":"audio","sample_rate":"44100","channels":2}
+    ],"format":{"format_name":"matroska,webm"}}"#;
+    let covered = facts_from_ffprobe_json(cover, Some("mka")).expect("it reads");
+    assert!(!covered.has_moving_picture);
+}
+
+/// Nonsense or empty answers give no facts.
 #[test]
 fn nonsense_and_empty_answers_give_no_facts() {
     assert!(facts_from_ffprobe_json("", None).is_none());
     assert!(facts_from_ffprobe_json("{}", None).is_none());
     assert!(facts_from_ffprobe_json("not json", None).is_none());
-    assert!(facts_from_ffmpeg_report("", Some("flac")).is_none());
-    assert!(facts_from_ffmpeg_report("not a report", Some("flac")).is_none());
-    assert!(facts_from_ffmpeg_report("Input #0, flac, from '/x':\n", Some("flac")).is_none());
 }

@@ -10,10 +10,6 @@
 mod chapter_facts;
 /// Turns ffprobe's JSON answer into the package's facts.
 mod ffprobe_facts;
-/// The words and number formats for FFmpeg's names and numbers.
-mod ffprobe_facts_words;
-/// Turns ffmpeg's input report into the package's facts.
-mod ffprobe_report_facts;
 /// Builds the finished rows in D188 order.
 mod ordering;
 /// Gathers paired number rows.
@@ -56,12 +52,8 @@ mod wave_info;
 /// The words and number formats shared by the package.
 mod words;
 
-/// Re-export the FFmpeg answer converter.
-pub use ffprobe_facts::{
-    FfmpegFacts,
-    facts_from_ffprobe_json,
-};
-pub use ffprobe_report_facts::facts_from_ffmpeg_report;
+/// Re-export the ffprobe answer converter.
+pub use ffprobe_facts::facts_from_ffprobe_json;
 /// Re-export the row orderer.
 pub use ordering::ordered_groups;
 /// Re-export the public types both apps build on.

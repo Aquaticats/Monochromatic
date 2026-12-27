@@ -32,8 +32,6 @@ use std::sync::mpsc::{
 /// Imports the span the opening waits for a quick drive.
 use std::time::Duration;
 
-/// Imports the cancellation of a facts read in flight.
-use music_player::audio_file_facts::FactsStop;
 /// Imports the host that carries the watch command to the engine.
 use crate::ui_host::Host;
 /// Imports the screen state accessors.
@@ -90,8 +88,6 @@ struct Loaded {
     /// Everything the shared package read,
     /// or `None` for an unreadable file.
     facts: Option<AudioFileFacts>,
-    /// The sound track's bit rate in kbps when FFmpeg stated one.
-    sound_bit_rate: Option<String>,
     /// File length in bytes,
     /// or `None` when metadata could not be read.
     size_bytes: Option<u64>,
@@ -106,7 +102,7 @@ struct Loaded {
 /// A reader of one file's facts and metadata;
 /// the drive in the app,
 /// a held one in tests.
-type FactsReader = Arc<dyn Fn(&Path, &FactsStop) -> Loaded + Send + Sync>;
+type FactsReader = Arc<dyn Fn(&Path) -> Loaded + Send + Sync>;
 
 /// One opening whose facts are still being read.
 struct Pending {
@@ -117,8 +113,6 @@ struct Pending {
     /// The receiver the worker answers on,
     /// so an earlier opening's answer cannot reach this one.
     answers: Receiver<Loaded>,
-    /// Ends the running facts read and its FFmpeg child.
-    stop: FactsStop,
 }
 
 /// The window thread's File details state.
@@ -176,9 +170,7 @@ fn wait_timer() -> &'static Timer {
 pub(crate) fn cancel_pending() {
     wait_timer().stop();
     let mut state = state_cell().borrow_mut();
-    if let Some(pending) = state.pending.take() {
-        pending.stop.cancel();
-    }
+    state.pending = None;
 }
 
 /// Builds the package groups of the current facts with the app's latest values.
@@ -192,20 +184,7 @@ pub(super) fn current_groups() -> Option<Vec<FactGroup>> {
         &loaded.modified,
         &loaded.created,
     );
-    let mut groups = ordered_groups(loaded.facts.as_ref(), &known);
-    if let Some(rate) = loaded.sound_bit_rate.as_deref() {
-        for group in groups.iter_mut() {
-            if group.heading != "Sound" {
-                continue;
-            }
-            for row in group.rows.iter_mut() {
-                if row.label == "Bit rate" {
-                    row.value = rate.to_owned();
-                }
-            }
-        }
-    }
-    return Some(groups);
+    return Some(ordered_groups(loaded.facts.as_ref(), &known));
 }
 
 /// Rebuilds the list model at the window's current width.
@@ -244,18 +223,14 @@ fn created_words(meta: &std::fs::Metadata) -> Option<String> {
 }
 
 /// Reads the metadata and every fact of one file on the worker thread.
-fn read_everything(
-    path: &Path,
-    stop: &FactsStop,
-) -> Loaded {
+fn read_everything(path: &Path) -> Loaded {
     let metadata = music_player::peakcache::metadata_while_the_drive_stays(path);
     let size_bytes = metadata.as_ref().map(std::fs::Metadata::len);
     let modified = metadata.as_ref().and_then(modified_words);
     let created = metadata.as_ref().and_then(created_words);
-    let read = music_player::audio_file_facts::read_with_stop(path, stop);
+    let facts = music_player::audio_file_facts::read_from_file(path);
     return Loaded {
-        facts: read.facts,
-        sound_bit_rate: read.sound_bit_rate,
+        facts,
         size_bytes,
         modified,
         created,
@@ -342,22 +317,18 @@ pub(super) fn show_details(
     wait_timer().stop();
     let (reader, wait) = {
         let mut state = state_cell().borrow_mut();
-        if let Some(previous) = state.pending.take() {
-            previous.stop.cancel();
-        }
+        state.pending = None;
         state.loaded = None;
         (Arc::clone(&state.reader), state.wait)
     };
     let (answering, answers) = channel::<Loaded>();
     let owned = path.to_path_buf();
     let worker_weak = window.as_weak();
-    let stop = FactsStop::new();
-    let worker_stop = stop.clone();
     let spawned = std::thread::Builder::new()
         .name("file-details".to_owned())
         .spawn(move || {
-            let loaded = reader(&owned, &worker_stop);
-            if worker_stop.is_cancelled() || answering.send(loaded).is_err() {
+            let loaded = reader(&owned);
+            if answering.send(loaded).is_err() {
                 return;
             }
             if let Err(error) = worker_weak.upgrade_in_event_loop(deliver_to) {
@@ -381,7 +352,6 @@ pub(super) fn show_details(
         name: file_name,
         folder,
         answers,
-        stop,
     });
     let timer_weak = window.as_weak();
     wait_timer().start(TimerMode::SingleShot, wait, move || {
@@ -402,9 +372,7 @@ fn replace_reader(
     let mut state = state_cell().borrow_mut();
     state.reader = reader;
     state.wait = wait;
-    if let Some(previous) = state.pending.take() {
-        previous.stop.cancel();
-    }
+    state.pending = None;
     state.loaded = None;
 }
 

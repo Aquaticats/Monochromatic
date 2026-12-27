@@ -12,160 +12,77 @@ use crate::tags::{
     MAX_TAG_TEXT_BYTES,
     TagRecord,
 };
-/// Import the shared words and number formats.
+/// Import the shared words.
 use crate::words::{
     clean_text,
     format_display_name,
 };
-/// Import the FFmpeg word helpers.
-use crate::ffprobe_facts_words::{
-    bit_rate_text,
-    bits_for_codec,
-    codec_display_name_for_ffmpeg,
-    ffmpeg_container_name,
-    sample_format_is_float,
-};
 /// Import the JSON value type.
 use serde_json::Value;
-
-/// What FFmpeg said about one sound file,
-/// as the package's facts and the sound track's own bit rate.
-#[derive(Clone, Debug)]
-pub struct FfmpegFacts {
-    /// The header,
-    /// tags and rows FFmpeg states for the file.
-    pub facts: AudioFileFacts,
-    /// The sound track's bit rate in kbps,
-    /// when FFmpeg states one.
-    pub sound_bit_rate: Option<String>,
-}
-
-/// The facts one FFmpeg answer gives before the rows are finalized.
-pub(crate) struct Parsed {
-    /// Container format name as FFmpeg spells it.
-    pub(crate) container: String,
-    /// Codec name as FFmpeg spells it.
-    pub(crate) codec: Option<String>,
-    /// Sample format as FFmpeg spells it.
-    pub(crate) sample_format: Option<String>,
-    /// Sample rate in hertz.
-    pub(crate) sample_rate: Option<u32>,
-    /// Channel count.
-    pub(crate) channels: Option<usize>,
-    /// Bit depth when the codec has one.
-    pub(crate) bits_per_sample: Option<u32>,
-    /// Whether the sound samples are floating point.
-    pub(crate) float_bits: bool,
-    /// Duration in seconds.
-    pub(crate) duration_secs: Option<f64>,
-    /// Sound track bit rate in bits per second.
-    pub(crate) sound_bit_rate_bps: Option<u64>,
-    /// Tags from the container and the sound track.
-    pub(crate) tags: Vec<TagRecord>,
-}
-
-/// Building the finished facts of one parsed answer.
-impl Parsed {
-    /// An answer with nothing known yet.
-    pub(crate) fn empty() -> Self {
-        return Self {
-            container: String::new(),
-            codec: None,
-            sample_format: None,
-            sample_rate: None,
-            channels: None,
-            bits_per_sample: None,
-            float_bits: false,
-            duration_secs: None,
-            sound_bit_rate_bps: None,
-            tags: Vec::new(),
-        };
-    }
-
-    /// Finalizes the parsed answer into the package's facts,
-    /// or `None` when no container was named.
-    pub(crate) fn finish(
-        self,
-        _extension: Option<&str>,
-    ) -> Option<FfmpegFacts> {
-        if self.container.is_empty() {
-            return None;
-        }
-        let codec_name = match self.codec.as_deref() {
-            Some(codec) => {
-                let name = codec_display_name_for_ffmpeg(codec);
-                if name.is_empty() { None } else { Some(name) }
-            }
-            None => None,
-        };
-        let format_name = format_display_name(&self.container, codec_name.as_deref());
-        if format_name.is_empty() {
-            return None;
-        }
-        let mut facts = AudioFileFacts {
-            format_name,
-            bits_per_sample: self.bits_per_sample,
-            float_bits: self.float_bits,
-            sample_rate: self.sample_rate,
-            channels: self.channels,
-            duration_secs: self.duration_secs,
-            tag_records: self.tags,
-            pictures: Vec::new(),
-            chapters: Vec::new(),
-            ..Default::default()
-        };
-        finalize_facts(&mut facts);
-        let sound_bit_rate = self.sound_bit_rate_bps.and_then(bit_rate_text);
-        return Some(FfmpegFacts {
-            facts,
-            sound_bit_rate,
-        });
-    }
-}
 
 /// Reads the JSON answer of `ffprobe -print_format json -show_format -show_streams`.
 pub fn facts_from_ffprobe_json(
     text: &str,
     extension: Option<&str>,
-) -> Option<FfmpegFacts> {
+) -> Option<AudioFileFacts> {
     let root: Value = serde_json::from_str(text).ok()?;
     let format = root.get("format")?;
     let streams = root.get("streams")?.as_array()?;
     let mut audio_stream = None;
+    let mut has_moving_picture = false;
     for candidate in streams {
-        if candidate.get("codec_type").and_then(Value::as_str) == Some("audio") {
-            audio_stream = Some(candidate);
-            break;
+        match candidate.get("codec_type").and_then(Value::as_str) {
+            Some("audio") if audio_stream.is_none() => audio_stream = Some(candidate),
+            Some("video") => {
+                let attached = candidate
+                    .get("disposition")
+                    .and_then(|disposition| return disposition.get("attached_pic"))
+                    .and_then(Value::as_u64)
+                    .unwrap_or(0);
+                if attached == 0 {
+                    has_moving_picture = true;
+                }
+            }
+            _ => {}
         }
     }
     let stream = audio_stream?;
-    let container_raw = format.get("format_name").and_then(Value::as_str)?;
-    let mut parsed = Parsed::empty();
-    parsed.container = ffmpeg_container_name(container_raw, extension);
-    parsed.codec = stream
+    let container = container_name(
+        format.get("format_name").and_then(Value::as_str)?,
+        extension,
+    );
+    let codec = stream
         .get("codec_name")
         .and_then(Value::as_str)
-        .map(str::to_string);
-    parsed.sample_format = stream
-        .get("sample_fmt")
-        .and_then(Value::as_str)
-        .map(str::to_string);
-    parsed.sample_rate = json_u32(stream.get("sample_rate"));
-    parsed.channels = json_usize(stream.get("channels"));
-    let primary_bits = positive_bits(json_u32(stream.get("bits_per_sample")));
+        .map(codec_name);
+    let format_name = format_display_name(&container, codec.as_deref());
+    if format_name.is_empty() {
+        return None;
+    }
     let raw_bits = positive_bits(json_u32(stream.get("bits_per_raw_sample")));
-    let codec = parsed.codec.as_deref().unwrap_or("");
-    parsed.bits_per_sample = bits_for_codec(codec, primary_bits, raw_bits, &parsed.sample_format);
-    parsed.float_bits = parsed.bits_per_sample.is_some()
-        && sample_format_is_float(parsed.sample_format.as_deref().unwrap_or(""));
-    parsed.duration_secs = match json_f64(format.get("duration")) {
+    let primary_bits = positive_bits(json_u32(stream.get("bits_per_sample")));
+    let codec_text = codec.unwrap_or_default();
+    let float_bits = codec_text.to_ascii_lowercase().starts_with("pcm_f");
+    let duration_secs = match json_f64(format.get("duration")) {
         Some(duration) => Some(duration),
         None => json_f64(stream.get("duration")),
     };
-    parsed.sound_bit_rate_bps = json_u64(stream.get("bit_rate"));
-    collect_json_tags(format.get("tags"), &mut parsed.tags);
-    collect_json_tags(stream.get("tags"), &mut parsed.tags);
-    return parsed.finish(extension);
+    let mut facts = AudioFileFacts {
+        format_name,
+        bits_per_sample: raw_bits.or(primary_bits),
+        float_bits,
+        has_moving_picture,
+        sound_bit_rate_bps: json_u64(stream.get("bit_rate")),
+        sample_rate: json_u32(stream.get("sample_rate")),
+        channels: json_usize(stream.get("channels")),
+        duration_secs,
+        tag_records: Vec::new(),
+        ..Default::default()
+    };
+    collect_json_tags(format.get("tags"), &mut facts.tag_records);
+    collect_json_tags(stream.get("tags"), &mut facts.tag_records);
+    finalize_facts(&mut facts);
+    return Some(facts);
 }
 
 /// Collects the tags of one JSON object.
@@ -209,7 +126,7 @@ fn json_tag_text(value: &Value) -> Option<String> {
 }
 
 /// Appends one tag record with its standard meaning when its name has one.
-pub(crate) fn push_tag(
+fn push_tag(
     records: &mut Vec<TagRecord>,
     key: &str,
     value: &str,
@@ -283,4 +200,51 @@ fn json_f64(value: Option<&Value>) -> Option<f64> {
         return None;
     }
     return Some(parsed);
+}
+
+/// Names an FFmpeg container format in the package's short names.
+fn container_name(
+    names: &str,
+    extension: Option<&str>,
+) -> String {
+    let first = names.split(',').next().unwrap_or("").trim().to_ascii_lowercase();
+    return match first.as_str() {
+        "matroska" | "webm" => {
+            let is_webm = first == "webm"
+                || match extension {
+                    Some(ending) => ending.eq_ignore_ascii_case("webm"),
+                    None => false,
+                };
+            if is_webm {
+                "webm".to_string()
+            } else {
+                "matroska".to_string()
+            }
+        }
+        "mov" | "mp4" | "m4a" | "3gp" | "3g2" | "mj2" => "mp4".to_string(),
+        "wav" | "wave" => "wav".to_string(),
+        "aif" | "aiff" => "aiff".to_string(),
+        other => other.to_string(),
+    };
+}
+
+/// Names an FFmpeg codec in the package's words.
+fn codec_name(codec: &str) -> String {
+    let lower = codec.to_ascii_lowercase();
+    return match lower.as_str() {
+        "flac" => "FLAC".to_string(),
+        "opus" => "Opus".to_string(),
+        "vorbis" => "Vorbis".to_string(),
+        "aac" => "AAC".to_string(),
+        "mp1" => "MP1".to_string(),
+        "mp2" => "MP2".to_string(),
+        "mp3" => "MP3".to_string(),
+        "alac" => "ALAC".to_string(),
+        "ac3" => "AC-3".to_string(),
+        "eac3" => "E-AC-3".to_string(),
+        "wmav1" | "wmav2" | "wmapro" | "wmalossless" => "WMA".to_string(),
+        name if name.starts_with("pcm_") => "PCM".to_string(),
+        name if name.starts_with("adpcm_") => "ADPCM".to_string(),
+        _ => lower.to_ascii_uppercase(),
+    };
 }

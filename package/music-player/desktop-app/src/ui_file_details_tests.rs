@@ -42,7 +42,6 @@ use monochromatic_audio_file_facts::{
     ordered_groups,
 };
 
-use music_player::audio_file_facts::FactsStop;
 use crate::ui_screen::read_state;
 use crate::ui_test_support::{
     advance,
@@ -145,7 +144,7 @@ impl HeldDrive {
         let gates: Arc<Mutex<Vec<Sender<()>>>> = Arc::new(Mutex::new(Vec::new()));
         let seen = Arc::clone(&gates);
         replace_reader(
-            Arc::new(move |_path: &Path, _stop: &FactsStop| {
+            Arc::new(move |_path: &Path| {
                 let (gate, held): (Sender<()>, Receiver<()>) = channel();
                 seen.lock().expect("not poisoned").push(gate);
                 let _ = held.recv_timeout(PATIENCE);
@@ -269,7 +268,6 @@ fn same_cells(
 fn sample_loaded(size_bytes: u64) -> Loaded {
     return Loaded {
         facts: None,
-        sound_bit_rate: None,
         size_bytes: Some(size_bytes),
         modified: Some("17 Mar 2024, 14:05".to_owned()),
         created: None,
@@ -398,7 +396,6 @@ fn fifty_fact_loaded() -> Loaded {
     assert!(facts.is_some(), "the invented fifty-fact FLAC reads");
     return Loaded {
         facts,
-        sound_bit_rate: None,
         size_bytes: Some(1_000_000),
         modified: Some("17 Mar 2024, 14:05".to_owned()),
         created: None,
@@ -419,7 +416,6 @@ fn many_tag_loaded() -> Loaded {
     assert!(facts.is_some(), "the invented many-tag FLAC reads");
     return Loaded {
         facts,
-        sound_bit_rate: None,
         size_bytes: Some(1_000_000),
         modified: Some("17 Mar 2024, 14:05".to_owned()),
         created: None,
@@ -444,7 +440,6 @@ fn long_lyrics_loaded() -> Loaded {
     assert!(facts.is_some(), "the invented lyrics FLAC reads");
     return Loaded {
         facts,
-        sound_bit_rate: None,
         size_bytes: Some(1_000_000),
         modified: Some("17 Mar 2024, 14:05".to_owned()),
         created: None,
@@ -669,7 +664,7 @@ fn headings_and_chapters_are_their_own_rows() {
 fn a_quick_drive_opens_with_every_row_when_the_facts_arrive() {
     let (app, host) = fresh_window_at(1200.0, 800.0);
     replace_reader(
-        Arc::new(|_path: &Path, _stop: &FactsStop| return sample_loaded(2048)),
+        Arc::new(|_path: &Path| return sample_loaded(2048)),
         PATIENCE,
     );
     show_details(
@@ -853,7 +848,7 @@ fn a_new_folder_or_quit_before_opening_leaves_no_dialog_opening_later() {
 fn a_late_level_changes_only_its_cell_and_keeps_scroll_and_other_boxes() {
     let (app, host) = fresh_window_at(443.0, 360.0);
     replace_reader(
-        Arc::new(|_path: &Path, _stop: &FactsStop| return sample_loaded(8192)),
+        Arc::new(|_path: &Path| return sample_loaded(8192)),
         PATIENCE,
     );
     let path = PathBuf::from("/music/Artist/01 Song.flac");
@@ -920,10 +915,9 @@ fn a_late_level_changes_only_its_cell_and_keeps_scroll_and_other_boxes() {
 fn an_unreadable_file_still_lists_sound_and_file_as_unknown() {
     let (app, host) = fresh_window_at(443.0, 800.0);
     replace_reader(
-        Arc::new(|_path: &Path, _stop: &FactsStop| {
+        Arc::new(|_path: &Path| {
             return Loaded {
                 facts: None,
-                sound_bit_rate: None,
                 size_bytes: None,
                 modified: None,
                 created: None,
@@ -957,7 +951,7 @@ fn an_unreadable_file_still_lists_sound_and_file_as_unknown() {
 fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls() {
     let (app, host) = fresh_window_at(360.0, 360.0);
     replace_reader(
-        Arc::new(|_path: &Path, _stop: &FactsStop| return sample_loaded(4096)),
+        Arc::new(|_path: &Path| return sample_loaded(4096)),
         PATIENCE,
     );
     let long_name = "01 A Very Long Song Name That Has To Wrap Inside The Dialog.flac";
@@ -1063,7 +1057,7 @@ fn large_text_scale_factor_puts_one_cell_per_row() {
         });
     settle();
     replace_reader(
-        Arc::new(|_path: &Path, _stop: &FactsStop| return sample_loaded(4096)),
+        Arc::new(|_path: &Path| return sample_loaded(4096)),
         PATIENCE,
     );
     show_details(
@@ -1120,7 +1114,7 @@ fn closing_drops_the_facts_the_awaited_answer_and_the_target() {
 fn only_the_inspected_measure_or_level_refreshes_the_dialog() {
     let (app, host) = fresh_window_at(1200.0, 800.0);
     replace_reader(
-        Arc::new(|_path: &Path, _stop: &FactsStop| return sample_loaded(4096)),
+        Arc::new(|_path: &Path| return sample_loaded(4096)),
         PATIENCE,
     );
     let path = PathBuf::from("/music/Artist/01 Song.flac");
@@ -1211,7 +1205,7 @@ fn many_tags_and_long_lyrics_open_a_window_through_few_built_rows() {
     ] {
         let (app, host) = fresh_window_at(1200.0, 800.0);
         replace_reader(
-            Arc::new(move |_path: &Path, _stop: &FactsStop| return loaded.clone()),
+            Arc::new(move |_path: &Path| return loaded.clone()),
             PATIENCE,
         );
         let started = Instant::now();
@@ -1311,7 +1305,7 @@ fn measure_open_level_scroll(
 ) {
     let (app, host) = fresh_window_at(1200.0, 800.0);
     replace_reader(
-        Arc::new(move |_path: &Path, _stop: &FactsStop| return loaded.clone()),
+        Arc::new(move |_path: &Path| return loaded.clone()),
         PATIENCE,
     );
     let open_started = Instant::now();
@@ -1382,7 +1376,7 @@ fn long_text_cuts_at_line_breaks_spaces_and_keeps_blank_lines() {
 fn cell_rows_share_column_starts_and_a_long_chapter_stays_inside() {
     let (app, host) = fresh_window_at(1_200.0, 800.0);
     replace_reader(
-        Arc::new(|_path: &Path, _stop: &FactsStop| return sample_loaded(4096)),
+        Arc::new(|_path: &Path| return sample_loaded(4096)),
         PATIENCE,
     );
     let cells_row = |cells: Vec<(&str, &str)>| -> FileFact {
@@ -1495,4 +1489,31 @@ fn long_text_rows_are_regular_and_short_values_stay_bold() {
         rows.iter()
             .any(|row| return row.kind == CELLS && cell_value(row, 0) == "short")
     );
+}
+
+/// File details of invented-matroska.mka shows the cells ffprobe gives.
+#[test]
+fn invented_matroska_file_details_reads_cells_from_ffprobe() {
+    if !music_player::audio_file_facts::ffprobe_installed() {
+        tracing::warn!("no ffprobe is installed, so File details cannot ask it");
+        return;
+    }
+    let path: PathBuf = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("fixture")
+        .join("invented-matroska.mka");
+    let (app, host) = fresh_window_at(1200.0, 800.0);
+    show_details(&app, host.as_ref(), "invented-matroska.mka", &path);
+    deliver_until_shown(&app);
+    let facts = flat_model_facts(&file_details_rows(&app));
+    for (label, value) in [
+        ("Format", "FLAC in Matroska, 16-bit"),
+        ("Sample rate", "44,100 Hz"),
+        ("Channels", "2 (stereo)"),
+        ("Title", "Invented title"),
+    ] {
+        assert!(
+            facts.iter().any(|found| return found.0 == label && found.1 == value),
+            "{label} is {value}: {facts:?}"
+        );
+    }
 }

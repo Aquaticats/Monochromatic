@@ -27,6 +27,5 @@ dates,
 duration,
 true peak and playback level.
 `read_facts` reads the header once and returns `None` when the file cannot be read.
-The pure functions `facts_from_ffprobe_json` and `facts_from_ffmpeg_report`
-turn text FFmpeg printed into the same facts;
+The pure function `facts_from_ffprobe_json` turns ffprobe's JSON answer into the same facts;
 the package itself starts no program.
