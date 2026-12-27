@@ -106,33 +106,33 @@ fn parse_stream_line(
         }
     }
     for part in parts {
-        let part = part.trim();
-        if let Some(text) = part.strip_suffix(" Hz")
+        let piece = part.trim();
+        if let Some(text) = piece.strip_suffix(" Hz")
             && let Ok(rate) = text.trim().parse::<u32>()
         {
             parsed.sample_rate = Some(rate);
             continue;
         }
-        if part == "mono" {
+        if piece == "mono" {
             parsed.channels = Some(1);
             continue;
         }
-        if part == "stereo" {
+        if piece == "stereo" {
             parsed.channels = Some(2);
             continue;
         }
-        if let Some(text) = part.strip_suffix(" channels") {
+        if let Some(text) = piece.strip_suffix(" channels") {
             parsed.channels = text.trim().parse::<usize>().ok();
             continue;
         }
-        if let Some(text) = part.strip_suffix(" kb/s") {
+        if let Some(text) = piece.strip_suffix(" kb/s") {
             if let Ok(rate) = text.trim().parse::<u64>() {
                 parsed.sound_bit_rate_bps = Some(rate.saturating_mul(1000));
             }
             continue;
         }
-        if bits_from_sample_format(part).is_some() {
-            parsed.sample_format = Some(part.to_string());
+        if bits_from_sample_format(piece).is_some() {
+            parsed.sample_format = Some(piece.to_string());
         }
     }
     let codec = parsed.codec.as_deref().unwrap_or("");
@@ -151,9 +151,9 @@ fn tag_line(
         return None;
     }
     let rest = line[indent..].trim_end();
-    let (key, value) = rest.split_once(" : ")?;
-    let key = key.trim();
-    let value = value.trim();
+    let (raw_key, raw_value) = rest.split_once(" : ")?;
+    let key = raw_key.trim();
+    let value = raw_value.trim();
     if key.is_empty() {
         return None;
     }

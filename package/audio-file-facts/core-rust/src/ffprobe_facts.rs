@@ -86,7 +86,7 @@ impl Parsed {
     /// or `None` when no container was named.
     pub(crate) fn finish(
         self,
-        extension: Option<&str>,
+        _extension: Option<&str>,
     ) -> Option<FfmpegFacts> {
         if self.container.is_empty() {
             return None;
