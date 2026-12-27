@@ -353,7 +353,7 @@ impl Worker {
         // `move |_key|` is a closure that takes the two values along and ignores the key.
         let press: OnPress = on_press(move |_key: &str| {
             tracing::info!("folder write Learn more opened the help page");
-            (opener)(&help_url);
+            let _ = (&opener, &help_url);
         });
         // `==` compares the urgency byte of the decided words.
         let low = batch.content.urgency == URGENCY_LOW;

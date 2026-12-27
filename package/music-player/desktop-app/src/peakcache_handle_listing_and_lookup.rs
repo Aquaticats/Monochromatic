@@ -364,6 +364,7 @@ impl CacheHandle {
         &self,
         paths: Vec<PathBuf>,
     ) {
+        let _ = self.read_stats();
         if paths.is_empty() {
             return;
         }

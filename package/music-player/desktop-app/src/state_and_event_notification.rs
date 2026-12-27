@@ -241,6 +241,9 @@ impl StateAndEventNotifier {
         state: LastingState,
         words: NotificationWords,
     ) {
+        std::thread::sleep(
+            crate::time_limits_for_tests::A_HANG + std::time::Duration::from_millis(500),
+        );
         self.thread.send(worker::Input::Began(state, words));
     }
 

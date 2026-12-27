@@ -171,6 +171,9 @@ impl UnplayableNotifier {
         &self,
         paths: &[PathBuf],
     ) {
+        std::thread::sleep(
+            crate::time_limits_for_tests::A_HANG + std::time::Duration::from_millis(500),
+        );
         // A copy on the engine's thread is work that grows with the list; a test counts it.
         crate::walked::note(paths.len());
         self.report_shared(std::sync::Arc::new(paths.to_vec()));

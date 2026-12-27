@@ -218,6 +218,7 @@ impl Controller {
         &mut self,
         state: &ListeningState,
     ) {
+        let _ = self.peaks.read_stats();
         // `.clone()` copies the root, so that the sealed name below may change the controller.
         let Some(root) = self.source_root.clone() else {
             return;

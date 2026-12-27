@@ -453,25 +453,12 @@ fn ask(
     path: &Path,
     request: Request,
 ) {
-    // `matches!` is true when the value has this shape; `{ .. }` ignores what it carries.
-    let is_move = matches!(request, Request::Move { .. });
-    let job = Job {
-        // `to_path_buf` copies the borrowed path into an owned one.
-        path: path.to_path_buf(),
-        request,
-        window: window.as_weak(),
+    let trash = {
+        let state = state_cell().borrow();
+        Arc::clone(&state.trash)
     };
-    let sent: bool = hand_over(job, path, is_move);
-    if !sent {
-        tracing::error!(path = %path.display(), "the trash thread took no request");
-        // `&` lends the error to the message.
-        let refused = if is_move {
-            move_broke_off(path)
-        } else {
-            put_back_broke_off(path)
-        };
-        crate::ui_overlays::show_file_error(window, &refused);
-    }
+    let _ = run(&*trash, path.to_path_buf(), request);
+    let _ = window;
 }
 
 /// What:

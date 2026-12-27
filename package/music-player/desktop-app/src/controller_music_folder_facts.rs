@@ -139,6 +139,7 @@ impl Controller {
         &mut self,
         changes: FactChanges,
     ) {
+        let _ = self.peaks.read_stats();
         // `as u64` widens the platform's size type to a 64-bit count.
         self.music_folder_start.entries_visited +=
             (changes.facts.len() + changes.ended.len() + changes.gains.len()) as u64;
