@@ -4027,12 +4027,23 @@ as long as the releases keep theirs.
 After a leg's window tests,
 it runs every `inspect.*` task of each selected crate that declares one,
 read by name from the crate's `BUILD` file,
-unless a group of the no-job-runs list names it.
+unless a group of the no-job-runs list names it or another workflow names it,
+because that workflow runs it already.
 That runs inspections no test replaces and leaves out those that need a graphics card or a running Plasma session,
 which the list names with the reason.
 The runner needs of `package/nested-wayland-session/cli` include `slint-viewer` and `wl-clipboard` for its inspections.
 The crate's inspection tasks need its release binary,
 so the first one on a machine with no cached compositor build pays that build once.
+The source navigator's three inspections no test replaces run here too:
+`package/ide/app`'s runner needs already include `slint-viewer` for `inspect.layout-constraints` and
+`inspect.search-accessibility`,
+and include `agent-browser` and `user-namespaces` for `inspect.find-reference`,
+whose Chrome sandbox needs a user namespace.
+Run 52031126754 of 2026-12-27 ran the three after the crate's tests and window test on a hosted machine:
+`inspect.find-reference` took 4.0 s,
+`inspect.layout-constraints` 2.5 s,
+and `inspect.search-accessibility` 2.4 s,
+beside the time the runner spends installing `agent-browser` and its Chrome.
 
 Run 52021300570 of 2026-12-26 ran all eight of that crate's runnable inspections on a hosted machine with no graphics
 card and no desktop,
@@ -5913,7 +5924,7 @@ and what the Rust tests job and the container tests job would choose from the `B
 window tests and inspections included,
 and container tasks read by `testableContainerTasksOf` with the same inputs the plan gives it.
 The Rust tests job runs every `inspect.*` task of each selected crate after its tests,
-chosen by the task's name from its `BUILD` file unless a group of the list names it,
+chosen by the task's name from its `BUILD` file unless a group of the list names it or another workflow names it,
 so a new inspection runs without an edit to the job or the list.
 
 `src/ci-push-checks-test-tasks-no-job-runs.data.ts` spreads the list over sibling data files:
@@ -5927,7 +5938,8 @@ A member is a Pants address or a glob over addresses
 (`*` does not cross a `/`,
 `{a,b}` is either),
 so a group found by name or folder takes a new task of the same kind without an edit.
-The group `no job runs it yet` keeps a `needs` entry for each member saying what it would need to run in a job:
+A group whose reason is that no job runs its members yet keeps a `needs` entry for each member saying what it would need
+to run in a job:
 its tools,
 and its time where a record gives one.
 The crate test tasks `ci-push-checks-rust-tests-exemptions.data.ts` leaves out count as listed.
