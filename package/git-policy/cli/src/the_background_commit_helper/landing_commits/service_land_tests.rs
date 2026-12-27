@@ -4470,6 +4470,121 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
     remove(world.root.as_path());
 }
 
+/// Two requests for one file where the second captured earlier than the first,
+/// so a landing keeps the first in its batch and leaves the second to be prepared again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [first, second] = overlappingPair(world); // second.captured < first.captured
+/// ```
+fn overlapping_pair(world: &World) -> (CommitRequest, CommitRequest, String) {
+    let base: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"]);
+    let mut first: CommitRequest = request(world, "first", "shared.txt", "one\n");
+    first.captured = 10;
+    let second: CommitRequest = CommitRequest {
+        captured: 0,
+        ..request(world, "second", "shared.txt", "two\n")
+    };
+    return (first, second, base);
+}
+
+/// What:
+///  A request left out of a batch held behind an earlier held commit keeps the answer a batch that lands gives it,
+///  so its command prepares it again instead of being told another request's commit is made and held.
+/// Why:
+///  The held answer names the batch's commit,
+///  so answering it for a request whose change is in no commit loses that change in silence.
+#[test]
+fn a_request_left_out_of_a_held_batch_is_prepared_again_when_held_ahead() {
+    let world: World = world("service-land-left-out-held-ahead");
+    let (first, second, base): (CommitRequest, CommitRequest, String) = overlapping_pair(&world);
+    let lock: PathBuf = world.repo.join(".git/refs/heads/main.lock");
+    plant_lock(lock.as_path());
+    let outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(
+        &world.context,
+        1,
+        &[first, second],
+        Some(vec![lock]),
+    )
+    .expect("answered");
+    assert!(
+        matches!(outcomes[0], Outcome::Held { .. }),
+        "the first request is held: {outcomes:?}"
+    );
+    assert_eq!(
+        outcomes[1],
+        Outcome::RetryPrepare {
+            base
+        },
+        "the request left out of the held batch is prepared again: {outcomes:?}"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
+///  The same left-out request keeps `RetryPrepare` when the branch write meets a reference lock.
+/// Why:
+///  The landing holds its batch at the reference lock through the same answer as the other hold routes,
+///  so the left-out request must not be handed the held batch's commit there either.
+#[test]
+fn a_request_left_out_of_a_held_batch_is_prepared_again_at_a_reference_lock() {
+    let world: World = world("service-land-left-out-reference-lock");
+    let (first, second, base): (CommitRequest, CommitRequest, String) = overlapping_pair(&world);
+    let lock: PathBuf = world.repo.join(".git/refs/heads/main.lock");
+    plant_lock(lock.as_path());
+    let outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(
+        &world.context,
+        1,
+        &[first, second],
+        None,
+    )
+    .expect("held");
+    assert!(
+        matches!(outcomes[0], Outcome::Held { .. }),
+        "the first request is held behind the reference lock: {outcomes:?}"
+    );
+    assert_eq!(
+        outcomes[1],
+        Outcome::RetryPrepare {
+            base
+        },
+        "the request left out of the held batch is prepared again: {outcomes:?}"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
+///  The same left-out request keeps `RetryPrepare` when the landing holds its batch behind the index lock.
+/// Why:
+///  The index lock is the third hold route,
+///  and a request left out of that batch must be prepared again as on the other two.
+#[test]
+fn a_request_left_out_of_a_held_batch_is_prepared_again_at_the_index_lock() {
+    let world: World = world("service-land-left-out-index-lock");
+    let (first, second, base): (CommitRequest, CommitRequest, String) = overlapping_pair(&world);
+    let lock: PathBuf = world.repo.join(".git/index.lock");
+    std::fs::write(&lock, "foreign").expect("foreign lock");
+    let context: LandContext = LandContext {
+        git: git_context(),
+        journal: world.context.journal.clone(),
+        on_objects_written: None,
+        lock_ceiling: SHORT_CEILING,
+    };
+    let outcomes = land_batch(&context, 1, &[first, second]).expect("held");
+    assert!(
+        matches!(outcomes[0], Outcome::Held { .. }),
+        "the first request is held behind the index lock: {outcomes:?}"
+    );
+    assert_eq!(
+        outcomes[1],
+        Outcome::RetryPrepare {
+            base
+        },
+        "the request left out of the held batch is prepared again: {outcomes:?}"
+    );
+    remove(world.root.as_path());
+}
+
 /// Plant a reference lock two minutes old,
 /// which nothing proves gone.
 fn plant_lock(path: &std::path::Path) {
