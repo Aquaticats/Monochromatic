@@ -6862,6 +6862,19 @@ What was tried on the owner's phone still holds and stays tested:
 an update,
 an ended process and swiping the app away keep the place (D179).
 
+**Result on 2026-12-27** (**Written by Claude**):
+the mend is made and leaves the app eight lines shorter.
+The chosen song is stored sealed with the key of the level cache.
+While that cache was locked,
+a newly chosen song could not be sealed,
+and the save then kept the older song and its place.
+Now such a save drops the older song and writes its own place,
+and the record in the music folder names the song.
+`LockedCacheLoadTest` holds this and fails with the old code.
+The wrong song was seen once in the running app and did not come back in a later trial of the same version,
+so this is the way the code allows it,
+not one that was watched while it happened.
+
 ### D193. The phone's own library lists no films, and one sentence serves every unplayable file (2026-12-27T05:15:00-05:00)
 
 **Written by Claude,**
