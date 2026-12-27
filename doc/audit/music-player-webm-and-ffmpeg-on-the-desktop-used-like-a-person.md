@@ -1,6 +1,6 @@
 # Music player WebM, Matroska and installed FFmpeg on the desktop used like a person (2026-12-27)
 
-**Written by Claude**.
+This is **written by Claude**.
 The requirements are the project's own,
 from D190 in [decisions](../../package/music-player/design/decisions.md) and D188 for File details.
 The audit ran on commit `3580e368f87` of the branch,
@@ -198,7 +198,7 @@ A known tone,
 recorded and found again,
 stands before the measurements.
 
-**No FFmpeg process outlives the player**.
+No FFmpeg process outlives the player.
 Counted by process number and parent,
 not by file name:
 
@@ -217,7 +217,7 @@ and reads it through the same kind of pipe,
 which is what ended it after `kill -9`,
 so that case is concluded from the code and not measured (**Written by Claude**).
 
-**No gap is heard**.
+No gap is heard.
 Each recording was looked at in windows of 20 ms;
 a shorter gap would not be seen.
 None had a silent window between its first and last sound:
@@ -229,7 +229,7 @@ None had a silent window between its first and last sound:
   and from a song to a file FFmpeg plays and back,
   each change by itself at the end of the track.
 
-**The place comes back**.
+The place comes back.
 Quit at 4.2 s of the WebM film,
 the next start showed it at 4.0 s,
 paused,

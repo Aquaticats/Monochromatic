@@ -186,7 +186,7 @@ the owner decides about it.
 
 ### The app closes to the home screen
 
-**The app does not do what it should**.
+#### The app does not do what it should
 
 Repeat it:
 
@@ -245,7 +245,7 @@ so the start times are context only.
 
 ### A file that never opens: the tap is answered after 8 s, with two faults
 
-**The app does not do what it should**.
+#### The app does not do what it should
 
 Repeat it:
 
@@ -279,7 +279,8 @@ Tapping another track afterwards played it.
 
 ### Access taken away in Android's settings: the app says the folder holds no audio
 
-**The app does not do what it should**.
+#### The app does not do what it should
+
 This is the most serious thing seen about a folder.
 
 Repeat it:

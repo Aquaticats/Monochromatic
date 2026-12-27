@@ -1,6 +1,6 @@
 # Music in a folder the player cannot write to
 
-**Is something wrong**?
+Is something wrong?
 No.
 Your music plays as usual,
 and every track gets the right level.

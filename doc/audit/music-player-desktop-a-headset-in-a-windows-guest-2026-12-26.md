@@ -1,6 +1,6 @@
 # A headset pulled and plugged in in a Windows guest, 2026-12-26
 
-**Written by Claude**.
+This is **written by Claude**.
 Unapproved and non-final.
 Tried with the built `r4-player.exe`
 (sha256 `bb01b527a808873ec1752d76caed14d073f8bc09a4b14d7f132d751d26644945`).
@@ -9,7 +9,7 @@ not in this repository.
 
 ## The machine and how the guest was detached
 
-**Written by Claude**.
+This is **written by Claude**.
 A Windows Server 2025 Standard Evaluation desktop guest
 (Windows Server 2025 Standard Evaluation,
 build 26100.ge_release.240331-1435) named `mp-headset-win-1`,
@@ -37,7 +37,7 @@ or an HDMI screen that plays.
 
 ## The four cases, each three times
 
-**Written by Claude**.
+This is **written by Claude**.
 
 - Case 1,
   headset pulled while playing,
@@ -108,7 +108,7 @@ All four show no message.
 
 ## Another output chosen in Windows while playing
 
-**Written by Claude**.
+This is **written by Claude**.
 Three runs (default set from the headset endpoint to the other endpoint while playing):
 the player did not pause (`playing` true throughout),
 no message appeared,
@@ -122,7 +122,7 @@ the immediate first try added in round 4 was not seen to shorten it.
 
 ## What came first on a pull
 
-**Written by Claude**.
+This is **written by Claude**.
 Across all nine pulls a probe (`NotifProbe`,
 an `IMMNotificationClient` logging each callback with the active render endpoint list and default read at
 that moment,
@@ -149,7 +149,7 @@ and [Device Events](https://learn.microsoft.com/en-us/windows/win32/coreaudio/de
 
 ### The smallest safe rule for an unpromised order
 
-**Written by Claude**.
+This is **written by Claude**.
 Round 4 added an immediate first try after a default change:
 `ready_new_default` in `output_cpal.rs`,
 `take_default_ready` in the output trait and the backend,
@@ -181,6 +181,6 @@ and a default the person changed.
 
 ## Destroyed
 
-**Written by Claude**.
+This is **written by Claude**.
 The rented Google Cloud machine `mp-headset-win-1` and its Windows guest were destroyed at the end of the run;
 the temporary transfer bucket used to carry the disk image was removed before the guest started.

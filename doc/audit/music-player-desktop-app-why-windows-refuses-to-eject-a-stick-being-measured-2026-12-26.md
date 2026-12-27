@@ -1,6 +1,6 @@
 # Why Windows refuses to eject a USB stick while the player measures its songs, 2026-12-26
 
-**Written by Claude**.
+This is **written by Claude**.
 Unapproved and non-final.
 The cause and counts are first;
 the history of the rounds,
@@ -9,7 +9,7 @@ is below.
 
 ## The cause and the counts
 
-**Written by Claude**.
+This is **written by Claude**.
 The measuring sweep looks at a song's size and time with `std::fs::metadata` before decoding it.
 That metadata handle was neither counted as open nor refused while the drive was leaving,
 and a sweep worker could reach it after the eject question had set the gate,
@@ -66,7 +66,7 @@ What was ruled out:
 
 ## Other looks at the music's drive
 
-**Written by Claude**.
+This is **written by Claude**.
 The search was over the threads that measure and every other call that reaches the drive while measuring (metadata,
 `exists`,
 `canonicalize`,
@@ -120,7 +120,7 @@ The logs are in scratch `keep/red-test.log` and `keep/green-test.log`.
 
 ## Round 4: the final mend in the Windows guest
 
-**Written by Claude**.
+This is **written by Claude**.
 On the rented machine `mp-eject-arms-3` (a `c3-standard-8` SPOT instance in `us-south1-a`,
 destroyed after this round),
 a Windows Server 2025 Standard Evaluation guest with the same 24 invented silent WAV files on `E:\Music`,
@@ -161,7 +161,7 @@ the guest summaries,
 
 ## The machine, the guest, the stick and the player
 
-**Written by Claude**.
+This is **written by Claude**.
 One rented Google Cloud machine,
 `mp-why-eject-1`
 (`mvm --backend gcloud create --image ubuntu --needs-vm kvm --vcpus 8 --memory 16 --delete-after 6h mp-why-eject-1`),
@@ -188,7 +188,7 @@ as the earlier page did.
 
 ## Case 1: the control without the player, and the player measuring
 
-**Written by Claude**.
+This is **written by Claude**.
 Three control runs without the player alternated with three runs with the player.
 In each control run a PowerShell script read all 24 files,
 four at once,
@@ -250,7 +250,7 @@ and then asked Explorer's Eject.
   and `facts write ended ... refused=false` at 10:14:17.991864Z;
   the refusal was the same.
 
-**Written by Claude**.
+This is **written by Claude**.
 What this shows:
 the refusal is not caused by reading the same files and closing every handle.
 It needs the player,
@@ -261,7 +261,7 @@ and the Explorer pictures are in `keep/case1/shots`.
 
 ## Case 2: asking again, partly measured
 
-**Written by Claude**.
+This is **written by Claude**.
 The run hit its wall-clock limit before this case had three runs of each delay.
 What was measured:
 
@@ -300,7 +300,7 @@ What was measured:
 
 ## Case 3: the stick whose folder cannot be written, unfinished
 
-**Written by Claude**.
+This is **written by Claude**.
 One attempt was made with `icacls` denying write and delete to `E:\Music` and its children before the player started.
 The player never logged `warming sweep started` in the 30 s the eject script waited (`case3-deny-1`:
 `trigger seen=False matches=0`,
@@ -312,7 +312,7 @@ The summary is in `keep/case3-deny-1.log`.
 
 ## Case 4: which write, and how long after it, not measured
 
-**Written by Claude**.
+This is **written by Claude**.
 Not measured.
 The measurements above already show that a facts append and its sync
 can land 12 ms before an answer that is followed by a successful removal
@@ -322,7 +322,7 @@ for that run.
 
 ## Cause as far as it is proven, and a candidate in the code
 
-**Written by Claude**.
+This is **written by Claude**.
 Proven:
 
 - Reading all 24 files four at a time,
@@ -373,7 +373,7 @@ because the task asked for no mend.
 
 ## Round 2: temporary switch built, the arm trial not completed
 
-**Written by Claude**.
+This is **written by Claude**.
 The next round rented one Google Cloud machine,
 `mp-eject-arms-1` (c3-highcpu-8 SPOT in asia-south2-a),
 and ran the same Windows Server 2025 guest and stick.
@@ -420,7 +420,7 @@ and no bucket with that name was listed.
 
 ## Round 3: ten first ejections per arm, and the unfinished mend
 
-**Written by Claude**.
+This is **written by Claude**.
 The arm trial ran on a rented `mp-eject-arms-2`
 (c3-highcpu-8 SPOT in asia-south2-a),
 with the same Windows Server 2025 guest and stick.
@@ -490,7 +490,7 @@ and leave the uncounted metadata stamp as the candidate.
 
 ### The mend, not yet tested red and green nor tried in the guest
 
-**Written by Claude**.
+This is **written by Claude**.
 The worktree holds a proposed mend in the place that counts what is open:
 `OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp` in `package/music-player/desktop-app/src/files_on_the_drive.rs`
 counts a stamp as open without counting it as a file,
@@ -511,7 +511,7 @@ in the guest.
 
 ## Follow-up: the other opens and looks, and two tests
 
-**Written by Claude**.
+This is **written by Claude**.
 The owner's follow-up recorded that the guest proof stands:
 10 of 10 with the mend against 4 of 10 without,
 red and green.

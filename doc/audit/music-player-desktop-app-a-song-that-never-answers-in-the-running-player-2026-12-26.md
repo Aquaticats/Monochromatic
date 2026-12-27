@@ -1,6 +1,6 @@
 # Music player: a song that never answers in the running player (2026-12-26)
 
-**Written by Claude**.
+This is **written by Claude**.
 Trial of the release build of `fix/music-player-desktop-app-a-song-that-never-answers-does-not-hold-the-player`
 at commit `671863576d214b3af8a9689774c16299ed8cf28c` on a rented n2-standard-8 machine in northamerica-northeast2.
 The player ran headless in `monochromatic-nested-wayland-session` 0.7.1 (1000 by 800,

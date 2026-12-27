@@ -54,7 +54,7 @@ which were left as historical style comparisons.
    Greek,
    Hangul),
   real libraries are not Latin-only.
-   **Use this in every folder demo**.
+   Use this in every folder demo.
    Forgetting the scale rule has caused six rejections.
 - buckets.js:
   `railFor(names)` builds the adaptive rail (D28):

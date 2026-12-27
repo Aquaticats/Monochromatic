@@ -1519,7 +1519,8 @@ Terms used throughout these docs and in the candidate filenames:
 
 ## 4. Previous status (updated 2026-09-04, resumed session 5)
 
-**Continuation log**.
+### Continuation log
+
 The supplied archive now lives as the active `package/music-player/design` workspace package.
 No new product decision has landed in session 5 yet.
 The first grilling round was incorrectly sent as chat text;
@@ -2890,7 +2891,7 @@ Unanswered when the session ended:
     scroll-a,
     Decisions.dc.html,
    or one stacked review page.
-    **The user has not yet said which**.
+    The user has not yet said which.
     Use the "Save as standalone HTML" skill
    (`super_inline_html`;
     each file needs a `<template id="__bundler_thumbnail">`).

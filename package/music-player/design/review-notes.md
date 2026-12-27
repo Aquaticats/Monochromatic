@@ -8,7 +8,8 @@ They are written out in full because the rules only make sense next to the concr
 
 ## 1. Spec numbers were invented from memory, and three were wrong
 
-**What happened**.
+### What happened
+
 Components were built to remembered Material Design 3 figures.
 Three were wrong:
 two-line list rows were built at 56dp (the spec is 72dp,
@@ -19,7 +20,8 @@ and slider handles at 4×26px (the updated M3 slider handle is 4×44px on a 16px
 Caught in review:
 on the grounds that neither side should be trusting a memorised spec when the real values are a lookup away.
 
-**The rule**.
+### The rule
+
 Read the real values.
 `m3.material.io` is JavaScript-rendered and cannot be fetched,
 but **Google publishes the generated token files** in
@@ -34,7 +36,8 @@ do not write it into a design.
 
 ## 2. Device dimensions were invented, including inside the question asked about them
 
-**What happened**.
+### What happened
+
 Foldable layouts were drawn at 924×600 and 370×760,
 numbers with no source.
 Worse,
@@ -45,7 +48,8 @@ so the guesswork was baked into the question itself.
 Caught in review:
 the stated measurements did not match the rendered layouts.
 
-**The rule**.
+### The rule
+
 Get the device model,
 then derive dp from published px and density.
 device-metrics.md has the real numbers for the Pixel 9 Pro Fold and the arithmetic used to get them.
@@ -57,7 +61,8 @@ not just slightly off.
 
 ## 3. Candidates were presented without ever being looked at
 
-**What happened**.
+### What happened
+
 Several designs went out with wide squashed play buttons,
 a 96×60 rounded rectangle where a circle belongs,
 and later with a transport row
@@ -68,7 +73,8 @@ twice,
 first the fat transport buttons,
 later a layout that was simply broken on arrival.
 
-**The rule**.
+### The rule
+
 Screenshot every candidate and look at it before it goes in front of the user.
 Note that **iframe content is not captured** by the screenshot tooling,
 so a contact sheet of candidate files renders blank,
@@ -78,14 +84,16 @@ check files one at a time.
 
 ## 4. Bulk find-and-replace was run without re-verifying the result
 
-**What happened**.
+### What happened
+
 A batch edit across ~30 files fixed the play buttons by adding `margin:0 auto` to centre them.
 In a flex row,
 `margin:0 auto` consumes all free space on both sides,
 which pushed the neighbouring buttons to the container edges and broke every single-column layout.
 It shipped.
 
-**The rule**.
+### The rule
+
 After any bulk edit,
 open at least one file per affected layout family
 and look at it.
@@ -96,14 +104,16 @@ batch edits with no verification are not.
 
 ## 5. The 1,000-folder scale rule was forgotten repeatedly
 
-**What happened**.
+### What happened
+
 Folder-picker and fold layouts were repeatedly demonstrated with a dozen folders,
 when the real library has ~1,000.
 It had to be raised in review more
 than once,
 and cost two rejected candidates.
 
-**The rule**.
+### The rule
+
 Every folder surface is shown at ~1,000 entries,
 using candidates/artists.js.
 The interesting design problems (jump strip,
@@ -115,7 +125,8 @@ counts) only exist at that scale.
 
 ## 5b. The 1,000-folder rule was misread as "show 1,000 rows": three times
 
-**What happened**.
+### What happened
+
 unf-b,
 unf-c,
 unf-d and unf-e all rendered every folder as its own 48dp row and then bolted an index onto the side.
@@ -129,7 +140,8 @@ not a single narrow column",
 and picker-f already demonstrated it.
 Neither was read closely enough.
 
-**The rule**.
+### The rule
+
 The 1k rule means the picker must **cope** with 1,000 folders,
 not **list** them.
 A folder surface never shows more than about one screen of names:
@@ -143,7 +155,8 @@ unf-f is the first candidate to get this right.
 
 ## 5e. Question forms went out with no free-text field
 
-**What happened**.
+### What happened
+
 The standing rule was already written down,
 in softer words
 ("every question offers a way out"),
@@ -159,7 +172,8 @@ the chips objection was about styling,
 not layout;
 rows were dead regardless of column count.
 
-**The rule**.
+### The rule
+
 A form without a free-text field is an unfinished form.
 Write the free-text question first,
 before the options,
@@ -169,7 +183,8 @@ add a `user-questions` item too.
 
 ## 5d. Rejected patterns came back because the notes recorded the objection loosely
 
-**What happened**.
+### What happened
+
 Two of the user's rejections were written down in these documents in a narrower form than they were meant:
 
 * "we don't really need this as tabs" (about the CA / CH / CL to CO split) was recorded in
@@ -194,7 +209,8 @@ on the fourth:
 That's also killed,
 at least 4 times today."
 
-**The rules**.
+### The rules
+
 1. **Record a rejection as a NO,
     not as a nuance**.
     Write the general form of what died
@@ -215,12 +231,15 @@ at least 4 times today."
 
 ## 5c. Device layouts were judged in a stretched preview
 
-**What happened**.
+### What happened
+
 The file-options preview stretched a 411×923 or an 852×883 layout to fill a large window.
 The user saw a distorted render,
 said "they don't look alright",
 and reasonably asked whether it had been checked.
-**The rule**.
+
+### The rule
+
 Every device candidate renders inside a fixed device-size frame
 that scales to fit (see unf-f,
 cover-c,
@@ -228,13 +247,15 @@ desc-d for the pattern).
 
 ## 6. Questions were asked that the design had already answered
 
-**What happened**.
+### What happened
+
 A whole round was spent asking what should happen after the last track in a folder,
 but the mode control (Repeat / In order / Shuffle folder / Shuffle all) already answers it.
 The round produced two candidates that were moot
 before they were built.
 
-**The rule**.
+### The rule
+
 Before asking,
 check whether an existing decision determines the answer.
 Every question must change what gets built next.
@@ -243,7 +264,8 @@ Every question must change what gets built next.
 
 ## 7. Questions were asked in words when only a demo could answer them
 
-**What happened**.
+### What happened
+
 Several rounds of prose questions about things that can only be judged by looking:
 which design generation,
 which row density,
@@ -251,7 +273,8 @@ how the list behaves
 when playback moves.
 Each round had to be redone as built demos.
 
-**The rule**.
+### The rule
+
 If the question is about appearance or behaviour,
 build 2 to 3 real candidates first and ask by showing them.
 
@@ -268,7 +291,8 @@ Use `height:100vh` plus flex with `min-height:0` on scrolling children.
 
 ## 5g. A light-theme study was shown on a dark desk, and never looked at
 
-**What happened**.
+### What happened
+
 The light-theme candidates were correct inside the device frame,
 but every frame sat on a #4A4458 purple desk with a near-black caption bar,
 and the frames only filled the top third of a tall preview,
@@ -305,7 +329,8 @@ declare the scheme inline on the study's own root element
 where nothing upstream can override it,
 and give `html`/`body` the literal desk colour since they sit above that root.
 
-**The rules**.
+### The rules
+
 0.
 **A design-system reference must resolve from wherever the file is rendered,
 and must not inherit the host's scheme**.
@@ -334,7 +359,8 @@ Neither a missing stylesheet nor a dark-mode host may be able to invert a theme.
 
 ## 5f. Rules were written down in a form too soft to be followed
 
-**What happened**.
+### What happened
+
 Three of the user's rules were recorded as hedged prose,
 and each was then broken by someone reading those exact words:
 
@@ -440,7 +466,8 @@ at the end:
 "I think we both might not be feeling well today,
 given how many mistakes we made."
 
-**The rule**.
+### The rule
+
 Before a form goes out,
 three checks,
 every time:
@@ -458,14 +485,16 @@ every time:
 
 ## 5i. A visual decision round was delivered as chat text
 
-**What happened**.
+### What happened
+
 Session 5 resumed from the archive and correctly found the two built theme choices,
 but presented their options,
 assessments and recommendations as a long chat prompt.
 The user:
 "Ask me properly via a self-contained HTML rendering you then open in Helium."
 
-**The current rule**.
+### The current rule
+
 Every design-question round is one self-contained HTML form.
 The user withdrew the general visible-window requirement on 2026-09-09 because it was added in error.
 Window activation and monitor placement are not completion gates;
@@ -498,7 +527,8 @@ keep app controls out of cutouts and system insets.
 Chat may report that the round is ready;
 it never substitutes for the form.
 
-**Handover timing**.
+### Handover timing
+
 The user then instructed:
 "Update the handover as you go."
 Record every correction,
@@ -509,14 +539,16 @@ Never wait until the session ends.
 
 ## 5j. An absent control was mistaken for a current-screen refinement
 
-**What happened**.
+### What happened
+
 After being told to stay on the current accepted screen,
 the agent chose a volume control that existed in an old decision but was absent from the accepted screenshot.
 It built nine volume variants instead of critiquing the composition already on screen.
 The user identified the missed work directly:
 the existing playback deck is not centered.
 
-**The rule**.
+### The rule
+
 For an existing-screen refinement,
 the accepted screenshot is the feature boundary.
 Measure and critique its visible composition first.
@@ -529,7 +561,8 @@ but absent control is a new feature and requires explicit approval.
 
 ## 5k. Text scaling replaced a settled component
 
-**What happened**.
+### What happened
+
 The segmented playback-mode control was settled,
 but the 200% text adaptation silently replaced it with four plain radio rows.
 The user circled those rows
@@ -537,7 +570,8 @@ and corrected them twice:
 they must remain segmented buttons,
 and the large-text control can be purely vertical.
 
-**The rule**.
+### The rule
+
 Accessibility adaptation preserves settled component identity.
 Reflow the same control when space changes.
 For this mode selector,
@@ -551,7 +585,8 @@ The agent treated the icon as a compact non-color cue,
 but the empty slots reduced title width throughout the list.
 The user rejected the shape and said to kill it.
 
-**The rule**.
+### The rule
+
 Sparse state decoration must not reserve permanent content space on unaffected items.
 Current-track cues stay within the row's existing title,
 supporting line,
@@ -573,7 +608,8 @@ rail,
 deck,
 and current-row pixels against resolved role values.
 
-**The rule**.
+### The rule
+
 A prepared answer must die with its inputs,
 and a generated artifact's checks must cover the bytes the viewer sees,
 not only the files on disk.
@@ -590,7 +626,8 @@ no floating label on the outline,
 uniform 16dp padding instead of 12dp sides with icons plus 16dp between icon and text,
 and an untinted trailing icon.
 
-**The rule**.
+### The rule
+
 Before drawing any Material component,
 read that component's own specs and guidelines pages in the local archive (`~/Downloads/m3.material.io`,
 mirrored in `md3-tokens.md`),
@@ -608,7 +645,8 @@ The user rejected the comparison at sight.
 Passing screenshot dimensions,
 color samples and Axe on the questionnaire did not establish component lineage.
 
-**The rule**.
+### The rule
+
 Before presenting a Material-based visual round,
 inspect its own local archive images and tokens,
 apply the visible anatomy to the native prototype,
@@ -627,7 +665,8 @@ with desktop inheriting even when that is awkward.
 The previous rasters proved Slint drawing at invented window sizes,
 not the device result.
 
-**The rule**.
+### The rule
+
 For this music player,
 compose the visual review from native Android
 captures at the measured cover and inner panel physical resolution in both schemes.
@@ -644,7 +683,8 @@ without distinguishing readable information from structural paint.
 The resulting all-black/all-white strip rule forced a left-header/right-results split that the user rejected.
 The user then clarified that connector "content" means informational material such as text.
 
-**The corrected rule**.
+### The corrected rule
+
 Inspect where readable text,
 results,
 labels and meaning-bearing marks actually appear.
@@ -744,7 +784,8 @@ The failure was not a missing screenshot;
 it was failing to make a visual judgment from the screenshot
 before asking the user to correct it.
 
-**The package-specific gate**.
+### The package-specific gate
+
 After geometric and accessibility checks,
 inspect every target-panel state as a composition:
 which region the header appears to govern,

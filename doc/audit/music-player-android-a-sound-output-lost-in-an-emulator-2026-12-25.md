@@ -274,7 +274,7 @@ and the sound returned by itself after the server came back.
 The 1 s `SETTLE_AFTER_LOSS` was long enough in every measured wired pull:
 the becoming-noisy pause arrived 0.130 s after the system broadcast.
 The mend's one second is a choice of the coordinating session.
-**Written by Claude**.
+This is **written by Claude**.
 
 ## What this run did not show
 

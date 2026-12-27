@@ -1,6 +1,7 @@
 # Material Design 3: verified token values
 
-**Why this file exists**.
+## Why this file exists
+
 Three spec numbers were built from memory in phase one and all three were wrong.
 Everything in this file was read from a source.
 If you need a value

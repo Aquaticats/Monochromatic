@@ -1,6 +1,7 @@
 # The tabletop hinge band, measured frame by frame (2026-12-03)
 
-**Unapproved and non-final**.
+## Unapproved and non-final
+
 A writer round on Pi took these frames and this measurement;
 no owner has reviewed them.
 

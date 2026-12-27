@@ -1,6 +1,6 @@
 # Music player: a second start inside the Flatpak (2026-12-26)
 
-**Written by Claude**.
+This is **written by Claude**.
 Trial of decisions D171 and D175 of the music player in the real Flatpak sandbox on a rented Ubuntu 24.04.5 machine,
 with Flatpak 1.14 and the app installed from a build of commit `5dd849bcfbbafc9c11d097df76be0a738702e602`.
 The display was `Xvfb :99` with `SLINT_BACKEND=software`;

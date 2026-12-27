@@ -508,7 +508,8 @@ D31 supplies the wrapped plain-name treatment.
 D39/D40 settle ordinary-player traversal/state speech,
 and the later native Fold cover/player studies supersede the old `cover-c` transport-rebuild request.
 
-**Round 3 verdict**.
+### Round 3 verdict
+
 unf-d and unf-e rejected:
 both still listed one folder per row.
 "This is the third time I'm saying this."
@@ -524,7 +525,8 @@ Deck stays right (deck side still unanswered).
 
 ### Historical unfolded alternatives
 
-**Round 2 verdict**.
+#### Round 2 verdict
+
 unf-b/unf-c were not picked:
 the 9×3 boxed letter grid "looks like a keyboard."
 Deck side was not answered,
@@ -543,13 +545,15 @@ invisible 48dp targets,
 no boxes,
 only the current letter marked (4 rows at 418dp).
 
-**Background**.
+#### Background
+
 The inner display of the Pixel 9 Pro Fold is essentially square
 (~852×883dp) with a vertical hinge,
 giving two ~418dp halves either side of a 16dp seam gutter.
 Every layout drawn before this was in a wide landscape frame and was structurally wrong.
 
-**What was tried**.
+#### What was tried
+
 candidates/unf-a.dc.html:
 folders + A to Z jump strip in the left half;
 folder chip,
@@ -560,14 +564,16 @@ volume,
 connected mode group) in the right half;
 a 16dp seam column between them with nothing interactive crossing it.
 
-**Why it was rejected**.
+#### Why it was rejected
+
 Only ~15 folders were shown.
 The user:
 "You forgot the 1k subdirs rule again."
 The **structure was not criticised**:
 only the data scale.
 
-**What to build**.
+#### What to build
+
 The same structure at ~1,000 folders,
 using candidates/artists.js:
 a scrolling folder list in the left half with a working 27-cell A to Z strip beneath it,
@@ -576,13 +582,15 @@ and the deck in the right half.
 Consider what the left half shows when the list is that long,
 the strip has to be reachable without scrolling to it.
 
-**Acceptance**.
+#### Acceptance
+
 ~1,000 real folder names;
 jump strip present with all 27 cells at 48dp;
 no interactive element within 8dp of the centre line;
 the layout screenshotted at 852×883 and looked at before it is shown.
 
-**Also unresolved within this**.
+#### Also unresolved within this
+
 Whether the deck belongs in the right half under the tracks (as built) or in the left half under the folders.
 Earlier candidates fold-f and fold-g explored exactly this split but at the wrong aspect ratio,
 so their comparison is void.
@@ -608,7 +616,8 @@ P4's before-1.x revisit is separate from the settled cover structure.
 The following diagnostic history does not reopen volume,
 mode inclusion or the old 411dp rebuild.
 
-**Background**.
+#### Background
+
 Folded,
 the device is a tall narrow phone:
 411×923dp.
@@ -616,7 +625,8 @@ Two directions were built:
 the whole player,
 or controls only with the list behind a button.
 
-**What was tried**.
+#### What was tried
+
 candidates/cover-a.dc.html (full player:
 deck,
 mode group wrapped 2×2,
@@ -625,7 +635,8 @@ large targets,
 list and mode control behind two buttons at the bottom).
 Both were produced by resizing the earlier 370×760 versions (o7-a / o7-b).
 
-**Why they failed**.
+#### Why they failed
+
 They were shown without being looked at.
 A prior bulk edit had left `margin:0 auto` on the play button,
 which in a flex row throws prev and next to the container edges.
@@ -642,7 +653,8 @@ Open question inside this:
 whether the volume slider belongs on the cover screen at all,
 and whether the mode control does.
 
-**Acceptance**.
+#### Acceptance
+
 Transport centred and circular;
 the connected mode group wrapping correctly at 411dp with flush outer edges;
 72dp rows;
@@ -658,19 +670,22 @@ then subfolders by name.
 desc-d shows it.
 desc-a/b/c were built on a wrong reading of D5 and are superseded.
 
-**Background**.
+### Background
+
 Two decisions combine into a genuine unknown:
 subfolders are shown above the tracks on one screen (D5),
 and In order descends into subfolders in name order (D6).
 So playback walks into a subfolder while the user is looking at the parent.
 
-**What was tried**.
+### What was tried
+
 It was asked as a multiple-choice question.
 The user’s answer:
 "What?
 Show me."
 
-**What to build**.
+### What to build
+
 A demo,
 ideally an interactive one,
 of playback crossing from the parent’s tracks into a subfolder’s tracks,
@@ -683,7 +698,8 @@ in these variants:
 - **The list stays put**,
    but the playing subfolder’s row highlights.
 
-**Consider also**.
+### Consider also
+
 What "Shuffle folder" means once playback is two levels down,
 and what the deck’s subtitle shows when the playing track is not in the visible folder.
 
@@ -800,7 +816,7 @@ Device candidates now render inside a fixed device-size frame scaled to fit (cov
 unf-d,
 unf-e,
 desc-d).
-**Every new device candidate must use this frame**.
+Every new device candidate must use this frame.
 [Review-notes 5c](review-notes.md#5c-device-layouts-were-judged-in-a-stretched-preview)
 records the stretched preview and the user's judgment behind this rule.
 Also:
@@ -911,7 +927,8 @@ all follow from the project-context note at the top of decisions.md.
 
 ### 11a. Light theme separation: settled (D34)
 
-**Verdict**.
+#### Verdict
+
 The user chose `1c`,
 then clarification option D2.
 Keep the 1dp letter-rail line in `outlineVariant`;
@@ -960,7 +977,8 @@ cons and my read in the caption bar.
 
 ### 11b. Secondary text in light: settled (D35)
 
-**Verdict**.
+#### Verdict
+
 The user chose `3a`.
 Duration and true peak use one neutral `onSurfaceVariant` line because planned custom display templating will let users
 choose other content and emphasis.

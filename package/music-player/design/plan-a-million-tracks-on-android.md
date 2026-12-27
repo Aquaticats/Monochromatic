@@ -811,7 +811,7 @@ a million come from the test provider in
 100,000 ran twice,
 100 songs once or twice.
 
-**100,000 songs hold**.
+100,000 songs hold.
 Nothing was killed or refused memory.
 
 **A million songs do not,

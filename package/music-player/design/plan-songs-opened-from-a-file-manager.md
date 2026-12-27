@@ -951,7 +951,8 @@ Built from this (**Written by Claude**):
 
 ## The virtual folder
 
-**What it is**.
+### What it is
+
 A list of the opened songs as the source,
 in place of a folder.
 Desktop:
