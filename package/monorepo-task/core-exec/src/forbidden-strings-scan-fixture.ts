@@ -28,6 +28,8 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
 import {
   createScanFixtureRepository,
   type ScanFixtureRepository,
@@ -54,14 +56,7 @@ import {
 import {
   collect,
   writeScript,
-} from '../../../monorepo-task/core-exec/src/github-actions-step-fixture-process.ts';
-
-const { scratchRoot, } = await import(
-  '../../../test-harness/core/src/scratch-root.ts',
-);
-
-// The suite starts this program; the import keeps a change to it or a file it imports selecting this package's scan tests.
-await import('../../../monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts',);
+} from './github-actions-step-fixture-process.ts';
 
 export type {
   GitlinkRequest,
@@ -88,7 +83,7 @@ export {
  */
 export const SCAN_PROGRAM: string = join(
   import.meta.dirname,
-  '../../../monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts',
+  'forbidden-strings-cli-scan.ts',
 );
 
 /**

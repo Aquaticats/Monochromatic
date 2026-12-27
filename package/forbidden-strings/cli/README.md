@@ -1102,8 +1102,8 @@ and the program deletes the composed deny-list once the scan has read it.
 Its behaviour and its log lines are those of the steps it replaced.
 Those cases came from a suite that no longer exists,
 `package/forbidden-strings/cli/tests/ci_scan_scope.rs`.
-They live in `package/forbidden-strings/cli/bin/forbidden-strings-cli-scan-*.unit.test.ts`,
-and `pants --no-pantsd export-codegen //package/forbidden-strings/cli:test.scan` builds this crate's release scanner,
+They live in `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-*.unit.test.ts`,
+and `pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.ci-scan` builds this crate's release scanner,
 then runs them.
 The step headings this section quoted before this note name the shell steps of their time.
 One limit arrives with the program:

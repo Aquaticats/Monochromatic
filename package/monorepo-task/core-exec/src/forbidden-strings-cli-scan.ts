@@ -415,5 +415,4 @@ export async function runForbiddenStringsScan(): Promise<void> {
     throw new StepExitError(status,);
 }
 
-if (import.meta.main)
-  await runStep(runForbiddenStringsScan,);
+await runStep(runForbiddenStringsScan,);

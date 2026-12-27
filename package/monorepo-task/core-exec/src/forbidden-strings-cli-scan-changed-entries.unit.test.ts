@@ -10,15 +10,17 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
   createScanFixture,
   FIXTURE_RULE,
   type ScanFixture,
   SENTINEL,
 } from './forbidden-strings-scan-fixture.ts';
-
-const { describe, expect, it, } = await import(
-  '../../../test-harness/core/src/index.ts',
-);
 
 /**
  Plants the one run row a push case needs: the commit whose tree the delta is measured from.

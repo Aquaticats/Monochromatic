@@ -81,7 +81,7 @@ await describe({
          */
         const opening = 'a'.repeat(NOTIFICATION_BODY_CHARACTERS,);
         expect((await handedOver({ body: `${opening}and the rest of it`, },)).map(function bodyOf(notification: Posted,): string {
-          return notification.body;
+          return notification.body ?? '';
         },),).toStrictEqual([opening,],);
       },
     },),

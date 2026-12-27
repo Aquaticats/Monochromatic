@@ -21,9 +21,11 @@
 import { readFileSync, } from 'node:fs';
 import { join, } from 'node:path';
 
-const { describe, expect, it, } = await import(
-  '../../../test-harness/core/src/index.ts',
-);
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 
 /**
  The workflow file, read once from the repository this suite lives in.

@@ -13,6 +13,12 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
   COMMA_RULE,
   createScanFixture,
   FIXTURE_RULE,
@@ -22,10 +28,6 @@ import {
   SENTINEL,
   SPACE_RULE,
 } from './forbidden-strings-scan-fixture.ts';
-
-const { describe, expect, it, } = await import(
-  '../../../test-harness/core/src/index.ts',
-);
 
 /**
  The opening of the link step's narration, up to the count it prints, so a case does not depend on pair order.
