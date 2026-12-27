@@ -17,7 +17,13 @@
  */
 
 import {
+  availableParallelism,
+  totalmem,
+} from 'node:os';
+
+import {
   closureBuildEnvironmentOf,
+  closureBuildFamilyOf,
   removeClosureBuildFolderOf,
 } from './ci-push-checks-closure-build-folder.ts';
 import { closureChangedPackages, } from './ci-push-checks-closure-package-pool.ts';
@@ -31,6 +37,7 @@ import {
   shardTokenOf,
 } from './ci-push-checks-oxlint-shards.ts';
 import { startDeadlineOf, } from './ci-push-checks-per-package-step.ts';
+import { cratesAtOnceOf, } from './ci-push-checks-rust-crates-at-once.ts';
 import {
   CLOSURE_LIBRARY_PATH,
   isProgramFile,
@@ -147,9 +154,20 @@ async function runClosureCheck(): Promise<void> {
     shard,
   },);
   /**
-   The family whose target folder the warm run builds into, empty when the leg has no package.
+   How many families this machine checks at once, as the pool counts them.
    */
-  const warmFamily = folders[0] === undefined ? '' : closureFamilyOf(folders[0],);
+  const atOnce = cratesAtOnceOf({
+    processors: availableParallelism(),
+    totalMemoryBytes: totalmem(),
+  },);
+  /**
+   The family whose target folder the warm run builds into, empty when the leg has no package or checks one family at a
+   time.
+   */
+  const warmFamily = folders[0] === undefined ? '' : closureBuildFamilyOf({
+    family: closureFamilyOf(folders[0],),
+    atOnce,
+  },);
   /**
    The folder the warm run builds into.
    */
@@ -175,13 +193,19 @@ async function runClosureCheck(): Promise<void> {
     buildEnvironmentOf: function buildOfFamily(family: string,) {
       return closureBuildEnvironmentOf({
         runnerTemp: RUNNER_TEMP ?? '',
-        family,
+        family: closureBuildFamilyOf({
+          family,
+          atOnce,
+        },),
       },);
     },
     afterFamily: async function removeFamilyBuildFolder(family: string,) {
       await removeClosureBuildFolderOf({
         runnerTemp: RUNNER_TEMP ?? '',
-        family,
+        family: closureBuildFamilyOf({
+          family,
+          atOnce,
+        },),
       },);
     },
     run: async function runInToolchain(request,) {

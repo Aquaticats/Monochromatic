@@ -53,6 +53,7 @@ export {
 } from './ci-push-checks-closure-shards.ts';
 export {
   closureBuildEnvironmentOf,
+  closureBuildFamilyOf,
   closureFamilyTargetFolderOf,
   removeClosureBuildFolderOf,
 } from './ci-push-checks-closure-build-folder.ts';
