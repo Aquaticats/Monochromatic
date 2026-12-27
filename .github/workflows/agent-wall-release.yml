@@ -51,8 +51,8 @@ jobs:
           # Use the baseline x86_64 image for the distributed executable.
           cp .containerignore .dockerignore
           # The sources are formatted with the repository root rustfmt.toml, whose vertical imports need the pinned nightly rustfmt;
-          # the image's stable rustfmt formats imports compact and fails the check. Copy the config and the nightly rustfmt component
-          # of the pinned date into a derived Containerfile built from this checkout, leaving the committed Containerfile unchanged.
+          # the image's stable rustfmt formats imports compact and fails the check. Copy the config and install the pinned nightly
+          # toolchain's rustfmt into a derived Containerfile built from this checkout, leaving the committed Containerfile unchanged.
           cp ../../../rustfmt.toml rustfmt.toml
           printf '\n!rustfmt.toml\n' >> .dockerignore
           RUST_TOOLCHAIN=$(python3 -c 'import json; print(json.load(open("../../../chromapm.lock.json"))["tools"]["rust"]["version"])')
@@ -61,11 +61,12 @@ jobs:
             printf '\nCOPY rustfmt.toml /work/rustfmt.toml\n'
             printf 'USER root\n'
             printf 'RUN curl --fail --silent --show-error --location \\\n'
-            printf '      --output /tmp/rustfmt.tar.xz \\\n'
-            printf '      "https://static.rust-lang.org/dist/%s/rustfmt-nightly-x86_64-unknown-linux-gnu.tar.xz" \\\n' "${RUST_TOOLCHAIN#nightly-}"
-            printf '    && tar --extract --xz --file /tmp/rustfmt.tar.xz --directory /tmp \\\n'
-            printf '    && install --mode=0755 /tmp/rustfmt-nightly-x86_64-unknown-linux-gnu/rustfmt-preview/bin/rustfmt /usr/local/bin/rustfmt-nightly \\\n'
-            printf '    && rm --recursive --force /tmp/rustfmt.tar.xz /tmp/rustfmt-nightly-x86_64-unknown-linux-gnu\n'
+            printf '      --output /tmp/rustup-init \\\n'
+            printf '      "https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init" \\\n'
+            printf '    && chmod 0755 /tmp/rustup-init \\\n'
+            printf '    && RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo /tmp/rustup-init --no-modify-path --profile minimal --default-toolchain %s --component rustfmt -y \\\n' "$RUST_TOOLCHAIN"
+            printf '    && ln --symbolic "/opt/rustup/toolchains/%s-x86_64-unknown-linux-gnu/bin/rustfmt" /usr/local/bin/rustfmt-nightly \\\n' "$RUST_TOOLCHAIN"
+            printf '    && rm --recursive --force /tmp/rustup-init /opt/cargo\n'
             printf 'ENV RUSTFMT=/usr/local/bin/rustfmt-nightly\n'
             printf 'USER nobody\n'
             tail --lines=1 Containerfile
