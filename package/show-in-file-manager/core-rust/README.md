@@ -87,12 +87,23 @@ any other status or a missing `open` is `ShowError::CouldNotStart`.
 
 ## Windows
 
-Windows opens Explorer with the file selected.
-Explorer takes its command line apart by itself,
-so names with spaces,
+Windows starts `explorer.exe` with one raw `/select,"<path>"` argument
+through `Command::raw_arg`,
+so the double quotes sit around the path alone and every name stays one argument:
+spaces,
 commas,
 equals signs,
-allowed quotes and Japanese letters need the shell's own selection call rather than one quoted `/select,...` argument.
+`&`,
+`%`,
+`#`,
+apostrophes,
+`(1)` and Japanese letters.
+The crate waits for `explorer.exe` to end,
+though it exits with status 1 even when the selection worked.
+A file that is no longer there opens its folder instead,
+and the answer is `Shown::FolderOpened`;
+the file system is asked before Explorer starts,
+because Explorer opens Documents for a missing path.
 
 ## Other systems
 
@@ -106,6 +117,11 @@ The Linux tests play `FileManager1` and the portal on a private `dbus-daemon` of
 and record the folder opener instead of starting a real file manager;
 they need `dbus-daemon` and `XDG_RUNTIME_DIR`.
 No test touches the person's session bus.
+The Windows tests check the raw command line text for the invented names
+and,
+on an interactive desktop,
+ask a PowerShell process of their own which item Explorer selected
+after opening the folder with and without another Explorer window open.
 
 ## Speed
 

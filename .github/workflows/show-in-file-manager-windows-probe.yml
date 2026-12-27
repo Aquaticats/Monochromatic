@@ -32,13 +32,13 @@ jobs:
       - name: Check the changed Rust files' formatting
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
-        run: rustfmt --check --edition 2024 --config-path "$GITHUB_WORKSPACE" src/windows.rs src/windows_tests.rs
+        run: rustfmt --check --edition 2024 --config-path "$GITHUB_WORKSPACE" src/*.rs
       - name: Run clippy for the Windows target
-        if: false
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
         run: cargo clippy --all-targets -- -D warnings
       - name: Probe explorer with raw select arguments
+        if: false
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -153,7 +153,6 @@ jobs:
           Close-Explorer
 
       - name: Run the package tests on Windows
-        if: false
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
         env:

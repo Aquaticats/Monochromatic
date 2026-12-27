@@ -1,43 +1,22 @@
-//! Tests of Windows selection and folder fallback.
+//! Tests of the Windows command line text and the real Explorer selection.
 //!
-//! The tests ask the real shell which item Explorer has selected,
-//! and close every window they opened.
+//! The selection is asked through a PowerShell process of its own,
+//! so no COM thread of the test has to pump messages,
+//! and every Explorer window the test opened is closed again.
 
+use std::os::windows::process::CommandExt;
 use std::path::{
     Path,
     PathBuf,
 };
+use std::process::{
+    Command,
+    Output,
+};
 use std::sync::mpsc;
-use std::time::Duration;
 
 use monochromatic_waiting_in_tests::wait_for;
-use windows::Win32::System::Com::{
-    CLSCTX_ALL,
-    CoCreateInstance,
-    IDispatch,
-};
-use windows::Win32::System::Variant::{
-    VARIANT,
-    VARIANT_0_0,
-    VT_I4,
-};
-use windows::Win32::UI::Shell::{
-    Folder,
-    Folder2,
-    FolderItem,
-    FolderItems,
-    IShellFolderViewDual,
-    IShellWindows,
-    IWebBrowser2,
-    ShellWindows,
-};
-use windows::core::{
-    BSTR,
-    IUnknown,
-    Interface,
-};
 
-use super::ComApartment;
 use crate::{
     Answer,
     ShowError,
@@ -46,27 +25,70 @@ use crate::{
 };
 
 /// How many files each naming pattern contributes to the fixture folder.
-const FILES_PER_NAME_KIND: usize = 40;
+const FILES_PER_NAME_KIND: usize = 20;
 /// How many naming patterns the fixture folder holds.
-const NAME_KINDS: usize = 5;
+const NAME_KINDS: usize = 10;
 /// The invented files in the fixture folder,
 /// derived from the two counts above.
 const INVENTED_FILE_COUNT: usize = FILES_PER_NAME_KIND * NAME_KINDS;
-/// The invented file selected for a screenshot,
-/// halfway through the folder.
-const MIDDLE_FILE_INDEX: usize = INVENTED_FILE_COUNT / 2;
 
-/// One Explorer window and what the shell says it shows.
-struct ExplorerWindow {
-    /// The window's handle,
-    /// used to close the windows a test opened.
-    handle: isize,
-    /// The folder the window shows,
-    /// when the window is a folder window.
-    folder: Option<String>,
-    /// The paths the window has selected.
-    selected: Vec<String>,
+/// The PowerShell script that prints the selected paths of one folder's windows.
+const QUERY_SELECTION: &str = r#"
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$folder = [string]$env:SHOW_IN_FILE_MANAGER_FOLDER
+$shell = New-Object -ComObject Shell.Application
+foreach ($window in @($shell.Windows())) {
+  try {
+    $shown = [string]$window.Document.Folder.Self.Path
+    if ($shown -and $shown.ToLower() -eq $folder.ToLower()) {
+      foreach ($item in @($window.Document.SelectedItems())) {
+        Write-Output ([string]$item.Path)
+      }
+    }
+  } catch {}
 }
+"#;
+
+/// The PowerShell script that prints the folders of all open Explorer windows.
+const QUERY_FOLDERS: &str = r#"
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$shell = New-Object -ComObject Shell.Application
+foreach ($window in @($shell.Windows())) {
+  try {
+    $shown = [string]$window.Document.Folder.Self.Path
+    if ($shown) {
+      Write-Output $shown
+    }
+  } catch {}
+}
+"#;
+
+/// The PowerShell script that closes the Explorer windows showing the named folders.
+const CLOSE_FIXTURE_WINDOWS: &str = r#"
+$ErrorActionPreference = 'Stop'
+$folders = ([string]$env:SHOW_IN_FILE_MANAGER_FOLDERS).Split('|')
+$shell = New-Object -ComObject Shell.Application
+foreach ($window in @($shell.Windows())) {
+  try {
+    $shown = [string]$window.Document.Folder.Self.Path
+    if ($shown) {
+      foreach ($folder in $folders) {
+        if ($shown.ToLower() -eq $folder.ToLower()) {
+          $window.Quit()
+          break
+        }
+      }
+    }
+  } catch {}
+}
+"#;
+
+/// The PowerShell script that tells whether this session has a desktop.
+const QUERY_DESKTOP: &str = r#"
+Write-Output ([Environment]::UserInteractive)
+"#;
 
 /// The fixture folder and its invented files.
 struct FixtureFolder {
@@ -85,32 +107,39 @@ impl Drop for FixtureFolder {
     }
 }
 
-/// Closes every Explorer window opened after the baseline when the test ends.
+/// Closes every Explorer window showing a fixture folder when the test ends.
 struct WindowGuard {
-    /// The shell window collection.
-    shell: IShellWindows,
-    /// The window handles that were open before the test.
-    baseline: Vec<isize>,
+    /// The fixture folders whose Explorer windows the test closes.
+    folders: Vec<PathBuf>,
 }
 
-/// Closes windows the test opened when it ends,
+/// Closes fixture windows when the test ends,
 /// also after a failed assertion.
 impl Drop for WindowGuard {
     /// What:
-    ///     `drop` closes every Explorer window not in the baseline.
+    ///     `drop` runs the close script once for the fixture folders.
     /// Why:
     ///     no window the test opened stays behind on the runner.
     fn drop(&mut self) {
-        close_windows_outside(&self.shell, &self.baseline);
+        let joined: String = join_folders(&self.folders);
+        let _ = run_powershell(
+            CLOSE_FIXTURE_WINDOWS,
+            &[("SHOW_IN_FILE_MANAGER_FOLDERS", joined)],
+        );
     }
 }
 
 /// What:
 ///     `invented_file_names` builds the fixture folder's names with spaces,
 ///     commas,
-///     equals signs and Japanese letters.
+///     equals signs,
+///     Japanese letters,
+///     `&`,
+///     `%`,
+///     `#`,
+///     apostrophes and `(1)`.
 /// Why:
-///     Explorer's old command line broke on each of these,
+///     Explorer's old command line broke on several of these,
 ///     and the fixture holds a fixed count of invented files.
 fn invented_file_names() -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
@@ -120,6 +149,11 @@ fn invented_file_names() -> Vec<String> {
         names.push(format!("song={index:03}=equals.mp3"));
         names.push(format!("日本語の歌 {index:03}.mp3"));
         names.push(format!("歌 {index:03}, equals=space 日本語.mp3"));
+        names.push(format!("song&{index:03}&amp.mp3"));
+        names.push(format!("song%{index:03}%percent.mp3"));
+        names.push(format!("song#{index:03}#hash.mp3"));
+        names.push(format!("song'{index:03}'quote.mp3"));
+        names.push(format!("song (1) {index:03}.mp3"));
     }
     assert_eq!(names.len(), INVENTED_FILE_COUNT);
     return names;
@@ -144,277 +178,123 @@ fn fixture_folder(label: &str) -> PathBuf {
 }
 
 /// What:
-///     `variant_i32` wraps an index as the COM integer variant that shell collections take.
+///     `join_folders` encodes folder paths into one `|`-separated environment value.
 /// Why:
-///     `FolderItems::Item` and `IShellWindows::Item` take a VARIANT index.
-fn variant_i32(value: i32) -> VARIANT {
-    let mut variant: VARIANT = VARIANT::default();
-    let header: &mut VARIANT_0_0 = unsafe { &mut variant.Anonymous.Anonymous };
-    header.vt = VT_I4;
-    header.Anonymous.lVal = value;
-    return variant;
-}
-
-/// What:
-///     `open_shell_windows` creates the shell's window collection through COM.
-/// Why:
-///     tests ask the shell itself which item each Explorer window has selected.
-fn open_shell_windows() -> IShellWindows {
-    let shell: IShellWindows =
-        unsafe { CoCreateInstance(&ShellWindows, None::<&IUnknown>, CLSCTX_ALL) }
-            .expect("ShellWindows opens");
-    return shell;
-}
-
-/// What:
-///     `window_information` reads one shell window's handle,
-///     folder path and selected item paths.
-/// Why:
-///     the test compares the reported selection with the file it asked to show.
-fn window_information(window: &IDispatch) -> Option<ExplorerWindow> {
-    let browser: IWebBrowser2 = match window.cast() {
-        Ok(browser) => browser,
-        Err(_) => return None,
-    };
-    // SAFETY: the shell window is a live browser window.
-    let handle: isize = match unsafe { browser.HWND() } {
-        Ok(handle) => handle.0,
-        Err(_) => return None,
-    };
-    // SAFETY: the browser window belongs to this thread's COM apartment.
-    let document_dispatch: IDispatch = match unsafe { browser.Document() } {
-        Ok(document) => document,
-        Err(_) => return None,
-    };
-    let document: IShellFolderViewDual = match document_dispatch.cast() {
-        Ok(document) => document,
-        Err(_) => return None,
-    };
-    let folder_path: Option<String> = match folder_path(&document) {
-        Some(found) => Some(found),
-        None => location_folder_path(&browser),
-    };
-    let items: FolderItems = match unsafe { document.SelectedItems() } {
-        Ok(items) => items,
-        Err(_) => return None,
-    };
-    let count: i32 = match unsafe { items.Count() } {
-        Ok(count) => count,
-        Err(_) => return None,
-    };
-    let mut selected: Vec<String> = Vec::new();
-    for index in 0..count {
-        let variant: VARIANT = variant_i32(index);
-        // SAFETY: the collection is live and `index` is within its count.
-        let item: FolderItem = match unsafe { items.Item(&variant) } {
-            Ok(item) => item,
-            Err(_) => return None,
-        };
-        // SAFETY: the item is a live shell item.
-        let path: BSTR = match unsafe { item.Path() } {
-            Ok(path) => path,
-            Err(_) => return None,
-        };
-        selected.push(path.display().to_string());
+///     a Windows path cannot contain `|`,
+///     so one environment value carries every fixture folder.
+fn join_folders(folders: &[PathBuf]) -> String {
+    let mut texts: Vec<String> = Vec::new();
+    for folder in folders {
+        texts.push(folder.display().to_string());
     }
-    return Some(ExplorerWindow {
-        handle,
-        folder: folder_path,
-        selected,
-    });
+    return texts.join("|");
 }
 
 /// What:
-///     `folder_path` reads a folder window's path from its document when the shell offers it.
+///     `run_powershell` runs one PowerShell script with the given environment values.
 /// Why:
-///     the selection check needs the folder path as well as the selected items.
-fn folder_path(document: &IShellFolderViewDual) -> Option<String> {
-    let shell_folder: Folder = match unsafe { document.Folder() } {
-        Ok(found) => found,
-        Err(_) => return None,
-    };
-    let folder2: Folder2 = match shell_folder.cast() {
-        Ok(found) => found,
-        Err(_) => return None,
-    };
-    let folder_item: FolderItem = match unsafe { folder2.Self_() } {
-        Ok(item) => item,
-        Err(_) => return None,
-    };
-    // SAFETY: the folder item is a live shell item.
-    let path: BSTR = match unsafe { folder_item.Path() } {
-        Ok(path) => path,
-        Err(_) => return None,
-    };
-    return Some(path.display().to_string());
+///     the shell's selection is asked in a process of its own,
+///     and paths travel in environment variables so no name is parsed as code.
+fn run_powershell(
+    script: &str,
+    environment: &[(&str, String)],
+) -> Output {
+    let mut command: Command = Command::new("powershell");
+    command.args(["-NoProfile", "-NonInteractive", "-Command", script]);
+    for (key, value) in environment {
+        command.env(key, value);
+    }
+    return command.output().expect("powershell starts");
 }
 
 /// What:
-///     `location_folder_path` reads a folder window's path from its browser location URL.
+///     `output_lines` splits PowerShell's standard output into non-empty lines.
 /// Why:
-///     the folder object may not offer its path,
-///     and the location URL still names the displayed folder.
-fn location_folder_path(browser: &IWebBrowser2) -> Option<String> {
-    // SAFETY: the browser window belongs to this thread's COM apartment.
-    let url: BSTR = match unsafe { browser.LocationURL() } {
-        Ok(url) => url,
-        Err(_) => return None,
-    };
-    let text: String = url.display().to_string();
-    let rest: &str = text.strip_prefix("file:///")?;
-    return Some(rest.replace('/', "\\"));
-}
-
-/// What:
-///     `explorer_windows` reads every folder window the shell currently lists.
-/// Why:
-///     tests filter by folder path and selected item to tolerate tab reuse of one handle.
-fn explorer_windows(shell: &IShellWindows) -> Vec<ExplorerWindow> {
-    let count: i32 = unsafe { shell.Count() }.unwrap_or_default();
-    let mut windows: Vec<ExplorerWindow> = Vec::new();
-    for index in 0..count {
-        let variant: VARIANT = variant_i32(index);
-        // SAFETY: the collection is live and `index` is within its count.
-        let dispatch: IDispatch = match unsafe { shell.Item(&variant) } {
-            Ok(dispatch) => dispatch,
-            Err(_) => continue,
-        };
-        if let Some(window) = window_information(&dispatch) {
-            windows.push(window);
+///     each output line is one folder path or one selected file path.
+fn output_lines(output: &Output) -> Vec<String> {
+    let decoded: std::borrow::Cow<'_, str> = String::from_utf8_lossy(&output.stdout);
+    let text: String = decoded.trim_start_matches('\u{feff}').to_string();
+    let mut lines: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let trimmed: &str = line.trim();
+        if !trimmed.is_empty() {
+            lines.push(trimmed.to_string());
         }
     }
-    return windows;
+    return lines;
 }
 
 /// What:
-///     `handles_of` lists the window handles in a list of Explorer windows.
+///     `desktop_is_there` asks Windows whether this session is interactive.
 /// Why:
-///     the guard closes any window that is not in the baseline.
-fn handles_of(windows: &[ExplorerWindow]) -> Vec<isize> {
-    let mut handles: Vec<isize> = Vec::new();
-    for window in windows {
-        handles.push(window.handle);
+///     the real selection check needs Explorer on a desktop,
+///     and a machine without one still runs the command line text test.
+fn desktop_is_there() -> bool {
+    let output: Output = run_powershell(QUERY_DESKTOP, &[]);
+    if !output.status.success() {
+        return false;
     }
-    return handles;
+    let lines: Vec<String> = output_lines(&output);
+    if lines.len() != 1 {
+        return false;
+    }
+    return lines[0].to_lowercase() == "true";
+}
+
+/// What:
+///     `selected_in_folder` asks the shell which paths the folder's window has selected.
+/// Why:
+///     the test checks Explorer's own answer rather than trusting the call's return.
+fn selected_in_folder(folder: &Path) -> Vec<String> {
+    let output: Output = run_powershell(
+        QUERY_SELECTION,
+        &[("SHOW_IN_FILE_MANAGER_FOLDER", folder.display().to_string())],
+    );
+    assert!(output.status.success(), "query selection succeeds");
+    return output_lines(&output);
+}
+
+/// What:
+///     `open_folders` asks the shell which folder paths its Explorer windows show.
+/// Why:
+///     the missing-file fallback must open the folder,
+///     and the close wait must see the fixture windows gone.
+fn open_folders() -> Vec<String> {
+    let output: Output = run_powershell(QUERY_FOLDERS, &[]);
+    assert!(output.status.success(), "query folders succeeds");
+    return output_lines(&output);
 }
 
 /// What:
 ///     `path_matches` compares two Windows paths without regard to letter case.
 /// Why:
-///     Explorer may return a drive letter in a different case than the fixture path.
+///     Explorer may return a drive letter or folder name in a different case.
 fn path_matches(
-    selected: &str,
-    expected: &str,
+    left: &str,
+    right: &str,
 ) -> bool {
-    return selected.to_lowercase() == expected.to_lowercase();
+    return left.to_lowercase() == right.to_lowercase();
 }
 
 /// What:
-///     `close_windows_outside` closes every Explorer window whose handle is not in `keep`.
+///     `close_fixture_windows` closes the fixture windows and waits until they are gone.
 /// Why:
-///     the guard closes every window the test opened and leaves earlier windows alone.
-fn close_windows_outside(
-    shell: &IShellWindows,
-    keep: &[isize],
-) {
-    let count: i32 = unsafe { shell.Count() }.unwrap_or_default();
-    let mut closing: Vec<IDispatch> = Vec::new();
-    for index in 0..count {
-        let variant: VARIANT = variant_i32(index);
-        // SAFETY: the collection is live and `index` is within its count.
-        let dispatch: IDispatch = match unsafe { shell.Item(&variant) } {
-            Ok(dispatch) => dispatch,
-            Err(_) => continue,
-        };
-        let browser: IWebBrowser2 = match dispatch.cast() {
-            Ok(browser) => browser,
-            Err(_) => continue,
-        };
-        // SAFETY: the browser window is a live shell window.
-        let handle: isize = match unsafe { browser.HWND() } {
-            Ok(handle) => handle.0,
-            Err(_) => continue,
-        };
-        if !keep.contains(&handle) {
-            closing.push(dispatch);
-        }
-    }
-    for dispatch in closing {
-        let browser: IWebBrowser2 = match dispatch.cast() {
-            Ok(browser) => browser,
-            Err(_) => continue,
-        };
-        // SAFETY: the browser window is a live shell window being closed.
-        let _ = unsafe { browser.Quit() };
-    }
-}
-
-/// What:
-///     `close_fixture_windows` closes every Explorer window that shows one of the fixture folders.
-/// Why:
-///     Windows puts folders into tabs of one window,
-///     so a handle may stand for several folders and the folder path decides.
-fn close_fixture_windows(
-    shell: &IShellWindows,
-    folders: &[PathBuf],
-) {
-    let mut expected: Vec<String> = Vec::new();
-    for folder in folders {
-        expected.push(folder.display().to_string());
-    }
-    let fixture_windows: Vec<ExplorerWindow> = explorer_windows(shell);
-    let mut handles: Vec<isize> = Vec::new();
-    for window in &fixture_windows {
-        let Some(window_folder): Option<&str> = window.folder.as_deref() else {
-            continue;
-        };
-        for folder_text in &expected {
-            if path_matches(window_folder, folder_text) && !handles.contains(&window.handle) {
-                handles.push(window.handle);
-            }
-        }
-    }
-    let count: i32 = unsafe { shell.Count() }.unwrap_or_default();
-    let mut closing: Vec<IDispatch> = Vec::new();
-    let mut quitting_handles: Vec<isize> = Vec::new();
-    for index in 0..count {
-        let variant: VARIANT = variant_i32(index);
-        // SAFETY: the collection is live and `index` is within its count.
-        let dispatch: IDispatch = match unsafe { shell.Item(&variant) } {
-            Ok(dispatch) => dispatch,
-            Err(_) => continue,
-        };
-        let browser: IWebBrowser2 = match dispatch.cast() {
-            Ok(browser) => browser,
-            Err(_) => continue,
-        };
-        // SAFETY: the browser window is a live shell window.
-        let handle: isize = match unsafe { browser.HWND() } {
-            Ok(handle) => handle.0,
-            Err(_) => continue,
-        };
-        if handles.contains(&handle) && !quitting_handles.contains(&handle) {
-            quitting_handles.push(handle);
-            closing.push(dispatch);
-        }
-    }
-    for dispatch in closing {
-        let browser: IWebBrowser2 = match dispatch.cast() {
-            Ok(browser) => browser,
-            Err(_) => continue,
-        };
-        // SAFETY: the browser window is a live shell window being closed.
-        let _ = unsafe { browser.Quit() };
-    }
+///     each case starts with no fixture window open,
+///     and tab reuse makes the folder path decide which window to close.
+fn close_fixture_windows(folders: &[PathBuf]) {
+    let joined: String = join_folders(folders);
+    let output: Output = run_powershell(
+        CLOSE_FIXTURE_WINDOWS,
+        &[("SHOW_IN_FILE_MANAGER_FOLDERS", joined)],
+    );
+    assert!(output.status.success(), "closing fixture windows succeeds");
     let what: String = "Explorer to close the fixture windows".to_string();
     let _closed: () = wait_for(&what, || {
-        let listed_windows: Vec<ExplorerWindow> = explorer_windows(shell);
-        for window in &listed_windows {
-            let Some(window_folder): Option<&str> = window.folder.as_deref() else {
-                continue;
-            };
-            for folder_text in &expected {
-                if path_matches(window_folder, folder_text) {
+        let shown: Vec<String> = open_folders();
+        for folder in folders {
+            let folder_text: String = folder.display().to_string();
+            for window_folder in &shown {
+                if path_matches(window_folder, &folder_text) {
                     return None;
                 }
             }
@@ -425,55 +305,35 @@ fn close_fixture_windows(
 }
 
 /// What:
-///     `wait_for_selected_window` waits until an Explorer window of `folder` selects `file`.
+///     `wait_for_selected` waits until the shell says the folder selects `file`.
 /// Why:
-///     Explorer finishes opening and selecting after the call returns,
-///     and tab reuse means the folder path and selection decide,
-///     not the handle.
-fn wait_for_selected_window(
-    shell: &IShellWindows,
+///     Explorer applies the selection after the call returns.
+fn wait_for_selected(
     folder: &Path,
     file: &Path,
 ) {
-    let folder_text: String = folder.display().to_string();
     let file_text: String = file.display().to_string();
     let what: String = format!("Explorer to select {file_text}");
-    let selected: Vec<String> = wait_for(&what, || {
-        let listed_windows: Vec<ExplorerWindow> = explorer_windows(shell);
-        for window in &listed_windows {
-            let Some(window_folder): Option<&str> = window.folder.as_deref() else {
-                continue;
-            };
-            if !path_matches(window_folder, &folder_text) {
-                continue;
-            }
-            if window.selected.len() == 1 && path_matches(&window.selected[0], &file_text) {
-                return Some(window.selected.clone());
-            }
+    let _selected: () = wait_for(&what, || {
+        let selected: Vec<String> = selected_in_folder(folder);
+        if selected.len() == 1 && path_matches(&selected[0], &file_text) {
+            return Some(());
         }
         return None;
     });
-    assert_eq!(selected.len(), 1);
     return;
 }
 
 /// What:
-///     `wait_for_folder_window` waits until an Explorer window shows `folder`.
+///     `wait_for_folder` waits until the shell shows an Explorer window for `folder`.
 /// Why:
-///     the fallback opens the folder alone,
-///     and its window appears after the answer.
-fn wait_for_folder_window(
-    shell: &IShellWindows,
-    folder: &Path,
-) {
+///     the missing-file fallback opens the folder and returns before its window is listed.
+fn wait_for_folder(folder: &Path) {
     let folder_text: String = folder.display().to_string();
     let what: String = format!("Explorer to show {folder_text}");
     let _shown: () = wait_for(&what, || {
-        let listed_windows: Vec<ExplorerWindow> = explorer_windows(shell);
-        for window in &listed_windows {
-            let Some(window_folder): Option<&str> = window.folder.as_deref() else {
-                continue;
-            };
+        let shown: Vec<String> = open_folders();
+        for window_folder in &shown {
             if path_matches(window_folder, &folder_text) {
                 return Some(());
             }
@@ -484,13 +344,10 @@ fn wait_for_folder_window(
 }
 
 /// What:
-///     `show_and_wait_selected` calls the public function and waits until the shell agrees.
+///     `show_and_wait_selected` calls the public function and waits for the shell's selection.
 /// Why:
-///     every successful call must both answer `Selected` and leave the file selected in Explorer.
-fn show_and_wait_selected(
-    shell: &IShellWindows,
-    file: &Path,
-) {
+///     every successful call must answer `Selected` and leave the file selected in Explorer.
+fn show_and_wait_selected(file: &Path) {
     let (sender, receiver) = mpsc::channel::<Answer>();
     show_in_file_manager(file, None, move |answer: Answer| {
         let _ = sender.send(answer);
@@ -499,61 +356,71 @@ fn show_and_wait_selected(
     let answer: Answer = receiver.recv().expect("the answer arrives");
     assert_eq!(answer, Ok(Shown::Selected), "answer for {}", file.display());
     let parent: &Path = file.parent().expect("a fixture file has a parent folder");
-    wait_for_selected_window(shell, parent, file);
+    wait_for_selected(parent, file);
     return;
 }
 
 /// What:
-///     `take_screenshot` captures the runner's screen when the screenshot folder is set.
+///     `warm_shell` opens the fixture folder once and waits for its window.
 /// Why:
-///     the proof records whether the selected row is visible and the window is in front.
-fn take_screenshot(name: &str) {
-    let Some(folder): Option<std::ffi::OsString> =
-        std::env::var_os("SHOW_IN_FILE_MANAGER_SCREENSHOT_DIR")
-    else {
-        return;
-    };
-    let folder_path: PathBuf = PathBuf::from(folder);
-    std::fs::create_dir_all(&folder_path).expect("the screenshot folder is created");
-    let target: PathBuf = folder_path.join(name);
-    std::thread::sleep(Duration::from_millis(1200));
-    let script: String = format!(
-        "Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $bmp.Save('{}',[System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()",
-        target.display()
-    );
-    let status: std::process::ExitStatus = std::process::Command::new("powershell")
-        .args(["-NoProfile", "-Command", &script])
-        .status()
-        .expect("powershell starts for the screenshot");
-    assert!(status.success(), "screenshot {name} is written");
+///     a fresh runner session has not created an Explorer folder window yet,
+///     and the first window there opens the folder without applying `/select`;
+///     the probe run 52055951266 showed the same form works once the shell has made one window.
+fn warm_shell(folder: &Path) {
+    let argument: String = format!("\"{}\"", folder.display());
+    Command::new("explorer.exe")
+        .raw_arg(argument.as_str())
+        .spawn()
+        .expect("explorer.exe starts for the warm-up")
+        .wait()
+        .expect("explorer.exe ends for the warm-up");
+    wait_for_folder(folder);
     return;
 }
 
 /// What:
-///     `selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses` builds the two hundred file folder,
-///     calls the public function for some names with no other Explorer window and with another folder open,
-///     asks the shell which item is selected,
-///     and checks the folder fallback for a missing file.
+///     `selection_argument_quotes_only_the_path_for_every_invented_name` checks the raw command line text.
 /// Why:
-///     this is the proof on a Windows runner that the selected item is the song whatever its name is.
+///     Explorer needs `/select,"path"` with the quotes around the path alone for every name.
 #[test]
-fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
-    let com: ComApartment = ComApartment::enter().expect("COM starts on the test thread");
-    let shell: IShellWindows = open_shell_windows();
-    let initial: Vec<isize> = handles_of(&explorer_windows(&shell));
+fn selection_argument_quotes_only_the_path_for_every_invented_name() {
+    let names: Vec<String> = invented_file_names();
+    for name in &names {
+        let path: PathBuf = PathBuf::from("C:\\music folder, equals=日本語").join(name);
+        let argument: String = super::selection_argument(&path);
+        let expected: String = format!("/select,\"{}\"", path.display());
+        assert_eq!(argument, expected, "command line for {}", path.display());
+    }
+    let quote_path: PathBuf = PathBuf::from("C:\\music\\song'000'quote.mp3");
+    let quote_argument: String = super::selection_argument(&quote_path);
+    assert_eq!(quote_argument, "/select,\"C:\\music\\song'000'quote.mp3\"");
+    return;
+}
+
+/// What:
+///     `selects_the_chosen_files_with_and_without_another_window_and_falls_back_for_a_missing_file` runs the real selection.
+/// Why:
+///     this proves on a Windows desktop that every naming kind is selected,
+///     that an open window on another folder does not stop it,
+///     and that a missing file opens its folder and answers `FolderOpened`.
+#[test]
+fn selects_the_chosen_files_with_and_without_another_window_and_falls_back_for_a_missing_file() {
+    if !desktop_is_there() {
+        println!("no interactive desktop; only the command line text test ran");
+        return;
+    }
     let fixture: FixtureFolder = FixtureFolder {
         path: fixture_folder("target"),
     };
     let other_fixture: FixtureFolder = FixtureFolder {
         path: fixture_folder("other"),
     };
-    let _windows_guard: WindowGuard = WindowGuard {
-        shell: shell.clone(),
-        baseline: initial,
-    };
     let folder: &Path = &fixture.path;
     let other_folder: &Path = &other_fixture.path;
-    let folders: [PathBuf; 2] = [folder.to_path_buf(), other_folder.to_path_buf()];
+    let folders: Vec<PathBuf> = vec![folder.to_path_buf(), other_folder.to_path_buf()];
+    let _guard: WindowGuard = WindowGuard {
+        folders: folders.clone(),
+    };
     let names: Vec<String> = invented_file_names();
     for name in &names {
         std::fs::write(folder.join(name), b"").expect("a fixture file is written");
@@ -562,59 +429,48 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
     std::fs::write(&other_file, b"").expect("the other fixture file is written");
     let mut chosen: Vec<&String> = Vec::new();
     for kind in 0..NAME_KINDS {
-        let first: usize = kind * FILES_PER_NAME_KIND;
-        chosen.push(&names[first]);
-        let last: usize = first + FILES_PER_NAME_KIND - 1;
-        chosen.push(&names[last]);
+        chosen.push(&names[kind * FILES_PER_NAME_KIND]);
     }
-    for name in &chosen {
-        let file: PathBuf = folder.join(name);
-        show_and_wait_selected(&shell, &file);
-        close_fixture_windows(&shell, &folders);
+    warm_shell(folder);
+    close_fixture_windows(&folders);
+    for with_other in [false, true] {
+        for name in &chosen {
+            close_fixture_windows(&folders);
+            if with_other {
+                show_and_wait_selected(&other_file);
+            }
+            let file: PathBuf = folder.join(name);
+            show_and_wait_selected(&file);
+            close_fixture_windows(&folders);
+        }
     }
-    let middle_file: PathBuf = folder.join(&names[MIDDLE_FILE_INDEX]);
-    show_and_wait_selected(&shell, &middle_file);
-    take_screenshot("without-another-folder.png");
-    close_fixture_windows(&shell, &folders);
-    let missing: PathBuf = folder.join("missing file, = 日本語.mp3");
+    let missing: PathBuf = folder.join("gone, equals=space 日本語.mp3");
+    close_fixture_windows(&folders);
     let (sender, receiver) = mpsc::channel::<Answer>();
     show_in_file_manager(&missing, None, move |answer: Answer| {
         let _ = sender.send(answer);
     })
     .expect("the worker thread starts");
     let answer: Answer = receiver.recv().expect("the answer arrives");
-    wait_for_folder_window(&shell, folder);
-    close_fixture_windows(&shell, &folders);
-    assert_eq!(
-        answer,
-        Ok(Shown::FolderOpened),
-        "fallback answer for a missing file"
-    );
-    for name in &chosen {
-        show_and_wait_selected(&shell, &other_file);
-        let file: PathBuf = folder.join(name);
-        show_and_wait_selected(&shell, &file);
-        close_fixture_windows(&shell, &folders);
-    }
-    show_and_wait_selected(&shell, &other_file);
-    show_and_wait_selected(&shell, &middle_file);
-    take_screenshot("with-another-folder.png");
-    close_fixture_windows(&shell, &folders);
-    drop(com);
+    assert_eq!(answer, Ok(Shown::FolderOpened), "answer for missing file");
+    wait_for_folder(folder);
+    close_fixture_windows(&folders);
+    return;
 }
 
 /// What:
-///     `reports_a_path_with_no_folder` calls the public function on a drive root.
+///     `reports_a_path_with_no_folder` checks a drive root has no parent folder to open.
 /// Why:
-///     a path with no parent folder comes back as `NoFolder` without opening a file manager.
+///     `NoFolder` is the answer for a path that names no folder.
 #[test]
 fn reports_a_path_with_no_folder() {
-    let root: &Path = Path::new("C:\\");
+    let root: PathBuf = PathBuf::from("C:\\");
     let (sender, receiver) = mpsc::channel::<Answer>();
-    show_in_file_manager(root, None, move |answer: Answer| {
+    show_in_file_manager(&root, None, move |answer: Answer| {
         let _ = sender.send(answer);
     })
     .expect("the worker thread starts");
     let answer: Answer = receiver.recv().expect("the answer arrives");
-    assert_eq!(answer, Err(ShowError::NoFolder(root.to_path_buf())));
+    assert_eq!(answer, Err(ShowError::NoFolder(root)));
+    return;
 }
