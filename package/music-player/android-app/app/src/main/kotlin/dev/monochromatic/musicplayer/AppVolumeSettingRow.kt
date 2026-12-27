@@ -353,9 +353,9 @@ internal fun appVolumeSettingRow(
             )
             Spacer(modifier = Modifier.height(SETTINGS_ROW_TEXT_FOLLOWING_GAP))
             // What:     `Slider(...)` with a `semantics` block of its own on the same element.
-            // Why:      a screen reader stops at the slider, so the name and the shown percentage belong on it; around it
-            //           they made a second, nameless stop. The outer block wins over what `Slider` says of itself, which
-            //           is the place of the handle and not the percentage.
+            // Why:      a screen reader stops at the slider, so the name and the shown percentage belong on it;
+            //           around it they made a second, nameless stop. The outer block wins over what `Slider` says of
+            //           itself, which is the place of the handle and not the percentage.
             Slider(
                 state = sliderState,
                 onValueChange = { raw ->
