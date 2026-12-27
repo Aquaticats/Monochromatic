@@ -17,10 +17,7 @@ use super::{
     Fixture,
     guest,
 };
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// One add mounted,
 /// then unmounted with a person's file under the bare slot folder.
