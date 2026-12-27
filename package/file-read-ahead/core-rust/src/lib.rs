@@ -399,6 +399,18 @@ impl HeldFile {
         self.handle.shared.moved.notify_all();
     }
 
+    /// Gives the file another amount of memory
+    /// and leaves alone whether it reads ahead:
+    /// one that was told to stop stays stopped.
+    pub fn set_room_bytes(
+        &self,
+        room_bytes: usize,
+    ) {
+        let mut held = self.handle.shared.lock();
+        held.room_bytes = room_bytes;
+        self.handle.shared.moved.notify_all();
+    }
+
     /// Allows the file another amount of memory and whether to read ahead at all.
     /// A file that no longer comes first only serves what its readers ask for.
     pub fn allow(

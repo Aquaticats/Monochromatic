@@ -127,6 +127,11 @@ and 4 lost their mend in a later change.
   - The README pictures of Settings show the volume slider.
   - The test of a film's stretch decides by state,
     so a fast machine no longer fails it.
+  - A song that was let go,
+    after a skip or because its card leaves,
+    is not read on when the look at whether it is a film ends later
+    (since 2026-12-27 afternoon,
+    both apps).
 
   They are small,
   so no alpha is made for them alone (**Written by Claude**).

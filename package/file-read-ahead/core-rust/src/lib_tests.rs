@@ -405,6 +405,29 @@ fn a_file_that_no_longer_comes_first_reads_only_what_is_asked() {
 }
 
 #[test]
+fn another_room_alone_does_not_start_the_reading_ahead_again() {
+    let drive = Pretended::new(LENGTH);
+    drive.set(1, false);
+    let held = drive.held(AMPLE);
+    wait_until("the held bytes reach one piece", || {
+        return held.held_bytes() == PIECE_BYTES;
+    });
+    held.allow(AMPLE, false);
+    let smaller = AMPLE - PIECE_BYTES;
+    held.set_room_bytes(smaller);
+    assert_eq!(held.room_bytes(), smaller);
+    assert!(
+        held.has_nothing_to_read(),
+        "a file that stopped reading ahead stays stopped"
+    );
+    held.allow(smaller, true);
+    assert!(
+        !held.has_nothing_to_read(),
+        "the missing pieces are wanted once it reads ahead again"
+    );
+}
+
+#[test]
 fn a_file_changed_in_the_middle_is_not_mixed_with_its_older_bytes() {
     let drive = Pretended::new(LENGTH);
     drive.set(2, false);

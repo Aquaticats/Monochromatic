@@ -3,10 +3,11 @@
  request.
 
  A scenario that needs more than the recorder's default container asks for
- each capability, sysctl, package and kernel module by name. Only the names
- in these lists are accepted, so a scenario cannot ask for an arbitrary
- capability, an arbitrary sysctl, a package the recording image does not
- carry or a module it does not know how to check.
+ each capability, sysctl, package, kernel module or service manager by name.
+ Only the names in these lists are accepted, so a scenario cannot ask for an
+ arbitrary capability, an arbitrary sysctl, a package the recording image
+ does not carry, a module it does not know how to check or a service manager
+ it cannot start.
 
  Capabilities and sysctls become Podman arguments in
  {@link containerRequirementArguments}; packages name what the recording
@@ -15,6 +16,14 @@
  with its default limits either way.
  */
 
+import {
+  NO_CONTAINER_SERVICE_MANAGER,
+  NO_PREPARATION_STEPS,
+  validatePreparationSteps,
+  validateServiceManager,
+  type ContainerPreparationStep,
+  type ContainerServiceManager,
+} from './container-service-manager-requirements.ts';
 import { ScenarioError, } from './errors.ts';
 import { isUnknownRecord, } from './unknown-record.ts';
 
@@ -146,6 +155,16 @@ export type ContainerRequirements = {
    Folders mounted as empty writable temporary filesystems.
    */
   readonly writableFolders?: readonly string[];
+
+  /**
+   Service manager started as the container's first process.
+   */
+  readonly serviceManager?: ContainerServiceManager;
+
+  /**
+   Commands run inside the container before the recording starts.
+   */
+  readonly beforeRecording?: readonly ContainerPreparationStep[];
 };
 
 /**
@@ -443,12 +462,36 @@ export function validateContainerRequirements(
     value: value.writableFolders,
     where,
   },);
+  /**
+   Checked service manager name.
+   */
+  const serviceManager = validateServiceManager({
+    value: value.serviceManager,
+    where,
+  },);
+  /**
+   Checked pre-recording commands.
+   */
+  const beforeRecording = validatePreparationSteps({
+    value: value.beforeRecording,
+    where,
+  },);
+  if (
+    (beforeRecording !== NO_PREPARATION_STEPS)
+      && (serviceManager !== 'systemd')
+  ) {
+    throw new ScenarioError(
+      `${where}: "beforeRecording" needs "serviceManager": "systemd"`,
+    );
+  }
   return {
     ...capabilities === NO_KNOWN_VALUES ? {} : { capabilities, },
     ...sysctls === NO_KNOWN_VALUES ? {} : { sysctls, },
     ...packages === NO_KNOWN_VALUES ? {} : { packages, },
     ...kernelModules === NO_KNOWN_VALUES ? {} : { kernelModules, },
     ...writableFolders === NO_KNOWN_VALUES ? {} : { writableFolders, },
+    ...serviceManager === NO_CONTAINER_SERVICE_MANAGER ? {} : { serviceManager, },
+    ...beforeRecording === NO_PREPARATION_STEPS ? {} : { beforeRecording, },
   };
 }
 
