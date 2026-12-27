@@ -103,6 +103,35 @@ fn every_problem_is_reported_with_its_pointer() {
     assert!(joined.contains("/rules/2/to"), "{joined}");
 }
 
+/// What:
+///  The message each removed rule kind reports,
+///  checked for the words that say it is gone and what replaces it.
+/// Why:
+///  A person with an older config reads only this message,
+///  so it has to name chromapm's plan instead of calling the kind unknown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('a removed kind says it is gone and what replaces it', () => { ... });
+/// ```
+#[test]
+fn a_removed_kind_says_it_is_gone_and_names_its_replacement() {
+    let cases = [
+        (
+            r#"{"rules": [{"kind": "directory-path-list", "id": "b"}]}"#,
+            "the directory-path-list kind is gone; chromapm's shell hook reads the folder list from environment.folders in chromapm.plan.jsonc instead",
+        ),
+        (
+            r#"{"rules": [{"kind": "shell-path", "id": "p"}]}"#,
+            "the shell-path kind is gone; chromapm's shell hook adds the folders from environment.folders in chromapm.plan.jsonc to PATH after cd",
+        ),
+    ];
+    for (text, expected) in cases {
+        let joined = decode_errors_joined(text);
+        assert!(joined.contains(expected), "{joined}");
+    }
+}
+
 #[test]
 fn a_user_only_kind_is_rejected_in_the_repository_config() {
     let text = r#"{"rules": [{"kind": "jetbrains-harper", "id": "h", "productPrefixes": [], "disabledLinters": [],

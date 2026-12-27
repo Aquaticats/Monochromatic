@@ -78,7 +78,7 @@ signing key and key rotation are in `doc/runbook/music-player-flatpak-repository
 ## Local development
 
 ```sh
-./node_modules/.bin/launcher exec -- wrangler dev --cwd package/config/flatpak-r2-worker
+wrangler dev --cwd package/config/flatpak-r2-worker
 ```
 
 Wrangler runs the Worker locally with a local R2 store;

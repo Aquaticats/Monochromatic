@@ -152,7 +152,8 @@ Start-Process -FilePath "$env:TEMP\vc_redist.x64.exe" -ArgumentList "/install","
 
 ## Finding the executable path on Windows
 
-`launcher exec -- node --version` runs the repository's Node with the computed environment.
+`node --version` in the checkout runs the repository's Node
+when the checkout's folders are on `PATH`.
 On Windows,
 ask the program itself for its full path:
 `$env:PATH = (Split-Path (Get-Command node).Source) + ";" + $env:PATH`.

@@ -31,7 +31,7 @@ it changes nothing about the machine.
 
 ```sh
 # the root of a worktree whose commit is pushed
-./node_modules/.bin/launcher exec -- mvm --backend gcloud run-commit \
+mvm --backend gcloud run-commit \
   --needs-vm kvm --vcpus 8 --memory 32 -- 'ls -l /dev/kvm'
 ```
 
