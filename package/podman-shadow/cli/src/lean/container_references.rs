@@ -136,6 +136,55 @@ pub fn words_of(
 }
 
 /// What:
+/// `fn read_text_of_reference_file(path: &Path) -> Result<Option<String>, String>` reads one source file's text,
+/// with `None` meaning the file is no longer there,
+/// and bytes that are not UTF-8 replaced rather than refused.
+/// Why:
+/// One reader says what happens to a file that is not UTF-8,
+/// vanished or cannot be read,
+/// so the scan and its tests agree;
+/// a file that vanished after the listing is no longer there,
+/// while anything else unreadable keeps every named image and volume.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readTextOfReferenceFile(path: string): string | undefined {
+///   try { return new TextDecoder('utf-8').decode(readFileSync(path)); } catch (e) { if (e.code === 'ENOENT') return undefined; throw e; }
+/// }
+/// ```
+fn read_text_of_reference_file(path: &Path) -> Result<Option<String>, String> {
+    let bytes: Vec<u8> = match fs::read(path) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("{}: {error}", path.display())),
+    };
+    let text: String = String::from_utf8_lossy(&bytes).into_owned();
+    return Ok(Some(text));
+}
+
+/// What:
+/// `fn open_folder(directory: &Path) -> Result<Option<fs::ReadDir>, String>` opens one folder for its entry
+/// list,
+/// with `None` meaning the folder is no longer there.
+/// Why:
+/// One place says what an entry list that cannot be read does to the scan;
+/// a folder that vanished after the listing is passed over,
+/// while one that cannot be read for another reason keeps every named image and volume.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openFolder(directory: string): Dir | undefined { try { return readdirSync(directory, { withFileTypes: true }); } catch (e) { if (e.code === 'ENOENT') return undefined; throw e; } }
+/// ```
+fn open_folder(directory: &Path) -> Result<Option<fs::ReadDir>, String> {
+    let entries: fs::ReadDir = match fs::read_dir(directory) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("{}: {error}", directory.display())),
+    };
+    return Ok(Some(entries));
+}
+
+/// What:
 /// `pub fn collect_references(root: &Path, deadline: &Deadline) -> Result<Option<HashSet<String>>, String>`
 /// reads the words of every source file under the root.
 /// Why:
@@ -157,8 +206,9 @@ pub fn collect_references(
         if deadline.passed() {
             return Ok(None);
         }
-        let entries = fs::read_dir(&directory)
-            .map_err(|error| return format!("{}: {error}", directory.display()))?;
+        let Some(entries) = open_folder(&directory)? else {
+            continue;
+        };
         for found_entry in entries {
             let entry =
                 found_entry.map_err(|error| return format!("{}: {error}", directory.display()))?;
@@ -178,11 +228,17 @@ pub fn collect_references(
                 if metadata.len() > LARGEST_FILE_BYTES {
                     continue;
                 }
-                let text: String = fs::read_to_string(&path)
-                    .map_err(|error| return format!("{}: {error}", path.display()))?;
+                let Some(text) = read_text_of_reference_file(&path)? else {
+                    continue;
+                };
                 words_of(&text, &mut words);
             }
         }
     }
     return Ok(Some(words));
 }
+
+/// The tests of reading the words of a checkout's sources.
+#[cfg(test)]
+#[path = "container_references_tests.rs"]
+mod container_references_tests;
