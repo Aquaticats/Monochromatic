@@ -34,10 +34,11 @@ in one file for the whole account:
 ```jsonc
 // ~/.config/folder-variables/allowed.jsonc
 {
-  // Both are regexes, and each has to fit the whole text.
+  // All three are regexes, and each has to fit the whole text.
+  // "in" is the folder of the project. ~ is your home folder.
   "allowed": [
-    { "name": "HCLOUD_LOCATION", "value": "[a-z]{3}[0-9]" },
-    { "name": "NODE_ENV", "value": "development|test" }
+    { "name": "HCLOUD_LOCATION", "value": "[a-z]{3}[0-9]", "in": "~/work/.*" },
+    { "name": "AWS_PROFILE", "value": "production", "in": "~/work/customer-a" }
   ]
 }
 ```
@@ -47,10 +48,18 @@ and after leaving it is what it was before.
 
 ## How it decides
 
-- A variable is set when one pair fits both its name and its value.
+- A variable is set when one entry fits its name,
+  its value and the folder of the project.
   Nobody is asked about a project,
-  and there is no list of trusted ones:
-  a downloaded project can set only what the person allows to every project.
+  and there is no list of trusted ones.
+- **Every entry has to say in which folders it counts.**
+  The owner chose that on 2026-12-27 ("Always"),
+  against Claude's recommendation to leave it optional.
+  An entry without `in` is a mistake in the file.
+  The folder is the one that holds the file of the project,
+  by its real path,
+  so a link into an allowed folder does not help a project elsewhere.
+  Whoever wants a value everywhere writes `.*`.
 - What no pair allows is not set.
   The terminal says so once and shows the line that would allow exactly this name and this value.
   The program never writes that line itself.
