@@ -73,10 +73,8 @@ Pi's dependency hygiene and code quality have not been cleared for high trust.
 The pi extension `@monochromatic-dev/search-fetch-pi-plugin` serves pi hosts and
 `@monochromatic-dev/search-fetch-mcp` serves MCP hosts.
 This package serves humans in a shell and agents invoking it through bash,
-with the identical behavior:
-DeepSeek-first search (maximum results with page content) with Exa and Linkup fallback,
-`gh` CLI routing for mapped GitHub URLs,
-DeepSeek fetch before Linkup and Exa,
+with the identical behavior of the [shared core](../core/README.md):
+the same [provider routing](../core/README.md#provider-routing),
 the global host blocklist,
 base64 data-URL image stripping,
 one whole-call deadline,
@@ -210,26 +208,17 @@ or from the repo's sops/age-encrypted `.env.local.json` through `@monochromatic-
 The `pi-` prefixes in the config filename and in the `pi-search-fetch-response-`
 temp-dir prefix are historical and intentionally kept.
 
-The reader locates the encrypted store in this order:
-
-1. an explicit path,
-   from `ENV_LOCAL_JSON_PATH` or a caller-supplied path,
-2. `.env.local.json` at the nearest repository root,
-3. a bounded walk from the working directory,
-   stopping at the home directory,
-   the containing repository,
-   or the filesystem root.
-
-Decryption needs `sops` on `PATH` and the age identity from the shared reader chain,
-which reads `~/.config/monochromatic-dev/age.txt` and falls back to the legacy
-the legacy mise directory's `age.txt` when the new file is missing.
+The reader finds the store by `ENV_LOCAL_JSON_PATH` or a caller-supplied path first,
+then by the nearest repository root and a bounded walk from the working directory
+([Discovery](../../env-local-json/core/README.md#discovery)).
+Decryption needs `sops` on `PATH` and an age identity from the shared reader chain
+([Identity resolution](../../env-local-json/core/README.md#identity-resolution)).
 The reader returns only keys the environment did not supply,
 and it never mutates `process.env`.
 
 When the store is unavailable,
-the command still runs the blocklist and GitHub-routed `web_fetch` through `gh`.
-Calls that need a missing provider key fail with a value-free store diagnostic
-and exit 1.
+the command degrades as [Credentials](../pi-plugin/README.md#credentials) describes
+and exits 1 when a call needs a missing provider key.
 
 The old `exaApiKey` and `linkupApiKey` config fields are rejected.
 A config still carrying them raises `SearchFetchMigrationRequiredError`,
