@@ -11,11 +11,7 @@ use crate::tags::{
     collect_tags,
 };
 /// Import read and seek traits for the media source.
-use std::io::{
-    Read,
-    Seek,
-    SeekFrom,
-};
+use std::io::SeekFrom;
 /// Import Symphonia's byte reader for the ID3 chunk.
 use symphonia::core::io::BufReader;
 /// Import the media source trait.

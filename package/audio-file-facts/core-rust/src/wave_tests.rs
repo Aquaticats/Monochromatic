@@ -73,8 +73,10 @@ fn wav_reads_id3_chunk() {
 
 #[test]
 fn raw_id3_names_and_duplicates_share_one_row() {
-    let mut facts = AudioFileFacts::default();
-    facts.format_name = "FLAC".to_string();
+    let mut facts = AudioFileFacts {
+        format_name: "FLAC".to_string(),
+        ..AudioFileFacts::default()
+    };
     crate::tags::collect_tags(
         &[symphonia::core::meta::Tag::new(
             symphonia::core::meta::RawTag::new("TIT2", "Raw Song"),

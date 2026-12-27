@@ -38,9 +38,9 @@ pub(crate) fn raw_key_standards(
     key: &str,
     value: &str,
 ) -> Vec<StandardTag> {
-    let key = normalized_key(key);
+    let normalized = normalized_key(key);
     let text = value.to_string();
-    return match key.as_str() {
+    return match normalized.as_str() {
         "TBPM" => {
             let parsed = text.trim().parse::<u64>().ok();
             match parsed {
@@ -91,26 +91,26 @@ pub(crate) fn raw_key_standards(
         }
         "TCON" => vec![StandardTag::Genre(text.into())],
         "TRCK" => {
-            let (number, total) = split_pair(&text);
+            let (number, total_value) = split_pair(&text);
             let mut tags = Vec::new();
             if let Ok(parsed) = number.parse::<u64>() {
                 tags.push(StandardTag::TrackNumber(parsed));
             }
-            if let Some(total) = total
-                && let Ok(parsed) = total.parse::<u64>()
+            if let Some(total_text) = total_value
+                && let Ok(parsed) = total_text.parse::<u64>()
             {
                 tags.push(StandardTag::TrackTotal(parsed));
             }
             tags
         }
         "TPOS" => {
-            let (number, total) = split_pair(&text);
+            let (number, total_value) = split_pair(&text);
             let mut tags = Vec::new();
             if let Ok(parsed) = number.parse::<u64>() {
                 tags.push(StandardTag::DiscNumber(parsed));
             }
-            if let Some(total) = total
-                && let Ok(parsed) = total.parse::<u64>()
+            if let Some(total_text) = total_value
+                && let Ok(parsed) = total_text.parse::<u64>()
             {
                 tags.push(StandardTag::DiscTotal(parsed));
             }
