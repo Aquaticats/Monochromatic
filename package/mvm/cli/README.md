@@ -2856,9 +2856,11 @@ The option may stand beside `--delete-after`:
 whichever comes first ends the machine,
 Google Cloud or Amazon's own deadline or the sweep after the process.
 `mvm destroy` still ends the machine and removes its record at once.
-The option belongs to the command line only;
-the MCP `create_vm` tool has no process of the caller's to name,
-so it keeps its present arguments.
+The option belongs to the command line only:
+the MCP `create_vm` tool has no rule for whose process a tool argument's
+number names,
+so adding it there would need one,
+and the tool keeps its present arguments.
 
 Before local is tried,
 the request must be one a local guest can run

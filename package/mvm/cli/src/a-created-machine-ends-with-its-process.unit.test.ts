@@ -815,6 +815,16 @@ await describe({
           expect(seenByLibvirt[0]?.processStart,).toBe(GIVEN_START,);
           expect(seenByLibvirt[0]?.provider,).toBe('libvirt',);
           expect(recordOf(await world.records.read('auto-libvirt',),).provider,).toBe('libvirt',);
+          world.table.alive.delete(GIVEN_PID,);
+          await workOnEndedRunMachines({
+            backend: onLibvirt,
+            kind: 'auto',
+            records: world.records,
+          },);
+          expect(beam.machines.has('auto-beam',),).toBe(false,);
+          expect(libvirt.machines.has('auto-libvirt',),).toBe(false,);
+          expect(await world.records.read('auto-beam',),).toBe(NO_PROVIDER_RECORD,);
+          expect(await world.records.read('auto-libvirt',),).toBe(NO_PROVIDER_RECORD,);
         }
         finally {
           await world.clean();

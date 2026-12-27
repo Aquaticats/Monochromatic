@@ -35,7 +35,7 @@ import {
 import { isoWithOffset, } from './iso-with-offset.ts';
 import {
   createProviderRecordStore,
-  isProviderName,
+  isChainPlaceName,
   NO_PROVIDER_RECORD,
   type ProviderRecord,
   type ProviderRecordStore,
@@ -202,7 +202,7 @@ async function runOwnedRecordsHere({
     if ((record.owner !== 'run') || ((record.computer ?? '') !== computer))
       return false;
     if (kind === 'auto')
-      return isProviderName(record.provider,);
+      return isChainPlaceName(record.provider,);
     return record.provider === kind;
   },);
 }
