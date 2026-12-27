@@ -1172,7 +1172,7 @@ function render(o) {
   byId("plus").textContent=decision?"Benefit":"What happens";
   byId("minus").textContent=decision?"Tradeoff":"Watch for";
   byId("choose").hidden=!decision || historyView;
-  byId("requirements").hidden=historyView || (o.i>0 && t.group!=="Service");
+  byId("requirements").hidden=Boolean(historyView);
   byId("legacy").hidden=historyView!=="dependencies";
   byId("noteLabel").textContent=historyView ? "Original ranking" : decision?"Ranking":t.explanation?"Why SQLite":"How to explore";
   byId("rank").textContent=t.rank || t.explanation || "Each terminal opens on its final frame. Press Play to watch or scrub to any point. All commands, logs and sessions are simulated. Try mentions to see who gets a notice and who wakes.";
