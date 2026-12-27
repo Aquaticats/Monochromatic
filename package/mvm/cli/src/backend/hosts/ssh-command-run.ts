@@ -13,9 +13,12 @@ import { rm, } from 'node:fs/promises';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  openHostConnection,
+  hostConnectionStands,
+} from './open-host-connection.ts';
+import {
   hostCommandTimeoutMs,
   hostKeptOnlyOptions,
-  hostKeptOptions,
   hostProbeTimeoutMs,
   hostSshCommand,
 } from './ssh-command.ts';
@@ -23,6 +26,7 @@ import {
   hostConnectionBroke,
   hostWasNeverSent,
   runHostSsh,
+  type HostSshAnswer,
 } from './ssh-client.ts';
 import {
   hostSocketFolder,
@@ -237,24 +241,99 @@ export async function runOnHost({
     folder,
   },);
   /**
-   Options of this call: the kept connection's.
+   Options of this call: it only travels the kept connection.
    */
-  const options = hostKeptOptions(socket,);
+  const options = hostKeptOnlyOptions(socket,);
+  /**
+   Sends this call over the kept connection.
+
+   @returns what the call answered
+   */
+  async function sendOverKept(): Promise<HostSshAnswer> {
+    return await runSsh({
+      args: [
+        ...options,
+        '-T',
+        alias,
+        ...words,
+      ],
+      deadlineMs,
+      folder,
+      ...(input === undefined ? {} : { input, }),
+      ...(signal === undefined ? {} : { signal, }),
+    },);
+  }
+  /**
+   Opens the kept connection when its socket is not there.
+
+   @returns what the opener answered, or undefined when a socket stands
+   */
+  async function openWhenAbsent(): Promise<HostSshAnswer | undefined> {
+    if (await hostConnectionStands(socket,))
+      return undefined;
+    return await openHostConnection({
+      alias,
+      deadlineMs,
+      folder,
+      ...(signal === undefined ? {} : { signal, }),
+      socket,
+    },);
+  }
+  /**
+   Answers a call from what opening the connection answered, or undefined when
+   the opener succeeded and the call may travel it.
+
+   @param opened - what the opener answered
+
+   @param retried - whether this opener followed a connection that was never
+   sent this call
+
+   @returns the call's answer, or undefined to go on
+   */
+  async function openedAnswer(
+    opened: HostSshAnswer | undefined,
+    retried: boolean,
+  ): Promise<HostCommandAnswer | undefined> {
+    if (opened === undefined)
+      return undefined;
+    if (opened.timedOut) {
+      throw new HostNoAnswerError({
+        alias,
+        timeoutMs: deadlineMs,
+      },);
+    }
+    if ((opened.status === undefined) || hostConnectionBroke(opened.messages,)) {
+      rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);
+      await dropKeptConnection({
+        alias,
+        folder,
+        socket,
+      },);
+      throw new HostConnectionBrokeError({ alias, },);
+    }
+    if (opened.status !== 0) {
+      return {
+        retried,
+        status: opened.status,
+        stderr: opened.stderr,
+        stdout: opened.stdout,
+      };
+    }
+    return undefined;
+  }
+  /**
+   Answer of the first opener, when one ran.
+   */
+  const firstOpened = await openedAnswer(
+    await openWhenAbsent(),
+    false,
+  );
+  if (firstOpened !== undefined)
+    return firstOpened;
   /**
    What the call over the kept connection answered.
    */
-  const answer = await runSsh({
-    args: [
-      ...options,
-      '-T',
-      alias,
-      ...words,
-    ],
-    deadlineMs,
-    folder,
-    ...(input === undefined ? {} : { input, }),
-    ...(signal === undefined ? {} : { signal, }),
-  },);
+  const answer = await sendOverKept();
   if (answer.timedOut) {
     throw new HostNoAnswerError({
       alias,
@@ -269,20 +348,18 @@ export async function runOnHost({
       socket,
     },);
     /**
+     Answer of the opener that made the connection anew, when one ran.
+     */
+    const reopenedAnswer = await openedAnswer(
+      await openWhenAbsent(),
+      true,
+    );
+    if (reopenedAnswer !== undefined)
+      return reopenedAnswer;
+    /**
      What the call on the connection made again answered.
      */
-    const fresh = await runSsh({
-      args: [
-        ...options,
-        '-T',
-        alias,
-        ...words,
-      ],
-      deadlineMs,
-      folder,
-      ...(input === undefined ? {} : { input, }),
-      ...(signal === undefined ? {} : { signal, }),
-    },);
+    const fresh = await sendOverKept();
     if (fresh.timedOut) {
       throw new HostNoAnswerError({
         alias,

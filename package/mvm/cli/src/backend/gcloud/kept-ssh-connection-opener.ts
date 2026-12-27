@@ -36,7 +36,7 @@ import {
   iapNotKnownBoundMs,
 } from './iap-tunnel-not-known.ts';
 import { isIapNotReadyFailure, } from './iap-not-ready-retry.ts';
-import { ownScopeWords, } from './kept-ssh-connection-scope.ts';
+import { ownScopeWords, } from '../kept-ssh-connection-scope.ts';
 import {
   sshEnvironment,
   withoutDebugLines,
@@ -295,7 +295,7 @@ async function runConnectionOpener({
    which then becomes `ssh` in the same process, else `ssh` itself.
    */
   const [starter = executable, ...words] = [
-    ...await ownScopeWords(environment,),
+    ...await ownScopeWords({ environment, unitPrefix: 'mvm-gcloud-ssh', }),
     executable,
     ...leading,
     ...args,
