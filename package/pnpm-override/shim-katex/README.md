@@ -14,21 +14,20 @@ and nothing ever renders.
 
 `pnpm-workspace.yaml` overrides `'micromark-extension-math>katex'`
 because every katex release that `micromark-extension-math@3` accepts (`^0.16.0`)
-is affected by GHSA-238p-pmpm-9mq7 (CVE-2026-103923).
-The fixed release,
-`0.18.2`,
-is outside that range,
-and the latest `micromark-extension-math` still asks for `^0.16.0`.
+is affected by GHSA-238p-pmpm-9mq7 (CVE-2026-103923),
+and the fixed release `0.18.2` lies outside that range;
+[the audit trail](../../../doc/troubleshooting/dependencies.md#katex-dropped-for-ghsa-238p-pmpm-9mq7-substituted-via-a-throwing-workspace-shim)
+names it and why the latest `micromark-extension-math` still cannot reach it.
 The workspace uses only the syntax extension through `remark-math`;
 it never renders math to HTML with katex.
 
 ## Why an import must still resolve
 
-`micromark-extension-math`'s root `index.js` re-exports `mathHtml` from `lib/html.js`,
-and `lib/html.js` runs `import katex from 'katex'` and reads `katex.renderToString` when the module loads.
-Dropping katex altogether (`'-'`) therefore made every unbundled load of `remark-math` throw
-`ERR_MODULE_NOT_FOUND: Cannot find package 'katex'`.
-Built bundles were unaffected because rolldown drops `lib/html.js` (`sideEffects: false`).
+`micromark-extension-math`'s `lib/html.js` runs `import katex from 'katex'` and reads `katex.renderToString`
+when the module loads,
+so dropping katex altogether (`'-'`) made every unbundled load of `remark-math` throw `ERR_MODULE_NOT_FOUND`.
+[The audit trail](../../../doc/troubleshooting/dependencies.md#why-removal-was-not-enough)
+has the full message and why built bundles were unaffected.
 
 This shim stands in so the import resolves,
 the way `package/pnpm-override/shim-node-domexception` does for its package.
