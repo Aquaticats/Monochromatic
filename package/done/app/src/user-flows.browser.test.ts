@@ -23,9 +23,6 @@ import {
   rm,
 } from 'node:fs/promises';
 import {
-  createServer,
-} from 'node:net';
-import {
   join,
 } from 'node:path';
 import process from 'node:process';
@@ -44,6 +41,9 @@ import {
   HTTP_INTERNAL_SERVER_ERROR,
   HTTP_OK,
 } from '@monochromatic-dev/const-core/ts';
+import {
+  addressPrintedAfter,
+} from '@monochromatic-dev/test-harness-core/ts/started-server-address-fixture-for-tests.ts';
 
 //region Constants
 
@@ -146,46 +146,6 @@ type RunningServer = {
 };
 
 /**
- Asks the operating system for one unused TCP port.
-
- @returns port number available on loopback
-
- @throws When the probe server cannot report its bound address
- */
-function unusedPort(): Promise<number> {
-  return new Promise(function askOperatingSystem(resolve, reject,) {
-    const probe = createServer();
-    probe.once(
-      'error',
-      function probeFailed(error,) {
-        reject(error,);
-      },
-    );
-    probe.listen(
-      OS_ASSIGNED_PORT,
-      '127.0.0.1',
-      function probeBound() {
-        const address = probe.address();
-        if ((address === null) || ((typeof address) === 'string')) {
-          probe.close();
-          reject(new Error('port probe did not report a TCP address',),);
-          return;
-        }
-        const { port, } = address;
-        probe.close(
-          function probeClosed(closeError,) {
-            if (closeError !== undefined)
-              reject(closeError,);
-            else
-              resolve(port,);
-          },
-        );
-      },
-    );
-  },);
-}
-
-/**
  Starts the Done source server against a fresh disposable database.
 
  @returns running server handle with its disposable folder
@@ -203,8 +163,6 @@ async function startServer(): Promise<RunningServer> {
       'done-browser-test-',
     ),
   );
-  const port = await unusedPort();
-  const baseUrl = `http://127.0.0.1:${String(port,)}`;
   const databasePath = join(
     scratchDirectory,
     'done.db',
@@ -213,7 +171,7 @@ async function startServer(): Promise<RunningServer> {
     process.execPath,
     [
       'src/server.ts',
-      `--port=${String(port,)}`,
+      `--port=${String(OS_ASSIGNED_PORT,)}`,
       `--db=${databasePath}`,
     ],
     {
@@ -238,8 +196,12 @@ async function startServer(): Promise<RunningServer> {
       state.text += chunk.toString();
     },
   );
+  const printed = await addressPrintedAfter({
+    output: child.stdout,
+    words: 'Listening on ',
+  },);
   const server: RunningServer = {
-    baseUrl,
+    baseUrl: `http://127.0.0.1:${String(printed.port,)}`,
     child,
     scratchDirectory,
     output: function outputText() {
