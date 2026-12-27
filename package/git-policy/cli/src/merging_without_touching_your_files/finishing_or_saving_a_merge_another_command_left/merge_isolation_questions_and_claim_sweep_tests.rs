@@ -440,9 +440,6 @@ fn recovery_reads_a_record_again_under_its_claim() {
         world.repo.as_path(),
         &["commit", "--quiet", "--message=moved"],
     );
-    let head: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
-        .trim()
-        .to_owned();
     let side_ref: &str = "refs/cli-git/kept/13";
     git(
         world.repo.as_path(),
