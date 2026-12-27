@@ -56,9 +56,12 @@ export {
 } from './ci-push-checks-rust-tests-targets.ts';
 export {
   CARGO_NEXTEST_FOLDER,
+  CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST,
   cargoNextestSearchPathOf,
   crateFailingLinesOf,
   crateRedReasonOf,
+  PANTS_LOST_DIGEST_ANSWER,
+  pantsLostADigestBeforeProgramBegan,
   testsRunOf,
   withoutColorCodes,
 } from './ci-push-checks-rust-tests-task.ts';
