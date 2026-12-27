@@ -4,6 +4,7 @@ package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -23,8 +24,11 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -213,6 +217,29 @@ class VolumeSettingWiringTest {
         }
         composeTestRule.waitForIdle()
         assertEquals(100, SessionStore.loadAppVolumePercent(context))
+        assertEquals(1.0f, engine.lastVolume, 0f)
+    }
+
+    /** Presses [key] on the focused slider and returns the percentage that is saved afterwards. */
+    private fun percentAfter(key: Key): Int {
+        slider().performKeyInput { pressKey(key) }
+        composeTestRule.waitForIdle()
+        return SessionStore.loadAppVolumePercent(context)
+    }
+
+    /** The keys move whole percentages, so they leave both ends, whose zones are wider than one step of the bar. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theKeysMoveWholePercentagesAndLeaveBothEnds() {
+        showHost()
+        composeTestRule.openSettings()
+        slider().requestFocus()
+        assertEquals("left from the right end", 99, percentAfter(Key.DirectionLeft))
+        assertEquals("right to the right end", 100, percentAfter(Key.DirectionRight))
+        assertEquals("a page down from the right end", 90, percentAfter(Key.PageDown))
+        assertEquals("Home", 0, percentAfter(Key.MoveHome))
+        assertEquals("right from the left end", 1, percentAfter(Key.DirectionRight))
+        assertEquals("a page up", 11, percentAfter(Key.PageUp))
+        assertEquals("End", 100, percentAfter(Key.MoveEnd))
         assertEquals(1.0f, engine.lastVolume, 0f)
     }
 
