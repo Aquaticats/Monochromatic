@@ -123,10 +123,16 @@ impl JobView {
             0
         };
         let hints = job_request_hints(&look.identity);
-        let reply: OwnedObjectPath = step(server.call(
-            "requestView",
-            &(look.identity.desktop_entry.as_str(), capabilities, hints),
-        ))?;
+        // What:     The empty text is the desktop entry of the job: it names none.
+        // Why:      Plasma sends the progress of a job that names one to that app's taskbar button too, in turn with
+        //           what the app shows there itself, so the bar there jumped between a song's position and the job.
+        //           The hints name the app for the job's own header.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const reply = await server.call("requestView", ["", capabilities, hints]);
+        // ```
+        let reply: OwnedObjectPath = step(server.call("requestView", &("", capabilities, hints)))?;
         let path = reply.to_string();
         tracing::info!(path = %path, owner = %owner, capabilities, "job view granted by Plasma");
         let proxy = step(Proxy::new(

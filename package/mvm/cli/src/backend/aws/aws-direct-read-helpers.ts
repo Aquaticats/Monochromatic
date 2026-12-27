@@ -7,7 +7,10 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
-import type { AwsDirectReadOptions, } from './aws-direct-read-types.ts';
+import type {
+  AwsDirectReadOptions,
+  AwsInstanceFilter,
+} from './aws-direct-read-types.ts';
 import {
   sendAwsRequest,
   type AwsAnswerProtocol,
@@ -51,6 +54,49 @@ function isUnknownArray(value: unknown,): value is readonly unknown[] {
 }
 
 //region Helpers
+
+/**
+ Query parameters of a list of EC2 filters, numbered from one as Amazon reads them.
+
+ @param filters - filters asked
+
+ @returns flattened query parameters
+
+ @example
+ ```ts
+ filterParams([{ name: 'group-name', values: ['mvm-no-inbound'] }]); // Filter.1.Name and Filter.1.Value.1
+ ```
+ */
+export function filterParams(filters: readonly AwsInstanceFilter[],): readonly (readonly [
+  string,
+  string,
+])[] {
+  return filters.flatMap(function oneFilter(
+    filter,
+    index,
+  ) {
+    /**
+     One-based number of this filter.
+     */
+    const filterNumber = String(index + 1,);
+    return [
+      [
+        `Filter.${filterNumber}.Name`,
+        filter.name,
+      ] as const,
+      ...filter.values
+        .map(function oneValue(
+          value,
+          valueIndex,
+        ) {
+          return [
+            `Filter.${filterNumber}.Value.${String(valueIndex + 1,)}`,
+            value,
+          ] as const;
+        },),
+    ];
+  },);
+}
 
 /**
  Builds an EC2 Query form body.
@@ -331,13 +377,16 @@ export async function askEc2(
  */
 export async function askJson(
   options: {
-    readonly bodyObject: unknown;
+    readonly bodyObject?: unknown;
+    readonly method?: 'DELETE' | 'GET' | 'POST';
     readonly operation: string;
     readonly options: AwsDirectReadOptions;
+    readonly path?: string;
     readonly protocol: AwsAnswerProtocol;
+    readonly query?: string;
     readonly region: string;
     readonly service: AwsDirectService;
-    readonly target: string;
+    readonly target?: string;
     readonly what: string;
   },
 ): Promise<unknown> {
@@ -353,16 +402,19 @@ export async function askJson(
    Signed 2xx answer.
    */
   const answer = await sendAwsRequest({
-    body: JSON.stringify(options.bodyObject,),
+    body: (options.bodyObject === undefined) ? '' : JSON.stringify(options.bodyObject,),
     ...((credentials === undefined) ? {} : { credentials, }),
+    ...((options.method === undefined) ? {} : { method: options.method, }),
     operation: options.operation,
     ...((pause === undefined) ? {} : { pause, }),
+    ...((options.path === undefined) ? {} : { path: options.path, }),
     protocol: options.protocol,
+    ...((options.query === undefined) ? {} : { query: options.query, }),
     read: true,
     region: options.region,
     service: options.service,
     ...((signal === undefined) ? {} : { signal, }),
-    target: options.target,
+    ...((options.target === undefined) ? {} : { target: options.target, }),
     what: options.what,
   },);
   /**

@@ -15,8 +15,14 @@ export type {
   AwsPriceFilter,
 } from './aws-direct-read-types.ts';
 export {
-  describeAwsInstanceTypes,
+  describeAwsImages,
+  describeAwsLaunchTemplates,
+  describeAwsSecurityGroups,
+  describeAwsVpcs,
+} from './aws-direct-ec2-network-image-template-reads.ts';
+export {
   describeAwsInstances,
+  describeAwsInstanceTypes,
   describeAwsRegions,
   describeAwsSpotPriceHistory,
 } from './aws-direct-ec2-reads.ts';
@@ -25,5 +31,6 @@ export {
   getAwsProducts,
   listAwsServiceQuotas,
 } from './aws-direct-json-reads.ts';
+export { listAwsSchedules, } from './aws-direct-scheduler.ts';
 
 //endregion Public API
