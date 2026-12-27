@@ -113,6 +113,7 @@ fn webm_io_probe() {
                                 format!("video {:?}", video.codec),
                             symphonia::core::codecs::CodecParameters::Subtitle(sub) =>
                                 format!("subtitle {:?}", sub.codec),
+                            _ => "other".to_string(),
                         })
                         .unwrap_or_else(|| "none".to_string()),
                     track.num_frames,
