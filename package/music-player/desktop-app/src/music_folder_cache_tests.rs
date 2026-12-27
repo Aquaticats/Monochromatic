@@ -127,7 +127,7 @@ fn wait_for_child_number(
     result_path: &Path,
     child: &mut Child,
 ) -> u64 {
-    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         if let Ok(text) = std::fs::read_to_string(result_path)
             && let Ok(number) = text.trim().parse::<u64>()

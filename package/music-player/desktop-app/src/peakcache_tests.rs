@@ -49,7 +49,7 @@ fn wait_for_decision(
     cache: &CacheHandle,
     path: &std::path::Path,
 ) -> Option<Decision> {
-    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let hang = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while std::time::Instant::now() < hang {
         if let Some(decision) = cache.get_path(path) {
             return Some(decision);

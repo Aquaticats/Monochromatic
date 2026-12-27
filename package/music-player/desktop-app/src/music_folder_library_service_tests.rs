@@ -96,7 +96,7 @@ fn base_request(
 }
 
 fn wait_event(library: &MusicFolderLibrary) -> MusicFolderEvent {
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         // The answer a folder without a cache sends before it is ready is passed over.
         if let Some(event) = library
@@ -277,7 +277,7 @@ fn wait_for_marker(
     marker: &Path,
     child: &mut Child,
 ) {
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         if marker.exists() {
             return;
@@ -934,7 +934,7 @@ fn an_opening_that_answers_late_does_not_take_over_the_record_of_the_folder_open
     );
     fs::write(&pipe, format!("{}\n", "a".repeat(32))).expect("the drive answers");
     // The first worker asks its cache folder for something only after it has passed the record.
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while !listed.load(Ordering::Acquire) {
         assert!(Instant::now() < deadline, "the first opening did not go on");
         std::thread::sleep(Duration::from_millis(5));

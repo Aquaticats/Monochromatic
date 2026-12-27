@@ -401,7 +401,3 @@ pub mod ffi;
 // ```
 #[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();
-
-/// Holds the one hang limit the tests wait under.
-#[cfg(test)]
-pub(crate) mod time_limits_for_tests;

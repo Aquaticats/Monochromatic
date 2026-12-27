@@ -13,6 +13,7 @@
 use super::*;
 // What:     `use truepeak_core::Decision;`. The cached value the sweep stores.
 // Why:      The poll collects a `Decision` and asserts on its measured peak.
+use monochromatic_waiting_in_tests::wait_until;
 use truepeak_core::Decision;
 // What:     `use std::time::{Duration, SystemTime, UNIX_EPOCH};`. `Duration` for the poll
 //           sleep (measure.rs no longer imports it), clock + epoch for unique names.
@@ -148,7 +149,7 @@ fn spawn_queue_measurement_populates_cache() {
     let mut found: Option<Decision> = None;
     // What:     poll for the entry until it is there or the wait counts as a hang.
     // Why:      The sweep runs on another thread; wait for it without hanging forever.
-    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let hang = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while std::time::Instant::now() < hang {
         if let Some(decision) = cache.get_path(&fixture) {
             found = Some(decision);
@@ -208,7 +209,7 @@ fn parallel_sweep_measures_every_track() {
 
     // What:     every track's fingerprint must become cached before the wait counts as a hang.
     // Why:      Confirm no worker dropped a track and every upsert landed.
-    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let hang = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     for track in &tracks {
         while cache.get_path(track).is_none() {
             assert!(
@@ -269,27 +270,6 @@ fn three_fixture_tracks() -> Vec<PathBuf> {
     ];
 }
 
-/// What:
-/// `wait_for` polls `condition` every 25 ms until it answers true,
-/// for at most `A_HANG`.
-/// Why:
-/// the sweep runs on detached threads,
-/// so tests wait for its effects;
-/// D184 in `design/decisions.md` holds a wait for another thread open only until `A_HANG`,
-/// so a loaded machine does not fail a valid run.
-fn wait_for(mut condition: impl FnMut() -> bool) -> bool {
-    let end = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
-    loop {
-        if condition() {
-            return true;
-        }
-        if std::time::Instant::now() >= end {
-            return false;
-        }
-        thread::sleep(Duration::from_millis(25));
-    }
-}
-
 // What: a sweep started while the gate is paused claims no track, and resuming lets it measure every track.
 // Why: D107: pausing stops new claims and resume continues them. This is the guard test for the gate: without the
 // admission check in `run_worker` the paused sweep measures at once and the first assertion fails.
@@ -333,16 +313,13 @@ fn a_paused_sweep_claims_no_track_until_it_is_resumed() {
     );
 
     gate.set_paused(false);
-    assert!(
-        wait_for(|| return final_progress_seen(&reports, tracks.len())),
-        "the resumed sweep never finished"
-    );
+    wait_until("the resumed sweep finishes", || {
+        return final_progress_seen(&reports, tracks.len());
+    });
     for track in &tracks {
-        assert!(
-            wait_for(|| return cache.get_path(track).is_some()),
-            "the resumed sweep skipped {}",
-            track.display()
-        );
+        wait_until("the resumed sweep measures the track", || {
+            return cache.get_path(track).is_some();
+        });
     }
 
     remove_cache_and_sidecars(&path);
@@ -379,10 +356,9 @@ fn closing_the_gate_while_paused_ends_the_sweep_without_hanging() {
     thread::sleep(Duration::from_millis(300));
     assert!(!final_progress_seen(&reports, tracks.len()));
     gate.close();
-    assert!(
-        wait_for(|| return final_progress_seen(&reports, tracks.len())),
-        "the sweep hung after the gate closed"
-    );
+    wait_until("the sweep finishes after the gate closes", || {
+        return final_progress_seen(&reports, tracks.len());
+    });
     for track in &tracks {
         assert!(
             cache.get_path(track).is_none(),
@@ -459,20 +435,18 @@ fn two_sweeps_of_one_load_decode_a_track_only_once() {
             known_facts: Arc::default(),
         });
         if !quiet {
-            assert!(
-                wait_for(|| return reports
+            wait_until("the first sweep finishes its peek and begins", || {
+                return reports
                     .lock()
                     .unwrap_or_else(PoisonError::into_inner)
                     .iter()
-                    .any(|report| return matches!(report, SweepReport::Progress { .. }))),
-                "the first sweep finished its peek and began"
-            );
+                    .any(|report| return matches!(report, SweepReport::Progress { .. }));
+            });
         }
     }
-    assert!(
-        wait_for(|| return final_progress_seen(&reports, tracks.len())),
-        "the sweep of the load finished"
-    );
+    wait_until("the sweep of the load finishes", || {
+        return final_progress_seen(&reports, tracks.len());
+    });
     thread::sleep(Duration::from_millis(1_000));
     for name in ["tone.flac", "tone.mp3", "tone.wav"] {
         assert_eq!(
@@ -519,10 +493,9 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
             private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
             known_facts: Arc::default(),
         });
-        assert!(
-            wait_for(|| return unreadable(&reports) >= round),
-            "sweep {round} reported the broken file"
-        );
+        wait_until("the sweep reports the broken file", || {
+            return unreadable(&reports) >= round;
+        });
     }
     let _ = std::fs::remove_file(&broken);
     remove_cache_and_sidecars(&path);
@@ -562,10 +535,9 @@ fn a_file_the_system_denies_is_not_reported_as_unreadable() {
                 };
             });
     };
-    assert!(
-        wait_for(|| return told().is_some()),
-        "the sweep reported the broken file"
-    );
+    wait_until("the sweep reports the broken file", || {
+        return told().is_some();
+    });
     assert_eq!(told(), Some(vec![broken]));
     remove_cache_and_sidecars(&path);
 }
@@ -690,20 +662,17 @@ fn a_sweep_whose_peek_found_the_cache_closed_asks_again_before_measuring() {
         private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
         known_facts: Arc::default(),
     });
-    assert!(
-        wait_for(|| return asks.load(std::sync::atomic::Ordering::SeqCst) >= 1),
-        "the page peek did not ask the keystore"
-    );
+    wait_until("the page peek asks the keystore", || {
+        return asks.load(std::sync::atomic::Ordering::SeqCst) >= 1;
+    });
     release_tx.send(()).expect("the keystore answer waits");
-    assert!(
-        wait_for(|| return cache.get_path(&fixture).is_some()),
-        "the cache did not open promptly with the saved level"
-    );
+    wait_until("the cache opens promptly with the saved level", || {
+        return cache.get_path(&fixture).is_some();
+    });
     gate.set_paused(false);
-    assert!(
-        wait_for(|| return final_progress_seen(&reports, 1)),
-        "the sweep never finished"
-    );
+    wait_until("the sweep finishes", || {
+        return final_progress_seen(&reports, 1);
+    });
     assert!(
         !measured
             .lock()
@@ -1122,7 +1091,7 @@ fn wait_for_relock_gain(
     cache: &CacheHandle,
     path: &Path,
 ) {
-    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while std::time::Instant::now() < deadline {
         if cache.gain_of_path(path).is_some() {
             return;
@@ -1138,7 +1107,7 @@ fn wait_for_decisions(
     cache: &CacheHandle,
     paths: &[PathBuf],
 ) {
-    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         if paths
             .iter()
@@ -1209,7 +1178,7 @@ fn a_start_and_an_unchanged_rescan_stat_and_open_no_cached_track() {
     crate::peakcache::reset_listed_calls();
     controller.handle_command(crate::command::Command::Rescan);
     started_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the rescan's refresh sweep finished");
     let _ = cache.read_stats();
 
@@ -1326,7 +1295,7 @@ fn a_start_and_a_rescan_with_a_few_changes_touch_at_most_those_files() {
     crate::peakcache::reset_listed_calls();
     controller.handle_command(crate::command::Command::Rescan);
     done_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the rescan's loading sweep finished");
     let expected_list: Vec<PathBuf> = expected_touched.iter().cloned().collect();
     wait_for_decisions(&cache, &expected_list);

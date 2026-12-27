@@ -13,8 +13,13 @@ name = "monochromatic-mounted-volumes"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "monochromatic-waiting-in-tests",
  "windows-sys",
 ]
+
+[[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "windows-link"

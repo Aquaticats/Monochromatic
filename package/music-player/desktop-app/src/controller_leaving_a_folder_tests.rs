@@ -150,7 +150,7 @@ fn a_restore_writes_the_levels_measured_last_into_the_folder_it_leaves() {
         "the next folder",
     );
     // The worker of the folder that was left ends on a thread of its own, so its file is waited for.
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while !holds_the_level(
         &first.join(crate::music_folder_cache::CACHE_FOLDER_NAME),
         b"a.flac",
