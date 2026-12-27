@@ -165,7 +165,12 @@ await describe({
         await assert(
           property(exoticArguments, function prototypeUntouched(values,) {
             target.deepmerge(...values,);
-            target.deepmergeCustom({ maxDepth: 2, },)(...values,);
+            target.deepmergeCustom({
+              maxDepth: 2,
+              onMaxDepth: function lastAtCap(present: readonly unknown[]) {
+                return present.at(-1,);
+              },
+            },)(...values,);
             target.deepmergeInto({}, ...values,);
             expect(shapeMismatch({ actual: Reflect.ownKeys(Object.prototype,), expected: OBJECT_PROTOTYPE_KEYS, },),)
               .toBe(NO_MISMATCH,);

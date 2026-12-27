@@ -7,7 +7,10 @@
  @module
  */
 
-import { dirname, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 import {
   type ConnectionToPi,
@@ -61,6 +64,7 @@ import {
 } from './secret-values-handed-to-pi.ts';
 import { endReasonOfRun, } from './take-the-first-prompt.ts';
 import { workOutlivingTheTurnIn, } from './work-the-run-left-running.ts';
+import { feedTextReaderOf, } from './feed-text-kept-while-the-file-is-unchanged.ts';
 
 /**
  What a run's starts left: the last Pi, why the run ended, and every start that failed before it took the prompt.
@@ -186,6 +190,13 @@ export async function startsOfARun({
    Every start that ended before its Pi took the prompt.
    */
   const startFailures: PiStartFailure[] = [];
+  /**
+   The run's feed, read once while the file is unchanged, so a wait for work the run left running does not read it on every tick.
+   */
+  const readTheFeed = feedTextReaderOf({ feedFile: join(
+    options.runFolder,
+    'feed.jsonl',
+  ), },);
   /**
    The channel of the start now running, set as each start is made. It is a shape rather than a bare variable so the time before
    the first start reads as an absence the way this package says one.
@@ -326,6 +337,7 @@ export async function startsOfARun({
             ?? '/proc',
           ownProcess: process.pid,
           run: runCommandWithChildProcess,
+          readTheFeed,
         },);
       },
     },);
