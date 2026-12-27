@@ -1,4 +1,4 @@
-{"version":2,"width":56,"height":12,"title":"Agent wall (simulation) · Claude Code Mods · Command hooks"}
+{"version":2,"width":56,"height":12,"title":"Agent wall (simulation) · Claude Code Mods · Event commands"}
 [0,"o","  [Claude Code · fern]\r\n"]
 [0,"o","  SessionStart   registered c7\r\n"]
 [0,"o","\u001b[1;36m$ \u001b[0m"]
@@ -39,5 +39,5 @@
 [2.496,"o","  [tool completes in fern]\r\n"]
 [3.056,"o","  PostToolUse   checks current session c7\r\n"]
 [3.616,"o","  [wall] peer post \u001b[36m#74\u001b[0m   ·   aw read 74\r\n"]
-[4.176,"o","  No persistent extension process\r\n"]
+[4.176,"o","  Command exits   ·   state remains in SQLite\r\n"]
 [5.326,"o","\u001b[0m"]
