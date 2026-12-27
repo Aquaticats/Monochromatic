@@ -12,8 +12,9 @@
 //!  Everything asked here is on disk already:
 //!  the add's record names its phase,
 //!  and the slot's claim names the process still at work.
-//!  A record at phase `filled` answers with no further reading,
-//!  so a finished worktree costs nothing more.
+//!  A record at phase `filled` asks whether its clone is mounted:
+//!  one look at the mount lets a mounted clone run as usual,
+//!  while an unmounted one asks for the mount back or refuses in one line.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -76,6 +77,20 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use super::unfinished_add_recovery_slots::{
     a_typed_add_or_removal_names_this_slot,
     meetings_for,
+};
+/// Import the rule for a filled clone whose mount is gone.
+/// What:
+///  `standing_at_an_unmounted_clone` asks for the mount back before Git runs in the bare folder.
+/// Why:
+///  A finished clone that is unmounted leaves the underlay folder where Git would read and write.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LiveTheUnmountedClone, standingAtAnUnmountedClone } from './refusing-a-command-above-an-unmounted-clone';
+/// ```
+use super::refusing_a_command_above_an_unmounted_clone::{
+    LiveTheUnmountedClone,
+    standing_at_an_unmounted_clone,
 };
 /// Import the shared question whether a live claim owner is the commit service's try.
 /// What:
@@ -370,14 +385,22 @@ fn standing_of_a_slot(
     record: &BindingRecord,
     slot_path: &Path,
     a_worktree_list: bool,
+    process_start: Option<&Path>,
 ) -> Standing {
-    // The first test reads nothing: a finished worktree leaves here.
-    if record.phase == Phase::Filled {
-        return Standing::Usual;
-    }
     // A worktree listing is read-only about worktrees, and no refusal may stop it.
     if a_worktree_list {
         return Standing::Usual;
+    }
+    // A finished clone whose mount is gone asks for the mount back before Git sees the bare folder.
+    if record.phase == Phase::Filled {
+        return standing_at_an_unmounted_clone(
+            common_dir,
+            slot,
+            record,
+            slot_path,
+            process_start,
+            &LiveTheUnmountedClone,
+        );
     }
     // `claim_prefix(slot).as_os_str()` lends the claim's file-name start.
     let holder: Option<BusyOwner> = match live_owner_of(
@@ -477,6 +500,7 @@ pub(super) fn scan_and_judge_the_folder(
     routed: [Option<&Path>; 2],
     own: &mut Vec<PathBuf>,
     a_worktree_list: bool,
+    process_start: Option<&Path>,
 ) -> Scan {
     // The records of the slots the command stands in, picked out while every record is read.
     let mut stood_in: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
@@ -489,7 +513,14 @@ pub(super) fn scan_and_judge_the_folder(
         if a_typed_add_or_removal_names_this_slot(record, routed) {
             continue;
         }
-        match standing_of_a_slot(common_dir, slot, record, selected, a_worktree_list) {
+        match standing_of_a_slot(
+            common_dir,
+            slot,
+            record,
+            selected,
+            a_worktree_list,
+            process_start,
+        ) {
             Standing::Usual => {}
             Standing::TheAddsOwn => own.push(selected.to_path_buf()),
             Standing::Refused(line) => return Scan::Refused(line),

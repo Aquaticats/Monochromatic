@@ -76,6 +76,7 @@ export const asRoot = [
   'unfinished_add::a_typed_add_takes_the_claim_from_a_held_try_and_finishes',
   'unfinished_add::an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way',
   'unfinished_add::a_typed_removal_succeeds_while_a_try_to_settle_is_held_open',
+  'unfinished_add::a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot_come_back',
   'claims_and_kept::a_persons_edit_during_a_repeated_adds_comparison_keeps_the_tree',
   'claims_and_kept::a_persons_edit_in_a_held_copies_resumed_fill_keeps_the_tree',
   'claims_and_kept::an_unchanged_held_copies_killed_fill_is_finished',
