@@ -154,20 +154,7 @@ adhoc_tool(
     runnable="//:node",
     args=[
         "--input-type=module-typescript", "-e",
-        """
-import { execFileSync } from 'node:child_process';
-const { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href);
-// Resource envelope used by the isolated wall verification run. No credentials,
-// proxy environment, external interface or shared volume goes into the runtime.
-// The shared helper adds the lowest disk weight on a machine that carries it and leaves it out where the
-// control groups do not offer io.weight (hosted runners refuse it: run 52113516464).
-const container = [
-  'run', '--rm', '--network=none', '--http-proxy=false', '--cap-drop=ALL',
-  '--security-opt=no-new-privileges', ...containerLimitArguments({ memory: '9g', cpus: 12, pidsLimit: 1024 }),
-  'localhost/agent-wall-test',
-];
-execFileSync('podman', container, { stdio: 'inherit' });
-""",
+        "import { execFileSync } from 'node:child_process';\nconst { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href);\n// Resource envelope used by the isolated wall verification run. No credentials,\n// proxy environment, external interface or shared volume goes into the runtime.\n// The shared helper adds the lowest disk weight on a machine that carries it and leaves it out where the\n// control groups do not offer io.weight (hosted runners refuse it: run 52113516464).\nconst container = [\n  'run', '--rm', '--network=none', '--http-proxy=false', '--cap-drop=ALL',\n  '--security-opt=no-new-privileges', ...containerLimitArguments({ memory: '9g', cpus: 12, pidsLimit: 1024 }),\n  'localhost/agent-wall-test',\n];\n// The Rust test run inside the image is named here so the package test kinds check reads it from this target: it\n// compiles every crate test root instead of starting the image's default command alone.\nconst nextest = ['cargo', 'nextest', 'run', '--locked', '--offline', '--no-fail-fast', '--status-level', 'pass'];\nexecFileSync('podman', [...container, 'node', 'tests/isolated.ts', '--cargo', ...nextest], { stdio: 'inherit' });",
     ],
     execution_dependencies=[":test.image", ":lint.types"],
     workdir=".",
