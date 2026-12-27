@@ -1506,14 +1506,12 @@ await describe({
           /**
            Digest the lock names.
            */
-          const digest = await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => {
-            return await windowsBaseDevToolsDigestOf({
-              plain: {
-                fileName: plainName,
-                size: plain.size,
-              },
-            },);
-          },);
+          const digest = await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => await windowsBaseDevToolsDigestOf({
+            plain: {
+              fileName: plainName,
+              size: plain.size,
+            },
+          },),);
           if ((typeof digest) === 'symbol')
             throw new Error('the checkout holds no lock digest',);
           const baked = await bakeWindowsBaseDevTools({
@@ -1540,14 +1538,12 @@ await describe({
         const { recipe, } = await (async function made(): Promise<{ recipe: Awaited<ReturnType<typeof windowsBaseDevToolsRecipeOf>>; }> {
           const lockRoot = await lockRootOf({ folder: join(SCRATCH, 'name-case',), },);
           return {
-            recipe: await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => {
-              return await windowsBaseDevToolsRecipeOf({
-                plain: {
-                  fileName: 'windows-server-2025-eval-20260102T030405Z.vhdx',
-                  size: 123,
-                },
-              },);
-            },),
+            recipe: await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => await windowsBaseDevToolsRecipeOf({
+              plain: {
+                fileName: 'windows-server-2025-eval-20260102T030405Z.vhdx',
+                size: 123,
+              },
+            },),),
           };
         })();
         if ((typeof recipe) === 'symbol')

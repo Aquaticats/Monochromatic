@@ -396,7 +396,7 @@ await describe({
           expect(script,).toContain(release.sha256,);
         }
         expect(script,).toContain('Get-FileHash -LiteralPath $Destination -Algorithm SHA256',);
-        expect(script,).toContain('mvm dev tools: SHA-256 mismatch for $' + '{Url}: expected $' + '{Sha256}, got $' + '{actual}',);
+        expect(script,).toContain(['mvm dev tools: SHA-256 mismatch for $', '{Url}: expected $', '{Sha256}, got $', '{actual}',].join('',),);
         expect(script,).toContain('function Invoke-MvmNative {',);
         expect(script,).toContain('LongPathsEnabled',);
         expect(script,).toContain('REG_DWORD',);

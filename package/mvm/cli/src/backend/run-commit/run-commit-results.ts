@@ -78,10 +78,8 @@ function guestBasenameOf({
   if (style === 'posix')
     return basename(guestPath,);
   return guestPath
-    .replaceAll(
-      '\\',
-      '/',
-    )
+    .split('\\')
+    .join('/')
     .split('/')
     .filter(function notEmpty(part: string,): boolean {
       return part !== '';

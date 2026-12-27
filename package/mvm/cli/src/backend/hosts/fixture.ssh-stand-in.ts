@@ -2060,7 +2060,7 @@ async function runWindowsGuestInner({
        Where the quoted progress path ends, or -1 when absent.
        */
       const progressEnd = (function endOfProgress(): number {
-        if (progressStart === -1)
+        if (progressStart < 0)
           return -1;
         return inner.indexOf(
           "'",
@@ -2101,7 +2101,7 @@ async function runWindowsGuestInner({
      Where the digest ends after the marker, or -1 when absent.
      */
     const digestEnd = (function endOfDigest(): number {
-      if (digestStart === -1)
+      if (digestStart < 0)
         return -1;
       return recipeScript.indexOf(
         "'",
@@ -4215,10 +4215,11 @@ async function runPowerShellScript({
       await writeHyperVVms({
         alias: cleanAlias,
         vms: cleanVms.filter(function kept(entry,) {
-          const sameFolder = entry.folder === machineFolder;
-          const insideFolder = entry.folder.startsWith(`${machineFolder  }/`,)
-            || entry.folder.startsWith(`${machineFolder  }\\`,);
-          return !(sameFolder || insideFolder);
+          if (entry.folder === machineFolder)
+            return false;
+          if (entry.folder.startsWith(`${machineFolder  }/`,))
+            return false;
+          return !entry.folder.startsWith(`${machineFolder  }\\`,);
         },),
       },);
     }
