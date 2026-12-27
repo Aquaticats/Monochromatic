@@ -95,6 +95,7 @@ export async function startHyperVWindowsBaseBake({
     environment[key] = value;
   }
   environment[HYPER_V_WINDOWS_BASE_BAKE_HOST_ENV] = alias;
+  environment[WINDOWS_DEV_TOOLS_BAKE_ROOT_ENV] = root;
   /**
    What starting the unit answered.
    */

@@ -100,7 +100,7 @@ function logNewProgressLines({
      */
     const guestLine = progressLogLineOf(complete[state.seen] ?? '',);
     if (guestLine !== '')
-      void onLine;
+      onLine(guestLine,);
   }
 }
 

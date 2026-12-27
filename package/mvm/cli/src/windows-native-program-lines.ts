@@ -20,7 +20,7 @@
  */
 export function windowsNativeProgramFunctionLines(): readonly string[] {
   return [
-    'function Invoke-MvmOld {',
+    'function Invoke-MvmNative {',
     '  param([string]$Name, [string]$FilePath, [string[]]$Arguments)',
     '  $mvmOldPreference = $ErrorActionPreference',
     '  $ErrorActionPreference = \'Continue\'',
