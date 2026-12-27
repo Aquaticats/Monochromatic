@@ -635,10 +635,13 @@ fn is_strace_line(line: &str) -> bool {
     let rest: &str = match trimmed.strip_prefix("[pid ") {
         Some(after) => match after.find("] ") {
             Some(end) => &after[end + 2..],
-            None => return false,
+            None => return true,
         },
         None => trimmed,
     };
+    if rest.starts_with("+++") || rest.starts_with("---") || rest.starts_with("strace:") {
+        return true;
+    }
     let Some(open) = rest.find('(') else {
         return false;
     };
