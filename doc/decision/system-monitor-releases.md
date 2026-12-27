@@ -225,3 +225,24 @@ The runs before it published nothing.
 and [52064181362](https://github.com/Aquaticats/Monochromatic/actions/runs/52064181362) failed on a window test that counted too early,
 which was a fault of the test.
 Nobody has started the ARM build of 0.2.0.
+
+## What was checked before 0.3.0-alpha.1
+
+An alpha needs no question to the owner.
+The files of release run
+[52073619194](https://github.com/Aquaticats/Monochromatic/actions/runs/52073619194),
+the first one with an alpha version,
+were checked on 2026-12-27 by the Claude session that approved them:
+
+- The tests passed in that run.
+- The Intel/AMD archive opened in the nested compositor on the owner's computer,
+  a click selected nothing until the mark of a graph had been clicked,
+  and the note about the window named no full screen.
+- It showed 44% used for the pool,
+  and `zfs list` gave 43.9%.
+
+After publishing,
+the downloaded archive was the checked one,
+byte for byte,
+and it replaced 0.2.0 in `~/.local` of that computer.
+Nobody has started the ARM build.
