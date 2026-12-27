@@ -3745,15 +3745,14 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   the version that runs,
   and the path of the lock file it compared,
   which is the lock its own record names.
-  The launcher also rewrites its own record to name the program it started (atomically,
+  The launcher also rewrites its own record to name the program it started
+  (atomically,
   only that field),
-  because the shadows behind it (`cargo-shadow`,
+  so the shadows behind it (`cargo-shadow`,
   `pnpm-shadow`,
-  `search-shadow`) skip a `PATH` candidate only when its record leads back to them,
-  and a record that names a deleted folder cannot be resolved:
-  without the rewrite `cargo-shadow` took the launcher for the real `cargo`,
-  started it again,
-  and its recursion guard stopped the run.
+  `search-shadow`) skip a `PATH` candidate whose record leads back to them;
+  a record that names a deleted folder cannot be resolved
+  ([the defect that needed it](../../../doc/troubleshooting/chromapm-launcher-names-a-deleted-release-folder-after-a-newer-install.md#third-layer-the-shadow-behind-the-launcher-took-the-launcher-for-the-real-tool)).
   A record that cannot be rewritten is one warning line on standard error and the program still runs.
 - A launcher never starts itself.
   Before it replaces itself with the program it chose,
