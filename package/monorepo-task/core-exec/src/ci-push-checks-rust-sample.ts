@@ -2,7 +2,7 @@
  The sample profiles of the closure rule, Rust lint and Rust tests checks when one of their programs changes.
  */
 
-import { closurePackageMillisecondsOf, } from './ci-push-checks-closure-shards.ts';
+import { CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER, } from './ci-push-checks-closure-package-times.data.ts';
 import {
   allRunnerNeedWays,
   runnerNeedWayOf,
@@ -11,17 +11,20 @@ import type {
   CommitTextReader,
   CommitTextsReader,
 } from './ci-push-checks-package-tests-check.ts';
-import type { SampleProfile, } from './ci-push-checks-package-tests-sample.ts';
+import {
+  type SampleProfile,
+  UNMEASURED_SAMPLE_COST,
+} from './ci-push-checks-package-tests-sample.ts';
 import type { PackageTestTarget, } from './ci-push-checks-package-tests-targets.ts';
 import { RUST_JOB_PREREQUISITES, } from './ci-push-checks-rust-job-prerequisites.data.ts';
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
-import { rustLintMillisecondsOf, } from './ci-push-checks-rust-lint-shards.ts';
+import { RUST_LINT_MILLISECONDS, } from './ci-push-checks-rust-lint-times.data.ts';
 import { RUNS_ALONE_NEED, } from './ci-push-checks-rust-tests-leg-needs.ts';
 import {
   CRATE_TEST_RUNNER_NEEDS,
   FIREFOX_NEED,
 } from './ci-push-checks-rust-tests-runner-needs.data.ts';
-import { crateTestMillisecondsOf, } from './ci-push-checks-rust-tests-shards.ts';
+import { CRATE_TEST_MILLISECONDS, } from './ci-push-checks-rust-tests-times.data.ts';
 import { isRecord, } from './package-test-kinds-manifests.ts';
 import { stripJsonComments, } from './rust-closure-preparation-repository.ts';
 import { RUST_UBUNTU_PACKAGES, } from './rust-ubuntu-packages.ts';
@@ -149,7 +152,7 @@ export function preparedClosureFoldersOf({
  ```
  */
 function closureCostOf(folder: string,): number {
-  return closurePackageMillisecondsOf({ folder, },);
+  return CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER[folder] ?? UNMEASURED_SAMPLE_COST;
 }
 
 /**
@@ -210,7 +213,7 @@ export function closureSampleOf({
  ```
  */
 function lintCostOf(folder: string,): number {
-  return rustLintMillisecondsOf({ folder, },);
+  return RUST_LINT_MILLISECONDS[folder] ?? UNMEASURED_SAMPLE_COST;
 }
 
 /**
@@ -297,6 +300,22 @@ export function rustLintSampleOf({
 }
 
 /**
+ One crate's measured time in the Rust tests job.
+
+ @param folder - the crate folder
+
+ @returns the milliseconds, or the cost of a crate nobody has measured
+
+ @example
+ ```ts
+ crateTestCostOf('package/logger/core');
+ ```
+ */
+function crateTestCostOf(folder: string,): number {
+  return CRATE_TEST_MILLISECONDS[folder] ?? UNMEASURED_SAMPLE_COST;
+}
+
+/**
  The Rust tests sample: plain crates, crates with a window test, Ubuntu package needs, build prerequisites and each kind
  of runner need a crate names.
 
@@ -356,7 +375,7 @@ export function rustTestsSampleOf({
       }
       return ways.size === 0 ? ['plain',] : [...ways,];
     },
-    costOf: crateTestMillisecondsOf,
+    costOf: crateTestCostOf,
     runs: 'Rust tests',
     counted: 'crate',
   };

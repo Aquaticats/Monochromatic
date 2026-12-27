@@ -41,6 +41,29 @@ const COMMAND_TIMEOUT_SECONDS = 30;
 const COMMAND_TIMEOUT_MILLISECONDS: number = COMMAND_TIMEOUT_SECONDS * MILLISECONDS_PER_SECOND;
 
 /**
+ Seconds a command past its bound is given to end by itself before it is killed. Git removes the locks it holds in its own
+ handler of the request, at once, so this only bounds a program that does not answer the request.
+ */
+const ENDING_GRACE_SECONDS = 5;
+
+/**
+ Milliseconds a command past its bound is given to end by itself when the caller names no grace of its own.
+ */
+const ENDING_GRACE_MILLISECONDS: number = ENDING_GRACE_SECONDS * MILLISECONDS_PER_SECOND;
+
+/**
+ What `git status` is told in its environment. Without it that command takes the index lock while it looks at the folder, only
+ to write back what it learned about file times, and every commit of the checkout waits for that lock meanwhile. On 2026-12-27
+ a `git status` killed at its bound left a half-written `index.lock` in the main checkout, which held back every commit there.
+ */
+const NO_OPTIONAL_LOCKS: Readonly<Record<string, string>> = { GIT_OPTIONAL_LOCKS: '0', };
+
+/**
+ The Git command that only reads and still takes a lock when nothing tells it not to.
+ */
+const READING_GIT_COMMAND = 'status';
+
+/**
  `execFile` with a promise result, which never goes through a shell. Typed through Node's own adapter contract, because the
  generic `promisify(execFile)` form trips `strict-void-return`
  (`doc/troubleshooting/oxlint-promisify-void-return.md`).
@@ -257,11 +280,15 @@ export function outputOfACommandThatThrew(caught: unknown,): CommandOutput {
 /**
  Runs one command.
 
+ A command past its bound is asked to end first and killed only when it does not, because a killed Git leaves its locks behind.
+
  @param command - the program, found on `PATH`
 
  @param words - its arguments, each kept whole
 
- @param timeoutMilliseconds - how long it may take before it is killed
+ @param timeoutMilliseconds - how long it may take before it is asked to end
+
+ @param endingGraceMilliseconds - how long it then has to end by itself before it is killed
 
  @param folder - the folder it runs in, which is this process's own when it names none
 
@@ -278,34 +305,88 @@ export async function runCommandWithChildProcess({
   command,
   words,
   timeoutMilliseconds = COMMAND_TIMEOUT_MILLISECONDS,
+  endingGraceMilliseconds = ENDING_GRACE_MILLISECONDS,
   folder,
   environment,
 }: {
   readonly command: string;
   readonly words: readonly string[];
   readonly timeoutMilliseconds?: number;
+  readonly endingGraceMilliseconds?: number;
   readonly folder?: string;
   readonly environment?: Readonly<Record<string, string>>;
 },): Promise<CommandOutput> {
+  /**
+   Variables added to the inherited environment, the caller's own last.
+   */
+  const added: Readonly<Record<string, string>> = {
+    ...(((command === 'git') && words.includes(READING_GIT_COMMAND,)) ? NO_OPTIONAL_LOCKS : {}),
+    ...environment,
+  };
+  /**
+   The command while it runs, with its process.
+   */
+  const running = execFileAsync(
+    command,
+    [...words,],
+    {
+      encoding: 'utf8',
+      maxBuffer: COMMAND_OUTPUT_BYTES,
+      ...(folder === undefined ? {} : { cwd: folder, }),
+      env: {
+        ...process.env,
+        ...added,
+      },
+    },
+  );
+  /**
+   Whether the bound passed and the command was asked to end.
+   */
+  const bound = { passed: false, };
+  /**
+   The two timers of the bound: the request to end, and the kill of a command that does not answer it. Both stop with this
+   call.
+   */
+  using timers: Disposable & {
+    kill?: ReturnType<typeof setTimeout>;
+    readonly request: ReturnType<typeof setTimeout>
+  } = {
+    [Symbol.dispose](): void {
+      clearTimeout(this.request,);
+      if (this.kill !== undefined)
+        clearTimeout(this.kill,);
+    },
+    request: setTimeout(
+      function askToEnd(): void {
+        bound.passed = true;
+        running.child
+          .kill('SIGTERM',);
+        timers.kill = setTimeout(
+          function endAtOnce(): void {
+            running.child
+              .kill('SIGKILL',);
+          },
+          endingGraceMilliseconds,
+        );
+      },
+      timeoutMilliseconds,
+    ),
+  };
   try {
     /**
      What the command printed.
      */
-    const done = await execFileAsync(
-      command,
-      [...words,],
-      {
-        encoding: 'utf8',
-        maxBuffer: COMMAND_OUTPUT_BYTES,
-        timeout: timeoutMilliseconds,
-        killSignal: 'SIGKILL',
-        ...(folder === undefined ? {} : { cwd: folder, }),
-        ...(environment === undefined ? {} : { env: {
-          ...process.env,
-          ...environment,
-        }, }),
-      },
-    );
+    const done = await running;
+    // A program may end with status 0 when it is asked to end, and its output is then cut off all the same.
+    if (bound.passed) {
+      return {
+        status: -1,
+        stdout: done.stdout,
+        stderr: done.stderr,
+        problem: `${command} was asked to end after ${String(timeoutMilliseconds,)} ms`,
+        killedByItsOwnBound: true,
+      };
+    }
     return {
       status: 0,
       stdout: done.stdout,
@@ -313,7 +394,7 @@ export async function runCommandWithChildProcess({
     };
   }
   catch (caught) {
-    // A command that exits non-zero, or that ran past its own bound and was killed, rejects here, and its own output is what
+    // A command that exits non-zero, or that ran past its own bound and was ended, rejects here, and its own output is what
     // the caller reads.
     return outputOfACommandThatThrew(caught,);
   }

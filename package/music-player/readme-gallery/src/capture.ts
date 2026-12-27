@@ -17,6 +17,10 @@
  @packageDocumentation
  */
 
+import {
+  rm,
+  symlink,
+} from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
@@ -123,12 +127,14 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
     SHARED_DATA_DIRECTORY,
   );
   /**
-   The libraries a session may open, each made when missing; the three built ones are checked for their first file.
-   The gallery library is opened at the place the capture rules name, so File details shows /mnt/Music rather than the
-   machine's scratch folder.
+   The libraries the run checks and copies; the gallery library is opened by sessions at the invented place the
+   capture rules name, so File details shows /mnt/Music rather than the machine's scratch folder.
    */
   const libraries: Readonly<Record<LibraryName, string>> = {
-    gallery: '/mnt/Music',
+    gallery: join(
+      request.scratchRoot,
+      LIBRARY_DIRECTORY,
+    ),
     loose: join(
       request.scratchRoot,
       LOOSE_LIBRARY_DIRECTORY,
@@ -183,6 +189,39 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
       to: libraries['trash-dark'],
     },),
   ],);
+  /**
+   Folder whose `Music` entry is bound at `/mnt` inside each session's own namespace.
+   */
+  const bindRoot = join(
+    request.scratchRoot,
+    'bind-root',
+  );
+  await ensureDirectory(bindRoot,);
+  await rm(
+    join(
+      bindRoot,
+      'Music',
+    ),
+    { force: true, },
+  );
+  await symlink(
+    libraries.gallery,
+    join(
+      bindRoot,
+      'Music',
+    ),
+  );
+  /**
+   The libraries sessions open; only the gallery library is opened at `/mnt/Music`.
+   */
+  const sessionLibraries: Readonly<Record<LibraryName, string>> = {
+    ...libraries,
+    gallery: '/mnt/Music',
+  };
+  /**
+   Bind mount that puts the generated gallery at `/mnt/Music` inside a session, without a host mount or personal path.
+   */
+  const bindPaths = [`${bindRoot}:/mnt`,];
 
   /**
    The compositor the toolchain installed, which hosts every session.
@@ -240,7 +279,8 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
       base: sessions,
       config,
       display,
-      libraries,
+      bindPaths,
+      libraries: sessionLibraries,
       pngDirectory,
       routing,
       sessionEntry,

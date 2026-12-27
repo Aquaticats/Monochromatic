@@ -29,7 +29,7 @@
 # and the Rust scaffolding calls the generated lift functions by class, name and descriptor.
 # Keep each generated `Scaffolding` object and its `native` methods, plus classes in
 # their descriptors, so R8 neither removes nor renames the `Java_...` bindings.
--keepclasseswithmembers,includedescriptorclasses class uniffi.**, dev.monochromatic.musicplayer.search.** { native <methods>; }
+-keepclasseswithmembers,includedescriptorclasses class uniffi.**, dev.monochromatic.musicplayer.search.**, dev.monochromatic.musicplayer.facts.** { native <methods>; }
 
 # Keep the shared `uniffi.UniffiKt` class and its public static functions, because Rust
 # resolves `uniffi/uniffiContinuationResume` by class, name and descriptor.
@@ -40,9 +40,17 @@
 # generated lifts by class, name and descriptor.
 -keep class dev.monochromatic.musicplayer.search.uniffi.UniffiKt { public static *; }
 
+# Keep the file-facts package's generated lift functions, because Rust resolves
+# `dev/monochromatic/musicplayer/facts/uniffi/UniffiKt.liftType*` by class, name and descriptor.
+-keep class dev.monochromatic.musicplayer.facts.uniffi.UniffiKt { public static *; }
+
 # Keep the generated search classes, members and names so the bindings survive shrinking even
 # before app code calls them, and Kotlin callers and JNI descriptors keep agreeing.
 -keep class dev.monochromatic.musicplayer.search.** { *; }
+
+# Keep the generated file-facts classes, members and names so the bindings survive shrinking even
+# before app code calls them, and Kotlin callers and JNI descriptors keep agreeing.
+-keep class dev.monochromatic.musicplayer.facts.** { *; }
 
 # Keep the generated shared runtime classes, members and names that every UniFFI package uses,
 # including scaffolding initialization and handle cleanup.

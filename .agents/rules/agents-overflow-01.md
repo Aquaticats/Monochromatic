@@ -679,6 +679,14 @@ A package is complete only with a `README.md`,
 zero lint errors,
 and passing tests that cover every exported code path.
 
+SHW:
+A program's README shows it near the top in what fits its type
+(`.cast`,
+raster or vector picture,
+and so on),
+light and dark if it has both,
+and links its releases and their workflow.
+
 TCV:
 Tests cover every implementation branch (sync/async,
 string/object,
@@ -1003,9 +1011,3 @@ doc family (`docs(planning)`),
 root file or tool (`pants`,
 `AGENTS.md`),
 or `*` for multi-package.
-
-GBN:
-Name branches `<type>/<scope>-<subject>`,
-like `feat/git-policy-cli-btrfs-worktree-add`,
-and integration branches for what they bundle.
-Never use a bare counter or review-round suffix.

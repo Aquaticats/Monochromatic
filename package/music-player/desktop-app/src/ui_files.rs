@@ -1,8 +1,9 @@
 //! Platform file actions behind the track menu:
-//! show in the file manager,
 //! copy the file name,
 //! move to the trash,
 //! and restore from the trash for Undo.
+//! Showing in the file manager lives in `monochromatic-show-in-file-manager`;
+//! the menu keeps that call and its words.
 //!
 //! What:
 //! each function performs one OS action and reports a `FileActionError` on failure.
@@ -52,8 +53,6 @@ use std::path::{
 #[derive(Debug)]
 pub enum FileActionError {
     /// The path has no parent folder to open.
-    // Only Linux opens the parent folder; the tests of the message read it on every system.
-    #[cfg(any(target_os = "linux", test))]
     NoParent(
         /// The path that has no parent.
         PathBuf,
@@ -66,6 +65,13 @@ pub enum FileActionError {
     /// The clipboard could not be written.
     Clipboard(
         /// What the system reported.
+        String,
+    ),
+    /// The file manager did not answer within its bound,
+    /// so nothing else was opened either.
+    NoAnswer(
+        /// How long it waited,
+        /// worded as the rest of the sentence.
         String,
     ),
     /// The file could not be moved to the trash;
@@ -101,7 +107,6 @@ impl fmt::Display for FileActionError {
     ) -> fmt::Result {
         // A path and a line the system wrote can be any length; the whole of each is logged where the error is shown.
         return match self {
-            #[cfg(any(target_os = "linux", test))]
             Self::NoParent(path) => write!(
                 formatter,
                 "{} has no folder to open",
@@ -121,6 +126,13 @@ impl fmt::Display for FileActionError {
                     detail_shown(detail)
                 )
             }
+            Self::NoAnswer(detail) => {
+                write!(
+                    formatter,
+                    "The file manager did not answer {}",
+                    detail_shown(detail)
+                )
+            }
             Self::Trash(sentence) | Self::Restore(sentence) => formatter.write_str(sentence),
         };
     }
@@ -128,67 +140,6 @@ impl fmt::Display for FileActionError {
 
 /// Lets `FileActionError` travel as a standard error value.
 impl std::error::Error for FileActionError {}
-
-/// What:
-/// `show_in_file_manager` opens the folder holding `path` with the file selected where the OS allows it.
-/// Why:
-/// Linux has no select-file route,
-/// so it opens the parent;
-/// macOS and Windows select the file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function showInFileManager(path: string): void { ... };
-/// ```
-#[cfg(target_os = "linux")]
-pub fn show_in_file_manager(path: &Path) -> Result<(), FileActionError> {
-    let Some(parent) = path.parent() else {
-        return Err(FileActionError::NoParent(path.to_path_buf()));
-    };
-    return spawn("xdg-open", &[parent.as_os_str()]);
-}
-
-/// What:
-/// `show_in_file_manager` on macOS opens Finder with the file selected (`open -R`).
-#[cfg(target_os = "macos")]
-pub fn show_in_file_manager(path: &Path) -> Result<(), FileActionError> {
-    return spawn("open", &[std::ffi::OsStr::new("-R"), path.as_os_str()]);
-}
-
-/// What:
-/// `show_in_file_manager` on Windows opens Explorer with the file selected (`explorer /select,`).
-#[cfg(windows)]
-pub fn show_in_file_manager(path: &Path) -> Result<(), FileActionError> {
-    let selection: std::ffi::OsString =
-        std::ffi::OsString::from(format!("/select,{}", path.display()));
-    return spawn("explorer", &[selection.as_os_str()]);
-}
-
-/// What:
-/// `show_in_file_manager` on other platforms reports that the action is unavailable.
-#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-pub fn show_in_file_manager(_path: &Path) -> Result<(), FileActionError> {
-    return Err(FileActionError::Spawn(
-        "no file manager is known for this platform".to_string(),
-    ));
-}
-
-/// What:
-/// `spawn` starts a program with arguments set by `configure` and does not wait for it.
-/// Why:
-/// a file manager stays open after the player continues,
-/// so the player must not block on it.
-fn spawn(
-    program: &str,
-    arguments: &[&std::ffi::OsStr],
-) -> Result<(), FileActionError> {
-    let mut command = std::process::Command::new(program);
-    command.args(arguments);
-    return match command.spawn() {
-        Ok(_child) => Ok(()),
-        Err(error) => Err(FileActionError::Spawn(format!("{program}: {error}"))),
-    };
-}
 
 /// What:
 /// `copy_text` writes `text` to the system clipboard.
