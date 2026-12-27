@@ -95,7 +95,8 @@ and one line.
   and taken out when it is removed.
   This is how a tool whose old command is gone moves a line that somebody wrote by hand.
 - `before-enter` has to come after everything else that changes what Enter does.
-  So a new line goes in front of its line.
+  So a new line goes in front of its line,
+  and a before-enter line that stands earlier in the file is moved to the end when its line is added.
 - A file is written in one step,
   a link is followed to the real file,
   and its rights stay.

@@ -148,30 +148,15 @@ pub fn every_shell(
     let mut changed: usize = 0;
     let mut failed: usize = 0;
     for file in files {
-        let has_it: bool = match file.has_the_line(tool) {
-            Ok(answer) => answer,
-            Err(problem) => {
-                failed += 1;
-                remark(&format!(
-                    "{}: {} cannot be changed: {problem}; it is about this line: {}",
-                    tool.name,
-                    file.shown(home),
-                    file.line(tool)
-                ));
-                continue;
-            }
-        };
-        if has_it {
-            continue;
-        }
         match file.add_the_line(tool) {
-            Ok(()) => {
+            Ok(true) => {
                 changed += 1;
                 say(&format!(
                     "{}: new terminals load its hook.",
                     file.shown(home)
                 ));
             }
+            Ok(false) => {}
             Err(problem) => {
                 failed += 1;
                 remark(&format!(

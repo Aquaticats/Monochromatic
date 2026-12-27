@@ -265,8 +265,11 @@ impl SettingsFile {
     }
 
     /// What:
-    /// Adds the comment and line to the file.
-    /// It does nothing when the line is already there.
+    /// Adds the comment and line to the file,
+    /// and says whether the file changed.
+    /// It does nothing when the line is already there,
+    /// except for before-enter,
+    /// whose line is moved to the end when it stands earlier.
     /// Why:
     /// What is set further up,
     /// such as `PATH`,
@@ -274,18 +277,19 @@ impl SettingsFile {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// addTheLine(tool: Tool): void
+    /// addTheLine(tool: Tool): boolean
     /// ```
     pub fn add_the_line(
         &self,
         tool: &Tool,
-    ) -> io::Result<()> {
+    ) -> io::Result<bool> {
         let text: String = self.read()?;
         let changed: String = add_to_text(tool, self.shell, &text);
         if changed == text {
-            return Ok(());
+            return Ok(false);
         }
-        return self.write(&changed);
+        self.write(&changed)?;
+        return Ok(true);
     }
 
     /// What:

@@ -318,13 +318,18 @@ pub(crate) fn change(
         if entry.ticked == *has_it {
             continue;
         }
-        let (result, done) = if entry.ticked {
-            (file.add_the_line(tool), "new terminals load its hook")
+        let result: io::Result<()> = if entry.ticked {
+            match file.add_the_line(tool) {
+                Ok(_changed) => Ok(()),
+                Err(problem) => Err(problem),
+            }
         } else {
-            (
-                file.remove_the_line(tool),
-                "new terminals no longer load its hook",
-            )
+            file.remove_the_line(tool)
+        };
+        let done: &str = if entry.ticked {
+            "new terminals load its hook"
+        } else {
+            "new terminals no longer load its hook"
         };
         match result {
             Ok(()) => {

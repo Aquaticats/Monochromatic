@@ -127,6 +127,34 @@ fn before_enter_block_start(
 }
 
 /// What:
+/// Whether the last line of this text that is not blank is a before-enter line for this shell.
+/// Why:
+/// Before-enter has to stay last,
+/// and its own line is moved there when it stands earlier in the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const beforeEnterIsLast = (shell: Shell, text: string): boolean => {
+///   const lines = text.split('\n').map((line) => line.trim()).filter((line) => line !== '');
+///   return lines.length > 0 && isABeforeEnterLine(shell, lines[lines.length - 1]);
+/// };
+/// ```
+fn before_enter_is_last(
+    shell: Shell,
+    text: &str,
+) -> bool {
+    let lines: Vec<&str> = text
+        .split('\n')
+        .map(|line| return line.trim())
+        .filter(|line| return !line.is_empty())
+        .collect();
+    return match lines.last() {
+        Some(last) => is_a_before_enter_line(shell, last),
+        None => false,
+    };
+}
+
+/// What:
 /// Whether a line stands inside of something that begins above it,
 /// which its indentation tells.
 /// Why:
@@ -227,15 +255,20 @@ pub fn add_the_line(
     shell: Shell,
     text: &str,
 ) -> String {
+    let line: String = line_for(tool, shell);
     if is_the_line_there(tool, shell, text) {
-        return text.to_owned();
+        let must_move: bool =
+            is_a_before_enter_line(shell, &line) && !before_enter_is_last(shell, text);
+        if !must_move {
+            return text.to_owned();
+        }
     }
     let cleaned: String = if is_any_line_of_tool_there(tool, shell, text) {
         remove_the_line(tool, shell, text)
     } else {
         text.to_owned()
     };
-    let block: String = format!("{}\n{}\n", tool.comment, line_for(tool, shell));
+    let block: String = format!("{}\n{line}\n", tool.comment);
     if let Some(offset) = before_enter_block_start(shell, &cleaned) {
         let before: &str = &cleaned[..offset];
         let after: &str = &cleaned[offset..];

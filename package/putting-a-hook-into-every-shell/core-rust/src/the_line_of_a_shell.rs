@@ -252,5 +252,6 @@ pub fn is_a_before_enter_line(
     let Some(content) = without_comment(line) else {
         return false;
     };
-    return content.contains(&format!("before-enter init {}", shell.name()));
+    return content.contains(&format!("before-enter init {}", shell.name()))
+        || content.contains(&format!("before-enter hook {}", shell.name()));
 }

@@ -214,6 +214,33 @@ fn a_shell_that_cannot_be_changed_does_not_hold_up_the_others() {
     assert!(fish.has_the_line(&tool).expect("reads"));
 }
 
+/// What:
+/// A line of an earlier command is taken out by `--no-shell` too.
+/// Why:
+/// An old line would otherwise fail after its command is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(noShell(tool, home, variables)).toBe(0);
+/// expect(readFileSync(bashrc, 'utf8')).toBe('one\ntwo\n');
+/// ```
+#[test]
+fn no_shell_takes_an_earlier_command_line_out() {
+    let home = fixture("no-shell-earlier-command");
+    let bin: PathBuf = fake_programs(&home, &[Shell::Bash]);
+    let tool = demo_tool(&[Shell::Bash]).replacing_earlier_start_commands(&["demo hook"]);
+    let variables = |name: &str| -> Option<OsString> {
+        return match name {
+            "PATH" => Some(bin.clone().into_os_string()),
+            _ => None,
+        };
+    };
+    let file = SettingsFile::of(Shell::Bash, &home, variables);
+    fs::write(&file.path, "one\neval \"$(demo hook bash)\"\ntwo\n").expect("writes");
+    assert_eq!(no_shell(&tool, &home, &variables), Ok(0));
+    assert_eq!(fs::read_to_string(&file.path).expect("reads"), "one\ntwo\n");
+}
+
 /// The sentence for an agent names the command that needs no question.
 #[test]
 fn the_sentence_for_an_agent_names_every_shell() {

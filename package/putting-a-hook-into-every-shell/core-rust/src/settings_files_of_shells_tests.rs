@@ -193,11 +193,17 @@ fn lines_written_by_hand_count_as_there() {
             fs::write(&file.path, &before).expect("writes");
             assert!(file.has_the_line(&tool).expect("reads"), "{line}");
             file.add_the_line(&tool).expect("adds nothing");
-            assert_eq!(
-                fs::read_to_string(&file.path).expect("reads"),
-                before,
-                "{line}"
-            );
+            if tool.name == "before-enter" {
+                let text = fs::read_to_string(&file.path).expect("reads");
+                assert!(text.trim_end().ends_with(&file.line(&tool)), "{text}");
+                assert_eq!(text.matches(&file.line(&tool)).count(), 1, "{text}");
+            } else {
+                assert_eq!(
+                    fs::read_to_string(&file.path).expect("reads"),
+                    before,
+                    "{line}"
+                );
+            }
             file.remove_the_line(&tool).expect("removes");
             assert_eq!(
                 fs::read_to_string(&file.path).expect("reads"),
@@ -235,6 +241,60 @@ fn an_earlier_command_line_is_replaced_and_removed() {
     assert!(added.contains(&tool.comment), "{added}");
     file.remove_the_line(&tool).expect("removes");
     assert_eq!(fs::read_to_string(&file.path).expect("reads"), "one\ntwo\n");
+}
+
+/// What:
+/// A before-enter line with the old command in the middle is replaced at the end.
+/// Why:
+/// The new line has to come after everything else that changes what Enter does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(file.addTheLine(beforeEnter)).toBe('one\ntwo\n# Checks...\nbefore-enter init bash\n');
+/// ```
+#[test]
+fn an_old_before_enter_line_in_the_middle_ends_up_last() {
+    let home = fixture("settings-before-enter-old-middle");
+    let tool = Tool::new(
+        "before-enter",
+        "# Checks typed lines before they run. To change that, type: before-enter init",
+        "before-enter init",
+        &[Shell::Bash],
+    )
+    .replacing_earlier_start_commands(&["before-enter hook"]);
+    let file = SettingsFile::of(Shell::Bash, &home, |_| return None);
+    fs::write(&file.path, "one\neval \"$(before-enter hook bash)\"\ntwo\n").expect("writes");
+    file.add_the_line(&tool).expect("adds");
+    let text = fs::read_to_string(&file.path).expect("reads");
+    assert!(!text.contains("before-enter hook"), "{text}");
+    assert!(text.starts_with("one\ntwo\n"), "{text}");
+    assert!(text.trim_end().ends_with(&file.line(&tool)), "{text}");
+}
+
+/// What:
+/// A new line goes before a before-enter line even with the old command.
+/// Why:
+/// Before-enter has to stay behind every other hook after an update.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(text.indexOf(other.comment)).toBeLessThan(text.indexOf('before-enter hook'));
+/// ```
+#[test]
+fn a_new_line_goes_before_an_old_before_enter_line_in_the_middle() {
+    let home = fixture("settings-before-enter-old-middle-other");
+    let other = demo_tool(&[Shell::Bash]);
+    let file = SettingsFile::of(Shell::Bash, &home, |_| return None);
+    fs::write(&file.path, "one\neval \"$(before-enter hook bash)\"\ntwo\n").expect("writes");
+    file.add_the_line(&other).expect("adds the other tool");
+    let text = fs::read_to_string(&file.path).expect("reads");
+    let other_at = text
+        .find(&other.comment)
+        .expect("the other comment is there");
+    let old_at = text
+        .find("before-enter hook")
+        .expect("the old line is there");
+    assert!(other_at < old_at, "{text}");
 }
 
 /// A comment that names the command is not our line,
