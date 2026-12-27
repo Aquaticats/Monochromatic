@@ -61,8 +61,9 @@ const OTHER_REQUIRED_FILES: readonly string[] = [
  ```
  */
 function indentOf(line: string,): number {
-  return line.length - line.trimStart()
-    .length;
+  return line.length
+    - line.trimStart()
+      .length;
 }
 
 /**
@@ -85,15 +86,19 @@ export function rustInputPatternsOf({
   readonly repositoryRoot: string;
 },): readonly string[] {
   /**
-   The workflow's lines.
+   The workflow's text.
    */
-  const lines = readFileSync(
+  const workflow = readFileSync(
     join(
       repositoryRoot,
       ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH,
     ),
     'utf8',
-  ).split('\n',);
+  );
+  /**
+   The workflow's lines.
+   */
+  const lines = workflow.split('\n',);
   /**
    Where the key stands.
    */
@@ -265,18 +270,32 @@ function namedFilesOf({
         .startsWith('//',);
     },)
     .join('\n',);
-  // oxlint-disable-next-line no-restricted-syntax/no-regex -- why regex: one line of Rust source, a fixed alternation of four literal leads, each ending at a quote; linear over the file.
+  /* oxlint-disable no-restricted-syntax/no-regex -- why regex: one line of Rust source, a fixed alternation of four literal leads, each ending at a quote; linear over the file. */
+  /**
+   The directive pattern.
+   */
   const directive = /#\[path\s*=\s*"(?<path>[^"\n]+)"|include(?:_str|_bytes)?!\(\s*"(?<include>[^"\n]+)"/gu;
+  /* oxlint-enable no-restricted-syntax/no-regex */
   /**
    The paths named.
    */
   const named: string[] = [];
   for (const match of code.matchAll(directive,)) {
     /**
+     The named groups of the match.
+     */
+    const groups = match.groups;
+    if (groups === undefined) continue;
+    /**
      The target the directive names.
      */
-    const target = match.groups?.path ?? match.groups?.include ?? '';
+    const target = groups.path
+      ?? groups.include
+      ?? '';
     if (target === '') continue;
+    /**
+     The target joined to the source file's folder.
+     */
     const joined = posix.join(
       posix.dirname(from,),
       target,
@@ -397,9 +416,16 @@ export function uncoveredRustInputsOf({
     }
   }
   /**
+   Every file and named outside file.
+   */
+  const candidates = [
+    ...files,
+    ...outside,
+  ];
+  /**
    The files no pattern covers.
    */
-  const uncoveredFiles = [...files, ...outside,].filter(function isUncovered(file: string,): boolean {
+  const uncoveredFiles = candidates.filter(function isUncovered(file: string,): boolean {
     return !isCovered({
       path: file,
       patterns,

@@ -208,13 +208,13 @@ await runStep(async function androidAppChecks(): Promise<void> {
   /**
    The Rust inputs the job's cache patterns leave uncovered.
    */
-  const rustInputs = uncoveredRustInputsOf({ repositoryRoot: checkout, },);
-  if (rustInputs.missingPaths.length > 0) {
-    for (const path of rustInputs.missingPaths) {
+  const { missingPaths, patterns, } = uncoveredRustInputsOf({ repositoryRoot: checkout, },);
+  if (missingPaths.length > 0) {
+    for (const path of missingPaths) {
       sayOnStandardError(`::error::ANDROID_APP_RUST_INPUTS in ${ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH} does not cover ${path}`,);
     }
     failWith({
-      message: `::error::ANDROID_APP_RUST_INPUTS in ${ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH} holds ${String(rustInputs.patterns.length,)} patterns and misses ${String(rustInputs.missingPaths.length,)} paths; add them to it.`,
+      message: `::error::ANDROID_APP_RUST_INPUTS in ${ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH} holds ${String(patterns.length,)} patterns and misses ${String(missingPaths.length,)} paths; add them to it.`,
       status: 1,
     },);
   }

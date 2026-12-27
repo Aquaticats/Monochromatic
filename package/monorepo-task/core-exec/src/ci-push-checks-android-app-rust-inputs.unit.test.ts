@@ -223,10 +223,14 @@ audio-file-facts = { path = "../../../audio-file-facts/core-rust" }
             },);
             expect(run.status,).toBe(1,);
             expect(run.stdout,).toBe('',);
-            expect(run.stderr.split('\n',)
+            /**
+             The step's error lines, without the empty tail.
+             */
+            const errors = run.stderr.split('\n',)
               .filter(function isLine(line: string,): boolean {
                 return line !== '';
-              },),).toStrictEqual([
+              },);
+            expect(errors,).toStrictEqual([
               '::error::ANDROID_APP_RUST_INPUTS in .github/workflows/push-checks.yml does not cover package/audio-file-facts/core-rust',
               '::error::ANDROID_APP_RUST_INPUTS in .github/workflows/push-checks.yml does not cover package/music-player/outside.txt',
               '::error::ANDROID_APP_RUST_INPUTS in .github/workflows/push-checks.yml holds 7 patterns and misses 2 paths; add them to it.',
