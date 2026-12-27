@@ -211,7 +211,7 @@ pub struct Evidence {
     /// What the lock's content is,
     ///  when it was judged:
     ///  absent when another proof already showed a live owner.
-    pub content: Option<IndexContent>,
+    pub(crate) content: Option<IndexContent>,
 }
 
 /// Judges the lock file at `lock_path`,

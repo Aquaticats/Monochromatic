@@ -201,7 +201,7 @@ fn the_lock_is_taken_before_the_index_is_read() {
     let parent: PathBuf = fixture("index-files-lock-first");
     std::fs::create_dir(parent.join("index"))
         .expect("a directory where the index would be: reading it fails");
-    std::fs::write(parent.join("index.lock"), b"another command\n")
+    std::fs::write(parent.join("index.lock"), whole_index_bytes())
         .expect("the other command's lock");
     let line: String = refresh_index_file(parent.join("index").as_path(), parent.as_path());
     assert!(
@@ -210,7 +210,7 @@ fn the_lock_is_taken_before_the_index_is_read() {
     );
     assert_eq!(
         std::fs::read(parent.join("index.lock")).expect("lock kept"),
-        b"another command\n"
+        whole_index_bytes()
     );
     remove(parent.as_path());
 }
@@ -227,8 +227,7 @@ fn a_rewrite_under_the_held_lock_keeps_the_lock_and_a_foreign_lock_blocks_it() {
     copy_of(root.as_path(), copy.as_path());
     let index: PathBuf = copy.join(".git/index");
     let before: Vec<u8> = std::fs::read(index.as_path()).expect("index");
-    std::fs::write(copy.join(".git/index.lock"), b"git add is writing here\n")
-        .expect("foreign lock");
+    std::fs::write(copy.join(".git/index.lock"), whole_index_bytes()).expect("foreign lock");
     let blocked: String = refresh_index_file_locked(
         index.as_path(),
         copy.as_path(),
@@ -823,7 +822,7 @@ fn an_entry_the_provider_does_not_know_keeps_its_stored_fields() {
 #[test]
 fn an_existing_index_or_a_held_lock_ends_the_install_untouched() {
     let (root, seed, admin, held, fields) = seed_and_admin("install-index-refused");
-    std::fs::write(admin.join("index.lock"), b"theirs").expect("their lock");
+    std::fs::write(admin.join("index.lock"), whole_index_bytes()).expect("their lock");
     assert!(
         install_index_in(
             &held,
@@ -838,7 +837,7 @@ fn an_existing_index_or_a_held_lock_ends_the_install_untouched() {
     );
     assert_eq!(
         std::fs::read(admin.join("index.lock")).expect("lock"),
-        b"theirs"
+        whole_index_bytes()
     );
     assert!(!admin.join("index").exists());
     std::fs::remove_file(admin.join("index.lock")).expect("their lock goes");
@@ -857,7 +856,7 @@ fn an_existing_index_or_a_held_lock_ends_the_install_untouched() {
     );
     assert_eq!(
         std::fs::read(admin.join("index")).expect("index"),
-        b"theirs"
+        whole_index_bytes()
     );
     assert!(!admin.join("index.lock").exists(), "our lock went");
     remove(root.as_path());
@@ -886,7 +885,7 @@ fn an_index_written_before_the_publication_is_not_replaced() {
     assert!(error.contains("cannot be put in place"), "{error}");
     assert_eq!(
         std::fs::read(admin.join("index")).expect("index"),
-        b"theirs"
+        whole_index_bytes()
     );
     assert!(!admin.join("index.lock").exists(), "our lock went");
     remove(root.as_path());
@@ -901,7 +900,7 @@ fn a_lock_replaced_before_the_publication_does_not_change_the_file_published() {
     let mut replace = || {
         std::fs::rename(admin.join("index.lock"), admin.join("index.lock.moved"))
             .expect("our lock moved away");
-        std::fs::write(admin.join("index.lock"), b"theirs").expect("their lock");
+        std::fs::write(admin.join("index.lock"), whole_index_bytes()).expect("their lock");
     };
     install_index_in_with(
         &held,
@@ -943,7 +942,7 @@ fn a_lock_taken_right_after_the_publication_stays() {
     let mut take_lock = || {
         std::fs::rename(admin.join("index.lock"), admin.join("index.lock.moved"))
             .expect("our lock moves");
-        std::fs::write(admin.join("index.lock"), b"the next writer").expect("their lock");
+        std::fs::write(admin.join("index.lock"), whole_index_bytes()).expect("their lock");
     };
     install_index_in_with(
         &held,
@@ -960,7 +959,7 @@ fn a_lock_taken_right_after_the_publication_stays() {
     .expect("installed");
     assert_eq!(
         std::fs::read(admin.join("index.lock")).expect("lock"),
-        b"the next writer",
+        whole_index_bytes(),
         "released only while the name still holds our file"
     );
     assert!(admin.join("index").is_file());
@@ -1094,7 +1093,7 @@ fn an_unlinked_lock_fails_the_install_closed() {
     let (root, seed, admin, held, fields) = seed_and_admin("install-index-lock-unlinked");
     let mut unlink = || {
         std::fs::remove_file(admin.join("index.lock")).expect("our lock is unlinked");
-        std::fs::write(admin.join("index.lock"), b"theirs").expect("their lock");
+        std::fs::write(admin.join("index.lock"), whole_index_bytes()).expect("their lock");
     };
     let error: String = install_index_in_with(
         &held,
@@ -1113,7 +1112,7 @@ fn an_unlinked_lock_fails_the_install_closed() {
     assert!(!admin.join("index").exists());
     assert_eq!(
         std::fs::read(admin.join("index.lock")).expect("lock"),
-        b"theirs"
+        whole_index_bytes()
     );
     remove(root.as_path());
 }
@@ -1219,4 +1218,14 @@ fn a_named_pipe_where_a_registration_gitdir_belongs_is_left_out_at_once() {
         scan.left_out[0].reason
     );
     remove(parent.as_path());
+}
+
+fn whole_index_bytes() -> Vec<u8> {
+    let mut bytes: Vec<u8> = b"DIRC\0\0\0\x02\0\0\0\0".to_vec();
+    let checksum: [u8; 20] =
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
+            bytes.as_slice(),
+        );
+    bytes.extend_from_slice(&checksum);
+    return bytes;
 }

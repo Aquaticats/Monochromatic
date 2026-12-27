@@ -4335,7 +4335,8 @@ fn a_kill_in_the_middle_of_putting_an_install_back_is_finished_by_the_next_comma
     );
     git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
     let index_lock: PathBuf = repo.join(".git/index.lock");
-    std::fs::write(index_lock.as_path(), b"another program's lock").expect("the index lock");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    std::fs::write(index_lock.as_path(), whole).expect("the index lock");
     let saved = run_commit(
         &fixture,
         repo.as_path(),

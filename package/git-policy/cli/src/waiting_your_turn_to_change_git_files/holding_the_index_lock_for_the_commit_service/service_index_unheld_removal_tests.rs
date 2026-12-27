@@ -19,6 +19,11 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
     told_words,
 };
 use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::own_identity;
+use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
+    folder_of,
+    identity_of_process,
+    record_text,
+};
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::the_hold_on_the_index_lock::{
     acquire_on,
     acquire_within,
@@ -1743,5 +1748,55 @@ fn an_unjudged_index_version_keeps_the_lock() {
         Unheld::Kept
     );
     assert!(lock.exists(), "an unjudged index version keeps the lock");
+    remove(root.as_path());
+}
+
+/// A cut lock whose PID file names a number this table does not have and which no record of the wrapper's commands names is kept:
+/// a Git in another PID namespace or container may be writing at that moment.
+#[test]
+fn a_cut_index_lock_with_an_unknown_pid_and_no_record_is_kept() {
+    let (root, index) = index_in("cut-index-no-record");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-no-record-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let pid: i64 = dead_pid();
+    std::fs::write(lock_pid_path(&index), format!("pid {pid}\n"))
+        .expect("the PID file of a process this table does not have");
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    assert_eq!(outcome, Unheld::Kept);
+    assert_eq!(std::fs::read(&lock).expect("the lock stays"), cut);
+    remove(root.as_path());
+}
+
+/// A cut lock whose PID file names an unknown number is removed when a record of the wrapper's own commands proves that process ended.
+#[test]
+fn a_cut_index_lock_with_a_record_of_the_gone_process_is_removed() {
+    let (root, index) = index_in("cut-index-recorded-gone");
+    let lock: PathBuf = lock_path_of(&index);
+    let whole: Vec<u8> = index_with_extensions("cut-index-recorded-gone-source", "2");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
+    let mut child: std::process::Child =
+        spawn_owned(&mut std::process::Command::new("sleep").arg("30"))
+            .expect("a process that will end");
+    let pid: i64 = i64::from(child.id());
+    let identity: String = identity_of_process(pid).expect("its identity while it runs");
+    child.kill().expect("the process ends");
+    wait_within(child, A_CHILD_ENDS_WITHIN).expect("reaped");
+    std::fs::write(lock_pid_path(&index), format!("pid {pid}\n")).expect("the PID file");
+    let folder: PathBuf = folder_of(index.parent().expect("the git directory"));
+    std::fs::create_dir_all(folder.as_path()).expect("the record folder");
+    std::fs::write(
+        folder.join("record-killed-status"),
+        record_text(&[("child", pid, identity)]),
+    )
+    .expect("the record of our killed command");
+    let outcome: Unheld = remove_if_unowned(&SYSTEM, &index, &complete_and_empty);
+    assert!(
+        matches!(outcome, Unheld::Removed(_)),
+        "a recorded gone process lets the cut lock go: {outcome:?}"
+    );
+    assert!(!lock.exists());
     remove(root.as_path());
 }

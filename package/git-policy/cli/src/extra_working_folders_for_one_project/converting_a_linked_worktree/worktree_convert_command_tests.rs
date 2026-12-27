@@ -255,7 +255,11 @@ fn the_undone_conversions_are_counted_in_the_summary() {
 fn a_refused_named_worktree_is_status_one_and_a_failure_is_status_two() {
     let (parent, root) = two_worktrees("convert-command-named");
     let platform: Arc<dyn Platform + Send + Sync> = Arc::new(PlainPlatform::new());
-    std::fs::write(root.join(".git/worktrees/wt/index.lock"), b"another git").expect("lock");
+    std::fs::write(
+        root.join(".git/worktrees/wt/index.lock"),
+        whole_index_bytes(),
+    )
+    .expect("lock");
     let named: ConvertArguments = ConvertArguments {
         paths: vec![std::ffi::OsString::from("wt")],
         ..ConvertArguments::default()
@@ -508,4 +512,14 @@ fn all_covers_a_link_spelled_registration_and_says_what_it_leaves_out() {
         "{real_lines:#?}"
     );
     remove(parent.as_path());
+}
+
+fn whole_index_bytes() -> Vec<u8> {
+    let mut bytes: Vec<u8> = b"DIRC\0\0\0\x02\0\0\0\0".to_vec();
+    let checksum: [u8; 20] =
+        crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha1(
+            bytes.as_slice(),
+        );
+    bytes.extend_from_slice(&checksum);
+    return bytes;
 }
