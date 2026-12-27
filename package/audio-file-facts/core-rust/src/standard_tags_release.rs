@@ -125,7 +125,7 @@ pub(crate) fn standard_tag_in_release(standard: &StandardTag) -> Option<Standard
             "Part",
             v.to_string(),
             false,
-            Part::PartNumber,
+            Part::PieceNumber,
         )),
         StandardTag::PartTitle(v) => plain(Section::Release, "Part title", v.to_string()),
         StandardTag::PartTotal(v) => Some(entry(
@@ -133,7 +133,7 @@ pub(crate) fn standard_tag_in_release(standard: &StandardTag) -> Option<Standard
             "Part",
             v.to_string(),
             false,
-            Part::PartTotal,
+            Part::PieceTotal,
         )),
         StandardTag::Period(v) => plain(Section::Release, "Period", v.to_string()),
         StandardTag::PlayCounter(v) => plain(Section::Release, "Play count", v.to_string()),

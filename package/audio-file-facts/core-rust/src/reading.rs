@@ -112,9 +112,7 @@ pub fn read_facts(
         return codec_bit_depth_kind(params.codec);
     });
     let bits_per_sample = audio_params.and_then(|params| {
-        if bit_kind.is_none() {
-            return None;
-        }
+        bit_kind?;
         return params.bits_per_sample.or(params.bits_per_coded_sample);
     });
     let float_bits = bit_kind.unwrap_or(false);

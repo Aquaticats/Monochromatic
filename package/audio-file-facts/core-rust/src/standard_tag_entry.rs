@@ -60,9 +60,9 @@ pub(crate) enum Part {
     /// A movement total in a movement pair.
     MovementTotal,
     /// A part number in a part pair.
-    PartNumber,
+    PieceNumber,
     /// A part total in a part pair.
-    PartTotal,
+    PieceTotal,
     /// A volume number in a volume pair.
     VolumeNumber,
     /// A volume total in a volume pair.

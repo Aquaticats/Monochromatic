@@ -52,8 +52,8 @@ impl Pairs {
             Part::DiscTotal => push_unique(&mut self.disc.totals, value),
             Part::MovementNumber => push_unique(&mut self.movement.numbers, value),
             Part::MovementTotal => push_unique(&mut self.movement.totals, value),
-            Part::PartNumber => push_unique(&mut self.part.numbers, value),
-            Part::PartTotal => push_unique(&mut self.part.totals, value),
+            Part::PieceNumber => push_unique(&mut self.part.numbers, value),
+            Part::PieceTotal => push_unique(&mut self.part.totals, value),
             Part::VolumeNumber => push_unique(&mut self.volume.numbers, value),
             Part::VolumeTotal => push_unique(&mut self.volume.totals, value),
             Part::SeasonNumber => push_unique(&mut self.season.numbers, value),
@@ -70,17 +70,17 @@ impl Pairs {
         &self,
         part: &Part,
     ) -> bool {
-        let values = match part {
+        let picked = match part {
             Part::TrackNumber | Part::TrackTotal => Some(&self.track),
             Part::DiscNumber | Part::DiscTotal => Some(&self.disc),
             Part::MovementNumber | Part::MovementTotal => Some(&self.movement),
-            Part::PartNumber | Part::PartTotal => Some(&self.part),
+            Part::PieceNumber | Part::PieceTotal => Some(&self.part),
             Part::VolumeNumber | Part::VolumeTotal => Some(&self.volume),
             Part::SeasonNumber | Part::SeasonTotal => Some(&self.season),
             Part::EpisodeNumber | Part::EpisodeTotal => Some(&self.episode),
             _ => None,
         };
-        let Some(values) = values else {
+        let Some(values) = picked else {
             return false;
         };
         return !values.numbers.is_empty() || !values.totals.is_empty();
