@@ -60,7 +60,7 @@
   "package/opened-files/core-rust": 20774,
   "package/parallel-work-within-a-budget/core-rust": 9861,
   "package/pnpm-shadow/cli": 82833,
-  "package/podman-shadow/cli": 27025,
+  "package/podman-shadow/cli": 900000,
   "package/search-shadow/cli": 72059,
   "package/secret-store/cli": 240302,
   "package/show-in-file-manager/core-rust": 15000,
