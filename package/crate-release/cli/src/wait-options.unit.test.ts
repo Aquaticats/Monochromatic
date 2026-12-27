@@ -134,26 +134,26 @@ await describe({
                 githubRelease: { sourcePackage: true, builds: { 'x86_64-unknown-linux-gnu': 'ubuntu-24.04' } },
               },
             }));
-            expect(await parseWaitArguments({
+            expect((await parseWaitArguments({
               argv: ['--crate-name', 'monochromatic-file-enforcer', sha, '0.1.3-alpha.1'],
               root: '/repo',
               registry: () => registry,
-            }).shipsReleaseArchives).toBe(false);
-            expect(await parseWaitArguments({
+            })).shipsReleaseArchives).toBe(false);
+            expect((await parseWaitArguments({
               argv: ['--crate-name', 'forbidden-strings', sha, '0.6.1'],
               root: '/repo',
               registry: () => registry,
-            }).shipsReleaseArchives).toBe(true);
-            expect(await parseWaitArguments({
+            })).shipsReleaseArchives).toBe(true);
+            expect((await parseWaitArguments({
               argv: ['--crate-name', 'forbidden-strings', sha, '0.6.1'],
               root: '/repo',
               registry: () => registry,
-            }).assetTemplates).toEqual([...defaultAssetTemplates, sourcePackageAssetTemplate]);
-            expect(await parseWaitArguments({
+            })).assetTemplates).toEqual([...defaultAssetTemplates, sourcePackageAssetTemplate]);
+            expect((await parseWaitArguments({
               argv: ['--crate-name', 'unlisted-crate', sha, '1.0.0'],
               root: '/repo',
               registry: () => registry,
-            }).shipsReleaseArchives).toBe(true);
+            })).shipsReleaseArchives).toBe(true);
           },
         }),
         it({

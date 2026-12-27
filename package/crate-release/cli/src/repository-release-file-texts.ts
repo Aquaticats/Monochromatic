@@ -151,48 +151,62 @@ async function listFilesInFolders(root: string): Promise<{
   const manifests: string[] = [];
   const lockfiles: string[] = [];
   /**
-   Recursively visit one directory, skipping folders that hold no crate manifest.
+   Read one level of directories and then the levels below it.
 
-   @param relativeDirectory - repository-relative directory, empty for the root
+   @param relativeDirectories - repository-relative directories of one level
    */
-  async function visit(relativeDirectory: string): Promise<void> {
-    let entries: readonly Dirent[];
-    try {
-      entries = await readdir(
-        join(
-          root,
-          ...relativeDirectory.split(posix.sep)
-        ),
-        { withFileTypes: true },
-      );
-    }
-    catch (error) {
-      if (isMissingPath(error))
-        return;
-      throw new CrateReleaseError(
-        `Cannot read the repository folder ${relativeDirectory === '' ? root : relativeDirectory}: ${caughtValueText(error)}`,
-        { cause: error }
-      );
-    }
-    for (const entry of entries) {
-      const path = relativeDirectory === '' ? entry.name : posix.join(
-        relativeDirectory,
-        entry.name
-      );
-      if (entry.isDirectory()) {
-        if (!skippedDirectories.has(entry.name))
-          await visit(path);
-        continue;
+  async function visitLevel(relativeDirectories: readonly string[]): Promise<void> {
+    const listings = await Promise.all(relativeDirectories.map(async function readFolder(relativeDirectory: string): Promise<{
+      readonly relativeDirectory: string;
+      readonly entries: readonly Dirent[];
+    } | undefined> {
+      try {
+        return {
+          relativeDirectory,
+          entries: await readdir(
+            join(
+              root,
+              ...relativeDirectory.split(posix.sep)
+            ),
+            { withFileTypes: true }
+          ),
+        };
       }
-      if (!entry.isFile())
+      catch (error) {
+        if (isMissingPath(error))
+          return undefined;
+        throw new CrateReleaseError(
+          `Cannot read the repository folder ${relativeDirectory === '' ? root : relativeDirectory}: ${caughtValueText(error)}`,
+          { cause: error }
+        );
+      }
+    }));
+    const following: string[] = [];
+    for (const listing of listings) {
+      if (listing === undefined)
         continue;
-      if (entry.name === manifestFileName && path.startsWith('package/'))
-        manifests.push(path);
-      if (entry.name === lockFileName)
-        lockfiles.push(path);
+      for (const entry of listing.entries) {
+        const path = listing.relativeDirectory === '' ? entry.name : posix.join(
+          listing.relativeDirectory,
+          entry.name
+        );
+        if (entry.isDirectory()) {
+          if (!skippedDirectories.has(entry.name))
+            following.push(path);
+          continue;
+        }
+        if (!entry.isFile())
+          continue;
+        if (entry.name === manifestFileName && path.startsWith('package/'))
+          manifests.push(path);
+        if (entry.name === lockFileName)
+          lockfiles.push(path);
+      }
     }
+    if (following.length > 0)
+      await visitLevel(following);
   }
-  await visit('');
+  await visitLevel(['']);
   return {
     manifests: manifests.toSorted(),
     lockfiles: lockfiles.toSorted(),
