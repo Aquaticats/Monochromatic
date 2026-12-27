@@ -1319,10 +1319,17 @@ the percentage as text,
 and a slider over the width of the text column.
 At **0%** the text reads **0%,
 silent** and the speaker is crossed out.
-The slider moves in whole percentages from 0 to 100 and starts at 100;
-the first quarter of a 48 dp touch target (12 dp) is 0%,
-and from there to the right end the percentages are even,
-so dragging to the left end gives 0% and every percentage is reachable.
+The slider moves in whole percentages from 0 to 100 and starts at 100.
+A piece at each end counts as that end,
+0% or 100%:
+a quarter of a 48 dp touch target,
+and the way a finger moves on this device before a drag starts,
+because the handle stays that much behind the finger.
+Between the two pieces the percentages are even,
+so both ends are easy to reach and every percentage is reachable.
+The arrow keys move by one percentage and Page Up and Page Down by ten,
+counted in percentages and not in places on the bar,
+so they leave both ends as well.
 The change is heard while the slider moves through a ramp only long enough not to click,
 and the percentage is written to the session preferences under `app_volume_percent` when the drag ends.
 A kept value that is missing or unreadable counts as 100%,
