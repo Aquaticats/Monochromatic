@@ -15283,3 +15283,16 @@ Ranking:
 leave > age-out > stop once,
 because everything past the first interrupts a commit somebody asked for,
 and 8 leftovers are a small price for never failing one.
+
+
+### A stale untracked cache never decides a refusal or a keeping
+
+Git's untracked cache can keep a folder listed as \ after its last
+non-ignored file was deleted while ignored files remain. A status answer that
+would refuse or keep is asked a second time with \n(or \), only when the first answer would refuse or
+keep. This covers the removal of a worktree and its resume, the service's real
+\, the copy of an add, a merge over a checkout and the
+dirty check policy. A real new file in that folder still refuses and keeps.
+The sweep's cleanliness scan uses \ and an
+ignored-directory listing, neither of which met the stale line; \ asks
+no such status and does not meet it either.
