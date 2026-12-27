@@ -26,6 +26,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 // ```ts
 // import { Column, Row, Spacer } from "compose/foundation/layout";
 // ```
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -364,20 +365,10 @@ internal fun appVolumeSettingRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(SETTINGS_ROW_TEXT_FOLLOWING_GAP))
-            Slider(
-                state = sliderState,
-                onValueChange = { rawPercent ->
-                    var clampedRaw: Float = rawPercent.coerceIn(0f, FULL_APP_VOLUME_PERCENT.toFloat())
-                    rawSliderPosition = clampedRaw
-                    sliderState.value = clampedRaw
-                    var whole: Int = appVolumePercentForSlider(rawPercent = clampedRaw, trackWidthDp = trackWidthDp)
-                    lastReportedPercent = whole
-                    onVolumeChange(whole)
-                },
-                onValueChangeFinished = onVolumeCommit,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minWidth = VOLUME_TOUCH_TARGET, minHeight = VOLUME_TOUCH_TARGET)
+                    .height(VOLUME_TOUCH_TARGET)
                     .testTag(APP_VOLUME_SLIDER_TAG)
                     .onSizeChanged { size ->
                         var nextWidth: Float = size.width / density
@@ -387,7 +378,7 @@ internal fun appVolumeSettingRow(
                             sliderState.value = rawSliderPosition
                         }
                     }
-                    .semantics {
+                    .semantics(mergeDescendants = true) {
                         contentDescription = APP_VOLUME_TITLE
                         stateDescription = appVolumePercentText(percent)
                         progressBarRangeInfo = ProgressBarRangeInfo(
@@ -405,15 +396,29 @@ internal fun appVolumeSettingRow(
                             true
                         }
                     },
-                interactionSource = sliderSource,
-                thumb = {
-                    SliderDefaults.Thumb(
-                        interactionSource = sliderSource,
-                        enabled = true,
-                        modifier = Modifier.focusRingOf(sliderSource, CircleShape),
-                    )
-                },
-            )
-        }
+                contentAlignment = Alignment.Center,
+            ) {
+                Slider(
+                    state = sliderState,
+                    onValueChange = { rawPercent ->
+                        var clampedRaw: Float = rawPercent.coerceIn(0f, FULL_APP_VOLUME_PERCENT.toFloat())
+                        rawSliderPosition = clampedRaw
+                        sliderState.value = clampedRaw
+                        var whole: Int = appVolumePercentForSlider(rawPercent = clampedRaw, trackWidthDp = trackWidthDp)
+                        lastReportedPercent = whole
+                        onVolumeChange(whole)
+                    },
+                    onValueChangeFinished = onVolumeCommit,
+                    modifier = Modifier.fillMaxWidth().height(VOLUME_TOUCH_TARGET),
+                    interactionSource = sliderSource,
+                    thumb = {
+                        SliderDefaults.Thumb(
+                            interactionSource = sliderSource,
+                            enabled = true,
+                            modifier = Modifier.focusRingOf(sliderSource, CircleShape),
+                        )
+                    },
+                )
+            }
     }
 }
