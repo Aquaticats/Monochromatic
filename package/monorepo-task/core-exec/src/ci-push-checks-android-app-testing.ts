@@ -117,3 +117,8 @@ export {
   rustInputPatternsOf,
   uncoveredRustInputsOf,
 } from './ci-push-checks-android-app-rust-inputs.ts';
+export {
+  ANDROID_APP_RUST_TOOL_LOCK_ROWS,
+  androidAppRustToolRowsDigestOf,
+  uncoveredRustToolRowsOf,
+} from './ci-push-checks-android-app-rust-tool-rows.ts';

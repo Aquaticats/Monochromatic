@@ -4909,18 +4909,28 @@ A task passes when it exits 0 and also shows that it did its work
 The app's suite has to report at least one test class for each `*Test.kt` file under `app/src/test`,
 so a `--tests` filter or a moved folder turns the check red instead of passing on a handful of classes.
 
-The app's Rust build and Clippy are kept by GitHub's own `hashFiles` over the job's `ANDROID_APP_RUST_INPUTS`
-(`.github/workflows/push-checks.yml`).
+The app's Rust build and Clippy are keyed by GitHub's own `hashFiles` over the job's `ANDROID_APP_RUST_INPUTS`
+(`.github/workflows/push-checks.yml`) and by the digest of the `chromapm.lock.json` rows the two tasks use,
+which `src/ci-push-checks-android-app-rust-key.ts` writes to the key step's output.
 The patterns cover every crate folder the app's native manifest reaches through `path` entries,
 the one file outside them named by `#[path]` in `search-core`,
-the root `.cargo/config.toml` and `clippy.toml`,
-`chromapm.lock.json` and the app's `BUILD`,
+the root `.cargo/config.toml` and `clippy.toml`
+and the app's `BUILD`,
 and exclude `**/target/**` and the app's build outputs.
+`chromapm.lock.json` is not among the patterns,
+because a change of another tool's row must leave the key.
+`src/ci-push-checks-android-app-rust-tool-rows.ts` names the rows the tasks use
+(`rust`,
+`cargo:cargo-ndk`,
+`cmake` and `android-sdk`)
+and reports every locked tool the two tasks start that the list leaves out;
+`src/ci-push-checks-android-app-checks.ts` calls it before its first task,
+and the unit test holds the same check over the repository.
 `src/ci-push-checks-android-app-rust-inputs.ts` follows each crate's `Cargo.toml` and reads every
 `#[path]`,
 `include!`,
 `include_str!` and `include_bytes!`.
-`src/ci-push-checks-android-app-checks.ts` calls it before its first task,
+`src/ci-push-checks-android-app-checks.ts` calls the input check before its first task,
 so the Android checks turn red and name each uncovered path when a new crate or file is missing from the list,
 and `src/ci-push-checks-android-app-rust-inputs.unit.test.ts` holds the same check over the repository.
 

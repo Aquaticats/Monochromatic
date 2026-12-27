@@ -24,9 +24,11 @@ import { fileURLToPath, } from 'node:url';
 
 import {
   ANDROID_APP_RUST_INPUTS_WORKFLOW_PATH,
+  androidAppRustToolRowsDigestOf,
   isCovered,
   rustInputPatternsOf,
   uncoveredRustInputsOf,
+  uncoveredRustToolRowsOf,
 } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 import { createStepFixture, } from './github-actions-step-fixture.ts';
 import {
@@ -134,12 +136,165 @@ await describe({
               ),
               'utf8',
             );
+            expect(patterns,).not.toContain('chromapm.lock.json',);
             for (const role of [
               'build',
               'clippy',
             ]) {
-              expect(workflow,).toContain(`key: music-player-android-rust-v1-${role}-\${{ runner.os }}-\${{ runner.arch }}-\${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}`,);
+              expect(workflow,).toContain(`key: music-player-android-rust-v1-${role}-\${{ runner.os }}-\${{ runner.arch }}-\${{ steps.android-rust-key.outputs.tool-rows }}-\${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}`,);
             }
+          },
+        },),
+        it({
+          name: 'reads the lock rows of every locked tool the two cached tasks start',
+          fn: async () => {
+            expect(uncoveredRustToolRowsOf({ repositoryRoot: REPOSITORY_ROOT, },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'keeps its digest when another tool row changes and moves it when a row the tasks use changes',
+          fn: async () => {
+            /**
+             The real lock's text.
+             */
+            const lockText = readFileSync(
+              join(
+                REPOSITORY_ROOT,
+                'chromapm.lock.json',
+              ),
+              'utf8',
+            );
+            const lock = JSON.parse(lockText,) as {
+              readonly tools: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+            };
+            /**
+             The lock with one row's version changed.
+
+             @param row - the lock row to change
+
+             @returns the lock text
+             */
+            function withChangedRow({ row, }: { readonly row: string; },): string {
+              const current = lock.tools[row];
+              if (current === undefined) throw new Error(`chromapm.lock.json has no ${row} row`,);
+              return JSON.stringify({
+                ...lock,
+                tools: {
+                  ...lock.tools,
+                  [row]: {
+                    ...current,
+                    version: `${String(current.version ?? '')}-changed`,
+                  },
+                },
+              },);
+            }
+            /**
+             The digest of the real lock's rows.
+             */
+            const digest = androidAppRustToolRowsDigestOf({ lockText, },);
+            expect(androidAppRustToolRowsDigestOf({ lockText: withChangedRow({ row: 'asciinema', },), },),).toBe(digest,);
+            expect(androidAppRustToolRowsDigestOf({ lockText: withChangedRow({ row: 'rust', },), },),).not.toBe(digest,);
+          },
+        },),
+        it({
+          name: 'fails with the row of a locked tool one of the two tasks starts that the key does not read',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            /**
+             The planted tasks' script, which starts the locked cargo-nextest and reads a locked tool's variable.
+             */
+            const script = 'const { execFileSync } = await import("node:child_process");\nexecFileSync("cargo", ["nextest", "run"]);\nprocess.env.CUSTOM_HOME;\n';
+            /**
+             The planted app BUILD, with both cached tasks.
+             */
+            const buildText = [
+              'adhoc_tool(',
+              '    name="build.native",',
+              '    runnable="//:node",',
+              `    args=["--input-type=module-typescript", "-e", ${JSON.stringify(script,)}],`,
+              ')',
+              'adhoc_tool(',
+              '    name="lint.clippy",',
+              '    runnable="//:node",',
+              '    args=["--input-type=module-typescript", "-e", "",],',
+              ')',
+            ].join('\n',);
+            await plant({
+              checkout: fixture.checkout,
+              path: 'package/music-player/android-app/BUILD',
+              text: buildText,
+            },);
+            await plant({
+              checkout: fixture.checkout,
+              path: 'chromapm.lock.json',
+              text: JSON.stringify({
+                tools: {
+                  rust: {
+                    bins: ['cargo', 'rustc',],
+                    env: {},
+                  },
+                  'cargo:cargo-ndk': {
+                    bins: ['cargo-ndk',],
+                    env: {},
+                  },
+                  cmake: {
+                    bins: ['cmake',],
+                    env: {},
+                  },
+                  'android-sdk': {
+                    bins: ['adb',],
+                    env: { ANDROID_HOME: 'sdk', },
+                  },
+                  'cargo:cargo-nextest': {
+                    bins: ['cargo-nextest',],
+                    env: {},
+                  },
+                  'custom-sdk': {
+                    bins: [],
+                    env: { CUSTOM_HOME: 'sdk', },
+                  },
+                },
+              },),
+            },);
+            expect(uncoveredRustToolRowsOf({ repositoryRoot: fixture.checkout, },),).toStrictEqual([
+              'cargo:cargo-nextest',
+              'custom-sdk',
+            ],);
+          },
+        },),
+        it({
+          name: 'prints the tool-row digest into GITHUB_OUTPUT',
+          fn: async () => {
+            await using fixture = await createStepFixture();
+            /**
+             The real lock's text.
+             */
+            const lockText = readFileSync(
+              join(
+                REPOSITORY_ROOT,
+                'chromapm.lock.json',
+              ),
+              'utf8',
+            );
+            await plant({
+              checkout: fixture.checkout,
+              path: 'chromapm.lock.json',
+              text: lockText,
+            },);
+            /**
+             The step's run.
+             */
+            const run = await runStepProgram({
+              fixture,
+              program: 'ci-push-checks-android-app-rust-key.ts',
+            },);
+            expect(run.status,).toBe(0,);
+            /**
+             The digest of the real lock's rows.
+             */
+            const digest = androidAppRustToolRowsDigestOf({ lockText, },);
+            expect(run.stdout,).toContain(`Android app Rust tool lock rows digest: ${digest}`,);
+            expect(run.githubOutput,).toBe(`tool-rows=${digest}\n`,);
           },
         },),
         it({

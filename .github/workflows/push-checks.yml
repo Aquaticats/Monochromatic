@@ -1960,12 +1960,12 @@ jobs:
     name: Android music player and Kotlin linter checks (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The Rust inputs of build.native and lint.clippy: every crate Cargo resolves by path from the app's native crate, the one
-# file outside them their sources name, Cargo's and Clippy's configuration and the tools' lock rows. Build outputs such as
-# app/src/main/jniLibs, rust/target and app/build stay out, and test.native is not keyed.
+# file outside them their sources name, Cargo's and Clippy's configuration and the app's BUILD. Build outputs such as
+# app/src/main/jniLibs, rust/target and app/build stay out, and test.native is not keyed. The lock rows the tasks use are
+# digested into the key by ci-push-checks-android-app-rust-key.ts, so another tool's row changing does not move it.
     env:
       ANDROID_APP_RUST_INPUTS: |-
         .cargo/config.toml
-        chromapm.lock.json
         clippy.toml
         package/audio-file-facts/core-rust/**
         package/file-read-ahead/core-rust/**
@@ -2049,8 +2049,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TOOLS: ${{ matrix.tools }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
+# The digest of the chromapm.lock.json rows build.native and lint.clippy use, which their two keys hold beside hashFiles
+# of ANDROID_APP_RUST_INPUTS, so a change of another tool's lock row leaves both keys where they are.
+      - name: Name the Android app's Rust tool lock rows
+        id: android-rust-key
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-rust-key.ts
 # The build outputs build.native makes, plus its mark: a cache hit lets build.native skip its cross-compile and leaves the
-# libraries in place for the APK build. hashFiles names the key, with no program of ours in it.
+# libraries in place for the APK build. hashFiles of the rest and the tool-row digest name the key.
       - name: Restore the Android app's Rust build
         id: android-rust-build-restore
         if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' }}
@@ -2060,7 +2066,7 @@ jobs:
           path: |
             package/music-player/android-app/app/src/main/jniLibs
             package/music-player/android-app/app/build/android-app-rust-part-build.native.txt
-          key: music-player-android-rust-v1-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
+          key: music-player-android-rust-v1-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.android-rust-key.outputs.tool-rows }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
 # The mark lint.clippy left: a cache hit skips compiling the same crates for Clippy, and the task prints the cached-pass
 # line its evidence reads.
       - name: Restore the Android app's Clippy mark
@@ -2070,7 +2076,7 @@ jobs:
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: package/music-player/android-app/app/build/android-app-rust-part-lint.clippy.txt
-          key: music-player-android-rust-v1-clippy-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
+          key: music-player-android-rust-v1-clippy-${{ runner.os }}-${{ runner.arch }}-${{ steps.android-rust-key.outputs.tool-rows }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
 # Before the app's checks on the leg that holds the linter, so that the linter's verdict is in the log early and a job
 # that reaches its time limit has given it. The linter runs on the detekt leg so both share the linter Gradle build.
       - name: Test the Kotlin linter
