@@ -32,8 +32,6 @@ use std::panic::{
     AssertUnwindSafe,
     catch_unwind,
 };
-/// The threads a failure lets continue.
-use std::thread;
 
 /// The short limit a failing side waits under,
 /// far below `A_HANG` so no test waits minutes.
