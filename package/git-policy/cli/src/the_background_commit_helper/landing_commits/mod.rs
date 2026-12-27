@@ -6,6 +6,9 @@
 //! - `held_commit_base_behind.rs`:
 //!   the merge base a held commit uses for the paths it names when it was held behind earlier held commits.
 //!
+//! - `held_commit_replay_reads.rs`:
+//!   the reads of Git objects a held commit replay makes.
+//!
 //! - `held_commit_replay.rs`:
 //!   the change of a held commit put onto the branch as it is now,
 //!   when that branch moved while the lock stood.
