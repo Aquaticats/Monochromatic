@@ -6257,7 +6257,8 @@ async function main(): Promise<number> {
     && (remoteWords.length === 1) && (remoteWords[0] === 'true')) {
     // Captured on 2026-12-27 from a Windows host over OpenSSH: Windows cmd.exe
     // does not know `true`, so an opener that ran it answered status 1.
-    process.stderr.write("'true' is not recognized as an internal or external command,\r\noperable program or batch file.\r\n");
+    process.stderr.write("'true' is not recognized as an internal or external command,\r\n");
+    process.stderr.write('operable program or batch file.\r\n');
     return 1;
   }
   /**

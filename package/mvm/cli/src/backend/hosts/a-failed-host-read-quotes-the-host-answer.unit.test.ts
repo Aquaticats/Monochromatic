@@ -30,9 +30,11 @@ const LONG_SAID_CHARACTERS = 5_000;
  Stand-in ssh program for this test, not a capture: it writes a fixed standard
  error carrying an address and a long body, then exits 1.
  */
-const FAILING_SSH = `process.stderr.write(${JSON.stringify(`error near 203.0.113.7 ${'a'.repeat(LONG_SAID_CHARACTERS,)}`,)});
-process.exit(1);
-`;
+const FAILING_SSH = [
+  `process.stderr.write(${JSON.stringify(`error near 203.0.113.7 ${'a'.repeat(LONG_SAID_CHARACTERS,)}`,)});`,
+  'process.exit(1);',
+]
+  .join('\n',);
 
 /**
  Short runtime folder a socket path fits in.
