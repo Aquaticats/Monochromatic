@@ -5,8 +5,7 @@
 //!  account names,
 //!  mail addresses,
 //!  project ids,
-//!  addresses and long identifiers
-//!  become placeholders before a step's line reaches the task output or refusal.
+//!  addresses and long identifiers become placeholders before a step's line reaches the task output or refusal.
 //! Why:
 //!  a branch check and a task log must carry the reason mvm gave and never the provider's identities.
 
