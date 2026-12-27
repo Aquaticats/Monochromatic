@@ -1501,6 +1501,49 @@ await describe({
       },
     },),
     it({
+      name: 'adds a Linux display only when the create asks for a screen',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await writeBaseReady(world,);
+          await utmBackend.create({
+            host: world.alias,
+            name: 'noscreen',
+          },);
+          const withoutScreen = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const offNote = withoutScreen.find(function named(entry,) {
+            return entry.name === 'noscreen';
+          },);
+          /**
+           Config plist of the machine made without a screen.
+           */
+          const offPlist = await readFile(
+            join(offNote?.folder ?? '', 'noscreen.utm', 'config.plist',),
+            'utf8',
+          );
+          expect(offPlist,).toContain('<key>Display</key>\n  <array/>',);
+          await utmBackend.create({
+            host: world.alias,
+            name: 'withscreen',
+            screen: 'on',
+          },);
+          const withScreen = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const onNote = withScreen.find(function named(entry,) {
+            return entry.name === 'withscreen';
+          },);
+          /**
+           Config plist of the machine made with a screen.
+           */
+          const onPlist = await readFile(
+            join(onNote?.folder ?? '', 'withscreen.utm', 'config.plist',),
+            'utf8',
+          );
+          expect(onPlist,).toContain('<key>WidthPixels</key><integer>1920</integer>',);
+          expect(onPlist,).not.toContain('<key>Display</key>\n  <array/>',);
+        },);
+      },
+    },),
+    it({
       name: 'keeps UTM data under the configured folder',
       fn: async () => {
         const world = await makeWorld();

@@ -146,8 +146,9 @@ function xmlEscape(text: string,): string {
 
 /**
  Builds the `config.plist` of an Apple Linux machine with one raw drive, a
- read-only seed drive, shared networking, a PTY serial port and one display
- device so `mvm screenshot` can read the guest framebuffer.
+ read-only seed drive, shared networking and a PTY serial port, plus one
+ display device only when the create asked for a screen (`--screen on`), so
+ `mvm screenshot` can read the guest framebuffer.
  The keys are those of the plist the trial of 2026-12-25 on `m1` opened with
  `open -g -a` (the summary kept at
  `/home/user/temp/agent/utm-two-permission-probe-m1-2026-12-25/config.plist`
@@ -158,6 +159,8 @@ function xmlEscape(text: string,): string {
  @param cpus - processors the machine gets
 
  @param diskPath - disk image path inside the bundle
+
+ @param display - whether the bundle carries one display device; absent, none
 
  @param efiVariableStorePath - EFI variable store path inside the bundle
 
@@ -183,6 +186,7 @@ function xmlEscape(text: string,): string {
 export function utmConfigPlist({
   cpus,
   diskPath,
+  display = false,
   efiVariableStorePath,
   macAddress,
   memoryMiB,
@@ -193,6 +197,7 @@ export function utmConfigPlist({
 }: {
   readonly cpus: number;
   readonly diskPath: string;
+  readonly display?: boolean;
   readonly efiVariableStorePath: string;
   readonly macAddress: string;
   readonly memoryMiB: number;
@@ -201,6 +206,20 @@ export function utmConfigPlist({
   readonly seedIsoPath: string;
   readonly uuid: string;
 },): string {
+  /**
+   Display entries: one 1920x1200 display when the create asked for a screen,
+   otherwise none.
+   */
+  const displayXml = display
+    ? `<array>
+    <dict>
+      <key>DynamicResolution</key><true/>
+      <key>HeightPixels</key><integer>1200</integer>
+      <key>PixelsPerInch</key><integer>80</integer>
+      <key>WidthPixels</key><integer>1920</integer>
+    </dict>
+  </array>`
+    : '<array/>';
   /**
    Network entries: one shared device, or none at all for `--network none`.
    */
@@ -219,14 +238,7 @@ export function utmConfigPlist({
   <key>Backend</key><string>Apple</string>
   <key>ConfigurationVersion</key><integer>4</integer>
   <key>Display</key>
-  <array>
-    <dict>
-      <key>DynamicResolution</key><true/>
-      <key>HeightPixels</key><integer>1200</integer>
-      <key>PixelsPerInch</key><integer>80</integer>
-      <key>WidthPixels</key><integer>1920</integer>
-    </dict>
-  </array>
+  ${displayXml}
   <key>Drive</key>
   <array>
     <dict>
