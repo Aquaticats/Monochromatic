@@ -48,25 +48,21 @@ measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/kee
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
 
-- `ci/every-workflow-starts-a-stalled-checkout-again`:
-  written,
-  under check in run 52152726780,
+- `feat/push-checks-the-windows-tests-of-more-crates-run-on-a-push`:
+  the Windows tests of three crates on a push,
+  all green on Windows (388 of `forbidden-strings/cli` in run 52151572629);
+  under check in run 52155638981,
   then to be landed.
-- `feat/push-checks-the-windows-tests-of-more-crates-run-on-a-push`
-  (`ci-windows-crate-tests-the-scanner`):
-  the Windows tests of three crates on a push;
-  two are green on Windows,
-  `forbidden-strings/cli` is being added.
-- `feat/push-checks-a-hand-started-run-tests-what-a-push-of-the-branch-would`
-  (`ci-hand-run-as-a-push`):
-  a check started by hand tests what a push of the branch would.
 - `feat/package-test-kinds-a-rust-test-declares-the-files-it-reads-elsewhere`
   (`ci-rust-foreign-reads`):
   Rust tests that read a file no `BUILD` declares.
 - `ci/codeql-reads-the-git-wrapper-without-losing-its-machine`
   (`ci-codeql-git-policy`):
-  CodeQL reads the Git wrapper too,
-  with measured memory first.
+  CodeQL reads the Git wrapper too.
+  Its memory went to the 2,827 links in the `uses/` folders,
+  which rust-analyzer follows without end:
+  a machine of 128 GB filled up with them,
+  and without them the reading takes under 5 GB.
 
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.
