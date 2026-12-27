@@ -220,7 +220,7 @@ pub(crate) fn ape_tag(items: &[(&str, &str)]) -> Vec<u8> {
     let mut out = payload.clone();
     out.extend_from_slice(b"APETAGEX");
     out.extend_from_slice(&2000u32.to_le_bytes());
-    out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+    out.extend_from_slice(&((payload.len() + 32) as u32).to_le_bytes());
     out.extend_from_slice(&(items.len() as u32).to_le_bytes());
     out.extend_from_slice(&0x4000_0000u32.to_le_bytes());
     out.extend_from_slice(&[0u8; 8]);

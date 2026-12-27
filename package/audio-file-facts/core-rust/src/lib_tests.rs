@@ -8,28 +8,12 @@ use crate::chapter_facts::ChapterFacts;
 use crate::picture_facts::PictureFacts;
 /// Import the tag record type.
 use crate::tags::TagRecord;
-/// Import the text helpers under test.
-use crate::words::{
-    average_bit_rate,
-    channels_text,
-    clean_text,
-    codec_bit_depth_kind,
-    codec_display_name,
-    format_display_name,
-    format_time,
-    human_size,
-    raw_value_text,
-};
+/// Import the raw value writer under test.
+use crate::words::raw_value_text;
 /// Import the facts finalizer.
 use crate::ordering::finalize_facts;
-/// Import the standard tag type.
-use symphonia::core::codecs::audio::well_known::{
-    CODEC_ID_AAC,
-    CODEC_ID_FLAC,
-    CODEC_ID_OPUS,
-    CODEC_ID_PCM_F32LE,
-    CODEC_ID_PCM_S24LE,
-};
+/// Import the codec id under test.
+use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
 /// Import the codec id type.
 use symphonia::core::meta::RawTag;
 use symphonia::core::meta::RawTagSubField;

@@ -1,10 +1,8 @@
 //! Standard tags placed in the people part of the list.
 /// Helpers shared by the standard tag tables.
 use crate::standard_tag_entry::{
-    Part,
     Section,
     StandardEntry,
-    entry,
     plain,
 };
 use symphonia::core::meta::StandardTag;

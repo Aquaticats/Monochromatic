@@ -191,7 +191,7 @@ pub(crate) fn format_display_name(container_short: &str, codec_name: Option<&str
     });
     return match codec {
         Some(name) if name.eq_ignore_ascii_case(&container) => container,
-        Some(name) if matches!(container_short, "wave" | "wav" | "aiff" | "flac" | "mp1" | "mp2" | "mp3") => {
+        Some(_) if matches!(container_short, "wave" | "wav" | "aiff" | "flac" | "mp1" | "mp2" | "mp3") => {
             container
         }
         Some(name) if container_short == "ogg" && matches!(name, "Opus" | "Vorbis") => {

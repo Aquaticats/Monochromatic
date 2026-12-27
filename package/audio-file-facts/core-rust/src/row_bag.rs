@@ -36,14 +36,6 @@ pub(crate) struct RowBag {
 
 /// Collecting values into a row per label.
 impl RowBag {
-    /// Makes an empty bag.
-    pub(crate) fn new() -> RowBag {
-        return RowBag {
-            entries: Vec::new(),
-            by_label: HashMap::new(),
-        };
-    }
-
     /// Says whether a row with this label already has a value.
     pub(crate) fn has_label(&self, label: &str) -> bool {
         return self.by_label.contains_key(label);

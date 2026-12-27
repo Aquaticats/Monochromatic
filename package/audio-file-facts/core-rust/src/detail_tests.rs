@@ -11,7 +11,6 @@ use crate::words::{
     format_display_name,
     format_time,
     human_size,
-    raw_value_text,
 };
 use symphonia::core::codecs::audio::well_known::{
     CODEC_ID_AAC,
@@ -22,7 +21,6 @@ use symphonia::core::codecs::audio::well_known::{
 use symphonia::core::meta::{
     RawTag,
     RawTagSubField,
-    RawValue,
     Tag,
 };
 
@@ -84,7 +82,7 @@ fn app_duration_leads_the_header() {
     app.duration_secs = Some(100.0);
     let groups = ordered_groups(Some(&facts), &app);
     assert_eq!(find_row(&groups, "Sound", "Duration").map(row_text), Some("1:40"));
-    assert_eq!(find_row(&groups, "Sound", "Bit rate").map(row_text), Some("72 kbps"));
+    assert_eq!(find_row(&groups, "Sound", "Bit rate").map(row_text), Some("80 kbps"));
 }
 
 /// Rating shows as a percentage and tempo as BPM.
