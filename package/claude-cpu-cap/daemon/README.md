@@ -393,26 +393,22 @@ and the watcher reads neither:
 so a child that works moves the child's ticks and never its parent's.
 The bytes are not separable that way:
 `/proc/<pid>/io` is the thread group's file,
-and the kernel adds a child's bytes to its parent's totals at the moment that child is waited for,
-so a parent's byte counters jump by a child's bytes then.
-That is movement of the set,
+and it holds the bytes of its waited-for children too
+([the read-counters note](../../../doc/troubleshooting/the-read-counters-of-a-linux-process-hold-what-its-ended-children-read.md#root-cause)).
+So a parent's byte counters jump by a child's bytes when that child is waited for;
+that is movement of the set,
 which is progress,
 and the watcher never compares a living process's own ticks against the `c*` fields,
 where a dead child's work would stand in for it.
 
-Nothing is typed as a threshold:
-the test is an equality of two readings of counters the kernel keeps,
+The test is an equality of two readings of counters the kernel keeps,
 across two of the watcher's own intervals in a row,
 so the only clock is the watcher's own interval
 (`HOOK_RUN_QUIET_INTERVALS` in `src/constants.ts`).
-The count of two cites the measurement of the progress real hook runs make on this host,
-1,011 real hook runs and one planted stand-in that only sleeps,
-read every 20 ms for 20 minutes
-(`doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md`):
-with one interval one of those 1,011 runs would have been ended,
-a `Stop` hook whose counters stood still for 2,010 ms before it finished its work,
-with two none,
-and the stand-in is ended either way.
+[The session's determination](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#a-hook-run-makes-no-progress-when-nothing-of-it-moved-across-two-of-the-watchers-own-intervals)
+records why no threshold is typed and the one real run one interval would have ended,
+and [the measurement](doc/measurement-of-the-progress-real-hook-runs-make-2026-12-04.md)
+records the real hook runs behind the count of two.
 
 #### How it ends
 
