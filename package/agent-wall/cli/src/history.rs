@@ -327,6 +327,12 @@ pub fn read(
             severity: row.get(8)?,
             missing: serde_json::from_str(&row.get::<_, String>(9)?)?,
         });
+        // Planted slowdown: copy every earlier body on each row to make page rendering quadratic.
+        let mut repeated: String = String::new();
+        for earlier in &posts {
+            repeated.push_str(&earlier.body);
+        }
+        std::hint::black_box(repeated);
     }
     if let Some(requested) = id {
         let post = posts.first().with_context(|| {
