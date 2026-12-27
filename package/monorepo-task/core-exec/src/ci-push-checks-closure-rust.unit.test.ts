@@ -512,9 +512,9 @@ await describe({
             /**
              The crates of the long family.
              */
-            const family = selection.filter(function isGitPolicy(folder: string,): boolean {
+            const family = new Set(selection.filter(function isGitPolicy(folder: string,): boolean {
               return closureFamilyOf(folder,) === 'package/git-policy';
-            },);
+            },),);
             const packages = selection.join(' ',);
             const shards = closureShardCountOf({ packages, },);
             expect(shards,).toBe(2,);
@@ -529,19 +529,19 @@ await describe({
              */
             const holding = parts.filter(function holdsSome(part: readonly string[],) {
               return part.some(function ofFamily(folder: string,): boolean {
-                return family.includes(folder,);
+                return family.has(folder,);
               },);
             },);
             expect(holding,).toHaveLength(2,);
             expect(holding.some(function isLargestAlone(part: readonly string[],): boolean {
               return (part.includes('package/git-policy/cli.mutation',))
                 && (part.filter(function isFamily(folder: string,): boolean {
-                  return family.includes(folder,);
+                  return family.has(folder,);
                 },).length === 1);
             },),).toBe(true,);
             /**
-             Each leg's expected check time, with the shared build the cut repeats counted on the leg without the family's
-             first crate.
+             Each leg's expected check time, with the shared build the cut repeats counted on the leg that holds the
+             family's shared crate.
              */
             const estimates = parts.map(function estimateOf(part: readonly string[],) {
               /**
@@ -550,10 +550,7 @@ await describe({
               const listed = part.reduce(function addFolder(sum: number, folder: string,): number {
                 return sum + closurePackageMillisecondsOf({ folder, },);
               }, 0,);
-              if ((!part.some(function isFamily(folder: string,): boolean {
-                return family.includes(folder,);
-              },))
-                || part.includes('package/git-policy/cli',)) return listed;
+              if (!part.includes('package/git-policy/cli',)) return listed;
               return listed + CLOSURE_CUT_FAMILY_SHARED_BUILD_MILLISECONDS;
             },);
             expect(Math.max(...estimates,) - Math.min(...estimates,),).toBeLessThanOrEqual(120_000,);

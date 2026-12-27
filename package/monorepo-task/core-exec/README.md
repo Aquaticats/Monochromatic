@@ -4706,7 +4706,7 @@ go to one shard while the family fits a leg beside the shared build a cut would 
 they depend on much the same,
 and a shard compiles a dependency they build alike once.
 A family past what a leg aims for is cut into its largest crate against the rest,
-with that shared build counted on the largest crate's part.
+with that shared build counted again on the rest's part.
 Each such family or part goes,
 longest first,
 onto the lightest shard,

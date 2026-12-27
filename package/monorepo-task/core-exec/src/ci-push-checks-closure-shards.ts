@@ -266,7 +266,7 @@ function familiesOf({ packages, }: { readonly packages: string; },): ReadonlyMap
 
 /**
  The parts the shard assignment places: each family that fits a leg whole, and a longer family as its largest crate
- against the rest, with the shared build the cut repeats counted in the largest crate's part.
+ against the rest, with the shared build the cut repeats counted again in the rest's part.
 
  @param packages - the plan's package list
 
@@ -315,18 +315,20 @@ function shardPartsOf({ packages, }: { readonly packages: string; },): readonly 
       },);
       continue;
     }
-    parts.push({
-      key: `${family}#largest`,
-      folders: [largest,],
-      milliseconds: largestMilliseconds + CLOSURE_CUT_FAMILY_SHARED_BUILD_MILLISECONDS,
-    },);
-    parts.push({
-      key: `${family}#rest`,
-      folders: folders.filter(function isNotLargest(folder: string,): boolean {
-        return folder !== largest;
-      },),
-      milliseconds: total - largestMilliseconds,
-    },);
+    parts.push(
+      {
+        key: `${family}#largest`,
+        folders: [largest,],
+        milliseconds: largestMilliseconds,
+      },
+      {
+        key: `${family}#rest`,
+        folders: folders.filter(function isNotLargest(folder: string,): boolean {
+          return folder !== largest;
+        },),
+        milliseconds: (total - largestMilliseconds) + CLOSURE_CUT_FAMILY_SHARED_BUILD_MILLISECONDS,
+      },
+    );
   }
   return parts;
 }
@@ -380,12 +382,22 @@ export function closureShardFoldersOf({
     },),
     shard,
     millisecondsOf: function millisecondsOfPart(key: string,): number {
-      return partByKey.get(key,)?.milliseconds ?? 0;
+      /**
+       The part the key names.
+       */
+      const part = partByKey.get(key,);
+      if (part === undefined) return 0;
+      return part.milliseconds;
     },
   },);
   return taken
     .flatMap(function foldersOfPart(key: string,): readonly string[] {
-      return partByKey.get(key,)?.folders ?? [];
+      /**
+       The part the key names.
+       */
+      const part = partByKey.get(key,);
+      if (part === undefined) return [];
+      return part.folders;
     },)
     .toSorted(function byPath(
       left: string,
