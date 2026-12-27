@@ -26,6 +26,13 @@ use std::collections::BTreeSet;
 /// The lock the recorded clones are kept behind,
 /// because a filling copies on a thread of the blocking pool.
 use std::sync::Mutex;
+/// Import the map the newest result of each unit is remembered in.
+use std::collections::BTreeMap;
+/// Import the modified time of a unit folder.
+use std::time::{
+    SystemTime,
+    UNIX_EPOCH,
+};
 
 /// The source of every clone any control of this file asked for.
 /// Why:
@@ -215,6 +222,78 @@ fn the_host_triple() -> String {
 }
 
 /// What:
+///  The unit folder of each profile and package role that was written last.
+/// Why:
+///  The fixture builds each profile twice,
+///  once with a feature,
+///  so the source holds two versions of every registry unit;
+///  only the newest of each belongs in the expected clone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const newestUnits = (source, profiles) => { const newest = new Map(); ...; return kept; };
+/// ```
+fn newest_unit_folders(
+    source: &Path,
+    profiles: &[String],
+) -> BTreeSet<PathBuf> {
+    let mut newest: BTreeMap<(String, String, String), (SystemTime, PathBuf)> = BTreeMap::new();
+    for profile in profiles {
+        let build: PathBuf = source.join(profile).join("build");
+        let Ok(packages) = std::fs::read_dir(build.as_path()) else {
+            continue;
+        };
+        for package in packages.flatten() {
+            let Ok(hashes) = std::fs::read_dir(package.path()) else {
+                continue;
+            };
+            for hash in hashes.flatten() {
+                let folder: PathBuf = hash.path();
+                let fingerprint: PathBuf = folder.join("fingerprint");
+                let Ok(entries) = std::fs::read_dir(fingerprint.as_path()) else {
+                    continue;
+                };
+                let mut role: Vec<String> = Vec::new();
+                let mut time: SystemTime = UNIX_EPOCH;
+                for entry in entries.flatten() {
+                    let name: String = entry.file_name().to_string_lossy().into_owned();
+                    if let Ok(modified) = entry.metadata().and_then(|meta| meta.modified()) {
+                        if modified > time {
+                            time = modified;
+                        }
+                    }
+                    if name.ends_with(".json") || name.ends_with(".timestamp") {
+                        continue;
+                    }
+                    let without_dep: &str = name.strip_prefix("dep-").unwrap_or(name.as_str());
+                    let without_output: &str =
+                        without_dep.strip_prefix("output-").unwrap_or(without_dep);
+                    role.push(String::from(without_output));
+                }
+                role.sort();
+                let key: (String, String, String) = (
+                    profile.clone(),
+                    package.file_name().to_string_lossy().into_owned(),
+                    role.join("+"),
+                );
+                match newest.get(&key) {
+                    Some((old_time, old_folder)) if *old_time >= time => {
+                        let _old: &PathBuf = old_folder;
+                    }
+                    Some(_) => {
+                        newest.insert(key, (time, folder));
+                    }
+                    None => {
+                        newest.insert(key, (time, folder));
+                    }
+                }
+            }
+        }
+    }
+    return newest.into_values().map(|(_, folder)| folder).collect();
+}
+
+/// What:
 ///  A filled worktree at another path compiles only its member and its path package,
 ///  and the filling asked no clone of an `incremental` folder or of a unit of either,
 ///  in every profile folder:
@@ -255,6 +334,12 @@ fn a_filled_worktree_compiles_no_registry_library_and_nothing_of_local_packages_
             );
         }
     }
+    let profiles: [String; 3] = [
+        String::from("debug"),
+        String::from(OTHER_PROFILE),
+        format!("{triple}/{OTHER_PROFILE}"),
+    ];
+    let newest: BTreeSet<PathBuf> = newest_unit_folders(source.as_path(), &profiles);
     let new: PathBuf = a_checkout(root.join("new").as_path(), vendor.as_path());
     std::fs::copy(main.join("Cargo.lock"), new.join("Cargo.lock")).expect("the checked-out lock");
     let destination: PathBuf = root.join("new-build");
@@ -269,13 +354,20 @@ fn a_filled_worktree_compiles_no_registry_library_and_nothing_of_local_packages_
         fill_one_in_a_control(&counting_fill(cargo.clone()), &entry).expect("the copy is filled");
     assert_eq!(filled, Filled::Published);
 
-    let profiles: [String; 3] = [
-        String::from("debug"),
-        String::from(OTHER_PROFILE),
-        format!("{triple}/{OTHER_PROFILE}"),
-    ];
     let mut unusable: Vec<PathBuf> = Vec::new();
     for profile in &profiles {
+        let build: PathBuf = source.join(profile).join("build");
+        if let Ok(packages) = std::fs::read_dir(build.as_path()) {
+            for package in packages.flatten() {
+                if let Ok(hashes) = std::fs::read_dir(package.path()) {
+                    for hash in hashes.flatten() {
+                        if !newest.contains(&hash.path()) {
+                            unusable.push(hash.path());
+                        }
+                    }
+                }
+            }
+        }
         for folder in [
             String::from("incremental"),
             format!("build/{MEMBER}"),
@@ -382,5 +474,85 @@ fn a_question_cargo_refuses_still_leaves_the_members_out() {
         fill_one_in_a_control(&counting_fill(program), &entry).expect("the copy is filled");
     assert_eq!(filled, Filled::Published);
     assert_eq!(asked_below(source), BTreeSet::from([other_unit, lock]));
+    remove(root.as_path());
+}
+
+/// What:
+///  Building the source again after a changed source file adds no entries to a filling,
+///  however many times it happens.
+/// Why:
+///  A filling copies only the newest usable unit of each package,
+///  and none of the local package or incremental state that a changed source file rewrites;
+///  this bound keeps a future filter from copying that state again.
+#[test]
+fn a_filling_stays_the_same_size_when_the_source_is_built_ten_times_after_a_changed_source_file() {
+    let root: PathBuf = fixture("prewarm-stays-small");
+    let vendor: PathBuf = root.join(VENDOR_FOLDER);
+    a_registry(vendor.as_path());
+    let main: PathBuf = a_checkout(root.join("main").as_path(), vendor.as_path());
+    let cargo: PathBuf = cargo_on_the_search_path();
+    let cargo_home: PathBuf = a_cargo_home_that_holds_no_registry(root.as_path());
+    let source: PathBuf = root.join("source-build");
+    a_build(
+        cargo.as_path(),
+        main.as_path(),
+        cargo_home.as_path(),
+        source.as_path(),
+        root.join("source-target").as_path(),
+        &[],
+    );
+    let first_new: PathBuf = a_checkout(root.join("new-one").as_path(), vendor.as_path());
+    std::fs::copy(main.join("Cargo.lock"), first_new.join("Cargo.lock"))
+        .expect("the checked-out lock");
+    let first_entry: PrewarmEntry = PrewarmEntry {
+        root: first_new.clone(),
+        from: Some(source.clone()),
+        to: root.join("new-one-build"),
+        members: vec![String::from(MEMBER)],
+        staged_in: None,
+    };
+    let _first: Filled = fill_one_in_a_control(&counting_fill(cargo.clone()), &first_entry)
+        .expect("the first copy is filled");
+    let first_entries: usize = files_below(first_entry.to.as_path()).len();
+    let source_before: usize = files_below(source.as_path()).len();
+    for step in 0..10 {
+        std::fs::write(
+            main.join("src/lib.rs"),
+            format!(
+                "{PROC_MACRO}::nothing!();\npub fn {MEMBER}() -> u8 {{ {BESIDE}::beside(); {LIBRARY}::one() + {WITH_A_BUILD_SCRIPT}::two() + {step} }}\n"
+            ),
+        )
+        .expect("a changed source file");
+        a_build(
+            cargo.as_path(),
+            main.as_path(),
+            cargo_home.as_path(),
+            source.as_path(),
+            root.join("source-target").as_path(),
+            &[],
+        );
+    }
+    let source_after: usize = files_below(source.as_path()).len();
+    assert!(
+        source_after > source_before,
+        "the source's own build state grew, so this bound has something to hold back"
+    );
+    let second_new: PathBuf = a_checkout(root.join("new-ten").as_path(), vendor.as_path());
+    std::fs::copy(main.join("Cargo.lock"), second_new.join("Cargo.lock"))
+        .expect("the checked-out lock");
+    let second_entry: PrewarmEntry = PrewarmEntry {
+        root: second_new.clone(),
+        from: Some(source.clone()),
+        to: root.join("new-ten-build"),
+        members: vec![String::from(MEMBER)],
+        staged_in: None,
+    };
+    let _second: Filled = fill_one_in_a_control(&counting_fill(cargo.clone()), &second_entry)
+        .expect("the later copy is filled");
+    let second_entries: usize = files_below(second_entry.to.as_path()).len();
+    assert_eq!(
+        second_entries, first_entries,
+        "a filling's entries stay the same after ten rebuilt source files"
+    );
     remove(root.as_path());
 }

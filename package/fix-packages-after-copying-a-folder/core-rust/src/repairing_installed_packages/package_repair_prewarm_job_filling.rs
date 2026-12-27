@@ -424,6 +424,7 @@ async fn fill_the_staging(
             entry.root.as_path(),
             entry.members.as_slice(),
             fill.limits,
+            from.as_path(),
         )
         .await;
         let made: Result<Cloned, String> = clone_tree_awaiting(

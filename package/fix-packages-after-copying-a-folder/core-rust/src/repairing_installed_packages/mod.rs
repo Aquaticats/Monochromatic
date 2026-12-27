@@ -75,6 +75,10 @@
 //!   what a walk of the source finds,
 //!   what a clone made,
 //!   and which places its steps take.
+//! - `package_repair_prewarm_job_lock_packages.rs`:
+//!   the package names and name-version pairs a worktree's `Cargo.lock` lists.
+//! - `package_repair_prewarm_job_newest_unit_folders.rs`:
+//!   the choice of the newest usable unit folder for every profile and package.
 //! - `package_repair_prewarm_job_what_the_clone_leaves_out.rs`:
 //!   which folders of a source build directory a filling does not clone.
 //! - `package_repair_tree_clone_walk.rs`:
@@ -254,6 +258,14 @@ pub mod package_repair_request;
 /// and which places its steps take.
 #[cfg(target_os = "linux")]
 pub mod package_repair_tree_clone_entries_and_places;
+
+/// The package names and name-version pairs a worktree's `Cargo.lock` lists.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_job_lock_packages;
+
+/// The choice of the newest usable unit folder for every profile and package.
+#[cfg(target_os = "linux")]
+pub mod package_repair_prewarm_job_newest_unit_folders;
 
 /// Which folders of a source build directory a filling does not clone,
 /// because no build in the new worktree could use them.

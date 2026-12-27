@@ -332,10 +332,18 @@ pub(crate) async fn prewarm_awaiting_with(
         source_stale,
     );
     log(line.as_str());
-    return match failures.first() {
-        None => Verdict::Done,
-        Some(first_failure) => Verdict::Failed(first_failure.clone()),
+    let Some(first_failure) = failures.first() else {
+        return Verdict::Done;
     };
+    // A source that disappeared while it was copied (a cleanup between its build and this filling) may be built again,
+    // so a failure naming an absent file returns to the queue rather than staying a failed record nothing scans.
+    if failures
+        .iter()
+        .all(|reason| reason.contains("No such file or directory"))
+    {
+        return Verdict::Retry(first_failure.clone());
+    }
+    return Verdict::Failed(first_failure.clone());
 }
 
 /// What:
