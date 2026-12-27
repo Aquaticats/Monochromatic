@@ -153,13 +153,6 @@ Being worked on:
   the peak and the length of its first run,
   on 2026-12-28 at about 11:07 UTC.
   The simulation says 12 machines and 200 minutes.
-- `package/agent-wall/cli` lacks a speed test.
-  Its type check,
-  Clippy,
-  format and the bounds of its containers and release jobs are on `main` since 2026-12-27T09:49-05:00.
-  The speed test waits for three writers of another session that split its files.
-  A Codex session of the owner writes the package,
-  and messages do not reach it.
 ## Main is red and does not say why
 
 - Two container tests have no measured time:
