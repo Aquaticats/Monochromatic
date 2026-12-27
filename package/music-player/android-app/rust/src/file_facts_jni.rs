@@ -115,10 +115,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRea
             /// The owned file the shared reader consumes and drops.
             let file: File = File::from(owned);
             /// The extension as a borrowed string slice for the shared reader.
-            let extension_slice: Option<&str> = match extension_text.as_deref() {
-                Some(text) => Some(text),
-                None => None,
-            };
+            let extension_slice: Option<&str> = extension_text.as_deref();
             // What: `Box::new(file)` erases the file into the media source trait object.
             // Why: The shared reader takes ownership of its source and never decodes sound.
             let facts = read_facts(Box::new(file), extension_slice);
