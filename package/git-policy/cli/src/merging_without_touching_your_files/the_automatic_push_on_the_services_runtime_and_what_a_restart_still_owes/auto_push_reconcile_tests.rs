@@ -178,7 +178,9 @@ impl crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_
             let recovered = crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges_awaiting(&place, self.git_dir.as_path(), &mut out).await;
             let observed: (bool, bool, bool) = (
                 recovered.is_ok(),
-                recovered.map(|outcomes| outcomes.is_empty()).unwrap_or(false),
+                recovered
+                    .map(|outcomes| return outcomes.is_empty())
+                    .unwrap_or(false),
                 self.saved_record.exists(),
             );
             if let Ok(mut slot) = self.seen.lock() {
@@ -4105,7 +4107,7 @@ fn a_fast_forward_waits_bounded_for_a_live_install_mark_and_names_its_holder() {
     assert_eq!(text_of(&s.local, &["status", "--porcelain=v1"]), "");
     assert!(install_guard_path(git_dir.as_path()).exists());
     drop(guard);
-    let moved: Result<bool, String> = await_it(
+    let after_release: Result<bool, String> = await_it(
         crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
             &push_git(&s.local),
             "refs/heads/main",
@@ -4114,7 +4116,7 @@ fn a_fast_forward_waits_bounded_for_a_live_install_mark_and_names_its_holder() {
         ),
     )
     .expect("git");
-    assert_eq!(moved, Ok(false));
+    assert_eq!(after_release, Ok(false));
     assert_eq!(text_of(&s.local, &["rev-parse", "refs/heads/main"]), target);
     remove(&s.root);
 }

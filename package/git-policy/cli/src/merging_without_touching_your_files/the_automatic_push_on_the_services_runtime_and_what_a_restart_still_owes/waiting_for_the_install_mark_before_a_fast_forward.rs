@@ -99,9 +99,9 @@ pub(crate) async fn take_the_mark_awaiting_wait(
 ) -> Result<Result<InstallGuard, String>, SingleFlightError> {
     let total: Duration = ceiling.unwrap_or_else(the_ceiling);
     let began: Instant = Instant::now();
-    let mut holder: Option<i64> = None;
+    let mut holder: Option<i64>;
     loop {
-        let dir: std::path::PathBuf = git_dir.to_path_buf();
+        let take_dir: std::path::PathBuf = git_dir.to_path_buf();
         let taken: Result<TakeOutcome, String> = run_blocking_job(move || {
             let transaction_id: String = match random_uuid() {
                 Ok(id) => id,
@@ -112,7 +112,7 @@ pub(crate) async fn take_the_mark_awaiting_wait(
                     Ok(found) => found,
                     Err(error) => return Err(error.to_string()),
                 };
-            return match take_install_guard(dir.as_path(), &owner) {
+            return match take_install_guard(take_dir.as_path(), &owner) {
                 Ok(outcome) => Ok(outcome),
                 Err(error) => Err(error.0),
             };
@@ -133,10 +133,10 @@ pub(crate) async fn take_the_mark_awaiting_wait(
         if remaining.is_zero() {
             return Ok(Err(held_mark_reason(git_dir, began.elapsed(), holder)));
         }
-        let dir: std::path::PathBuf = git_dir.to_path_buf();
+        let wait_dir: std::path::PathBuf = git_dir.to_path_buf();
         let waited: (Result<GuardWait, String>, Option<i64>) = run_blocking_job(move || {
             let found: Result<GuardWait, RecoveryError> = wait_within(
-                dir.as_path(),
+                wait_dir.as_path(),
                 remaining,
                 Cadence::standard(),
                 &mut std::io::stderr(),
@@ -145,7 +145,7 @@ pub(crate) async fn take_the_mark_awaiting_wait(
                 Ok(value) => Ok(value),
                 Err(error) => Err(error.0),
             };
-            return (answer, install_guard_holder_pid(dir.as_path()));
+            return (answer, install_guard_holder_pid(wait_dir.as_path()));
         })
         .await
         .map_err(blocking_job_error)?;

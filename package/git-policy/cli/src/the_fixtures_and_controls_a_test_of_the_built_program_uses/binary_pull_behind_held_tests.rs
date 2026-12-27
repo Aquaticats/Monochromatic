@@ -238,6 +238,11 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
     let moved_commit: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
         .to_owned();
+    git(
+        &fixture,
+        repo.as_path(),
+        &["config", "branch.main.remote", "origin"],
+    );
     std::fs::write(markers.join("merge-intent.release"), b"").expect("release the pull");
     let output = crate::support_observation::supervised_wait(pull_child, &[], || {});
     let said: String = String::from_utf8_lossy(&output.stderr).into_owned();
