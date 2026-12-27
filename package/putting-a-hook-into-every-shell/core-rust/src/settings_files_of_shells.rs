@@ -271,8 +271,11 @@ impl SettingsFile {
 
     /// What:
     /// Removes the line with its comment and the empty line above it.
+    /// A line that somebody put into a block of their own stays,
+    /// and the answer is then an error that says so.
     /// Why:
-    /// The file is then as it was before.
+    /// The file is then as it was before,
+    /// and a person who hears that the line is gone can rely on it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -284,10 +287,15 @@ impl SettingsFile {
     ) -> io::Result<()> {
         let text: String = self.read()?;
         let changed: String = remove_from_text(tool, self.shell, &text);
-        if changed == text {
-            return Ok(());
+        if changed != text {
+            self.write(&changed)?;
         }
-        return self.write(&changed);
+        if is_the_line_there(tool, self.shell, &changed) {
+            return Err(io::Error::other(
+                "it stands inside of a block that somebody wrote, which could be empty without it, so please take it out by hand",
+            ));
+        }
+        return Ok(());
     }
 
     /// What:

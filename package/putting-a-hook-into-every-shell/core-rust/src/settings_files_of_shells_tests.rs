@@ -190,7 +190,7 @@ fn lines_written_by_hand_count_as_there() {
             let home = fixture("settings-written-by-hand");
             let file = SettingsFile::of(shell, &home, |_| return None);
             fs::create_dir_all(file.path.parent().expect("is in a folder")).expect("makes");
-            let before = format!("one\n  {line}\ntwo\n");
+            let before = format!("one\n{line}\ntwo\n");
             fs::write(&file.path, &before).expect("writes");
             assert!(file.has_the_line(&tool).expect("reads"), "{line}");
             file.add_the_line(&tool).expect("adds nothing");
@@ -322,4 +322,34 @@ fn a_file_that_cannot_be_written_is_an_error() {
         "reading the folder must fail too"
     );
     let _path: &Path = file.path.as_path();
+}
+
+/// What:
+/// A line that a person put into a block of their own stays where it is,
+/// the answer says so,
+/// and the same line outside of the block goes.
+/// Why:
+/// bash and zsh refuse a file with an empty `if`,
+/// and then nothing in it counts any more.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => file.removeTheLine(tool)).toThrow(/block/); expect(read(file.path)).toBe(withoutTheOther);
+/// ```
+#[test]
+fn a_line_inside_of_a_block_stays_and_is_named() {
+    for shell in [Shell::Bash, Shell::Zsh] {
+        let tool = demo_tool(&[shell]);
+        let home = fixture("settings-block");
+        let file = SettingsFile::of(shell, &home, |_| return None);
+        let block: String = format!(
+            "if [ -n \"$HOME\" ]; then\n    eval \"$(demo init {})\"\nfi\n",
+            shell.name()
+        );
+        let alone: String = format!("eval \"$(demo init {})\"\n", shell.name());
+        fs::write(&file.path, format!("{block}{alone}")).expect("writes");
+        let problem = file.remove_the_line(&tool).expect_err("says that it stays");
+        assert!(problem.to_string().contains("block"), "{problem}");
+        assert_eq!(fs::read_to_string(&file.path).expect("reads"), block);
+    }
 }

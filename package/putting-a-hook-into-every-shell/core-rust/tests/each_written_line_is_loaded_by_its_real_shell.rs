@@ -232,3 +232,83 @@ fn each_written_line_is_loaded_by_its_real_shell() {
         assert_eq!(missing, "", "{shell:?} without the tool: {missing}");
     }
 }
+
+/// What:
+/// Reads the start file in a shell in which nobody types,
+/// as the program of an agent does,
+/// and answers what the sample tool left there.
+/// Why:
+/// fish reads its file by itself in every shell,
+/// and bash and zsh only when they are told to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const loadedWithoutAPrompt = (shell: Shell, home: string, bin: string): string => run(shell, ['-c', readsTheFileAndPrints]);
+/// ```
+fn loaded_without_a_prompt(
+    shell: Shell,
+    home: &Path,
+    bin: &Path,
+) -> String {
+    let words: &str = match shell {
+        Shell::Fish => "printf %s \"$SAMPLE_TOOL_LOADED\"",
+        Shell::Bash => ". \"$HOME/.bashrc\"; printf %s \"$SAMPLE_TOOL_LOADED\"",
+        Shell::Zsh => ". \"$HOME/.zshrc\"; printf %s \"$SAMPLE_TOOL_LOADED\"",
+        Shell::Pwsh => panic!("PowerShell reads its profile in the same way for both"),
+    };
+    let output = Command::new(shell.name())
+        .args(["-c", words])
+        .env_clear()
+        .env("HOME", home)
+        .env("PATH", format!("{}:/usr/bin:/bin", bin.display()))
+        .env("TERM", "dumb")
+        .stdin(Stdio::null())
+        .output()
+        .expect("the shell starts");
+    assert!(
+        output.status.success(),
+        "{shell:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    return String::from_utf8_lossy(&output.stdout).trim().to_owned();
+}
+
+/// What:
+/// Without a prompt a hook is loaded only when its tool says that it counts there too.
+/// Why:
+/// A prompt that an agent's shell draws helps nobody,
+/// and an agent without the folders of the project does not find its tools.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(loadedWith(tool)).toBe(''); expect(loadedWith(inShellsWithoutAPromptToo(tool))).toBe(shell);
+/// ```
+#[test]
+fn only_a_tool_that_says_so_counts_without_a_prompt() {
+    for shell in [Shell::Fish, Shell::Bash, Shell::Zsh] {
+        for (tool, wanted) in [
+            (sample_tool(&[shell]), ""),
+            (
+                sample_tool(&[shell]).in_shells_without_a_prompt_too(),
+                shell.name(),
+            ),
+        ] {
+            let home = fixture("shell-without-a-prompt");
+            let bin: PathBuf = fake_program(&home);
+            let file = SettingsFile::of(shell, &home, |_| return None);
+            file.add_the_line(&tool).expect("adds the line");
+            assert_eq!(
+                loaded_without_a_prompt(shell, &home, &bin),
+                wanted,
+                "{shell:?}: {}",
+                file.line(&tool)
+            );
+            assert_eq!(
+                run_shell(shell, &home, &bin),
+                shell.name(),
+                "{shell:?} with a prompt: {}",
+                file.line(&tool)
+            );
+        }
+    }
+}

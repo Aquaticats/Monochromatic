@@ -29,7 +29,7 @@ use crate::the_shells::Shell;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Tool = { name: string; comment: string; howItIsStarted: string; shells: Shell[] };
+/// type Tool = { name: string; comment: string; howItIsStarted: string; shells: Shell[]; alsoWithoutAPrompt: boolean };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Tool {
@@ -45,6 +45,9 @@ pub struct Tool {
     pub how_it_is_started: String,
     /// The shells for which this tool has a hook.
     pub shells: Vec<Shell>,
+    /// Whether the hook also counts in a shell in which nobody types,
+    /// such as the one an agent starts.
+    pub also_without_a_prompt: bool,
 }
 
 /// What:
@@ -77,7 +80,28 @@ impl Tool {
             comment: comment.to_owned(),
             how_it_is_started: how_it_is_started.to_owned(),
             shells: shells.to_vec(),
+            also_without_a_prompt: false,
         };
+    }
+
+    /// What:
+    /// The same tool,
+    /// whose hook also counts in a shell in which nobody types.
+    /// `mut self` takes the tool over and hands it on changed.
+    /// Why:
+    /// A prompt or a check of typed lines is for a person,
+    /// and most hooks are.
+    /// Folders on `PATH` and variables of a project are for programs as well:
+    /// an agent reads the start file of a shell once without a prompt,
+    /// and has to find the tools of the project afterwards.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const inShellsWithoutAPromptToo = (tool: Tool): Tool => ({ ...tool, alsoWithoutAPrompt: true });
+    /// ```
+    pub fn in_shells_without_a_prompt_too(mut self) -> Tool {
+        self.also_without_a_prompt = true;
+        return self;
     }
 
     /// What:

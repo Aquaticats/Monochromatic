@@ -139,11 +139,30 @@ pub fn add_the_line(
 }
 
 /// What:
+/// Whether a line stands inside of something that begins above it,
+/// which its indentation tells.
+/// Why:
+/// Somebody put a line of a tool into a block of their own,
+/// for example into an `if`.
+/// Without the line the block may be empty,
+/// and bash and zsh refuse a file with an empty block.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const standsInABlock = (line: string): boolean => line.startsWith(' ') || line.startsWith('\t');
+/// ```
+fn stands_in_a_block(line: &str) -> bool {
+    return line.starts_with([' ', '\t']);
+}
+
+/// What:
 /// The text with every line of this tool taken out,
 /// and its comment and the empty line that was put before it.
 /// Why:
 /// A hand-written line goes too,
 /// and the file is then as it was before.
+/// Only a line inside of a block stays,
+/// and the caller tells the person about it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,7 +180,7 @@ pub fn remove_the_line(
     let mut last_popped_a_comment: bool = false;
     let mut last_popped_a_blank: bool = false;
     for line in &lines {
-        if !is_a_line_of_tool(tool, shell, line) {
+        if !is_a_line_of_tool(tool, shell, line) || stands_in_a_block(line) {
             if removed_any {
                 removed_at_end = false;
             }

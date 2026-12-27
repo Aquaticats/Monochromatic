@@ -22,7 +22,7 @@ Fish,
 bash,
 zsh and PowerShell 7 or newer each get one comment and one line in the file an interactive shell reads at start.
 
-A tool decides four things:
+A tool decides these things:
 
 - its name,
   as a person types it,
@@ -31,7 +31,11 @@ A tool decides four things:
 - how its hook is started,
   written without the shell name,
   such as `secret init` or `chromapm hook`,
-- which shells it has a hook for.
+- which shells it has a hook for,
+- whether the hook also counts in a shell in which nobody types,
+  such as the one an agent starts.
+  Folders on `PATH` and variables of a project do,
+  and a prompt does not.
 
 Everything about start files stands here,
 not in a tool.
@@ -68,7 +72,8 @@ One comment that says what the line does and which command changes it,
 and one line.
 
 - The line does nothing when the tool is not there any more,
-  and nothing in a shell that is not interactive.
+  and nothing in a shell that is not interactive,
+  unless the tool says that its hook counts there too.
   PowerShell reads its profile at start,
   so its line has only the check that the tool is there.
 - It goes into the file that an interactive shell reads:
@@ -92,6 +97,9 @@ and one line.
   Nothing else in it changes.
 - A shell whose file cannot be written is named,
   and the others go on.
+- A line that somebody put into a block of their own is not taken out,
+  because bash and zsh refuse a file with an empty block.
+  The person is told to do it by hand.
 
 `secret` offers fish,
 bash and zsh here until it has a PowerShell hook.

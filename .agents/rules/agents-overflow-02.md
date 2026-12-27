@@ -6,22 +6,6 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
-GCG:
-Commit subjects:
-`<type>(<scope>): <subject>`.
-Scope:
-package name minus `@monochromatic-dev/`,
-doc family (`docs(planning)`),
-root file or tool (`pants`,
-`AGENTS.md`),
-or `*` for multi-package.
-
-GBN:
-Name branches `<type>/<scope>-<subject>`,
-like `feat/git-policy-cli-btrfs-worktree-add`,
-and integration branches for what they bundle.
-Never use a bare counter or review-round suffix.
-
 GCB:
 Multi-package commit bodies have one section per package,
 in package order:
@@ -44,10 +28,7 @@ never the commit that writes the label.
 
 CLG:
 Never bypass `git-policy-cli` guards preemptively.
-Stage only explicit,
-task-scoped paths,
-never in bulk,
-and never commit without paths.
+Stage only paths belonging to the task.
 Use `--no-enforce-*` only when no scoped pathspec fits.
 
 CPN:

@@ -22,7 +22,7 @@ import {
 } from './socket.ts';
 
 /**
- Asks the kept connection to one host to run `true`.
+ Asks the kept connection to one host to run a no-op command every host shell has.
 
  @param alias - SSH alias of the host
 
@@ -55,7 +55,7 @@ export async function askHostConnection({ alias, }: { readonly alias: string; },
       ...hostKeptOnlyOptions(socket,),
       '-T',
       alias,
-      'true',
+      'echo',
     ],
     deadlineMs: hostProbeTimeoutMs(),
     folder,

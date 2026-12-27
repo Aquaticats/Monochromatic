@@ -6,12 +6,6 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
-FHU:
-Real jobs may use almost the whole host:
-size `CPUQuota` near `nproc` minus a few threads,
-`MemoryMax` near available memory;
-run independent jobs in parallel.
-
 BOX:
 Run third-party benchmarks without mounts,
 their inputs baked into the image.
@@ -26,17 +20,11 @@ test those with moderately dangerous ones.
 FDL:
 `find` deletions:
 list matches with `-print`,
-then delete exactly those paths in a separate command;
-never combine `-delete` with `-prune`.
+then delete exactly those paths in a separate command.
 
 RLW:
-Deletions as issued (`rm`,
-`rmdir`,
-`unlink`,
-`shred`,
-`find -delete`) never contain variables (`$HOME`,
-`${DIR}`):
-write every path literally.
+In shells without a deletion guard,
+write every deletion path literally.
 
 VKI:
 Synthetic key input:
@@ -53,9 +41,8 @@ Add one if none fits;
 tests may use `node`.
 
 RSC:
-A `BUILD` target of kind `run_shell_command` or `system_binary` runs with `pants --no-pantsd run <target>`.
-`export-codegen` runs nothing for it,
-so the `pants` on the search path refuses it.
+When selecting targets through globs or macros,
+run each `run_shell_command` or `system_binary` with `pants --no-pantsd run <target>`.
 
 CM5:
 Find tasks in `BUILD` files.
@@ -1000,3 +987,19 @@ merge or round start for another writer of the branch (a session,
 a release run,
 the daily update);
 fix a collision as the Git wrapper's defect.
+
+GCG:
+Commit subjects:
+`<type>(<scope>): <subject>`.
+Scope:
+package name minus `@monochromatic-dev/`,
+doc family (`docs(planning)`),
+root file or tool (`pants`,
+`AGENTS.md`),
+or `*` for multi-package.
+
+GBN:
+Name branches `<type>/<scope>-<subject>`,
+like `feat/git-policy-cli-btrfs-worktree-add`,
+and integration branches for what they bundle.
+Never use a bare counter or review-round suffix.

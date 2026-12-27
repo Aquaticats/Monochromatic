@@ -70,14 +70,18 @@ pub fn start_command(
 
 /// What:
 /// The line for a start file.
-/// It does nothing in a shell that is not interactive,
-/// and nothing when the program is not there any more.
+/// It does nothing when the program is not there any more,
+/// and nothing in a shell without a prompt,
+/// unless the tool says that its hook counts there too.
 /// Why:
-/// It is what the shell reads when a terminal opens.
+/// It is what the shell reads when it starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lineFor(tool: Tool, shell: Shell): string
+/// function lineFor(tool: Tool, shell: Shell): string {
+///   const asks = tool.alsoWithoutAPrompt ? '' : { fish: 'status is-interactive; and ', bash: '[[ $- == *i* ]] && ', zsh: '[[ -o interactive ]] && ', pwsh: '' }[shell];
+///   // …
+/// }
 /// ```
 pub fn line_for(
     tool: &Tool,
@@ -85,15 +89,26 @@ pub fn line_for(
 ) -> String {
     let start: String = start_command(tool, shell);
     let executable: &str = executable_of(tool);
+    // What: the question of each shell whether somebody types in it,
+    //  or nothing when the hook counts everywhere.
+    //  PowerShell reads its profile in the same way for both, so its hook has to look itself.
+    // Why: most hooks draw or ask something, which only a person needs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const question = tool.alsoWithoutAPrompt ? '' : questions[shell];
+    // ```
+    let question: &str = match shell {
+        _ if tool.also_without_a_prompt => "",
+        Shell::Fish => "status is-interactive; and ",
+        Shell::Bash => "[[ $- == *i* ]] && ",
+        Shell::Zsh => "[[ -o interactive ]] && ",
+        Shell::Pwsh => "",
+    };
     return match shell {
-        Shell::Fish => {
-            format!("type -q {executable}; and status is-interactive; and {start} | source")
-        }
-        Shell::Bash => format!(
-            "if [[ $- == *i* ]] && command -v {executable} >/dev/null 2>&1; then eval \"$({start})\"; fi"
-        ),
-        Shell::Zsh => format!(
-            "if [[ -o interactive ]] && command -v {executable} >/dev/null 2>&1; then eval \"$({start})\"; fi"
+        Shell::Fish => format!("{question}type -q {executable}; and {start} | source"),
+        Shell::Bash | Shell::Zsh => format!(
+            "if {question}command -v {executable} >/dev/null 2>&1; then eval \"$({start})\"; fi"
         ),
         Shell::Pwsh => format!(
             "if (Get-Command {executable} -ErrorAction SilentlyContinue) {{ Invoke-Expression ({start} | Out-String) }}"

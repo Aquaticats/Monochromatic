@@ -268,32 +268,28 @@ pub fn offer_when_no_shell_has_it() -> Result<(), String> {
 /// What:
 /// Offers the list when a person uses a command of `secret` while no shell has its line.
 /// Why:
-/// The hook command and the hidden commands of the service and of stand-ins are not a person at work.
+/// Only these commands are typed by a person who wants to look at something
+/// and need no administrator.
+/// Podman,
+/// systemd and the hook of a shell call `secret` as well,
+/// and none of them may meet a question.
+/// So a command counts only when it stands here,
+/// and a new one is quiet until somebody adds it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function offerWhenAPersonUsesACommand(arguments: string[]): void
+/// function offerWhenAPersonUsesACommand(typed: string[]): void {
+///   if (['list', 'status', 'doctor'].includes(typed[0])) offerWhenNoShellHasIt();
+/// }
 /// ```
 pub fn offer_when_a_person_uses_a_command(arguments: &[OsString]) -> Result<(), String> {
     let Some(command) = arguments.first().and_then(|word| return word.to_str()) else {
         return Ok(());
     };
-    if matches!(
-        command,
-        "init"
-            | "shell"
-            | "run"
-            | "install"
-            | "uninstall"
-            | "service"
-            | "hand-over-master-keys"
-            | "renew-certificates"
-            | "get"
-            | "app-password"
-    ) {
-        return Ok(());
+    if matches!(command, "list" | "status" | "doctor") {
+        return offer_when_no_shell_has_it();
     }
-    return offer_when_no_shell_has_it();
+    return Ok(());
 }
 
 /// What:

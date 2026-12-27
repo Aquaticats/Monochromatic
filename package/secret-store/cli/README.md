@@ -348,6 +348,34 @@ It is only a warning:
 and if you put another `secret` in front,
 that is the one that starts.
 
+## In a container
+
+When a container uses stand-ins,
+its own door listens on `127.0.0.1`
+at the port of the service,
+inside the network of the container.
+Programs in there reach websites through it,
+and it closes when the container ends.
+It uses the names and hosts files of the container and leaves no file of its own.
+A container with a network of its own has a folder of certificates for itself,
+and that folder is removed when the container ends.
+A container on the host's network mounts the installed certificate folder instead.
+When the terminal with stand-ins ends while a container still runs,
+the stand-in in it is no longer worth anything:
+the site gets the stand-in,
+not the real value.
+A container that goes on after its terminal needs an app password.
+Each connection gets its own answer.
+A site that is slow to look up or connect does not hold up another connection.
+When the door reaches the number of open files it may keep,
+more connections wait until one ends instead of failing.
+
+A program of the container that wants that port itself cannot have it while the door listens:
+it gets `address already in use`.
+If the program also asks to share the port (SO_REUSEPORT),
+the two share the connections Linux hands to it,
+so the program sees only some of them and the others still go to the door.
+
 ## When a program does not work
 
 - It does not accept the certificate:
@@ -361,13 +389,46 @@ that is the one that starts.
   start it with `secret run`.
   All of its connections then lead to the service,
   so it can only reach websites.
-- It runs in a container and the site says that the key is wrong:
-  containers that you start from a terminal with stand-ins connect to websites by themselves.
-  So a stand-in that you pass into one is worth nothing there.
+- It runs in a container:
+  a container that you start from a terminal with stand-ins gets the same stand-ins.
+  Its programs trust the certificate of the service,
+  and their connections go through a door in the container.
+  Only sites in your rules go through the service.
+  Every other site is reached from the network of the container itself.
+  A container started with `--network=none` stays as it is,
+  and one started with `--network=host` gets the stand-ins and the certificate but no door,
+  because the service is already in reach there.
+  `podman build` gets the same in every step,
+  and nothing of `secret` stays in the finished image.
+  Podman's own `--env KEY` writes the variable into the image,
+  so the finished image holds the stand-in as its value;
+  use `--build-arg` or `--secret` when the variable must not stay in the image.
+  The image's own list of certificates is used when it has one,
+  also when that list is a link as on Arch,
+  Fedora and Alpine;
+  without one the list of this computer counts.
+  A container without `/etc/hosts` or `/etc/resolv.conf`,
+  such as one started with `podman run --no-hosts`,
+  still gets the stand-ins,
+  with an empty file in place of the missing one.
+  Node.js needs version 22 or newer to read the settings for a go-between;
+  an older Node.js,
+  such as the one in a Debian stable image,
+  talks to `127.0.0.1` itself and fails.
+  `podman exec` into a running container does not see the settings of the door,
+  because Podman takes them from its own copy of the container settings;
+  start a new container with the stand-in instead.
+  A pod on rootless Podman may fail to create its infrastructure container
+  on a storage folder that is itself on overlayfs,
+  with `userxattr: invalid argument`;
+  `podman pod create --infra=false` works there.
 - No website can be reached from a container:
   `echo $CONTAINERS_CONF_OVERRIDE` shows whether you name settings of your own to Podman.
   Those stay as they are,
   so add `http_proxy = false` below `[containers]` in that file.
+  Keep its `hooks_dir` entries:
+  ours has to be among them,
+  or the container gets no stand-ins.
   If nothing is shown,
   type `secret install` again.
 - A firewall that asks about each program asks about `/usr/local/bin/secret`:
@@ -417,8 +478,13 @@ secret uninstall         # takes everything away but your secrets, also from the
   It takes a recent `age`:
   1.3.1 can do it and 1.1.1 cannot.
 - `/usr/local/share/secret-store-for-containers.conf` tells Podman not to copy the address of the service into containers,
-  where it leads nowhere.
+  where it leads nowhere,
+  and names the folder of hooks.
   Only terminals with stand-ins name it.
+- `/usr/local/share/secret-store/oci-hooks/secret-store.json` prepares a container before Podman creates it.
+  The file in `/usr/local/share/secret-store-for-containers.conf` adds the folder to the hook folders that you set yourself.
+- `/usr/local/lib/secret-store/crun-for-a-step-of-a-build` is another name of the command,
+  which a build uses as the runtime of each step.
 - `/usr/local/bin/secret` has a group of its own.
   The service gives real values only to a program with that group.
 - `secret-store-<number>.socket` starts `secret-store-<number>.service` when something needs it.

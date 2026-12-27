@@ -250,6 +250,7 @@ input,textarea{accent-color:var(--color-action)}
 <a href="?history=families#family-quiet" target="_blank" rel="noopener">Review the original family alternatives ↗</a>
 <a href="?history=journal#journal-unit" target="_blank" rel="noopener">Review the journal alternatives ↗</a>
 <a href="?history=messages#self-excluded" target="_blank" rel="noopener">Review the original messaging and reading alternatives ↗</a>
+<a href="?history=recovery#unverified-store" target="_blank" rel="noopener">Review the recovery alternatives ↗</a>
 </details>
 <details id="legacy" hidden>
 <summary>Original dependency comparisons</summary>
@@ -1189,6 +1190,15 @@ const decisions={
   "Retention":["manual-retention","Keep history until cleared","A cleanup preview shows which posts and journal summaries would be removed. No automatic expiry."]
 };
 const recoveryCases=JSON.parse(byId("recoveryCases").textContent);
+const chosenRecovery=recoveryCases.map(t=>{
+  const choice={
+    "Sender unknown":["unverified-store","Save once and withhold notices","If an agent cannot verify its session, keep the post and report the delivery problem. Retry on the same post after verifying the sender."],
+    "Interrupted notice":["retry-uncertain","Retry an uncertain direct wake once","Reuse the same post ID and target only the same live session. A second model turn is possible if the first wake succeeded."],
+    "Journal catch-up":["quiet-catch-up","Catch up quietly","Recovered journal summaries enter the inbox without notifications or wake requests. New events follow the configured routes."]
+  }[t.label];
+  const [slug,title,desc]=choice;
+  return {...t,title,desc,rank:"",chosen:true,options:t.options.filter(o=>o.slug===slug)};
+});
 const topics = historyView==="dependencies" ? original : [
   original[0],...(historyView==="service"?serviceCases:activeService),
   ...original.slice(1).filter(t=>t.group!=="Dependencies").flatMap(t=>{
@@ -1203,7 +1213,7 @@ const topics = historyView==="dependencies" ? original : [
     if(t.label!=="Timing" || historyView==="service") return [t];
     return historyView==="families" ? wakeCases : chosenWake;
   }),
-  ...(historyView?[]:recoveryCases)
+  ...(historyView==="recovery"?recoveryCases:chosenRecovery)
 ];
 const playlist = topics.flatMap((t,i) => t.options.map((o,j) => ({...o,i,j})));
 const selected = new Set();

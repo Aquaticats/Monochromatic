@@ -6683,7 +6683,7 @@ system_binary(name="pandoc", binary_name="pandoc", fingerprint_args=["--version"
 system_binary(name="pants", binary_name="pants", fingerprint_args=["--version"])
 system_binary(name="pi", binary_name="pi", fingerprint_args=["--version"])
 system_binary(name="pnpm", binary_name="pnpm", fingerprint_args=["--version"])
-system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])
+system_binary(name="podman", binary_name="podman", fingerprint_args=["version"])
 system_binary(name="ps", binary_name="ps", fingerprint_args=["--version"])
 system_binary(name="python3", binary_name="python3", fingerprint_args=["--version"])
 system_binary(name="qdbus6", binary_name="qdbus6", fingerprint_args=["--version"])
