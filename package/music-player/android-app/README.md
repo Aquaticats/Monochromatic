@@ -1909,6 +1909,27 @@ Run `pants --no-pantsd export-codegen //package/music-player/android-app:test.fi
 row layout,
 row menu and feedback timers.
 
+### A second crate through UniFFI
+
+The existing generator serves every UniFFI crate in the Android Rust crate,
+so File details' facts surface is the
+pattern the next one follows.
+The crate enables `uniffi` behind its own feature in its `Cargo.toml`,
+with the pinned `uniffi` workspace dependency and `uniffi::setup_scaffolding!()` behind the same feature.
+It owns a `uniffi.toml` whose `[bindings.kotlin]` sets `package_name` for its generated package,
+`android = true`,
+`java_8_compatible = true` and the existing
+`loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"`.
+The Android Rust crate depends on it with `features = ["uniffi"]`;
+`build.rs`'s `generate_scaffolding()` then includes its JNI exports,
+and Gradle's `generateUniffiKotlin` task discovers the crate and its `uniffi.toml` through `cargo metadata` and its
+path-crate source inputs,
+so no new bindings task or bindgen binary is needed.
+R8 keep rules name the new generated package:
+`-keepclasseswithmembers` with `native <methods>` for its scaffolding,
+`-keep class <package>.uniffi.UniffiKt { public static *; }` for its lift functions,
+and `-keep class <package>.** { *; }` for its generated classes.
+
 ## The feedback overlay
 
 The transient feedback messages

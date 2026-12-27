@@ -83,6 +83,10 @@ class TrackDetailsMessagesTest {
             listOf("abcdefgh", "ij"),
             longTextChunks("abcdefghij", maxChars = 8),
         )
+        assertEquals(
+            listOf("abc def", "ghijk"),
+            longTextChunks("abc def ghijk", maxChars = 8),
+        )
         val longLine = "a".repeat(LONG_TEXT_ROW_CHARS + 1)
         assertEquals(
             listOf("a".repeat(LONG_TEXT_ROW_CHARS), "a"),
@@ -114,6 +118,22 @@ class TrackDetailsMessagesTest {
                 FileFactRow(label = "Comment", value = "note", standsBelowItsLabel = false),
             ),
             split.single().rows,
+        )
+        val verses = listOf(
+            FileFactGroup(
+                heading = "Comments and lyrics",
+                rows = listOf(
+                    FileFactRow(
+                        label = "Lyrics",
+                        value = "verse one\n\nverse two",
+                        standsBelowItsLabel = true,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(
+            listOf("verse one", "", "verse two"),
+            splitLongTextRows(verses).single().rows.map { row -> row.value },
         )
     }
 

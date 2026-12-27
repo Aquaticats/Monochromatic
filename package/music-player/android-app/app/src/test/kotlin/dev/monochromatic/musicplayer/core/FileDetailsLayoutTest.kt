@@ -117,7 +117,11 @@ class FileDetailsLayoutTest {
         assertEquals(
             listOf(
                 FileDetailsRow.Cells(cells = listOf(FactCell(label = "Short", value = "x"))),
-                FileDetailsRow.Wide(label = "Comment", value = "a long value that cannot fit in one cell"),
+                FileDetailsRow.Wide(
+                    label = "Comment",
+                    value = "a long value that cannot fit in one cell",
+                    longText = false,
+                ),
                 FileDetailsRow.Cells(cells = listOf(FactCell(label = "Next", value = "y"))),
             ),
             layout.rows,

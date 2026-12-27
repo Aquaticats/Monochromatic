@@ -455,7 +455,11 @@ private fun fileDetailsSurface(
                                 Box(Modifier.fillMaxWidth().tabletopRowOffset(child = rowChild, hop = listHop)) {
                                     when (rowLayout) {
                                         is FileDetailsRow.Cells -> factCellsRow(rowLayout.cells, cellWidthDp)
-                                        is FileDetailsRow.Wide -> factWideRow(rowLayout.label, rowLayout.value)
+                                        is FileDetailsRow.Wide -> factWideRow(
+                                            label = rowLayout.label,
+                                            value = rowLayout.value,
+                                            longText = rowLayout.longText,
+                                        )
                                         is FileDetailsRow.Chapter -> factChapterRow(
                                             time = rowLayout.time,
                                             title = rowLayout.title,
@@ -521,6 +525,7 @@ private fun factCellsRow(
 private fun factWideRow(
     label: String,
     value: String,
+    longText: Boolean,
 ) {
     Column(Modifier.fillMaxWidth()) {
         if (label.isNotEmpty()) {
@@ -530,10 +535,11 @@ private fun factWideRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        // A blank line between verses or paragraphs keeps the line height of one space.
         Text(
-            text = value,
+            text = value.ifEmpty { " " },
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
+            fontWeight = if (longText) FontWeight.Normal else FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Start,
         )

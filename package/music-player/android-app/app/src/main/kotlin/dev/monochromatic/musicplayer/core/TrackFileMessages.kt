@@ -435,17 +435,17 @@ internal fun fileDetailRows(
 }
 
 /** Longest line one visible row lays out before the next chunk is its own row. */
-internal const val LONG_TEXT_ROW_CHARS: Int = 512
+internal const val LONG_TEXT_ROW_CHARS: Int = 2_000
 
 /**
- * What: Cuts one long text at every line break into rows, and a line longer than [LONG_TEXT_ROW_CHARS] at that
- * chosen length.
+ * What: Cuts one long text at every line break into rows, and a longer line at the last space before
+ * [LONG_TEXT_ROW_CHARS], or inside a word only when that piece has no space.
  * Why: One Text of 256 KiB lays out in one go on the main thread; each visible row stays one short line or a bounded
- * 512-character piece, so the LazyColumn builds and lays out only what is visible.
+ * piece, an ordinary paragraph never reaches 2,000 characters, and words break only when unavoidable.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * function longTextChunks(text: string, maxChars = 512): string[] { /* one row per line and per 512-char piece */ }
+ * function longTextChunks(text: string, maxChars = 2000): string[] { /* one row per line and per 2000-char piece */ }
  * ```
  */
 internal fun longTextChunks(
@@ -471,10 +471,22 @@ internal fun longTextChunks(
             /** Start of the piece of this line being cut. */
             var chunkStart: Int = lineStart
             while (chunkStart < lineEnd) {
-                /** End of this piece, at most [maxChars] later. */
-                val chunkEnd: Int = minOf(lineEnd, chunkStart + maxChars)
-                chunks.add(text.substring(chunkStart, chunkEnd))
-                chunkStart = chunkEnd
+                /** Furthest character this piece may reach. */
+                val maxEnd: Int = minOf(lineEnd, chunkStart + maxChars)
+                if (maxEnd == lineEnd) {
+                    chunks.add(text.substring(chunkStart, maxEnd))
+                    chunkStart = lineEnd
+                } else {
+                    /** Last space before the limit, or -1 when this piece has none. */
+                    val space: Int = text.lastIndexOf(' ', maxEnd - 1)
+                    if (space > chunkStart) {
+                        chunks.add(text.substring(chunkStart, space))
+                        chunkStart = space + 1
+                    } else {
+                        chunks.add(text.substring(chunkStart, maxEnd))
+                        chunkStart = maxEnd
+                    }
+                }
             }
         }
         if (newline < 0) {

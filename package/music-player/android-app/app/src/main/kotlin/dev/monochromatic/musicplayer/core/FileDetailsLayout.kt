@@ -40,7 +40,11 @@ internal sealed interface FileDetailsRow {
     data class Cells(val cells: List<FactCell>) : FileDetailsRow
 
     /** A full-width fact or long text with its label above its wrapped value. */
-    data class Wide(val label: String, val value: String) : FileDetailsRow
+    data class Wide(
+        val label: String,
+        val value: String,
+        val longText: Boolean = false,
+    ) : FileDetailsRow
 
     /** One chapter: its time in the narrow column and its title beside it. */
     data class Chapter(val time: String, val title: String) : FileDetailsRow
@@ -122,7 +126,7 @@ internal fun layoutFactGroup(
         when {
             row.standsBelowItsLabel -> {
                 flush()
-                rows.add(FileDetailsRow.Wide(label = row.label, value = row.value))
+                rows.add(FileDetailsRow.Wide(label = row.label, value = row.value, longText = true))
             }
             group.heading == CHAPTERS_HEADING -> {
                 flush()
