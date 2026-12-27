@@ -7,6 +7,7 @@
 export { noticeText, } from './notice-text.ts';
 export {
   readSudoRequest,
+  type Shell,
   type SudoRequest,
 } from './read-sudo-request.ts';
 export { showSudoRequest, } from './show-sudo-request.ts';

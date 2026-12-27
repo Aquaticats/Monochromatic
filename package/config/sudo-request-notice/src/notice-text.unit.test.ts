@@ -101,7 +101,7 @@ await describe({
     ...([
       [
         'fish escapes a backslash and a single quote inside single quotes',
-        ['echo', "a\\'b", 'a\\',],
+        ['echo', String.raw`a\'b`, 'a\\',],
         String.raw`sudo echo 'a\\\'b' 'a\\'`,
       ],
     ] as const).map(([name, words, shown,],) =>

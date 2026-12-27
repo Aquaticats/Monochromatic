@@ -39,6 +39,15 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its check:docs task renders the README with pandoc',
   },
   {
+    folder: 'package/config/sudo-request-notice',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+      'tool:pwsh',
+    ],
+    reason: 'its tests start bash, fish, zsh and pwsh to read the notice command as each shell would',
+  },
+  {
     folder: 'package/config/tofu',
     needs: ['tool:tofu',],
     reason: 'its lint.tofu task checks the OpenTofu configuration with tofu, which its tests do not run',

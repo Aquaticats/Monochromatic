@@ -59,7 +59,7 @@ const WORDS: readonly string[] = [
   'a"b',
   'a$b',
   'a`b',
-  'a\\b',
+  String.raw`a\b`,
   'a\\',
   'a;b',
   'a|b',
@@ -138,8 +138,10 @@ async function executableOnPath(name: string,): Promise<string> {
       );
       return candidate;
     }
-    catch {
+    catch (error: unknown) {
       // A missing candidate is the next folder of PATH, not a failure.
+      if (!Error.isError(error,))
+        throw error;
       continue;
     }
   }
@@ -176,8 +178,8 @@ async function disposableEnvironment(folder: string,): Promise<Record<string, st
       home,
       { recursive: true, },
     ),
-    ...xdgFolders.map(function makeFolder(name,): Promise<undefined> {
-      return mkdir(
+    ...xdgFolders.map(async function makeFolder(name,): Promise<void> {
+      await mkdir(
         join(
           home,
           name,
@@ -235,49 +237,50 @@ function shellInvocation({
   readonly executable: string;
   readonly args: readonly string[];
 } {
-  switch (shell) {
-    case 'bash':
-      return {
-        executable: 'bash',
-        args: [
-          '--norc',
-          '--noprofile',
-          '-c',
-          `sudo() { printf '<%s>\\n' "$@"; }\n${command}`,
-        ],
-      };
-    case 'zsh':
-      return {
-        executable: 'zsh',
-        args: [
-          '-f',
-          '-c',
-          `sudo() { printf '<%s>\\n' "$@"; }\n${command}`,
-        ],
-      };
-    case 'fish':
-      return {
-        executable: 'fish',
-        args: [
-          '--no-config',
-          '-c',
-          `function sudo\n  for a in $argv\n    printf '<%s>\\n' "$a"\n  end\nend\n${command}`,
-        ],
-      };
-    case 'pwsh':
-      return {
-        executable: 'pwsh',
-        args: [
-          '-NoLogo',
-          '-NoProfile',
-          '-NonInteractive',
-          '-Command',
-          `function sudo { foreach ($a in $args) { "<$a>" } }\n${command}`,
-        ],
-      };
-    default:
-      throw new Error(`there is no stand-in sudo for shell ${shell}`,);
+  if (shell === 'bash') {
+    return {
+      executable: 'bash',
+      args: [
+        '--norc',
+        '--noprofile',
+        '-c',
+        `sudo() { printf '<%s>\\n' "$@"; }\n${command}`,
+      ],
+    };
   }
+  if (shell === 'zsh') {
+    return {
+      executable: 'zsh',
+      args: [
+        '-f',
+        '-c',
+        `sudo() { printf '<%s>\\n' "$@"; }\n${command}`,
+      ],
+    };
+  }
+  if (shell === 'fish') {
+    return {
+      executable: 'fish',
+      args: [
+        '--no-config',
+        '-c',
+        `function sudo\n  for a in $argv\n    printf '<%s>\\n' "$a"\n  end\nend\n${command}`,
+      ],
+    };
+  }
+  if (shell === 'pwsh') {
+    return {
+      executable: 'pwsh',
+      args: [
+        '-NoLogo',
+        '-NoProfile',
+        '-NonInteractive',
+        '-Command',
+        `function sudo { foreach ($a in $args) { "<$a>" } }\n${command}`,
+      ],
+    };
+  }
+  throw new Error(`there is no stand-in sudo for shell ${shell}`,);
 }
 
 /**
@@ -398,90 +401,88 @@ function argumentsOf(output: string,): readonly string[] {
 
 await describe({
   name: 'the notice command in a real shell',
-  children: [
-    ...SHELLS.map(function shellCase({
-      name,
-      executable,
-    }: ShellCase,) {
-      return it({
-        name: `reads the words sudo was given in ${name}`,
-        skip: LINUX_ONLY,
-        fn: async () => {
-          await using folder = await usingTempDirectory({ prefix: `sudo-notice-${name}-`, },);
-          /**
-           Folder that stands for `/proc`.
-           */
-          const procFolder = join(
-            folder.path,
-            'proc',
-          );
-          await writeProcesses({
-            procFolder,
-            processes: [
-              FIRST,
-              {
-                process: 10,
-                parent: 1,
-                name: 'claude',
-              },
-              {
-                process: 20,
-                parent: 10,
-                name,
-                folder: '/home/me/project',
-              },
-              {
-                process: SUDO,
-                parent: 20,
-                name: 'sudo',
-                words: [
-                  'sudo',
-                  ...WORDS,
-                ],
-              },
-            ],
-          },);
-          /**
-           What the notice reads.
-           */
-          const request = await readSudoRequest({
-            procFolder,
-            process: SUDO,
-          },);
-          if (!request.found)
-            throw new Error('no request was read',);
-          expect(request.value,).toMatchObject({
-            program: 'claude',
-            shell: name,
-          },);
-          /**
-           The command line from the notice.
-           */
-          const command = noticeText(request.value,).body.split('\n',)[0] ?? '';
-          /**
-           Where the shell's executable is.
-           */
-          const shellPath = await executableOnPath(executable,);
-          /**
-           The shell and its options.
-           */
-          const invocation = shellInvocation({
-            shell: name,
-            command,
-          },);
-          /**
-           What the shell printed when the notice command ran.
-           */
-          const output = await runShell({
-            invocation: {
-              ...invocation,
-              executable: shellPath,
+  children: SHELLS.map(function shellCase({
+    name,
+    executable,
+  }: ShellCase,) {
+    return it({
+      name: `reads the words sudo was given in ${name}`,
+      skip: LINUX_ONLY,
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: `sudo-notice-${name}-`, },);
+        /**
+         Folder that stands for `/proc`.
+         */
+        const procFolder = join(
+          folder.path,
+          'proc',
+        );
+        await writeProcesses({
+          procFolder,
+          processes: [
+            FIRST,
+            {
+              process: 10,
+              parent: 1,
+              name: 'claude',
             },
-            env: await disposableEnvironment(folder.path,),
-          },);
-          expect(argumentsOf(output,),).toEqual(WORDS,);
-        },
-      },);
-    },),
-  ],
+            {
+              process: 20,
+              parent: 10,
+              name,
+              folder: '/home/me/project',
+            },
+            {
+              process: SUDO,
+              parent: 20,
+              name: 'sudo',
+              words: [
+                'sudo',
+                ...WORDS,
+              ],
+            },
+          ],
+        },);
+        /**
+         What the notice reads.
+         */
+        const request = await readSudoRequest({
+          procFolder,
+          process: SUDO,
+        },);
+        if (!request.found)
+          throw new Error('no request was read',);
+        expect(request.value,).toMatchObject({
+          program: 'claude',
+          shell: name,
+        },);
+        /**
+         The command line from the notice.
+         */
+        const command = noticeText(request.value,).body.split('\n',)[0] ?? '';
+        /**
+         Where the shell's executable is.
+         */
+        const shellPath = await executableOnPath(executable,);
+        /**
+         The shell and its options.
+         */
+        const invocation = shellInvocation({
+          shell: name,
+          command,
+        },);
+        /**
+         What the shell printed when the notice command ran.
+         */
+        const output = await runShell({
+          invocation: {
+            ...invocation,
+            executable: shellPath,
+          },
+          env: await disposableEnvironment(folder.path,),
+        },);
+        expect(argumentsOf(output,),).toEqual(WORDS,);
+      },
+    },);
+  },),
 },);
