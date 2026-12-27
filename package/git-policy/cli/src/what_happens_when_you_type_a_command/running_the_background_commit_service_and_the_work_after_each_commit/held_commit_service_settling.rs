@@ -124,21 +124,21 @@ pub(crate) const HELD_LOCK_POLL_LARGEST_WITHOUT_WATCH: Duration = Duration::from
 /// The service's memory of the held commits it looked at.
 pub(crate) struct HeldService {
     /// The branch value and locks each record was last tried at.
-    pub(crate) last: HashMap<(PathBuf, u64), Fingerprint>,
+    pub(super) last: HashMap<(PathBuf, u64), Fingerprint>,
     /// What a waiting record looked like at its last try and the live holder it waits for,
     /// so the same lock with the same holder starts no settlement.
-    pub(crate) waiting_seen: HashMap<(PathBuf, u64), WaitingSeen>,
+    pub(super) waiting_seen: HashMap<(PathBuf, u64), WaitingSeen>,
     /// The pause between two looks while a lock is waited for.
     pub(crate) fallback: Duration,
     /// The records whose last outcome was waiting for locks,
     /// tried again at every look because a lock a living Git holds can be freed without the file changing.
-    pub(crate) waiting: HashSet<(PathBuf, u64)>,
+    pub(super) waiting: HashSet<(PathBuf, u64)>,
     /// The batch numbers a start recovery just tried and left held,
     /// skipped on the first look so they are not tried and said twice.
-    pub(crate) skip: HashSet<u64>,
+    pub(super) skip: HashSet<u64>,
     /// Whether this look follows a pause,
     /// the only look that tries a waiting record again unchanged.
-    pub(crate) pause: bool,
+    pub(super) pause: bool,
 }
 
 impl HeldService {

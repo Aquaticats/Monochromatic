@@ -73,6 +73,8 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 use std::path::Path;
 #[cfg(test)]
+use std::os::unix::fs::MetadataExt;
+#[cfg(test)]
 use std::path::PathBuf;
 #[cfg(test)]
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::own_descriptors_that_write_the_lock::own_descriptors_of;
