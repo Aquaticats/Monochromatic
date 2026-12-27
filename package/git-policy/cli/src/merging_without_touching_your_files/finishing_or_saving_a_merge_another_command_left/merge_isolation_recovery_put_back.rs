@@ -269,8 +269,8 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
         let worktree_is_the_merges: bool = match &state {
             WorktreeState::Content {
                 object,
-                ..
-            } => change.exists_after() && object == &change.new_oid,
+                mode,
+            } => change.exists_after() && object == &change.new_oid && mode == &change.new_mode,
             WorktreeState::Missing => !change.exists_after(),
             WorktreeState::Other => false,
         };
