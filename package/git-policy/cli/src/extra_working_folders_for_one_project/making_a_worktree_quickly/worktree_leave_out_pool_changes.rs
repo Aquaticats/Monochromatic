@@ -299,13 +299,26 @@ impl ObjectsOfTwoSnapshots for LiveTwoSnapshots {
         &mut self,
         asks: &[(bool, u64)],
     ) -> Vec<Result<Option<PoolObjectFacts>, String>> {
-        if asks.len() <= 1 {
+        return self.facts_many_with_workers(asks, POOL_ASK_WORKERS);
+    }
+}
+
+impl LiveTwoSnapshots {
+    /// Ask many object-fact requests with a stated number of workers.
+    /// Why:
+    ///  a measurement compares one worker with several on the same pool.
+    pub fn facts_many_with_workers(
+        &mut self,
+        asks: &[(bool, u64)],
+        max_workers: usize,
+    ) -> Vec<Result<Option<PoolObjectFacts>, String>> {
+        if asks.len() <= 1 || max_workers <= 1 {
             return asks
                 .iter()
                 .map(|&(later, object)| return self.facts(later, object))
                 .collect();
         }
-        let workers: usize = POOL_ASK_WORKERS.min(asks.len());
+        let workers: usize = max_workers.min(asks.len());
         let chunk: usize = asks.len().div_ceil(workers);
         let mut answers: Vec<Result<Option<PoolObjectFacts>, String>> = Vec::new();
         std::thread::scope(|scope| {

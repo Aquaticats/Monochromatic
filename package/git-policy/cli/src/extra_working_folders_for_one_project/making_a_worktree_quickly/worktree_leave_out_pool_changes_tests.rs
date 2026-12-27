@@ -26,6 +26,7 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     DDR_FREE,
     DDR_INUSE,
     PoolDifference,
+    RangeKind,
 };
 use std::collections::HashMap;
 
@@ -337,4 +338,124 @@ fn malformed_range_records_are_refused() {
     assert!(parse_difference_records(&[0u8; 7]).is_err());
     assert!(parse_difference_records(record_bytes(99, 1, 2).as_slice()).is_err());
     assert!(parse_difference_records(record_bytes(DDR_INUSE, 3, 2).as_slice()).is_err());
+}
+
+/// A measuring arm for two real snapshots of one dataset.
+/// It only reads through `ZFS_IOC_DIFF` and `ZFS_IOC_OBJ_TO_STATS`,
+/// makes no snapshot,
+/// clone or write,
+/// and prints the request counts and timings without walking any tree.
+#[test]
+#[ignore = "reads two real snapshots through /dev/zfs; set LEAVE_OUT_POOL_MEASURE_EARLIER and LEAVE_OUT_POOL_MEASURE_LATER"]
+fn leave_out_pool_measure() {
+    use std::time::Instant;
+    let earlier: String = std::env::var("LEAVE_OUT_POOL_MEASURE_EARLIER")
+        .expect("LEAVE_OUT_POOL_MEASURE_EARLIER names the earlier snapshot");
+    let later: String = std::env::var("LEAVE_OUT_POOL_MEASURE_LATER")
+        .expect("LEAVE_OUT_POOL_MEASURE_LATER names the later snapshot");
+    let mut live: LiveTwoSnapshots =
+        LiveTwoSnapshots::open(earlier.as_str(), later.as_str()).expect("the ZFS device opens");
+    let diff_began: Instant = Instant::now();
+    let (records, diff_work) = match live.difference_records_detailed() {
+        Ok(found) => found,
+        Err(refusal) => panic!("the difference is refused: {refusal:?}"),
+    };
+    let diff_ms: u128 = diff_began.elapsed().as_millis();
+    let mut in_use_ranges: u64 = 0;
+    let mut free_ranges: u64 = 0;
+    let mut in_use_objects: Vec<u64> = Vec::new();
+    let mut free_objects: u64 = 0;
+    for record in &records {
+        match record.kind {
+            RangeKind::InUse => {
+                if record.first == 0 && record.last == u64::MAX {
+                    continue;
+                }
+                in_use_ranges += 1;
+                in_use_objects.extend(record.first..=record.last);
+            }
+            RangeKind::Free => {
+                if record.first == 0 && record.last == u64::MAX {
+                    continue;
+                }
+                free_ranges += 1;
+                free_objects = free_objects.saturating_add(record.last - record.first + 1);
+            }
+        }
+    }
+    println!(
+        "POOL_MEASURE earlier={earlier} later={later} diff_ms={diff_ms} diff_requests={} records={} in_use_ranges={in_use_ranges} in_use_objects={} whole_object_fact_requests={} free_ranges={free_ranges} free_objects={free_objects}",
+        diff_work.pool_requests,
+        records.len(),
+        in_use_objects.len(),
+        in_use_objects.len() * 2,
+    );
+    let later_asks: Vec<(bool, u64)> = in_use_objects
+        .iter()
+        .map(|&object| return (true, object))
+        .collect();
+    let later_answers = live.facts_many_with_workers(later_asks.as_slice(), 8);
+    let mut in_git: u64 = 0;
+    let mut in_node_modules: u64 = 0;
+    let mut elsewhere: u64 = 0;
+    let mut absent: u64 = 0;
+    for answer in later_answers {
+        match answer {
+            Ok(Some(facts)) => {
+                let mut git: bool = false;
+                let mut node_modules: bool = false;
+                for component in facts.path.split(|byte| return *byte == b'/') {
+                    if component == b".git" {
+                        git = true;
+                    }
+                    if component == b"node_modules" {
+                        node_modules = true;
+                    }
+                }
+                if git {
+                    in_git += 1;
+                } else if node_modules {
+                    in_node_modules += 1;
+                } else {
+                    elsewhere += 1;
+                }
+            }
+            Ok(None) => absent += 1,
+            Err(reason) => panic!("a later fact is refused: {reason}"),
+        }
+    }
+    println!(
+        "POOL_MEASURE categories in_dot_git={in_git} in_node_modules={in_node_modules} elsewhere={elsewhere} absent_in_later={absent}"
+    );
+    let mut all_asks: Vec<(bool, u64)> = Vec::with_capacity(in_use_objects.len() * 2);
+    for &object in &in_use_objects {
+        all_asks.push((true, object));
+        all_asks.push((false, object));
+    }
+    let worker_counts: [usize; 5] = [1, 2, 4, 8, 16];
+    for round in 1..=3usize {
+        let mut order: Vec<usize> = worker_counts.to_vec();
+        if round == 2 {
+            order.reverse();
+        }
+        for workers in order {
+            let began: Instant = Instant::now();
+            let answers = live.facts_many_with_workers(all_asks.as_slice(), workers);
+            let elapsed: std::time::Duration = began.elapsed();
+            let failed: usize = answers
+                .iter()
+                .filter(|answer| return matches!(answer, Err(_)))
+                .count();
+            let answered: usize = answers
+                .iter()
+                .filter(|answer| return matches!(answer, Ok(Some(_))))
+                .count();
+            println!(
+                "POOL_MEASURE round={round} workers={workers} asks={} answered={answered} failed={failed} ms={} ms_per_request={:.3}",
+                all_asks.len(),
+                elapsed.as_millis(),
+                elapsed.as_secs_f64() * 1_000.0 / all_asks.len().max(1) as f64,
+            );
+        }
+    }
 }
