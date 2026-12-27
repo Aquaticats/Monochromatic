@@ -39,16 +39,6 @@ use std::io::{
 /// ```
 use symphonia::core::formats::probe::Hint;
 /// What:
-///     `FORMAT_ID_ISOMP4` is the constant symphonia gives the MP4 (`.m4a`) container.
-/// Why:
-///     Only its reader has to be opened again after it reached the end.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FORMAT_ID_ISOMP4: FormatId;
-/// ```
-use symphonia::core::formats::well_known::FORMAT_ID_ISOMP4;
-/// What:
 ///     The demuxer types:
 ///     its options,
 ///     its interface,
@@ -342,10 +332,6 @@ pub(crate) fn seek_format(
 pub(super) fn reopen_after_the_end(
     holder: &mut Option<Box<dyn FormatReader>>
 ) -> Result<(), PlayerError> {
-    // Other containers can seek after their end.
-    if format_of(holder)?.format_info().format != FORMAT_ID_ISOMP4 {
-        return Ok(());
-    }
     // `take()` moves the reader out and leaves nothing behind.
     let Some(old) = holder.take() else {
         return Ok(());

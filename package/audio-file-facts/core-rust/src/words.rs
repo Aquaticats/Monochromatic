@@ -187,7 +187,6 @@ fn yes_or_no(value: bool) -> String {
     return "No".to_string();
 }
 
-/// Names a container and codec as people know them.
 /// Names a container,
 /// codec and file ending as people know them.
 pub(crate) fn format_name_for(
@@ -201,6 +200,7 @@ pub(crate) fn format_name_for(
     return format_display_name(container_short, codec_name);
 }
 
+/// Names a container and codec as people know them.
 pub(crate) fn format_display_name(
     container_short: &str,
     codec_name: Option<&str>,
