@@ -237,9 +237,9 @@ one `-32601` out,
 and no `server/discover` ever sent.
 
 Whether it probes at all is not a property of the client version.
-That choice sits behind a remote feature gate that defaults to off.
-[Root cause](../../../doc/troubleshooting/claude-code-mcp-protocol-negotiation.md#root-cause) gives the gate's name,
-why the same client can connect one hour and fail the next,
+That choice sits behind a remote feature gate that defaults to off,
+so the same client can connect one hour and fail the next with no local change.
+[Root cause](../../../doc/troubleshooting/claude-code-mcp-protocol-negotiation.md#root-cause) gives the gate's name
 and the source trace.
 
 **Expect `claude mcp list` to report this server as failed whenever that gate is off.**
