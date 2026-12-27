@@ -1368,8 +1368,6 @@ fn a_refusal_whose_folders_cannot_be_made_is_filed_in_the_clone_results_folder()
         ReceiptsFolder::at(locked.join("results"), account),
         ReceiptsFolder::at(root.join("clone-results"), account),
     );
-    let claims: super::super::per_slot_root_claim::SlotClaimDirectory =
-        super::super::per_slot_root_claim::SlotClaimDirectory::at(root.join("claims"), account);
     let pool: FakePool = FakePool {
         snapshot: Some(snapshot_identity()),
     };
@@ -1400,7 +1398,6 @@ fn a_refusal_whose_folders_cannot_be_made_is_filed_in_the_clone_results_folder()
     assert!(said.contains("origin-snapshots"), "the path that failed is named: {said}");
     assert!(said.contains("Permission denied"), "the system's own words are named: {said}");
     assert!(said.contains("AppArmor"), "AppArmor's rules are one thing to look at: {said}");
-    let _ = claims;
     std::fs::set_permissions(locked.as_path(), std::fs::Permissions::from_mode(0o755))
         .expect("the locked parent is writable again");
     let _ = std::fs::remove_dir_all(root.as_path());

@@ -6679,6 +6679,13 @@ and every step reads the state a kill at the step before it leaves:
   since a record names the nonce,
   so the person's own `doctor` reads them while no other account does,
   and files its receipt under `/run/git-worktree-origin-snapshot-mount-results/<clone GUID>`.
+  When root cannot make its own origin snapshot folders,
+  a refusal is filed in the clone mount results folder `/run/git-worktree-clone-mount-results/<clone GUID>.origin-snapshot`,
+  and the add's wait reads it there,
+  naming the act and path that failed,
+  the system's own words and AppArmor's local rules as one thing to look at;
+  a results folder that does not exist yet is the ordinary state before the first answer and no reading error,
+  and the sweep records an origin snapshot refusal as a journal entry because ZED sends standard error to `/dev/null`.
   It refuses a request naming another dataset,
   snapshot,
   creation transaction or account,

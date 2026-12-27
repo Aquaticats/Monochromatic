@@ -5217,6 +5217,14 @@ A later request can leave the file for the next trigger.
 Boot reconciliation clears the pending file and runs without waiting for the event claim.
 Each pass still has to claim each worktree before changing it.
 
+When root cannot make the origin snapshot results folder,
+the handler files the refusal in `/run/git-worktree-clone-mount-results/<clone GUID>.origin-snapshot`,
+where the waiting add reads it,
+and the refusal names the act,
+the path,
+the system's own words and AppArmor's local rules as one thing to look at.
+A new add's wait also sends the origin snapshot refusal to the journal as an entry,
+because ZED sends the handler's standard error to `/dev/null`.
 Read the root handler's decisions with `journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0`.
 Use `journalctl --boot --unit=zfs-zed.service` for the daemon's own messages.
 A short invocation can leave a decision without a service name in the journal.
