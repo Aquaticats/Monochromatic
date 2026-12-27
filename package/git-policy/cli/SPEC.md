@@ -8396,12 +8396,17 @@ and `README.md`'s passage says the same in a person's words):
   A removal that resumes its own plan runs Git's cleanliness reading whenever the clone is mounted at its slot,
   plan or no plan,
   because a Git command can mount a clone back after an earlier removal was killed.
-  An unmounted resume goes on only when the plan witnessed nothing;
-  a plan that records a loss does not resume while its clone is unmounted,
-  because a cancellation may have mounted the clone back over that plan.
-  Whoever mounts a clone back takes a plan that witnessed nothing out of effect first under the slot's claim,
-  and refuses to mount one that records a loss,
-  so a later removal starts fresh or stays refused.
+  An unmounted resume goes on when the clone's standing desired-state request is still the unmount request the plan records,
+  matched by nonce,
+  loss or no loss;
+  when the standing request is a mount,
+  cannot be read,
+  or belongs to another run,
+  the clone may hold work nobody has read and the removal refuses.
+  Whoever mounts a clone back takes a plan that witnessed nothing out of effect first,
+  so a later removal starts fresh;
+  a plan that records a loss stays,
+  and its clone's standing mount request makes a later unmounted unforced removal refuse.
 - Every other refusal of this removal refuses at every count:
   the three of 2026-11-26,
   which are a mount no record names,
@@ -8937,12 +8942,6 @@ and the removal's command path asks the same reversal at its stop points through
   so two commands or a command and the service cannot move and mount beside each other.
   A refusal after the entries moved aside names the kept folder,
   and the removal goes on only when the slot reads as a mounted managed clone after the mount request answered.
-  The kept folder carries a kept trash manifest with no recorded entries,
-  so the scan on Git commands stays silent about it,
-  the trash service never empties it,
-  and `doctor` names it once as files to keep or remove.
-  Both commands take the slot's claim before moving any entry,
-  so two commands or a command and the service cannot move and mount beside each other.
   It then asks the handler for one `mount` request under a fresh nonce,
   waits for that request's answer with its bound,
   and checks the receipt and the live mount.

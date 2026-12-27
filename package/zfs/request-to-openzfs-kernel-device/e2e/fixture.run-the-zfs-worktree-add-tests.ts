@@ -80,6 +80,7 @@ export const asRoot = [
   'slot_entries::a_second_cancellation_moves_the_files_aside_and_mounts_the_clone_again',
   'slot_entries::a_resumed_plan_with_new_work_in_a_remounted_clone_refuses_without_force',
   'slot_entries::a_removal_refusing_after_moving_files_aside_names_the_kept_folder',
+  'slot_entries::a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat',
   'unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself',
   'unfinished_add::a_typed_add_takes_the_claim_from_a_held_try_and_finishes',
   'unfinished_add::an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way',

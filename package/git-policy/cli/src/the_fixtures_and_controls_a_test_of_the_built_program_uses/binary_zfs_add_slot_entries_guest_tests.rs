@@ -22,6 +22,13 @@ use super::{
     Fixture,
     guest,
 };
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::{
+    HeadWord,
+    PlanAttempt,
+    PlanSnapshot,
+    SnapshotOutcome,
+};
 use std::path::PathBuf;
 
 /// One add mounted,
@@ -82,6 +89,88 @@ fn a_removal_moves_the_files_aside_mounts_the_clone_and_removes_it() {
     );
     assert!(!slot.exists() || !slot.join("notes.txt").exists(), "{said}");
     fixture.clear_one_slot("slot-entries-remove");
+}
+
+#[test]
+fn a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat() {
+    if !guest() {
+        return;
+    }
+    let name: &str = "slot-entries-repeat";
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let added = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add finishes: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    let clone: String = fixture.clone(name);
+    let snapshot: String = format!("{clone}@first");
+    let made = fixture.zfs(&["snapshot", snapshot.as_str()]);
+    assert!(made.status.success(), "the clone's snapshot is made");
+    let snapshot_guid = fixture.zfs_value("guid", snapshot.as_str());
+    let snapshot_txg = fixture.zfs_value("createtxg", snapshot.as_str());
+    assert!(fixture.unmount(name), "the fixture unmounts the clone");
+    let record = fixture.binding(name).expect("the add wrote its binding");
+    let plan = APlanAControlPlants {
+        clone: ACloneAPlanNames {
+            clone_dataset: record.clone_dataset.clone(),
+            clone_guid: record.clone_guid.expect("the binding names its clone GUID"),
+            clone_createtxg: record
+                .clone_createtxg
+                .expect("the binding names its creation group"),
+            origin_dataset: record
+                .origin_dataset
+                .clone()
+                .expect("the binding names its origin"),
+            origin_snapshot: record.origin_snapshot.clone(),
+            ..ACloneAPlanNames::a_fixture_clone(
+                fixture.common().as_path(),
+                record.clone_dataset.as_str(),
+                record.clone_guid.expect("the binding names its clone GUID"),
+            )
+        },
+        head: HeadWord::Present,
+        attempts: vec![PlanAttempt {
+            snapshot: PlanSnapshot {
+                name: snapshot,
+                guid: DatasetGuid::parse(snapshot_guid.as_str())
+                    .expect("the snapshot GUID is canonical"),
+                createtxg: snapshot_txg.parse().expect("the txg is a number"),
+            },
+            attempt: 0,
+            outcome: SnapshotOutcome::Destroyed,
+            errno: None,
+        }],
+    };
+    let _plan_path: PathBuf = plant(&plan);
+    let set = fixture.zfs(&[
+        "set",
+        "org.monochromatic:git-worktree-clone-mount-state=v1:0a1b2c3d4e5f60718293a4b5c6d7e8f9:unmount",
+        clone.as_str(),
+    ]);
+    assert!(
+        set.status.success(),
+        "the standing request is the plan's unmount"
+    );
+    let removed = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("a text path"),
+        ],
+    );
+    let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
+    assert!(
+        removed.status.success(),
+        "the plain repeat finishes: {said}"
+    );
+    fixture.clear_one_slot(name);
 }
 
 #[test]

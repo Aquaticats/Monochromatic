@@ -81,9 +81,9 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     slot_mount_of,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::{
-    HeadWord,
-    SnapshotOutcome,
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
+    IntentReading,
+    MountOperation,
 };
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::is_a_given_up_clone;
@@ -573,25 +573,30 @@ pub fn the_removal_with(
         && matches!(&at.state, SlotRouteState::PendingRemoval { .. })
         && !mounted_at_slot
     {
-        let has_loss: bool = match &binding {
+        let standing_is_the_plans_unmount: bool = match &binding {
             BindingReading::Record(record) => match record.clone_guid {
                 Some(guid) => match read_an_existing_plan(request.common_dir, guid) {
-                    Ok(Some(plan)) => {
-                        plan.head != HeadWord::Present
-                            || plan.attempts.iter().any(|line| {
-                                return line.outcome != SnapshotOutcome::Planned;
-                            })
-                    }
-                    _other => true,
+                    Ok(Some(plan)) => match readings
+                        .sources
+                        .intents
+                        .intent_of(record.clone_dataset.as_str())
+                    {
+                        Ok(IntentReading::Request(intent)) => {
+                            intent.operation == MountOperation::Unmount
+                                && intent.nonce == plan.facts.unmount_nonce
+                        }
+                        _ => false,
+                    },
+                    _other => false,
                 },
-                None => true,
+                None => false,
             },
-            _other => true,
+            _other => false,
         };
-        if has_loss {
+        if !standing_is_the_plans_unmount {
             return Some(BoundSlotRemovalAnswer {
                 stderr: with_set_aside(format!(
-                    "the removal of `{slot}` did not resume its standing plan, because that plan records a loss and the clone is unmounted from its slot now; nothing proves its worktree holds no new changes. Nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` from the main checkout to mount the clone back and inspect it, then run this removal again, or use `git worktree remove --force -- {slot}` to discard the clone's contents."
+                    "the removal of `{slot}` did not resume its standing plan, because the clone's standing request is a mount, cannot be read, or belongs to another run, so the clone may hold new work nobody has read. Nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` from the main checkout to mount the clone back and inspect it, then run this removal again, or use `git worktree remove --force -- {slot}` to discard the clone's contents."
                 )),
                 code: REFUSED_EXIT_CODE,
             });
