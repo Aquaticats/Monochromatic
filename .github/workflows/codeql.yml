@@ -1,6 +1,10 @@
 name: CodeQL
 
 on:
+  pull_request:
+    branches: ['main']
+  schedule:
+  - cron: '17 3 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -9,10 +13,14 @@ concurrency:
 
 permissions: {}
 
+env:
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    if: ${{ false }}
     runs-on: ubuntu-latest
     # The longest of the 25 newest passed runs took 22.3 minutes on 2026-12-24, for javascript-typescript.
     timeout-minutes: 45
@@ -57,14 +65,16 @@ jobs:
   analyze-rust:
     # The Rust crates are read in three parts, each on its own machine: one part filled the machine's memory
     # (doc/audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md).
-    # The Git wrapper moves the crate's source-layout uses links out of the checkout before CodeQL: its
-    # rust-analyzer VFS walk follows them and memory grows without bound.
+    # The Git wrapper deletes the crate's source-layout uses links before CodeQL: its rust-analyzer VFS
+    # walk follows them and memory grew past 121 GiB in 361 s before extraction; without them create took
+    # 207 s and peaked at 11.8 GiB.
     name: Analyze (rust, ${{ matrix.part }})
     # Nightly and by hand. A pull request does not wait an hour for it.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # The longer part took 59 minutes in run 51705971074 on 2026-12-24, the desktop app 11.
-    timeout-minutes: 90
+    # The Git wrapper's analysis took 30 minutes on a 64 GiB machine.
+    timeout-minutes: 180
     permissions:
       actions: read
       contents: read
@@ -74,6 +84,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
+        # The fixtures of package/mutation-test hold crates that lack modules on purpose.
+        - part: most-crates
+          folders: |
+            paths-ignore:
+              - package/git-policy/**
+              - package/music-player/desktop-app/**
+              - package/mutation-test/cli-cargo-mutants/fixtures/**
+        # slint_generated.rs is what Slint writes from the .slint files.
+        - part: music-player-desktop-app
+          folders: |
+            paths:
+              - package/music-player/desktop-app/**
+            paths-ignore:
+              - package/music-player/desktop-app/src/slint_generated.rs
         # The test files are left out; the sibling test crates are outside the paths filter.
         - part: git-policy-cli
           folders: |
@@ -92,25 +116,7 @@ jobs:
 
     - name: Take the uses links out of the checkout
       if: ${{ matrix.part == 'git-policy-cli' }}
-      run: |
-        python3 - <<'PY'
-        import os
-        import pathlib
-
-        root = pathlib.Path.cwd()
-        out = pathlib.Path(os.environ["RUNNER_TEMP"]) / "uses-links"
-        links = []
-        for dirpath, dirnames, filenames in os.walk(root):
-            for name in list(dirnames) + list(filenames):
-                path = pathlib.Path(dirpath) / name
-                if path.is_symlink() and "/uses/" in str(path.relative_to(root)):
-                    links.append(path)
-        for path in links:
-            destination = out / path.relative_to(root)
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            os.rename(path, destination)
-        print(f"moved {len(links)} uses symlinks out of the checkout")
-        PY
+      run: find package/git-policy/cli -type l -path '*/uses/*' -delete
 
     - name: Initialize CodeQL
       uses: github/codeql-action/init@ff2f1c621b7f889edc0d3c761ac2e6a3f8cdb0dd
