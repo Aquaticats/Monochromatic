@@ -18,6 +18,11 @@ fn gone(transaction_id: &str) -> TransactionOwner {
     return owner;
 }
 
+/// The bytes a claim or a record holds for one owner.
+fn bytes_of(owner: &TransactionOwner) -> Vec<u8> {
+    return encode_transaction_owner(owner).into_bytes();
+}
+
 /// A record path inside a fresh fixture folder.
 fn record_in(
     root: &Path,
@@ -71,7 +76,7 @@ fn a_claim_a_killed_finisher_left_is_taken_over() {
     let claim: PathBuf = record_claim_path(record.as_path());
     std::fs::write(
         claim.as_path(),
-        encode_transaction_owner(&gone("33333333-0000-4000-8000-000000000003")),
+        bytes_of(&gone("33333333-0000-4000-8000-000000000003")),
     )
     .expect("a dead finisher's claim");
     match take_record_claim(record.as_path()).expect("a take") {
@@ -116,11 +121,14 @@ fn a_claim_whose_bytes_cannot_be_read_is_kept() {
     let root: PathBuf = fixture("merge-record-claim-read-error");
     let record: PathBuf = record_in(root.as_path(), "55555555-0000-4000-8000-000000000005.json");
     let claim: PathBuf = record_claim_path(record.as_path());
-    let bytes: Vec<u8> = encode_transaction_owner(&live("66666666-0000-4000-8000-000000000006"));
+    let bytes: Vec<u8> = bytes_of(&live("66666666-0000-4000-8000-000000000006"));
     std::fs::write(claim.as_path(), bytes.as_slice()).expect("a living finisher's claim");
     std::fs::set_permissions(claim.as_path(), std::fs::Permissions::from_mode(0o000))
         .expect("a claim whose bytes cannot be read");
-    let refused = take_record_claim(record.as_path()).expect_err("the read error keeps the claim");
+    let refused: RecoveryError = match take_record_claim(record.as_path()) {
+        Ok(_) => panic!("a read error must keep the claim and report it"),
+        Err(error) => error,
+    };
     assert!(!refused.0.is_empty(), "the read error is named");
     assert!(claim.exists(), "the living finisher's claim stays");
     std::fs::set_permissions(claim.as_path(), std::fs::Permissions::from_mode(0o600))
@@ -144,7 +152,7 @@ fn a_claim_taken_aside_is_put_back_when_it_names_an_owner() {
     let record: PathBuf = record_in(root.as_path(), "77777777-0000-4000-8000-000000000007.json");
     let claim: PathBuf = record_claim_path(record.as_path());
     let owner = live("88888888-0000-4000-8000-000000000008");
-    let bytes: Vec<u8> = encode_transaction_owner(&owner);
+    let bytes: Vec<u8> = bytes_of(&owner);
     std::fs::write(claim.as_path(), bytes.as_slice()).expect("the other finisher's claim");
     remove_a_claim_with_no_owner(claim.as_path())
         .expect("the claim is judged again after being taken aside");
@@ -174,12 +182,14 @@ fn the_sweep_keeps_a_recordless_claim_whose_bytes_cannot_be_read() {
     let root: PathBuf = fixture("merge-record-claim-sweep-read-error");
     let record: PathBuf = record_in(root.as_path(), "99999999-0000-4000-8000-000000000009.json");
     let orphan: PathBuf = record.with_extension("claim");
-    let bytes: Vec<u8> = encode_transaction_owner(&gone("aaaaaaaa-0000-4000-8000-00000000000a"));
+    let bytes: Vec<u8> = bytes_of(&gone("aaaaaaaa-0000-4000-8000-00000000000a"));
     std::fs::write(orphan.as_path(), bytes.as_slice()).expect("an orphan claim");
     std::fs::set_permissions(orphan.as_path(), std::fs::Permissions::from_mode(0o000))
         .expect("a claim whose bytes cannot be read");
-    let refused = sweep_claims_without_records(root.join(".git").as_path())
-        .expect_err("the sweep reports the read error");
+    let refused: RecoveryError = match sweep_claims_without_records(root.join(".git").as_path()) {
+        Ok(()) => panic!("the sweep must report the read error"),
+        Err(error) => error,
+    };
     assert!(!refused.0.is_empty(), "the read error is named");
     assert!(orphan.exists(), "the unreadable claim stays");
     std::fs::set_permissions(orphan.as_path(), std::fs::Permissions::from_mode(0o600))
@@ -210,7 +220,7 @@ fn two_commands_meeting_an_empty_claim_leave_the_taken_claim() {
         std::rc::Rc::new(move || {
             let _written = std::fs::write(
                 claim_for_hook.as_path(),
-                encode_transaction_owner(&owner_for_hook),
+                bytes_of(&owner_for_hook),
             );
         }),
     );

@@ -141,9 +141,10 @@ pub(super) fn rewrite_the_record(
     let target: &str = short(intent.target_ref.as_deref().unwrap_or("HEAD"));
     if intent.saved_behind_index_lock {
         let typed_short: String = if typed.is_empty() {
-            let pulled: String = session
-                .text(&["rev-parse", "--short", typed_commit])
-                .unwrap_or_else(|_error| return String::from(typed_commit));
+            let pulled: String = match session.text(&["rev-parse", "--short", typed_commit]) {
+                Ok(found) => found,
+                Err(_error) => String::from(typed_commit),
+            };
             format!("the pulled commit {pulled} merges cleanly")
         } else {
             format!("{typed} at the commit {typed_commit} that was typed merges cleanly")
@@ -231,9 +232,10 @@ pub(super) fn tell_that_it_waits<W: Write + ?Sized>(
 ) {
     let marker: std::path::PathBuf = waiting_marker(record);
     let earlier: Option<TheWait> = the_wait_of(record);
-    let already_said: bool = earlier
-        .as_ref()
-        .is_some_and(|told| return told.why == wait.why);
+    let already_said: bool = match earlier.as_ref() {
+        Some(told) => told.why == wait.why,
+        None => false,
+    };
     if earlier.as_ref() != Some(wait)
         && let Err(error) = std::fs::write(marker.as_path(), wait.as_text())
     {
