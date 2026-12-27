@@ -5206,7 +5206,7 @@ fn a_kept_record_at_an_older_detached_position_does_not_block_a_later_held_commi
         "the later detached commit lands: {settled:?}"
     );
     assert_eq!(
-        git_text(world.repo.as_path(), &["rev-parse", "HEAD^{commit}"]),
+        git_text(world.repo.as_path(), &["rev-parse", "HEAD^"]),
         second_position
     );
     assert_eq!(
