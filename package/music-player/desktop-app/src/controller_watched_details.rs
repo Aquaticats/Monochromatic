@@ -66,9 +66,7 @@ impl Controller {
         &self,
         measures: &[(PathBuf, TrackMeasure)],
     ) -> Option<(PathBuf, Option<f32>)> {
-        let Some(watched) = self.watched_details.as_deref() else {
-            return None;
-        };
+        let watched = self.watched_details.as_deref()?;
         for (path, _) in measures {
             if path == watched {
                 return Some((watched.to_path_buf(), self.known_gain(watched)));
