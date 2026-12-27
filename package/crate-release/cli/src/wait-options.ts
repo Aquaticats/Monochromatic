@@ -32,6 +32,7 @@ import {
   splitArguments,
   valueOr,
 } from './option-parsing.ts';
+import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 import {
   parseCrateName,
   parseRepository,
@@ -339,7 +340,7 @@ export function parsePublishCheckSettings({
  parseWaitArguments({ argv: ['--crate-name', 'c', 'abcdef0', '1.0.0'], root: '/r' });
  ```
  */
-export function parseWaitArguments({
+export async function parseWaitArguments({
   argv,
   root,
   registry,
@@ -347,7 +348,7 @@ export function parseWaitArguments({
   readonly argv: readonly string[];
   readonly root: string | (() => string);
   readonly registry?: () => CrateRegistry;
-}): WaitOptions {
+}): Promise<WaitOptions> {
   /**
    Options and positionals, split but not yet validated.
    */
@@ -383,11 +384,19 @@ export function parseWaitArguments({
    The registry entry, absent when no registry was given or the crate is not listed.
    */
   const entry = known?.get(crateName);
+  /**
+   Absolute path of the repository root.
+   */
+  const rootPath = resolve(rootOf({
+    raw,
+    root
+  }));
+  /**
+   The repository snapshot whose pin files name the dependents, when a registry is known.
+   */
+  const repositoryFiles = known === undefined ? undefined : await readRepositoryReleaseFiles({ root: rootPath });
   return {
-    root: resolve(rootOf({
-      raw,
-      root
-    })),
+    root: rootPath,
     crateName,
     sha: parseSha({
       option: '<sha>',
@@ -404,6 +413,7 @@ export function parseWaitArguments({
     olderVersions: olderVersionsRuleOf({
       ...(known === undefined ? {} : { registry: known }),
       crateName,
+      ...(repositoryFiles === undefined ? {} : { repositoryFiles }),
     }),
   };
 }

@@ -509,6 +509,13 @@ pub mod folder_chooser;
 pub mod shortened_in_the_middle;
 
 /// What:
+/// `pub mod app_volume;` holds the desktop app's own volume setting rules and its session key (D194).
+/// Why:
+/// the session file,
+/// the Settings row and their tests share one whole-percentage rule.
+pub mod app_volume;
+
+/// What:
 ///      `pub mod engine;` the worker-thread front door (`src/engine.rs`).
 /// Why:
 ///       Spawns the worker and drives a `Controller` from the command channel.
@@ -1629,3 +1636,8 @@ pub mod folder_write_notification;
 /// export * as windowsVersionResource from "./windows_version_resource";
 /// ```
 pub mod windows_version_resource;
+
+/// Tests of how much of a file with moving pictures is held.
+#[cfg(test)]
+#[path = "picture_room_tests.rs"]
+mod picture_room_tests;

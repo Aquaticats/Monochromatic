@@ -547,6 +547,8 @@ pub struct Output {
     /// draining: { value: boolean };
     /// ```
     draining: Arc<AtomicBool>,
+    /// The shared gain target of the app's own volume.
+    app_volume: crate::app_volume::AppVolumeTarget,
 }
 
 /// What:
@@ -575,7 +577,10 @@ impl Output {
     /// ```ts
     /// static create(worker: WorkerRef): Output { ... }
     /// ```
-    pub fn new(worker: Thread) -> Result<Output, PlayerError> {
+    pub fn new(
+        worker: Thread,
+        app_volume: crate::app_volume::AppVolumeTarget,
+    ) -> Result<Output, PlayerError> {
         // What:     `pw::init();`. Initialises the PipeWire library (global C setup). Safe
         //           to call; idempotent in practice.
         // Why:      Required before any other PipeWire call.
@@ -697,6 +702,7 @@ impl Output {
             worker,
             meter: Arc::new(AudioMeter::new()),
             draining: Arc::new(AtomicBool::new(false)),
+            app_volume,
         });
     }
 
@@ -791,6 +797,11 @@ impl Output {
             meter: Arc::clone(&self.meter),
             draining: Arc::clone(&self.draining),
             watched: Arc::clone(&self.watched),
+            app_stage: monochromatic_sound_engine::AppVolumeStage::new(
+                rate,
+                self.app_volume.gain(),
+            ),
+            app_volume: self.app_volume.clone(),
         };
 
         // What:     `let stream = StreamRc::new(self.core.clone(), "music-player", properties! { ...

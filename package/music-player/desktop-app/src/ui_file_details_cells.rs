@@ -85,7 +85,7 @@ fn empty_row(kind: i32) -> FileFact {
 fn keeps_its_cell(label: &str) -> bool {
     return matches!(
         label,
-        "Duration" | "Bit rate" | "True peak" | "Playback level"
+        "Duration" | "Bit rate" | "Bit rate with the picture" | "True peak" | "Playback level"
     );
 }
 

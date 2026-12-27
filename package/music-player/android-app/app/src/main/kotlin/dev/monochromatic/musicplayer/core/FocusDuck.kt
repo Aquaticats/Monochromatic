@@ -20,15 +20,17 @@ package dev.monochromatic.musicplayer.core
 /** Share of full gain that remains while another sound ducks the player. */
 const val DUCKED_GAIN_FACTOR: Float = 0.2f
 
-// What:     `fun gainWhileDucked(ducked: Boolean): Float` gives the engine gain to play at.
-// Why:      A can-duck focus loss lowers the playing gain instead of pausing, and the regained focus puts full gain
-//           back, so the engine asks this rule for the gain of the current duck state.
+// What:     `fun gainWhileDucked(ducked: Boolean, appVolumeGain: Float = 1.0f): Float` combines the app's own
+//           volume gain with the duck factor.
+// Why:      A can-duck focus loss lowers the playing gain instead of pausing, and the regained focus returns to the
+//           app's volume, not to 100%, so both factors multiply in one pure rule. The app volume factor arrives from
+//           the shared Rust function rather than a second formula here.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const gainWhileDucked = (ducked: boolean): number =>
-//   ducked ? DUCKED_GAIN_FACTOR : 1.0;
+// const gainWhileDucked = (ducked: boolean, appVolumeGain = 1.0): number =>
+//   appVolumeGain * (ducked ? DUCKED_GAIN_FACTOR : 1.0);
 // ```
-/** Returns the engine gain to play at: full gain, lowered by [DUCKED_GAIN_FACTOR] while [ducked]. */
-fun gainWhileDucked(ducked: Boolean): Float =
-    if (ducked) DUCKED_GAIN_FACTOR else 1.0f
+/** Returns the engine gain to play at: [appVolumeGain], lowered by [DUCKED_GAIN_FACTOR] while [ducked]. */
+fun gainWhileDucked(ducked: Boolean, appVolumeGain: Float = 1.0f): Float =
+    appVolumeGain * if (ducked) DUCKED_GAIN_FACTOR else 1.0f

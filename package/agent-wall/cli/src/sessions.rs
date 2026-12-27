@@ -1,10 +1,24 @@
 //! Live agent identities.
 //! A running process and its birth time bind a session to this run.
 //! An inherited environment variable alone must never choose somebody else's identity.
-use anyhow::{Context, Result, ensure};
-use rusqlite::{Connection, params};
-use serde::{Deserialize, Serialize};
-use std::{env, fs, path::Path};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
+use rusqlite::{
+    Connection,
+    params,
+};
+use serde::{
+    Deserialize,
+    Serialize,
+};
+use std::{
+    env,
+    fs,
+    path::Path,
+};
 
 pub const FAMILIES: [&str; 4] = ["agy", "claude", "codex", "pi"];
 
@@ -83,7 +97,10 @@ fn process(pid: u32) -> Option<(u32, String, String)> {
     return Some((parent, format!("{boot}:{start}"), comm));
 }
 
-pub fn alive(pid: u32, birth: &str) -> bool {
+pub fn alive(
+    pid: u32,
+    birth: &str,
+) -> bool {
     return process(pid).is_some_and(|(_, stamp, _)| return stamp == birth);
 }
 
@@ -115,13 +132,19 @@ pub fn parent(pid: u32) -> Result<u32> {
         .context("Cannot determine the calling process");
 }
 
-fn is_host(name: &str, host: &str) -> bool {
+fn is_host(
+    name: &str,
+    host: &str,
+) -> bool {
     return name == host
         || name.starts_with(&format!("{host}-"))
         || (host == "agy" && name.starts_with("antigravity"));
 }
 
-pub fn hook_owner(pid: u32, host: &str) -> Result<u32> {
+pub fn hook_owner(
+    pid: u32,
+    host: &str,
+) -> Result<u32> {
     let mut current = parent(pid)?;
     let mut fallback = current;
     for (above, name) in ancestry(current) {
@@ -148,7 +171,10 @@ pub enum Sender {
     Verified(Session),
 }
 
-pub fn identify(caller: &Caller, roster: &[Session]) -> Sender {
+pub fn identify(
+    caller: &Caller,
+    roster: &[Session],
+) -> Sender {
     let mut current = caller.pid;
     for (above, comm) in ancestry(caller.pid) {
         let mut candidates = roster
@@ -185,7 +211,10 @@ pub fn identify(caller: &Caller, roster: &[Session]) -> Sender {
     return Sender::Shell;
 }
 
-pub fn register(db: &Connection, r: Registration<'_>) -> Result<i64> {
+pub fn register(
+    db: &Connection,
+    r: Registration<'_>,
+) -> Result<i64> {
     ensure!(FAMILIES.contains(&r.agent), "Unknown agent {}", r.agent);
     ensure!(
         !r.id.is_empty() && !r.id.chars().any(char::is_control),
@@ -229,11 +258,18 @@ pub fn roster(db: &Connection) -> Result<Vec<Session>> {
     return Ok(items.collect::<rusqlite::Result<_>>()?);
 }
 
-pub fn signal_path(runtime: &Path, run: i64) -> std::path::PathBuf {
+pub fn signal_path(
+    runtime: &Path,
+    run: i64,
+) -> std::path::PathBuf {
     return runtime.join(format!("session-{run}.signal"));
 }
 
-pub fn retire(db: &Connection, runtime: &Path, run: i64) -> Result<()> {
+pub fn retire(
+    db: &Connection,
+    runtime: &Path,
+    run: i64,
+) -> Result<()> {
     db.execute("DELETE FROM sessions WHERE run=?", [run])?;
     let file = signal_path(runtime, run);
     if let Err(error) = fs::remove_file(file)
@@ -245,7 +281,10 @@ pub fn retire(db: &Connection, runtime: &Path, run: i64) -> Result<()> {
 }
 
 /// Remove stale registrations and report whether any clients are still connected.
-pub fn prune(db: &Connection, runtime: &Path) -> Result<bool> {
+pub fn prune(
+    db: &Connection,
+    runtime: &Path,
+) -> Result<bool> {
     let mut connected = false;
     for s in roster(db)? {
         if alive(s.pid, &s.birth) {

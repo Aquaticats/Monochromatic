@@ -2,8 +2,8 @@ zbus 6 sends AUTH, NEGOTIATE_UNIX_FD, BEGIN and Hello in one write. xdg-dbus-pro
 a Flatpak and the session bus on Ubuntu 24.04, then drops the connection ("Invalid message header read").
 Applied to the vendored crate in the Flatpak build only: doc/troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md.
 
---- a/cargo/vendor/zbus-6.8.0/src/connection/handshake/client.rs
-+++ b/cargo/vendor/zbus-6.8.0/src/connection/handshake/client.rs
+--- a/src/connection/handshake/client.rs
++++ b/src/connection/handshake/client.rs
 @@ -110,20 +110,11 @@
          if can_pass_fd {
              commands.push(Command::NegotiateUnixFD);

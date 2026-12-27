@@ -233,6 +233,10 @@ fn sound_rows_and_bit_rate() {
     assert_eq!(sound.rows[4].value, "1:40");
     assert_eq!(sound.rows[5].value, "-1.0 dBTP");
     assert_eq!(sound.rows[6].value, "-2.0 dB");
+    assert_eq!(
+        find_row(&groups, "File", "Bit rate with the picture").map(row_text),
+        None
+    );
 }
 
 /// Missing sound values say Unknown and the app duration fills the gap.
@@ -261,6 +265,10 @@ fn sound_unknowns_and_app_duration() {
         Some("1:05")
     );
     assert_eq!(find_row(&groups, "File", "Encoder").map(row_text), None);
+    assert_eq!(
+        find_row(&groups, "File", "Bit rate with the picture").map(row_text),
+        None
+    );
 }
 
 /// Raw tag values that are no text say only how much of them there is.
