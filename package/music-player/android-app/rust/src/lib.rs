@@ -156,6 +156,18 @@ mod read_ahead;
 mod read_ahead_held_file;
 
 /// What:
+///      `mod app_volume_jni;` declares the JNI export that returns the shared app-volume gain factor.
+///  It compiles on host too so Robolectric tests reach the same shared Rust formula the phone uses.
+/// Why:
+///      Settings needs the factor for each percentage while the slider moves,
+///      and the cube stays in `truepeak-core`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as appVolumeJni from "./app_volume_jni";
+/// ```
+mod app_volume_jni;
+/// What:
 ///      `mod cache_budget_jni;` declares the JNI export answering the automatic and largest memory-limit MB sizes.
 ///  It compiles on host too so the Robolectric suite checks the same Kotlin sizes call the device uses.
 /// Why:

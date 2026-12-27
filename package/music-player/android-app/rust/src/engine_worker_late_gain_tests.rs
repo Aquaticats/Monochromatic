@@ -82,7 +82,7 @@ fn assert_all_samples_use(
 /// A late gain moves the level up and down by at most the owner's limit after a sample was heard.
 #[test]
 fn a_late_gain_moves_the_level_up_and_down_at_no_more_than_one_decibel_per_second() {
-    let mut gain = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
+    let mut gain = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false, FULL_VOLUME);
     // Hear one second at the starting gain so the track is no longer unheard.
     let heard_at = process_one_second(&mut gain, FULL_VOLUME, START_GAIN);
     assert_eq!(heard_at, START_GAIN, "the starting gain is settled");
@@ -141,7 +141,7 @@ fn a_late_gain_moves_the_level_up_and_down_at_no_more_than_one_decibel_per_secon
 /// A gain that arrives before the first sample is the level the track starts at at once.
 #[test]
 fn a_gain_before_the_first_sample_is_the_level_the_track_starts_at() {
-    let mut gain = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
+    let mut gain = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false, FULL_VOLUME);
     let mut first_frame: Vec<f32> = one_frame();
     gain.process_block(&mut first_frame, FULL_VOLUME, LATE_GAIN);
     assert_eq!(gain.current_gain(), LATE_GAIN);
@@ -152,7 +152,7 @@ fn a_gain_before_the_first_sample_is_the_level_the_track_starts_at() {
 /// A gain that arrives after the first sample moves by at most the limit instead of snapping.
 #[test]
 fn a_gain_after_the_first_sample_moves_at_the_one_decibel_limit() {
-    let mut gain = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
+    let mut gain = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false, FULL_VOLUME);
     let mut first_frame: Vec<f32> = one_frame();
     gain.process_block(&mut first_frame, FULL_VOLUME, START_GAIN);
     assert_all_samples_use(&first_frame, START_GAIN);
@@ -181,7 +181,7 @@ fn a_seek_before_the_first_play_plays_the_late_gain_at_once() {
     assert!(!track.level_heard(), "the paused track heard no sample yet");
 
     // A seek rebuilds the output from the slots the control block published.
-    let mut rebuilt = track.callback_for_output(SAMPLE_RATE, CHANNELS);
+    let mut rebuilt = track.callback_for_output(SAMPLE_RATE, CHANNELS, FULL_VOLUME);
     let mut first_frame: Vec<f32> = one_frame();
     track.process_block(&mut rebuilt, &mut first_frame, FULL_VOLUME);
     assert_all_samples_use(&first_frame, LATE_GAIN);
@@ -192,7 +192,7 @@ fn a_seek_before_the_first_play_plays_the_late_gain_at_once() {
 /// A rebuilt output before the first sample uses the gain that arrived while nothing played.
 #[test]
 fn a_rebuilt_output_before_the_first_sample_starts_at_the_late_gain() {
-    let mut rebuilt = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, LATE_GAIN, false);
+    let mut rebuilt = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, LATE_GAIN, false, FULL_VOLUME);
     let mut first_frame: Vec<f32> = one_frame();
     rebuilt.process_block(&mut first_frame, FULL_VOLUME, LATE_GAIN);
     assert_eq!(rebuilt.current_gain(), LATE_GAIN);
@@ -202,7 +202,7 @@ fn a_rebuilt_output_before_the_first_sample_starts_at_the_late_gain() {
 /// A rebuilt output after a sample was heard continues from the level that was heard.
 #[test]
 fn a_rebuilt_output_after_the_first_sample_continues_from_the_heard_level() {
-    let mut moving = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
+    let mut moving = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false, FULL_VOLUME);
     let _ = process_one_second(&mut moving, FULL_VOLUME, START_GAIN);
     let saved_level = process_one_second(&mut moving, FULL_VOLUME, LATE_GAIN);
     assert!(
@@ -210,7 +210,7 @@ fn a_rebuilt_output_after_the_first_sample_continues_from_the_heard_level() {
         "the track is mid movement"
     );
 
-    let mut rebuilt = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, saved_level, LATE_GAIN, true);
+    let mut rebuilt = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, saved_level, LATE_GAIN, true, FULL_VOLUME);
     assert_eq!(
         rebuilt.current_gain(),
         saved_level,
@@ -234,7 +234,7 @@ fn a_rebuilt_output_after_the_first_sample_continues_from_the_heard_level() {
 /// A new track loaded while the first plays starts at its own gain and not the first track's level.
 #[test]
 fn a_second_track_loaded_while_the_first_plays_starts_at_its_own_gain() {
-    let mut moving = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
+    let mut moving = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false, FULL_VOLUME);
     let _ = process_one_second(&mut moving, FULL_VOLUME, START_GAIN);
     let mid_level = process_one_second(&mut moving, FULL_VOLUME, LATE_GAIN);
     assert!(
@@ -250,6 +250,7 @@ fn a_second_track_loaded_while_the_first_plays_starts_at_its_own_gain() {
         NEXT_TRACK_GAIN,
         NEXT_TRACK_GAIN,
         false,
+        FULL_VOLUME,
     );
     let mut first_block: Vec<f32> = one_frame();
     next_track.process_block(&mut first_block, FULL_VOLUME, NEXT_TRACK_GAIN);
@@ -268,7 +269,7 @@ fn a_second_track_loaded_while_the_first_plays_starts_at_its_own_gain() {
 fn a_new_track_starts_unheard_after_the_previous_track_played() {
     let track = TrackGain::new();
     track.store_track_starting_gain(START_GAIN);
-    let mut first = track.callback_for_output(SAMPLE_RATE, CHANNELS);
+    let mut first = track.callback_for_output(SAMPLE_RATE, CHANNELS, FULL_VOLUME);
     let mut played: Vec<f32> = vec![UNIT_SAMPLE; SAMPLES_PER_SECOND];
     track.process_block(&mut first, &mut played, FULL_VOLUME);
     assert!(track.level_heard(), "the first track heard sound");
@@ -281,7 +282,7 @@ fn a_new_track_starts_unheard_after_the_previous_track_played() {
 
     // A gain that arrives before the second track's first sample becomes its starting level.
     track.store_normalization_gain(LATE_GAIN);
-    let mut second = track.callback_for_output(SAMPLE_RATE, CHANNELS);
+    let mut second = track.callback_for_output(SAMPLE_RATE, CHANNELS, FULL_VOLUME);
     let mut first_frame: Vec<f32> = one_frame();
     track.process_block(&mut second, &mut first_frame, FULL_VOLUME);
     assert_all_samples_use(&first_frame, LATE_GAIN);
@@ -293,7 +294,7 @@ fn a_new_track_starts_unheard_after_the_previous_track_played() {
 /// so the level stands still and continues from there on resume.
 #[test]
 fn a_pause_keeps_the_level_where_it_is_during_a_movement() {
-    let mut moving = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
+    let mut moving = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false, FULL_VOLUME);
     let _ = process_one_second(&mut moving, FULL_VOLUME, START_GAIN);
     let paused_level = process_one_second(&mut moving, FULL_VOLUME, LATE_GAIN);
     let mut paused_block: [f32; 0] = [];
@@ -317,7 +318,7 @@ fn a_pause_keeps_the_level_where_it_is_during_a_movement() {
 /// An empty block before the first sample does not mark the track heard.
 #[test]
 fn a_paused_block_before_the_first_sample_leaves_the_track_unheard() {
-    let mut gain = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
+    let mut gain = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false, FULL_VOLUME);
     let mut empty: [f32; 0] = [];
     gain.process_block(&mut empty, FULL_VOLUME, LATE_GAIN);
     assert!(!gain.has_heard(), "an empty block plays no sample");
@@ -326,11 +327,11 @@ fn a_paused_block_before_the_first_sample_leaves_the_track_unheard() {
     assert_all_samples_use(&first_frame, LATE_GAIN);
 }
 
-/// A volume change applies at full strength to the next block while the level keeps its slow rate.
+/// A volume change moves through the shared stage over a hundredth of a second while the level keeps its slow path.
 #[test]
-fn a_volume_change_applies_at_once_while_the_level_moves() {
-    let mut full = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
-    let mut half = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
+fn a_volume_change_reaches_its_target_within_a_hundredth_of_a_second_while_the_level_moves() {
+    let mut full = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false, FULL_VOLUME);
+    let mut half = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false, FULL_VOLUME);
     let _ = process_one_second(&mut full, FULL_VOLUME, START_GAIN);
     let _ = process_one_second(&mut half, FULL_VOLUME, START_GAIN);
     let _ = process_one_second(&mut full, FULL_VOLUME, LATE_GAIN);
@@ -341,16 +342,18 @@ fn a_volume_change_applies_at_once_while_the_level_moves() {
         "both states reached the same level"
     );
     let level_before_full: f32 = full.current_gain();
-
-    let mut full_samples: Vec<f32> = one_frame();
-    let mut half_samples: Vec<f32> = one_frame();
+    let frames: usize = (SAMPLE_RATE / 100) as usize;
+    let mut full_samples: Vec<f32> = vec![UNIT_SAMPLE; frames * usize::from(CHANNELS)];
+    let mut half_samples: Vec<f32> = vec![UNIT_SAMPLE; frames * usize::from(CHANNELS)];
     full.process_block(&mut full_samples, FULL_VOLUME, LATE_GAIN);
     half.process_block(&mut half_samples, HALF_VOLUME, LATE_GAIN);
-
-    assert_eq!(full_samples[0], level_before_full);
+    assert!(half_samples[0] < full_samples[0]);
+    assert!(half_samples[0] > level_before_full * 0.99);
+    let full_last: f32 = *full_samples.last().expect("a frame");
+    let half_last: f32 = *half_samples.last().expect("a frame");
     assert!(
-        (half_samples[0] - level_before_full * HALF_VOLUME).abs() <= f32::EPSILON,
-        "the volume applies to the very next sample"
+        (half_last / full_last - HALF_VOLUME).abs() <= 0.001,
+        "the half volume reached its target after a hundredth of a second"
     );
     let change = decibels_between(level_before_full, half.current_gain());
     assert!(
@@ -387,7 +390,7 @@ impl NormalizationGainTarget for FakeTarget {
 /// The late gain the worker receives becomes the target the callback's state moves toward after sound.
 #[test]
 fn a_late_gain_stored_by_the_worker_drives_the_callback_movement() {
-    let mut gain = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false);
+    let mut gain = CallbackGain::for_output(SAMPLE_RATE, CHANNELS, START_GAIN, START_GAIN, false, FULL_VOLUME);
     let _ = process_one_second(&mut gain, FULL_VOLUME, START_GAIN);
     let target = FakeTarget {
         target: Cell::new(START_GAIN),
