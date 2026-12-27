@@ -2137,7 +2137,7 @@ jobs:
 # Only a run of main saves, only on the leg whose task ran build.native, and only when the restore missed: the save uses
 # the key the restore asked for, so a build that adds files cannot change it.
       - name: Save the Android app's Rust build
-        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/perf/push-checks-the-android-rust-cache-forgets-only-for-its-own-tools') && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' && steps.music-player-android-app.outputs.rust-build == 'true' && steps.android-rust-build-restore.outputs.cache-primary-key != '' && steps.android-rust-build-restore.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' && steps.music-player-android-app.outputs.rust-build == 'true' && steps.android-rust-build-restore.outputs.cache-primary-key != '' && steps.android-rust-build-restore.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: |
@@ -2146,7 +2146,7 @@ jobs:
           key: ${{ steps.android-rust-build-restore.outputs.cache-primary-key }}
 # Only a run of main saves, only on the leg whose task ran lint.clippy, and only when the restore missed.
       - name: Save the Android app's Clippy mark
-        if: ${{ !cancelled() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/perf/push-checks-the-android-rust-cache-forgets-only-for-its-own-tools') && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' && steps.music-player-android-app.outputs.rust-clippy == 'true' && steps.android-rust-clippy-restore.outputs.cache-primary-key != '' && steps.android-rust-clippy-restore.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.plan.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' && steps.music-player-android-app.outputs.rust-clippy == 'true' && steps.android-rust-clippy-restore.outputs.cache-primary-key != '' && steps.android-rust-clippy-restore.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: package/music-player/android-app/app/build/android-app-rust-part-lint.clippy.txt
