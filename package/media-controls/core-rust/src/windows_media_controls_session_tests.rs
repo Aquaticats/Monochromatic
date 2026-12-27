@@ -52,10 +52,7 @@ use std::sync::mpsc;
 /// ```ts
 /// // Built in: `performance.now()` and numbers of milliseconds.
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// Import Windows' list of what is playing,
 /// and one entry of it.
