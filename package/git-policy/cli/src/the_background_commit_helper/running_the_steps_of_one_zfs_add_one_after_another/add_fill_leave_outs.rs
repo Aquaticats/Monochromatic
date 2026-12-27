@@ -43,9 +43,7 @@ use std::path::{
 
 /// The trash the leave-out makes for the clone,
 /// written so a kill after it leaves a record of what it set aside.
-pub(super) fn leave_out_the_clone(
-    input: &FillInput<'_>,
-) -> Result<Option<TrashManifest>, String> {
+pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashManifest>, String> {
     let pruned: Pruned = prune_snapshot_beside_destination(
         input.clone_root,
         input.source,

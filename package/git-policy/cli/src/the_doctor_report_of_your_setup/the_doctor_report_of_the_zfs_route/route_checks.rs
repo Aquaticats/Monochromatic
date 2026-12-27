@@ -201,8 +201,7 @@ pub(crate) fn route_checks_with_inventory(
     // Why:      a machine with nothing of the route configured or without `/dev/zfs`
     //           needs no permission hint, and the delegation finding already says what is missing.
     if matches!(facts.device.state, DeviceState::Opens) && delegation_passed {
-        reports.push(CheckReport::new(
-        ));
+        reports.push(CheckReport::new());
     }
     reports.push(CheckReport::new(
         Check::HandlerInstallation,
