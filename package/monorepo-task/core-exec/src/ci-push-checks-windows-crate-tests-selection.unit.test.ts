@@ -856,7 +856,7 @@ await describe({
             expect(decisions.filter(function runs(decision,): boolean {
               return decision.run;
             },)
-              .map(function named(decision,): readonly [string, string] {
+              .map(function named(decision,): readonly [string, string | undefined] {
                 return [decision.id, decision.packages,];
               },),).toStrictEqual([[
               WINDOWS_CRATE_TESTS_CHECK_ID,
