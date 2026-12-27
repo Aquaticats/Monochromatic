@@ -1,5 +1,11 @@
 # @monochromatic-dev/llm-token-count
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 Token counting for Claude models using the Anthropic API.
 
 Wraps the Anthropic `messages.countTokens` endpoint into a minimal library

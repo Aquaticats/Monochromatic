@@ -14,99 +14,12 @@ import {
   unlink,
 } from 'node:fs/promises';
 
-import type {
-  ProcessStartAnswer,
-  ProviderRecordIo,
-} from './provider-record-types.ts';
-
-/**
- Index of the process start field after the parenthesized process name in
- `/proc/<pid>/stat`: field 22 overall, and field 3 stands at index 0.
- */
-const PROCESS_START_FIELD_INDEX = 19;
-
-//region Default process reads
-
-/**
- Reads a process's start time from `/proc/<pid>/stat`.
-
- @param pid - process number to read
-
- @returns its start field when the process exists, or not found
-
- @example
- ```ts
- await defaultProcessStartOf(process.pid);
- ```
- */
-async function defaultProcessStartOf(pid: number,): Promise<ProcessStartAnswer> {
-  try {
-    /**
-     Stat line of the process.
-     */
-    const text = await readFile(
-      `/proc/${String(pid,)}/stat`,
-      'utf8',
-    );
-    /**
-     Offset after the process name, whose parentheses may hold spaces.
-     */
-    const close = text.lastIndexOf(')',);
-    if (close === (-1))
-      return { found: false, };
-    /**
-     Fields after the process name, starting at field 3.
-     */
-    const fields = text.slice(close + 2,)
-      .trim()
-      .split(' ',);
-    /**
-     Field 22 is index 19 after field 3.
-     */
-    const start = fields.at(PROCESS_START_FIELD_INDEX,);
-    return (start === undefined) ? { found: false, } : {
-      found: true,
-      start,
-    };
-  }
-  catch (error: unknown) {
-    if (!(Error.isError(error,)))
-      throw error;
-    return { found: false, };
-  }
-}
-
-/**
- Whether a process number names a live process.
-
- @param pid - process number to check
-
- @returns whether the process exists
-
- @example
- ```ts
- defaultIsAlive(process.pid); // true
- ```
- */
-function defaultIsAlive(pid: number,): boolean {
-  if (pid <= 0)
-    return false;
-  try {
-    process.kill(
-      pid,
-      0,
-    );
-    return true;
-  }
-  catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error)) {
-      return error.code === 'EPERM';
-    }
-    return false;
-  }
-}
-
-//endregion Default process reads
+import {
+  processNumberIsAlive,
+  readProcessNamespace,
+  readProcessStart,
+} from './process-owner.ts';
+import type { ProviderRecordIo, } from './provider-record-types.ts';
 
 //region File writes with flush
 
@@ -198,7 +111,7 @@ export const DEFAULT_RECORD_IO: ProviderRecordIo = {
   async flushDir(path: string,): Promise<void> {
     await flushDirectory(path,);
   },
-  isAlive: defaultIsAlive,
+  isAlive: processNumberIsAlive,
   async mkdir(path: string,): Promise<void> {
     await mkdir(
       path,
@@ -214,7 +127,8 @@ export const DEFAULT_RECORD_IO: ProviderRecordIo = {
       path,
     },);
   },
-  processStartOf: defaultProcessStartOf,
+  processNamespaceOf: readProcessNamespace,
+  processStartOf: readProcessStart,
   async readFile(path: string,): Promise<string> {
     return await readFile(
       path,

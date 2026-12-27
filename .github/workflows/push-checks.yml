@@ -946,6 +946,14 @@ jobs:
           PACKAGES: ${{ needs.plan.outputs.check-package-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-package-tests-prepare-runner.ts
+      - name: Install the pinned forbidden-strings scanner for the packages that need it
+# The install runs before the tests for a leg whose packages name the scanner runner need, and its failure ends the leg
+# red with the download's message; the test step's guard below then keeps the tests from running without a scanner.
+        id: scanner-install
+        if: ${{ steps.needs.outputs.scanner == 'yes' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node package/monorepo-task/core-exec/src/forbidden-strings-cli-install.ts
       - name: Install the repository tools the preparation and the tests run
         uses: ./.github/actions/repo-tools-setup
         with:
@@ -959,7 +967,7 @@ jobs:
         run: pants --no-pantsd export-codegen //:prepare.pnpm
       - name: Build, type check and test the packages this push selected
         id: package-tests
-        if: ${{ !cancelled() && needs.plan.outputs.check-package-tests-runs == 'true' }}
+        if: ${{ !cancelled() && needs.plan.outputs.check-package-tests-runs == 'true' && (steps.needs.outputs.scanner != 'yes' || steps.scanner-install.outcome == 'success') }}
         continue-on-error: true
         env:
           PACKAGES: ${{ needs.plan.outputs.check-package-tests-packages }}

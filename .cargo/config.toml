@@ -1,9 +1,4 @@
 [env]
-# Keep direct Cargo launches from IDEA and other tools aligned with the terminal mise task.
-# Cargo resolves relative env paths through the config file's real path, so this stays under /var/home
-# even when an editor opens the repo through /home/user.
-ZIG_GLOBAL_CACHE_DIR = { value = "package/terminal/app/target/zig-global-cache", relative = true }
-
 # Slint build scripts need this when Cargo is launched outside mise. Slint 1.19.0 reads a
 # comma-separated list of feature names and rejects any other value, '1' included; `internal-types`
 # is what the music player's `SlintInternal.accent-color` needs

@@ -13,6 +13,8 @@ import {
 
 import { closureShardMatrixOf, } from '../dist/final/node/ci-push-checks-closure-testing.mjs';
 import {
+  RUST_LINT_TIMES_FASTER_ON_NAMESPACE,
+  rustLintMillisecondsOf,
   rustLintShardMatrixOf,
   SAVING_THAT_PAYS_MILLISECONDS,
   takesNamespaceMachine,
@@ -84,6 +86,54 @@ await describe({
             runnerName,
           },),).toBe(false,);
         }
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: `${rustLintShardMatrixOf.name} for a part of the crates`,
+  children: [
+    it({
+      name: 'counts them longer than the list says, which comes from runs over every crate',
+      fn: async () => {
+        /**
+         Crates no list names, so each has the same time.
+         */
+        const crates = MANY_CRATES.split(' ',);
+        /**
+         The time of each.
+         */
+        const listed = rustLintMillisecondsOf({ folder: crates[0] ?? '', },);
+        /**
+         The most crates whose saving does not pay by the list alone.
+         */
+        const tooFewByTheList = crates.findIndex(function paysWithThisOne(
+          _folder: string,
+          at: number,
+        ): boolean {
+          return takesNamespaceMachine({
+            estimatedMilliseconds: listed * (at + 1),
+            timesFaster: RUST_LINT_TIMES_FASTER_ON_NAMESPACE,
+            runnerName: NAMESPACE_RUNNER,
+          },);
+        },);
+        /**
+         The legs of that many crates.
+         */
+        const matrix = rustLintShardMatrixOf({
+          packages: crates.slice(
+            0,
+            tooFewByTheList,
+          )
+            .join(' ',),
+          runnerName: NAMESPACE_RUNNER,
+        },);
+        /**
+         The same, read.
+         */
+        const legs: unknown = JSON.parse(matrix,);
+        expect(legs,).toStrictEqual(ONE_NAMESPACE_LEG,);
       },
     },),
   ],
