@@ -527,7 +527,7 @@ fn a_signed_merge_conclusion_is_landed_by_typing_git_merge_of_its_kept_ref() {
     );
     assert_eq!(
         git_text(&scene.fixture, &scene.repo, &["show", "HEAD:side.txt"]),
-        "side",
+        "side\n",
         "the merged branch's content is on the branch"
     );
     remove_settled(&scene.fixture);
