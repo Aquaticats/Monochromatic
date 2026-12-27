@@ -190,7 +190,7 @@ function termAt({
      */
     const variable = variables.get(word,);
     if (variable !== undefined) return shown({
-      pieces: variable.pieces,
+      pieces: [word,],
       references: variable.references,
       stringValue: variable.stringValue,
       end,
