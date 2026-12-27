@@ -10,7 +10,9 @@
  machines above that, so the crates are cut over two cache volumes. Namespace keeps the cache volume only of a job that
  ends green (measured on 2026-12-26 in run 51950381251): with one machine or two, each leg keeps its job green there also
  with a red crate, so the volume survives. Each leg publishes the check's own outcome under a name with its shard number,
- and the status job asks for every leg the plan's matrix names, failing a leg that wrote none.
+ and the status job asks for every leg the plan's matrix names, failing a leg that wrote none. GitHub evaluates output
+ names without a matrix value, so the workflow lists the names for every shard up to RUST_JOB_OUTCOME_SHARDS and each
+ leg's value names it through an expression.
 
  Imports only sibling modules that import `node:` builtins, because the plan runs with the runner's own Node.
 
@@ -29,6 +31,13 @@ export const SAVING_THAT_PAYS_MILLISECONDS: number = 720_000;
  The time a check is expected to take on one Namespace machine before a second machine pays: ten minutes.
  */
 export const SECOND_MACHINE_MILLISECONDS: number = 600_000;
+
+/**
+ The most shards a Rust job's output names cover. GitHub accepts only static output names, so the workflow writes one
+ output name for each shard up to this count and each leg fills its own through its expression. The full tree asked for
+ 11 Rust tests shards and 5 Rust lint shards from the measured lists on 2026-12-27.
+ */
+export const RUST_JOB_OUTCOME_SHARDS: number = 32;
 
 /**
  Whether a check takes a Namespace machine.

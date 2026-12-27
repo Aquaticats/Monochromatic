@@ -2296,6 +2296,8 @@ which it tells by writing `check-<id>-matrix`,
 takes its job's conclusion too,
 and that also names such a check when a shard's job failed outside the check itself.
 The Rust tests and Rust lint jobs publish every leg's outcome under `<id>-outcome-<shard>`,
+listing a static output name for every shard up to `RUST_JOB_OUTCOME_SHARDS`
+because GitHub evaluates output keys without a matrix value,
 and the status job asks for the outcome of every leg the plan's matrix names,
 failing a leg that wrote none so a leg that never started does not look green.
 Each other sharded job publishes one `<id>-outcome`,
@@ -3716,6 +3718,8 @@ On one machine and on each of two the last step of such a job names the red pack
 The step of the check stays red,
 each leg publishes the check's outcome under a name with its shard number
 (`rust-tests-outcome-<shard>` or `rust-lint-outcome-<shard>`),
+whose names the workflow lists statically up to `RUST_JOB_OUTCOME_SHARDS`
+since GitHub takes no matrix value in an output key,
 and the job `status` asks for the outcome of every leg the plan's matrix names.
 A leg that wrote no outcome is not passed,
 so a leg that never started does not look green,

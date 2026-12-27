@@ -1070,8 +1070,40 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-rust-lint-matrix) }}
     outputs:
-# Every leg writes its outcome under a name with its shard number, so no leg's value hides another's.
-      rust-lint-outcome-${{ matrix.shard }}: ${{ steps.rust-lint.outcome }}
+# GitHub accepts only static output names, so every shard up to RUST_JOB_OUTCOME_SHARDS has a name and each
+# leg fills its own through its expression; an empty output is not set and does not hide another leg's outcome.
+      rust-lint-outcome-1: ${{ matrix.shard == 1 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-2: ${{ matrix.shard == 2 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-3: ${{ matrix.shard == 3 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-4: ${{ matrix.shard == 4 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-5: ${{ matrix.shard == 5 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-6: ${{ matrix.shard == 6 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-7: ${{ matrix.shard == 7 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-8: ${{ matrix.shard == 8 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-9: ${{ matrix.shard == 9 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-10: ${{ matrix.shard == 10 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-11: ${{ matrix.shard == 11 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-12: ${{ matrix.shard == 12 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-13: ${{ matrix.shard == 13 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-14: ${{ matrix.shard == 14 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-15: ${{ matrix.shard == 15 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-16: ${{ matrix.shard == 16 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-17: ${{ matrix.shard == 17 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-18: ${{ matrix.shard == 18 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-19: ${{ matrix.shard == 19 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-20: ${{ matrix.shard == 20 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-21: ${{ matrix.shard == 21 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-22: ${{ matrix.shard == 22 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-23: ${{ matrix.shard == 23 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-24: ${{ matrix.shard == 24 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-25: ${{ matrix.shard == 25 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-26: ${{ matrix.shard == 26 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-27: ${{ matrix.shard == 27 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-28: ${{ matrix.shard == 28 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-29: ${{ matrix.shard == 29 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-30: ${{ matrix.shard == 30 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-31: ${{ matrix.shard == 31 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-32: ${{ matrix.shard == 32 && steps.rust-lint.outcome || '' }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -1237,8 +1269,40 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-rust-tests-matrix) }}
     outputs:
-# Every leg writes its outcome under a name with its shard number, so no leg's value hides another's.
-      rust-tests-outcome-${{ matrix.shard }}: ${{ steps.rust-tests.outcome }}
+# GitHub accepts only static output names, so every shard up to RUST_JOB_OUTCOME_SHARDS has a name and each
+# leg fills its own through its expression; an empty output is not set and does not hide another leg's outcome.
+      rust-tests-outcome-1: ${{ matrix.shard == 1 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-2: ${{ matrix.shard == 2 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-3: ${{ matrix.shard == 3 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-4: ${{ matrix.shard == 4 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-5: ${{ matrix.shard == 5 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-6: ${{ matrix.shard == 6 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-7: ${{ matrix.shard == 7 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-8: ${{ matrix.shard == 8 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-9: ${{ matrix.shard == 9 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-10: ${{ matrix.shard == 10 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-11: ${{ matrix.shard == 11 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-12: ${{ matrix.shard == 12 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-13: ${{ matrix.shard == 13 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-14: ${{ matrix.shard == 14 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-15: ${{ matrix.shard == 15 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-16: ${{ matrix.shard == 16 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-17: ${{ matrix.shard == 17 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-18: ${{ matrix.shard == 18 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-19: ${{ matrix.shard == 19 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-20: ${{ matrix.shard == 20 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-21: ${{ matrix.shard == 21 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-22: ${{ matrix.shard == 22 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-23: ${{ matrix.shard == 23 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-24: ${{ matrix.shard == 24 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-25: ${{ matrix.shard == 25 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-26: ${{ matrix.shard == 26 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-27: ${{ matrix.shard == 27 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-28: ${{ matrix.shard == 28 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-29: ${{ matrix.shard == 29 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-30: ${{ matrix.shard == 30 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-31: ${{ matrix.shard == 31 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-32: ${{ matrix.shard == 32 && steps.rust-tests.outcome || '' }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

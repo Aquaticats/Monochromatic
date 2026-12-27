@@ -28,6 +28,7 @@ import {
   jobVariableOf,
   recordStepNameOf,
   repeatCommandsOf,
+  RUST_JOB_OUTCOME_SHARDS,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { machinesChosenBy, } from './machines-a-runs-on-expression-chooses-from-fixture.ts';
@@ -1640,10 +1641,20 @@ await describe({
                 const publisher = LOOPED_TASK_IDS.has(check.id,)
                   ? `steps.tasks.outputs.${check.id}-outcome`
                   : `steps.${check.id}.outcome`;
-                const outcomeName = ((check.id === 'rust-lint') || (check.id === 'rust-tests'))
-                  ? `${check.id}-outcome-\${{ matrix.shard }}`
-                  : `${check.id}-outcome`;
-                expect(outputs,).toContain(`      ${outcomeName}: \${{ ${publisher} }}`,);
+                if ((check.id === 'rust-lint') || (check.id === 'rust-tests')) {
+                  for (let shard = 1; shard <= RUST_JOB_OUTCOME_SHARDS; shard += 1) {
+                    expect(outputs,).toContain(
+                      `      ${check.id}-outcome-${String(shard,)}: \${{ matrix.shard == ${String(shard,)} && ${publisher} || '' }}`,
+                    );
+                  }
+                  expect(outputs.some(function isSingleName(line: string,): boolean {
+                    return line.trim()
+                      .startsWith(`${check.id}-outcome:`,);
+                  },),).toBe(false,);
+                }
+                else {
+                  expect(outputs,).toContain(`      ${check.id}-outcome: \${{ ${publisher} }}`,);
+                }
               }
             }
           },
