@@ -293,7 +293,7 @@ await describe({
               },
             },);
             expect(await foreignReadFindingsOf({ tree: planted, },),).toStrictEqual([
-              'package/a/b/src/probe.unit.test.ts reads package/c/src outside package/a/b, which no declaration names; add "package/c/src/**", to the sources of files(name="external_inputs_package_a_b", ...) in the root BUILD, creating that target when the package has none',
+              'package/a/b/src/probe.unit.test.ts reads package/c/src/ outside package/a/b, which no declaration names; add "package/c/src/**", to the sources of files(name="external_inputs_package_a_b", ...) in the root BUILD, creating that target when the package has none',
             ],);
             expect(await foreignReadFindingsOf({
               tree: plantedTreeOf({
