@@ -969,7 +969,7 @@ fn btrfs_a_snapshot_does_not_carry_an_inherited_trash_forward() {
     let repo: PathBuf = main_with_state(root.as_path());
     let inherited: String = "b".repeat(40);
     let inherited_manifest: TrashManifest = plant_trash(repo.as_path(), inherited.as_str(), 1);
-    crate::extra_working_folders_for_one_project::the_trash_a_worktree_removal_sets_aside::worktree_trash_own_manifest::write(repo.as_path(), &inherited_manifest)
+    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_own_manifest::write(repo.as_path(), &inherited_manifest)
         .expect("the earlier trash says what it is");
     let (stage, _source, trash) = snapshot_of(root.as_path(), repo.as_path());
     assert!(

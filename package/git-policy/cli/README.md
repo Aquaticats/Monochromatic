@@ -23,11 +23,30 @@ the person's own `doctor` reads them),
 and takes the mount away by the recorded mount id without following a link,
 proves the request against the pool,
 answers it with a receipt,
-and when it never answers the add still gives the worktree through Git's own checkout while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
+and when it never answers the add still gives the worktree through Git's own checkout,
+with its ignored files copied from the main checkout through the same stage route an ordinary add uses,
+under the main checkout's leave-out rule (caches and run records left out,
+Cargo build folders filled after),
+and its package-manager state repaired as after a clone,
+while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
+and the last line says what the worktree has,
+naming `node_modules` at the root and in every package only when the worktree has it
+and otherwise saying the ignored files of the main checkout are there,
+and what still comes,
+the copy running before the add's records go so a kill leaves the next add to finish it,
+keeping every differing entry of the staged kind that already stands there and naming kept entries in one line (three by name and how many more),
 and takes the mount away on its own request or the next sweep
 (`SPEC.md`,
 "The single executable and shipped policies").
 The library inside the crate is named `git_policy_cli`.
+
+The local AppArmor rules the root half needs under the `zed` profile live in `doc/apparmor-zed-local-rules`,
+with placeholders for the checkout and the account's home,
+which whoever installs them fills in;
+the ZFS guest suite installs the apparmor.d `zed` profile with those rules in enforce mode,
+starts the handler under it,
+and refuses the suite when the guest logged a refusal of that profile.
+See [the AppArmor tuning record](../../../doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md).
 
 How the owner wants this package designed and judged is in [DESIGN.md](DESIGN.md).
 
@@ -1110,8 +1129,16 @@ run the real Git unchanged.
   and its holder still reaches the handler's root scan and refusal.
   If both attempts are refused,
   the add settles the second clone and snapshot and finishes the same slot with Git's own checkout,
-  naming that route,
-  the last refusal and what to do at that name,
+  copies the ignored files of the main checkout into the worktree through the same stage route an ordinary add uses,
+  before its records go,
+  under the main checkout's leave-out rule,
+  repairs its package-manager state as after a clone,
+  and its last line names that route,
+  the last refusal,
+  what the worktree has,
+  naming `node_modules` only when the worktree has it,
+  what still comes,
+  and what to do at that name,
   including a new name such as `<slot>-2` for a later ZFS clone.
   Git writes the worktree's index at the end of its checkout,
   so a second add that finds the index there,
@@ -1190,6 +1217,55 @@ run the real Git unchanged.
   A settling add names only the add again,
   which finishes its settle.
   Commands the add itself or the commit service starts run as usual.
+  A filled clone whose mount is gone is not treated as the bare folder below its slot:
+  a Git command typed in its folder first checks whether the bare folder holds entries besides `.git`;
+  if it does,
+  the command looks at the mount again before refusing;
+  a mount that landed meanwhile answers as usual,
+  and otherwise it refuses in one line naming those files,
+  saying none is lost,
+  and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
+  which moves them aside whole and mounts the clone.
+  Otherwise it takes the slot's claim as a removal does and reads its binding record again;
+  if the record is gone or names another clone,
+  it says in one line that the worktree was removed while the command waited,
+  asks root for nothing and leaves no record.
+  When the record still names the clone,
+  it looks at the mount once the claim is held,
+  takes a plan that witnessed nothing out of effect first,
+  asks for the mount back under a fresh nonce,
+  waits for that request's receipt within a bound so root's refusal returns at once with its step and reason,
+  and runs in the mounted worktree after entering it from the command's start folder.
+  A command finding another command's claim writes no request:
+  it goes on once the clone is mounted,
+  whoever's request it was,
+  takes the claim and asks for itself once the holder ends,
+  refuses in one line naming that other command and the standing destruction plan
+  when a plan names the clone and the same holder holds the claim at two looks one second apart,
+  and names what it waits for after a few seconds.
+  A command that finds the clone already mounted compares the device its working folder stands on with the mount,
+  one stat only when its folder lies in the slot,
+  and enters the mounted folder when a shell still stands in the bare underlay below it;
+  `-C <slot>` from outside and an ordinary checkout cost and change nothing.
+  The commit service and its detached helpers follow the same rule before writing a worktree:
+  saved-merge install,
+  fast-forward worktree update,
+  relink and prewarm jobs,
+  landing index and worktree update,
+  and owed-index settle and stat refresh.
+  While the clone is unmounted they leave the work whole and pending,
+  name it in the service journal,
+  and go on in a later round once the mount is back,
+  with no unbounded wait and no other worktree held up.
+  When a live removal holds the slot,
+  or the mount does not come back within the bound,
+  the command fails with one line that says the worktree is not mounted,
+  that no file is lost,
+  and what to type;
+  `git worktree list`,
+  `git worktree remove`,
+  the add or removal of that slot,
+  `doctor` and `cancel-worktree-removal` keep their own routes.
   An unfinished add whose clone already stands costs the commands of other worktrees one record read:
   they take no claim,
   open no folder of it and wait for no settle.
@@ -2951,6 +3027,9 @@ but also the processes of this account in this command's own mount namespace sho
 such as a working directory or an open file under it,
 with each process's program,
 number and start time.
+A scan whose own namespace or own mounts are empty is still read against this process's `/proc/self/ns/mnt`
+and `/proc/self/mountinfo`,
+so a process that holds only an open folder below the clone is named too.
 
 **Seeing what the snapshots hold.**
 The commands that answer this on this repository's filesystem,
@@ -3910,6 +3989,18 @@ The add can resume.
 An ordinary removal keeps the folder and registration because the clone's contents cannot be checked there.
 Use one force only when you intend to discard the clone and its contents.
 The usual identity and holder checks still apply.
+When files lie in that bare folder below an unmounted clone,
+`git worktree remove <slot>` and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`
+move everything except the `.git` pointer into one new kept folder under `.claude/cli-git-trash`
+and name that folder in the message,
+then request the mount and wait with a bound before going on.
+Nothing moves while a process works in the folder or when the move cannot be one rename on one filesystem;
+the message then says so and nothing was changed.
+The kept folder says it is a kept trash with no recorded entries,
+so the scan on Git commands does not name it again,
+the trash service leaves it alone,
+and `doctor` names it once for a person to remove.
+Both commands hold the slot's claim while they move the entries and ask for the mount.
 
 `git worktree remove` of a slot the binding record proves is a whole worktree removes that clone,
 whatever options the command carries (`-f -f` and every other spelling Git accepts,
@@ -5167,6 +5258,14 @@ A later request can leave the file for the next trigger.
 Boot reconciliation clears the pending file and runs without waiting for the event claim.
 Each pass still has to claim each worktree before changing it.
 
+When root cannot make the origin snapshot results folder,
+the handler files the refusal in `/run/git-worktree-clone-mount-results/<clone GUID>.origin-snapshot`,
+where the waiting add reads it,
+and the refusal names the act,
+the path,
+the system's own words and AppArmor's local rules as one thing to look at.
+A new add's wait also sends the origin snapshot refusal to the journal as an entry,
+because ZED sends the handler's standard error to `/dev/null`.
 Read the root handler's decisions with `journalctl --boot --identifier=monochromatic-git-policy-cli _UID=0`.
 Use `journalctl --boot --unit=zfs-zed.service` for the daemon's own messages.
 A short invocation can leave a decision without a service name in the journal.
@@ -5178,6 +5277,12 @@ A refusal counts as a visited child.
 Check the individual answers and the reason the listing stopped before relying on coverage.
 
 Run `git monochromatic-git-policy-cli doctor --every-line` and look under readiness.
+Root writes a separate record beside the readiness record saying whether it could make and use every folder this release needs,
+including the origin snapshot mount and results folders,
+so `doctor` reports a missing or refused folder at once instead of the first add;
+the v1 readiness record keeps its shape for a mixed install,
+and a missing folders record is said plainly as this root half does not say,
+with no finding.
 The newest `run.<generation>` file survives release.
 Only root can read its owner.
 A claim honored by age belongs to another PID namespace.
@@ -5277,6 +5382,22 @@ checkout provider startup,
 boot reconciliation or a manual sweep.
 A deadline does not cancel a durable request.
 Check the mounted state and receipt before asking for a different operation.
+A wait for an unmount receipt,
+its reversal's mount receipt,
+an add's origin snapshot receipt or an add's mount
+goes on past its 30 second deadline while the clone's pool writes one transaction group slowly
+(its `/proc/spl/kstat/zfs/<pool>/txgs` file,
+readable with no privilege):
+a group in state `S` syncing for at least 0.5 seconds counted from `birth + otime + qtime + wtime`,
+or the newest group in state `C` with a sync time of at least 0.5 seconds and no quick committed group after it.
+Only the clone's own pool is read,
+because another pool's slow disk says nothing about this request.
+The wait also goes on while a root process runs the installed root half.
+The wait ends on the matching receipt or at a ceiling of 10 minutes with the request still filed and the report saying what it saw.
+A dead root half with a healthy pool still ends the wait at that deadline in words that say so.
+A pool record that cannot be read is named in the report and keeps no wait alive.
+A wait past 5 seconds prints one warning naming the slow write group and its seconds,
+or the root half still running its pass.
 
 Run `git monochromatic-git-policy-cli doctor` from the original checkout.
 The `zfs: unresolved-requests:` line checks the clone's dataset ID,
@@ -10727,6 +10848,11 @@ named in one line the copy prints,
 and the copy finishes;
 an entry written there before that claim stops the copy,
 and the same line comes again during recovery in that worktree.
+On the fallback path of an add,
+which runs after Git's own checkout,
+the copy keeps every differing entry of the staged kind that already stands in the worktree,
+naming three of them and how many more while copying the rest,
+because Git or a previous copy may have left a tracked ignored path or a changed copied file there.
 No command a person runs fills an existing worktree,
 and none is planned:
 the owner answered a request for one (2026-11-10) with "No,

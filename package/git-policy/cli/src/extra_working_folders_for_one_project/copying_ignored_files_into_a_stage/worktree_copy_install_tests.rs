@@ -96,6 +96,7 @@ fn preflight_accepts_identical_entries_and_lists_absent_ones() {
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: None,
+            keep_existing_differences: false,
         },
     )
     .expect("preflight")
@@ -124,6 +125,7 @@ fn preflight_refuses_differing_entries_without_overwriting() {
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: None,
+            keep_existing_differences: false,
         },
     )
     .expect_err("differs");
@@ -157,6 +159,7 @@ fn claimed_directory_is_accepted_for_resumption() {
         DestinationClaim {
             intended: &claimed,
             moment: None,
+            keep_existing_differences: false,
         },
     )
     .expect("claimed")
@@ -195,6 +198,7 @@ fn installation_copies_every_entry_and_applies_modes() {
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: None,
+            keep_existing_differences: false,
         },
         &[],
         &mut recorder,
@@ -298,6 +302,7 @@ fn an_entry_written_after_the_claim_is_kept_and_the_install_goes_on() {
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: Some(claim),
+            keep_existing_differences: false,
         },
     )
     .expect("preflight");
@@ -314,6 +319,7 @@ fn an_entry_written_after_the_claim_is_kept_and_the_install_goes_on() {
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: Some(claim),
+            keep_existing_differences: false,
         },
         &[],
         &mut recorder,
@@ -372,6 +378,7 @@ fn an_entry_written_before_the_claim_still_stops_the_install() {
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: Some(claim),
+            keep_existing_differences: false,
         },
         &[],
         &mut recorder,
@@ -424,6 +431,7 @@ fn a_copy_with_no_writer_finishes_whole_with_the_claim_moment_given() {
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: Some(claim),
+            keep_existing_differences: false,
         },
         &[],
         &mut recorder,
@@ -489,6 +497,7 @@ fn the_install_slices_take_places_of_the_processs_bound() {
                 DestinationClaim {
                     intended: &BTreeSet::new(),
                     moment: None,
+                    keep_existing_differences: false,
                 },
                 &[],
                 &mut recorder,
@@ -550,6 +559,7 @@ fn records_grow_by_batch_not_by_entry() {
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: None,
+            keep_existing_differences: false,
         },
         &[],
         &mut recorder,
@@ -607,6 +617,7 @@ fn a_failed_parallel_batch_rolls_back_every_file_its_workers_created() {
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: None,
+            keep_existing_differences: false,
         },
         &[],
         &mut recorder,
@@ -643,6 +654,7 @@ fn failed_installation_rolls_back_its_own_paths() {
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: None,
+            keep_existing_differences: false,
         },
         &[],
         &mut recorder,
@@ -685,6 +697,7 @@ fn retained_paths_are_named_in_the_failure() {
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: None,
+            keep_existing_differences: false,
         },
         &[],
         &mut recorder,
@@ -821,6 +834,7 @@ fn a_batch_after_the_worktree_is_taken_writes_nothing_into_the_directory_that_st
         DestinationClaim {
             intended: &BTreeSet::new(),
             moment: None,
+            keep_existing_differences: false,
         },
         &[],
         &mut recording,

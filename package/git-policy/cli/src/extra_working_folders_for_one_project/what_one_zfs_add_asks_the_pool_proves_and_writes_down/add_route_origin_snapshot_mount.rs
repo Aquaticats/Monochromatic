@@ -29,6 +29,7 @@ use super::add_route_steps_facts_and_refusal::Steps;
 
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_wait;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::the_pool_of_a_clone_dataset;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::CloneMountReceipt;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::ReceiptOutcome;
 
@@ -202,6 +203,7 @@ fn ask_for_the_mount(
     }
     steps.stops.after("origin-snapshot-mount-request");
     let receipt: CloneMountReceipt = match wait_for_the_receipt(
+        the_pool_of_a_clone_dataset(record.clone_dataset.as_str()),
         clone_guid,
         record.nonce.as_str(),
         MountOperation::Mount,
@@ -214,12 +216,29 @@ fn ask_for_the_mount(
         ReceiptLook::Foreign(_said) => {
             return Ok(MountAskEnd::Unproved);
         }
+        ReceiptLook::AtTheCeiling(why) => {
+            return Ok(MountAskEnd::Today {
+                reason: String::from("the origin snapshot mount request reached the wait ceiling"),
+                detail: format!(
+                    "the origin snapshot mount request on {} reached the wait ceiling ({why}), so the mount was not confirmed; the filed request stays on the clone and a later sweep may act on it, and this add goes on in today's order: the capture is taken before the snapshot. Inspect the request and receipt with `git monochromatic-git-policy-cli doctor`.",
+                    record.clone_dataset
+                ),
+            });
+        }
     };
     match receipt.outcome {
         ReceiptOutcome::Done => {}
         _ => {
+            // What: the person's line carries the root half's own reason when it gave one.
+            // Why:  the act and path that failed, the system's words and AppArmor's rules are in the receipt's said text, and only the detail used to hold it.
+            let reason: String = match receipt.said.as_deref() {
+                Some(said) if !said.is_empty() => {
+                    format!("the root half refused the origin snapshot mount request: {said}")
+                }
+                _ => String::from("the root half refused the origin snapshot mount request"),
+            };
             return Ok(MountAskEnd::Today {
-                reason: String::from("the root half refused the origin snapshot mount request"),
+                reason,
                 detail: format!(
                     "the root half answered the origin snapshot mount request for {} with `{}`{}, so this add goes on in today's order: the capture is taken before the snapshot",
                     record.origin_snapshot,
@@ -281,6 +300,7 @@ pub(crate) fn unmount_the_origin_snapshot(
         )));
     }
     let answer: ReceiptLook = wait_for_the_receipt(
+        the_pool_of_a_clone_dataset(record.clone_dataset.as_str()),
         clone_guid,
         record.nonce.as_str(),
         MountOperation::Unmount,
@@ -307,6 +327,10 @@ pub(crate) fn unmount_the_origin_snapshot(
             "the root half did not answer the origin snapshot unmount request for {} within {} milliseconds, so the mount may stay until the next sweep",
             record.origin_snapshot,
             the_mount_wait().as_millis()
+        ))),
+        ReceiptLook::AtTheCeiling(why) => Ok(UnmountAskEnd::Left(format!(
+            "the origin snapshot unmount request for {} reached the wait ceiling ({why}), so the mount may stay until the next sweep; the filed request stays on the clone and a later sweep may act on it. Inspect it with `git monochromatic-git-policy-cli doctor`.",
+            record.origin_snapshot
         ))),
     };
 }

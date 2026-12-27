@@ -7564,7 +7564,7 @@ under the "Always widen apparmor."
 of 2026-11-25:
 
 ```text
-# /etc/apparmor.d/local/zed
+# /etc/apparmor.d/local/zed (repository copy: package/git-policy/cli/doc/apparmor-zed-local-rules)
 @{run}/git-worktree-clone-mount-sweeps/origin-snapshots/{,**} rwlk,
 @{run}/git-worktree-origin-snapshot-mount-results/{,**} rwlk,
 mount -> @{run}/git-worktree-clone-mount-sweeps/origin-snapshots/**,
