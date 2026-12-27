@@ -1653,7 +1653,10 @@ function writeStdoutInPieces(text: string,): void {
   }
   for (let at = 0; at < text.length; at += pieceChars) {
     process.stdout
-      .write(text.slice(at, at + pieceChars,),);
+      .write(text.slice(
+        at,
+        at + pieceChars,
+      ),);
   }
 }
 

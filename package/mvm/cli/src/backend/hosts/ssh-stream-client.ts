@@ -20,11 +20,12 @@ import { messagesIn, } from './ssh-client.ts';
 //region Constants
 
 /**
- Milliseconds after ssh exits that this call still waits for its output pipes
- to close, because a kept connection's master process may hold them open; then
- it stops reading them and answers the exit status.
+ Milliseconds without new output after ssh exited that end the wait for its
+ output pipes to close. A kept connection's master process may hold them open for
+ as long as it lives, so their end alone cannot be waited for; output that still
+ arrives begins the wait anew.
  */
-const PIPE_CLOSE_WAIT_MS = 300;
+const PIPE_QUIET_WAIT_MS = 300;
 
 /**
  Unique sentinel a streaming ssh wait answers when Node reported no exit
@@ -60,6 +61,8 @@ export type HostSshStreamAnswer = {
 
  @param program - ssh program to run
 
+ @param pipeQuietWaitMs - milliseconds without output after ssh exited that end the wait for its pipes
+
  @param signal - abort signal that stops the ssh process
 
  @returns status, the client's messages, stderr and whether it was aborted
@@ -76,6 +79,7 @@ export async function runHostSshStream({
   folder,
   input,
   onStdoutLine,
+  pipeQuietWaitMs = PIPE_QUIET_WAIT_MS,
   signal,
 }: {
   readonly program?: string;
@@ -84,6 +88,7 @@ export async function runHostSshStream({
   readonly folder: string;
   readonly input?: string;
   readonly onStdoutLine: (line: string,) => void;
+  readonly pipeQuietWaitMs?: number;
   readonly signal?: AbortSignal;
 },): Promise<HostSshStreamAnswer> {
   /**
@@ -109,9 +114,12 @@ export async function runHostSshStream({
    */
   const aborted = { flag: false, };
   /**
-   Whether any standard output arrived already.
+   Whether any standard output arrived already, and how many chunks both streams brought.
    */
-  const received = { stdout: false, };
+  const received = {
+    chunks: 0,
+    stdout: false,
+  };
   /**
    Pieces of a standard output line whose newline has not arrived yet.
    */
@@ -188,18 +196,20 @@ export async function runHostSshStream({
     .on(
     'data',
     function got(chunk: string,): void {
+      received.chunks += 1;
       pushStdoutChunk(chunk,);
     },
-  );
+    );
   child.stderr
     .setEncoding('utf8',);
   child.stderr
     .on(
     'data',
     function got(chunk: string,): void {
+      received.chunks += 1;
       stderrPieces.push(chunk,);
     },
-  );
+    );
   if ((input !== undefined) && (child.stdin !== null)) {
     /* The child may close its input early; that is not this call's failure. */
     child.stdin
@@ -208,7 +218,7 @@ export async function runHostSshStream({
       function ignored(): void {
         // The host closed its input before the forwarded text ended.
       },
-    );
+      );
     child.stdin
       .end(input,);
   }
@@ -239,57 +249,75 @@ export async function runHostSshStream({
   if (signal?.aborted === true)
     onAbort();
   /**
-   Exit status Node reports when ssh closes, or {@link NO_EXIT_STATUS} when no
-   numeric one arrived.
+   Answered once with the exit status ssh reported, or {@link NO_EXIT_STATUS} when it reported none.
    */
-  const closed = await new Promise<number | typeof NO_EXIT_STATUS>(function closedPromise(resolve,) {
-    /**
-     Whether this promise already answered.
-     */
-    const settled = { flag: false, };
-    /**
-     Timer that stops waiting for a stream a kept connection's master process
-     still holds open after ssh itself exited or was stopped.
-     */
-    const exitWait: { timer?: ReturnType<typeof setTimeout>; } = {};
-    /**
-     Answers this promise once.
+  const ended = Promise.withResolvers<number | typeof NO_EXIT_STATUS>();
+  /**
+   Reads the exit status out of what Node hands an exit listener.
 
-     @param code - exit status ssh reported, or {@link NO_EXIT_STATUS} when it reported none
+   @param code - value Node reported
+
+   @returns the numeric status, or {@link NO_EXIT_STATUS}
+   */
+  function statusOf(code: unknown,): number | typeof NO_EXIT_STATUS {
+    return (typeof code) === 'number' ? code : NO_EXIT_STATUS;
+  }
+  /**
+   Timer of the wait for quiet pipes.
+   */
+  const quietWait: { timer?: ReturnType<typeof setTimeout>; } = {};
+  /**
+   Waits until the pipes of an ssh that exited were quiet for the whole wait, then stops reading them.
+
+   The look goes through {@link setImmediate}, which runs after Node read what
+   stands in the pipes: when this process itself was held up for longer than the
+   wait, the output that arrived meanwhile is counted before the pipes are given up.
+
+   @param code - exit status ssh reported
+   */
+  function waitForQuietPipes(code: number | typeof NO_EXIT_STATUS,): void {
+    /**
+     Chunks that had arrived when this wait began.
      */
-    function settle(code: number | typeof NO_EXIT_STATUS,): void {
-      if (settled.flag)
-        return;
-      settled.flag = true;
-      if (exitWait.timer !== undefined)
-        clearTimeout(exitWait.timer,);
-      resolve(code,);
-    }
-    child.once(
-      'close',
-      function onClose(code: unknown,): void {
-        settle((typeof code) === 'number' ? code : NO_EXIT_STATUS,);
+    const chunksBefore = received.chunks;
+    quietWait.timer = setTimeout(
+      function readWhatStandsThere(): void {
+        setImmediate(function judge(): void {
+          if (received.chunks !== chunksBefore) {
+            waitForQuietPipes(code,);
+            return;
+          }
+          stopReading();
+          ended.resolve(code,);
+        },);
       },
+      pipeQuietWaitMs,
     );
-    child.once(
-      'exit',
-      function onExit(code: unknown,): void {
-        exitWait.timer = setTimeout(
-          function stopWaitingForPipes(): void {
-            stopReading();
-            settle((typeof code) === 'number' ? code : NO_EXIT_STATUS,);
-          },
-          PIPE_CLOSE_WAIT_MS,
-        );
-      },
-    );
-    child.once(
-      'error',
-      function onError(): void {
-        settle(NO_EXIT_STATUS,);
-      },
-    );
-  },);
+  }
+  child.once(
+    'close',
+    function onClose(code: unknown,): void {
+      ended.resolve(statusOf(code,),);
+    },
+  );
+  child.once(
+    'exit',
+    function onExit(code: unknown,): void {
+      waitForQuietPipes(statusOf(code,),);
+    },
+  );
+  child.once(
+    'error',
+    function onError(): void {
+      ended.resolve(NO_EXIT_STATUS,);
+    },
+  );
+  /**
+   Exit status ssh reported, when it reported a numeric one.
+   */
+  const closed = await ended.promise;
+  if (quietWait.timer !== undefined)
+    clearTimeout(quietWait.timer,);
   signal?.removeEventListener(
     'abort',
     onAbort,

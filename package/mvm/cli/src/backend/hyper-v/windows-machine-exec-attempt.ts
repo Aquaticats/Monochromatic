@@ -101,8 +101,10 @@ function applyWindowsExecProgressLine({
     const parsed = Number(line.slice(2,)
       .trim(),);
     if (Number.isInteger(parsed,)) {
-      progress.started.flag = true;
-      progress.started.pid = parsed;
+      progress.started
+        .flag = true;
+      progress.started
+        .pid = parsed;
       onStarted();
     }
     return;
@@ -116,7 +118,8 @@ function applyWindowsExecProgressLine({
         .trim(),
       'base64',
     );
-    progress.stdoutPieces.push(chunk,);
+    progress.stdoutPieces
+      .push(chunk,);
     onStdout?.(chunk,);
     return;
   }
@@ -129,7 +132,8 @@ function applyWindowsExecProgressLine({
         .trim(),
       'base64',
     );
-    progress.stderrPieces.push(chunk,);
+    progress.stderrPieces
+      .push(chunk,);
     onStderr?.(chunk,);
     return;
   }
@@ -140,11 +144,13 @@ function applyWindowsExecProgressLine({
     const parsed = Number(line.slice(2,)
       .trim(),);
     if (Number.isInteger(parsed,))
-      progress.exitCode.value = parsed;
+      progress.exitCode
+        .value = parsed;
     return;
   }
   if (line.trim() !== '')
-    progress.otherLines.push(line,);
+    progress.otherLines
+      .push(line,);
 }
 
 //endregion Progress lines
@@ -218,7 +224,13 @@ export async function runWindowsExecAttempt({
    */
   const startTimer = setTimeout(
     function stopUnstarted(): void {
-      if (progress.started.flag || (progress.exitCode.value !== undefined))
+      /**
+       Whether the command showed any sign of life before the bound.
+       */
+      const { flag: hasStarted, } = progress.started;
+      if (hasStarted || (progress.exitCode
+        .value
+        !== undefined))
         return;
       startTimedOut.flag = true;
       stop.abort();
@@ -291,9 +303,16 @@ export async function runWindowsExecAttempt({
   return {
     aborted: answer.aborted && (!startTimedOut.flag),
     ...(detail === '' ? { detail: `it ended with status ${String(answer.status ?? 'none',)}`, } : { detail, }),
-    ...(progress.exitCode.value === undefined ? {} : { exitCode: progress.exitCode.value, }),
-    ...(progress.started.pid === undefined ? {} : { pid: progress.started.pid, }),
-    started: progress.started.flag,
+    ...(progress.exitCode
+      .value
+      === undefined ? {} : { exitCode: progress.exitCode
+        .value, }),
+    ...(progress.started
+      .pid
+      === undefined ? {} : { pid: progress.started
+        .pid, }),
+    started: progress.started
+      .flag,
     startTimedOut: startTimedOut.flag,
     ...(answer.status === undefined ? {} : { status: answer.status, }),
     stderr: Buffer.concat(progress.stderrPieces,),

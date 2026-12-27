@@ -59,6 +59,13 @@ function writeStderrChunk(chunk: Buffer,): void {
     .write(chunk,);
 }
 
+/**
+ Answers a further interrupt with nothing: the first one already asked the machine's command to end.
+ */
+function sayNothingMore(): void {
+  // Nothing is left to ask for.
+}
+
 //endregion Streams and signals
 
 //region The command
@@ -104,9 +111,7 @@ export async function runExecCommand({
       onFirst: function stopCommand(): void {
         abort.abort();
       },
-      onLater: function sayStillStopping(): void {
-        // One interrupt already asked the machine's command to end.
-      },
+      onLater: sayNothingMore,
     },)
     : NOTHING_HELD;
   /**

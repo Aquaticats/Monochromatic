@@ -208,7 +208,8 @@ async function windowsExecWithOneRetry({
    */
   const attempt = await runWindowsExecAttempt({
     alias: request.alias,
-    folder: request.note.folder,
+    folder: request.note
+      .folder,
     ...(request.forwarded === '' ? {} : { input: request.forwarded, }),
     ...(request.onStderr === undefined ? {} : { onStderr: request.onStderr, }),
     ...(request.onStdout === undefined ? {} : { onStdout: request.onStdout, }),
@@ -233,7 +234,8 @@ async function windowsExecWithOneRetry({
       await stopWindowsGuestProcess({
         alias: request.alias,
         credentialsPath: request.credentialsPath,
-        folder: request.note.folder,
+        folder: request.note
+          .folder,
         machineId: request.machineId,
         pid: attempt.pid,
       },);
