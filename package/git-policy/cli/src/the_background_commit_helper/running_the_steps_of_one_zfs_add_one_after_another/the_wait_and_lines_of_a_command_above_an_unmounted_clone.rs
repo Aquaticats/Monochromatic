@@ -69,7 +69,7 @@ pub(super) fn files_below_mount_line(
         operand_after_the_end_of_options(slot_path.as_os_str().as_encoded_bytes());
     let listed: String = listed_slot_entries_text(names, more);
     return format!(
-        "the worktree {} is not mounted, and the bare folder below the mount point holds files written there ({listed}); none is lost: no file is lost. This command did not run there. Type `git monochromatic-git-policy-cli cancel-worktree-removal {operand}` from {}: it moves those files aside whole and mounts the clone of dataset {}.",
+        "the worktree {} is not mounted, and the bare folder below the mount point holds files written there ({listed}). This command did not run there, and no file is lost. Type `git monochromatic-git-policy-cli cancel-worktree-removal {operand}` from {}: it moves those files aside whole and mounts the clone of dataset {}.",
         slot_path.display(),
         main.display(),
         record.clone_dataset
@@ -213,9 +213,9 @@ pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
                 let elapsed: Duration = clock.now().saturating_sub(started);
                 if elapsed >= bound {
                     let reason: String = format!(
-                        "another command (process {}) holds the slot's claim and no mount appeared within {} milliseconds",
+                        "another command (process {}) is working on this worktree, and the worktree was not mounted within {} seconds",
                         now_owner.pid,
-                        bound.as_millis()
+                        bound.as_secs()
                     );
                     return Standing::Refused(not_mounted_line(
                         record,
@@ -228,9 +228,8 @@ pub(super) fn wait_for_mount_while_claim_held<S: UnmountedCloneSeams>(
                 if elapsed >= A_FEW_SECONDS && !told {
                     told = true;
                     let line: String = format!(
-                        "the command at {} waits for the clone {} to be mounted: process {} holds the slot's claim and the mount has not appeared",
+                        "this command waits until the worktree {} is mounted again: another command (process {}) is working on it",
                         slot_path.display(),
-                        record.clone_dataset,
                         now_owner.pid
                     );
                     seams.note_waiting(line.as_str());

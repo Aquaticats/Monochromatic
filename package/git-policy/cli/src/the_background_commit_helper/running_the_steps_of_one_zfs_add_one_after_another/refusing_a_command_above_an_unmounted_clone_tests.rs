@@ -607,7 +607,7 @@ fn a_wait_after_a_few_seconds_says_what_it_waits_for() {
     );
     let notes = seams.waiting_notes.borrow();
     assert_eq!(notes.len(), 1, "{notes:?}");
-    assert!(notes[0].contains("waits for the clone"), "{notes:?}");
+    assert!(notes[0].contains("waits until the worktree"), "{notes:?}");
     assert!(notes[0].contains("process 88"), "{notes:?}");
     remove(root.as_path());
 }
