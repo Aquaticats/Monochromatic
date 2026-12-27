@@ -60,6 +60,27 @@ function machineOf(written: string,): string {
 }
 
 /**
+ The label that names a machine a matrix writes as plain text or as JSON.
+
+ @param written - a label, or the JSON of a label or of a list of labels
+
+ @returns the label, empty when the list holds none
+
+ @example
+ ```ts
+ labelOfWrittenMachine('"ubuntu-24.04-arm"'); // 'ubuntu-24.04-arm'
+ ```
+ */
+export function labelOfWrittenMachine(written: string,): string {
+  if (!written.startsWith('"',)) return machineOf(written,);
+  /**
+   The label without its quotes.
+   */
+  const label: unknown = JSON.parse(written,);
+  return (typeof label) === 'string' ? label : '';
+}
+
+/**
  What stands before the key in an expression that takes a value from the matrix.
  */
 const MATRIX_PREFIX = 'matrix.';

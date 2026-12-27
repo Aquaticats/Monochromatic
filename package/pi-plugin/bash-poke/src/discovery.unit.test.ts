@@ -178,6 +178,10 @@ await describe({
         if (extension === undefined)
           throw new Error('expected one discovered extension');
 
+        // Discovery never binds a session runtime, so the getSettings lookup a
+        // real Pi binds before user_bash gets an empty settings snapshot here.
+        result.runtime.getSettings = () => ({});
+
         /**
          Handler Pi registered for user bash commands.
          */

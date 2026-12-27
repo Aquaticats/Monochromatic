@@ -155,6 +155,19 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.draw.clip
 
+// What:     `import androidx.compose.ui.input.key.*` names, one by one, the keys and the two halves of a key press.
+// Why:      an arrow key moves the slider by whole percentages and not by places on the bar.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // KeyboardEvent, "keydown" and "keyup"
+// ```
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+
 // What:     `import androidx.compose.ui.layout.onSizeChanged` records the slider track width after layout.
 // Why:      the zero zone is measured in dp against that width.
 //
@@ -172,6 +185,15 @@ import androidx.compose.ui.layout.onSizeChanged
 // // window.devicePixelRatio
 // ```
 import androidx.compose.ui.platform.LocalDensity
+
+// What:     `import androidx.compose.ui.platform.LocalLayoutDirection` tells whether the layout runs right to left.
+// Why:      there the bar is mirrored, so the right arrow key means less.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // getComputedStyle(element).direction
+// ```
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 // What:     `import androidx.compose.ui.platform.LocalViewConfiguration` tells how far a finger moves before it drags.
 // Why:      the slider's handle stays that much behind the finger, and the way differs from device to device.
@@ -208,6 +230,7 @@ import androidx.compose.ui.semantics.stateDescription
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.APP_VOLUME_FINGER_ZONE_DP
 import dev.monochromatic.musicplayer.core.APP_VOLUME_TITLE
@@ -280,6 +303,64 @@ private val VOLUME_TOUCH_TARGET: Dp = 48.dp
 /** Space in dp between the slider and the bottom of the Volume row. */
 private val VOLUME_ROW_BOTTOM_GAP: Dp = 8.dp
 
+// What:     `private const val VOLUME_PAGE_PERCENT: Int = 10` is what Page Up and Page Down move by.
+// Why:      `Slider` moves by a tenth of its bar for these keys; this is the same step in percentages.
+//
+// In TS you would write (pseudocode):
+// ```ts
+// const VOLUME_PAGE_PERCENT = 10;
+// ```
+/** Percentages that Page Up and Page Down move the volume by. */
+private const val VOLUME_PAGE_PERCENT: Int = 10
+
+// What:     `private fun volumeStepOfKey(...): Int` says by how many percentages a key moves the volume.
+// Why:      only the keys that `Slider` moves by a step; Home and End name an end already, and Up and Down go on
+//           to the next control.
+//
+// In TS you would write (pseudocode):
+// ```ts
+// const volumeStepOfKey = (key: string, mirrored: boolean): number =>
+//   ({ ArrowRight: mirrored ? -1 : 1, ArrowLeft: mirrored ? 1 : -1, PageUp: 10, PageDown: -10 })[key] ?? 0;
+// ```
+/** Returns the percentages [key] moves the volume by, or 0 for a key that is not a step. */
+private fun volumeStepOfKey(key: Key, mirrored: Boolean): Int = when (key) {
+    Key.DirectionRight, Key.NumPadDirectionRight -> if (mirrored) -1 else 1
+    Key.DirectionLeft, Key.NumPadDirectionLeft -> if (mirrored) 1 else -1
+    Key.PageUp, Key.NumPadPageUp -> VOLUME_PAGE_PERCENT
+    Key.PageDown, Key.NumPadPageDown -> -VOLUME_PAGE_PERCENT
+    else -> 0
+}
+
+// What:     `private fun Modifier.volumeKeys(...)` takes the step keys before `Slider` does.
+// Why:      `Slider` moves by a hundredth of its bar. At 0% and 100% that place still lies in the zone that means
+//           the same end, so its arrow keys could never leave either end (D194).
+//
+// In TS you would write (pseudocode):
+// ```ts
+// element.addEventListener("keydown", (event) => { ... }, { capture: true });
+// ```
+/** Moves [percent] by whole percentages on the step keys, and reports the end of the change when the key goes up. */
+private fun Modifier.volumeKeys(
+    percent: Int,
+    mirrored: Boolean,
+    onVolumeChange: (Int) -> Unit,
+    onVolumeCommit: () -> Unit,
+): Modifier = onPreviewKeyEvent { event ->
+    /** Percentages this key moves by. */
+    val step: Int = volumeStepOfKey(event.key, mirrored)
+    when {
+        step == 0 -> false
+        event.type == KeyEventType.KeyDown -> {
+            onVolumeChange((percent + step).coerceIn(0, FULL_APP_VOLUME_PERCENT))
+            true
+        }
+        else -> {
+            onVolumeCommit()
+            true
+        }
+    }
+}
+
 // What:     `@Composable internal fun appVolumeSettingRow(...)` draws the Volume row of the Playback group.
 // Why:      the row shows the icon, title, percentage words and a whole-percent slider that reports changes while
 //           it moves and reports the drag's end separately for saving.
@@ -319,15 +400,17 @@ internal fun appVolumeSettingRow(
     val density: Float = LocalDensity.current.density
     /** Measured width of the slider's target in dp, used by the zero end and even percentages. */
     var trackWidthDp: Float by remember { mutableFloatStateOf(0f) }
-    /** Width in dp of the left end that means 0%: a finger's part, and the way a drag starts late on this device. */
-    val zeroZoneDp: Float = APP_VOLUME_FINGER_ZONE_DP + LocalViewConfiguration.current.touchSlop / density
+    /** Width in dp of each end that means 0% or 100%: a finger's part, and the way a drag starts late here. */
+    val endZoneDp: Float = APP_VOLUME_FINGER_ZONE_DP + LocalViewConfiguration.current.touchSlop / density
+    /** Whether the layout runs right to left, where the bar is mirrored. */
+    val mirrored: Boolean = LocalLayoutDirection.current == LayoutDirection.Rtl
     /** Raw slider state with no steps; the row rounds to whole percentages itself. */
     val sliderState = rememberSliderState(
-        appVolumeSliderPositionForPercent(percent, trackWidthDp, zeroZoneDp),
+        appVolumeSliderPositionForPercent(percent, trackWidthDp, endZoneDp),
         0,
         0f..FULL_APP_VOLUME_PERCENT.toFloat(),
     )
-    sliderState.value = appVolumeSliderPositionForPercent(percent, trackWidthDp, zeroZoneDp)
+    sliderState.value = appVolumeSliderPositionForPercent(percent, trackWidthDp, endZoneDp)
     /** Source the slider and its thumb share, so the thumb shows the focus ring (D117). */
     val sliderSource: MutableInteractionSource = remember { MutableInteractionSource() }
     Row(
@@ -372,13 +455,14 @@ internal fun appVolumeSettingRow(
             Slider(
                 state = sliderState,
                 onValueChange = { raw ->
-                    onVolumeChange(appVolumePercentForSlider(raw, trackWidthDp, zeroZoneDp))
+                    onVolumeChange(appVolumePercentForSlider(raw, trackWidthDp, endZoneDp))
                 },
                 onValueChangeFinished = onVolumeCommit,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(VOLUME_TOUCH_TARGET)
                     .testTag(APP_VOLUME_SLIDER_TAG)
+                    .volumeKeys(percent, mirrored, onVolumeChange, onVolumeCommit)
                     .onSizeChanged { size ->
                         trackWidthDp = size.width / density
                     }

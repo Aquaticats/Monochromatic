@@ -1,7 +1,8 @@
 /**
- Running one command line on an ephemeral Linux machine under Hyper-V in a
- checkout of the caller's pushed commit, starting a fresh machine each run and
- keeping no template.
+ Running one command line on an ephemeral machine under Hyper-V in a checkout of
+ the caller's pushed commit, starting a fresh machine each run and keeping no
+ template: a Linux machine by default, or a Windows machine with `--image
+ windows`.
 
  The preflight, guest script, lock, teardown and exit status rules live in the
  provider-neutral core under `../run-commit/`; this module supplies the Hyper-V
@@ -13,13 +14,16 @@
 import { validateName, } from '../../config.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
-import { createHyperVRunCommitPort, } from './run-commit-port.ts';
+import {
+  createHyperVRunCommitPort,
+  createHyperVRunCommitWindowsPort,
+} from './run-commit-port.ts';
 
 //region Operations
 
 /**
- Runs one command line on an ephemeral Linux machine under Hyper-V in a checkout
- of the caller's pushed commit, keeping no template between runs.
+ Runs one command line on an ephemeral machine under Hyper-V in a checkout of
+ the caller's pushed commit, keeping no template between runs.
 
  Refuses before any machine is made when the worktree has uncommitted changes or
  the commit is not pushed. Streams the command's output unchanged, returns its
@@ -28,15 +32,21 @@ import { createHyperVRunCommitPort, } from './run-commit-port.ts';
 
  @param host - host alias offering the hyper-v backend, or omitted for the one host that offers it
 
+ @param image - `windows` for a Windows machine, omitted for Linux
+
+ @param location - cloud-only option, refused for a Windows machine
+
  @param memoryGiB - least memory a fresh machine may have, in gibibytes
 
  @param name - worktree template name the run derives and locks on, or omitted for the name derived from the worktree path
 
- @param needs - needs only a virtual machine meets; accepted for the shared argument shape
+ @param needs - needs only a virtual machine meets; accepted for the shared argument shape, refused for a Windows machine
 
  @param prefix - two-letter prefix for the ephemeral machine and derived template name
 
  @param pull - guest file paths to bring back to the caller's working folder
+
+ @param quotaWaitSeconds - cloud-only option, refused for a Windows machine
 
  @param quietReport - whether to leave the run report lines off standard error
 
@@ -55,28 +65,82 @@ import { createHyperVRunCommitPort, } from './run-commit-port.ts';
  */
 export async function hyperVRunCommit({
   host,
+  image,
+  location,
   memoryGiB,
   name,
   needs,
   prefix,
   pull = [],
   quietReport,
+  quotaWaitSeconds,
   vcpus,
   words,
 }: {
   readonly host?: string;
+  readonly image?: string;
+  readonly location?: string;
   readonly memoryGiB?: number;
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly prefix?: string;
   readonly pull?: readonly string[];
   readonly quietReport?: boolean;
+  readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
   readonly words: readonly string[];
 },): Promise<{
   readonly exitCode: number;
   readonly machineGone: boolean;
 }> {
+  if ((image !== undefined) && (image !== 'windows')) {
+    throw new Error(`mvm run-commit does not support --image "${image}": leave out --image for a Linux machine, or use --image windows on --backend hyper-v`,);
+  }
+  if (image === 'windows') {
+    /**
+     Options that have no meaning for a Windows run-commit machine.
+     */
+    const meaningless = [
+      ...((location === undefined) ? [] : ['--location']),
+      ...((needs !== undefined) && (needs.length > 0) ? ['--needs-vm'] : []),
+      ...((quotaWaitSeconds === undefined) ? [] : ['--quota-wait-seconds']),
+    ];
+    if (meaningless.length > 0) {
+      throw new Error(`mvm run-commit --image windows has no meaning for ${meaningless.join(', ',)}: leave out ${meaningless.join(', ',)}`,);
+    }
+    /**
+     The core's answer on a fresh Windows machine.
+     */
+    const outcome = await runCommitWithPorts({
+      args: {
+        image,
+        ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+        ...(name === undefined ? {} : { name, }),
+        ...(prefix === undefined ? {} : { prefix, }),
+        pull,
+        ...(quietReport === undefined ? {} : { quietReport, }),
+        ...(vcpus === undefined ? {} : { vcpus, }),
+        words,
+      },
+      attemptsFor: function hyperVWindowsAttempts() {
+        return [{
+          create: {
+            ...(memoryGiB === undefined ? {} : { memoryGiB, }),
+            ...(vcpus === undefined ? {} : { vcpus, }),
+          },
+          port: createHyperVRunCommitWindowsPort(host === undefined ? {} : { host, },),
+          provider: 'hyper-v',
+        },];
+      },
+      guestOs: 'windows',
+      logName: hyperVRunCommit.name,
+      validateName,
+    },);
+    return {
+      exitCode: outcome.exitCode,
+      machineGone: outcome.machineGone,
+    };
+  }
   /**
    The core's answer, naming hyper-v.
    */

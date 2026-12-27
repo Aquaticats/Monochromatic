@@ -13,19 +13,24 @@ import { SecretEnvironmentUnreadableError, } from './secret-environment-unreadab
 import { presenceFromFailure, } from './what-the-operating-system-answered.ts';
 import { valuesInPiFile, } from './pi-credential-values.ts';
 import { exportedCredentialValues, } from './shell-assignments-of-a-start-up-file.ts';
+import { exportedFishCredentialValues, } from './fish-assignments-of-a-start-up-file.ts';
+import { exportedFishUniversalCredentialValues, } from './fish-universal-variables-file.ts';
+import { exportedPwshCredentialValues, } from './powershell-assignments-of-a-profile.ts';
+import {
+  type ShellStartFile,
+  shellStartFilesOfMachine,
+} from './shell-start-files-of-a-machine.ts';
 import { join, } from 'node:path';
 import type { EnvLocalJsonEnvironment, } from '@monochromatic-dev/env-local-json-core/ts';
 import { carriesCredentialName, } from './environment-without-credentials.ts';
 import {
   isMaskableValue,
-  MINIMUM_MASKED_VALUE_LENGTH,
   type SecretValue,
 } from './secret-value-masking.ts';
 import { plainCauseOf, } from './rules-for-secret-values-and-their-sources.ts';
 import type {
   SecretValueSourceReport,
   TextOfAFile,
-  UnreadSecretValueSource,
   ValuesAndTheirSources,
 } from './the-shapes-of-secret-value-sources.ts';
 
@@ -58,15 +63,6 @@ const PI_AGENT_FOLDER = join(
 const PI_CREDENTIAL_FILE_NAMES: readonly string[] = [
   'auth.json',
   'models.json',
-];
-
-/**
- The shell start-up files a terminal exports a token in, read from the home folder.
- */
-const SHELL_START_FILE_NAMES: readonly string[] = [
-  '.bashrc',
-  '.bash_profile',
-  '.profile',
 ];
 
 //endregion Constants
@@ -317,10 +313,6 @@ export async function valuesInPiCredentialFiles({ home, }: { readonly home: stri
    What each file gave.
    */
   const sources: SecretValueSourceReport[] = [];
-  /**
-   The files that hold keys and could not be read.
-   */
-  const unread: UnreadSecretValueSource[] = [];
   for (const fileName of PI_CREDENTIAL_FILE_NAMES) {
     /* oxlint-disable eslint/no-await-in-loop -- one file at a time, so the ones a reader has to be told about are named in the
        order they are read. See doc/lint/sequential-awaits.md. */
@@ -352,7 +344,7 @@ export async function valuesInPiCredentialFiles({ home, }: { readonly home: stri
   return {
     values,
     sources,
-    unread,
+    unread: [],
   };
 }
 
@@ -366,24 +358,22 @@ export async function valuesInPiCredentialFiles({ home, }: { readonly home: stri
  A value the shell computes (a variable reference, a command substitution) is skipped: this code cannot know what it becomes,
  and a wrong guess would mask ordinary text. A value written in quotes is unquoted, because that is what the shell exports.
 
- @param path - the start-up file
+ @param file - the start-up file and the shell that reads it
 
- @param fileName - what a marker names the file as
+ @param environment - the environment the driver itself runs with
 
  @returns the values it exports, that it is not there, or why it could not be read
 
  @example
  ```ts
- const read = await valuesInOneShellStartFile({ path: '~/.bashrc', fileName: '.bashrc', },);
+ const read = await valuesInOneShellStartFile({ file: { path: '~/.bashrc', source: '.bashrc', kind: 'posix', }, environment: {}, },);
  ```
  */
 async function valuesInOneShellStartFile({
-  path,
-  fileName,
+  file,
   environment,
 }: {
-  readonly path: string;
-  readonly fileName: string;
+  readonly file: ShellStartFile;
   readonly environment: EnvironmentOfThisMachine;
 },): Promise<
   | { readonly values: readonly SecretValue[] }
@@ -393,7 +383,7 @@ async function valuesInOneShellStartFile({
   /**
    The file's text, or why there is none.
    */
-  const read = await textOfAFile({ path, },);
+  const read = await textOfAFile({ path: file.path, },);
   if ('absent' in read) {
     return { absent: true, };
   }
@@ -401,17 +391,39 @@ async function valuesInOneShellStartFile({
     return { cause: read.cause, };
   }
   /**
+   The assignments the shell's reader found.
+   */
+  const assignments = (file.kind === 'fish')
+    ? exportedFishCredentialValues({
+      text: read.text,
+      fileName: file.source,
+      environment,
+    },)
+    : (file.kind === 'fish-universal')
+      ? exportedFishUniversalCredentialValues({
+        text: read.text,
+        fileName: file.source,
+        environment,
+      },)
+      : (file.kind === 'powershell')
+        ? exportedPwshCredentialValues({
+          text: read.text,
+          fileName: file.source,
+          environment,
+        },)
+        : exportedCredentialValues({
+          text: read.text,
+          fileName: file.source,
+          environment,
+        },);
+  /**
    The values the file exports.
    */
   const values: SecretValue[] = [];
   for (const {
     name,
     value,
-  } of exportedCredentialValues({
-    text: read.text,
-    fileName,
-    environment,
-  },)) {
+  } of assignments) {
     if (!isMaskableValue(value,)) {
       continue;
     }
@@ -451,21 +463,20 @@ export async function valuesInShellStartFiles({
    */
   const sources: SecretValueSourceReport[] = [];
   /**
-   The files that could not be read.
+   The start-up files of the four shells, where this machine's variables put them.
    */
-  const unread: UnreadSecretValueSource[] = [];
-  for (const fileName of SHELL_START_FILE_NAMES) {
+  const files = await shellStartFilesOfMachine({
+    home,
+    environment,
+  },);
+  for (const file of files) {
     /* oxlint-disable eslint/no-await-in-loop -- one file at a time, so the ones a reader has to be told about are named in the
        order they are read. See doc/lint/sequential-awaits.md. */
     /**
      What this file exports, or why there was nothing to read.
      */
     const read = await valuesInOneShellStartFile({
-      fileName,
-      path: join(
-        home,
-        fileName,
-      ),
+      file,
       environment,
     },);
     /* oxlint-enable eslint/no-await-in-loop */
@@ -475,13 +486,13 @@ export async function valuesInShellStartFiles({
     if ('cause' in read) {
       // A file that is there and cannot be read is a place a value stands that this code would not know: the run does not start.
       throw new SecretEnvironmentUnreadableError({
-        source: fileName,
+        source: file.source,
         cause: read.cause,
       },);
     }
     values.push(...read.values,);
     sources.push({
-      source: fileName,
+      source: file.source,
       count: read.values
         .length,
     },);
@@ -489,7 +500,7 @@ export async function valuesInShellStartFiles({
   return {
     values,
     sources,
-    unread,
+    unread: [],
   };
 }
 

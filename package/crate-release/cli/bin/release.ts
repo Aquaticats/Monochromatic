@@ -119,7 +119,7 @@ async function execute(argv: readonly string[]): Promise<number> {
   /**
    The validated options, parsed before anything is read or written.
    */
-  const options = parseReleaseArguments({
+  const options = await parseReleaseArguments({
     argv,
     root: findRoot,
     registry: function knownRegistry() {

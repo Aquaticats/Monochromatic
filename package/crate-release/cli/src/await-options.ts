@@ -15,6 +15,7 @@ import {
   rootOf,
   splitArguments,
 } from './option-parsing.ts';
+import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 import { parseRunReference } from './run-results.ts';
 import { parseCrateName } from './validate.ts';
 import { assertReleaseVersion } from './version.ts';
@@ -82,7 +83,7 @@ const awaitOptionDefinitions = {
  parseAwaitArguments({ argv: ['--crate', 'c', '123', '1.0.0'], root: '/r', registry });
  ```
  */
-export function parseAwaitArguments({
+export async function parseAwaitArguments({
   argv,
   root,
   registry,
@@ -90,7 +91,7 @@ export function parseAwaitArguments({
   readonly argv: readonly string[];
   readonly root: string | (() => string);
   readonly registry: () => CrateRegistry;
-}): AwaitOptions {
+}): Promise<AwaitOptions> {
   /**
    Options and positionals, split but not yet validated.
    */
@@ -136,11 +137,19 @@ export function parseAwaitArguments({
     registry: known,
     name: crateName
   });
+  /**
+   Absolute path of the repository root.
+   */
+  const rootPath = resolve(rootOf({
+    raw,
+    root
+  }));
+  /**
+   The repository snapshot whose pin files name the dependents.
+   */
+  const repositoryFiles = await readRepositoryReleaseFiles({ root: rootPath });
   return {
-    root: resolve(rootOf({
-      raw,
-      root
-    })),
+    root: rootPath,
     crateName,
     manifestPath: `${entry.crateDirectory}/${manifestFileName}`,
     releaseRunId: releaseRun.value,
@@ -155,6 +164,7 @@ export function parseAwaitArguments({
     olderVersions: olderVersionsRuleOf({
       registry: known,
       crateName,
+      repositoryFiles,
     }),
   };
 }

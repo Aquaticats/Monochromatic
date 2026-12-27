@@ -1416,6 +1416,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-putting-a-hook-into-every-shell"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "rustix",
+ "zeroize",
+]
+
+[[package]]
 name = "monochromatic-secret-store"
 version = "0.1.0-alpha.1"
 dependencies = [
@@ -1434,6 +1442,7 @@ dependencies = [
  "monochromatic-disposable-test-folders",
  "monochromatic-jsonc-edit",
  "monochromatic-pattern-for-the-whole-text",
+ "monochromatic-putting-a-hook-into-every-shell",
  "percent-encoding",
  "quinn",
  "rcgen",
