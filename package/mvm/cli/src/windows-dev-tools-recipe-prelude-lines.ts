@@ -56,7 +56,7 @@ export function preludeLinesOf(): readonly string[] {
     '  param([string]$Url, [string]$Destination, [string]$Sha256)',
     '  if (-not (Test-Path -LiteralPath $Destination)) {',
     '    $mvmCurlEap = $ErrorActionPreference',
-    '    $ErrorActionPreference = 'Continue'',
+    '    $ErrorActionPreference = \'Continue\'',
     '    & curl.exe --fail --silent --show-error --location --retry 5 --retry-all-errors --output $Destination $Url 2>&1 | ForEach-Object { Write-Output ([string]$_) }',
     '    $mvmCurlCode = $LASTEXITCODE',
     '    $ErrorActionPreference = $mvmCurlEap',
