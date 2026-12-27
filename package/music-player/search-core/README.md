@@ -154,6 +154,8 @@ at the owner's 4,100 tracks and four times that,
 16,400 tracks.
 Four times the tracks makes one pass land near four and work for every pair of entries near sixteen,
 so a limit of eight separates them without relying on the machine's load.
+Growth does not see work that is many times too large at both sizes,
+so a keystroke may also test no more titles than the library has tracks.
 The test prints its counts at both sizes,
 and a slowdown that repeats work per entry turns it red.
 

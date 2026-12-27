@@ -342,6 +342,29 @@ fn assert_count_grows_linearly(
 }
 
 /// What:
+///  `assert_no_title_tested_twice` fails when a keystroke tested more titles than the library has tracks.
+/// Why:
+///  growth alone does not see work that is a few hundred times too large at both sizes,
+///  and a keystroke has no reason to look at one title twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function assertNoTitleTestedTwice(what: string, tracks: number, counts: Counts) { /* assert */ }
+/// ```
+fn assert_no_title_tested_twice(
+    what: &str,
+    tracks: usize,
+    counted: &Counts,
+) {
+    // One pass over the whole library is the most a keystroke may do.
+    assert!(
+        counted.track_titles_tested <= tracks,
+        "{what}: {} titles were tested in a library of {tracks} tracks, so some were tested more than once",
+        counted.track_titles_tested
+    );
+}
+
+/// What:
 ///  `print_counts` prints one machine-readable count line for the report.
 /// Why:
 ///  the ordinary suite may print what it judged,
@@ -378,14 +401,17 @@ fn building_the_index_counts_work_that_grows_with_the_library() {
     let small_library: scale_library_tests::SyntheticLibrary = library_of(SMALL_ARTISTS);
     let (small_index, small_counts): (SearchIndexParts, Counts) =
         build_parts_counted(&small_library.names);
-    assert_eq!(small_index.track_count(), 4_100);
+    assert_eq!(small_index.track_count(), SMALL_ARTISTS * TRACKS_PER_ARTIST);
     print_counts("build", small_index.track_count(), &small_counts);
     // Build the library four times as large and its parts index, keeping its counts.
     let large_library: scale_library_tests::SyntheticLibrary =
         library_of(SMALL_ARTISTS * LIBRARY_GROWTH);
     let (large_index, large_counts): (SearchIndexParts, Counts) =
         build_parts_counted(&large_library.names);
-    assert_eq!(large_index.track_count(), 16_400);
+    assert_eq!(
+        large_index.track_count(),
+        small_index.track_count() * LIBRARY_GROWTH
+    );
     print_counts("build", large_index.track_count(), &large_counts);
     // Every counted kind of build work must grow no faster than the library.
     assert_count_grows_linearly(
@@ -459,6 +485,16 @@ fn keystrokes_count_work_that_grows_with_the_library() {
         "a broad keystroke on a fresh whole index",
         small_broad_counts.track_titles_tested,
         large_broad_counts.track_titles_tested,
+    );
+    assert_no_title_tested_twice(
+        "a broad keystroke on the smaller fresh whole index",
+        small_whole.track_count(),
+        &small_broad_counts,
+    );
+    assert_no_title_tested_twice(
+        "a broad keystroke on the larger fresh whole index",
+        large_whole.track_count(),
+        &large_broad_counts,
     );
     // The second identical search must read the kept answer and test no title again.
     reset();
@@ -545,5 +581,15 @@ fn keystrokes_count_work_that_grows_with_the_library() {
         "a narrow keystroke on the parts index",
         narrow_small_counts.track_titles_tested,
         narrow_large_counts.track_titles_tested,
+    );
+    assert_no_title_tested_twice(
+        "a narrow keystroke on the smaller parts index",
+        small_parts.track_count(),
+        &narrow_small_counts,
+    );
+    assert_no_title_tested_twice(
+        "a narrow keystroke on the larger parts index",
+        large_parts.track_count(),
+        &narrow_large_counts,
     );
 }
