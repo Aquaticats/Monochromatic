@@ -435,7 +435,7 @@ pub fn the_removal_with(
         return None;
     }
     let mut set_aside_line: Option<String> = None;
-    if matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. }) {
+    if request.target.is_dir() && matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. }) {
         let recorded = match read_the_recorded_binding(request.common_dir, slot.as_str()) {
             Ok(recorded) => recorded,
             Err(stop) => {
@@ -476,7 +476,7 @@ pub fn the_removal_with(
                 ) {
                     return Some(BoundSlotRemovalAnswer {
                         stderr: format!(
-                            "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder. The clone could not be mounted: {said} Nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` to try the mount again, then inspect your files under that folder before trying removal again.\n",
+                            "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder. The clone could not be mounted: {said} Nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` to try the mount again, then inspect your files under that folder before trying removal again.\n",
                             folder.display()
                         ),
                         code: REFUSED_EXIT_CODE,
@@ -500,12 +500,12 @@ pub fn the_removal_with(
                     SetAsideRefusal::InUse {
                         why,
                     } => format!(
-                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`, because a process still works there: {why} Nothing was removed. Ways forward: end those processes, then run `git worktree remove {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` again."
+                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`, because a process still works there: {why} Nothing was removed. Ways forward: end those processes, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
                     ),
                     SetAsideRefusal::Refused {
                         said,
                     } => format!(
-                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` again."
+                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
                     ),
                 };
                 return Some(BoundSlotRemovalAnswer {

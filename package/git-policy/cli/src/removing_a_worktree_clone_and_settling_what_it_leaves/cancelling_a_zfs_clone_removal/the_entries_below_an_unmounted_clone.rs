@@ -55,7 +55,7 @@ use std::path::{
 /// type SetAsideRefusal = { kind: 'in-use'; why: string } | { kind: 'refused'; said: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum SetAsideRefusal {
+pub(crate) enum SetAsideRefusal {
     /// A process still works in or holds a file in the bare slot folder.
     InUse {
         /// The processes the walk found,
@@ -82,7 +82,7 @@ pub enum SetAsideRefusal {
 /// type SetAsideOutcome = { kind: 'nothing-to-move' } | { kind: 'moved'; folder: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum SetAsideOutcome {
+pub(crate) enum SetAsideOutcome {
     /// The folder held only its `.git` pointer,
     /// or nothing.
     NothingToMove,
@@ -211,7 +211,7 @@ fn entries_except_the_pointer(slot_path: &Path) -> Result<Vec<OsString>, String>
 /// ```ts
 /// const outcome = setAsideEntriesBelowUnmountedClone({ checkout, commonDir, slot, slotPath });
 /// ```
-pub fn set_aside_entries_below_unmounted_clone(
+pub(crate) fn set_aside_entries_below_unmounted_clone(
     checkout: &Path,
     common_dir: &Path,
     slot: &str,
@@ -315,12 +315,12 @@ pub fn set_aside_entries_below_unmounted_clone(
             });
         }
     };
-    let name: String = kept
+    let kept_name: String = kept
         .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
+        .map(|name| return name.to_string_lossy().into_owned())
         .unwrap_or_default();
     let manifest = TrashManifest {
-        name,
+        name: kept_name,
         trash: kept_identity,
         entries: Vec::new(),
         kept: true,
@@ -385,7 +385,7 @@ pub fn set_aside_entries_below_unmounted_clone(
 /// ```ts
 /// mountACloneAtItsSlot({ commonDir, cloneDataset, cloneGuid, slotPath });
 /// ```
-pub fn mount_a_clone_at_its_slot(
+pub(crate) fn mount_a_clone_at_its_slot(
     common_dir: &Path,
     clone_dataset: &str,
     clone_guid: DatasetGuid,
@@ -426,7 +426,7 @@ pub fn mount_a_clone_at_its_slot(
 /// ```ts
 /// const lines = keptSlotEntriesDoctorReport(commonDir);
 /// ```
-pub fn kept_slot_entries_doctor_report(common_dir: &Path) -> String {
+pub(crate) fn kept_slot_entries_doctor_report(common_dir: &Path) -> String {
     let checkout: &Path = common_dir.parent().unwrap_or(common_dir);
     let parent: PathBuf = checkout.join(TRASH_PARENT);
     let Ok(listing) = std::fs::read_dir(parent.as_path()) else {

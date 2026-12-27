@@ -464,13 +464,13 @@ impl CancelRefusal {
                 slot,
                 said,
             } => format!(
-                "the entries in the bare folder below the unmounted clone of `{slot}` were not moved, so the clone cannot be mounted there: {said} Nothing was moved and nothing was mounted. Ways forward: fix what refused the read or rename, then run `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` again; every file stays where it is until it can be moved in one rename on the same filesystem."
+                "the entries in the bare folder below the unmounted clone of `{slot}` were not moved, so the clone cannot be mounted there: {said} Nothing was moved and nothing was mounted. Ways forward: fix what refused the read or rename, then run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again; every file stays where it is until it can be moved in one rename on the same filesystem."
             ),
             CancelRefusal::TheSlotFolderIsInUse {
                 slot,
                 processes,
             } => format!(
-                "nothing was moved in the bare folder below the unmounted clone of `{slot}`, because a process still works there: {processes} Nothing was moved and nothing was mounted. Ways forward: end those processes, then run `git monochromatic-git-policy-cli cancel-worktree-removal {slot}` again."
+                "nothing was moved in the bare folder below the unmounted clone of `{slot}`, because a process still works there: {processes} Nothing was moved and nothing was mounted. Ways forward: end those processes, then run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
             ),
             CancelRefusal::TheFilesWereMovedAside {
                 said,

@@ -19,6 +19,9 @@ use super::{
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::path::PathBuf;
+use std::time::Duration;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 use std::process::{
     Child,
     Command,
@@ -115,14 +118,14 @@ fn no_entry_moves_while_a_process_works_in_the_bare_slot_folder() {
     let (checkout, common_dir, slot_path) = a_bare_slot("in-use");
     std::fs::write(slot_path.join("notes.txt").as_path(), b"keep these words")
         .expect("a person's file");
-    let mut child: Child = Command::new("sleep")
+    let mut command: Command = Command::new("sleep");
+    command
         .arg("30")
         .current_dir(slot_path.as_path())
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .expect("a process working in the folder");
+        .stderr(Stdio::null());
+    let mut child: Child = spawn_owned(&mut command).expect("a process working in the folder");
     let outcome = set_aside_entries_below_unmounted_clone(
         checkout.as_path(),
         common_dir.as_path(),
@@ -130,7 +133,7 @@ fn no_entry_moves_while_a_process_works_in_the_bare_slot_folder() {
         slot_path.as_path(),
     );
     let _killed = child.kill();
-    let _waited = child.wait();
+    let _waited = wait_within(child, Duration::from_secs(5));
     match outcome {
         Err(SetAsideRefusal::InUse {
             why,

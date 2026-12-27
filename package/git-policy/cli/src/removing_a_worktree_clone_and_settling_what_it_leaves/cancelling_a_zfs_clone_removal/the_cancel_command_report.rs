@@ -71,9 +71,9 @@ pub struct TheCancelReport {
     pub open: Vec<String>,
     /// The kept folder the entries of the bare slot folder moved into,
     /// where any moved.
-    pub entries_set_aside: Option<std::path::PathBuf>,
+    pub(crate) entries_set_aside: Option<std::path::PathBuf>,
     /// Whether this run looked at the bare slot folder's entries.
-    pub entries_were_checked: bool,
+    pub(crate) entries_were_checked: bool,
 }
 
 impl TheCancelReport {

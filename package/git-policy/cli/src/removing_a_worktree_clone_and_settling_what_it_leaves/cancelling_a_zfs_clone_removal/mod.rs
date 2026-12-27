@@ -173,7 +173,7 @@ pub mod the_cancelled_removal;
 pub mod the_self_cancelling_answer;
 
 /// Moving files below an unmounted clone aside before mounting it again.
-pub mod the_entries_below_an_unmounted_clone;
+pub(crate) mod the_entries_below_an_unmounted_clone;
 
 /// The guest arms of the cancel command.
 /// Compiled for tests only and run in the throwaway guest.
