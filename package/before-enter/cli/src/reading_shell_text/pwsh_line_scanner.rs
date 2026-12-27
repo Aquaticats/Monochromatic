@@ -41,6 +41,18 @@ use crate::reading_shell_text::pwsh_line_syntax::{
 };
 
 /// What:
+/// The question whether a line holds something no rule acts on.
+/// Why:
+/// Such a line runs as typed,
+/// and nothing of it has to be read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isLeftAsTyped } from './pwsh_quotes_and_shapes_left_as_typed.ts';
+/// ```
+use crate::reading_shell_text::pwsh_quotes_and_shapes_left_as_typed::is_left_as_typed;
+
+/// What:
 /// What one command of a PowerShell line is.
 /// Why:
 /// Callers name this type while its fields and the walk over bytes are beside it.
@@ -62,14 +74,7 @@ pub use crate::reading_shell_text::pwsh_line_syntax::ScannedCommand;
 /// export function scanPwshLine(text: string): ScannedCommand[] | undefined
 /// ```
 pub fn scan_pwsh_line(text: &str) -> Option<Vec<ScannedCommand>> {
-    // Shapes no rule may act on are left as typed:
-    // here-strings, hash literals, block comments and stop-parsing arguments.
-    if text.contains("--%")
-        || text.contains("@'")
-        || text.contains("@\"")
-        || text.contains("<#")
-        || text.contains("@{")
-    {
+    if is_left_as_typed(text) {
         return None;
     }
     // What:

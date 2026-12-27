@@ -535,7 +535,7 @@ fn an_env_value_reaches_pwsh_as_text_and_runs_nothing_in_pwsh() {
     if !pwsh_ready("an_env_value_reaches_pwsh_as_text_and_runs_nothing_in_pwsh") {
         return;
     }
-    let value: &str = "a b $ `touch pwned` $(touch pwned) 'q' \"d\"\nnew\té日本語😀";
+    let value: &str = "a b $ `touch pwned` $(touch pwned) 'q' \"d\"\nnew\té日本語😀\u{2019}; touch pwned; \u{2018}";
     let mut out: String = String::new();
     for character in value.chars() {
         match character {
@@ -575,6 +575,25 @@ fn an_env_value_reaches_pwsh_as_text_and_runs_nothing_in_pwsh() {
     expected.push(b'\n');
     assert_eq!(output.stdout, expected, "line {:?}", result.line);
     assert!(!home.path().join("pwned").exists());
+}
+
+/// A rule that changes nothing but upper and lower case counts,
+/// although PowerShell itself takes both texts for the same.
+#[test]
+fn a_rewrite_that_only_changes_the_case_counts_in_pwsh() {
+    if !pwsh_ready("a_rewrite_that_only_changes_the_case_counts_in_pwsh") {
+        return;
+    }
+    let rules = r#"{"rules":[{"name":"upper-case-option","when":"^note(?:\\s|$)","rewrite":{"replace":"word","with":"WORD"}}]}"#;
+    let extra: Vec<String> = vec![String::from(
+        "function global:note { [System.IO.File]::AppendAllText((Join-Path $HOME 'note.log'), \"$args`n\") }",
+    )];
+    let mut session = Session::start(Shell::Pwsh, &[("rules.jsonc", rules)], &extra);
+    let log: PathBuf = session.home().join("note.log");
+    session
+        .type_line_until_file("note word", &log)
+        .expect("foreground command");
+    assert_eq!(file_text(&log), "WORD\n", "{}", session.output());
 }
 
 /// A held line is asked about and then kept in the editor when the person edits it.

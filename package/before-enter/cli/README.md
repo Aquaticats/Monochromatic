@@ -379,7 +379,10 @@ a here-string (`@'...'@`),
 a hash literal (`@{...}`),
 block comments (`<#...#>`),
 brackets such as `$a[0]`,
-a double-quoted subexpression (`"$(...)"`) and `--%`.
+a double-quoted subexpression (`"$(...)"`),
+`--%`,
+and a typographic quote such as `’` or `”`,
+which PowerShell takes for a quote like `'` and `"`.
 `before-enter explain --shell=pwsh` says this too,
 and says when a line was left as typed.
 

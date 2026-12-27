@@ -25,6 +25,18 @@
 use crate::reading_shell_text::shell_names::Shell;
 
 /// What:
+/// The signs that PowerShell takes for single quotes.
+/// Why:
+/// Each of them is doubled in a value,
+/// so none of them ends it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SINGLE_QUOTES } from './pwsh_quotes_and_shapes_left_as_typed.ts';
+/// ```
+use crate::reading_shell_text::pwsh_quotes_and_shapes_left_as_typed::SINGLE_QUOTES;
+
+/// What:
 /// Writes a value as one shell word for the shell the line runs in.
 /// Why:
 /// Bash and zsh accept `$'...'`,
@@ -224,9 +236,15 @@ fn quote_pwsh_word(value: &str) -> String {
     }
     let mut out: String = String::from("'");
     for character in value.chars() {
-        if character == '\'' {
-            out.push_str("''");
-        } else {
+        out.push(character);
+        // What: every kind of single quote is written twice.
+        // Why: PowerShell reads two of them as one that belongs to the text.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (SINGLE_QUOTES.includes(character)) out += character;
+        // ```
+        if SINGLE_QUOTES.contains(&character) {
             out.push(character);
         }
     }

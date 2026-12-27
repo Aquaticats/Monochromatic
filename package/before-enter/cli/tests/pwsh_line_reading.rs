@@ -84,7 +84,9 @@ fn powershell_commands_in_nested_code_are_rewritten() {
 #[test]
 fn a_line_that_cannot_be_read_with_certainty_runs_as_typed() {
     let rules = r#"{"rules":[{"name":"npm-to-pnpm","when":"^npm(?:\\s|$)","rewrite":{"replace":"^npm","with":"pnpm"}},{"name":"hold-all","when":"","hold":true}]}"#;
-    let lines: [&str; 7] = [
+    let lines: [&str; 9] = [
+        "npm i \u{201c}a; npm x\u{201d}",
+        "npm i 'a\u{2019}; npm x '",
         "npm i \"still open",
         "npm i $(still open",
         "npm i --% $x",
@@ -152,6 +154,11 @@ fn a_value_survives_powershell_quoting() {
         assert_eq!(parsed.0, "VALUE");
         assert_eq!(parsed.1, value);
     }
+    // PowerShell takes the typographic quotes for quotes too.
+    assert_eq!(
+        quote_value(Shell::Pwsh, "a\u{2019}; b \u{2018}\u{201a}\u{201b}\u{201d}"),
+        "'a\u{2019}\u{2019}; b \u{2018}\u{2018}\u{201a}\u{201a}\u{201b}\u{201b}\u{201d}'"
+    );
     assert_eq!(quote_value(Shell::Pwsh, "0"), "0");
     assert_eq!(quote_value(Shell::Pwsh, ""), "''");
     assert_eq!(decode_shell_word(Shell::Pwsh, "'a''b'"), "a'b");

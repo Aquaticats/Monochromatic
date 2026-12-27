@@ -15,6 +15,7 @@
 //! - `shell_names.rs`
 //! - `words_in_a_line.rs`
 //! - `reading_a_quoted_word.rs`
+//! - `pwsh_quotes_and_shapes_left_as_typed.rs`
 //! - `writing_a_quoted_word.rs`
 //! - `variable_assignments.rs`
 //! - `pwsh_line_syntax.rs`
@@ -47,6 +48,9 @@ pub mod writing_a_quoted_word;
 
 /// Reads `NAME=value` and knows which names are allowed.
 pub mod variable_assignments;
+
+/// The quotes of PowerShell and the shapes that make a line of it run as typed.
+pub mod pwsh_quotes_and_shapes_left_as_typed;
 
 /// The small reads of a PowerShell line that the scanner builds on.
 pub mod pwsh_line_syntax;

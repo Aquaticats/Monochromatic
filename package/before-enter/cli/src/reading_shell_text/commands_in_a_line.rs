@@ -84,8 +84,10 @@ use crate::reading_shell_text::variable_assignments::is_variable_name;
 /// ```ts
 /// import { scanPwshLine } from './pwsh_line_scanner.ts';
 /// ```
-use crate::reading_shell_text::pwsh_line_scanner::ScannedCommand;
-use crate::reading_shell_text::pwsh_line_scanner::scan_pwsh_line;
+use crate::reading_shell_text::pwsh_line_scanner::{
+    ScannedCommand,
+    scan_pwsh_line,
+};
 
 /// What:
 /// One command found in a typed line,

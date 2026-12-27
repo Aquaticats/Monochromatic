@@ -353,7 +353,8 @@ function __before_enter_on_enter {
     if ($lines.Count -gt $first_text_line) {
       $new_text = (@($lines[$first_text_line..($lines.Count - 1)]) -join [string][char]10)
     }
-    if ($new_text -ne $text) {
+    # -cne and not -ne: a rule may change nothing but upper and lower case.
+    if ($new_text -cne $text) {
       __before_enter_replace_buffer $new_text
     }
     if ($word -eq 'run') {
