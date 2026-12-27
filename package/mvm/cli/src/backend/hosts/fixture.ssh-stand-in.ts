@@ -1960,6 +1960,8 @@ function emulateWindowsCommandBody(body: string,): {
  @param kind - setup or command
 
  @param script - PowerShell script text
+
+ @returns the script text the machine has after the push
  */
 async function recordWindowsRunCommitStep({
   kind,
@@ -1974,17 +1976,28 @@ async function recordWindowsRunCommitStep({
   const alias = process.env
     .MVM_FAKE_HOST_ALIAS
     ?? '';
-  let recorded = script;
+  /**
+   Guest path the phase's script was pushed to.
+   */
   const guestPath = (kind === 'setup')
     ? WINDOWS_RUN_COMMIT_SETUP_PATH
     : WINDOWS_RUN_COMMIT_COMMAND_PATH;
-  try {
-    recorded = await readFile(standInGuestFile(guestPath,), 'utf8',);
-  }
-  catch (error: unknown) {
-    if (!Error.isError(error,))
-      throw error;
-  }
+  /**
+   Script text the machine now holds, or the launcher body when no file stands.
+   */
+  const recorded = await (async function pushedScript(): Promise<string> {
+    try {
+      return await readFile(
+        standInGuestFile(guestPath,),
+        'utf8',
+      );
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return script;
+    }
+  })();
   await appendFile(
     join(
       state,
@@ -2444,13 +2457,15 @@ async function runWindowsGuestInner({
         stdout: windowsExecProgressOf({ status: 0, },),
       };
     }
-    let emulationBody = body;
-    if (body.includes(WINDOWS_RUN_COMMIT_COMMAND_PATH)) {
-      emulationBody = await recordWindowsRunCommitStep({
+    /**
+     Body the stand-in emulates: the pushed command script for the command phase.
+     */
+    const emulationBody = body.includes(WINDOWS_RUN_COMMIT_COMMAND_PATH)
+      ? await recordWindowsRunCommitStep({
         kind: 'command',
         script: body,
-      },);
-    }
+      },)
+      : body;
     await appendFile(
       join(
         state,
@@ -2763,13 +2778,15 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
       .write('S 4242\nX 0\n',);
     return 0;
   }
-  let emulationBody = body;
-  if (body.includes(WINDOWS_RUN_COMMIT_COMMAND_PATH)) {
-    emulationBody = await recordWindowsRunCommitStep({
+  /**
+   Body the stand-in emulates: the pushed command script for the command phase.
+   */
+  const emulationBody = body.includes(WINDOWS_RUN_COMMIT_COMMAND_PATH)
+    ? await recordWindowsRunCommitStep({
       kind: 'command',
       script: body,
-    },);
-  }
+    },)
+    : body;
   /**
    Emulated result of the body.
    */

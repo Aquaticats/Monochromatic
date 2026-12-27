@@ -290,21 +290,47 @@ export function createHyperVRunCommitWindowsPort({
           const guestPath = (phase === 'setup')
             ? WINDOWS_RUN_COMMIT_SETUP_PATH
             : WINDOWS_RUN_COMMIT_COMMAND_PATH;
-          await mkdir(join(hyperVDataDir(), 'run-commit-scripts',), { mode: 0o700, recursive: true, },);
+          /**
+           Folder under mvm's Hyper-V data holding the script scratch folders.
+           */
+          const scriptsFolder = join(hyperVDataDir(), 'run-commit-scripts',);
+          await mkdir(
+            scriptsFolder,
+            {
+              mode: 0o700,
+              recursive: true,
+            },
+          );
           /**
            Local scratch folder holding this phase's script for its push.
            */
-          const folder = await mkdtemp(join(hyperVDataDir(), 'run-commit-scripts', 'script-',),);
+          const folder = await mkdtemp(join(scriptsFolder, 'script-',),);
+          /**
+           Cleanup removing this phase's local scratch folder when the call ends.
+           */
           await using _cleanup = {
             async [Symbol.asyncDispose](): Promise<void> {
-              await rm(folder, { force: true, recursive: true, },);
+              await rm(
+                folder,
+                {
+                  force: true,
+                  recursive: true,
+                },
+              );
             },
           };
           /**
            Local file holding the script.
            */
-          const scriptPath = join(folder, 'script.ps1',);
-          await writeFile(scriptPath, scriptText, 'utf8',);
+          const scriptPath = join(
+            folder,
+            'script.ps1',
+          );
+          await writeFile(
+            scriptPath,
+            scriptText,
+            'utf8',
+          );
           await hyperVPushFile({
             guestPath,
             ...(host === undefined ? {} : { host, }),
