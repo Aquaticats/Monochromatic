@@ -409,8 +409,8 @@ await describe({
         expect(script,).toContain('[Environment]::SetEnvironmentVariable(\'Path\'',);
         expect(script,).toContain('Join-Path $cargoHome \'bin\'',);
         expect(script,).toContain('RUSTUP_HOME',);
-        expect(script,).toContain(`--default-host 'x86_64-pc-windows-gnu'`,);
-        expect(script,).toContain(`--default-toolchain '${LOCK_RUST_RELEASE}'`,);
+        expect(script,).toContain("'--default-host', 'x86_64-pc-windows-gnu'",);
+        expect(script,).toContain(`'--default-toolchain', '${LOCK_RUST_RELEASE}'`,);
         expect(script,).toContain("'component', 'add'",);
         for (const component of LOCK_RUST_COMPONENTS)
           expect(script,).toContain(`'${component}'`,);
