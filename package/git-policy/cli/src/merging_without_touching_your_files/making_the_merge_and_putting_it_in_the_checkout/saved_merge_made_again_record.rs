@@ -137,12 +137,20 @@ pub(super) fn rewrite_the_record(
             format!("the earlier side ref {old_side_ref} was not deleted").as_str(),
         );
     }
-    let typed: &str = short(intent.typed_ref.as_deref().unwrap_or("the typed branch"));
+    let typed: &str = short(intent.typed_ref.as_deref().unwrap_or(""));
     let target: &str = short(intent.target_ref.as_deref().unwrap_or("HEAD"));
     if intent.saved_behind_index_lock {
+        let typed_short: String = if typed.is_empty() {
+            let pulled: String = session
+                .text(&["rev-parse", "--short", typed_commit])
+                .unwrap_or_else(|_error| return String::from(typed_commit));
+            format!("the pulled commit {pulled} merges cleanly")
+        } else {
+            format!("{typed} at the commit {typed_commit} that was typed merges cleanly")
+        };
         return Attempt::Made(format!(
             "monochromatic-git-policy-cli: the merge saved on {old_side_ref} was made again: {target} has moved since it was saved, \
-             and {typed} at the commit {typed_commit} that was typed merges cleanly into what {target} now holds. {branch_moved_note}The new merge commit {merged} is kept on {side_ref}, and the \
+             and {typed_short} into what {target} now holds. {branch_moved_note}The new merge commit {merged} is kept on {side_ref}, and the \
              merge commit saved earlier ({saved}) is named by nothing any more, so a collection may drop it.\n{report}",
             saved = intent.new_oid
         ));
