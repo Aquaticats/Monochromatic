@@ -4,7 +4,7 @@ Status:
 agent-written,
 unapproved and non-final;
 the owner declares completion.
-**Which revision these runs belong to:**
+Which revision these runs belong to:
 these are the runs of the design's *second draft*
 (2026-11-30T02:43:01-05:00).
 The design has since been revised against a second gate read,
@@ -15,8 +15,8 @@ What this folder records is kept because the first gate read's answers rest on i
 and because the second gate read's findings 6,
 7 and 21 are about these very runs.
 
-**What this folder keeps,
-and what it does not:**
+What this folder keeps,
+and what it does not:
 the quoted output below is excerpts,
 with `...` where lines are cut,
 and the runs' full logs were not kept.
@@ -65,14 +65,14 @@ with `pacman`.
 
 Two things are container fixtures and are said here so that no claim rests on them:
 
-- **The system bus is the classic `dbus-daemon`,
-  not `dbus-broker`.**
+- The system bus is the classic `dbus-daemon`,
+  not `dbus-broker`.
   `dbus-broker-launch` refuses to start in this unprivileged container
   (`launcher_run_child` ends in `Permission denied`),
   so `/etc/systemd/system/dbus.service.d/container-uses-the-classic-daemon.conf` replaced its `ExecStart`
   with `/usr/bin/dbus-daemon --system --nofork --nopidfile`.
   This changes who owns the bus and nothing about what the way back does.
-- **`DisableSandboxNetwork` in the container's `/etc/pacman.conf`.**
+- `DisableSandboxNetwork` in the container's `/etc/pacman.conf`.
   `pacman`'s post-transaction hooks use `systemd-run` to sandbox themselves,
   which an unprivileged container cannot do
   (`could not isolate the network (Operation not permitted)`,

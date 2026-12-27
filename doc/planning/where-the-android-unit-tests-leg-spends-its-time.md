@@ -75,8 +75,7 @@ while `test.native` took `1m 5.0s` (`65.0 s`) and still ran all `225` tests.
 With the save guard back to `main` only,
 a third run `52065401789` at `e20802f99c4`,
 with one changed line in `package/music-player/paired-text/src/lib.rs`,
-missed the new key (named in that run's restore step)
-and compiled again:
+missed the new key (named in that run's restore step) and compiled again:
 `build.native` `2m 59.6s` (`179.6 s`),
 `lint.clippy` `1m 37.0s` (`97.0 s`),
 `test.native` `1m 55.8s`,

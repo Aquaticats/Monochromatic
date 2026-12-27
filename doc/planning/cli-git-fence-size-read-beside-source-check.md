@@ -1,6 +1,6 @@
 # The conversion fence: running the size read beside the source check
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The project accepted the shape below on 2026-11-22
 (`doc/decision/cli-git-fence-size-read-keeps-git-ls-tree.md`,
 its section "The overlap,
@@ -160,7 +160,7 @@ for a source the decline rule refuses,
 and for a fence with no path to size or whose read listed another commit,
 all of which end the read at the fence.
 
-**A partial clone is where that cost could have been a write.**
+A partial clone is where that cost could have been a write.
 `git ls-tree -r -l` needs every blob's size,
 and on a partial clone a missing blob is fetched from the promisor remote to answer it.
 The gate review measured it on a sparse partial clone of a local `file://` origin,
@@ -334,7 +334,7 @@ in every build of this branch:
   (`a Git run of the fence could not start (...)`);
   it never holds the add.
 
-**Why a thread and not a task of the runtime the check uses.**
+Why a thread and not a task of the runtime the check uses.
 The read is a Git run,
 and every Git run of this crate registers its child's pipes with the process's runtime
 (`step_output_read_whole_through_pipes::attach_pipes`,
@@ -351,7 +351,7 @@ and a system that refuses the thread loses only the overlap:
 the fence reads where it stands.
 The thread is named `clone-size-read-beside-the-check`.
 
-**The abandon ends the child wherever it comes.**
+The abandon ends the child wherever it comes.
 `abandon` takes the read's answer if it already came
 and states it as the record's work,
 otherwise it states `started and not joined`;
@@ -380,9 +380,9 @@ and the two harnesses that proved rung 2's shape still pass against this build:
 - the 150-combination sample,
   seed 11,
   150 of 1,440 combinations:
-  **300 repositories,
+  300 repositories,
   300 EQUAL,
-  300 served by the clone rung**
+  300 served by the clone rung
   (`keep/harness/matrix-fence-size-read-shape-559a50966db8-seed11-n150.json`).
 
 ## The controls
@@ -423,7 +423,7 @@ and rung 1's own source is the guest's,
 so the start is exercised where the ladder makes it,
 not through the whole add.
 
-**A sparse partial clone the check refuses fetches nothing.**
+A sparse partial clone the check refuses fetches nothing.
 Two clones of a local `file://` origin (`uploadpack.allowfilter` set on it),
 each with `--sparse --filter=blob:none` and the cone on `dir0`,
 so every blob of `dir1` is missing.
@@ -441,7 +441,7 @@ The positive control is the same read without `GIT_NO_LAZY_FETCH` on a second cl
 which fetches and moves both counts,
 so the pair is one that can move at all.
 
-**The shapes the recheck made fetch fetch nothing either.**
+The shapes the recheck made fetch fetch nothing either.
 Three more controls build the same sparse partial clone and move the promisor remote's flags to a place the old
 test of the source missed,
 with no `.promisor` marker in the pack directory:
@@ -462,7 +462,7 @@ the three shapes fetch without the variable
 (missing to zero,
 packs to three to seven) and fetch nothing with it.
 
-**The integration recheck's six shapes are controls too.**
+The integration recheck's six shapes are controls too.
 They live in the same file,
 one control each,
 and each runs the early read on one clone and the serial read as its positive control on an identical twin:
@@ -491,7 +491,7 @@ all six turn red on their own assertions
 the run reads 23 passed and 11 failed,
 and with the variable back it reads 34 of 34.
 
-**The abandon ends the child wherever it comes.**
+The abandon ends the child wherever it comes.
 - A read held before its Git run,
   abandoned,
   and then released:
@@ -525,7 +525,7 @@ and with the variable back it reads 34 of 34.
   the child start is a line in the repository's per-process record,
   and the sweep every command runs removes it once every holder it names is gone.
 
-**A `HEAD` that moves drops the stale answer.**
+A `HEAD` that moves drops the stale answer.
 Five shapes,
 one control each:
 a symbolic ref moved to another commit of the same tree,
@@ -555,14 +555,14 @@ with the main checkout's `HEAD` on a commit the linked worktree's is not:
 there the fence takes the read,
 so a read that had resolved the main checkout's `HEAD` would have been dropped.
 
-**A read that fails or outlives its deadline gives today's sentence.**
+A read that fails or outlives its deadline gives today's sentence.
 - A read that cannot start (a `GitContext` whose real Git is not there)
   answers exactly the string `blob_sizes` answers for the same broken context.
 - A read held past a shortened deadline answers `a Git run of the fence could not start (...)`
   with `` `git ls-tree` did not answer within 50ms ``.
 - A read whose thread dies answers the same prefix.
 
-**An add that never reaches the fence states the read's cost and writes nothing at the destination.**
+An add that never reaches the fence states the read's cost and writes nothing at the destination.
 A `Ladder` in the shape a check refusal or a decline leaves it
 (`Rung::Git`,
 the read still held) settles the read in `finish`:
@@ -570,13 +570,13 @@ the record states `fenceSizesBesideTheCheck`,
 and nothing is written at the destination.
 On a partial clone the first control is the one that proves the read fetches nothing either.
 
-**The read takes no other step's note.**
+The read takes no other step's note.
 A failed-step note is set by hand,
 the read is started and joined,
 and the note is still there to be drained:
 the read's Git run is `GitRequest::beside_another_step`.
 
-**The early read's request is the only difference.**
+The early read's request is the only difference.
 Its `GitRequest` carries `GIT_NO_LAZY_FETCH=1`,
 is declared `beside_another_step`,
 and is the same `ls-tree -r -l -z <commit>` the fence's own read makes;
@@ -774,7 +774,7 @@ which is the 33.4 ms the medians show.
 Both sets are four rounds of the two arms that differ only by the read's own start:
 `branch` and `branch-again`.
 
-**Refused.**
+Refused.
 The source gets an empty `.git/info/sparse-checkout`,
 which no rung serves,
 so every add took `Git's checkout`:
@@ -787,7 +787,7 @@ so every add took `Git's checkout`:
   46.6 ms of work,
   wait 0.0 ms.
 
-**Declined.**
+Declined.
 The source gets a committed `.gitattributes` line `* ident`,
 which converts every tracked path without changing a byte,
 so the fence's decline rule ends every add before the snapshot,
@@ -1160,7 +1160,7 @@ which are stated where their code is:
   On rung 1 it is also plus the size read the rung starts before the check and ends at the decline,
   and `SPEC.md` and `README.md` say so.
 
-**On a dirty btrfs main checkout the read is paid and used.**
+On a dirty btrfs main checkout the read is paid and used.
 Such a source is snapshotted and restored rather than refused,
 so a rung-1 add with ordinary uncommitted changes runs the same fence and takes the same read.
 A dirty source that is a linked worktree is refused instead
@@ -1264,7 +1264,7 @@ kernel 6.8.0-147,
 four vCPUs,
 7.9 GiB,
 and a 6 GiB btrfs loop image whose source is a subvolume.
-**Git 2.56.1 was built from the kernel.org tarball in the guest**
+Git 2.56.1 was built from the kernel.org tarball in the guest
 (`NO_RUST=1`,
 because the guest has no Rust toolchain),
 and it is the Git behind the wrapper in every row and the plain Git of the fixture:
@@ -1314,7 +1314,7 @@ and the declined rows state its work when it answered before the decline.
   0.71,
   0.75,
   control 0.41 to 1.10;
-  **not resolved**
+  not resolved
   (the 2.36 round is a host stall;
   seven of eight are below one).
 - served,
@@ -1429,7 +1429,7 @@ so those lopsided counts were noise;
 the recheck's table is in its own review,
 and this round's step-level run is below.
 
-**The cost a refused or declined add still pays.**
+The cost a refused or declined add still pays.
 No shape is resolved slower than `main`.
 The refused shape,
 the fail-fast shape and the cone rows record no read work at all:
@@ -1468,7 +1468,7 @@ the build under test and an identical twin,
 6 and then 6 rounds,
 rotated and reversed as every other shape.
 
-- **Before**:
+- Before:
   the map-drop build,
   over 12 rounds on packed objects:
   `chooseRung` whole 5.42 ms against `main`'s 0.70;
@@ -1479,7 +1479,7 @@ rotated and reversed as every other shape.
   whole 4.41 against 0.87,
   the take 1.73,
   the remainder 1.52.
-- **The first attempt**:
+- The first attempt:
   forgetting the map,
   over 12 rounds on packed objects:
   the take fell to 0.00 ms,
@@ -1487,7 +1487,7 @@ rotated and reversed as every other shape.
   the cost moved into the add's later allocations rather than going away.
   That build is not this round's fix;
   its rows are in the perf folder and show why.
-- **After**:
+- After:
   the output handed over unparsed,
   over 12 rounds on packed objects:
   `chooseRung` whole 0.88 ms against `main`'s 0.76,
@@ -1504,7 +1504,7 @@ rotated and reversed as every other shape.
   the remaining 0.12 ms is the read's start,
   which the served shapes pay too,
   and it is inside the identical twin's own spread.
-- **No add's total is slower.**
+- No add's total is slower.
   Declined packed,
   the fixed build against `main` in the same rounds:
   median 1.014 (range 0.915 to 1.152),
@@ -1639,7 +1639,7 @@ with the twin's ratio to this build:
 
 No add's total is resolved slower in any of the six.
 
-**What the residual on the declined arm is.**
+What the residual on the declined arm is.
 This build is 2 to 3 ms slower than `base` there,
 and `base` starts no read at all.
 Three planted builds in the same guest separate the pieces:

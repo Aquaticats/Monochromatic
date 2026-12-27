@@ -11,7 +11,7 @@ The implementation plan lists that item for step 16 as "blocking for the settle-
 writer design work,
 with the owner asked only if its home changes the settle decision"
 (`doc/planning/cli-git-zfs-worktree-implementation-plan.md:2823` to `:2827`).
-**The home does not change the settle decision:**
+The home does not change the settle decision:
 the folder is the account's and the destroy authority is the account's,
 so settling proceeds exactly as the accepted design says,
 whether or not the record is still owed.
@@ -1230,8 +1230,8 @@ The steps:
     this list's step 5 and the proposal's step 3.
     A holder seen here without `--force` cancels the same way and leaves the plan standing with every tuple
     `planned` beside the reattached clone.
-6.  **It publishes the origin cleanup record with `owed`,
-    before it submits the first destroy request of this invocation.**
+6.  It publishes the origin cleanup record with `owed`,
+    before it submits the first destroy request of this invocation.
     This is this design's moment (V4).
     The plan design and the binding design confirm the same act at their own steps and write nothing there.
     A rerun that finds a record for the same snapshot name compares its identity with the binding's:
@@ -1298,9 +1298,9 @@ The tail after the settle is not decided by any record.
 The rule this design takes,
 and asks the other two to take,
 is one sentence:
-**the plan is the last witness,
+the plan is the last witness,
 and it is removed only after the binding's files are proved gone,
-with the claim released last.**
+with the claim released last.
 "V13 The tail's order" weighs the alternative,
 which removes the plan before the binding.
 

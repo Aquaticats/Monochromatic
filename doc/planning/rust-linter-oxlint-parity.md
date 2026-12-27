@@ -806,7 +806,7 @@ Named so the final claim is checkable rather than asserted:
   absent enables every compiled-in plugin,
    and a present list is the complete set,
    so `plugins = []` turns every rule off.
-- **Output formats.**
+- Output formats.
    oxlint ships ten (`default`,
   `agent`,
   `json`,

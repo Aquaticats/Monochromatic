@@ -484,8 +484,8 @@ what it stores for good,
 what it gives up and one example,
 and each with a reason for every adjacent pair:
 
-- **Question one,
-  the base carrier wherever the service is not there.**
+- Question one,
+  the base carrier wherever the service is not there.
   Ranking D > C > B > J > F.
   Options:
   D (fork and the child carries,
@@ -495,16 +495,16 @@ and each with a reason for every adjacent pair:
   J (the command stays in place and ignores the hang-up),
   F (no carrier,
   you run it again).
-- **Question two,
-  the service beside it.**
+- Question two,
+  the service beside it.
   Ranking:
   the slot's own service > the main checkout's > not yet measured > no. Options:
   yes the removed worktree's own service (recommended),
   yes the main checkout's,
   not yet measure it first,
   no.
-- **Question three,
-  asked only if question two answers yes:**
+- Question three,
+  asked only if question two answers yes:
   which of the service's own tasks the carrier may end.
   Ranking:
   refuse and name it > end it only when nothing is in flight > end it.
@@ -694,8 +694,8 @@ and the working tree is clean.
 
 ## What I chose that the brief did not decide, and what each costs
 
-- **The gate read is copied as a Markdown file and linted,
-  not kept as raw text.**
+- The gate read is copied as a Markdown file and linted,
+  not kept as raw text.
   The sibling evidence folders keep their reviews as `.txt` because rewrapping would alter the document;
   this brief says the copy's line breaks may change where the linter asks,
   so it is Markdown.
@@ -705,7 +705,7 @@ and the working tree is clean.
   97 line joins,
   and the risk that a reader takes a reflowed quotation for an edited one,
   which `the-gate-read-is-the-reviews-words.txt` answers with the character count.
-- **Three checkers rather than one.**
+- Three checkers rather than one.
   The brief asks for a script that finds each quotation in its source with whitespace collapsed;
   the page has fenced quotations,
   inline quotations and citations,

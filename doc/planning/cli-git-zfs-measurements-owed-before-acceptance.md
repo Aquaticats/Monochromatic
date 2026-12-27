@@ -1,7 +1,7 @@
 # Measurements owed before accepting the ZFS worktree design
 
-**Non-final draft by an agent,
-unapproved.**
+Non-final draft by an agent,
+unapproved.
 It records guest observations and design implications,
 not design acceptance.
 A section heading's stamp is the commit time of the commit that landed that section.
@@ -1580,7 +1580,7 @@ remain unmeasured.
 
 ## Tier 0 on two kernels and Tier 1 on ZFS, 2026-11-23T18:44:55-05:00
 
-**Measured by an agent.**
+Measured by an agent.
 Unapproved and non-final.
 The heading is the commit time of `5cbdaa6714`,
 the commit that wrote this section;
@@ -1805,63 +1805,76 @@ table rows included,
 Each of these was checked,
 and the last two changed a result before they were dealt with.
 
-- **User namespace.**
-  `uid_map` inside reads `0 1000 1` and `1 100000 65536`,
-  so the container's root is this account and its capabilities are the ones the user namespace grants.
-  Every mount-family call ran inside it;
-  none reached the host,
-  and none needed to.
-- **Capabilities.**
-  `CapEff` is `00000000802405ff`:
-  the podman default set plus `sys_admin` and `dac_read_search`.
-  Without `sys_admin`,
-  `unshare(CLONE_NEWNS)` and `mount` answered `EPERM`.
-- **`open_by_handle_at` and its flags.**
-  With `O_PATH` alone it answers `EPERM` on 7.3;
-  with `O_PATH|O_DIRECTORY` it opens the same handle.
-  `fs/fhandle.c` at `v7.3` says why:
-  `may_decode_fh` lets a caller without `CAP_DAC_READ_SEARCH` in the initial user namespace through only when
-  the flags carry `O_DIRECTORY`,
-  then asks for that capability in the caller's own user namespace,
-  which the container has.
-  Version 6.8's older model asks for the initial namespace's capability outright,
-  which root in the guest has.
-  The same call,
-  with `O_PATH|O_DIRECTORY`,
-  runs on both kernels;
-  the flags mattered only on 7.3.
-  That is a property of the container's confinement and not of the handler:
-  `may_decode_fh` returns success before it tests the flag for a caller with `CAP_DAC_READ_SEARCH` in the
-  initial user namespace,
-  which the handler is and the container is not.
-  Passing `O_DIRECTORY` on a directory handle is harmless,
-  so the design may keep it,
-  but the handler does not depend on it and no measurement here shows that it does.
-- **seccomp.**
-  Podman's default profile answers `ENOSYS` for every syscall it does not list.
-  In the first container run the arm read `listns` as absent for that reason;
-  with `--security-opt seccomp=unconfined` the same call answers `EFAULT`,
-  which is the kernel's own refusal for a null request.
-  A run with the default profile would have recorded a present syscall as missing.
-- **AppArmor.**
-  `/proc/self/attr/current` inside the container reads `unconfined`,
-  so the host's profiles do not mediate the arms,
-  and the rows are the kernel's,
-  not a confinement's.
-- **Locked mounts.**
-  `mount(NULL, "/", NULL, MS_REC|MS_PRIVATE, NULL)` and every later bind and tmpfs mount
-  succeeded inside the container,
-  so no locked mount refused a step of the common start.
-- **Mount ids are reused.**
-  The kernel hands out freed mount ids again,
-  so a mount made later can carry a lower id than its parent;
-  the first container pass read a tmpfs over a copy as `id=1110 parent=1235`.
-  The program now takes the topmost mount at a path as the one no other row at that path has as its parent,
-  a chain rule rather than the greatest id.
-  The guest's ids never reused within a phase,
-  so its rows are unchanged by that fix;
-  the container's are,
-  and the arms were re-run after it.
+#### User namespace
+
+`uid_map` inside reads `0 1000 1` and `1 100000 65536`,
+so the container's root is this account and its capabilities are the ones the user namespace grants.
+Every mount-family call ran inside it;
+none reached the host,
+and none needed to.
+
+#### Capabilities
+
+`CapEff` is `00000000802405ff`:
+the podman default set plus `sys_admin` and `dac_read_search`.
+Without `sys_admin`,
+`unshare(CLONE_NEWNS)` and `mount` answered `EPERM`.
+
+#### `open_by_handle_at` and its flags
+
+With `O_PATH` alone it answers `EPERM` on 7.3;
+with `O_PATH|O_DIRECTORY` it opens the same handle.
+`fs/fhandle.c` at `v7.3` says why:
+`may_decode_fh` lets a caller without `CAP_DAC_READ_SEARCH` in the initial user namespace through only when
+the flags carry `O_DIRECTORY`,
+then asks for that capability in the caller's own user namespace,
+which the container has.
+Version 6.8's older model asks for the initial namespace's capability outright,
+which root in the guest has.
+The same call,
+with `O_PATH|O_DIRECTORY`,
+runs on both kernels;
+the flags mattered only on 7.3.
+That is a property of the container's confinement and not of the handler:
+`may_decode_fh` returns success before it tests the flag for a caller with `CAP_DAC_READ_SEARCH` in the
+initial user namespace,
+which the handler is and the container is not.
+Passing `O_DIRECTORY` on a directory handle is harmless,
+so the design may keep it,
+but the handler does not depend on it and no measurement here shows that it does.
+
+#### Seccomp
+
+Podman's default profile answers `ENOSYS` for every syscall it does not list.
+In the first container run the arm read `listns` as absent for that reason;
+with `--security-opt seccomp=unconfined` the same call answers `EFAULT`,
+which is the kernel's own refusal for a null request.
+A run with the default profile would have recorded a present syscall as missing.
+
+#### AppArmor
+
+`/proc/self/attr/current` inside the container reads `unconfined`,
+so the host's profiles do not mediate the arms,
+and the rows are the kernel's,
+not a confinement's.
+
+#### Locked mounts
+
+`mount(NULL, "/", NULL, MS_REC|MS_PRIVATE, NULL)` and every later bind and tmpfs mount
+succeeded inside the container,
+so no locked mount refused a step of the common start.
+
+#### Mount ids are reused
+
+The kernel hands out freed mount ids again,
+so a mount made later can carry a lower id than its parent;
+the first container pass read a tmpfs over a copy as `id=1110 parent=1235`.
+The program now takes the topmost mount at a path as the one no other row at that path has as its parent,
+a chain rule rather than the greatest id.
+The guest's ids never reused within a phase,
+so its rows are unchanged by that fix;
+the container's are,
+and the arms were re-run after it.
 
 ### The common start and its checks
 
@@ -2991,7 +3004,7 @@ as the review left them:
 
 ## The three arms that need no step 17 code, 2026-11-23T21:16:46-05:00
 
-**Measured by an agent.**
+Measured by an agent.
 Unapproved and non-final.
 The heading is the commit time of `c3084fbc96`,
 the commit that wrote this section.
@@ -3303,7 +3316,7 @@ Not shown:
 
 ## The stop of a locked holder's own user unit, 2026-11-27T21:40:31-05:00
 
-**Measured by an agent.**
+Measured by an agent.
 Unapproved and non-final.
 The heading is the write time of the measurement's own log,
 `forced-act-measurement.log`,

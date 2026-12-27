@@ -466,7 +466,7 @@ and the harness fails when the damage step is disabled (shown) or when any recor
 Vocabulary of the outcomes:
 **completes** (exit 0,
 the commit is on the branch and the index matches it),
-**discards**
+discards
 (exit 0,
 nothing landed and the edit is intact),
 **sticks** (exit 2 again on a repeat,
@@ -1871,59 +1871,70 @@ Read from `filesystem_identity.rs`,
 `recovery_files.rs` and the incumbent `package/fs-id/core/src/platform-resolvers.ts`,
 `parsers.ts`.
 
-- **The recorded string.**
-  `filesystem_identity(path)` canonicalizes `path`,
-  then on Linux returns
-  `fs-uuid_<payload>` where the payload is the `findmnt --target <canonical> --output=UUID --noheadings` standard
-  output,
-  trimmed with JavaScript `.trim()` semantics,
-  lowercased,
-  and accepted only if it is 1 to 512 characters of `[a-z0-9.-]` and not a lone `-`.
-  Example:
-  a vfat UUID `44C8-C6BA` is recorded as `fs-uuid_44c8-c6ba`.
-- **The empty case.**
-  An empty,
-  multi-line or unsafe payload (`findmnt` prints `\n` for `/`,
-  `/tmp`,
-  `/proc`,
-  `/dev`,
-  fuse mounts and `\n\n` for two mounts stacked on one mount point) is not an identity.
-  The resolver then runs `stat --file-system --format=%i` and records `f-fsid_<hex>`.
-  A string is therefore never empty;
-  `None` only when both commands fail.
-- **Where it is recorded and compared.**
-  `created_identity` (`real_index_lock.rs`) records it for the directory
-  holding the real index into the journal field `fsId`.
-  `owned_lock_mismatch_with` and `release_owned_lock_with`
-  (`recovery_files.rs`) compare it,
-  for the lock file,
-  with the recorded `fsId` together with device and inode.
-- **How a mismatch is treated.**
-  `None` from `filesystem_identity` is an error,
-  never a mismatch:
-  the landing stops
-  ("the filesystem identity of the worktree is unavailable") and recovery returns a `RecoveryError`.
-  A string that differs from the journal is "Index lock identity changed",
-  the lock is reported `Foreign` and is left in place.
-  A wrong string therefore leaves the owner's own lock in place as foreign and stops recovery from releasing it;
-  the in-process path must never produce a string `findmnt` would not.
-- **Journals outlive binaries.**
-  The record is read by older builds of this wrapper and by the TypeScript incumbent
-  (`fsId` in the journal JSON).
-  The new code must produce the byte-identical text the old code and `fs-id-core` produce for the same filesystem:
-  same prefix,
-  same lowercase,
-  same fallback to `f-fsid_`.
-- **Mount namespaces and containers.**
-  `findmnt` is a child of the wrapper,
-  so it reads the wrapper's own `/proc/self/mountinfo`,
-  root directory and `/run/udev`.
-  The in-process code reads the same files in the same process,
-  so every namespace question has the same answer.
-  A container without `/run/udev` data for the device gets no UUID in-process,
-  and the code spawns `findmnt` exactly as before;
-  a host-recorded `fs-uuid_` and a container-computed `f-fsid_` already differ today,
-  and that does not change.
+#### The recorded string
+
+`filesystem_identity(path)` canonicalizes `path`,
+then on Linux returns
+`fs-uuid_<payload>` where the payload is the `findmnt --target <canonical> --output=UUID --noheadings` standard
+output,
+trimmed with JavaScript `.trim()` semantics,
+lowercased,
+and accepted only if it is 1 to 512 characters of `[a-z0-9.-]` and not a lone `-`.
+Example:
+a vfat UUID `44C8-C6BA` is recorded as `fs-uuid_44c8-c6ba`.
+
+#### The empty case
+
+An empty,
+multi-line or unsafe payload (`findmnt` prints `\n` for `/`,
+`/tmp`,
+`/proc`,
+`/dev`,
+fuse mounts and `\n\n` for two mounts stacked on one mount point) is not an identity.
+The resolver then runs `stat --file-system --format=%i` and records `f-fsid_<hex>`.
+A string is therefore never empty;
+`None` only when both commands fail.
+
+#### Where it is recorded and compared
+
+`created_identity` (`real_index_lock.rs`) records it for the directory
+holding the real index into the journal field `fsId`.
+`owned_lock_mismatch_with` and `release_owned_lock_with`
+(`recovery_files.rs`) compare it,
+for the lock file,
+with the recorded `fsId` together with device and inode.
+
+#### How a mismatch is treated
+
+`None` from `filesystem_identity` is an error,
+never a mismatch:
+the landing stops
+("the filesystem identity of the worktree is unavailable") and recovery returns a `RecoveryError`.
+A string that differs from the journal is "Index lock identity changed",
+the lock is reported `Foreign` and is left in place.
+A wrong string therefore leaves the owner's own lock in place as foreign and stops recovery from releasing it;
+the in-process path must never produce a string `findmnt` would not.
+
+#### Journals outlive binaries
+
+The record is read by older builds of this wrapper and by the TypeScript incumbent
+(`fsId` in the journal JSON).
+The new code must produce the byte-identical text the old code and `fs-id-core` produce for the same filesystem:
+same prefix,
+same lowercase,
+same fallback to `f-fsid_`.
+
+#### Mount namespaces and containers
+
+`findmnt` is a child of the wrapper,
+so it reads the wrapper's own `/proc/self/mountinfo`,
+root directory and `/run/udev`.
+The in-process code reads the same files in the same process,
+so every namespace question has the same answer.
+A container without `/run/udev` data for the device gets no UUID in-process,
+and the code spawns `findmnt` exactly as before;
+a host-recorded `fs-uuid_` and a container-computed `f-fsid_` already differ today,
+and that does not change.
 
 ### How `findmnt` 2.41 gets the text (read from util-linux `misc-utils/findmnt.c`, confirmed by `strace`)
 
@@ -2058,7 +2069,7 @@ each with its reason):
   Counterexample
   for answering in-process with the last entry:
   it would claim `Absent` for a two-line output.
-- **A mount covered by a later mount on an ancestor**:
+- A mount covered by a later mount on an ancestor:
   the name walk finds the covered mount,
   `statx` reports the covering one.
   `findmnt` prints the covered mount's line (namespace case `cover/y/z`);
@@ -2067,10 +2078,10 @@ each with its reason):
   minimal images) or whose record lacks `ID_FS_UUID_ENC`:
   `findmnt` then asks `libblkid`,
   which probes the device and depends on read access.
-- **Sources that are paths but not `/dev/` nodes,
+- Sources that are paths but not `/dev/` nodes,
   `host:/path` network sources,
   tag sources with `=`,
-  names that exist in the working directory or in sysfs**:
+  names that exist in the working directory or in sysfs:
   `libblkid` or libudev would look at them.
 - **UUID text outside letters,
   digits,

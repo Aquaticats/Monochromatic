@@ -309,7 +309,7 @@ at one job:
   which is what one driver's arm starts;
 - one archive of 220,680,240 and 220,682,957 bytes to hand over.
 
-**The job count the rule gives.**
+The job count the rule gives.
 The rule this brief names,
 from the page's part "A larger size,
 building inside at more jobs",

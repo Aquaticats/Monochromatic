@@ -1,7 +1,7 @@
 # The taskless mount namespace, measured on the step 23 template's kernel
 
-**Non-final draft by an agent,
-unapproved.**
+Non-final draft by an agent,
+unapproved.
 It records one round's guest measurements on the kernel the step 23 template boots,
 with their controls and with what did not run.
 The owner declares the work complete,

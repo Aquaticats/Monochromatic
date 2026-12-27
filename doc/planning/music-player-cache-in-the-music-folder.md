@@ -4,8 +4,7 @@ Status:
 asked for and confirmed by the owner on 2026-12-23 ("Build it"),
 being built.
 Where it applies,
-it replaces
-[the peak cache's privacy design](music-player-peak-cache-privacy-design.md),
+it replaces [the peak cache's privacy design](music-player-peak-cache-privacy-design.md),
 which stays for libraries that cannot be written.
 
 ## What the owner decided on 2026-12-23
@@ -355,7 +354,7 @@ each with **Learn more**:
 
 Recognized by no folder being chosen.
 
-> **Playing from Android's media library.**
+> Playing from Android's media library.
 > Track levels and your place stay in this app,
 > on this phone.
 > To keep them with your music and use them on your other devices,
@@ -366,8 +365,8 @@ Recognized by no folder being chosen.
 Recognized by the document provider not offering to create files;
 the text names that app.
 
-> **Files from this app can be played,
-> but not added to.**
+> Files from this app can be played,
+> but not added to.
 > Track levels and your place stay in the player,
 > on this phone.
 
@@ -375,7 +374,7 @@ the text names that app.
 
 Recognized by a disc drive (device type 5 on Linux).
 
-> **Playing from a disc.**
+> Playing from a disc.
 > Track levels and your place stay in this app,
 > and are there again when you insert this disc.
 
@@ -386,8 +385,8 @@ which is the only sign of it,
 or a file system for images (ISO 9660,
 SquashFS) on something that is no disc drive.
 
-> **This is a snapshot,
-> so nothing in it can change.**
+> This is a snapshot,
+> so nothing in it can change.
 > Track levels and your place stay in this app,
 > on this computer.
 
@@ -398,7 +397,7 @@ For an image the first words are "This is a disk image".
 Recognized by a network file system refusing the write,
 whatever the error is.
 
-> **This shared folder is read-only for you.**
+> This shared folder is read-only for you.
 > Track levels and your place stay in this app,
 > on this computer.
 > If whoever shares it lets you add files,
@@ -411,7 +410,7 @@ On Android the first sentence ends with "on this phone".
 
 Recognized by the connection being read-only while the device itself is not (`ro=0` on Linux).
 
-> **This drive is connected read-only.**
+> This drive is connected read-only.
 > Track levels and your place stay in this app,
 > on this computer.
 > Once it is connected with write access,
@@ -421,7 +420,7 @@ Recognized by the connection being read-only while the device itself is not (`ro
 
 Recognized by the device itself being write-protected (`ro=1` on Linux) and being a card reader or a removable drive.
 
-> **This card is write-protected.**
+> This card is write-protected.
 > Track levels and your place stay in this app.
 > To keep them with your music,
 > slide the lock on its side and insert it again.
@@ -431,8 +430,8 @@ Recognized by the device itself being write-protected (`ro=1` on Linux) and bein
 Recognized by the file system being one this system only reads,
 such as NTFS on macOS.
 
-> **This system can read this drive's format,
-> but not write it.**
+> This system can read this drive's format,
+> but not write it.
 > Track levels and your place stay in this app,
 > on this computer.
 
@@ -441,7 +440,7 @@ such as NTFS on macOS.
 Recognized by the write refused by permissions,
 and the folder having another owner.
 
-> **This folder belongs to another account.**
+> This folder belongs to another account.
 > Track levels and your place stay in this app,
 > in your account.
 
@@ -449,7 +448,7 @@ and the folder having another owner.
 
 Recognized by none of the others.
 
-> **The app can't add files to this folder.**
+> The app can't add files to this folder.
 > Track levels and your place stay in this app,
 > on this device.
 > The system's reason:
@@ -465,7 +464,7 @@ and come each time it happens:
 
 Recognized by a write failing with the read-only error or an input/output error after earlier ones worked.
 
-> **This drive has just become read-only.**
+> This drive has just become read-only.
 > Your music keeps playing,
 > and new track levels stay in this app for now.
 > Systems can do this when a drive reports errors,
@@ -475,7 +474,7 @@ Recognized by a write failing with the read-only error or an input/output error 
 
 Recognized by a refused write where this installation has a cache file.
 
-> **The app can no longer add files to this folder.**
+> The app can no longer add files to this folder.
 > It still uses the track levels that are there.
 > New ones,
 > and your place,
@@ -486,7 +485,7 @@ Recognized by a refused write where this installation has a cache file.
 Recognized by the system's error for no space or an exceeded quota,
 which comes with the first bytes and not when the file is made.
 
-> **This drive is full.**
+> This drive is full.
 > New track levels and your place stay in this app until there is room.
 
 On Android a chosen folder always comes with the right to write.
@@ -576,23 +575,20 @@ the file is written anew beside the old one and put in its place.
 It was chosen by
 [a comparison of five formats](../audit/music-player-cache-file-format-in-the-music-folder-2026-12-23.md):
 
-- **Appended records**
-  read 5,000 tracks in about 1 ms and a million in 206 ms from memory (577 ms from the disk),
+- **Appended records** read 5,000 tracks in about 1 ms and a million in 206 ms from memory (577 ms from the disk),
   write 118 bytes when one track changes,
   and lose only the last,
   unfinished record when a write is cut short.
   They need nothing but an open file,
   which is all Android gives.
-- The store of the private cache without its encryption
-  writes 8 KB for one change,
+- The store of the private cache without its encryption writes 8 KB for one change,
   and needs four files that belong together.
 - SQLite cannot work from an open file alone:
   it wants a path for its second file.
   Three of its files belong together while it writes,
   which a sync program can tear apart,
   and it returned wrong data unnoticed for 232 of 512 flipped bits.
-- A sorted table and JSON Lines
-  write the whole file for each change,
+- A sorted table and JSON Lines write the whole file for each change,
   114 and 215 MB at a million tracks,
   and JSON Lines returned wrong data unnoticed for 78 of 512 flipped bits.
 
@@ -630,8 +626,7 @@ to everyone who opens a shared folder,
 to a sync service,
 and with a copy of the folder.
 The owner knows this and wants it in every folder without a switch.
-Settings says in one line for a folder that can be written too
-what the app keeps there,
+Settings says in one line for a folder that can be written too what the app keeps there,
 with the link to the page,
 and the page says who can read it and how to remove it.
 

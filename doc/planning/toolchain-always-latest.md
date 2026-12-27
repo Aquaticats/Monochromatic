@@ -148,8 +148,8 @@ Now `@latest`;
   Reason:
   "llama.cpp tags before the Linux build finishes uploading,
   so a floating install can miss the ubuntu-x64 asset entirely."
-  **Still pinned:
-  no latest form works.**
+  Still pinned:
+  no latest form works.
 GitHub marks every `b`-numbered release a prerelease,
   which the `github:` resolver skips,
   so `@latest` resolves the unrelated `v0.9.0` release (one asset,
@@ -429,8 +429,7 @@ a failed group never stops the next one.
 - Reporting:
   a desktop notification,
   posted through `@monochromatic-dev/desktop-notification-core` on the channel `monochromatic-daily-update`,
-  and the same text in
-  the journal (`journalctl --user --unit toolchain-daily-update`).
+  and the same text in the journal (`journalctl --user --unit toolchain-daily-update`).
   A run sends at most one notification,
   which holds the groups' problems and what GitHub's checks found together;
   the posting library bounds each step on the session bus.

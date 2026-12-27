@@ -1,7 +1,7 @@
 # ZFS worktree design proposal for the Git wrapper
 
-**Accepted by the project on 2026-11-19 in the question tool,
-with its open items still open.**
+Accepted by the project on 2026-11-19 in the question tool,
+with its open items still open.
 The acceptance is recorded under "Answered in the question tool,
 recorded 2026-11-19T16:22:16-05:00" in the round's questions file,
 `doc/handover/questions-for-the-owner.md` (the section left that file on 2026-11-19 once the decision record held its

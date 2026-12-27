@@ -170,8 +170,7 @@ the `before-enter` binary was copied to a read-only mount at `/opt/before-enter-
 Observed undeclared or newly exercised paths:
 
 - `command -v before-enter` on the host is `~/.local/bin/before-enter`,
-  a symlink to a `chromapm` launcher at
-  `~/.local/share/monochromatic-dev/toolchain-global/launchers/before-enter`.
+  a symlink to a `chromapm` launcher at `~/.local/share/monochromatic-dev/toolchain-global/launchers/before-enter`.
   Copying that launcher alone into the container made it run as `chromapm`
   and fail with `error: unrecognized subcommand 'check'`.
   The installed real program is

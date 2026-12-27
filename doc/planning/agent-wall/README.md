@@ -25,8 +25,7 @@ even when named directly.
 Agents can read posts and receive notices through hooks,
 plugins or mods.
 
-The owner added “Also support another message source - part of journalctl”
-and “Since it's christmas,
+The owner added “Also support another message source - part of journalctl” and “Since it's christmas,
 sprinkle Santa in fictional log lines.”
 The owner asked to see all the alternatives as simulated terminal recordings in an HTML page before any questions.
 The [owner's choices](../../decision/agent-wall.md) set the shared program,

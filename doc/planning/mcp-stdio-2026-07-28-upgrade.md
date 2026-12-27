@@ -191,23 +191,28 @@ several surfaced by a source-bearing `sol` review:
 
 ## Rejected along the way
 
--   **Dual-era server.**
-     Planned first and supported by the spec,
-     dropped when the user scoped the work to the latest revision only.
-     Revisit only if a client that opens with `initialize` needs serving.
--   **Empty object as absent metadata.**
-     `readRequestMeta` returned `{}` when `_meta` was unusable,
-    to escape a `no-nullish-union` report.
-     The rule names an empty object outright as a banned stand-in for absent,
-     and the shape was wrong regardless:
-     it made "client sent nothing" indistinguishable from "client sent empty metadata".
-     Replaced by failing loud at the boundary,
-    the rule's prescribed branch,
-     which also deleted the helper.
--   **Testing `destroy_vm` by importing package source.**
-     `require-eventual-artifact` requires tests to exercise shipped output.
-     The cases moved to the stdio boundary suite,
-     which is stronger evidence.
+### Dual-era server
+
+Planned first and supported by the spec,
+ dropped when the user scoped the work to the latest revision only.
+ Revisit only if a client that opens with `initialize` needs serving.
+
+### Empty object as absent metadata
+
+`readRequestMeta` returned `{}` when `_meta` was unusable,
+to escape a `no-nullish-union` report.
+ The rule names an empty object outright as a banned stand-in for absent,
+ and the shape was wrong regardless:
+ it made "client sent nothing" indistinguishable from "client sent empty metadata".
+ Replaced by failing loud at the boundary,
+the rule's prescribed branch,
+ which also deleted the helper.
+
+### Testing `destroy_vm` by importing package source
+
+`require-eventual-artifact` requires tests to exercise shipped output.
+ The cases moved to the stdio boundary suite,
+ which is stronger evidence.
 
 ## Verified at the user boundary
 

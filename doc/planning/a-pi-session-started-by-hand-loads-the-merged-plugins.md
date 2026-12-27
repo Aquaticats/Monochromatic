@@ -630,7 +630,7 @@ event by event:
   (Pi awaits a handler's returned promise too,
   `dist/core/extensions/runner.js`,
   the `await handler(event, ctx)` of `emit`).
-- **The answer**:
+- The answer:
   nothing rebuilt means nothing shown and nothing reloaded;
   a rebuilt file shows the refresh's own line and one sentence of this plugin's about what the session keeps,
   and asks for a reload;
@@ -649,7 +649,7 @@ event by event:
 What was measured,
 and what it changes:
 
-- **A reload does not bring a rebuilt bundle into the session that rebuilt it.**
+- A reload does not bring a rebuilt bundle into the session that rebuilt it.
   On Pi 1.7.0 a TypeScript extension is evaluated again by a reload and a built `.mjs` is not:
   its factory runs again from the module Pi had already imported.
   So the session that rebuilt a file keeps its code until Pi is started again,
@@ -657,14 +657,14 @@ and what it changes:
   This is why the plugin's second sentence exists,
   and why this page no longer says a rebuild closes the window for the session
   that caused it.
-- **A start pays no wait that this host can resolve.**
+- A start pays no wait that this host can resolve.
   Four interleaved rounds,
   timed from the spawn of Pi to the answer of its first RPC command:
   1.03 to 1.40 of the control for a start with nothing to rebuild,
   1.00 to 1.12 for one that rebuilt a bundle,
   against a control arm whose own spread is 1.07;
   the refresh's line arrives 309 to 332 ms after that answer.
-- **A driven run loses nothing.**
+- A driven run loses nothing.
   With the driver itself and a stand-in model endpoint:
   nothing to rebuild and a rebuild landing inside the first turn both answered the first prompt,
   kept both turns and the one tool call,

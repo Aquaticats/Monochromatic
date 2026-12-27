@@ -628,19 +628,19 @@ for the driver as it would run it every day.
 
 ### `inside-standing`
 
-- **What it keeps:**
+- What it keeps:
   nothing new.
   The driver's own words,
   the recipe's preparation,
   and the size every guest round names.
-- **What it gives up:**
+- What it gives up:
   the build's 25 minutes on a two-core machine,
   which is 63 percent of its billed window,
   and every minute of it inside the window the machine bills for.
 
 ### `outside-standing`
 
-- **What it keeps:**
+- What it keeps:
   the image,
   one tag on this machine's `podman` store (`localhost/guest-build-measurement-cachyos-zigbuild:2026-11-29`,
   about 2.4 GB),
@@ -652,7 +652,7 @@ for the driver as it would run it every day.
   a helper that builds in the container and pushes its artifacts,
   the arm's two words replaced by the pushed binaries' own paths,
   and one more pushed file in the guest.
-- **What it gives up:**
+- What it gives up:
   the build leaves the rented machine and lands on this one,
   where it takes 4 CPUs and 9.9 GiB of memory for 383 s and must wait for a slot:
   1262.918 s of wait in this run,
@@ -666,11 +666,11 @@ for the driver as it would run it every day.
 
 ### `inside-b3-16-flex`
 
-- **What it keeps:**
+- What it keeps:
   the size named in the round's own task command or brief,
   one value,
   and nothing else.
-- **What it gives up:**
+- What it gives up:
   the smaller size's price and its places in a region's quota:
   a `b3-16-flex` machine takes 16000 of a 25000 MiB region's memory,
   where three `b3-8-flex` machines fit,

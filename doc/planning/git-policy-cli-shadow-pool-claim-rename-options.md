@@ -543,42 +543,42 @@ belongs beside them and is not this record's.
 
 ## The ranking
 
-1.  **A,
-    the service hands a drawn tree out.**
+1.  A,
+    the service hands a drawn tree out.
     It is the only option that takes the one call this record measured waiting off the commit's path,
     and its checked form keeps every question `SPEC.md` records,
     so the guarantee is whole while the 5,606 ms wait is not the commit's.
-2.  **B,
-    the claim renames a mark inside the member.**
+2.  B,
+    the claim renames a mark inside the member.
     It can remove that same wait and keeps every check and the lock-free claim,
     so it ranks above every option that cannot touch the wait at all;
     it ranks below A because its prize is unmeasured,
     its write is still on the commit's path,
     and it turns the pool into a place live commits run,
     which four recorded rules about the pool contradict.
-3.  **E,
-    the smaller skeleton and one listing.**
+3.  E,
+    the smaller skeleton and one listing.
     It is a free saving:
     24 calls and 0.775 ms against 1.256 ms,
     with the guarantee unchanged.
     It ranks below B because its saving is bounded by the other 40 calls' largest,
     81.74 ms,
     while B's is potentially seconds.
-4.  **F,
-    nothing.**
+4.  F,
+    nothing.
     It keeps the guarantee and the pool's rules exactly as they are.
     It ranks below E because E takes 24 calls off the same path and asks nothing in return,
     and above C and D because neither of those moves the tail either,
     and both trade a recorded check for a median saving
     that is a rounding error against the seconds the owner's bar is about.
-5.  **C,
-    the claim trusts the fill and the member is named for the template's digest.**
+5.  C,
+    the claim trusts the fill and the member is named for the template's digest.
     It ranks above D because it removes one call more,
     the pool listing,
     and because a member's name is the fill's to choose anyway,
     while D adds a file for the claim to read.
-6.  **D,
-    the manifest.**
+6.  D,
+    the manifest.
     It is the same trust change as C with one call more and the pool listing kept,
     so it is the last resort if a readable record of a member's contents is wanted for its own sake.
 

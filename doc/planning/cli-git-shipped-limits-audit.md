@@ -4059,7 +4059,7 @@ and what it found.
 Read-only reads of `~/Monochromatic/.git` at 2026-11-03T10:53-05:00;
 no other repository on the host holds a timing log (checked for every directory in `~`).
 
-**Finding.**
+Finding.
 No log held a quiet gap before this change.
 The commit timing record held the time of each phase,
 and the add timing record held the time of each step,

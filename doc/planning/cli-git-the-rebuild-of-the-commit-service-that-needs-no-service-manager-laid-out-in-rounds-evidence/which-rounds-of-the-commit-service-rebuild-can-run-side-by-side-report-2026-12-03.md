@@ -152,9 +152,9 @@ and the briefs themselves carry no letter.
 
 ## The widest set that can start as soon as round 2 merges
 
-**A2,
+A2,
 A3,
-A7 and B2**:
+A7 and B2:
 four rounds.
 
 A2 needs only A1.
@@ -210,7 +210,7 @@ and the list of merge points that the file-sharing refusal should have been abou
 Six entries differ.
 Each is quoted from the briefs' JSON file.
 
-- **A3**:
+- A3:
   the file says A1;
   this table says none.
   The note's file,
@@ -221,7 +221,7 @@ Each is quoted from the briefs' JSON file.
   the note is filed under.
   The wait is wider than the work,
   and keeping it costs only that A1 merges first.
-- **B1**:
+- B1:
   the file says A3;
   this table says A1 and A3.
   A3 is real and is the brief's own reason.
@@ -231,14 +231,14 @@ Each is quoted from the briefs' JSON file.
   A1 merges first in practice,
   so nothing is lost by the file's narrower entry;
   it is still narrower than the work.
-- **B2**:
+- B2:
   the file says A3;
   this table says none.
   No file B2 names reads A3's note,
   and its two-release control is carried out of round A1's binary file into a
   test file of its own or into `service_client_listen_and_ask_to_retire_tests.rs`.
   This is the entry that frees a round to start today.
-- **C1**:
+- C1:
   the file says A1,
   A3 and B2;
   this table says A1 and A3.
@@ -246,7 +246,7 @@ Each is quoted from the briefs' JSON file.
   no file C1 names is named by B2,
   and the only path they share is `service/mod.rs`,
   where each appends a declaration of its own module.
-- **D1**:
+- D1:
   the file says A1,
   A5,
   A7,
@@ -262,7 +262,7 @@ Each is quoted from the briefs' JSON file.
   A5 because both rewrite `manager_watch_for` in `service/service_client_settings_and_watches.rs`,
   B1 because the third control D1's step 2 leans on is the worktree removal's,
   which B1 produces.
-- **D2a**:
+- D2a:
   the file says D1,
   A1,
   A3,

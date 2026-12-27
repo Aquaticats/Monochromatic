@@ -19,7 +19,7 @@ one picture) and BI4PBV at 04:28 UTC (`~/temp/agent/bi4pbv-pictures-20260904.log
 four pictures,
 two of them carrying text).
 
-- **BI4PBV's picture stage took one millisecond and said nothing.**
+- BI4PBV's picture stage took one millisecond and said nothing.
   `JUDGE SEATS phase=pictures` at 04:29:16.205 UTC,
     `phase=lanes` at 04:29:16.206 UTC,
     and no `gathered N of M pictures` or `reading N pictures` line between them,
@@ -38,7 +38,7 @@ two of them carrying text).
     `Arita`,
     `BI4PBV`),
     no third form.
-- **Fixed in `5e013d24b`**:
+- Fixed in `5e013d24b`:
   either mark opens a string and only the same mark closes it,
   so a caption in one mark beside paths in the other,
     or an apostrophe inside a double-quoted name,
@@ -79,8 +79,8 @@ two of them carrying text).
     and the completeness guard shared the parser's blind spot.
     The seats line is what made it visible,
     by putting a timestamp on each side of the stage.
-- **The second pass's picture stage,
-  04:43:52 to 04:49:59 UTC**:
+- The second pass's picture stage,
+  04:43:52 to 04:49:59 UTC:
   `image0.webp` and `image2.webp` carried no OCR text (0 and 15 characters,
     under 16),
     so no model was asked;
@@ -162,7 +162,7 @@ two of them carrying text).
 
 ## ModelRun's timeouts, 2026-09-04, and what the log called them
 
-- **Symptom.**
+- Symptom.
   Today's six runs logged 115 `MalformedCompletionError: ... stream ended without its
     [DONE] terminator; the reply was cut off` retries by 05:00 UTC (Toka_ls 51 of 592 spend lines,
     Hangmster 29 of 278,
@@ -170,7 +170,7 @@ two of them carrying text).
     The retry ladder reached its fourth attempt 8 times and gave up at least 5 times (a coverage voice,
     two critic voices and two panel voices lost,
     all minimax-m3).
-- **Attribution.**
+- Attribution.
   The stream line before each retry names the model and endpoint:
   114 of 115 were `minimax/minimax-m3` served by `ModelRun`,
     body 846 characters (7 of them 871),
@@ -192,7 +192,7 @@ two of them carrying text).
     prompt 0.75 and completion 3.0 USD per million,
     fp4;
     every other minimax-m3 endpoint read 98 to 100 uptime and status 0 at 0.23 to 0.6 prompt.
-- **Why it cannot simply be ignored.**
+- Why it cannot simply be ignored.
   Re-probed with the 2026-09-03 corpus-sized schema request under
     zero data retention (`~/temp/agent/openrouter-minimax-endpoints-20260904.log`):
     ModelRun 4 of 4 conformant,
@@ -258,7 +258,7 @@ at overlap 4.
     verify-published 1 of 1 each;
     no `EveryProviderDryError`,
     no `SPEND CEILING` line.
-- **What this does and does not show.**
+- What this does and does not show.
   Three Synthetic-wet passes at overlap 4 provoke the limit only in short bursts the ladder rides out,
     so the hold's 30 s branch was not reached live;
     its behaviour rests on `provider-budget.unit.test.ts` and `budget-hold-wait.unit.test.ts`.
@@ -318,7 +318,7 @@ logs `~/temp/agent/luxuanwen3-shapes-20260904.log` and `mtf_0615-shapes-20260904
     `~/temp/agent/providers-20260904.json`) is `open-inference`,
     and OpenInference served 43 streams of that model today:
     the ignore had never reached the wire.
-- **CoreWeave was never ignored by the owner.**
+- CoreWeave was never ignored by the owner.
   Asked,
   the owner answered that the "All providers have been ignored" reply looked like an OpenRouter bug,
     re-saved the account's allowed providers,
@@ -363,7 +363,7 @@ logs `~/temp/agent/luxuanwen3-shapes-20260904.log` and `mtf_0615-shapes-20260904
     single attempt by design after the no-loop proposal).
     The page guard then refused the entry an hour later.
     `settleConsolidation` is never told the standing is ineligible.
-- **Measured over the pinned corpus**:
+- Measured over the pinned corpus:
   14 of 92 sources declare `name` equal to `alias`;
   in 7 of them the archive renders the alias differently:
     MizuharaNagisa ("mizuharanagisa" / "Mizuhara Nagisa,
@@ -382,8 +382,8 @@ logs `~/temp/agent/luxuanwen3-shapes-20260904.log` and `mtf_0615-shapes-20260904
     Under the rule as written,
     none of those seven can ship an archive-shaped front matter;
     the lanes must drop the extra renderings from the alias.
-- **Decided the same day,
-  both by the owner**:
+- Decided the same day,
+  both by the owner:
   the alias may carry the name among other renderings (`doc/decision/translation-repair-front-matter-guard.md`,
     addendum),
     and consolidation withholds a standing the deterministic gate refused from the slate,

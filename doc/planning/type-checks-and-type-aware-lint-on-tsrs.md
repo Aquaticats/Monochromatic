@@ -19,8 +19,7 @@ Updated 2026-12-20 with the stable 7.1.0 comparison and the final move below.
 
 The repository moved from `tsrs` 7.1.0-rc.5 to `tsrs` 7.1.0 on 2026-12-20,
 after the daily update's unused weval patch was removed and `tsrs` 7.1.0 resolved.
-`tsrs --version` on npm `tsrs@7.1.0` printed
-`Version 7.1.2 (tsrs 7.1.0, microsoft/TypeScript@715a8bf8d11b)`.
+`tsrs --version` on npm `tsrs@7.1.0` printed `Version 7.1.2 (tsrs 7.1.0, microsoft/TypeScript@715a8bf8d11b)`.
 The release candidate printed `7.1.1-rc (tsrs 7.1.0-rc.5, microsoft/TypeScript@752806420946)`,
 and the workspace `typescript` pin stays `7.1.0-beta` (`pnpm-workspace.yaml`).
 The comment beside that pin says to revisit it on 7.1.0 stable;
@@ -45,8 +44,7 @@ that landed before 7.1.0-rc.1,
 not after 7.1.0-rc.5.
 `tsrs-filter` still deletes `dist/**/*.tsbuildinfo` and `.cache/typescript/**/*.tsbuildinfo`
 before every run (`package/monorepo-task/core-exec/src/tsrs-filter.ts`),
-because the stale-cache defect it works around (microsoft/typescript-go#2666)
-is not fixed by anything in 7.1.0.
+because the stale-cache defect it works around (microsoft/typescript-go#2666) is not fixed by anything in 7.1.0.
 
 On 7.1.0 every `lint.types` check in the before-update pass of the 2026-12-20 journal was run once,
 with its combined `buildAndLint.types` task where the journal used that:
@@ -84,8 +82,7 @@ did start the tool rather than answer from cache,
 but the listing still shows the compiler and `node_modules` are not inputs in it.
 The comparison therefore used `--no-local-cache` on every check and counted the runs.
 This note describes the cache key only;
-whether the lock or the compiler belongs in it
-is open for another round.
+whether the lock or the compiler belongs in it is open for another round.
 
 ## Issue 6965 and what the owner decided
 

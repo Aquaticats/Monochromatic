@@ -1947,8 +1947,7 @@ which the page recognises);
 `~/temp/agent/slint-replica/replica.html` (matches the real app within 1 px at scale 1 and 2,
 dark and light,
 measured by the agent and spot-checked by the lead),
-to be compared on screen with
-the real app started by `node ~/temp/agent/slint-real/launch.ts A` or `B` (two builds,
+to be compared on screen with the real app started by `node ~/temp/agent/slint-real/launch.ts A` or `B` (two builds,
 22/16 and 20/14,
 mapping hidden in `~/temp/agent/slint-real/key.json`,
 which settings writes go only under a scratch directory).

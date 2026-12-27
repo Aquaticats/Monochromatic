@@ -141,7 +141,7 @@ The mechanisms are listed in `identity_text.rs:70-146`:
 
 ### What each call does
 
-- **Linux**:
+- Linux:
   it resolves the path (`std::fs::canonicalize`,
   `resolving_an_identity.rs:209-231`),
   reads `statfs` for ZFS and `f_fsid` (`asking_this_computer.rs:351-365`),
@@ -149,11 +149,11 @@ The mechanisms are listed in `identity_text.rs:70-146`:
   A ZFS dataset answers `zfs-fsid_<number>` from the kernel without a program,
   because ZFS stores that number and OpenZFS keeps it across a reboot
   ([decision](../decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md)).
-- **macOS**:
+- macOS:
   it starts `df -P <path>` and then `diskutil info -plist <device>` and reads `VolumeUUID` (`resolving_an_identity.rs:426-446`).
   `diskutil` takes the device or mount point,
   not a folder inside a volume (`resolving_an_identity.rs:419-420`).
-- **Windows**:
+- Windows:
   it opens the path itself with no rights to its contents and reads the volume serial of the file's own volume,
   also when that volume is mounted in a folder of another drive;
   no program runs
@@ -166,14 +166,14 @@ The mechanisms are listed in `identity_text.rs:70-146`:
 
 ### Volume by volume
 
-- **ext4,
+- ext4,
   xfs,
   btrfs,
-  f2fs and other block filesystems on Linux**:
+  f2fs and other block filesystems on Linux:
   `fs-uuid` from `findmnt`,
   which asks libblkid for the filesystem UUID;
   lasting.
-- **exFAT and FAT12/16/32 on Linux**:
+- exFAT and FAT12/16/32 on Linux:
   libblkid invents the text from the volume serial stored at format time,
   `VolumeSerialNumber` for exFAT ([util-linux exfat.c][blkid-exfat]) and the 32-bit serial for vfat ([util-linux vfat.c][blkid-vfat]);
   NTFS likewise uses its volume serial ([util-linux ntfs.c][blkid-ntfs]).
@@ -181,7 +181,7 @@ The mechanisms are listed in `identity_text.rs:70-146`:
   so `fs-id` calls it `fs-uuid` and lasting.
   A re-format gives a new value;
   a byte copy keeps it.
-- **exFAT and FAT on macOS**:
+- exFAT and FAT on macOS:
   `diskutil` prints a `Volume UUID` for an exFAT volume (for example "Volume UUID:
   555AF300-2369-3CE8-B4E1-D8F976CE9C86" in a captured `diskutil info` output).
   Apple's DTS engineer says the volume UUID is what `kDADiskDescriptionVolumeUUIDKey` returns,
@@ -194,8 +194,8 @@ The mechanisms are listed in `identity_text.rs:70-146`:
   and whether it survives remount and reboot for a FAT32/exFAT disk formatted on Linux or Windows is **trial** M1.
   NTFS on macOS is read only ([Apple 101830][apple-101830]);
   whether its Volume UUID is lasting is part of M1.
-- **Windows,
-  every local format including exFAT and FAT**:
+- Windows,
+  every local format including exFAT and FAT:
   `volume-serial_<eight hex digits>`,
   read from the opened volume,
   lasting.
@@ -203,19 +203,19 @@ The mechanisms are listed in `identity_text.rs:70-146`:
   exFAT and FAT store the same kind of format-time serial and the same call reads it;
   on a shared drive the value is the same as Linux's serial-derived text,
   though each system writes it under its own mechanism name.
-- **tmpfs on Linux**:
+- tmpfs on Linux:
   `findmnt` prints no UUID and the kernel's `f-fsid` is per boot;
   `fs-id` returns an unstable `f-fsid`,
   which is the honest answer for a filesystem whose contents vanish at reboot ([decision](../decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md),
   "Volumes that keep an identity that may change").
-- **FUSE on Linux,
-  including rclone and the Flatpak document portal**:
+- FUSE on Linux,
+  including rclone and the Flatpak document portal:
   every FUSE mount has `f_fsid` zero,
   so `fs-id` refuses zero and returns an unstable `device-number`
   ([decision](../decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md);
   `resolving_an_identity.rs:484-512`).
   rclone over a cloud backend and a `/run/flatpak/doc/...` portal folder are therefore both "no lasting identity".
-- **Network shares**:
+- Network shares:
   on Windows a mapped share resolves to `\\server\share`,
   which has no drive letter,
   so the serial check refuses and `device-number` answers,
@@ -230,15 +230,15 @@ The mechanisms are listed in `identity_text.rs:70-146`:
   `findmnt` normally prints no UUID for them and `f-fsid`/`device-number` would be unstable.
   **trial** L1 records what `findmnt` and `fs-id` print for NFS,
   CIFS and overlayfs on Linux.
-- **macOS SMB shares**:
+- macOS SMB shares:
   same as any network share,
   `df -P` names no `/dev/` device,
   so no Volume UUID is asked and the answer is unstable.
-- **macOS on ZFS**:
+- macOS on ZFS:
   `diskutil` is asked like any volume;
   nobody has looked at its answer ([decision](../decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md),
   "Limits").
-- **Inside a Flatpak sandbox**:
+- Inside a Flatpak sandbox:
   `/proc/self/mountinfo` is the sandbox's mount table,
   and a bind mount of `xdg-music` or another host path keeps the backing filesystem
   ([the Flatpak record](music-player-desktop-as-a-flatpak.md),
@@ -595,17 +595,17 @@ or a folder from before the mark existed):
 
 ### What the player holds open on the drive today
 
-- **Playing track**:
+- Playing track:
   `ReadAhead::play` starts a `HeldFile` (`desktop-app/src/read_ahead.rs:291-325`),
   whose reading thread opens the file (`read_ahead.rs:193-211`) and reads it in 128 KiB pieces (`truepeak-core/src/read_ahead_state.rs:66`,
   `read_ahead_fill.rs`).
   When the whole file is in memory the reading thread drops the drive and closes the file:
   `if held.is_whole() { open_drive = None; }` (`truepeak-core/src/read_ahead_fill.rs:136-158`).
   So after the first moments of a track the playing file is no longer open on the drive at all.
-- **Next track**:
+- Next track:
   `ReadAhead::keep_next` starts the same reader for the following track while the playing one is whole (`desktop-app/src/read_ahead.rs:327-380`),
   so that track's file can be open until it too is whole.
-- **Measuring**:
+- Measuring:
   the background sweep decodes each track through `truepeak.rs:304` (`decode::open`) which opens the file directly with `File::open` (`decode.rs:507-531`) and keeps it open while the whole track is decoded;
   the length probe opens and closes a file per track (`duration_probe.rs:105`),
   and a few cache lookups open a file only to read its content id (`peakcache_service/actor.rs:669`,
@@ -615,7 +615,7 @@ or a folder from before the mark existed):
   `SweepGate` (`sweep_gate.rs:65-190`),
   which stops new claims and parks workers,
   but a track already claimed finishes (`measure.rs:496-508`).
-- **Facts and listening state**:
+- Facts and listening state:
   each write opens a file,
   writes,
   forces it to disk and closes;
@@ -623,17 +623,17 @@ or a folder from before the mark existed):
   renames and deletes the old one (`desktop_cache_folder.rs`).
   The writer-number lock lives in the app folder,
   not on the drive (`music_folder_cache.rs:974-1145`).
-- **Decoder child**:
+- Decoder child:
   only for HE-AAC files,
   `ffmpeg` is started with the track path and reads it while decoding (`decode_he_aac.rs:76-178`).
-- **Watcher**:
+- Watcher:
   on Linux inotify,
   on macOS FSEvents,
   on Windows `ReadDirectoryChangesW` through `notify` (`watch.rs:1-20`).
   Whether each keeps the volume from being unmounted is **trial** E1;
   on Linux an inotify watch does not itself hold a file open,
   but this is not assumed for the other systems.
-- **No idle file**:
+- No idle file:
   with nothing playing and nothing measuring,
   the player holds no music file open;
   the hidden folder is read only during opens and writes.
@@ -866,7 +866,7 @@ It is a package of its own under D154,
 Each piece has a check that shows it before the next one starts.
 The pieces do not change product code in this run.
 
-1. **Mount table package and the way back in `fs-id`**
+1. Mount table package and the way back in `fs-id`
    - New `package/mounted-volumes/core-rust` built from cargo-shadow's `lean_mounts` field model and live `statx` check with search-shadow's byte-exact mountinfo decoding;
      Linux `/proc/self/mountinfo` first,
      then macOS `df`/`statfs` and Windows volume enumeration.
@@ -927,7 +927,7 @@ The pieces do not change product code in this run.
      fake backends for the event and approval order on Linux;
      captured D-Bus job messages through a private `dbus-daemon`;
      trials E2 to E4 on real systems.
-4. **The player closes its handles and lets go**
+4. The player closes its handles and lets go
    - `read_ahead.rs:291-383` gains a way to drop the playing and next drives without waiting for a blocked read;
      `read_ahead_fill.rs:156` already closes a whole file;
      make the measurement path (`measure/shared_by_sweeps.rs:49`,
@@ -954,7 +954,7 @@ The pieces do not change product code in this run.
      flush finished,
      acknowledgement given;
      a cancelled removal resumes.
-5. **Flatpak and the portal grant**
+5. Flatpak and the portal grant
    - Manifest permission decision (`--system-talk-name=org.freedesktop.UDisks2`) and the Permissions page entry;
      search `/run/flatpak/doc` candidates for the saved relative folder and mark;
      when `findmnt` inside the sandbox prints no UUID (trial F1),
@@ -971,8 +971,8 @@ but the order above keeps the identity in place first so no work is wasted on a 
 
 ## Questions only the owner can answer
 
-- **Q1.
-  What should the window say when a drive cannot be recognized or two drives match?**
+- Q1.
+  What should the window say when a drive cannot be recognized or two drives match?
   Recommendation:
   a D148 nearly-whole-window state with the header's "Open a folder" button and one short sentence saying the player cannot tell which drive this is and that opening the folder chooses it again;
   no promise that it opens by itself,
@@ -980,9 +980,9 @@ but the order above keeps the identity in place first so no work is wasted on a 
   The alternative is to reuse the D150 "not there right now" words,
   which are false while the drive is attached,
   or to open by path and accept the risk.
-- **Q2.
+- Q2.
   Should every writable library get the `library-mark` file in its hidden folder,
-  even when `fs-id` has a lasting identity?**
+  even when `fs-id` has a lasting identity?
   Recommendation:
   yes.
   It is one small extra file in a folder the person already accepted (the cache in the music folder),
@@ -991,18 +991,18 @@ but the order above keeps the identity in place first so no work is wasted on a 
   The alternative,
   writing it only when `fs-id` lacks a lasting identity,
   keeps folders with no mark and cannot catch a duplicated serial.
-- **Q3.
+- Q3.
   When a track is playing and an eject asks the player to let go,
   should the player pause and approve,
-  or refuse the eject until the track ends or is buffered whole?**
+  or refuse the eject until the track ends or is buffered whole?
   Recommendation:
   pause and approve.
   An eject the person asked for should work;
   the position is saved and the track restores paused when the drive returns.
   Refusing would put the player in the system's "busy" list and surprise the person.
-- **Q4.
+- Q4.
   Should the Flatpak manifest ask for `--system-talk-name=org.freedesktop.UDisks2` to see UDisks unmount jobs,
-  with that shown on the Permissions page?**
+  with that shown on the Permissions page?
   Recommendation:
   yes,
   because without it an eject in the Flatpak has only the no-notice path,
@@ -1019,7 +1019,7 @@ Do not keep any trial's output in a committed file.
 
 ### Flatpak
 
-- **Trial F1**:
+- Trial F1:
   in the built Flatpak with `--filesystem=xdg-music` and an ext4 home,
   run `findmnt --target "$HOME/Music" --output=UUID --noheadings` and `fs-id "$HOME/Music"` (build `fs-id` into the app or a test module).
   Record whether `findmnt` exists,
@@ -1027,7 +1027,7 @@ Do not keep any trial's output in a committed file.
   and whether `fs-id` says stable or runtime.
   Also grant a folder through the portal and run `fs-id` on `/run/flatpak/doc/<id>/...`,
   recording `device-number` and whether the mark is found.
-- **Trial F2**:
+- Trial F2:
   grant a folder on a vfat USB drive through the portal,
   quit the app,
   unmount and remount it at another mount point,
@@ -1035,7 +1035,7 @@ Do not keep any trial's output in a committed file.
   Record whether the old `/run/flatpak/doc/<id>` path still opens,
   whether a new doc id appears,
   and whether the mark finds the library under the new path.
-- **Trial F3**:
+- Trial F3:
   inside the Flatpak,
   register a UDisks2 job watch,
   eject the drive from the desktop,
@@ -1044,13 +1044,13 @@ Do not keep any trial's output in a committed file.
 
 ### Linux
 
-- **Trial L1**:
+- Trial L1:
   on a host with NFS,
   CIFS and an overlay mount (or a loopback file),
   run `findmnt --target <path> --output=UUID,SOURCE,FSTYPE` and `fs-id <path>`.
   Record the identity source,
   stability and whether `f-fsid` is nonzero.
-- **Trial L2**:
+- Trial L2:
   with a UDisks-managed USB drive,
   play a track,
   start measuring,
@@ -1060,7 +1060,7 @@ Do not keep any trial's output in a committed file.
   the unmount error or success,
   the busy dialog and its retries,
   and what the app closed.
-- **Trial L3**:
+- Trial L3:
   the same drive,
   plain `umount /run/media/<user>/<label>` while playing a whole-read-ahead track and while measuring:
   record the busy error,
@@ -1069,7 +1069,7 @@ Do not keep any trial's output in a committed file.
 
 ### macOS
 
-- **Trial M1**:
+- Trial M1:
   on the Apple Silicon Mac,
   format one exFAT and one FAT32 drive on Linux and one NTFS drive on Windows (or exFAT/FAT again with a different formatter).
   Run `diskutil info -plist`,
@@ -1081,7 +1081,7 @@ Do not keep any trial's output in a committed file.
   On an SMB share,
   record `df -P`,
   `diskutil` and `fs-id`.
-- **Trial E2**:
+- Trial E2:
   with a test build,
   register the unmount and eject approvals,
   play a track,
@@ -1093,7 +1093,7 @@ Do not keep any trial's output in a committed file.
   whether the eject succeeds on the first attempt,
   and what happens after a cancelled eject.
   Repeat with a pulled cable and record `didUnmount` and the sound and messages.
-- **Trial E3**:
+- Trial E3:
   with the test build,
   plug the same drive again at `/Volumes/Music 1`;
   record the window,
@@ -1102,7 +1102,7 @@ Do not keep any trial's output in a committed file.
 
 ### Windows
 
-- **Trial E4**:
+- Trial E4:
   in a Windows virtual machine with a second virtual disk,
   run a test build that registers the volume handle,
   play a track and measure,
@@ -1143,11 +1143,9 @@ The owner has said nothing about it.
 - Which removal asks the question:
   a mounted VHDX does not answer `CM_Request_Device_EjectW`.
   On its disk node (capabilities `0x62`,
-  `CM_DEVCAP_EJECTSUPPORTED` set)
-  the call returned 23 (`CR_REMOVE_VETOED`) with veto type 8
+  `CM_DEVCAP_EJECTSUPPORTED` set) the call returned 23 (`CR_REMOVE_VETOED`) with veto type 8
   (`PNP_VetoIllegalDeviceRequest`,
-  "The device does not support the specified operation")
-  ([Microsoft `CM_Request_Device_EjectW`][win-eject]).
+  "The device does not support the specified operation") ([Microsoft `CM_Request_Device_EjectW`][win-eject]).
   Its PnP removal query came from `CM_Query_And_Remove_SubTreeW` with flags 3
   (`CM_REMOVE_UI_NOT_OK | CM_REMOVE_NO_RESTART`),
   which needs `SeLoadDriverPrivilege`:
@@ -1206,8 +1204,7 @@ The owner has said nothing about it.
   The player had logged leaving and let go at once,
   then after about 6.5 seconds logged `the drive stays; going on`.
   The delay was the package's five second quiet deadline:
-  neither that program saw a
-  `DBT_DEVICEQUERYREMOVEFAILED` (0x8002) nor did the player get an earlier one.
+  neither that program saw a `DBT_DEVICEQUERYREMOVEFAILED` (0x8002) nor did the player get an earlier one.
   The drive stayed and the player stayed alive;
   whether playback resumed was not observed
   because the track was already whole in memory.
@@ -1247,8 +1244,7 @@ and a paused player never looked at the folder again
 the state then tells `Removed` for the old mount point and `Mounted` for the new one.
 - Tests and checks on a rented Linux machine:
 `monochromatic-drive-unmount-notice` 18 passed,
-including `a_volume_broadcast_is_heard_as_a_look` and
-`a_mount_point_that_moves_tells_removed_then_mounted`;
+including `a_volume_broadcast_is_heard_as_a_look` and `a_mount_point_that_moves_tells_removed_then_mounted`;
 `music-player` 41 passed,
 including `a_drive_under_another_path_while_the_old_one_is_gone_is_found_there`;
 Clippy passed for both packages;

@@ -50,47 +50,58 @@ and this program needs the same place.
 
 ## Quirks it deals with
 
-- **Stand-ins in builds.**
-  In a terminal with stand-ins it names our program for the steps of a build.
-- **The address of a proxy on this computer.**
-  Podman copies it into every container,
-  where nobody answers
-  ([page](../troubleshooting/podman-copies-the-address-of-a-proxy-on-this-computer-into-every-container.md)).
-  It adds `--http-proxy=false` when the address is on this computer and nobody chose otherwise.
-- **A lost file of a running container that stops every command.**
-  It puts the number of the process back,
-  under the conditions of
-  [the page](../troubleshooting/rootless-podman-invalid-internal-status-when-pause-process-status-is-read.md),
-  and only when the pause process is gone.
-- **`podman system migrate` and `podman system reset` by an agent.**
-  They stop the containers of everybody.
-  It refuses them for agents while a container runs,
-  and says why.
-- **A folder that Podman cannot see.**
-  A worktree that was mounted after Podman's pause process started looks empty to it
-  ([page](../troubleshooting/podman-cannot-see-a-zfs-worktree-mounted-after-its-pause-process-started.md)).
-  It says so before the build or the start fails.
-- **A call from a place that may not see Podman's own process.**
-  Our Pi runs live in a user namespace of their own.
-  Podman cannot read its pause process from there,
-  takes it for a stranger,
-  deletes the account's note about it
-  and then fails,
-  because it may not make a new one there either.
-  Until somebody calls Podman from outside,
-  no Pi run has it,
-  and the old process stays behind.
-  This was reproduced on 2026-12-27 with a private Podman,
-  after it had stopped a build of the gate.
-  The program in front does not start the real one there,
-  leaves the note alone
-  and says how to call it from outside.
-  Calls that need no process of Podman's,
-  such as `--version`,
-  answer as before.
-  The real program deletes the note for `--version` as well,
-  so it must not find the note then.
-  [The page about it](../troubleshooting/rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace.md).
+### Stand-ins in builds
+
+In a terminal with stand-ins it names our program for the steps of a build.
+
+### The address of a proxy on this computer
+
+Podman copies it into every container,
+where nobody answers
+([page](../troubleshooting/podman-copies-the-address-of-a-proxy-on-this-computer-into-every-container.md)).
+It adds `--http-proxy=false` when the address is on this computer and nobody chose otherwise.
+
+### A lost file of a running container that stops every command
+
+It puts the number of the process back,
+under the conditions of
+[the page](../troubleshooting/rootless-podman-invalid-internal-status-when-pause-process-status-is-read.md),
+and only when the pause process is gone.
+
+### `podman system migrate` and `podman system reset` by an agent
+
+They stop the containers of everybody.
+It refuses them for agents while a container runs,
+and says why.
+
+### A folder that Podman cannot see
+
+A worktree that was mounted after Podman's pause process started looks empty to it
+([page](../troubleshooting/podman-cannot-see-a-zfs-worktree-mounted-after-its-pause-process-started.md)).
+It says so before the build or the start fails.
+
+### A call from a place that may not see Podman's own process
+
+Our Pi runs live in a user namespace of their own.
+Podman cannot read its pause process from there,
+takes it for a stranger,
+deletes the account's note about it
+and then fails,
+because it may not make a new one there either.
+Until somebody calls Podman from outside,
+no Pi run has it,
+and the old process stays behind.
+This was reproduced on 2026-12-27 with a private Podman,
+after it had stopped a build of the gate.
+The program in front does not start the real one there,
+leaves the note alone
+and says how to call it from outside.
+Calls that need no process of Podman's,
+such as `--version`,
+answer as before.
+The real program deletes the note for `--version` as well,
+so it must not find the note then.
+[The page about it](../troubleshooting/rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace.md).
 
 ## Cleaning up becomes a part of it
 
@@ -109,7 +120,7 @@ which is a program of its own with an hourly timer that somebody has to install:
   and `podman-shadow lean` is what a person types for a pass by hand.
   The package `package/podman/lean`,
   its release and its row in the lock go.
-- **Nothing is installed.**
+- Nothing is installed.
   A call of `podman` that can leave something behind starts the service when it is not running,
   and goes on without waiting for it.
 - The service makes a pass when the last one is an hour old,
@@ -131,28 +142,28 @@ which is a program of its own with an hourly timer that somebody has to install:
 What the session that wrote `podman-lean` holds against a service that starts on demand,
 and what is required therefore:
 
-- **Only the owner's own storage.**
+- Only the owner's own storage.
   Tests and agents call `podman` with a `HOME`,
   `XDG_*` or `CONTAINERS_*` of their own.
   Such a call starts no service and is not remembered,
   and the service never takes over the environment of a caller.
   A pass over another storage is the one way in which this could remove what it should not.
-- **It does not wake itself.**
+- It does not wake itself.
   A pass calls the real `/usr/bin/podman` and never the one in front.
 - **It remembers the main checkout** and not each worktree,
   because about a hundred of them stand at once and vanish by the hour.
   A checkout that cannot be read just now is not gone:
   nothing named goes in that pass.
-- **The state folder stays where it is,**
+- The state folder stays where it is,
   with its clock and its lock.
   A new one would start every age anew,
   and the lock keeps the old timer and the service from working at once.
   Taking the old units away is a step that can be repeated safely.
-- **The end waits for a pass that runs,**
+- The end waits for a pass that runs,
   and a call in the moment of the end finds the service or starts a new one.
-- **A stop of the service leaves Podman's pause process alone,**
+- A stop of the service leaves Podman's pause process alone,
   also when the pass was the first `podman` of the session.
-- **Without a manager of the account,**
+- Without a manager of the account,
   as in containers and on GitHub's machines,
   the call goes on without a word and without waiting.
 - The limits of today's unit go along.
