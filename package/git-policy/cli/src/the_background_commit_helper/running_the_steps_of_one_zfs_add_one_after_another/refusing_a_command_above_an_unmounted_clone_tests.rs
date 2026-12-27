@@ -1,7 +1,8 @@
 //! What:
 //!  Controls of the rule for a command in the folder of an unmounted clone,
 //!  shown with stand-ins for the mount,
-//!  the claim and the chdir.
+//!  the claim,
+//!  the request and the chdir.
 //! Why:
 //!  The guest arm proves the real mount;
 //!  these controls prove every branch of the decision without a pool.
@@ -11,9 +12,11 @@
 //! expect(standingAtAnUnmountedClone(...)).toEqual({ kind: 'usual' });
 //! ```
 
-use super::{
+use super::standing_at_an_unmounted_clone;
+use super::super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::{
+    LiveTheUnmountedClone,
+    MountBack,
     UnmountedCloneSeams,
-    standing_at_an_unmounted_clone,
 };
 use super::super::unfinished_add_recovery_slots::Standing;
 use crate::converting_the_main_checkout::single_owner_claim::BusyOwner;
@@ -23,6 +26,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::cell::RefCell;
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
@@ -36,10 +40,14 @@ struct StandIn {
     device_before: Option<u64>,
     device_after: Option<u64>,
     cwd_on_mounted_device: bool,
-    owner: Option<BusyOwner>,
+    claim_owner: Option<BusyOwner>,
     request_fails: bool,
+    wait_result: Option<u64>,
+    owner_is_removal: bool,
+    files: Option<(Vec<OsString>, bool)>,
     enter_fails: bool,
     requested: Rc<RefCell<bool>>,
+    waited: Rc<RefCell<bool>>,
     entered: Rc<RefCell<Option<PathBuf>>>,
 }
 
@@ -64,25 +72,48 @@ impl UnmountedCloneSeams for StandIn {
         return Ok(self.cwd_on_mounted_device);
     }
 
-    fn live_owner(
+    fn request_mount_back(
         &self,
         _common_dir: &Path,
         _slot: &str,
-    ) -> Result<Option<BusyOwner>, String> {
-        return Ok(self.owner.clone());
+        _record: &BindingRecord,
+        _slot_path: &Path,
+    ) -> Result<MountBack, String> {
+        if let Some(owner) = &self.claim_owner {
+            return Ok(MountBack::ClaimHeldByAnother(owner.clone()));
+        }
+        *self.requested.borrow_mut() = true;
+        if self.request_fails {
+            return Ok(MountBack::Failed(String::from(
+                "the handler refused the mount",
+            )));
+        }
+        return Ok(MountBack::Mounted);
     }
 
-    fn request_mount_back(
+    fn wait_for_mount_back(
+        &self,
+        _slot_path: &Path,
+        _record: &BindingRecord,
+    ) -> Result<Option<u64>, String> {
+        *self.waited.borrow_mut() = true;
+        return Ok(self.wait_result);
+    }
+
+    fn holder_is_a_removal(
         &self,
         _common_dir: &Path,
         _record: &BindingRecord,
         _slot_path: &Path,
-    ) -> Result<(), String> {
-        *self.requested.borrow_mut() = true;
-        if self.request_fails {
-            return Err(String::from("the handler refused the mount"));
-        }
-        return Ok(());
+    ) -> Result<bool, String> {
+        return Ok(self.owner_is_removal);
+    }
+
+    fn files_besides_git(
+        &self,
+        _slot_path: &Path,
+    ) -> Result<Option<(Vec<OsString>, bool)>, String> {
+        return Ok(self.files.clone());
     }
 
     fn enter_mounted(
@@ -112,24 +143,46 @@ fn a_case(name: &str) -> (PathBuf, PathBuf, PathBuf, BindingRecord) {
     return (common, slot, root, record);
 }
 
+/// A stand-in with the ordinary defaults.
+fn a_stand_in(
+    device_before: Option<u64>,
+    device_after: Option<u64>,
+) -> (
+    StandIn,
+    Rc<RefCell<bool>>,
+    Rc<RefCell<bool>>,
+    Rc<RefCell<Option<PathBuf>>>,
+) {
+    let requested = Rc::new(RefCell::new(false));
+    let waited = Rc::new(RefCell::new(false));
+    let entered = Rc::new(RefCell::new(None));
+    return (
+        StandIn {
+            device_before,
+            device_after,
+            cwd_on_mounted_device: true,
+            claim_owner: None,
+            request_fails: false,
+            wait_result: None,
+            owner_is_removal: false,
+            files: None,
+            enter_fails: false,
+            requested: Rc::clone(&requested),
+            waited: Rc::clone(&waited),
+            entered: Rc::clone(&entered),
+        },
+        requested,
+        waited,
+        entered,
+    );
+}
+
 /// A mounted clone runs as usual,
 /// and asks for nothing.
 #[test]
 fn a_mounted_clone_runs_as_usual_and_asks_for_nothing() {
     let (common, slot, root, record) = a_case("mounted");
-    let requested = Rc::new(RefCell::new(false));
-    let entered = Rc::new(RefCell::new(None));
-    let seams: StandIn = StandIn {
-        device_before: Some(7),
-        device_after: Some(7),
-
-        cwd_on_mounted_device: true,
-        owner: None,
-        request_fails: false,
-        enter_fails: false,
-        requested: Rc::clone(&requested),
-        entered: Rc::clone(&entered),
-    };
+    let (seams, requested, waited, entered) = a_stand_in(Some(7), Some(7));
     let standing: Standing = standing_at_an_unmounted_clone(
         common.as_path(),
         "topic",
@@ -140,6 +193,7 @@ fn a_mounted_clone_runs_as_usual_and_asks_for_nothing() {
     );
     assert_eq!(standing, Standing::Usual);
     assert!(!*requested.borrow(), "a mounted clone asks for no mount");
+    assert!(!*waited.borrow(), "a mounted clone waits for nothing");
     assert!(
         entered.borrow().is_none(),
         "a mounted clone moves no folder"
@@ -147,28 +201,41 @@ fn a_mounted_clone_runs_as_usual_and_asks_for_nothing() {
     remove(root.as_path());
 }
 
-/// An unmounted clone with a live removal refuses at once,
-/// without asking for a mount.
+/// A shell still standing in the bare folder enters the mounted tree on its next command.
+#[test]
+fn a_mounted_clone_beside_a_shell_in_the_bare_folder_enters_the_mounted_folder() {
+    let (common, slot, root, record) = a_case("mounted-bare-shell");
+    let (mut seams, requested, _waited, entered) = a_stand_in(Some(7), Some(7));
+    seams.cwd_on_mounted_device = false;
+    let standing: Standing = standing_at_an_unmounted_clone(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+    );
+    assert_eq!(standing, Standing::Usual);
+    assert!(!*requested.borrow(), "a mounted clone asks for no mount");
+    assert_eq!(
+        entered.borrow().as_deref(),
+        Some(slot.as_path()),
+        "the shell enters the mounted folder"
+    );
+    remove(root.as_path());
+}
+
+/// An unmounted clone beside a live removal refuses in one line and writes no mount request.
 #[test]
 fn an_unmounted_clone_beside_a_live_removal_is_refused_in_one_line() {
     let (common, slot, root, record) = a_case("live");
-    let requested = Rc::new(RefCell::new(false));
-    let entered = Rc::new(RefCell::new(None));
-    let seams: StandIn = StandIn {
-        device_before: None,
-        device_after: None,
-
-        cwd_on_mounted_device: true,
-        owner: Some(BusyOwner {
-            pid: 77,
-            path: common.join("topic.claim.1"),
-            forced_act_since: None,
-        }),
-        request_fails: false,
-        enter_fails: false,
-        requested: Rc::clone(&requested),
-        entered: Rc::clone(&entered),
-    };
+    let (mut seams, requested, waited, entered) = a_stand_in(None, None);
+    seams.claim_owner = Some(BusyOwner {
+        pid: 77,
+        path: common.join("topic.claim.1"),
+        forced_act_since: None,
+    });
+    seams.owner_is_removal = true;
     let Standing::Refused(line): Standing = standing_at_an_unmounted_clone(
         common.as_path(),
         "topic",
@@ -188,30 +255,58 @@ fn an_unmounted_clone_beside_a_live_removal_is_refused_in_one_line() {
     assert!(line.contains("cancel-worktree-removal"), "{line}");
     assert!(
         !*requested.borrow(),
-        "a live removal sends no mount request"
+        "a live removal's claim is not overwritten by a mount request"
+    );
+    assert!(*waited.borrow(), "the command waits for the mount");
+    assert!(entered.borrow().is_none());
+    remove(root.as_path());
+}
+
+/// Two commands at once:
+/// the one that finds the claim held waits for the mount,
+/// writes no request of its own,
+/// and goes on once the clone is mounted.
+#[test]
+fn a_command_beside_another_command_asking_for_the_mount_waits_and_goes_on() {
+    let (common, slot, root, record) = a_case("two-commands");
+    let (mut seams, requested, waited, entered) = a_stand_in(None, Some(7));
+    seams.cwd_on_mounted_device = false;
+    seams.claim_owner = Some(BusyOwner {
+        pid: 88,
+        path: common.join("topic.claim.1"),
+        forced_act_since: None,
+    });
+    seams.wait_result = Some(7);
+    let standing: Standing = standing_at_an_unmounted_clone(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+    );
+    assert_eq!(standing, Standing::Usual);
+    assert!(
+        !*requested.borrow(),
+        "the second command writes no second mount request"
+    );
+    assert!(*waited.borrow(), "the second command waits for the mount");
+    assert_eq!(
+        entered.borrow().as_deref(),
+        Some(slot.as_path()),
+        "the shell enters the mounted folder"
     );
     remove(root.as_path());
 }
 
-/// An unmounted clone with no live removal asks for the mount back,
+/// An unmounted clone with no holder asks for the mount back,
 /// waits for it,
 /// and enters the mounted worktree when the folder lies in the slot.
 #[test]
 fn an_unmounted_clone_asks_for_the_mount_and_enters_the_mounted_folder() {
     let (common, slot, root, record) = a_case("mounts");
-    let requested = Rc::new(RefCell::new(false));
-    let entered = Rc::new(RefCell::new(None));
-    let seams: StandIn = StandIn {
-        device_before: None,
-        device_after: Some(7),
-
-        cwd_on_mounted_device: true,
-        owner: None,
-        request_fails: false,
-        enter_fails: false,
-        requested: Rc::clone(&requested),
-        entered: Rc::clone(&entered),
-    };
+    let (mut seams, requested, _waited, entered) = a_stand_in(None, Some(7));
+    seams.cwd_on_mounted_device = false;
     let standing: Standing = standing_at_an_unmounted_clone(
         common.as_path(),
         "topic",
@@ -234,19 +329,7 @@ fn an_unmounted_clone_asks_for_the_mount_and_enters_the_mounted_folder() {
 #[test]
 fn a_command_outside_the_slot_asks_for_the_mount_and_stays_where_it_is() {
     let (common, slot, root, record) = a_case("outside");
-    let requested = Rc::new(RefCell::new(false));
-    let entered = Rc::new(RefCell::new(None));
-    let seams: StandIn = StandIn {
-        device_before: None,
-        device_after: Some(7),
-
-        cwd_on_mounted_device: true,
-        owner: None,
-        request_fails: false,
-        enter_fails: false,
-        requested: Rc::clone(&requested),
-        entered: Rc::clone(&entered),
-    };
+    let (seams, requested, _waited, entered) = a_stand_in(None, Some(7));
     let standing: Standing = standing_at_an_unmounted_clone(
         common.as_path(),
         "topic",
@@ -269,19 +352,8 @@ fn a_command_outside_the_slot_asks_for_the_mount_and_stays_where_it_is() {
 #[test]
 fn a_mount_that_does_not_come_back_is_refused_in_one_line() {
     let (common, slot, root, record) = a_case("refused");
-    let requested = Rc::new(RefCell::new(false));
-    let entered = Rc::new(RefCell::new(None));
-    let seams: StandIn = StandIn {
-        device_before: None,
-        device_after: None,
-
-        cwd_on_mounted_device: true,
-        owner: None,
-        request_fails: true,
-        enter_fails: false,
-        requested: Rc::clone(&requested),
-        entered: Rc::clone(&entered),
-    };
+    let (mut seams, requested, _waited, entered) = a_stand_in(None, None);
+    seams.request_fails = true;
     let Standing::Refused(line): Standing = standing_at_an_unmounted_clone(
         common.as_path(),
         "topic",
@@ -296,7 +368,44 @@ fn a_mount_that_does_not_come_back_is_refused_in_one_line() {
     assert!(line.contains("is not mounted"), "{line}");
     assert!(line.contains("no file is lost"), "{line}");
     assert!(line.contains("Type the same command again"), "{line}");
+    assert!(*requested.borrow());
     assert!(entered.borrow().is_none(), "no folder is entered");
+    remove(root.as_path());
+}
+
+/// Files in the bare folder below the mount refuse with their names,
+/// say none is lost,
+/// and name cancel-worktree-removal to move them aside whole.
+#[test]
+fn files_in_the_bare_folder_are_named_with_the_command_that_moves_them_aside() {
+    let (common, slot, root, record) = a_case("files");
+    let (mut seams, requested, waited, entered) = a_stand_in(None, None);
+    seams.files = Some((vec![OsString::from("draft.txt")], false));
+    let Standing::Refused(line): Standing = standing_at_an_unmounted_clone(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+    ) else {
+        panic!("files in the bare folder must be refused");
+    };
+    assert_eq!(line.lines().count(), 1, "{line}");
+    assert!(line.contains("below the mount"), "{line}");
+    assert!(line.contains("draft.txt"), "{line}");
+    assert!(line.contains("no file is lost"), "{line}");
+    assert!(
+        line.contains("git monochromatic-git-policy-cli cancel-worktree-removal -- "),
+        "{line}"
+    );
+    assert!(
+        line.contains("moves those files aside whole and mount"),
+        "{line}"
+    );
+    assert!(!*requested.borrow(), "no mount request is written");
+    assert!(!*waited.borrow(), "nothing is waited for");
+    assert!(entered.borrow().is_none());
     remove(root.as_path());
 }
 
@@ -314,5 +423,38 @@ fn a_worktree_listing_keeps_its_own_route() {
             Some(slot.as_path()),
         );
     assert_eq!(standing, Standing::Usual);
+    remove(root.as_path());
+}
+
+/// The live request takes the slot's claim and reports a busy owner without writing a request.
+#[test]
+fn the_live_mount_request_reports_a_held_claim_without_writing() {
+    let (common, slot, root, record) = a_case("live-claim");
+    let home = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(common.as_path());
+    std::fs::create_dir_all(home.as_path()).expect("the claim folder");
+    let held = crate::converting_the_main_checkout::single_owner_claim::take_claim(
+        home.as_path(),
+        crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix("topic").as_os_str(),
+    )
+    .expect("the claim can be taken");
+    let _claim = match held {
+        crate::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(claim) => claim,
+        other => panic!("the fixture claim is held: {other:?}"),
+    };
+    let live = LiveTheUnmountedClone;
+    let answer = <LiveTheUnmountedClone as UnmountedCloneSeams>::request_mount_back(
+        &live,
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+    )
+    .expect("a held claim is an answer");
+    match answer {
+        MountBack::ClaimHeldByAnother(owner) => {
+            assert_eq!(owner.pid, i64::from(std::process::id()));
+        }
+        other => panic!("a held claim must not be overwritten: {other:?}"),
+    }
     remove(root.as_path());
 }

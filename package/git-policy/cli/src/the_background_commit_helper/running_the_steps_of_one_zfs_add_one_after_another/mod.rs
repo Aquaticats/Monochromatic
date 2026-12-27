@@ -192,6 +192,8 @@
 //!   the two refusals of a command that would work in a folder settling an add can take away.
 //! - `unfinished_add_settling_one_slot.rs`:
 //!   settling the unfinished add of one slot under that slot's claim.
+//! - `the_mount_request_and_seams_of_a_command_above_an_unmounted_clone.rs`:
+//!   the live seams a command in the folder of an unmounted clone asks.
 //! - `refusing_a_command_above_an_unmounted_clone.rs`:
 //!   asking for the mount back before a command runs in the bare folder of an unmounted clone.
 //! - `refusing_a_command_in_the_folder_of_an_unfinished_add.rs`:
@@ -429,6 +431,8 @@ pub mod add_route_run;
 mod refusing_a_command_in_the_folder_of_an_unfinished_add;
 
 /// Asking for the mount back before a command runs in the bare folder of an unmounted clone.
+mod the_mount_request_and_seams_of_a_command_above_an_unmounted_clone;
+
 mod refusing_a_command_above_an_unmounted_clone;
 
 mod unfinished_add_finish;

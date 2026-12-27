@@ -18,177 +18,19 @@
 //! ```
 
 use super::unfinished_add_recovery_slots::Standing;
-use crate::converting_the_main_checkout::single_owner_claim::{
-    BusyOwner,
-    live_owner_of,
+pub(super) use super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::LiveTheUnmountedClone;
+use super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::{
+    MountBack,
+    UnmountedCloneSeams,
 };
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
+use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::clone_slot_folder_contents::listed_slot_entries_text;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
-use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
-    claim_prefix,
-    home_folder,
-};
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_reversing_request::{
-    ExpectedMount,
-    LiveTheMountRequest,
-    TheMountRequest,
-    the_reversing_intent,
-    verify_the_mount_answer,
-};
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options;
+use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
-
-/// What:
-///  The machine answers this rule reads.
-/// Why:
-///  A control shows every branch without a pool,
-///  a mount table or a claim file,
-///  and the release reads the same seams.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface UnmountedCloneSeams { mountStands; liveOwner; requestMountBack; enterMounted }
-/// ```
-pub(super) trait UnmountedCloneSeams {
-    /// The device of the clone's own mount at the slot,
-    /// when it stands there.
-    fn mount_device(
-        &self,
-        slot_path: &Path,
-        clone_dataset: &str,
-    ) -> Result<Option<u64>, String>;
-    /// Whether this process's working folder is already on that mounted device.
-    fn process_is_in_mounted_tree(
-        &self,
-        process_start: &Path,
-        mounted_device: u64,
-    ) -> Result<bool, String>;
-    /// The live process holding the slot's claim,
-    /// if one does.
-    fn live_owner(
-        &self,
-        common_dir: &Path,
-        slot: &str,
-    ) -> Result<Option<BusyOwner>, String>;
-    /// Ask the root handler for the mount back and wait with its bound.
-    fn request_mount_back(
-        &self,
-        common_dir: &Path,
-        record: &BindingRecord,
-        slot_path: &Path,
-    ) -> Result<(), String>;
-    /// Move this process into the mounted worktree so its relative names reach the clone.
-    fn enter_mounted(
-        &self,
-        process_start: &Path,
-    ) -> Result<(), String>;
-}
-
-/// What:
-///  The release answers over this machine.
-/// Why:
-///  One value keeps the trait's live arms together,
-///  and the controls never reach them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const live = new LiveTheUnmountedClone();
-/// ```
-pub(super) struct LiveTheUnmountedClone;
-
-impl UnmountedCloneSeams for LiveTheUnmountedClone {
-    fn mount_device(
-        &self,
-        slot_path: &Path,
-        clone_dataset: &str,
-    ) -> Result<Option<u64>, String> {
-        return the_mount_at(slot_path, clone_dataset)
-            .map(|found| return found.map(|mount| return mount.device));
-    }
-
-    fn process_is_in_mounted_tree(
-        &self,
-        _process_start: &Path,
-        mounted_device: u64,
-    ) -> Result<bool, String> {
-        use std::os::unix::fs::MetadataExt as _;
-        let here: std::fs::Metadata = std::fs::metadata(".").map_err(|error| {
-            return format!("this process's working folder cannot be examined ({error})");
-        })?;
-        return Ok(here.dev() == mounted_device);
-    }
-
-    fn live_owner(
-        &self,
-        common_dir: &Path,
-        slot: &str,
-    ) -> Result<Option<BusyOwner>, String> {
-        return live_owner_of(
-            home_folder(common_dir).as_path(),
-            claim_prefix(slot).as_os_str(),
-        )
-        .map_err(|error| return format!("{error:?}"));
-    }
-
-    fn request_mount_back(
-        &self,
-        common_dir: &Path,
-        record: &BindingRecord,
-        slot_path: &Path,
-    ) -> Result<(), String> {
-        let Some(clone_guid) = record.clone_guid else {
-            return Err(String::from("the record names no clone GUID"));
-        };
-        let request: LiveTheMountRequest =
-            LiveTheMountRequest::open(common_dir, record.clone_dataset.as_str(), clone_guid)
-                .map_err(|refusal| return refusal.message())?;
-        let intent = the_reversing_intent().map_err(|refusal| return refusal.message())?;
-        let answer = request
-            .request_the_mount(&intent)
-            .map_err(|refusal| return refusal.message())?;
-        let expected: ExpectedMount = ExpectedMount {
-            clone_guid,
-            clone_dataset: record.clone_dataset.clone(),
-            slot_path: slot_path.to_path_buf(),
-            nonce: intent.nonce.clone(),
-        };
-        verify_the_mount_answer(&answer, &expected).map_err(|refusal| return refusal.message())?;
-        return match the_mount_at(slot_path, record.clone_dataset.as_str())? {
-            Some(_mounted) => Ok(()),
-            None => Err(String::from("the slot still shows no mount")),
-        };
-    }
-
-    fn enter_mounted(
-        &self,
-        process_start: &Path,
-    ) -> Result<(), String> {
-        use std::ffi::CString;
-        use std::os::unix::ffi::OsStrExt as _;
-        let path: CString = match CString::new(process_start.as_os_str().as_bytes()) {
-            Ok(path) => path,
-            Err(_nul) => {
-                return Err(format!(
-                    "the working folder {} holds a zero byte",
-                    process_start.display()
-                ));
-            }
-        };
-        // SAFETY: `path` is a NUL-terminated string of this call's own stack and names the folder this process is
-        //  already in, now resolved again through the mount; `chdir` reads it and moves only this command's process.
-        if unsafe { libc::chdir(path.as_ptr()) } != 0 {
-            return Err(format!(
-                "the working folder {} could not be entered after the mount ({})",
-                process_start.display(),
-                std::io::Error::last_os_error()
-            ));
-        }
-        return Ok(());
-    }
-}
 
 /// Whether a process's working folder path lies at or below a slot path.
 fn lies_in_slot(
@@ -208,6 +50,29 @@ fn lies_in_slot(
         (Some(start), Some(slot)) => start.starts_with(slot.as_path()),
         _other => false,
     };
+}
+
+/// What:
+///  The line for a bare folder below the mount that holds files a program wrote there.
+/// Why:
+///  The root handler refuses to mount over them,
+///  and the person must know none is lost and that cancel-worktree-removal moves them aside whole.
+fn files_below_mount_line(
+    record: &BindingRecord,
+    slot_path: &Path,
+    main: &Path,
+    names: &[OsString],
+    more: bool,
+) -> String {
+    let operand: String =
+        operand_after_the_end_of_options(slot_path.as_os_str().as_encoded_bytes());
+    let listed: String = listed_slot_entries_text(names, more);
+    return format!(
+        "the worktree {} is not mounted, and the bare folder below the mount point holds files written there ({listed}); none is lost: no file is lost. This command did not run there. Type `git monochromatic-git-policy-cli cancel-worktree-removal -- {operand}` from {} to move those files aside whole and mount the clone of dataset {}.",
+        slot_path.display(),
+        main.display(),
+        record.clone_dataset
+    );
 }
 
 /// What:
@@ -280,65 +145,97 @@ pub(super) fn standing_at_an_unmounted_clone<S: UnmountedCloneSeams>(
             }
         };
     if let Some(device) = mounted_device {
-        if let Some(start) = process_start
-            && lies_in_slot(start, slot_path)
-        {
-            match seams.process_is_in_mounted_tree(start, device) {
-                Ok(true) => {}
-                Ok(false) => {
-                    if let Err(reason) = seams.enter_mounted(start) {
-                        return Standing::Refused(format!(
-                            "the worktree {} is mounted now, and no file is lost, but this command's working folder {} still stood in the bare folder and could not be entered in the mounted worktree ({reason}), so this command did not run. Type the same command again from the worktree's top folder {}.",
-                            slot_path.display(),
-                            start.display(),
-                            slot_path.display()
-                        ));
-                    }
-                }
-                Err(reason) => {
-                    return Standing::Refused(format!(
-                        "the worktree {} is mounted now, and no file is lost, but whether this command's working folder {} stands in the mounted tree could not be read ({reason}), so this command did not run. Type the same command again from the worktree's top folder {}.",
-                        slot_path.display(),
-                        start.display(),
-                        slot_path.display()
-                    ));
-                }
-            }
-        }
-        return Standing::Usual;
+        return after_the_mount(slot_path, process_start, device, seams);
     }
-    let owner: Option<BusyOwner> = match seams.live_owner(common_dir, slot) {
-        Ok(owner) => owner,
-        Err(_reason) => {
+    match seams.files_besides_git(slot_path) {
+        Ok(None) => {}
+        Ok(Some((names, more))) => {
+            return Standing::Refused(files_below_mount_line(
+                record,
+                slot_path,
+                main,
+                names.as_slice(),
+                more,
+            ));
+        }
+        Err(reason) => {
             return Standing::Refused(not_mounted_line(
                 record,
                 slot_path,
                 main,
                 None,
-                Some("whether a live removal holds the slot could not be read"),
+                Some(reason.as_str()),
             ));
         }
-    };
-    if let Some(live) = owner {
-        return Standing::Refused(not_mounted_line(
-            record,
-            slot_path,
-            main,
-            Some(live.pid),
-            None,
-        ));
     }
-    if let Err(reason) = seams.request_mount_back(common_dir, record, slot_path) {
-        return Standing::Refused(not_mounted_line(
-            record,
-            slot_path,
-            main,
-            None,
-            Some(reason.as_str()),
-        ));
+    match seams.request_mount_back(common_dir, slot, record, slot_path) {
+        Ok(MountBack::Mounted) => {}
+        Ok(MountBack::ClaimHeldByAnother(owner)) => {
+            match seams.wait_for_mount_back(slot_path, record) {
+                Ok(Some(device)) => {
+                    return after_the_mount(slot_path, process_start, device, seams);
+                }
+                Ok(None) => {
+                    let removal: bool =
+                        match seams.holder_is_a_removal(common_dir, record, slot_path) {
+                            Ok(found) => found,
+                            Err(_reason) => true,
+                        };
+                    if removal {
+                        return Standing::Refused(not_mounted_line(
+                            record,
+                            slot_path,
+                            main,
+                            Some(owner.pid),
+                            None,
+                        ));
+                    }
+                    let reason: String = format!(
+                        "another command (process {}) holds the slot's claim asking for its mount, and no mount appeared within the wait",
+                        owner.pid
+                    );
+                    return Standing::Refused(not_mounted_line(
+                        record,
+                        slot_path,
+                        main,
+                        None,
+                        Some(reason.as_str()),
+                    ));
+                }
+                Err(reason) => {
+                    return Standing::Refused(not_mounted_line(
+                        record,
+                        slot_path,
+                        main,
+                        None,
+                        Some(reason.as_str()),
+                    ));
+                }
+            }
+        }
+        Ok(MountBack::Failed(reason)) => {
+            return Standing::Refused(not_mounted_line(
+                record,
+                slot_path,
+                main,
+                None,
+                Some(reason.as_str()),
+            ));
+        }
+        Err(reason) => {
+            return Standing::Refused(not_mounted_line(
+                record,
+                slot_path,
+                main,
+                None,
+                Some(reason.as_str()),
+            ));
+        }
     }
     match seams.mount_device(slot_path, record.clone_dataset.as_str()) {
-        Ok(Some(_device)) => {}
+        Ok(Some(device)) => {
+            return after_the_mount(slot_path, process_start, device, seams);
+        }
         Ok(None) => {
             return Standing::Refused(not_mounted_line(
                 record,
@@ -358,16 +255,45 @@ pub(super) fn standing_at_an_unmounted_clone<S: UnmountedCloneSeams>(
             ));
         }
     }
+}
+
+/// What:
+///  What a command does once the clone's mount stands at its slot.
+/// Why:
+///  A shell left in the bare folder must enter the mounted tree;
+///  a command already on the mounted tree,
+///  or outside the slot,
+///  goes on unchanged.
+fn after_the_mount<S: UnmountedCloneSeams>(
+    slot_path: &Path,
+    process_start: Option<&Path>,
+    device: u64,
+    seams: &S,
+) -> Standing {
     if let Some(start) = process_start
         && lies_in_slot(start, slot_path)
-        && let Err(reason) = seams.enter_mounted(start)
     {
-        return Standing::Refused(format!(
-            "the worktree {} is mounted now, and no file is lost, but this command's working folder {} could not be entered in the mounted worktree ({reason}), so this command did not run. Type the same command again from the worktree's top folder {}.",
-            slot_path.display(),
-            start.display(),
-            slot_path.display()
-        ));
+        match seams.process_is_in_mounted_tree(start, device) {
+            Ok(true) => {}
+            Ok(false) => {
+                if let Err(reason) = seams.enter_mounted(start) {
+                    return Standing::Refused(format!(
+                        "the worktree {} is mounted now, and no file is lost, but this command's working folder {} still stood in the bare folder and could not be entered in the mounted worktree ({reason}), so this command did not run. Type the same command again from the worktree's top folder {}.",
+                        slot_path.display(),
+                        start.display(),
+                        slot_path.display()
+                    ));
+                }
+            }
+            Err(reason) => {
+                return Standing::Refused(format!(
+                    "the worktree {} is mounted now, and no file is lost, but whether this command's working folder {} stands in the mounted tree could not be read ({reason}), so this command did not run. Type the same command again from the worktree's top folder {}.",
+                    slot_path.display(),
+                    start.display(),
+                    slot_path.display()
+                ));
+            }
+        }
     }
     return Standing::Usual;
 }

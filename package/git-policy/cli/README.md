@@ -1235,11 +1235,17 @@ run the real Git unchanged.
   which finishes its settle.
   Commands the add itself or the commit service starts run as usual.
   A filled clone whose mount is gone is not treated as the bare folder below its slot:
-  when no live process removes it,
-  a Git command typed in its folder asks the root handler for the mount back under a fresh nonce,
-  waits for it with a bound,
-  verifies the mount at the slot,
+  a Git command typed in its folder first checks whether the bare folder holds entries besides `.git`;
+  if it does,
+  the command refuses in one line naming those files,
+  saying none is lost,
+  and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
+  which moves them aside whole and mounts the clone.
+  Otherwise it takes the slot's claim as a removal does and asks for the mount back under a fresh nonce,
+  looks at the mount table while it waits within a bound,
   and runs in the mounted worktree after entering it from the command's start folder.
+  A command finding another command's claim asking for the same mount waits for the mount and goes on whoever's request it was;
+  one finding a live removal writes no request over it.
   A command that finds the clone already mounted compares the device its working folder stands on with the mount,
   one stat only when its folder lies in the slot,
   and enters the mounted folder when a shell still stands in the bare underlay below it;
