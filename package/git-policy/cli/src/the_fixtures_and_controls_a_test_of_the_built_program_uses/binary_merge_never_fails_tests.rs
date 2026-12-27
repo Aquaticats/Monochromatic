@@ -4257,6 +4257,12 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
     };
     let _record: PathBuf =
         write_merge_intent(repo.join(".git").as_path(), &intent).expect("the saved record");
+    let index_lock_before = repo.join(".git/index.lock");
+    assert!(
+        !index_lock_before.exists(),
+        "no index.lock stands before the command: {:?}",
+        std::fs::read_to_string(index_lock_before.as_path())
+    );
     let context = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
         real_git: PathBuf::from("/usr/bin/git"),
         overlay: Vec::new(),
@@ -4274,6 +4280,11 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
         held_asked.is_none(),
         "the conflicted held commit must not wait for a lock: {:?}",
         held_asked.map(|held| held.locks)
+    );
+    assert!(
+        !index_lock_before.exists(),
+        "the held question left no index.lock: {:?}",
+        std::fs::read_to_string(index_lock_before.as_path())
     );
     let status = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
