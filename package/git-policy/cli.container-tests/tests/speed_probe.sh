@@ -4,7 +4,8 @@ set -euo pipefail
 ROOT=$(pwd)
 WRAPPER="$ROOT/package/git-policy/cli/target/debug/monochromatic-git-policy-cli"
 SCRATCH="${HOME}/temp/agent/speed-probe-$$"
-mkdir -p "$SCRATCH"
+RUNROOT="/run/gp-$$"
+mkdir -p "$SCRATCH" "$RUNROOT"
 SERVICE_PID=""
 
 kill_service() {
@@ -114,7 +115,7 @@ for size in small large; do
   for arm in wrapper real; do
     repo="$SCRATCH/repo-status-$size-$arm"
     make_repo "$repo" "$files" "$branches" "$worktrees"
-    runtime="$SCRATCH/runtime-status-$size-$arm"
+    runtime="$RUNROOT/status-$size-$arm"
     home="$SCRATCH/home-status-$size-$arm"
     mkdir -p "$runtime/monochromatic-git-policy-cli" "$home"
     if [ "$arm" = wrapper ]; then
@@ -134,7 +135,7 @@ for size in small large; do
     repo="$SCRATCH/repo-commit-$size-$arm"
     make_repo "$repo" "$files" "$branches" "$worktrees"
     printf 'changed\n' > "$repo/file-00001"
-    runtime="$SCRATCH/runtime-commit-$size-$arm"
+    runtime="$RUNROOT/commit-$size-$arm"
     home="$SCRATCH/home-commit-$size-$arm"
     mkdir -p "$runtime/monochromatic-git-policy-cli" "$home"
     if [ "$arm" = wrapper ]; then
