@@ -156,7 +156,11 @@ fn detached_expected(
     held: &Held,
     intent: &Intent,
 ) -> String {
-    let _ = held;
+    if held.reference.is_head()
+        && let Some(landed) = held.behind.last()
+    {
+        return landed.clone();
+    }
     return intent.old.clone();
 }
 

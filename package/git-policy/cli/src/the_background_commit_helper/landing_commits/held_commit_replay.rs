@@ -351,7 +351,7 @@ pub fn onto(
                 };
             }
         }
-        let merge_base: String = if base != held.old && !held.behind.is_empty() {
+        let merge_base: String = if base == held.old && !held.behind.is_empty() {
             match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::base_tree_behind(
                 git,
                 held,
