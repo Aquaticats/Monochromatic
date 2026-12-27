@@ -88,13 +88,11 @@ The fork's documented atomic-write deviation (package/upstream-fork/conf/README.
 When Node's permission model is enabled it refuses fsync on every descriptor
 (`ERR_ACCESS_DENIED`,
 `fsync API is disabled when Permission Model is enabled`),
-so the upstream adapter runs the oracle through upstream's own SNAP direct-write
-branch for that run only;
+so the upstream adapter runs the oracle through upstream's own SNAP direct-write branch for that run only;
 every other operation outcome,
 error,
 store snapshot,
-item count and file byte
-is still compared.
+item count and file byte is still compared.
 Call shapes are normalized in the adapters:
 the fork's destructured-object members
 (`get({ key, defaultValue })`,
