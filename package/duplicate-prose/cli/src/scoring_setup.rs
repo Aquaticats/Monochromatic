@@ -1,7 +1,6 @@
 //! What:
 //!     Setup helpers of the score command:
-//!     formatting prices,
-//!     building equal-text score rows and planning instructed directions.
+//!     formatting prices and building equal-text score rows.
 //! Why:
 //!     The score entry point stays short while these helpers own their own imports.
 
@@ -35,36 +34,6 @@ use crate::rerank_api::{
 /// import { StoredScore } from './rerank_store.ts';
 /// ```
 use crate::rerank_store::StoredScore;
-/// Import the place index and candidate pair types.
-/// What:
-///     `CandidatePair` names two place indexes,
-///     and `PlaceIndex` supplies hashes and positions;
-///     their sibling `PlacePosition` holds one place's facts.
-/// Why:
-///     Planning instructed directions reads candidate pairs from the index.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { CandidatePair, PlaceIndex } from './scoring_index.ts';
-/// ```
-use crate::scoring_index::{
-    CandidatePair,
-    PlaceIndex,
-};
-/// Import the instructed direction planner.
-/// What:
-///     `plan_instructed_directions` finds missing second-model directions above the threshold.
-/// Why:
-///     The setup helper wraps it with the shared model names and instruction.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { planInstructedDirections } from './scoring_requests.ts';
-/// ```
-use crate::scoring_requests::{
-    InstructedPlan,
-    plan_instructed_directions,
-};
 /// Import the equal-text score.
 /// What:
 ///     `IDENTICAL_TEXT_SCORE` is 1;
@@ -77,18 +46,6 @@ use crate::scoring_requests::{
 /// import { IDENTICAL_TEXT_SCORE } from './scoring_settings.ts';
 /// ```
 use crate::scoring_settings::IDENTICAL_TEXT_SCORE;
-/// Import the open SQLite store.
-/// What:
-///     `VectorStore` opens the database read-only for score planning;
-///     its sibling `ScoreLookup` runs the prepared score query.
-/// Why:
-///     The planner opens a fresh read-only connection to see committed scores.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { VectorStore } from './vector_store.ts';
-/// ```
-use crate::vector_store::VectorStore;
 /// Import one model's price row.
 /// What:
 ///     `ModelPrice` carries the model name,
@@ -165,53 +122,4 @@ pub(crate) fn identical_text_scores(hashes: &HashSet<[u8; 32]>) -> Vec<StoredSco
         });
     }
     return scores;
-}
-
-/// What:
-///     Plans the missing directions of one model phase on a fresh read-only connection.
-/// Why:
-///     The estimate and the real run read stored scores without holding a second writer connection,
-///     and a version 1 or 2 file answers `None` for every score.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function planInstructed(storePath, index, pairs, threshold, command, includeUnknown): InstructedPlan
-/// ```
-pub(crate) fn plan_instructed_reading(
-    database_file: &std::path::Path,
-    index: &PlaceIndex,
-    pairs: &[CandidatePair],
-    threshold: f64,
-    command: &'static str,
-    include_unknown: bool,
-) -> Result<InstructedPlan, String> {
-    // `open_existing_read_only` reads committed scores without writing the file.
-    let store: Option<VectorStore> = VectorStore::open_existing_read_only(database_file, command)?;
-    match store.as_ref() {
-        Some(open) => {
-            let mut lookup = open.prepare_score_lookup()?;
-            return plan_instructed_directions(
-                index,
-                pairs,
-                lookup.as_mut(),
-                RERANK_LITE_MODEL,
-                RERANK_INSTRUCTED_MODEL,
-                RERANK_INSTRUCTION_ONCE,
-                threshold,
-                include_unknown,
-            );
-        }
-        None => {
-            return plan_instructed_directions(
-                index,
-                pairs,
-                None,
-                RERANK_LITE_MODEL,
-                RERANK_INSTRUCTED_MODEL,
-                RERANK_INSTRUCTION_ONCE,
-                threshold,
-                include_unknown,
-            );
-        }
-    }
 }

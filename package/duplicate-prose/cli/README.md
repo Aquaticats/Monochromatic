@@ -165,7 +165,7 @@ How the models and cut-offs were chosen is in
 It prints how many texts or pairs have no answer yet,
 an estimated token count (one token per four Unicode characters,
 at least one per text) and the price from the model's table.
-For `score` each of the three steps names its pairs,
+For `score` and `check` each of the three steps names its pairs,
 tokens and US dollars;
 before a step's scores exist its number is an upper limit and the output says so.
 The end of a real run prints the tokens and US dollars that run spent.
@@ -444,18 +444,14 @@ One command does everything a check needs.
 It embeds the texts without a vector through the same store as `embed`,
 takes the ten nearest neighbours of the touched places only
 (`NEAREST_NEIGHBOURS_PER_PLACE` and `MINIMUM_CANDIDATE_SIMILARITY` in `src/scoring_settings.rs`),
-and scores those pairs with both models through the same store as `score`,
+and asks all three steps of "The method for places" for those pairs only,
+through the same store as `score`,
 with each request's cost row.
 It never scores a pair without a touched place,
 and a stored vector or score is never asked again.
-
-`rerank-2.5` reads the pairs whose higher `rerank-3-lite` score is 0.55 or more
-(`CHECK_SECOND_MODEL_THRESHOLD` in `src/check_settings.rs`,
-from the plan's "Which pairs the second model reads" section,
-lower than `score` because a check has few pairs).
-A pair is shown when the averaged `rerank-2.5` score is 0.62 or more
-(`CHECK_SHOW_THRESHOLD` in `src/check_settings.rs`,
-from the plan's "Which score decides" section),
+The three steps use the shared cut-offs in `src/place_rule.rs`.
+A pair is shown when its rule result is -0.25 or more
+(`PLACE_RULE_SHOW_CUTOFF` in `src/place_rule.rs`),
 or when both texts are equal.
 The first line says how many places the change touches,
 how many pairs were found and what the run cost,
@@ -464,11 +460,18 @@ Pairs follow,
 highest score first.
 Each pair carries a short identifier made as the identifier of a report group with those two places,
 the score,
-and both places as `path:line` with the text cut as `report` cuts it,
-the touched place first.
+and for each place two lines,
+the touched place first:
+a line with `path:line` and the place's innermost heading,
+and an indented line with the statement the other place repeats most clearly,
+quoted and cut as `report` cuts text.
+The line number is that of the paragraph the statement stands in.
 A pair whose two places are both touched stands there once.
 `--json` prints the first line and each pair as one JSON line,
-the pairs with the whole place texts.
+and gives each place its `path`,
+`line`,
+`titles`,
+`statement` and whole `text`.
 
 Dismissals live in the same `duplicate-prose.ignore.txt` as the report's.
 A pair is hidden when its identifier is dismissed,
@@ -478,7 +481,9 @@ even when the report's own cut-off does not show that pair.
 
 With `--estimate` the command prints how many places are touched,
 how many texts have no vector and what they would cost at most,
-and how many pairs have no answer yet and what they would cost at most,
+and the three steps of the method named as `score --estimate` names them,
+with their pair counts,
+tokens and US dollars,
 without a key and without writing anything.
 `--threads` and `--requests-at-once` take the same defaults as `score`.
 
@@ -694,7 +699,9 @@ The check tests cover:
   a moved,
   an untouched and a renamed place,
   with committed and uncommitted edits;
-- both check thresholds and the second model's candidate filter;
+- the shared place rule cut-offs at every step,
+  the second model's candidate filter,
+  and the shown statement and paragraph line of each place;
 - a second run that asks nothing and the stored cost rows;
 - a dismissed pair,
   a pair inside a dismissed report group,

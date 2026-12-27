@@ -13,6 +13,13 @@
 //! // checkCommand.test.ts: fixture repo, loopback HTTP stand-in, built duplicate-prose binary
 //! ```
 
+/// Import the statement cutter so planted statement scores use the exact texts step 5 asks.
+/// What:
+///     `statements_of_place` cuts a place into the statements step 5 compares;
+///     its sibling `Place` holds whole places.
+/// Why:
+///     Fixtures plant `says` scores under the same statement texts the check reads.
+use monochromatic_duplicate_prose::statements::statements_of_place;
 /// Import the crate's public names and settings.
 /// What:
 ///     The database names,
@@ -23,15 +30,18 @@
 /// Why:
 ///     Tests derive every fixture key and expected value from these named settings.
 use monochromatic_duplicate_prose::{
-    CHECK_SECOND_MODEL_THRESHOLD,
-    CHECK_SHOW_THRESHOLD,
     DATABASE_DIRECTORY,
     DATABASE_FILE_NAME,
     GROUP_ID_HEX_DIGITS,
     IGNORE_FILE_NAME,
     MINIMUM_PASSAGE_WORDS,
+    PLACE_RULE_FIRST_PASS_LITE_AT_LEAST,
+    PLACE_RULE_SECOND_PASS_AT_LEAST,
+    PLACE_RULE_SHOW_CUTOFF,
+    PlacePairAnswer,
     RERANK_INSTRUCTED_MODEL,
     RERANK_INSTRUCTION_ONCE,
+    RERANK_INSTRUCTION_SAYS,
     RERANK_LITE_MODEL,
     SCHEMA_VERSION,
     VOYAGE_API_KEY_ENV,
@@ -39,6 +49,7 @@ use monochromatic_duplicate_prose::{
     VOYAGE_MODEL,
     VOYAGE_RERANK_ENDPOINT_ENV,
     VOYAGE_VECTOR_WIDTH,
+    evaluate_stored_place_pair,
 };
 /// Import the vector collection that quantizes fixture vectors.
 /// What:
@@ -1100,7 +1111,7 @@ impl Fixture {
         self.insert_score(second_text, first_text, model, instruction, score);
     }
 
-    /// Stores both first-model and second-model scores for a shown pair.
+    /// Stores both once directions and every statement `says` direction for a shown pair.
     fn insert_scored_pair(
         &self,
         first_text: &str,
@@ -1121,6 +1132,17 @@ impl Fixture {
             RERANK_INSTRUCTION_ONCE,
             instructed_score,
         );
+        for (text, other) in [(first_text, second_text), (second_text, first_text)] {
+            for statement in statements_of_place(text) {
+                self.insert_score(
+                    statement.text.as_str(),
+                    other,
+                    RERANK_LITE_MODEL,
+                    RERANK_INSTRUCTION_SAYS,
+                    instructed_score,
+                );
+            }
+        }
     }
 }
 
@@ -1557,22 +1579,29 @@ fn edited_copied_committed_and_uncommitted_passages_are_touched() {
 }
 
 /// What:
-///     Checks the check's 0.55 second-model threshold and 0.62 showing threshold.
+///     Checks the three steps use the shared place rule cut-offs,
+///     fail pairs only for their own step's cut-off,
+///     and show only pairs from the shared rule result cut-off up.
 /// Why:
-///     A pair with lite 0.60 reaches the second model under check but not under score,
-///     and only a second-model average of 0.62 or more is shown.
+///     A pair under step 3's cut-off reaches neither later model,
+///     a pair under step 4's cut-off reaches no statement question,
+///     and a pair that passes all steps still waits until its result reaches the rule cut-off.
 #[test]
-fn check_thresholds_decide_the_second_model_and_shown_pairs() {
+fn check_steps_use_the_shared_place_rule_cutoffs() {
     let touched_text: String = passage_text("touched");
     let one: String = passage_text("otherone");
     let two: String = passage_text("othertwo");
     let three: String = passage_text("otherthree");
+    let four: String = passage_text("otherfour");
     let fixture: Fixture = fixture_on_main(
         "thresholds",
         &[
             (
                 "other.md",
-                format!("# One\n\n{one}\n\n# Two\n\n{two}\n\n# Three\n\n{three}\n").as_str(),
+                format!(
+                    "# One\n\n{one}\n\n# Two\n\n{two}\n\n# Three\n\n{three}\n\n# Four\n\n{four}\n"
+                )
+                .as_str(),
             ),
             ("t.md", format!("{}\n", passage_text("oldtouch")).as_str()),
         ],
@@ -1581,71 +1610,110 @@ fn check_thresholds_decide_the_second_model_and_shown_pairs() {
     fixture.write("t.md", format!("{touched_text}\n").as_str());
     fixture.commit_all("change touched passage", &["t.md"]);
     fixture.create_database();
-    for text in [&touched_text, &one, &two, &three] {
+    for text in [&touched_text, &one, &two, &three, &four] {
         fixture.insert_vector(text.as_str());
     }
-    let lite_above: f64 = CHECK_SECOND_MODEL_THRESHOLD;
-    let lite_below: f64 = CHECK_SECOND_MODEL_THRESHOLD - 0.01;
-    let lite_higher: f64 = CHECK_SECOND_MODEL_THRESHOLD + 0.05;
-    let show_at: f64 = CHECK_SHOW_THRESHOLD;
-    let show_below: f64 = CHECK_SHOW_THRESHOLD - 0.01;
+    let lite_at: f64 = PLACE_RULE_FIRST_PASS_LITE_AT_LEAST;
+    let lite_below: f64 = PLACE_RULE_FIRST_PASS_LITE_AT_LEAST - 0.01;
+    let lite_high: f64 = PLACE_RULE_FIRST_PASS_LITE_AT_LEAST + 0.28;
+    let second_at: f64 = PLACE_RULE_SECOND_PASS_AT_LEAST;
+    let second_below: f64 = PLACE_RULE_SECOND_PASS_AT_LEAST - 0.01;
+    let second_high: f64 = PLACE_RULE_SECOND_PASS_AT_LEAST + 0.36;
+    let statement_high: f64 = PLACE_RULE_SECOND_PASS_AT_LEAST + 0.36;
+    let statement_low: f64 = PLACE_RULE_SECOND_PASS_AT_LEAST;
     let lite_touched: String = touched_text.clone();
     let lite_one: String = one.clone();
     let lite_two: String = two.clone();
     let lite_three: String = three.clone();
+    let lite_four: String = four.clone();
     let pair_lite = move |query: &str, document: &str| -> f64 {
-        if query == lite_touched.as_str() && document == lite_one.as_str()
-            || query == lite_one.as_str() && document == lite_touched.as_str()
-        {
-            return lite_above;
+        let matches = |candidate: &str| -> bool {
+            return query == lite_touched.as_str() && document == candidate
+                || query == candidate && document == lite_touched.as_str();
+        };
+        if matches(lite_one.as_str()) {
+            return lite_high;
         }
-        if query == lite_touched.as_str() && document == lite_two.as_str()
-            || query == lite_two.as_str() && document == lite_touched.as_str()
-        {
+        if matches(lite_two.as_str()) {
             return lite_below;
         }
-        if query == lite_touched.as_str() && document == lite_three.as_str()
-            || query == lite_three.as_str() && document == lite_touched.as_str()
-        {
-            return lite_higher;
+        if matches(lite_three.as_str()) {
+            return lite_high;
         }
-        return 0.1;
+        if matches(lite_four.as_str()) {
+            return lite_high;
+        }
+        return lite_at - 0.5;
     };
     let instructed_touched: String = touched_text.clone();
     let instructed_one: String = one.clone();
-    let instructed_two: String = two.clone();
     let instructed_three: String = three.clone();
+    let instructed_four: String = four.clone();
     let pair_instructed = move |query: &str, document: &str| -> f64 {
-        if query == instructed_touched.as_str() && document == instructed_one.as_str()
-            || query == instructed_one.as_str() && document == instructed_touched.as_str()
-        {
-            return show_at;
+        let matches = |candidate: &str| -> bool {
+            return query == instructed_touched.as_str() && document == candidate
+                || query == candidate && document == instructed_touched.as_str();
+        };
+        if matches(instructed_one.as_str()) {
+            return second_high;
         }
-        if query == instructed_touched.as_str() && document == instructed_two.as_str()
-            || query == instructed_two.as_str() && document == instructed_touched.as_str()
-        {
-            return 0.9;
+        if matches(instructed_three.as_str()) {
+            return second_below;
         }
-        if query == instructed_touched.as_str() && document == instructed_three.as_str()
-            || query == instructed_three.as_str() && document == instructed_touched.as_str()
-        {
-            return show_below;
+        if matches(instructed_four.as_str()) {
+            return second_at;
+        }
+        return 0.1;
+    };
+    let statement_touched: String = touched_text.clone();
+    let statement_one: String = one.clone();
+    let statement_three: String = three.clone();
+    let statement_four: String = four.clone();
+    let pair_statement = move |query: &str, document: &str| -> f64 {
+        let involves_four = statement_four.contains(query) || document == statement_four.as_str();
+        if involves_four {
+            return statement_low;
+        }
+        let satisfies_one = statement_one.contains(query) || document == statement_one.as_str();
+        if satisfies_one {
+            return statement_high;
+        }
+        if statement_three.contains(query) || document == statement_three.as_str() {
+            return 0.1;
+        }
+        if statement_touched.contains(query) || document == statement_touched.as_str() {
+            return statement_high;
         }
         return 0.1;
     };
     let server: TestServer = TestServer::start(move |request, _index| {
+        if request.path == "/v1/embeddings" {
+            return uniform_embedding_answer(request);
+        }
         let model: String = request.model();
         let query: String = request.query_text();
         let documents: Vec<String> = request.document_texts();
+        if model == RERANK_LITE_MODEL
+            && let Some(plain_query) = query.strip_prefix(RERANK_INSTRUCTION_SAYS)
+        {
+            let entries: Vec<(usize, f64)> = documents
+                .iter()
+                .enumerate()
+                .map(|(index, document)| {
+                    return (index, pair_statement(plain_query, document.as_str()));
+                })
+                .collect();
+            return rerank_answer(entries.as_slice());
+        }
         if model == RERANK_LITE_MODEL {
-            let plain_lite_query: &str = query
+            let plain_query: &str = query
                 .strip_prefix(RERANK_INSTRUCTION_ONCE)
                 .unwrap_or(query.as_str());
             let entries: Vec<(usize, f64)> = documents
                 .iter()
                 .enumerate()
                 .map(|(index, document)| {
-                    return (index, pair_lite(plain_lite_query, document.as_str()));
+                    return (index, pair_lite(plain_query, document.as_str()));
                 })
                 .collect();
             return rerank_answer(entries.as_slice());
@@ -1683,16 +1751,195 @@ fn check_thresholds_decide_the_second_model_and_shown_pairs() {
         assert!(
             !(query == touched_text.as_str() && documents.contains(&two))
                 && !(documents.contains(&touched_text) && documents.contains(&two)),
-            "the pair below {CHECK_SECOND_MODEL_THRESHOLD} must not reach rerank-2.5: {request:?}"
+            "the pair below {PLACE_RULE_FIRST_PASS_LITE_AT_LEAST} must not reach rerank-2.5: {request:?}"
+        );
+    }
+    let statement_requests: Vec<&RecordedRequest> = requests
+        .iter()
+        .filter(|request| {
+            return request.query_text().starts_with(RERANK_INSTRUCTION_SAYS);
+        })
+        .collect();
+    assert!(!statement_requests.is_empty());
+    for request in statement_requests.iter() {
+        let query_text_value: String = request.query_text();
+        let query: &str = query_text_value
+            .strip_prefix(RERANK_INSTRUCTION_SAYS)
+            .unwrap_or(query_text_value.as_str());
+        let documents: Vec<String> = request.document_texts();
+        let involves_three =
+            three.contains(query) || documents.iter().any(|document| return document == &three);
+        assert!(
+            !involves_three,
+            "the pair below {PLACE_RULE_SECOND_PASS_AT_LEAST} must not reach the statement step: {request:?}"
         );
     }
     let lines: Vec<Value> = pair_lines(&output);
-    assert_eq!(lines.len(), 1, "only the pair at 0.62 is shown");
-    assert_eq!(lines[0]["score"], show_at);
+    assert_eq!(
+        lines.len(),
+        1,
+        "only the pair above the shared result cut-off is shown"
+    );
     let places: &Vec<Value> = lines[0]["places"].as_array().expect("pair has places");
     assert_eq!(places[0]["path"], "t.md");
     assert_eq!(places[1]["path"], "other.md");
     assert_eq!(places[1]["text"], one);
+    let answer = evaluate_stored_place_pair(
+        fixture.database_path().as_path(),
+        touched_text.as_str(),
+        one.as_str(),
+        "score",
+    )
+    .expect("read the stored pair");
+    let PlacePairAnswer::Scored(evaluation) = answer else {
+        panic!("the shown pair must be scored");
+    };
+    assert!(evaluation.result >= PLACE_RULE_SHOW_CUTOFF.result);
+    assert_eq!(lines[0]["score"], evaluation.score);
+}
+
+/// What:
+///     Checks a shown pair prints its identifier and score,
+///     then for the touched place first and the other place second
+///     a `path:line` line with the innermost heading and an indented quoted statement,
+///     and that JSON gives path,
+///     line,
+///     titles,
+///     statement and whole text.
+/// Why:
+///     A reader must see which statement of each place the other repeats,
+///     and the line must be the paragraph that statement stands in.
+#[test]
+fn a_shown_pair_prints_each_place_heading_and_repeated_statement() {
+    let first_paragraph: &str = "Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi.";
+    let second_paragraph: &str = "Psi omega alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon.";
+    let other_first: &str = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo.";
+    let other_second: &str = "Twentythree twentyfour twentyfive twentysix twentyseven twentyeight twentynine thirty thirtyone thirtytwo thirtythree thirtyfour thirtyfive thirtysix thirtyseven thirtyeight thirtynine forty fortyone fortytwo.";
+    let touched_text: String = format!(
+        "{first_paragraph}
+{second_paragraph}"
+    );
+    let other_text: String = format!(
+        "{other_first}
+{other_second}"
+    );
+    let fixture: Fixture = fixture_on_main(
+        "shown-place",
+        &[
+            (
+                "other.md",
+                format!(
+                    "# Outer
+
+## Other heading
+
+{other_first}
+
+{other_second}
+"
+                )
+                .as_str(),
+            ),
+            (
+                "a.md",
+                format!(
+                    "{}
+",
+                    passage_text("oldshown")
+                )
+                .as_str(),
+            ),
+        ],
+    );
+    fixture.start_change_branch();
+    fixture.write(
+        "a.md",
+        format!(
+            "# Outer
+
+## Inner heading
+
+{first_paragraph}
+
+{second_paragraph}
+"
+        )
+        .as_str(),
+    );
+    fixture.commit_all("add the two paragraphs", &["a.md"]);
+    fixture.create_database();
+    for text in [&touched_text, &other_text] {
+        fixture.insert_vector(text.as_str());
+    }
+    fixture.insert_pair_score(
+        touched_text.as_str(),
+        other_text.as_str(),
+        RERANK_LITE_MODEL,
+        RERANK_INSTRUCTION_ONCE,
+        0.8,
+    );
+    fixture.insert_pair_score(
+        touched_text.as_str(),
+        other_text.as_str(),
+        RERANK_INSTRUCTED_MODEL,
+        RERANK_INSTRUCTION_ONCE,
+        0.8,
+    );
+    let touched_statements = statements_of_place(touched_text.as_str());
+    let other_statements = statements_of_place(other_text.as_str());
+    assert_eq!(touched_statements.len(), 2);
+    assert_eq!(other_statements.len(), 2);
+    let touched_scores: [f64; 2] = [0.2, 0.9];
+    let other_scores: [f64; 2] = [0.9, 0.1];
+    for (statement, score) in touched_statements.iter().zip(touched_scores.iter()) {
+        fixture.insert_score(
+            statement.text.as_str(),
+            other_text.as_str(),
+            RERANK_LITE_MODEL,
+            RERANK_INSTRUCTION_SAYS,
+            *score,
+        );
+    }
+    for (statement, score) in other_statements.iter().zip(other_scores.iter()) {
+        fixture.insert_score(
+            statement.text.as_str(),
+            touched_text.as_str(),
+            RERANK_LITE_MODEL,
+            RERANK_INSTRUCTION_SAYS,
+            *score,
+        );
+    }
+    let json_output: Output = fixture.run_check(&["--json"], None, None);
+    expect_success(&json_output);
+    let json_lines_out: Vec<Value> = pair_lines(&json_output);
+    assert_eq!(json_lines_out.len(), 1);
+    let pair: &Value = &json_lines_out[0];
+    let places: &Vec<Value> = pair["places"].as_array().expect("pair has places");
+    assert_eq!(places.len(), 2);
+    assert_eq!(places[0]["path"], "a.md");
+    assert_eq!(places[0]["line"], 7);
+    assert_eq!(places[0]["titles"], "Outer > Inner heading");
+    assert_eq!(places[0]["statement"], touched_statements[1].text);
+    assert_eq!(places[0]["text"], touched_text);
+    assert_eq!(places[1]["path"], "other.md");
+    assert_eq!(places[1]["line"], 5);
+    assert_eq!(places[1]["titles"], "Outer > Other heading");
+    assert_eq!(places[1]["statement"], other_statements[0].text);
+    assert_eq!(places[1]["text"], other_text);
+    let plain_output: Output = fixture.run_check(&[], None, None);
+    expect_success(&plain_output);
+    let plain: String = stdout_text(&plain_output);
+    let expected_lines: String = format!(
+        "pair {} score {:.4}\n  a.md:7: Inner heading\n    \"{}\"\n  other.md:5: Other heading\n    \"{}\"\n",
+        pair["id"].as_str().expect("pair has an id"),
+        pair["score"].as_f64().expect("pair has a score"),
+        touched_statements[1].text,
+        other_statements[0].text,
+    );
+    assert!(
+        plain.ends_with(expected_lines.as_str()),
+        "plain output differs:\n{plain}\nexpected tail:\n{expected_lines}"
+    );
 }
 
 /// What:
@@ -1746,8 +1993,18 @@ fn a_second_run_asks_nothing_and_costs_are_stored() {
         .iter()
         .filter(|request| return request.model() == RERANK_INSTRUCTED_MODEL)
         .count();
-    assert_eq!(lite_requests, 2, "first requests: {first_requests:?}");
+    let statement_requests: usize = first_requests
+        .iter()
+        .filter(|request| {
+            return request.query_text().starts_with(RERANK_INSTRUCTION_SAYS);
+        })
+        .count();
+    assert_eq!(
+        lite_requests, 4,
+        "two once directions and two statement directions: {first_requests:?}"
+    );
     assert_eq!(instructed_requests, 2);
+    assert_eq!(statement_requests, 2);
     let database: Connection = fixture.open_database();
     let all_cost_rows: i64 = database
         .query_row(
@@ -1756,7 +2013,7 @@ fn a_second_run_asks_nothing_and_costs_are_stored() {
             |row| return row.get::<_, i64>(0),
         )
         .expect("count cost rows");
-    assert_eq!(all_cost_rows, 5);
+    assert_eq!(all_cost_rows, 7);
     let cost_models: i64 = database
         .query_row("SELECT COUNT(DISTINCT model) FROM requests", [], |row| {
             return row.get::<_, i64>(0);
@@ -1781,7 +2038,17 @@ fn a_second_run_asks_nothing_and_costs_are_stored() {
     );
     let lines: Vec<Value> = pair_lines(&second_output);
     assert_eq!(lines.len(), 1);
-    assert_eq!(lines[0]["score"], 0.8);
+    let answer = evaluate_stored_place_pair(
+        fixture.database_path().as_path(),
+        touched_text.as_str(),
+        other_text.as_str(),
+        "score",
+    )
+    .expect("read the stored pair");
+    let PlacePairAnswer::Scored(evaluation) = answer else {
+        panic!("the shown pair must be scored");
+    };
+    assert_eq!(lines[0]["score"], evaluation.score);
     let plain: Output = fixture.run_check(&[], None, None);
     expect_success(&plain);
     let text: String = stdout_text(&plain);
@@ -1988,15 +2255,17 @@ fn estimate_prints_counts_without_a_key_or_writing() {
         "stdout: {second_text}"
     );
     assert!(
-        second_text.contains("pairs without a rerank-3-lite score: 1"),
+        second_text.contains("step 1 (rerank-3-lite, once instruction): pairs missing a score: 1"),
         "stdout: {second_text}"
     );
     assert!(
-        second_text.contains("estimated rerank-3-lite tokens:"),
+        second_text
+            .contains("step 2 (rerank-2.5, once instruction): pairs missing a score at most:"),
         "stdout: {second_text}"
     );
     assert!(
-        second_text.contains("estimated rerank-2.5 US dollars at most:"),
+        second_text
+            .contains("step 3 (rerank-3-lite, says instruction): pairs missing a score at most:"),
         "stdout: {second_text}"
     );
     let after: Vec<u8> = fs::read(fixture.database_path()).expect("read the fixture database");
@@ -2055,7 +2324,17 @@ fn check_waits_for_a_database_another_process_is_writing() {
     expect_success(&output);
     let lines: Vec<Value> = pair_lines(&output);
     assert_eq!(lines.len(), 1);
-    assert_eq!(lines[0]["score"], 0.8);
+    let answer = evaluate_stored_place_pair(
+        fixture.database_path().as_path(),
+        touched_text.as_str(),
+        other_text.as_str(),
+        "score",
+    )
+    .expect("read the stored pair");
+    let PlacePairAnswer::Scored(evaluation) = answer else {
+        panic!("the stored pair must be scored");
+    };
+    assert_eq!(lines[0]["score"], evaluation.score);
     assert!(
         !server.recorded_requests().is_empty(),
         "the check must go on after the lock is released"

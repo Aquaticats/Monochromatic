@@ -162,7 +162,7 @@ use crate::scoring_plan::{
 /// What:
 ///     `identical_text_scores` builds free score rows,
 ///     and `price_description` formats a price line;
-///     their sibling `plan_instructed_reading` is the check command's second-model planner.
+///     their sibling is the price table.
 /// Why:
 ///     The score entry point reuses these named steps.
 ///

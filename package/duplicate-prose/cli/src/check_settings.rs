@@ -1,18 +1,15 @@
 //! What:
-//!     The named settings of the `check` command:
-//!     the default base revision,
-//!     the first model's threshold for asking the second model,
-//!     and the second model's threshold for showing a pair.
+//!     The named setting of the `check` command:
+//!     the default base revision.
 //! Why:
-//!     The brief and the accepted plan name each value,
-//!     so tests and code read them from named constants instead of repeating numbers.
+//!     The brief and the accepted plan name this value,
+//!     so tests and code read it from a named constant instead of repeating `main`.
+//!     The place rule's shared cut-offs live beside the rule in `place_rule.rs`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // checkSettings.ts
 //! export const CHECK_DEFAULT_BASE = 'main';
-//! export const CHECK_SECOND_MODEL_THRESHOLD = 0.55;
-//! export const CHECK_SHOW_THRESHOLD = 0.62;
 //! ```
 
 /// What:
@@ -27,25 +24,14 @@
 pub const CHECK_DEFAULT_BASE: &str = "main";
 
 /// What:
-///     The higher `rerank-3-lite` score from which a check asks `rerank-2.5`.
+///     The old name `report_scores.rs` imports while another writer still owns that file,
+///     now pointing at the shared step 6 people-facing cut-off instead of a check setting.
 /// Why:
-///     The accepted plan's "Which pairs the second model reads" section says the first value was 0.55
-///     and that the check looks at few places,
-///     so it can use the lower value.
+///     `report_scores.rs` must stay untouched in this branch,
+///     and its dismissal check must read the same cut-off check now uses once the report branch lands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CHECK_SECOND_MODEL_THRESHOLD = 0.55;
+/// const CHECK_SHOW_THRESHOLD = PLACE_RULE_SHOW_CUTOFF.peopleScore;
 /// ```
-pub const CHECK_SECOND_MODEL_THRESHOLD: f64 = 0.55;
-
-/// What:
-///     The averaged `rerank-2.5` score from which a check shows a pair.
-/// Why:
-///     The accepted plan's "Which score decides" section says the check of a change shows pairs from 0.62 up.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const CHECK_SHOW_THRESHOLD = 0.62;
-/// ```
-pub const CHECK_SHOW_THRESHOLD: f64 = 0.62;
+pub(crate) const CHECK_SHOW_THRESHOLD: f64 = crate::place_rule::PLACE_RULE_SHOW_CUTOFF.people_score;
