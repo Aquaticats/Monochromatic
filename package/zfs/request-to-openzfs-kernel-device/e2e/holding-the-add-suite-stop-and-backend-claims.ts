@@ -5,8 +5,16 @@
 //        backend the account share is given, and runs the stop-signal claims.
 // Why a stand-in: a real rented machine bills and takes minutes; no claim about real `mvm` rests on this file.
 
-import { mkdir, } from 'node:fs/promises';
+import {
+  mkdir,
+  readFile,
+  readdir,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
+
+import {
+  ZFS_ADD_TESTS_ARCHIVE_NAME,
+} from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
 
 import {
   backendForShareOf,
@@ -216,6 +224,208 @@ export async function holdTheAddSuiteStopAndBackendClaims({
       .some(function namesSuite(call: string,): boolean {
         return call.includes(`--end-with-process ${SUITE_PROCESS_NUMBER} `,);
       },),
+  },);
+  /**
+   The world of a suite whose archive command refuses before any machine exists.
+   */
+  const archiveFailureWorld = join(
+    folder,
+    'archive-failure',
+  );
+  await mkdir(
+    archiveFailureWorld,
+    { recursive: true, },
+  );
+  /**
+   The temporary checkout the archive command runs in, where --pull would write its files.
+   */
+  const archiveFailureCheckout = join(
+    archiveFailureWorld,
+    'checkout',
+  );
+  await mkdir(
+    archiveFailureCheckout,
+    { recursive: true, },
+  );
+  /**
+   The stand-in world that makes the archive command write its pulled files and then fail.
+   */
+  const archiveFailureSetup = await makeWorld({
+    world: archiveFailureWorld,
+    controls: {
+      'create-records-machine': 'yes',
+      'create-state': 'active',
+      'run-commit-creates-machine': 'no',
+      'run-commit-pull': 'yes',
+      'run-commit-exit': '1',
+      'run-commit-message': 'mvm: the worktree has changes that are not committed, so this run refuses before it creates a machine',
+    },
+  },);
+  /**
+   The logs the failed archive suite writes.
+   */
+  const archiveFailureLogs = join(
+    archiveFailureWorld,
+    'logs',
+  );
+  /**
+   The failed archive suite's run.
+   */
+  const archiveFailureRun = await runRecipeChild({
+    env: archiveFailureSetup.env,
+    state: archiveFailureSetup.state,
+    args: [
+      'zfs-add-suite',
+      '--backend',
+      'gcloud',
+      '--name',
+      'archive-failed',
+      '--log-dir',
+      archiveFailureLogs,
+      '--wrapper-repository',
+      archiveFailureCheckout,
+      '--suite-guests',
+      '1',
+    ],
+  },);
+  /**
+   The files left in the checkout root after the failed archive command, which must be none.
+   */
+  const archiveFailureCheckoutFiles = await readdir(archiveFailureCheckout,);
+  /**
+   The combined log the failed archive suite wrote.
+   */
+  const archiveFailureCombinedLog = await readFile(
+    join(
+      archiveFailureLogs,
+      'step10-suite.log',
+    ),
+    'utf8',
+  );
+  /**
+   The archive file moved into the suite's build folder.
+   */
+  const movedArchive = await readFile(
+    join(
+      archiveFailureLogs,
+      'add-tests-build',
+      ZFS_ADD_TESTS_ARCHIVE_NAME,
+    ),
+    'utf8',
+  );
+  hold({
+    claim: 'an archive command that fails before any guest ends the suite with no guest create, no test counted failed, and the archive reason first',
+    holds: archiveFailureRun.calls
+      .every(function noGuestCreate(call: string,): boolean {
+        return !(call.includes(' create ') && (!call.includes(' run-commit ')));
+      },)
+      && archiveFailureCombinedLog.includes('no test ran',)
+      && (!archiveFailureCombinedLog.includes('144 failed',))
+      && archiveFailureRun.said
+        .includes('Error: the add suite archive build failed: mvm run-commit exited 1: mvm: the worktree has changes that are not committed',)
+      && (archiveFailureCheckoutFiles.length === 0)
+      && movedArchive.includes('stand-in nextest archive bytes',),
+  },);
+  /**
+   The world of a suite whose archive command succeeded with status 3 and the cleanup sentence, while its destroy
+   refusals stay.
+   */
+  const statusThreeWorld = join(
+    folder,
+    'status-three-archive',
+  );
+  await mkdir(
+    statusThreeWorld,
+    { recursive: true, },
+  );
+  /**
+   The machine name the suite gives its archive machine.
+   */
+  const statusThreeMachine = 'status-three-archive';
+  const statusThreeCheckout = join(
+    statusThreeWorld,
+    'checkout',
+  );
+  await mkdir(
+    statusThreeCheckout,
+    { recursive: true, },
+  );
+  /**
+   The cleanup sentence produced by package/mvm/cli/src/machine-may-still-stand.ts:75, built with this stand-in's
+   machine and backend words.
+   */
+  const statusThreeSentence = `mvm: the destroy of mvm-${statusThreeMachine} did not confirm it gone, so the machine may still stand, and still bill if it was rented; run \`mvm --backend gcloud list\` to see the machines this backend holds, and \`mvm --backend gcloud destroy ${statusThreeMachine}\` to end it`;
+  /**
+   The stand-in world that answers run-commit with status 3 and the cleanup sentence, pulling a whole build.
+   */
+  const statusThreeSetup = await makeWorld({
+    world: statusThreeWorld,
+    controls: {
+      'create-records-machine': 'yes',
+      'create-state': 'active',
+      'destroy-refusal': 'provider refused the delete',
+      'exec-stdout': '6.8.0-147-generic',
+      'run-commit-exit': '3',
+      'run-commit-message': statusThreeSentence,
+      'run-commit-pull': 'yes',
+    },
+  },);
+  /**
+   The logs the status-three suite writes.
+   */
+  const statusThreeLogs = join(
+    statusThreeWorld,
+    'logs',
+  );
+  /**
+   The status-three suite's run.
+   */
+  const statusThreeRun = await runRecipeChild({
+    env: statusThreeSetup.env,
+    state: statusThreeSetup.state,
+    args: [
+      'zfs-add-suite',
+      '--backend',
+      'gcloud',
+      '--name',
+      'status-three',
+      '--log-dir',
+      statusThreeLogs,
+      '--wrapper-repository',
+      statusThreeCheckout,
+      '--suite-guests',
+      '1',
+    ],
+  },);
+  /**
+   The one line naming the archive machine and its ending command.
+   */
+  const statusThreeStandingLine = `machine '${statusThreeMachine}' still stands on backend 'gcloud'; end it with: mvm --backend gcloud destroy ${statusThreeMachine}`;
+  /**
+   How many times the suite printed that standing line.
+   */
+  const statusThreeMentions = statusThreeRun.said
+    .split(statusThreeStandingLine,)
+    .length - 1;
+  /**
+   The combined log the status-three suite wrote after its tests ran.
+   */
+  const statusThreeCombinedLog = await readFile(
+    join(
+      statusThreeLogs,
+      'step10-suite.log',
+    ),
+    'utf8',
+  );
+  hold({
+    claim: 'status 3 with the cleanup sentence and a whole archive goes on with the tests, says the standing machine at that moment and at the end, and keeps it for the ending once more',
+    holds: (statusThreeMentions === 2)
+      && statusThreeCombinedLog.includes('1 passed',)
+      && (!statusThreeCombinedLog.includes('no test ran',))
+      && statusThreeRun.calls
+        .some(function destroysArchive(call: string,): boolean {
+          return call === `--backend gcloud destroy ${statusThreeMachine}`;
+        },),
   },);
   await holdTheAddSuiteStopSignalClaims({ folder, },);
 }

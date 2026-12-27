@@ -449,6 +449,8 @@ export function logHasPass({
 
  @param accountName - the full nextest name of the delegated account test
 
+ @param noTestRanReason - why no test ran, when the archive could not come
+
  @returns the combined log text, failed names, passed names and never-ran names
 
  @example
@@ -463,6 +465,7 @@ export function mergeAddSuiteLogs({
   elapsedSeconds,
   accountFailure,
   accountName,
+  noTestRanReason,
 }: {
   readonly parts: readonly AddSuitePartLog[];
   readonly expectedNames: readonly string[];
@@ -470,11 +473,28 @@ export function mergeAddSuiteLogs({
   readonly elapsedSeconds: number;
   readonly accountFailure?: string;
   readonly accountName?: string;
+  readonly noTestRanReason?: string;
 }): MergedAddSuiteLog {
   /**
    Every line of the combined log.
    */
   const lines: string[] = [];
+  if (noTestRanReason !== undefined) {
+    /**
+     The elapsed seconds formatted for nextest's summary.
+     */
+    const elapsedText = elapsedSeconds.toFixed(ELAPSED_DECIMAL_PLACES,);
+    lines.push(
+      SUMMARY_SEPARATOR,
+      `     Summary [ ${elapsedText}s] 0 tests run: 0 passed (0 slow), 0 failed, 0 skipped, no test ran: ${noTestRanReason}`,
+    );
+    return {
+      text: `${lines.join('\n',)}\n`,
+      failedNames: [],
+      passedNames: [],
+      neverRanNames: [],
+    };
+  }
   /**
    The highest measured duration seen for each passing test.
    */

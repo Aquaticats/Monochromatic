@@ -294,6 +294,39 @@ export async function holdTheAddSuiteGuestShareClaims({
       && refusedDestroyReason.includes('mvm --backend beam destroy add-suite-destroy-refused',)
       && refusedDestroyError.includes('mvm --backend beam destroy add-suite-destroy-refused',),
   },);
+  /**
+   The share whose tests finished and whose log came back, but whose destroy the stand-in refused.
+   */
+  const refusedAfterTestsShare = await runAOneGuestShareWithStandIn({
+    folder,
+    name: 'add-suite-destroy-refused-after-tests',
+    ending: 'ends',
+    destroyRefusal: 'provider refused the delete after tests',
+  },);
+  hold({
+    claim: 'a guest whose tests are done and log is here is not counted failed when its destroy was not confirmed',
+    holds: (refusedAfterTestsShare.result.log.failureReason === undefined)
+      && (refusedAfterTestsShare.result.log.text ?? '').includes('PASS [ 1.000s]',)
+      && ((refusedAfterTestsShare.result.standingMachines ?? []).length === 1)
+      && ((refusedAfterTestsShare.result.standingMachines ?? [])[0]?.name === 'add-suite-destroy-refused-after-tests'),
+  },);
+  /**
+   The delegated account share whose account log came back, but whose destroy the stand-in refused.
+   */
+  const refusedAccountShare = await runAOneGuestShareWithStandIn({
+    folder,
+    name: 'add-suite-account-destroy-refused',
+    ending: 'ends',
+    accountOnly: true,
+    destroyRefusal: 'provider refused the delete of the account guest',
+  },);
+  hold({
+    claim: 'a delegated account guest whose account log is here is not counted failed when its destroy was not confirmed',
+    holds: (refusedAccountShare.result.log.failureReason === undefined)
+      && (refusedAccountShare.result.accountText ?? '').includes('PASS [ 1.000s]',)
+      && ((refusedAccountShare.result.standingMachines ?? []).length === 1)
+      && ((refusedAccountShare.result.standingMachines ?? [])[0]?.name === 'add-suite-account-destroy-refused'),
+  },);
 }
 
 //endregion The guest-share claims

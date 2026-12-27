@@ -505,8 +505,30 @@ async function sweepMachinesWhoseOwnerIsGone(): Promise<void> {
   }
 }
 
-if ((verb === 'push') || (verb === 'pull')) {
-  // A push or pull writes or reads one file on a provider; the check only needs to see the call it was given.
+if (verb === 'push') {
+  // A push writes one file on a provider; the check only needs to see the call it was given.
+  process.exit(0,);
+}
+
+if (verb === 'pull') {
+  /**
+   The guest path and local path a pull names, which are its last two words.
+   */
+  const localPath = args.at(-1,) ?? '';
+  const guestPath = args.at(-2,) ?? '';
+  /**
+   The stand-in log a pull writes for the two logs the add suite reads.
+   */
+  const pulledText = guestPath.endsWith('step10-suite.log',)
+    ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::a_test\n'
+    : (guestPath.endsWith('step10-account.log',)
+      ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::grants::the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy\n'
+      : 'stand-in pull\n');
+  if ((localPath !== '') && (!localPath.startsWith('-',)))
+    await writeFile(
+      localPath,
+      pulledText,
+    );
   process.exit(0,);
 }
 
@@ -535,7 +557,7 @@ if (verb === 'run-commit') {
    Where the option naming the machine stands among the words, or -1 when it stands nowhere.
    */
   const at = args.indexOf('--name',);
-  if (at !== (-1)) {
+  if ((at !== (-1)) && ((await control({ controlName: 'run-commit-creates-machine', },)) !== 'no')) {
     /**
      The machine name the option names.
      */
@@ -556,6 +578,44 @@ if (verb === 'run-commit') {
     await writeStore({ machines: storeState.machines, },);
   }
   /**
+   Whether this run-commit writes the files its --pull words name into the caller's working folder.
+   */
+  if ((await control({ controlName: 'run-commit-pull', },)) === 'yes') {
+    for (let at = 0; at < args.length; at += 1) {
+      if (args[at] !== '--pull')
+        continue;
+      /**
+       The guest path named after --pull.
+       */
+      const guestPath = args[at + 1] ?? '';
+      /**
+       The basename mvm writes into the caller's working folder.
+       */
+      const pulledName = guestPath.slice(guestPath.lastIndexOf('/') + 1,);
+      if (pulledName === '')
+        continue;
+      /**
+       The bytes the stand-in writes for that pulled file.
+       */
+      const content = (pulledName === 'add-tests-list.json')
+        ? '{"rust-suites":{"a::native_binary":{"testcases":{"zfs_add_guest::a_test":{}}}}}\n'
+        : ((pulledName === 'add-tests.tar.zst') ? 'stand-in nextest archive bytes\n' : 'stand-in\n');
+      await writeFile(
+        join(
+          process.cwd(),
+          pulledName,
+        ),
+        content,
+      );
+    }
+  }
+  /**
+   What this run-commit says on standard error before it answers.
+   */
+  const runCommitMessage = await control({ controlName: 'run-commit-message', },);
+  if (runCommitMessage !== '')
+    console.error(runCommitMessage,);
+  /**
    Milliseconds this run-commit takes before it answers.
    */
   const runCommitMs = await controlNumber({
@@ -564,7 +624,10 @@ if (verb === 'run-commit') {
   },);
   if (runCommitMs > 0)
     await wait(runCommitMs,);
-  process.exit(0,);
+  process.exit(await controlNumber({
+    controlName: 'run-commit-exit',
+    fallback: 0,
+  },),);
 }
 
 if (verb === 'list') {

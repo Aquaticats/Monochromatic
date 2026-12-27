@@ -214,12 +214,14 @@ export async function runAOneGuestShareWithStandIn({
   ending,
   destroyRefusal = '',
   backendKind = 'beam',
+  accountOnly = false,
 }: {
   readonly folder: string;
   readonly name: string;
   readonly ending: 'ends' | 'prepare-fails';
   readonly destroyRefusal?: string;
   readonly backendKind?: GuestBackendKind;
+  readonly accountOnly?: boolean;
 },): Promise<StandInShareAnswer> {
   /**
    The folder this scenario keeps its stand-in state and logs in.
@@ -387,8 +389,8 @@ export async function runAOneGuestShareWithStandIn({
     share: {
       name,
       index: 0,
-      runsAccount: false,
-      accountOnly: false,
+      runsAccount: accountOnly,
+      accountOnly,
     },
     archivePromise: Promise.resolve({
       ok: true,
