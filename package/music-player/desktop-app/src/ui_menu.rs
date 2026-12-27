@@ -366,12 +366,7 @@ pub(crate) fn run_action_with(
                     }
                     Err(error) => Err(file_action_error_of_show(error)),
                 };
-                if let Err(error) = weak.upgrade_in_event_loop(move |shown_window| match said {
-                    Ok(text) => show_notice(&shown_window, &text),
-                    Err(error) => show_file_error(&shown_window, &error),
-                }) {
-                    tracing::debug!(%error, "the window was gone when the file manager answered");
-                }
+                show_file_manager_answer(&weak, said);
             });
             if let Err(error) =
                 effects.show_in_file_manager(&path, activation_token.as_deref(), answer)
@@ -388,6 +383,38 @@ pub(crate) fn run_action_with(
         }
         // The trash is asked on its own thread, and the message comes with its answer.
         TrackMenuAction::MoveToTrash => crate::ui_trash::ask_to_move(window, &name, &path),
+    }
+}
+
+/// What:
+/// `show_file_manager_answer` shows in the window what the file manager did.
+/// Why:
+/// the answer can come from the package's worker thread,
+/// and on the window's own thread it is shown at once without waiting for an event loop turn.
+fn show_file_manager_answer(
+    weak: &slint::Weak<AppWindow>,
+    said: Result<String, FileActionError>,
+) {
+    if let Some(shown_window) = weak.upgrade() {
+        show_said(&shown_window, said);
+        return;
+    }
+    if let Err(error) = weak.upgrade_in_event_loop(move |queued_window| {
+        show_said(&queued_window, said);
+    }) {
+        tracing::debug!(%error, "the window was gone when the file manager answered");
+    }
+}
+
+/// What:
+/// `show_said` puts a file manager answer on screen as its notice or its error.
+fn show_said(
+    window: &AppWindow,
+    said: Result<String, FileActionError>,
+) {
+    match said {
+        Ok(text) => show_notice(window, &text),
+        Err(error) => show_file_error(window, &error),
     }
 }
 
