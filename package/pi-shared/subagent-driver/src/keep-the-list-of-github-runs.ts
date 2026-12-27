@@ -22,7 +22,9 @@ import {
   MAX_KEPT_GITHUB_RUNS,
   askGithubFor,
   defaultGithubRunsListFile,
+  githubRunFromAnswer,
   githubRunLineOf,
+  githubRunLineWithState,
   githubRunStateOfLine,
   parseGithubRunsList,
   readGithubRunsListOrNothing,
@@ -226,7 +228,9 @@ function workflowRunsIn(answer: unknown,): readonly GithubRun[] {
   if (!Array.isArray(runs,)) {
     throw new Error('gh api answered no workflow_runs list',);
   }
-  return runs as readonly GithubRun[];
+  return runs.map(function runOf(value,) {
+    return githubRunFromAnswer(value,);
+  },);
 }
 
 /**
@@ -273,7 +277,8 @@ async function oneAsk(): Promise<void> {
         /**
          The run as GitHub answered its own ask.
          */
-        const run = await askGithubFor({ path: `${repositoryPath}actions/runs/${String(id,)}`, },) as GithubRun;
+        const answeredRun = await askGithubFor({ path: `${repositoryPath}actions/runs/${String(id,)}`, },);
+        const run = githubRunFromAnswer(answeredRun,);
         lines.set(
           id,
           githubRunLineOf({ run, },),
@@ -283,10 +288,11 @@ async function oneAsk(): Promise<void> {
         // The run's ask failed, so the line says its conclusion is unknown and the next ask goes on.
         lines.set(
           id,
-          previous.replace(
-            / \S+ \S+ \|/u,
-            ' completed unknown |',
-          ),
+          githubRunLineWithState({
+            line: previous,
+            status: 'completed',
+            conclusion: 'unknown',
+          },),
         );
         console.error(`run ${String(id,)} could not be read: ${String(error,).slice(
           0,

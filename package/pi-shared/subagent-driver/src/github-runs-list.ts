@@ -21,6 +21,7 @@ import {
 import { pid, } from 'node:process';
 import { stateHomeOf, } from './checked-runs.ts';
 import { errorCodeOf, } from './error-code-of.ts';
+import { isRecord, } from './read-pi-fields.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 
 /**
@@ -193,13 +194,27 @@ export function parseGithubRunsList({ shown, }: { readonly shown: string },): Gi
    */
   const header = lines[0] ?? '';
   /**
-   Where the header's timestamp stands.
+   The prefix the header's timestamp follows.
    */
-  const timestamp = /^# asked (\S+);/u.exec(header,);
+  const headerPrefix = '# asked ';
+  /**
+   Where the header's timestamp ends, or minus one when the header carries no timestamp line at all.
+   */
+  const headerEnd = header.startsWith(headerPrefix,)
+    ? header.indexOf(
+      ';',
+      headerPrefix.length,
+    )
+    : -1;
   /**
    The timestamp text, empty when the header names none.
    */
-  const askedAtText = timestamp?.[1] ?? '';
+  const askedAtText = (headerEnd === -1)
+    ? ''
+    : header.slice(
+      headerPrefix.length,
+      headerEnd,
+    );
   /**
    The timestamp as milliseconds, which a word that is no time does not make.
    */
@@ -251,6 +266,131 @@ export function githubRunLineOf({ run, }: { readonly run: GithubRun },): string 
     run.event,
     run.created_at,
     run.updated_at,
+  ].join(' | ',);
+}
+
+/**
+ Reads one field of a GitHub answer as text.
+
+ @param record - the JSON object the field stands in
+
+ @param field - the field's name
+
+ @returns the field's text
+
+ @throws Error when the field is missing or is no text
+
+ @example
+ ```ts
+ const id = textFieldOf({ id: '100' }, 'id');
+ ```
+ */
+function textFieldOf({
+  record,
+  field,
+}: {
+  readonly record: Readonly<Record<string, unknown>>;
+  readonly field: string;
+},): string {
+  /**
+   The field as the answer carries it.
+   */
+  const value = record[field];
+  if ((typeof value) !== 'string') {
+    throw new Error(`gh api answered a run without text in ${field}`,);
+  }
+  return value;
+}
+
+/**
+ Reads a run GitHub answered, refusing an answer that lacks its fields.
+
+ @param value - one run as GitHub's JSON carries it
+
+ @returns the run
+
+ @throws Error when the value is no run with the fields the list needs
+
+ @example
+ ```ts
+ const run = githubRunFromAnswer({ id: 100, status: 'in_progress' });
+ ```
+ */
+export function githubRunFromAnswer(value: unknown,): GithubRun {
+  if (!isRecord(value,)) {
+    throw new Error('gh api answered a run that is no object',);
+  }
+  /**
+   The value's readable fields.
+   */
+  const record = value;
+  /**
+   The run's number.
+   */
+  const id = record.id;
+  if ((typeof id) !== 'number') {
+    throw new Error('gh api answered a run without a numeric id',);
+  }
+  /**
+   The run's conclusion, which is a text when it is there and nothing otherwise.
+   */
+  const conclusion = record.conclusion;
+  if ((conclusion !== null) && ((typeof conclusion) !== 'string')) {
+    throw new Error(`gh api answered run ${String(id,)} with a conclusion that is no text`,);
+  }
+  return {
+    id,
+    status: textFieldOf({ record, field: 'status', },),
+    conclusion,
+    name: textFieldOf({ record, field: 'name', },),
+    head_branch: textFieldOf({ record, field: 'head_branch', },),
+    head_sha: textFieldOf({ record, field: 'head_sha', },),
+    event: textFieldOf({ record, field: 'event', },),
+    created_at: textFieldOf({ record, field: 'created_at', },),
+    updated_at: textFieldOf({ record, field: 'updated_at', },),
+  };
+}
+
+/**
+ Rewrites one run line's status and conclusion, keeping the rest of its fields.
+
+ @param line - one run's line from the list
+
+ @param status - the status the line should carry
+
+ @param conclusion - the conclusion the line should carry
+
+ @returns the line with the new status and conclusion
+
+ @example
+ ```ts
+ const line = githubRunLineWithState({ line: '1 in_progress - | push-checks | main | abcdef12345 | push | a | b', status: 'completed', conclusion: 'unknown', });
+ ```
+ */
+export function githubRunLineWithState({
+  line,
+  status,
+  conclusion,
+}: {
+  readonly line: string;
+  readonly status: string;
+  readonly conclusion: string;
+},): string {
+  /**
+   The line's fields, the head holding the number, status and conclusion and the rest holding what follows.
+   */
+  const fields = line.split(' | ',);
+  /**
+   The words before the first separator.
+   */
+  const headWords = (fields[0] ?? '').split(' ',);
+  /**
+   The run's number, which the line starts with.
+   */
+  const id = headWords[0] ?? '';
+  return [
+    `${id} ${status} ${conclusion}`,
+    ...fields.slice(1,),
   ].join(' | ',);
 }
 

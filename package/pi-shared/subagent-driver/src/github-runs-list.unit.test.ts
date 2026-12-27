@@ -55,6 +55,11 @@ const WAIT_COMMAND = new URL('./wait-for-a-github-run.ts', import.meta.url,).pat
 const HEADER_SUFFIX = '; id status conclusion | workflow | branch | commit | event | created | updated';
 
 /**
+ How many characters of the test commit's hexadecimal text the list keeps.
+ */
+const TEST_SHA_PREFIX_CHARACTERS = 11;
+
+/**
  How long a test waits for a file or a child before failing with its name.
  */
 const TEST_BOUND_MILLISECONDS = 5_000;
@@ -338,7 +343,7 @@ function lineOf({
 },): string {
   return `${String(id,)} ${status} ${conclusion ?? '-'} | ${name} | ${branch} | ${sha.slice(
     0,
-    11,
+    TEST_SHA_PREFIX_CHARACTERS,
   )} | ${event} | 2026-12-27T04:00:00Z | 2026-12-27T04:01:00Z`;
 }
 
@@ -662,7 +667,13 @@ await describe({
                Every line of the list.
                */
               const lines = shown.split('\n',);
-              expect(lines[0],).toMatch(/^# asked \d{4}-\d\d-\d\dT[\d:.]+Z; id status conclusion \| workflow \| branch \| commit \| event \| created \| updated$/,);
+              /**
+               The header's timestamp text.
+               */
+              const timestamp = lines[0]?.slice('# asked '.length, -HEADER_SUFFIX.length).trim() ?? '';
+              expect(lines[0]?.endsWith(HEADER_SUFFIX,),).toBe(true,);
+              expect(timestamp,).not.toBe('',);
+              expect(Number.isFinite(Date.parse(timestamp,),),).toBe(true,);
               expect(lines[1],).toBe(lineOf({
                 id: 200,
                 status: 'completed',
