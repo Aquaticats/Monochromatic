@@ -3444,3 +3444,318 @@ Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
   keeping a base of another recipe younger than a day,
   preferring a tool base of this recipe over a younger plain base,
   and the guest's EFI status file and watch/parse result.
+
+## `run-commit` in a Windows machine, 2026-12-27
+
+**Written by Claude**,
+unapproved and non-final.
+Measured on `x13-win` through `mvm --backend hyper-v` from this worktree on 2026-12-27.
+One machine stood at a time:
+one throwaway machine with mvm's prefix,
+made with `--image windows --vcpus 2 --memory 4`,
+used for every probe below,
+and destroyed at 04:29:13 UTC.
+Before the machine:
+`mvm --backend hyper-v list` answered `no VMs found`,
+and the host's `mvm` folder held `base`,
+`notes` and `winapp` with an empty `notes`.
+After the destroy:
+`list` answered `no VMs found`,
+`leftovers` named only `winapp`,
+and the host's `mvm` folder and Windows base files were unchanged
+(`windows-server-2025-eval-20261226T160738Z.vhdx` 7,218,397,184 bytes,
+its `.json` 191 bytes,
+`windows-server-2025-eval.iso` 6,014,152,704 bytes,
+`windows-credentials.json` 39 bytes).
+No owner machine was listed,
+read or touched.
+The registry value `LongPathsEnabled` was set to 1 inside the throwaway guest only,
+and no restart,
+sign-out or host setting was made.
+
+### Machine and command times
+
+- `create` at 03:59:16 UTC took 52.3 s wall:
+  `making Windows Hyper-V machine` at 03:59:19.998,
+  PowerShell Direct answered as the base name at 03:59:37.691,
+  and answered as the renamed computer at 04:00:09.141.
+- Short `exec` calls took 5.3 to 11.2 s,
+  each through PowerShell Direct from the host.
+- `push` of one small file took under the tool's 10 s round,
+  and `pull` of a 17-byte file took 6.6 s and matched byte for byte (`hello from windows`,
+  no newline).
+- `destroy` at 04:29:13 took 3.9 s.
+- A command that downloaded and expanded Git and Node ran past the 15 s host bound
+  and the `mvm exec` call ended `host x13-win did not answer within 15000 ms`
+  after 1 m 25 s of wall time.
+  The guest work stopped partway:
+  10 s later PortableGit was present and the Node zip was not.
+  `DEFAULT_COMMAND_TIMEOUT_MS = 15_000` is in
+  `package/mvm/cli/src/backend/hosts/ssh-command.ts`,
+  and `runWindowsMachineHostScript` in
+  `package/mvm/cli/src/backend/hyper-v/windows-machine-host-script.ts`
+  passes no `deadlineMs` for `exec`.
+  The probe calls after that raised the bound with `MVM_HOST_COMMAND_TIMEOUT_MS`.
+
+### What the kept Windows base brings
+
+One `exec` at 04:00:30 UTC listed,
+for each name on the probe list,
+`FOUND` with its path or `MISSING`:
+
+- Missing:
+  `git`,
+  `git-lfs`,
+  `node`,
+  `npm`,
+  `pnpm`,
+  `npx`,
+  `python`,
+  `python3`,
+  `py`,
+  `rustc`,
+  `cargo`,
+  `cl`,
+  `gcc`,
+  `clang`,
+  `make`,
+  `cmake`,
+  `pants`,
+  `pwsh`,
+  `sh`,
+  `bash`,
+  `7z`.
+- Present:
+  `wsl` (`C:\Windows\system32\wsl.exe`),
+  `ssh`,
+  `tar`,
+  `curl`.
+- PowerShell reported `5.1.26100.1591`,
+  the OS `Microsoft Windows Server 2025 Standard Evaluation`,
+  and the architecture `AMD64`.
+- `C:\Program Files\Git\cmd\git.exe` and `C:\Program Files\nodejs\node.exe` were absent.
+
+Other probes in the same machine:
+
+- `HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem` `LongPathsEnabled` was `0`.
+- `whoami /priv` listed `SeCreateSymbolicLinkPrivilege` as `Disabled` for the token,
+  and `New-Item -ItemType SymbolicLink` in `C:\mvm-work` succeeded anyway,
+  with `LinkType` `SymbolicLink`.
+- A 480-character path failed in PowerShell with `Could not find a part of the path`.
+- `Set-Content` wrote `hi` as bytes `104,105,13,10` (CRLF).
+- `C:` held 8,218,521,600 bytes used and 34,591,686,656 free;
+  total physical memory was 4,293,853,184 bytes.
+- `Invoke-WebRequest -Method Head https://github.com` answered `200`.
+- `Get-MpComputerStatus` `RealTimeProtectionEnabled` was `True`.
+
+### Tools fetched inside the guest
+
+- PortableGit 2.56.1.windows.2
+  (`PortableGit-2.56.1.2-64-bit.7z.exe`,
+  69,576,064 bytes) and
+  Node v26.15.1 (`node-v26.15.1-win-x64.zip`)
+  were fetched from their public releases inside the guest.
+- The first Node download ended `curl: (56) Failure when receiving data from the peer` after 15.2 s;
+  with `--retry 5 --retry-all-errors` the same download took 18,078 ms,
+  and `Expand-Archive` took 8,809 ms.
+- PortableGit's download and expansion both finished inside the untimed span of the first call
+  (started 04:01:41 UTC,
+  ended by the 15 s bound at 1 m 25 s,
+  work found done at 04:03:22);
+  their split times were not measured.
+- `git --version` answered `git version 2.56.1.windows.2`,
+  `git lfs version` answered `git-lfs/3.8.1 (GitHub; windows amd64; go 1.27.3; ...)`,
+  and Node answered `v26.15.1`.
+- With no system configuration asked by name,
+  `git config --system --get core.autocrlf` answered `true`,
+  `core.symlinks` answered `false`,
+  and `core.longpaths` answered nothing with status 1.
+- `usr\bin\sh.exe` and `bin\bash.exe` were present in the Git tree.
+
+### The whole way once by hand
+
+All in the same machine,
+inside `C:\mvm-work`.
+
+- `git init --quiet` took 103 ms.
+- `git fetch --quiet --depth=1 origin 838a6eaa0ab00e2a06e4f5a0076f7b7a911a507f`
+  (the pushed `origin/main` commit of the repository,
+  over the public HTTPS URL)
+  took 141,802 ms with exit 0 in the first measured call.
+- `git checkout --quiet --force --detach` of that commit then took 9,902 ms and ended 128
+  with `error: unable to create file ...: Filename too long` on many paths
+  and `fatal: cannot create directory at '...': Filename too long`.
+  The pack held 59,758 objects and 281,407 KiB.
+- A second fetch call after the errors printed `From https://github.com/Aquaticats/Monochromatic`
+  and took 2 m 9.687 s;
+  its final exit status was not readable because PowerShell's error action
+  and `Select-Object -First` ended the call 1,
+  and the following `git rev-parse --verify <commit>^{commit}` answered the hash.
+- A checkout of the same commit with `-c core.longpaths=true` took 172,192 ms with exit 0;
+  `git rev-parse HEAD` answered the commit.
+- `git status --porcelain` had 0 lines,
+  and `README.md` held 0 carriage-return bytes out of its first 4,001,
+  because the repository's `.gitattributes` sets `* text=auto eol=lf`.
+- The longest tracked path inside the repository measured on this computer is 264 characters,
+  313 with a checkout prefix;
+  from this tree 27 tracked paths would exceed 260 characters inside a checkout root,
+  and the longest file path seen in the Windows checkout was 287 characters.
+- `node --test package/ide/app/bin/test-name-part.test.ts` in the checkout
+  took 356 ms and printed:
+  `tests 2`,
+  `pass 2`,
+  `fail 0`.
+  That test imports only `node:assert/strict`,
+  `node:test` and a relative `.ts` file,
+  so it needs no dependency install.
+- Node with unset `core.longpaths` and `LongPathsEnabled=0` read a 287-character tracked path
+  (`fs.statSync` answered 1674 bytes).
+  Windows PowerShell 5.1 `Test-Path` on the same path answered `False`
+  before and after setting `LongPathsEnabled` to 1 in the same session,
+  without a restart.
+- With `core.symlinks=false` the index's symbolic-link entry
+  `package/async-prompt/cli/src/keeping_results_for_a_prompt/uses/knowing_the_operating_system`
+  checked out as a regular file of 34 bytes holding the target path.
+  After removing it and running
+  `git -c core.symlinks=true checkout --quiet --force -- <path>`,
+  the entry was a real link with `LinkType` `SymbolicLink`,
+  exit 0.
+  A whole-tree checkout with `-c core.symlinks=true` in one call did not finish
+  within the 6 m 40 s the outer command allowed:
+  the git process was gone afterwards with 4 changed entries in `git status`
+  and `HEAD` unchanged,
+  so that tree state was not used for the measurements above.
+
+### What the shared guest script keeps and what Windows needs
+
+Read from:
+`package/mvm/cli/src/backend/run-commit/commit-checkout.ts`,
+`run-commit-phase-scripts.ts`,
+`run-commit-core.ts`,
+`package/mvm/cli/src/backend/hyper-v/run-commit-port.ts`,
+`package/mvm/cli/src/backend/host-run-commit/port.ts`.
+
+- The Linux script reaches the machine as `sh -c <script>` (`run-commit-guest-phases.ts`).
+  Neither `sh` nor `sudo` exists in the base;
+  Git's `sh.exe` exists only after Git is installed.
+- The script's Linux-only pieces are:
+  `set -eu` POSIX quoting,
+  `flock --nonblock`,
+  `chown --recursive`,
+  `mount --bind` of a fresh `/tmp` (a kept-template provider only),
+  `/proc/uptime` metrics,
+  the `xargs --null ... sh -c` line clearing ignored files,
+  and reading the command status from a file.
+- The Hyper-V port keeps no template:
+  `createTemplate`,
+  `listTemplates` and `removeTemplate` do nothing
+  (`host-run-commit/port.ts`),
+  so the lock,
+  the fresh temporary folder,
+  the ignored-file clearing and the template metrics never have a later run to protect on Hyper-V.
+- The Windows `exec` path (`machine-command.ts`,
+  `windows-machine-host.ts`)
+  captures both streams and the exit code and prints them after the command ends;
+  it does not stream output while the command runs,
+  and has no separate `connection-lost` outcome.
+- Windows `streamCommand` on hyper-v would call `sh -c`,
+  which the base lacks,
+  and the `sudo --non-interactive --` prefix of
+  `hyper-v/run-commit-port.ts` would be the first word.
+
+### The shell a person's command runs in
+
+How `exec` builds the command (read from:
+`windows-machine-scripts.ts`,
+`windowsMachineCommandBody`):
+one word after `--` is the whole line passed to `powershell.exe -NoProfile -NonInteractive -EncodedCommand`;
+several words become `& 'word' 'word' ...` with each word PowerShell single-quoted;
+a line matching `cmd(.exe)? ...` becomes `& 'cmd.exe' '/c' '<rest>'`;
+the process exits with `$LASTEXITCODE` when set,
+and 1 when the body throws.
+
+Each case ran once in the throwaway machine;
+values are what the guest printed.
+
+- **PowerShell, one word** (5.8 s):
+  `-- 'Write-Output "spaces: two words"; Write-Output "percent: 50%"; Write-Output "dollar-literal: `$HOME"; Write-Output "dollar-value-length: $($env:COMPUTERNAME.Length -gt 0)"; exit 7'`
+  printed `spaces: two words`, `percent: 50%`,
+  `dollar-literal: $HOME`, `dollar-value-length: True`,
+  and `mvm` exited 7.
+  PowerShell parsed the line: `$NAME` expanded, a backtick escaped the dollar sign,
+  and `%` stayed literal.
+- **PowerShell,
+  several words to a native program** (7.1 s):
+  `-- node.exe -e 'console.log(JSON.stringify(process.argv.slice(1)))' 'two words' '50%' '$HOME' "it's" 'a"b' 'semi;colon'`
+  printed `["two words","50%","$HOME","it's","ab semi;colon"]`.
+  A second call (5.3 s) with words `a"b`,
+  `x;y`,
+  `it's`,
+  `semi;colon`
+  printed `["ab x;y it's semi;colon"]`.
+  The same Node command on this computer answered
+  `["/usr/bin/node","a\"b","x;y","it's","semi;colon"]`.
+  So spaces,
+  `$`,
+  `%`,
+  `;` and a single quote arrived unchanged,
+  while an embedded double quote in one word was dropped and the rest of the arguments
+  came as one word (Windows PowerShell 5.1's native argument passing).
+- **PowerShell,
+  native exit status** (5.4 s):
+  `-- node.exe -e 'process.exit(7)'` gave `mvm` exit 7.
+- **`cmd /c`,
+  one word** (5.9 s):
+  `-- 'cmd /c echo cmd_percent_%COMPUTERNAME% & echo cmd_quoted_"a b" & exit /b 7'`
+  printed `cmd_percent_<the guest's computer name>`,
+  `cmd_quoted_"a b"`,
+  and `mvm` exited 7.
+- **Git's `sh`,
+  script file,
+  several words** (5.7 s),
+  after `push` of the script:
+  `-- 'C:\mvm-work\git\bin\sh.exe' 'C:\mvm-work\probe.sh' 'two words' '50%' '$HOME' "it's"`
+  printed `argc=4`,
+  `arg=two words`,
+  `arg=50%`,
+  `arg=$HOME`,
+  `arg=its`,
+  plus the script's own `percent=50%`,
+  `single=it's`,
+  `spaces=two words`,
+  `dollar-literal=$HOME`,
+  and `mvm` exited 7.
+  The apostrophe in `it's` was lost before `sh.exe` saw it.
+- **Git's `sh -c`,
+  word as PowerShell code** (5.5 s):
+  `-- '& C:\mvm-work\git\bin\sh.exe -c "printf ...; exit 7"'`
+  printed the readings without newlines (`spaces=anbnpercent=50%n...`) and exited 7:
+  PowerShell 5.1 dropped the double quotes before `sh` read its format string.
+- **Git's `sh -c`,
+  several words** (5.5 s) ended with only `spaces=an` and exit 0 for the same reason.
+- **A missing transient failure:**
+  one `exec` call ended after 3.8 s with
+  `New-PSSession : ... The Hyper-V socket target process has ended` and status 1;
+  the same call 13 s later answered normally.
+  Its cause was not investigated.
+- `pwsh` was absent,
+  so PowerShell 7's argument passing was not tried.
+
+### What has to be baked in, and what a run does without it
+
+- Without tools in the base:
+  a run fetches and expands Git and Node inside the guest before its checkout
+  (18.1 s + 8.8 s for Node;
+  PortableGit inside an untimed span up to 85 s),
+  sets `core.longpaths=true` and `core.symlinks=true` itself if links must be real,
+  and fails its checkout on 27 paths if it does not.
+- With Git,
+  Git LFS,
+  Node and `pnpm` in the base,
+  the measured fetched-checkout steps still took 141.8 s (fetch) and 172.2 s (checkout) on 2 vCPUs,
+  so tools alone do not bring the command's start under one or two minutes.
+- Not measured:
+  the time with those tools baked in,
+  the effect of a Defender exclusion or a warm repository cache in the base,
+  a run with `pnpm install` on Windows,
+  and PowerShell 7 with double quotes in words.
