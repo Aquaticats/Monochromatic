@@ -4184,6 +4184,81 @@ fn a_fast_forward_waits_for_an_install_mark_to_go_and_then_moves_the_branch() {
 }
 
 /// What:
+///  A fast-forward whose wait for the install mark ends with the mark's holder dead takes the mark once more
+///  and moves the branch.
+/// Why:
+///  A killed merge leaves its mark behind;
+///  the take clears a dead one,
+///  so giving up at the ceiling without asking again leaves the branch behind the remote it was just merged with.
+#[test]
+fn a_fast_forward_takes_the_mark_of_a_holder_that_died_while_it_waited() {
+    use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
+        TakeOutcome,
+        encode_transaction_owner,
+        install_guard_path,
+        take_install_guard,
+    };
+    use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+    let s = scenario("ar-ff-install-mark-holder-died");
+    advance_remote(&s, "a.txt", "remote\n");
+    let target = fetched_remote_tip(&s);
+    let tip = text_of(&s.local, &["rev-parse", "refs/heads/main"]);
+    let git_dir = s.local.join(".git");
+    let owner = current_transaction_owner(
+        "66666666-0000-4000-8000-0000000000a6",
+        "2026-12-26T00:00:00.000Z",
+    )
+    .expect("a live owner");
+    let guard = match take_install_guard(git_dir.as_path(), &owner).expect("a take") {
+        TakeOutcome::Took(held) => held,
+        TakeOutcome::HeldBy(pid) => panic!("nothing held the mark, and {pid} was named"),
+    };
+    let mut dead = current_transaction_owner(
+        "77777777-0000-4000-8000-0000000000a7",
+        "2026-12-26T00:00:00.000Z",
+    )
+    .expect("a dead owner");
+    dead.owner_identity = String::from("linux:1");
+    let mark_path = install_guard_path(git_dir.as_path());
+    let mark_for_dying = mark_path.clone();
+    let local_for_ff = s.local.clone();
+    let tip_for_ff = tip.clone();
+    let target_for_ff = target.clone();
+    let moved: Result<bool, String> = await_it(async move {
+        let killer = tokio::spawn(async move {
+            tokio::time::sleep(INSTALL_MARK_RELEASE_DELAY).await;
+            std::mem::forget(guard);
+            let temporary = mark_for_dying.with_extension("dead-holder");
+            std::fs::write(temporary.as_path(), encode_transaction_owner(&dead))
+                .expect("the dead holder's mark");
+            std::fs::rename(temporary.as_path(), mark_for_dying.as_path())
+                .expect("the dead holder's mark replaces the live one");
+        });
+        let moved = crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_moving_waiting_at_most(
+            &push_git(&local_for_ff),
+            "refs/heads/main",
+            &tip_for_ff,
+            &target_for_ff,
+            &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::auto_push_reconcile_branch_move::SHIPPED_MOVE,
+            Some(INSTALL_MARK_WAIT_TEST_CEILING),
+        )
+        .await
+        .expect("git");
+        killer.await.expect("the dying holder ends");
+        return moved;
+    });
+    let _removed = std::fs::remove_file(mark_path.as_path());
+    assert_eq!(
+        moved,
+        Ok(false),
+        "the fast-forward takes the dead holder's mark and moves the branch"
+    );
+    assert_eq!(text_of(&s.local, &["rev-parse", "refs/heads/main"]), target);
+    assert_eq!(text_of(&s.local, &["status", "--porcelain=v1"]), "");
+    remove(&s.root);
+}
+
+/// What:
 ///  A fast-forward whose wait for the install mark meets two live holders in turn keeps one deadline over both,
 ///  names the holder that kept it at that deadline,
 ///  and leaves the branch and worktree as they were.

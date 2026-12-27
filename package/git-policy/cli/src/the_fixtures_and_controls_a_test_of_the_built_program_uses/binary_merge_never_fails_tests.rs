@@ -1089,6 +1089,7 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round: usize) {
         &["switch", "--quiet", "--create", "feature"],
     );
     std::fs::write(repo.join("f.txt"), b"shared change\n").expect("feature file");
+    std::fs::write(repo.join("g.txt"), b"another file\n").expect("feature adds a file");
     git(
         &fixture,
         repo.as_path(),
@@ -1098,9 +1099,13 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round: usize) {
             "--message=feature change",
             "--",
             "f.txt",
+            "g.txt",
         ],
     );
     git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
+        .trim()
+        .to_owned();
     let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
     std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
     let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
@@ -1162,6 +1167,22 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round: usize) {
         merge_said.contains("saved on refs/cli-git/kept/"),
         "the merge is saved for a later command: {merge_said}"
     );
+    let while_locked = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let while_locked_said: String = String::from_utf8_lossy(&while_locked.stderr).into_owned();
+    assert_eq!(
+        while_locked.code,
+        Some(0),
+        "a command while the lock stands waits whole and goes on: {while_locked_said}"
+    );
+    assert!(
+        !while_locked_said.contains("partly installed"),
+        "nothing of the merge is installed while the lock stands: {while_locked_said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
+        before,
+        "the branch stays where it was while the lock stands: {while_locked_said}"
+    );
     std::fs::remove_file(lock.as_path()).expect("the lock goes after the merge saved");
     let status = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let status_said: String = String::from_utf8_lossy(&status.stderr).into_owned();
@@ -1189,6 +1210,120 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round: usize) {
         git_text(&fixture, repo.as_path(), &["show", "HEAD:f.txt"]).trim(),
         "shared change",
         "the merged file holds the change"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["show", "HEAD:g.txt"]).trim(),
+        "another file",
+        "the merged tree holds the file the merge added"
+    );
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A merge saved behind a held commit waits whole while only `packed-refs.lock` holds that commit,
+///  and the held commit lands before the merge.
+/// Why:
+///  A held commit's write deletes its side ref,
+///  and deleting a packed side ref needs `packed-refs.lock`,
+///  while the merge's own branch write needs only the branch's lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdByPackedRefsLock(); const merge = mergeFeature(); expect(merge.code).toBe(0); const s = status(); expect(s.code).toBe(0); expect(main()).toBe(before); rm('.git/packed-refs.lock'); status(); expect(subjects()).toContain('held change'); expect(subjects()).toContain("Merge branch 'feature'")
+/// ```
+#[test]
+fn a_merge_waits_whole_while_only_packed_refs_lock_holds_an_earlier_commit() {
+    let fixture: Fixture = fixture("merge-behind-packed-refs-lock");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("f.txt"), b"base\n").expect("base file");
+    git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base", "--", "f.txt"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    std::fs::write(repo.join("f.txt"), b"shared change\n").expect("feature file");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=feature change", "--", "f.txt"],
+    );
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    let before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
+        .trim()
+        .to_owned();
+    let branch_lock: PathBuf = repo.join(".git/refs/heads/main.lock");
+    let branch_lock_file: std::fs::File =
+        std::fs::File::create(branch_lock.as_path()).expect("the lock");
+    branch_lock_file
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the lock's age");
+    std::fs::write(repo.join("f.txt"), b"shared change\n").expect("held file");
+    let held = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=held change", "--", "f.txt"],
+    );
+    let held_said: String = String::from_utf8_lossy(&held.stderr).into_owned();
+    assert_eq!(held.code, Some(0), "the held commit is made: {held_said}");
+    assert!(held_said.contains("is held"), "the commit is held: {held_said}");
+    git(&fixture, repo.as_path(), &["pack-refs", "--all"]);
+    let packed_lock: PathBuf = repo.join(".git/packed-refs.lock");
+    let packed_lock_file: std::fs::File =
+        std::fs::File::create(packed_lock.as_path()).expect("the packed refs lock");
+    packed_lock_file
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the packed lock's age");
+    std::fs::remove_file(branch_lock.as_path()).expect("the branch lock goes");
+    if let Ok(mut service) = fixture.service.lock() {
+        drop(service.take());
+    }
+    let merge = run_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
+    let merge_said: String = String::from_utf8_lossy(&merge.stderr).into_owned();
+    assert_eq!(merge.code, Some(0), "the merge saves itself: {merge_said}");
+    assert!(
+        merge_said.contains("saved on refs/cli-git/kept/"),
+        "the merge names its side ref: {merge_said}"
+    );
+    let while_held = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let while_held_said: String = String::from_utf8_lossy(&while_held.stderr).into_owned();
+    assert_eq!(
+        while_held.code,
+        Some(0),
+        "the command while only packed-refs.lock stands goes on: {while_held_said}"
+    );
+    assert_eq!(
+        git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
+        before,
+        "the merge does not land ahead of the held commit: {while_held_said}"
+    );
+    std::fs::remove_file(packed_lock.as_path()).expect("the packed refs lock goes");
+    let after = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let after_said: String = String::from_utf8_lossy(&after.stderr).into_owned();
+    assert_eq!(after.code, Some(0), "the next command lands both: {after_said}");
+    let subjects: String = git_text(&fixture, repo.as_path(), &["log", "--format=%s", "-4"]);
+    assert!(
+        subjects.contains("held change") && subjects.contains("Merge branch 'feature'"),
+        "both the held commit and the merge are in the history: {subjects} (said: {after_said})"
+    );
+    assert!(
+        subjects
+            .find("Merge branch 'feature'")
+            .is_some_and(|merge_at| {
+                return subjects
+                    .find("held change")
+                    .is_some_and(|held_at| return merge_at < held_at);
+            }),
+        "the merge sits above the held commit: {subjects}"
     );
     remove_settled(&fixture);
 }
