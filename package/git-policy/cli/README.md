@@ -7624,16 +7624,17 @@ and waits for it in `src/merging_without_touching_your_files/reading_the_checkou
 - The merge that is open is never touched:
   its `MERGE_HEAD`,
   its unmerged entries and the files someone is resolving by hand stay byte for byte.
-  A second merge whose own paths that merge holds unmerged is refused with the paths named,
+  A second merge whose own paths that merge holds unmerged is refused after the wait with status 2,
+  nothing written and the paths named,
   because those bytes are a resolution in progress that no carry may take.
 - Two things still end as they did:
   a merge whose own content conflict no resolver settles,
   which is parked on a side ref with status 1 and nothing in the checkout changed
   (see "A merge in conflict is parked"),
   and a merge that cannot create a commit (a fast-forward,
-  or nothing to merge),
-  whose result a side reference cannot keep:
-  when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed.
+  or nothing to merge):
+  when the open merge outlasts the wait that merge still ends with Git's own refusal and nothing changed
+  ([Merges and commits never fail](SPEC.md#merges-and-commits-never-fail) in `SPEC.md` gives the reason).
 - A merge beside an open merge that has already staged a path the second merge changes ends on Git's own refusal,
   status 128,
   with its `error: Merging is not possible because you have unmerged files.`,
@@ -7671,16 +7672,13 @@ and waits for it in `src/merging_without_touching_your_files/reading_the_checkou
   neither ending promises the merge itself,
   because Git can refuse the whole command for a reason of its own,
   as it does for a commit word it cannot resolve.
-  The ending differs in one way:
-  a merge that ends inside the wait lands as Git lands it on a free checkout,
-  which is what the person asked for,
-  and one that outlasts the wait pays the whole wait and then ends as Git ends it there,
-  which beside a merge still open is Git's own refusal,
-  with status 128,
-  `error: Merging is not possible because you have unmerged files.`,
-  `fatal: Exiting because of an unresolved conflict.` and nothing changed.
+  A merge that ends inside the wait lands as Git lands it on a free checkout;
+  one that outlasts the wait ends after the whole wait on Git's own refusal,
+  status 128 and nothing changed.
   No side reference and no record keep such a command,
   because the wrapper never made its merge.
+  [Merges and commits never fail](SPEC.md#merges-and-commits-never-fail) in `SPEC.md`
+  gives Git's exact words and the lines the wait prints.
 - A line whose FIRST word makes no merge of its own does not wait:
   `git merge --abort`,
   `git merge --continue`,
@@ -7694,29 +7692,21 @@ and waits for it in `src/merging_without_touching_your_files/reading_the_checkou
   `fatal: --abort expects no arguments` with status 129,
   because the wrapper reads the first word alone and Git refuses the shape as a whole.
 
-The wrapper cannot tell whose merge is open.
-A live process,
+The wrapper cannot tell whose merge is open:
+a live process,
 the session that started it and a person at the keyboard leave the same `MERGE_HEAD`,
-so a person who asks for a second merge in a checkout where their own merge is open waits for it too,
-and after the minute a second merge this wrapper completes is finished beside the checkout,
-saved on a side ref where a save comes:
+so a person who asks for a second merge in a checkout where their own merge is open waits for it too.
+After the minute,
+a second merge this wrapper completes is finished beside the checkout and saved on a side ref:
 it lands once they abort their own,
 and once they conclude it the next command merges the branch they typed again on the head their merge made,
-keeping the saved commit on its side ref and naming it wherever that merge cannot be made again:
-a conflict,
-a branch that names nothing any more,
-is already in the head their merge made,
-or would only fast-forward,
-their own bytes at a path it writes,
-a save that kept no branch,
-a saved commit that is signed or cannot be read,
-or any other reason the command finds.
-A held index is no such reason:
-the merge waits for a command that finds it free.
+keeping the saved commit on its side ref where that merge cannot be made again.
 A second merge the wrapper passes to Git is saved nowhere:
 it waits for at most the minute,
 and then Git ends the whole command as Git ends it.
 What that costs them is the minute and the lines of the wait.
+[Merges and commits never fail](SPEC.md#merges-and-commits-never-fail) in `SPEC.md`
+lists the cases where the saved commit stays on its side ref and the index waits.
 
 #### Waiting for the index lock
 
