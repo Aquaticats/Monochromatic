@@ -49,7 +49,8 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 
 ## Before a change lands
 
-A plain version goes through the checks of the running program (`package/music-player/desktop-e2e`) before it is published,
+A plain version goes through the checks of the running program
+(`package/music-player/desktop-e2e`) before it is published,
 in the job `desktop-e2e` of the release workflow;
 an alpha does not (D185).
 So nobody starts them by hand before a plain version any more.
