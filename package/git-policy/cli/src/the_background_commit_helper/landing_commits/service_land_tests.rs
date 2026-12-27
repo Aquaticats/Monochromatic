@@ -5302,9 +5302,15 @@ fn a_second_commit_of_a_held_batch_uses_the_earlier_held_base() {
         world.repo.join(".git").as_path(),
         crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Never,
     );
+    let second_outcome: String = settled
+        .iter()
+        .filter(|(record, _)| return record.seq == 2)
+        .map(|(_, outcome)| return format!("{outcome:?}"))
+        .collect::<Vec<String>>()
+        .join("; ");
     assert!(
         settled.iter().all(|(_, outcome)| matches!(outcome, crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed { .. } | crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits { .. })),
-        "both batch members landed: {settled:?}"
+        "both batch members landed: {second_outcome}"
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["show", "HEAD:g.txt"]),
