@@ -1556,13 +1556,15 @@ a checkout dataset mounted at `/root/propagation-checkout`,
 and one phase per state the kernel can hand the step.
 
 The step's kernel half is what no control on a person's machine may run,
-because it changes a mount and reads the kernel's own answer about it,
-and no root mode reaches the step in this release:
-its call at the head of `boot-reconcile` and of the default sweep is plan step 19's wiring,
-which is not built.
-So the arm calls the step itself,
+because it changes a mount and reads the kernel's own answer about it.
+The arm calls the step itself,
 as root,
-through `run_the_step(places, resolution, TheKernelsCalls)`.
+through `run_the_step(places, resolution, TheKernelsCalls)`,
+so it reaches every kernel state directly.
+`boot-reconcile` and the default sweep call the step at their head
+(`SPEC.md`,
+"The shared-propagation step,
+reached by both sweeps").
 
 The phases:
 
@@ -1600,7 +1602,7 @@ The same arm carries the accepted design's measurement of the provisional system
 and what it must show").
 It writes the gate and the propagation pair the release code builds,
 with a stand-in gate whose `ExecStart` does nothing and whose `ExecReload` appends one line,
-because this release's gate does not call the step;
+so the trigger's activation is read without the real gate's work;
 then it replaces the checkout mount at a person's pace
 (the count is fixed in the arm before the run),
 reads whether the mount unit's activation started the propagation service once
@@ -1624,8 +1626,9 @@ MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_
 ## The ZFS shutdown pass's arm
 
 `check_guest_shutdown_unmount` in `package/git-policy/cli.e2e/src/bin/check_guest_shutdown_unmount.rs`
-runs plan step 19's shutdown pass end to end,
-which is the work the gate unit's `ExecStopPost` does now that `zfs-root shutdown-unmount` runs the pass.
+runs plan step 19's shutdown pass end to end
+(`SPEC.md`,
+"The shutdown pass the gate's stop line runs").
 The arm calls the pass itself as root,
 so what it proves is the pass and not the mode above it.
 The pass is `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,

@@ -1929,15 +1929,12 @@ What the boot arms showed:
 
 ### Remaining checks on the workstation
 
-- The propagation step (`checkout_propagation`) is built,
-  and it is called at the head of `boot-reconcile` and of the default sweep
-  (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`,
-  `SPEC.md`,
-  "The shared-propagation step,
-  reached by both sweeps"):
-  the step makes a private checkout shared before it reconciles a clone mount,
-  so an old checkout changes over at the next root run or boot,
-  and a shared checkout is reported as `already-shared`.
+- `boot-reconcile` and the default sweep run the propagation step (`checkout_propagation`) at their head
+  (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`),
+  which makes a private checkout shared before it reconciles a clone mount,
+  so an old checkout changes over at the next root run or boot.
+  [The shared-propagation step, reached by both sweeps](../../package/git-policy/cli/SPEC.md#the-shared-propagation-step-reached-by-both-sweeps) in `SPEC.md`
+  states every check and state the step reports.
   Its kernel half is the arm in a throwaway guest
   (`propagation_guest_arms_tests.rs`,
   driven by `package/git-policy/cli.e2e/src/bin/check_guest_propagation.rs`),

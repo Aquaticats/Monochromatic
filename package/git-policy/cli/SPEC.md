@@ -12829,7 +12829,8 @@ The propagation service's reload reaches the step as well,
 because that service asks the boot gate to reload,
 and the gate's `ExecReload=` runs `boot-reconcile`.
 
-An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared.
+An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared,
+as the real-pool trial showed.
 A checkout an older boot made private is made shared here,
 so it changes over at the next root run or boot:
 
@@ -12871,6 +12872,7 @@ so it changes over at the next root run or boot:
   the act that refused and the kernel's error number.
   A refusal files no receipt and still writes the record,
   and the writer reads its own record back before it calls the write done.
+  `doctor` will print it beside the live tag once its line is wired.
 
 When root's copy of the program is older than `0.6.1-alpha.110`,
 a private checkout refused by an attach or reported by `doctor` names that copy and the commands that replace it first,
@@ -12885,6 +12887,7 @@ slave and unbindable,
 and one that is not the checkout's,
 each driven through the step as root,
 beside the measurement of the provisional systemd trigger the accepted design asks for.
+This release ships neither the trigger nor its findings.
 
 #### Which ZFS events run a sweep
 

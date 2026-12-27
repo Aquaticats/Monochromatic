@@ -5398,101 +5398,38 @@ Keep that measurement binary out of installations.
 
 #### The shutdown pass the gate's stop line runs
 
-The pass the gate's `ExecStopPost` runs is built in `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
-and `zfs-root shutdown-unmount` runs it:
-the mode hands the pass the installed places,
-the live store,
-the pool and this process's mount table,
-and the store and the device are opened when the pass's own turn first needs them,
-so a shutdown with nothing to unmount opens neither.
-What it does,
-in the order the design gives
-(`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-"Boot and shutdown unit"):
-
-- it withdraws this boot's readiness record,
-  the one `boot-reconcile` publishes,
-  so no attach is admitted after it;
-- it reads the same root-owned configuration the gate's own `ExecStart` read,
-  so the mounts it looks at are the ones that pass made;
-- it takes,
-  from this process's mount table,
-  every standing mount of an immediate child of the configured clone container
-  that stands at a slot of the configured checkout;
-- it proves each one before any kernel call:
-  the folder the slot hangs in is the `.claude/worktrees` folder the route recorded,
-  a fresh walk reaches the same mount the descriptor is on,
-  the device and inode are the walk's own,
-  the path the kernel reports is the slot's,
-  and the row's source,
-  filesystem,
-  root,
-  mount point and parent are the clone's own mount at that slot;
-- it takes the slot's per-slot claim before it acts,
-  and leaves a slot another handler holds to that handler;
-- it unmounts from the held descriptor,
-  without force and without lazy detach;
-- a mount the kernel answers `EBUSY` for stays exactly as it was,
-  and the all-namespace holder scan names what holds it;
-- it files no receipt and changes no clone's durable intent,
-  because it answered no request.
-
-The proof is one guest arm
-(`src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_shutdown_unmount_guest_tests.rs`,
-driven by `package/git-policy/cli.e2e/src/check_guest_checkout_boot_shutdown.rs`):
-an idle clone's mount is unmounted,
-a busy one's is kept and named,
-this boot's readiness is withdrawn before either,
-no attach is admitted afterwards,
-and both clones' durable intent is exactly what it was.
-The mode's own answer and its refusal are the pass's:
-its lines go to standard output and it ends zero,
-and a pass that refuses is printed on standard error with the refusal status.
+`zfs-root shutdown-unmount` runs plan step 19's shutdown pass for the gate unit's `ExecStopPost`:
+it withdraws this boot's readiness record,
+then takes from the mount table every standing clone mount at a slot and unmounts it,
+without force and without lazy detach.
+A mount the kernel answers `EBUSY` for stays exactly as it was,
+and the all-namespace holder scan names what holds it.
+For the checks the pass makes before a kernel call,
+the record it files and the guest arm that proves it:
+[the shutdown pass the gate's stop line runs](SPEC.md#the-shutdown-pass-the-gates-stop-line-runs) in `SPEC.md`.
+The mode prints the pass's summary and one line per mount on standard output and ends zero;
+a pass that refuses is printed on standard error with the refusal status.
 
 #### The shared-propagation step, reached by both sweeps
 
-Plan step 19's step is built in `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
-and the two modes that decide about attaches run it at their head:
-`boot-reconcile`,
-after it reads the configuration and resolves the checkout,
-and the default sweep.
+Plan step 19's propagation step makes a private checkout shared before `boot-reconcile` and the default sweep reconcile clone mounts,
+so an unmount at a slot reaches the copies other mount namespaces hold,
+an old checkout changes over at the next root run or boot,
+and a shared checkout is reported as `already-shared`.
 It runs before any clone's intent is read,
 before the first attach and before this boot's readiness is published,
-so a refusal from it publishes nothing and admits nothing,
-and its sentence is the first line the run reports.
-The propagation service's reload reaches it too,
-because that service asks the boot gate to reload,
-and the gate's `ExecReload=` runs `boot-reconcile`.
-
-An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared,
-as the real-pool trial showed,
-and an old boot left the checkout private,
-so the step makes a private checkout shared:
-
-- it reads the checkout's own propagation as the kernel's three flags,
-  by the descriptor's unique mount number and `statmount(2)`,
-  and names it `private`,
-  `shared`,
-  `slave`,
-  `unbindable` or `shared+slave`;
-  a mount that is shared and slave at once counts as shared and is reported `already-shared`;
-- it sets a private mount shared through the descriptor it verified,
-  with no path fallback and nothing beneath it,
-  and proves the set on the same instance by reading its peer group again;
-- it reports and leaves the states you decided to leave,
-  a shared mount as `already-shared` and a slave or unbindable one as `left`;
-- it counts the shared mounts beneath the checkout and prints four of them;
-- and it files its answer in `/run/git-worktree-clone-mount-propagation/result`,
-  which `doctor` will print beside the live tag once its line is wired.
+and the propagation service's reload reaches it through `boot-reconcile`.
+For the states it reports and leaves,
+the mount checks it proves and the record it files:
+[the shared-propagation step, reached by both sweeps](SPEC.md#the-shared-propagation-step-reached-by-both-sweeps) in `SPEC.md`.
 
 When root's copy of the program is older than `0.6.1-alpha.110`,
 a private checkout refused by an attach or reported by `doctor` names that copy and the commands that replace it first,
 because every root run and boot would make the checkout private again.
+
 No command opens `/dev/zfs` or writes a checkout for this,
 so nothing here runs on your machine,
-and the guest arm beside the folder proves the kernel half.
-Whether the provisional systemd trigger stays is the guest measurement the accepted design asks for,
-and this release ships neither the trigger nor its findings.
+and this release ships neither the provisional systemd trigger nor its findings.
 
 #### How `doctor` checks Sanoid coverage
 
