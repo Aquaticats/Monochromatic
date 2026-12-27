@@ -21,7 +21,6 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of
 /// and whether a commit is below it.
 use crate::the_background_commit_helper::landing_commits::held_commit_replay::value_now;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled;
-use crate::the_background_commit_helper::landing_commits::held_commit_replay::value_now;
 use crate::the_background_commit_helper::landing_commits::held_commit_settle_the_intent_of_a_batch::{
     finished_intent_of,
     finished_of,
