@@ -361,6 +361,21 @@ fn a_hang_while_the_next_song_is_staged_leaves_the_playing_one_alone() {
     std::fs::remove_dir_all(&folder).ok();
 }
 
+/// Waits for `done` without sleeping,
+/// giving up only after `A_HANG`.
+/// Why:
+/// the test of a thousand quick song changes looks for a moment that a sleep between two looks would step over.
+fn until_yielding(
+    what: &str,
+    mut done: impl FnMut() -> bool,
+) {
+    let end = Instant::now() + A_HANG;
+    while !done() {
+        assert!(Instant::now() < end, "waited too long for {what}");
+        std::thread::yield_now();
+    }
+}
+
 /// Writes a 16-bit stereo WAV of `seconds` of silence.
 fn write_silent_wav(
     path: &Path,
@@ -739,11 +754,11 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
         select: Some(a.clone()),
         play: true,
     });
-    wait_until("the first song opens", || {
+    until_yielding("the first song opens", || {
         return hung_a.arrivals() >= 1;
     });
     hung_a.release();
-    wait_until("the first song plays", || {
+    until_yielding("the first song plays", || {
         return std::iter::from_fn(|| return updates.try_recv().ok()).any(|update| {
             return matches!(update, Update::NowPlaying { ref name, .. } if name.ends_with("01-a.wav"));
         });
@@ -764,7 +779,7 @@ fn a_thousand_next_presses_each_open_the_asked_song() {
         }
         let next_hung = if round % 2 == 0 { &hung_b } else { &hung_a };
         engine.send(Command::Next);
-        wait_until("the next song's read reaches the drive", || {
+        until_yielding("the next song's read reaches the drive", || {
             return next_hung.arrivals() >= 1;
         });
         assert!(
