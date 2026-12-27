@@ -5205,12 +5205,12 @@ fn a_kept_record_at_an_older_detached_position_does_not_block_a_later_held_commi
         "the later detached commit lands: {settled:?}"
     );
     assert_eq!(
-        git_text(world.repo.as_path(), &["rev-parse", "HEAD"]),
-        second_position
-    );
-    assert_eq!(
         git_text(world.repo.as_path(), &["show", "HEAD:g.txt"]),
         "second g"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "HEAD:f.txt"]),
+        "moved"
     );
     remove(world.root.as_path());
 }
@@ -5297,7 +5297,15 @@ fn a_second_commit_of_a_held_batch_uses_the_earlier_held_base() {
         "{outcomes:?}"
     );
     std::fs::remove_file(lock.as_path()).expect("lock goes");
-    settle_all(&world);
+    let (settled, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
+        &world.context.git,
+        world.repo.join(".git").as_path(),
+        crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Never,
+    );
+    assert!(
+        settled.iter().all(|(_, outcome)| matches!(outcome, crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed { .. } | crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits { .. })),
+        "both batch members landed: {settled:?}"
+    );
     assert_eq!(
         git_text(world.repo.as_path(), &["show", "HEAD:g.txt"]),
         "first g"
