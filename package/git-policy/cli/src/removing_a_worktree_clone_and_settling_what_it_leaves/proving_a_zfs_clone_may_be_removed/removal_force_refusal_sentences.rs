@@ -242,7 +242,7 @@ fn the_ways_forward_after_the_plan_could_not_be_written(
             "an earlier run took the clone away and its destruction plan stands, so this removal unmounted nothing because there was nothing left to unmount, and nothing was destroyed."
         }
         WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands => {
-            "this removal unmounted nothing and destroyed nothing, because the plan's own read refused before the unmount was asked, and the destruction plan that stands is the one an earlier run left."
+            "this removal unmounted nothing and destroyed nothing, and the destruction plan that stands is the one an earlier run left."
         }
     };
     // What: the command or the two commands a slot in this state allows, as one clause.

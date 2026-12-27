@@ -57,6 +57,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
     DestructionPlan,
     PlanFacts,
+    the_removal_dies_at,
 };
 /// Import the process facts the plan's header carries.
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_clock::RemovalClock;
@@ -94,6 +95,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::holder_scan_file::ScanFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::unmount_request::{
     ExpectedUnmount,
+    RemovalIntent,
     RemovalUnmount,
     UnmountAnswer,
     UnmountProof,
@@ -520,7 +522,14 @@ fn the_steps_of_a_resumed_plan(
 ) -> Result<(DestructionPlan, PathBuf), RemovalStop> {
     let prepared: &PreparedRemoval = request.prepared;
     let clone_guid: DatasetGuid = prepared.proven.identities.clone.guid;
-    let proof: UnmountProof = the_unmount_proof(request, clone_guid)?;
+    let folder: PlanFolder = a_plan_folder_or_its_stop(
+        PlanFolder::open_or_create(request.common_dir),
+        request.slot,
+        request.common_dir,
+        WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
+    )?;
+    let proof: UnmountProof =
+        the_resumed_unmount_proof(request, clone_guid, &folder, &mut plan)?;
     a_stop_after_the_unmount_for(
         prove_the_adds_registration(request.common_dir, &prepared.recorded),
         request.slot,
@@ -543,12 +552,6 @@ fn the_steps_of_a_resumed_plan(
         ),
         request.slot,
     )?;
-    let folder: PlanFolder = a_plan_folder_or_its_stop(
-        PlanFolder::open_or_create(request.common_dir),
-        request.slot,
-        request.common_dir,
-        WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
-    )?;
     let plan_path: PathBuf = a_published_plan_or_its_stop(
         folder.publish(&plan),
         request.slot,
@@ -556,4 +559,74 @@ fn the_steps_of_a_resumed_plan(
         WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
     )?;
     return Ok((plan, plan_path));
+}
+
+/// What:
+///  Ask for a resumed removal's unmount after publishing the standing plan under that request's nonce.
+/// Why:
+///  A kill before or after the request write leaves a plan that describes the clone's standing unmount,
+///  so the next removal does not refuse as an unmounted clone whose request belongs to another run;
+///  a holder that blocks one try makes the next try publish its own nonce before asking again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (;;) { plan.facts.unmountNonce = freshNonce(); publish(plan); const answer = askUnmount(); if (holderBlocked) continue; return verify(answer); }
+/// ```
+fn the_resumed_unmount_proof(
+    request: &TheUnmountAndThePlan<'_>,
+    clone_guid: DatasetGuid,
+    folder: &PlanFolder,
+    plan: &mut DestructionPlan,
+) -> Result<UnmountProof, RemovalStop> {
+    loop {
+        let intent: RemovalIntent = RemovalIntent::fresh()?;
+        plan.facts.run = request.clock.run()?;
+        plan.facts.owner = request.clock.owner()?;
+        plan.facts.started = request.clock.started();
+        plan.facts.unmount_nonce = intent.nonce.clone();
+        plan.facts.unmount_mount_id = None;
+        let _published: PathBuf = a_published_plan_or_its_stop(
+            folder.publish(plan),
+            request.slot,
+            folder.path().join(clone_guid.file_name()),
+            WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
+        )?;
+        the_removal_dies_at("after-resumed-plan-published");
+        let answered: Result<UnmountProof, RemovalStop> = AStagedUnmount {
+            common_dir: request.common_dir,
+            clone_guid,
+            staging: request.staging,
+            unmount: request.unmount,
+        }
+        .request_the_intent_with_named_seams(
+            &intent,
+            TheValuesTheUnmountCarries {
+                request,
+            },
+            TheCheckedUnmount {
+                prepared: request.prepared,
+                clone_guid,
+            },
+        );
+        match answered {
+            Ok(proof) => {
+                the_removal_dies_at("after-resumed-unmount-answered");
+                return Ok(proof);
+            }
+            Err(stop) => {
+                if let RemovalStop::UnmountFailed {
+                    step,
+                    said,
+                } = &stop
+                    && (is_the_handlers_rollback(step.as_str())
+                        || step == RefusalWord::HolderHeld.word())
+                    && let Some(wait) = request.unmount.the_wait_under(request.force)
+                    && wait.another_try(request.slot, said.as_str())
+                {
+                    continue;
+                }
+                return Err(stop);
+            }
+        }
+    }
 }
