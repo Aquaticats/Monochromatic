@@ -357,7 +357,7 @@ the source scan found the old text and failed without the mend,
 and the choice of scope rested on reading.
 This section records the controls that close that gap.
 
-**Every branch of the arm from the source.**
+Every branch of the arm from the source.
 The function is `src/toolchain/old_copies.rs:218-274`.
 It takes the run's `ScopeKind`.
 It returns the reason a copy is kept,
@@ -546,8 +546,8 @@ After the change the run ends 0,
 deletes the copy it still has,
 and reports that one only.
 
-**The control needed L-3's mend first,
-and that is a fact about this finding and not about the fix**:
+The control needed L-3's mend first,
+and that is a fact about this finding and not about the fix:
 the walk's copy had to pass its finish check at judging time to reach the removal at all,
 so a copy taken by the other run before the
 judging was skipped in silence and the failure the finding describes could not be built.
@@ -569,8 +569,8 @@ and a run that took no copy prints the `nothing to delete under …` line instea
 The line for a removal that fails for another reason is unchanged (`partly_removed`,
 which names the path and says part of it may be gone).
 
-**Sites without a control,
-and why**:
+Sites without a control,
+and why:
 the walk's and the archive pass's `NotFound` arm need the copy to vanish between their last read of it and the removal,
 which is one instant and not a state a fixture can pose without a seam;
 only the cargo pass reads what is installed before the locks,
@@ -611,8 +611,8 @@ not run.
 Unapproved and non-final;
 the owner declares completion.
 
-**The state as a fixture,
-and what happened before**:
+The state as a fixture,
+and what happened before:
 a Go copy no lock names,
 whose removal this run cannot finish
 because a directory inside its `bin` is one this account may not write.
@@ -631,7 +631,7 @@ and the pass over hidden names never sees a name that does not start with a dot.
 The log is `red-L-2-guard-out-rename-removed.log` in this round's scratch folder,
 which expires.
 
-**What happens after**:
+What happens after:
 `prune --toolchain` renames the copy to
 `<tool id>/.<version>.removing.<process id>.<start>.<namespace>.<boot>` and only then unlinks anything inside it,
 so a run killed at any instruction leaves that name.
@@ -672,7 +672,7 @@ so every reader of a hidden name knows it,
 no install publishes such a copy (`may_be_published` answers false for it),
 and an install's own recovery removes a half-removed one when it installs that tool.
 
-**What is left open by this mend**:
+What is left open by this mend:
 an install in another process namespace,
 or a name an earlier release wrote,
 is never judged by a later run either,
@@ -751,7 +751,7 @@ which expires) the dry run lists the copy:
 a copy whose finish arrived after the listing is not in the plan: ["…/toolchain/goserve/1.0.0"]
 ```
 
-**What is mended**:
+What is mended:
 the listing now keeps,
 for each version directory,
 the three reads a route's finish is written by
@@ -768,8 +768,8 @@ Full suite after the change and after `origin/main` was merged:
 1,280 passed,
 6 skipped (`green-L-3-and-L-1-full-suite-1280-tests.log`).
 
-**What remains,
-and it is the half this mend cannot close**:
+What remains,
+and it is the half this mend cannot close:
 a `go install` that is *still copying its program at the
 listing moment* shows the target with its final mode and the execute bit,
 because Go opens the target itself and writes into it (`cmd/go/internal/work/shell.go`,
@@ -969,8 +969,8 @@ The reading is right and the state is buildable without inventing a lock writer:
 a row whose `route` is an object is what a later format could write,
 and the two reads split the damage.
 
-**The state as a fixture,
-and what happened before**:
+The state as a fixture,
+and what happened before:
 the scope's own lock holds one row whose `route` is `{"kind": "a-route-of-a-later-release"}`.
 Before the change the walk judged the directory that row names as one no lock
 names and deleted the finished copy in it,
@@ -984,20 +984,20 @@ and the cargo read skipped the row and planned every version of the crate it nam
 Both reds are in `red-L-6-guard-out-both-mends-removed.log` in this round's scratch folder,
 which expires.
 
-**What happens after**:
+What happens after:
 a `route` that is present and not text is read as a route this build does not know.
 The walk keeps the directory it names (`unknown_route_directories`),
 and the cargo read keeps the version that row names under the crate it names,
 because a version kept costs a directory and a version removed costs an install.
 
-**Controls**:
+Controls:
 `a_row_whose_route_is_not_text_keeps_its_directory`
 (`src/toolchain/the_version_directories_under_the_toolchain_root_tests.rs`) and
 `a_lock_row_whose_route_is_not_text_keeps_the_crate_version_it_names` (`src/toolchain/prune_cargo_tests.rs`),
 both green in `green-L-6-both-controls.log` and both red with the two mends taken out (the log above).
 
-**One residual,
-recorded and not mended**:
+One residual,
+recorded and not mended:
 `every_archive_named` still reads a non-text `route` as no archive row,
 so a hidden copy of a tool a later format would name as an archive is judged unnamed and removed,
 at the cost of one download.
@@ -2354,7 +2354,8 @@ and the copy and its link stood where they were.
 The checkout's command did the same in a checkout,
 which has the same gap.
 
-**Why it moved nothing.**
+#### Why it moved nothing
+
 The lock is derived from the plan,
 and `resolve_origin` (`update_resolve.rs`) answers `keep(locked)` when the plan's request is exact and equals the locked one,
 so a plan that pins the managed version makes `update` write the same lock text:
@@ -2364,7 +2365,8 @@ because the only call sites of `retire_after_install` are in `sync/the_install_e
 A machine-wide install keeps the copy even then,
 because a global run searches no checkout (`visible_checkouts` in `old_copy_places.rs`).
 
-**What the sentence says now.**
+#### What the sentence says now
+
 It names the plan file and the version its request has to ask for,
 then the update and the install of its own scope,
 and for a machine-wide run the checkout's install as the one that removes the copy:
@@ -2385,7 +2387,8 @@ toolchain install: removed <copy> (old copy of <tool id>; the managed copy is <m
 
 with the copy gone and the link on the managed copy.
 
-**The verb that is missing.**
+#### The verb that is missing
+
 No command of this tool raised a request the plan pinned,
 so the sentence named the edit a person made:
 `update` took tool names and `-g` and nothing else,
@@ -2416,7 +2419,8 @@ The two sentences quoted above are the words of this read's date;
 "When a copy stays",
 holds the sentence as it prints now.
 
-**The controls.**
+#### The controls
+
 `tests/old_copies/` held three about the machine-wide arm,
 and it now holds five.
 The two new ones read the sentence out of the run's report,

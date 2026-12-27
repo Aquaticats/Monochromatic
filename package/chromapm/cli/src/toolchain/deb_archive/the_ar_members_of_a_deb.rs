@@ -8,8 +8,7 @@
 //! and its member headers say where each `data.tar` member starts and how long it is;
 //! a header that declares a member past the end of the file,
 //! a BSD long name,
-//! a second `data.tar` or a compression this reader does not know
-//! is refused here before any of its bytes are read.
+//! a second `data.tar` or a compression this reader does not know is refused here before any of its bytes are read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
