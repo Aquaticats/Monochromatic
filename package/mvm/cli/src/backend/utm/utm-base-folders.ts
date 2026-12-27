@@ -2,14 +2,11 @@
  UTM base folders and the old bases that leave once no machine stands on them.
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   readHostNotes,
-  withHostHold,
 } from '../hosts/index.ts';
-import { utmBaseFolder, } from './config.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
 import {
   BASE_NOTE_NAME,
@@ -33,6 +30,11 @@ const l = tagged({ tag: 'mvm', },);
  Display name UTM lists the original base folder under.
  */
 const ORIGINAL_BASE_DISPLAY_NAME = 'mvm-base';
+
+/**
+ Hexadecimal characters of the recipe digest a beside base folder names.
+ */
+const DIGEST_PREFIX_LENGTH = 8;
 
 //endregion Constants
 
@@ -103,7 +105,7 @@ export function besideBaseFolder({
 },): string {
   return `${root}/base-${String(Date.now(),)}-${digest.slice(
     0,
-    8,
+    DIGEST_PREFIX_LENGTH,
   )}`;
 }
 
@@ -115,6 +117,11 @@ export function besideBaseFolder({
  @param root - mvm's root folder on the Mac
 
  @returns base folder paths
+
+ @example
+ ```ts
+ const folders = await baseFoldersOf({ alias: 'm1', root: '/Volumes/MacData/mvm' });
+ ```
  */
 export async function baseFoldersOf({
   alias,
@@ -145,6 +152,11 @@ export async function baseFoldersOf({
  @param root - mvm's root folder on the Mac
 
  @returns ready base records
+
+ @example
+ ```ts
+ const bases = await readyBasesOf({ alias: 'm1', root: '/Volumes/MacData/mvm' });
+ ```
  */
 export async function readyBasesOf({
   alias,
@@ -154,10 +166,17 @@ export async function readyBasesOf({
   readonly root: string;
 },): Promise<readonly UtmBaseRecord[]> {
   /**
+   Folders that stand on the Mac.
+   */
+  const folders = await baseFoldersOf({
+    alias,
+    root,
+  },);
+  /**
    Records found so far.
    */
   const bases: UtmBaseRecord[] = [];
-  for (const folder of await baseFoldersOf({ alias, root, },)) {
+  for (const folder of folders) {
     // oxlint-disable-next-line no-await-in-loop -- one folder's record read at a time
     const record = await readReadyBaseRecord({
       alias,
@@ -177,6 +196,11 @@ export async function readyBasesOf({
  @param alias - SSH alias of the Mac
 
  @returns whether such a note stands
+
+ @example
+ ```ts
+ const stands = await machineNoteStands({ alias: 'm1' });
+ ```
  */
 export async function machineNoteStands({ alias, }: { readonly alias: string; },): Promise<boolean> {
   /**
@@ -203,6 +227,11 @@ export async function machineNoteStands({ alias, }: { readonly alias: string; },
  @param onLine - sink for one removed-base line
 
  @returns whether old bases were left because a machine note stands
+
+ @example
+ ```ts
+ await removeOldBases({ alias: 'm1', bases, keepFolder: '/Volumes/MacData/mvm/base', onLine: console.log });
+ ```
  */
 export async function removeOldBases({
   alias,
@@ -228,6 +257,10 @@ export async function removeOldBases({
     return true;
   }
   for (const base of old) {
+    /**
+     Folder of one old base.
+     */
+    const baseFolder = base.folder;
     // oxlint-disable-next-line no-await-in-loop -- one old base removed at a time
     const deleted = await runUtmctl({
       alias,
@@ -241,15 +274,15 @@ export async function removeOldBases({
        What UTM printed for its refusal.
        */
       const words = deleted.stderr.trim() || deleted.stdout.trim() || 'no output';
-      onLine(`kept the old UTM base ${base.folder} on host ${alias}: UTM refused to delete it: ${words}`,);
+      onLine(`kept the old UTM base ${baseFolder} on host ${alias}: UTM refused to delete it: ${words}`,);
       continue;
     }
     // oxlint-disable-next-line no-await-in-loop -- one old base folder removed at a time
     await runMacScript({
       alias,
-      script: `rm -rf -- ${posixQuote(base.folder,)}`,
+      script: `rm -rf -- ${posixQuote(baseFolder,)}`,
     },);
-    onLine(`removed the old UTM base ${base.folder} on host ${alias}`,);
+    onLine(`removed the old UTM base ${baseFolder} on host ${alias}`,);
   }
   return false;
 }

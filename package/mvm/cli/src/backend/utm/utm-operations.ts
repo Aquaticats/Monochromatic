@@ -26,7 +26,7 @@ import {
   list,
 } from './utm-host-listing-operations.ts';
 import { screenshot, } from './utm-screenshot.ts';
-import { bakeUtmBaseFromEnvironment, } from './utm-base.ts';
+import { bakeUtmBaseFromEnvironment, } from './utm-base-bake.ts';
 
 /**
  Runs one `run-commit` on a Mac through the backend module.

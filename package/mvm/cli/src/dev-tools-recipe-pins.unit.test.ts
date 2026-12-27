@@ -319,7 +319,11 @@ await describe({
           'zip',
         ]);
         expected.delete('git-lfs',);
-        expect([...DEV_TOOLS_PACKAGES,].toSorted(),).toEqual([...expected,].toSorted(),);
+        expect([...DEV_TOOLS_PACKAGES,].toSorted(function ordered(left, right,) {
+          return left.localeCompare(right,);
+        },),).toEqual([...expected,].toSorted(function ordered(left, right,) {
+          return left.localeCompare(right,);
+        },),);
       },
     },),
   ],

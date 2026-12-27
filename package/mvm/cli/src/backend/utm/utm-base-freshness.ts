@@ -137,7 +137,7 @@ export function chooseUtmBase<T extends UtmBaseForChoice,>({
    Bases sorted newest made moment first.
    */
   const newest = [...bases,]
-    .sort(function newestFirst(
+    .toSorted(function newestFirst(
       left,
       right,
     ) {
@@ -176,7 +176,7 @@ export function chooseUtmBase<T extends UtmBaseForChoice,>({
   /**
    Newest base of another recipe.
    */
-  const other = newest[0];
+  const [other,] = newest;
   if (other !== undefined) {
     return {
       base: other,

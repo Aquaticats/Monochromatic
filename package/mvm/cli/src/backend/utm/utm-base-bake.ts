@@ -10,7 +10,10 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { repositoryRootFrom, } from '../../repository-root.ts';
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
-import { devToolsRecipeOf, type DevToolsRecipe, } from '../../dev-tools-recipe.ts';
+import {
+  devToolsRecipeOf,
+  type DevToolsRecipe,
+} from '../../dev-tools-recipe.ts';
 import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import {
   withHostHold,
@@ -67,6 +70,11 @@ export const UTM_BASE_BUILD_ESTIMATE = 'about four minutes';
  @returns finished base record
 
  @throws Error when a build step fails
+
+ @example
+ ```ts
+ const record = await buildBaseInto({ alias: 'm1', folder: '/Volumes/MacData/mvm/base', recipe });
+ ```
  */
 export async function buildBaseInto({
   alias,
@@ -109,10 +117,14 @@ export async function buildBaseInto({
     name: BASE_NOTE_NAME,
     os: 'macos',
   },);
+  /**
+   Name UTM lists this base under.
+   */
+  const displayName = baseDisplayNameOf(folder,);
   return await buildBase({
     alias,
     bundle,
-    displayName: baseDisplayNameOf(folder,),
+    displayName,
     efiSourceSha256,
     folder,
     note,
@@ -129,8 +141,6 @@ export async function buildBaseInto({
 /**
  Bakes one fresh UTM dev-tools base for the host named in the environment, in
  the background unit a create or run starts beside its machine.
-
- @returns nothing
 
  @throws Error when the lock is absent or the bake fails
 
@@ -165,8 +175,6 @@ export async function bakeUtmBaseFromEnvironment(): Promise<void> {
  @param alias - SSH alias of the Mac
 
  @param onLine - sink for one progress line
-
- @returns nothing
 
  @throws Error when the lock is absent or the build fails
 
@@ -206,7 +214,10 @@ export async function bakeUtmBase({
       /**
        Bases still standing once the hold is held.
        */
-      const nowBases = await readyBasesOf({ alias, root, },);
+      const nowBases = await readyBasesOf({
+        alias,
+        root,
+      },);
       /**
        Choice under the hold.
        */
@@ -216,10 +227,14 @@ export async function bakeUtmBase({
         recipeDigest: recipe.digest,
       },);
       if (nowChoice.kind === 'fresh') {
+        /**
+         Folder of the fresh base that already stands.
+         */
+        const freshFolder = nowChoice.base.folder;
         await removeOldBases({
           alias,
           bases: nowBases,
-          keepFolder: nowChoice.base.folder,
+          keepFolder: freshFolder,
           onLine,
         },);
         return;
@@ -234,22 +249,35 @@ export async function bakeUtmBase({
           digest: recipe.digest,
           root,
         },);
-      if (nowChoice.kind === 'missing')
-        await settleBaseRecord({ alias, bundle: baseBundleOf(folder,), folder, },);
+      if (nowChoice.kind === 'missing') {
+        await settleBaseRecord({
+          alias,
+          bundle: baseBundleOf(folder,),
+          folder,
+        },);
+      }
       onLine(`baking a UTM dev-tools base for ${recipe.digest} into ${folder} on host ${alias}, ${UTM_BASE_BUILD_ESTIMATE}`,);
       try {
         /**
          Fresh base this bake made.
          */
-        const record = await buildBaseInto({ alias, folder, recipe, },);
-        onLine(`baked the UTM dev-tools base ${record.folder} for ${recipe.digest} on host ${alias}`,);
+        const record = await buildBaseInto({
+          alias,
+          folder,
+          recipe,
+        },);
+        /**
+         Folder of the fresh base this bake made.
+         */
+        const freshFolder = record.folder;
+        onLine(`baked the UTM dev-tools base ${freshFolder} for ${recipe.digest} on host ${alias}`,);
         await removeOldBases({
           alias,
           bases: [
             ...nowBases,
             record,
           ],
-          keepFolder: record.folder,
+          keepFolder: freshFolder,
           onLine,
         },);
       }

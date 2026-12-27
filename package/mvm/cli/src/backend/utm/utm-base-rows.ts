@@ -4,9 +4,7 @@
  replacement.
  */
 
-import {
-  utmBaseFolder,
-} from './config.ts';
+import { utmBaseFolder, } from './config.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
 import { utmList, } from './utm-list.ts';
 import {
@@ -26,12 +24,29 @@ export const UTM_BASE_DISPLAY_NAME = 'mvm-base';
 //region Rows
 
 /**
+ Reads the words one program printed for a refusal.
+
+ @param stderr - standard error text
+
+ @param stdout - standard output text
+
+ @returns trimmed text, or `no output`
+ */
+function refusalWords({
+  stderr,
+  stdout,
+}: {
+  readonly stderr: string;
+  readonly stdout: string;
+},): string {
+  return stderr.trim() || stdout.trim() || 'no output';
+}
+
+/**
  Removes every UTM list row named as the base, so a replaced or damaged base
  leaves no row that stops UTM from registering its replacement.
 
  @param alias - SSH alias of the Mac
-
- @returns nothing
 
  @throws Error when UTM's list or delete refuses
 
@@ -66,7 +81,10 @@ export async function deleteBaseRows({ alias, }: { readonly alias: string; },): 
       /**
        What UTM printed for its refusal.
        */
-      const words = deleted.stderr.trim() || deleted.stdout.trim() || 'no output';
+      const words = refusalWords({
+        stderr: deleted.stderr,
+        stdout: deleted.stdout,
+      },);
       throw new Error(`deleting the stale base row ${row.uuid} in UTM failed: ${words}`,);
     }
   }

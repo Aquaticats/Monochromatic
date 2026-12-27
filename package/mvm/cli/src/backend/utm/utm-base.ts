@@ -11,10 +11,7 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { devToolsLockRoot, } from '../../dev-tools-image.ts';
-import {
-  devToolsRecipeOf,
-  type DevToolsRecipe,
-} from '../../dev-tools-recipe.ts';
+import { devToolsRecipeOf, } from '../../dev-tools-recipe.ts';
 import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import {
   readHostNotes,
@@ -50,6 +47,11 @@ export type { UtmBaseRecord, } from './utm-base-record.ts';
  */
 const l = tagged({ tag: 'mvm', },);
 
+/**
+ Estimated time a needed base build takes, in words beside a waiting line.
+ */
+const ESTIMATE_MINUTES = 'about four minutes';
+
 //endregion Constants
 
 //region Helpers
@@ -81,7 +83,10 @@ async function baseNoteStands({ alias, }: { readonly alias: string; },): Promise
   /**
    Notes standing on the Mac.
    */
-  const notes = await readHostNotes({ alias, os: 'macos', },);
+  const notes = await readHostNotes({
+    alias,
+    os: 'macos',
+  },);
   return notes.some(function baseNote(note,) {
     return note.name === BASE_NOTE_NAME;
   },);
@@ -153,7 +158,10 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
     /**
      Ready bases standing before this call.
      */
-    const bases = await readyBasesOf({ alias, root, },);
+    const bases = await readyBasesOf({
+      alias,
+      root,
+    },);
     /**
      What this call may use now.
      */
@@ -163,10 +171,14 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
       recipeDigest: recipe.digest,
     },);
     if (choice.kind === 'fresh') {
+      /**
+       Folder of the fresh base this call uses.
+       */
+      const freshFolder = choice.base.folder;
       await removeOldBases({
         alias,
         bases,
-        keepFolder: choice.base.folder,
+        keepFolder: freshFolder,
         onLine: say,
       },);
       return choice.base;
@@ -175,8 +187,15 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
       /**
        Whether the beside bake started.
        */
-      const started = await startUtmBaseBake({ alias, rl, },);
-      rl.info(`the UTM base ${choice.base.folder} on host ${alias} is older than a day and is used now; ${
+      const started = await startUtmBaseBake({
+        alias,
+        rl,
+      },);
+      /**
+       Folder of the old base this call uses.
+       */
+      const oldFolder = choice.base.folder;
+      rl.info(`the UTM base ${oldFolder} on host ${alias} is older than a day and is used now; ${
         started
           ? 'a fresh base is made beside it in the background unit mvm-utm-dev-tools-base-bake.service and takes its place when ready and no machine stands on it'
           : 'a fresh base could not be started beside it'
@@ -184,11 +203,22 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
       return choice.base;
     }
     if (choice.kind === 'other-recipe') {
-      rl.info(`the UTM base ${choice.base.folder} on host ${alias} was made from another recipe digest ${choice.base.recipeDigest}; this call waits for a new base for ${recipe.digest}, ${ESTIMATE_MINUTES}`,);
+      /**
+       Folder of the old-recipe base that stands.
+       */
+      const oldFolder = choice.base.folder;
+      /**
+       Recipe digest of the old-recipe base that stands.
+       */
+      const oldDigest = choice.base.recipeDigest;
+      rl.info(`the UTM base ${oldFolder} on host ${alias} was made from another recipe digest ${oldDigest}; this call waits for a new base for ${recipe.digest}, ${ESTIMATE_MINUTES}`,);
     }
     else {
       rl.info(`no usable UTM base stands on host ${alias} (missing or damaged); this call waits for a new base for ${recipe.digest}, ${ESTIMATE_MINUTES}`,);
     }
+  }
+  else {
+    rl.info(`an earlier base build note stands on host ${alias}, so this call waits for it or clears what it left`,);
   }
   return await withHostHold({
     alias,
@@ -205,24 +235,32 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
         bundle: baseBundleOf(folder,),
         folder,
       },);
-      if ((settled.kind === 'ready')
-        && (!utmBaseNeedsRebuild({
-          baseRecipeDigest: settled.record.recipeDigest,
-          madeAt: settled.record.madeAt,
+      if (settled.kind === 'ready') {
+        /**
+         Record found in the original folder.
+         */
+        const settledRecord = settled.record;
+        if (!utmBaseNeedsRebuild({
+          baseRecipeDigest: settledRecord.recipeDigest,
+          madeAt: settledRecord.madeAt,
           nowMs: Date.now(),
           recipeDigest: recipe.digest,
-        },))) {
-        return settled.record;
+        },)) {
+          return settledRecord;
+        }
       }
       /**
        Bases standing once the hold is held.
        */
-      const laterBases = await readyBasesOf({ alias, root, },);
+      const laterBases = await readyBasesOf({
+        alias,
+        root,
+      },);
       /**
        Fresh base of this recipe that may have appeared while waiting.
        */
       const laterFresh = laterBases.find(function freshRecord(entry,) {
-        return entry.recipeDigest === recipe.digest
+        return (entry.recipeDigest === recipe.digest)
           && (!utmBaseNeedsRebuild({
             baseRecipeDigest: entry.recipeDigest,
             madeAt: entry.madeAt,
@@ -231,34 +269,50 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
           },));
       },);
       if (laterFresh !== undefined) {
+        /**
+         Folder of the fresh base found after the wait.
+         */
+        const freshFolder = laterFresh.folder;
         await removeOldBases({
           alias,
           bases: laterBases,
-          keepFolder: laterFresh.folder,
+          keepFolder: freshFolder,
           onLine: say,
         },);
         return laterFresh;
       }
       /**
+       Whether a base already stands that the new one must sit beside.
+       */
+      const standsBeside = (settled.kind === 'ready') || (laterBases.length > 0);
+      /**
+       Folder the new base goes into.
+       */
+      const targetFolder = standsBeside
+        ? besideBaseFolder({
+          digest: recipe.digest,
+          root,
+        },)
+        : folder;
+      /**
        New base this call makes.
        */
       const record = await buildBaseInto({
         alias,
-        folder: (settled.kind === 'ready') || laterBases.length > 0
-          ? besideBaseFolder({
-            digest: recipe.digest,
-            root,
-          },)
-          : folder,
+        folder: targetFolder,
         recipe,
       },);
+      /**
+       Folder of the new base.
+       */
+      const freshFolder = record.folder;
       await removeOldBases({
         alias,
         bases: [
           ...laterBases,
           record,
         ],
-        keepFolder: record.folder,
+        keepFolder: freshFolder,
         onLine: say,
       },);
       return record;

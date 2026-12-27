@@ -44,12 +44,14 @@ export {
   utmBaseBuildScript,
 } from './utm-base-build-script.ts';
 export {
-  bakeUtmBase,
-  bakeUtmBaseFromEnvironment,
   ensureUtmBase,
-  UTM_BASE_BUILD_ESTIMATE,
   type UtmBaseRecord,
 } from './utm-base.ts';
+export {
+  bakeUtmBase,
+  bakeUtmBaseFromEnvironment,
+  UTM_BASE_BUILD_ESTIMATE,
+} from './utm-base-bake.ts';
 export {
   UTM_BASE_BAKE_HOST_ENV,
   UTM_BASE_BAKE_START_ENV,
