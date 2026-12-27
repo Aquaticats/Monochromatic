@@ -3337,15 +3337,15 @@ if (heldFirst)
 /**
  Whether this invocation is the one whose answer after its effect is lost.
  */
-let losesAnswerAfter = false;
+const lostAnswer = { after: false, };
 if (((worldAtStart.lostAnswerAfterOnce ?? '') !== '') && commandLine.includes(worldAtStart.lostAnswerAfterOnce ?? '')) {
   await editWorld(function clearLostAnswerWord(current,) {
     return {
       ...current,
-      lostAnswerAfterOnce: undefined,
+      lostAnswerAfterOnce: '',
     };
   },);
-  losesAnswerAfter = true;
+  lostAnswer.after = true;
 }
 /**
  The world this invocation answers from: read again after a hold, because the
@@ -3540,7 +3540,7 @@ else if ((argv[0] === 'compute')
 else {
   fail(`the stand-in does not answer: ${argv.join(' ',)}`,);
 }
-if (losesAnswerAfter || ((world.holdAfter !== undefined) && commandLine.includes(world.holdAfter,)))
+if (lostAnswer.after || ((world.holdAfter !== undefined) && commandLine.includes(world.holdAfter,)))
   await heldUntilReleased(stateDirectory,);
 
 //endregion Main

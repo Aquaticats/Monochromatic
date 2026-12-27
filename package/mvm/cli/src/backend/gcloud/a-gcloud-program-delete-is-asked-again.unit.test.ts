@@ -22,10 +22,7 @@ import {
   GCLOUD_ANSWER_PAUSE_ENV,
   GCLOUD_ANSWER_WAIT_ENV,
 } from '../../../dist/final/node/index.mjs';
-import {
-  createSandbox,
-  type Sandbox,
-} from '../../fixture.cli-harness.ts';
+import { createSandbox, } from '../../fixture.cli-harness.ts';
 import { it, } from '../../fixture.test-limits.ts';
 import {
   gcloudCalls,
@@ -121,24 +118,27 @@ async function withStandIn<Result>({
   readonly work: () => Promise<Result>;
 },): Promise<Result> {
   /**
-   Previous values of the variables this scope touches.
+   Previous values of the variables this scope touches, and those it found absent.
    */
-  const previous = new Map<string, string | undefined>();
+  const previous = new Map<string, string>();
+  const absent = new Set<string>();
   for (const [name, value] of Object.entries(env,)) {
-    previous.set(name, process.env[name],);
+    const prior = process.env[name];
+    if (prior === undefined)
+      absent.add(name,);
+    else
+      previous.set(name, prior,);
     process.env[name] = value;
   }
-  try {
-    return await work();
-  }
-  finally {
-    for (const [name, value] of previous) {
-      if (value === undefined)
+  using _restore = {
+    [Symbol.dispose](): void {
+      for (const [name, prior] of previous)
+        process.env[name] = prior;
+      for (const name of absent)
         Reflect.deleteProperty(process.env, name,);
-      else
-        process.env[name] = value;
-    }
-  }
+    },
+  };
+  return await work();
 }
 
 /**
@@ -163,28 +163,24 @@ function standInEnvOf(state: string,): Record<string, string> {
 }
 
 /**
- Prepares a sandbox and world for one case.
+ Runs work against a stand-in world in a disposable sandbox.
 
  @param world - scenario the stand-in answers from
 
- @returns sandbox and state directory
+ @param work - work given the state directory
+
+ @returns what the work answered
 
  @example
  ```ts
- await using prepared = await prepareCase({ images: [] });
+ await withCase({ images: [] }, async state => await readGcloudWorld({ state }));
  ```
  */
-async function prepareCase(world: GcloudWorld,): Promise<{
-  readonly sandbox: Sandbox;
-  readonly state: string;
-}> {
-  /**
-   Disposable sandbox holding the stand-in state.
-   */
-  const sandbox = await createSandbox({},);
-  /**
-   Stand-in state directory.
-   */
+async function withCase<Result>(
+  world: GcloudWorld,
+  work: (state: string,) => Promise<Result>,
+): Promise<Result> {
+  await using sandbox = await createSandbox({},);
   const state = await prepareGcloudWorld({
     sandbox,
     world: {
@@ -192,14 +188,11 @@ async function prepareCase(world: GcloudWorld,): Promise<{
       ...world,
     },
   },);
-  return {
-    sandbox,
-    state,
-  };
+  return await work(state);
 }
 
 /**
- Deletes one call's argument vectors matching the given words.
+ Argument vectors recorded for calls containing every given word.
 
  @param calls - recorded calls
 
@@ -223,6 +216,25 @@ function callsWith(
   },);
 }
 
+/**
+ The logger record that keeps what the snapshot cleanup prints.
+
+ @param messages - list the messages go into
+
+ @returns logger
+ */
+function loggerInto(messages: string[],): {
+  readonly debug: (message: string,) => void;
+  readonly info: (message: string,) => void;
+} {
+  return {
+    debug: function ignore(): void {},
+    info: function record(message: string,): void {
+      messages.push(message,);
+    },
+  };
+}
+
 //endregion Helpers
 
 await describe({
@@ -234,41 +246,36 @@ await describe({
     it({
       name: 'asks an image delete again after its first answer is lost and treats not found at the second try as success',
       fn: async () => {
-        const prepared = await prepareCase({
+        await withCase({
           images: [{ labels: { mvm: 'true', }, name: IMAGE_NAME, },],
           lostAnswerAfterOnce: 'images delete',
-        },);
-        try {
+        }, async function deletesImage(state,) {
           await withStandIn({
-            env: standInEnvOf(prepared.state,),
+            env: standInEnvOf(state,),
             work: async () => await deleteGcloudStoredImage({
               deadlineMs: SHORT_DEADLINE_MS,
               imageName: IMAGE_NAME,
               project: projectOf(),
             },),
           },);
-          const world = await readGcloudWorld({ state: prepared.state, },);
+          const world = await readGcloudWorld({ state, },);
           expect(world.images ?? [],).toEqual([],);
-          const calls = await gcloudCalls({ state: prepared.state, },);
+          const calls = await gcloudCalls({ state, },);
           expect(callsWith(calls, ['compute', 'images', 'delete',],).length,).toBe(2,);
-        }
-        finally {
-          await prepared.sandbox[Symbol.asyncDispose]();
-        }
+        },);
       },
     },),
     it({
       name: 'names an image that may still stand when its answer is lost every time',
       fn: async () => {
-        const prepared = await prepareCase({
+        await withCase({
           holdBefore: 'images delete',
           images: [{ labels: { mvm: 'true', }, name: IMAGE_NAME, },],
-        },);
-        try {
+        }, async function losesImageAnswer(state,) {
           let caught: unknown;
           try {
             await withStandIn({
-              env: standInEnvOf(prepared.state,),
+              env: standInEnvOf(state,),
               work: async () => await deleteGcloudStoredImage({
                 deadlineMs: SHORT_DEADLINE_MS,
                 imageName: IMAGE_NAME,
@@ -282,16 +289,13 @@ await describe({
           expect(caught,).toBeInstanceOf(Error,);
           expect((caught as Error).message,).toContain(IMAGE_NAME,);
           expect((caught as Error).message,).toContain('may still stand',);
-          const world = await readGcloudWorld({ state: prepared.state, },);
+          const world = await readGcloudWorld({ state, },);
           expect(world.images ?? [],).toHaveLength(1,);
-          const calls = await gcloudCalls({ state: prepared.state, },);
+          const calls = await gcloudCalls({ state, },);
           expect(callsWith(calls, ['compute', 'images', 'delete',],).length,)
             .toBeGreaterThanOrEqual(2,);
           expect(callsWith(calls, ['compute', 'images', 'list',],).length,).toBe(1,);
-        }
-        finally {
-          await prepared.sandbox[Symbol.asyncDispose]();
-        }
+        },);
       },
     },),
     //endregion Image
@@ -301,106 +305,79 @@ await describe({
     it({
       name: 'asks a snapshot delete again after its first answer is lost and the snapshot is gone afterwards',
       fn: async () => {
-        const prepared = await prepareCase({
+        await withCase({
           lostAnswerAfterOnce: 'snapshots delete',
           snapshots: [{ name: SNAPSHOT_NAME, },],
-        },);
-        try {
+        }, async function deletesSnapshot(state,) {
           const messages: string[] = [];
           await withStandIn({
-            env: standInEnvOf(prepared.state,),
+            env: standInEnvOf(state,),
             work: async () => await deleteSnapshotQuietly({
               deadlineMs: SHORT_DEADLINE_MS,
               name: SNAPSHOT_NAME,
               project: projectOf(),
-              rl: {
-                debug: function ignore(): void {},
-                info: function record(message: string,): void {
-                  messages.push(message,);
-                },
-              },
+              rl: loggerInto(messages,),
             },),
           },);
           expect(messages,).toEqual([],);
-          const world = await readGcloudWorld({ state: prepared.state, },);
+          const world = await readGcloudWorld({ state, },);
           expect(world.snapshots ?? [],).toEqual([],);
-          const calls = await gcloudCalls({ state: prepared.state, },);
+          const calls = await gcloudCalls({ state, },);
           expect(callsWith(calls, ['compute', 'snapshots', 'delete',],).length,).toBe(2,);
-        }
-        finally {
-          await prepared.sandbox[Symbol.asyncDispose]();
-        }
+        },);
       },
     },),
     it({
       name: 'treats not found on the second snapshot delete try as success',
       fn: async () => {
-        const prepared = await prepareCase({
+        await withCase({
           lostAnswerAfterOnce: 'snapshots delete',
           snapshotDeleteNotFoundWhenAbsent: true,
           snapshots: [{ name: SNAPSHOT_NAME, },],
-        },);
-        try {
+        }, async function keepsSnapshotGone(state,) {
           const messages: string[] = [];
           await withStandIn({
-            env: standInEnvOf(prepared.state,),
+            env: standInEnvOf(state,),
             work: async () => await deleteSnapshotQuietly({
               deadlineMs: SHORT_DEADLINE_MS,
               name: SNAPSHOT_NAME,
               project: projectOf(),
-              rl: {
-                debug: function ignore(): void {},
-                info: function record(message: string,): void {
-                  messages.push(message,);
-                },
-              },
+              rl: loggerInto(messages,),
             },),
           },);
           expect(messages,).toEqual([],);
-          const world = await readGcloudWorld({ state: prepared.state, },);
+          const world = await readGcloudWorld({ state, },);
           expect(world.snapshots ?? [],).toEqual([],);
-        }
-        finally {
-          await prepared.sandbox[Symbol.asyncDispose]();
-        }
+        },);
       },
     },),
     it({
       name: 'names a snapshot that may still stand when its answer is lost every time',
       fn: async () => {
-        const prepared = await prepareCase({
+        await withCase({
           holdBefore: 'snapshots delete',
           snapshots: [{ name: SNAPSHOT_NAME, },],
-        },);
-        try {
+        }, async function losesSnapshotAnswer(state,) {
           const messages: string[] = [];
           await withStandIn({
-            env: standInEnvOf(prepared.state,),
+            env: standInEnvOf(state,),
             work: async () => await deleteSnapshotQuietly({
               deadlineMs: SHORT_DEADLINE_MS,
               name: SNAPSHOT_NAME,
               project: projectOf(),
-              rl: {
-                debug: function ignore(): void {},
-                info: function record(message: string,): void {
-                  messages.push(message,);
-                },
-              },
+              rl: loggerInto(messages,),
             },),
           },);
           const text = messages.join('\n',);
           expect(text,).toContain(SNAPSHOT_NAME,);
           expect(text,).toContain('may still stand',);
-          const world = await readGcloudWorld({ state: prepared.state, },);
+          const world = await readGcloudWorld({ state, },);
           expect(world.snapshots ?? [],).toHaveLength(1,);
-          const calls = await gcloudCalls({ state: prepared.state, },);
+          const calls = await gcloudCalls({ state, },);
           expect(callsWith(calls, ['compute', 'snapshots', 'delete',],).length,)
             .toBeGreaterThanOrEqual(2,);
           expect(callsWith(calls, ['compute', 'snapshots', 'list',],).length,).toBe(1,);
-        }
-        finally {
-          await prepared.sandbox[Symbol.asyncDispose]();
-        }
+        },);
       },
     },),
     //endregion Snapshot
@@ -410,7 +387,7 @@ await describe({
     it({
       name: 'asks a NAT delete again after its first answer is lost and treats not found at the second try as success',
       fn: async () => {
-        const prepared = await prepareCase({
+        await withCase({
           lostAnswerAfterOnce: 'nats delete',
           routers: [{
             name: ROUTER_NAME,
@@ -418,29 +395,25 @@ await describe({
             network: 'default',
             region: REGION,
           },],
-        },);
-        try {
+        }, async function deletesNat(state,) {
           await withStandIn({
-            env: standInEnvOf(prepared.state,),
+            env: standInEnvOf(state,),
             work: async () => await gcloudRemoveNetwork({
               deadlineMs: SHORT_DEADLINE_MS,
               name: ROUTER_NAME,
             },),
           },);
-          const world = await readGcloudWorld({ state: prepared.state, },);
+          const world = await readGcloudWorld({ state, },);
           expect(world.routers ?? [],).toEqual([],);
-          const calls = await gcloudCalls({ state: prepared.state, },);
+          const calls = await gcloudCalls({ state, },);
           expect(callsWith(calls, ['compute', 'routers', 'nats', 'delete',],).length,).toBe(2,);
-        }
-        finally {
-          await prepared.sandbox[Symbol.asyncDispose]();
-        }
+        },);
       },
     },),
     it({
       name: 'names a NAT that may still stand when its answer is lost every time',
       fn: async () => {
-        const prepared = await prepareCase({
+        await withCase({
           holdBefore: 'nats delete',
           routers: [{
             name: ROUTER_NAME,
@@ -448,12 +421,11 @@ await describe({
             network: 'default',
             region: REGION,
           },],
-        },);
-        try {
+        }, async function losesNatAnswer(state,) {
           let caught: unknown;
           try {
             await withStandIn({
-              env: standInEnvOf(prepared.state,),
+              env: standInEnvOf(state,),
               work: async () => await gcloudRemoveNetwork({
                 deadlineMs: SHORT_DEADLINE_MS,
                 name: ROUTER_NAME,
@@ -466,21 +438,18 @@ await describe({
           expect(caught,).toBeInstanceOf(Error,);
           expect((caught as Error).message,).toContain(NAT_NAME,);
           expect((caught as Error).message,).toContain('may still stand',);
-          const world = await readGcloudWorld({ state: prepared.state, },);
+          const world = await readGcloudWorld({ state, },);
           expect(world.routers?.[0]?.nats ?? [],).toHaveLength(1,);
-          const calls = await gcloudCalls({ state: prepared.state, },);
+          const calls = await gcloudCalls({ state, },);
           expect(callsWith(calls, ['compute', 'routers', 'nats', 'delete',],).length,)
             .toBeGreaterThanOrEqual(2,);
-        }
-        finally {
-          await prepared.sandbox[Symbol.asyncDispose]();
-        }
+        },);
       },
     },),
     it({
       name: 'asks a router delete again after its first answer is lost and treats not found at the second try as success',
       fn: async () => {
-        const prepared = await prepareCase({
+        await withCase({
           lostAnswerAfterOnce: 'routers delete',
           routers: [{
             name: ROUTER_NAME,
@@ -488,29 +457,25 @@ await describe({
             network: 'default',
             region: REGION,
           },],
-        },);
-        try {
+        }, async function deletesRouter(state,) {
           await withStandIn({
-            env: standInEnvOf(prepared.state,),
+            env: standInEnvOf(state,),
             work: async () => await gcloudRemoveNetwork({
               deadlineMs: SHORT_DEADLINE_MS,
               name: ROUTER_NAME,
             },),
           },);
-          const world = await readGcloudWorld({ state: prepared.state, },);
+          const world = await readGcloudWorld({ state, },);
           expect(world.routers ?? [],).toEqual([],);
-          const calls = await gcloudCalls({ state: prepared.state, },);
+          const calls = await gcloudCalls({ state, },);
           expect(callsWith(calls, ['compute', 'routers', 'delete',],).length,).toBe(2,);
-        }
-        finally {
-          await prepared.sandbox[Symbol.asyncDispose]();
-        }
+        },);
       },
     },),
     it({
       name: 'names a router that may still stand when its answer is lost every time',
       fn: async () => {
-        const prepared = await prepareCase({
+        await withCase({
           holdBefore: 'routers delete',
           routers: [{
             name: ROUTER_NAME,
@@ -518,12 +483,11 @@ await describe({
             network: 'default',
             region: REGION,
           },],
-        },);
-        try {
+        }, async function losesRouterAnswer(state,) {
           let caught: unknown;
           try {
             await withStandIn({
-              env: standInEnvOf(prepared.state,),
+              env: standInEnvOf(state,),
               work: async () => await gcloudRemoveNetwork({
                 deadlineMs: SHORT_DEADLINE_MS,
                 name: ROUTER_NAME,
@@ -536,15 +500,12 @@ await describe({
           expect(caught,).toBeInstanceOf(Error,);
           expect((caught as Error).message,).toContain(ROUTER_NAME,);
           expect((caught as Error).message,).toContain('may still stand',);
-          const world = await readGcloudWorld({ state: prepared.state, },);
+          const world = await readGcloudWorld({ state, },);
           expect(world.routers ?? [],).toHaveLength(1,);
-          const calls = await gcloudCalls({ state: prepared.state, },);
+          const calls = await gcloudCalls({ state, },);
           expect(callsWith(calls, ['compute', 'routers', 'delete',],).length,)
             .toBeGreaterThanOrEqual(2,);
-        }
-        finally {
-          await prepared.sandbox[Symbol.asyncDispose]();
-        }
+        },);
       },
     },),
     //endregion Router and NAT

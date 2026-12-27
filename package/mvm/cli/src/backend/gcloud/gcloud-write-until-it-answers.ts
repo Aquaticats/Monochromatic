@@ -24,6 +24,7 @@ import {
   listGcloudMachines,
 } from './machine-presence.ts';
 import { newWriteRequestId, } from './gcloud-https-write-requests.ts';
+import { isRecord, } from './record-fields.ts';
 import { listGcloudRouters, } from './router-and-nat-records.ts';
 import {
   runGcloud,
@@ -146,26 +147,26 @@ function unansweredAfterTheBound({
  resource and the fields its listing names it by.
  */
 export type GcloudDeleteConfirmGone =
-  | {
-    readonly kind: 'disks' | 'instances';
-    readonly name: string;
-    readonly zone: string
-  }
-  | {
-    readonly kind: 'images' | 'snapshots';
-    readonly name: string
-  }
-  | {
-    readonly kind: 'routers';
-    readonly name: string;
-    readonly region: string
-  }
-  | {
-    readonly kind: 'router-nats';
-    readonly name: string;
-    readonly region: string;
-    readonly router: string
-  };
+    | {
+      readonly kind: 'disks' | 'instances';
+      readonly name: string;
+      readonly zone: string
+    }
+    | {
+      readonly kind: 'images' | 'snapshots';
+      readonly name: string
+    }
+    | {
+      readonly kind: 'routers';
+      readonly name: string;
+      readonly region: string
+    }
+    | {
+      readonly kind: 'router-nats';
+      readonly name: string;
+      readonly region: string;
+      readonly router: string
+    };
 
 /**
  Reads the listed resource once to decide whether a delete whose call stayed
@@ -241,8 +242,7 @@ async function writeResourceIsGone({
       if (!Array.isArray(listed,))
         return false;
       return !listed.some(function sameImage(entry,) {
-        return ((typeof entry) === 'object') && (entry !== null)
-          && ((entry as { readonly name?: unknown }).name === confirmGone.name);
+        return isRecord(entry,) && (entry.name === confirmGone.name);
       },);
     }
     if (confirmGone.kind === 'snapshots') {
@@ -270,8 +270,7 @@ async function writeResourceIsGone({
       if (!Array.isArray(listed,))
         return false;
       return !listed.some(function sameSnapshot(entry,) {
-        return ((typeof entry) === 'object') && (entry !== null)
-          && ((entry as { readonly name?: unknown }).name === confirmGone.name);
+        return isRecord(entry,) && (entry.name === confirmGone.name);
       },);
     }
     /**
@@ -287,6 +286,8 @@ async function writeResourceIsGone({
           && (router.region === confirmGone.region);
       },);
     }
+    if (confirmGone.kind !== 'router-nats')
+      throw new Error('the delete names no resource a listing can settle',);
     /**
      Router that held the NAT, when it still stands.
      */
