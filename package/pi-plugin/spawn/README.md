@@ -70,7 +70,7 @@ and the CLI prints `{"resultForwarding":false}`.
 The stand-in log shows `PI_SPAWN_ID=(unset)`,
 so the child has no result-forwarding identity.
 
-**Known issue**:
+Known issue:
 the line that starts with `logger file sink:` is an internal notice.
 It appears in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it
