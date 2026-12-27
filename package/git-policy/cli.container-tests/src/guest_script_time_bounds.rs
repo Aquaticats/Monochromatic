@@ -20,6 +20,20 @@
 /// ```
 pub const HOST_COMMAND_TIMEOUT_MS: i64 = 120_000;
 
+/// Milliseconds the copy of a script into a machine may take.
+///
+/// It is the first call to a new machine,
+/// so it also waits until the provider lets a connection through,
+/// which `mvm` bounds itself.
+/// On 2026-12-27 a machine in Google's `asia-south2` took more than two minutes for that,
+/// and a release gate ended on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIRST_COPY_TIMEOUT_MS = HOST_COMMAND_TIMEOUT_MS * 4;
+/// ```
+pub const FIRST_COPY_TIMEOUT_MS: i64 = HOST_COMMAND_TIMEOUT_MS * 4;
+
 /// Seconds the guest's own `timeout` fires before `mvm`'s kill.
 ///
 /// In TS you'd write (pseudocode):

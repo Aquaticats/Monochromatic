@@ -34,6 +34,9 @@ use crate::guest_script_script_text::step_start_record_path_of;
 use crate::guest_script_step_ending::GuestQuietCommandRequest;
 /// Import the logged step command request the file push runs through the runner.
 use crate::guest_script_step_ending::GuestStepCommandRequest;
+/// Import the bound of the first copy into a machine,
+/// which also waits for its connection.
+use crate::guest_script_time_bounds::FIRST_COPY_TIMEOUT_MS;
 /// Import the host command bound the push and the launcher start run under.
 use crate::guest_script_time_bounds::HOST_COMMAND_TIMEOUT_MS;
 /// Import the status standing for a step whose shell never wrote its start record.
@@ -167,7 +170,7 @@ where
                 from,
             ),
             log: push_log.clone(),
-            timeout_milliseconds: HOST_COMMAND_TIMEOUT_MS,
+            timeout_milliseconds: FIRST_COPY_TIMEOUT_MS,
         };
         run_required(&request)?;
     }
