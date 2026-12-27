@@ -219,14 +219,23 @@ Being worked on:
   Since 2026-12-26T17:24:27-05:00 a package's lint tasks that need only Node run with its tests,
   and since 2026-12-26T17:25:58-05:00 five of the root's run in the quick checks:
   and since 2026-12-26T18:30:26-05:00 the lint tasks with a tool of their own and eight inspections of the nested session run too:
-  jobs run 1,241 of the 1,483 test,
+  jobs run 1,240 of the 1,483 test,
   lint and inspection tasks.
   What is left stands in `ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`:
   - Three inspections of `ide/app` that need a tool
     (`ci/ide-app-its-inspections-with-a-tool-run-in-the-push-checks`),
-    and 21 that use a container or a window,
-    of which nobody has looked which need the graphics card they name
-    (`docs/planning-which-inspections-of-the-source-navigator-can-run-in-the-push-checks`).
+    and 21 that use a container or a window.
+    Each of those was tried once on a machine with no graphics card,
+    and none can go into a job as it is
+    ([what each did, and what to try next](../planning/which-inspections-of-the-source-navigator-can-run-in-the-push-checks.md)).
+    The guard inspections cannot build their copy on any computer since the crate names others by path
+    (`fix/ide-app-the-guard-inspections-start-again-with-and-without-a-graphics-card`),
+    and `inspect.idle-cost` ends green without measuring
+    (`fix/ide-app-the-idle-cost-inspection-never-passes-without-a-measurement`).
+  - `inspect.resize-callbacks` of the nested session,
+    which waits in vain for a window's first size on a Namespace machine and not on GitHub's
+    (run 52025319159,
+    `ci/nested-wayland-session-cli-why-the-resize-inspection-sees-no-configure`).
   - No job lints the three TypeScript files of the root
     (`ci/monorepo-task-core-exec-oxlint-reads-the-roots-own-typescript`).
 - **A whole run over every package took 36 minutes**
