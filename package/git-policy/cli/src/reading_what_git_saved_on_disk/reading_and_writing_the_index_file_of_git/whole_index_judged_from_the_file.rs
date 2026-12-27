@@ -50,7 +50,7 @@ const TRAILER_WINDOW: usize = 32;
 
 /// What a judgement of one lock's content found.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum IndexContent {
+pub enum IndexContent {
     /// The file is empty,
     /// which the removal already judges on its own proof.
     Empty,
@@ -242,10 +242,7 @@ fn run_pass(
     hash_length: usize,
 ) -> std::io::Result<PassEvaluation> {
     if file.seek(SeekFrom::Start(0)).is_err() {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::Other,
-            "the file could not be rewound",
-        ));
+        return Err(std::io::Error::other("the file could not be rewound"));
     }
     let mut reader: DigestingReader<'_> = DigestingReader::new(file);
     let mut evaluation: PassEvaluation = PassEvaluation {
@@ -367,14 +364,10 @@ fn parse_after_header(
             let used: u64 = head_length
                 .checked_add(path_length)
                 .and_then(|value| value.checked_add(1))
-                .ok_or_else(|| {
-                    std::io::Error::new(std::io::ErrorKind::Other, "entry length overflow")
-                })?;
+                .ok_or_else(|| std::io::Error::other("entry length overflow"))?;
             let target: u64 = used
                 .checked_add(7)
-                .ok_or_else(|| {
-                    std::io::Error::new(std::io::ErrorKind::Other, "entry length overflow")
-                })?
+                .ok_or_else(|| std::io::Error::other("entry length overflow"))?
                 & !7;
             let padding: u64 = target - used;
             if !reader.skip(padding)? {

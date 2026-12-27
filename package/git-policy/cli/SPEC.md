@@ -17944,7 +17944,7 @@ now inside these bounds:
   because a live Git holds `index.lock` open for writing while it is empty or part of an index,
   until its last byte.
   The service's removal for a commit does not ask this:
-  a service inside a container finds no holder for the empty lock of a Git outside it,
+  a service inside a container finds no holder for a lock holding no whole index left by a Git outside it,
   and removes it when that Git wrote no PID file naming a living process,
   no holder the scan sees exists,
   and no live Git using this index is seen.
