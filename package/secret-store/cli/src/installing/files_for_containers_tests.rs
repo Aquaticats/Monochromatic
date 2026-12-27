@@ -99,9 +99,9 @@ fn the_folder_of_the_build_link_goes_when_empty() {
     let kept: PathBuf = base.join("lib/secret-store");
     fs::create_dir_all(&kept).expect("makes folders");
     fs::write(kept.join("another-file"), b"keep").expect("writes");
-    let link: PathBuf = kept.join("crun-for-a-step-of-a-build");
-    write_files_for_containers(&hooks, &link, &command).expect("can be written");
-    remove_files_for_containers(&hooks, &link).expect("can be removed");
+    let kept_link: PathBuf = kept.join("crun-for-a-step-of-a-build");
+    write_files_for_containers(&hooks, &kept_link, &command).expect("can be written");
+    remove_files_for_containers(&hooks, &kept_link).expect("can be removed");
     assert!(kept.is_dir(), "a folder with another file stays");
 }
 

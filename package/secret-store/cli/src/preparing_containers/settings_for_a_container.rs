@@ -703,12 +703,12 @@ pub fn settings_for_one_container(
     let port: u16 = service_port()?;
     let folder: PathBuf = make_folder_with_lists(&around.folder_base, &lists)?;
     let names_hosts: Option<(PathBuf, PathBuf)> = match names_hosts_in_the_container {
-        Some((names, hosts)) => {
-            let names: PathBuf = match names {
+        Some((found_names, found_hosts)) => {
+            let names: PathBuf = match found_names {
                 Some(path) => path,
                 None => make_empty_file_in_the_folder(&folder, EMPTY_NAMES_FILE)?,
             };
-            let hosts: PathBuf = match hosts {
+            let hosts: PathBuf = match found_hosts {
                 Some(path) => path,
                 None => make_empty_file_in_the_folder(&folder, EMPTY_HOSTS_FILE)?,
             };

@@ -241,11 +241,11 @@ fn a_link_out_of_the_image_is_passed_over() {
         let second: PathBuf = root.join("etc/pki/tls/certs/ca-bundle.crt");
         fs::create_dir_all(second.parent().expect("has a folder")).expect("makes folders");
         fs::write(&second, b"SECOND\n").expect("writes");
-        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
-        assert_eq!(lists.all_and_ours, b"SECOND\nOURS\n", "{kind}");
+        let with_second = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(with_second.all_and_ours, b"SECOND\nOURS\n", "{kind}");
         fs::remove_file(&second).expect("removes");
-        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
-        assert_eq!(lists.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
+        let with_computer = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(with_computer.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
     }
 }
 
@@ -269,11 +269,11 @@ fn a_place_that_is_no_ordinary_list_is_passed_over() {
         let second: PathBuf = root.join("etc/pki/tls/certs/ca-bundle.crt");
         fs::create_dir_all(second.parent().expect("has a folder")).expect("makes folders");
         fs::write(&second, b"SECOND\n").expect("writes");
-        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
-        assert_eq!(lists.all_and_ours, b"SECOND\nOURS\n", "{kind}");
+        let with_second = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(with_second.all_and_ours, b"SECOND\nOURS\n", "{kind}");
         fs::remove_file(&second).expect("removes");
-        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
-        assert_eq!(lists.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
+        let with_computer = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(with_computer.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
     }
 }
 
