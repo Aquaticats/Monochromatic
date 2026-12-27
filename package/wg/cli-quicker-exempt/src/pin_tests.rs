@@ -56,6 +56,10 @@ use std::process::{
     Stdio,
 };
 
+/// The libtest line that proves the socket-check child ran its one requested test.
+/// Why:
+/// a name that matches no test ends successfully and runs nothing.
+const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
 /// Environment flag selecting socket-check child behavior.
 const CHILD_FLAG: &str = "WG_QUICKER_EXEMPT_SOCKET_CHILD";
 /// Environment value carrying expected mark into socket-check child.
@@ -376,10 +380,18 @@ fn assert_marks_from_child(
             return Ok(());
         });
     }
-    let status = command.status()?;
-    if !status.success() {
+    let output = command.output()?;
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    if !output.status.success() {
         return Err(io::Error::other(format!(
-            "socket child failed with {status}"
+            "socket child failed with {}\nstdout:\n{stdout}\nstderr:\n{stderr}",
+            output.status
+        )));
+    }
+    if !stdout.contains(ONE_TEST_PASSED) {
+        return Err(io::Error::other(format!(
+            "socket child ran no test\nstdout:\n{stdout}\nstderr:\n{stderr}"
         )));
     }
     return Ok(());
