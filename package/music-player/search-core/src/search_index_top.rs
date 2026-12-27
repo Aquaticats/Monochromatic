@@ -181,6 +181,9 @@ pub(crate) fn rank_members<V: TrackView + ?Sized>(
     // Collect the bucket members that match every term, in bucket order.
     let mut ranked: Vec<Ranked> = Vec::with_capacity(members.len());
     for member in members {
+        // Count one track title tested in a test build before testing it.
+        #[cfg(test)]
+        crate::search_counted_work::note_track_title_tested();
         // Test one member's normalized title and keep its tier and ordering keys.
         if let Some(tier) = fast_tier(view.norm(*member as usize), terms, joined) {
             ranked.push(Ranked {

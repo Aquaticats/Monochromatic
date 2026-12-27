@@ -280,6 +280,9 @@ pub(crate) fn merged_part(
                 .get_mut(character)
                 .expect("every first character was counted before its bucket was made");
             for member in bucket {
+                // Count one copied first-character posting in a test build.
+                #[cfg(test)]
+                crate::search_counted_work::note_postings_recorded();
                 target.push(*member + offset);
             }
         }
@@ -288,6 +291,9 @@ pub(crate) fn merged_part(
                 .get_mut(pair)
                 .expect("every character pair was counted before its bucket was made");
             for member in bucket {
+                // Count one copied two-character posting in a test build.
+                #[cfg(test)]
+                crate::search_counted_work::note_postings_recorded();
                 target.push(*member + offset);
             }
         }
@@ -299,12 +305,18 @@ pub(crate) fn merged_part(
             let target: &mut Vec<u32> = by_first
                 .get_mut(character)
                 .expect("every appended first character was counted before its bucket was made");
+            // Count one appended first-character posting copied in a test build.
+            #[cfg(test)]
+            crate::search_counted_work::note_postings_recorded();
             target.push(*local + offset);
         }
         for (pair, local) in &prepared.by_pair {
             let target: &mut Vec<u32> = by_pair
                 .get_mut(pair)
                 .expect("every appended character pair was counted before its bucket was made");
+            // Count one appended two-character posting copied in a test build.
+            #[cfg(test)]
+            crate::search_counted_work::note_postings_recorded();
             target.push(*local + offset);
         }
     }
