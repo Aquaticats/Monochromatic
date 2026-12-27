@@ -229,9 +229,8 @@ Nobody has started the ARM build of 0.2.0.
 ## What was checked before 0.3.0-alpha.1
 
 An alpha needs no question to the owner.
-The files of release run
-[52073619194](https://github.com/Aquaticats/Monochromatic/actions/runs/52073619194),
-the first one with an alpha version,
+The files of
+[the first release run with an alpha version](https://github.com/Aquaticats/Monochromatic/actions/runs/52073619194)
 were checked on 2026-12-27 by the Claude session that approved them:
 
 - The tests passed in that run.
