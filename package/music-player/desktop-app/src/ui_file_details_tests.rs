@@ -500,7 +500,7 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
     tap(&app, "End");
     advance(16);
     let bottom = scroll_value(&app);
-    assert!(bottom < top - 1.0, "End scrolls down: {bottom}");
+    assert!(bottom > top + 1.0, "End scrolls down: {bottom}");
     tap(&app, "Home");
     advance(16);
     assert_eq!(scroll_value(&app), 0.0, "Home scrolls back up");
@@ -516,16 +516,12 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
     });
     advance(400);
     let wheeled = scroll_value(&app);
-    assert!(wheeled < -1.0, "the wheel scrolls down: {wheeled}");
+    assert!(wheeled > 1.0, "the wheel scrolls down: {wheeled}");
     tap(&app, "Home");
     advance(16);
     // The scrollbar drag moves the content.
     let (bar_x, bar_y, bar_w, bar_h) = box_of(&app, "FileDetailsDialog::details-scrollbar");
     assert!(bar_w > 0.0 && bar_h > 0.0);
-    let thumb = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::body")
-        .next()
-        .expect("body");
-    let _ = thumb;
     let drag_x = bar_x + bar_w / 2.0;
     let drag_from = bar_y + 10.0;
     move_pointer(&app, drag_x, drag_from);
@@ -541,7 +537,7 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
     settle();
     let barred = scroll_value(&app);
     assert!(
-        barred < -1.0,
+        barred > 1.0,
         "dragging the scrollbar scrolls down: {barred}"
     );
     // Close is still in view after scrolling.
