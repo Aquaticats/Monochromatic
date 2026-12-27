@@ -71,8 +71,7 @@ use std::path::{
 /// ```
 use wfwc_rule_core::WindowsPath;
 /// What:
-///     `wfwc_windows_access::refused_connections_recorded` reads whether Windows records
-///     refused connections.
+///     `wfwc_windows_access::refused_connections_recorded` reads whether Windows records refused connections.
 /// Why:
 ///     Setup observes that item on this PC,
 ///     and a read failure falls back to the service's recording flag.

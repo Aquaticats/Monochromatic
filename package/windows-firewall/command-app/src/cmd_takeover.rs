@@ -102,8 +102,7 @@ use wfwc_rule_core::WindowsPath;
 /// What:
 ///     `wfwc_rule_core::screen::{ OlderTakeover, Screen, SetupPlan, SetupStep, firewall_needs_a_terminal_screen,
 ///     takeover_declined_screen, takeover_failed_screen, takeover_no_older_screen, takeover_nonterminal_screen,
-///     takeover_offer_screen, takeover_refusal_screen, takeover_unreadable_screen }`
-///     are the seen take-over plan,
+///     takeover_offer_screen, takeover_refusal_screen, takeover_unreadable_screen }` are the seen take-over plan,
 ///     the plan and its steps,
 ///     the Screen type and every take-over screen.
 /// Why:

@@ -180,8 +180,7 @@ fn every_number_in_the_stopped_list_leads_to_the_program_shown_with_it() {
     assert!(env.last_shown[2].path.as_str().ends_with("blocked.exe"));
 }
 
-/// A program stopped once by a rule and once because nothing allows it
-/// stands with those that allowing helps.
+/// A program stopped once by a rule and once because nothing allows it stands with those that allowing helps.
 #[test]
 fn a_program_that_allowing_helps_is_not_listed_as_blocked_by_a_rule() {
     let time: &str = "2026-12-22T18:15:00Z";

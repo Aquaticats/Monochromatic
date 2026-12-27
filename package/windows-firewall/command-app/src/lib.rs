@@ -473,8 +473,7 @@ mod rules_setup_tests;
 #[path = "rules_unanswered_tests.rs"]
 mod rules_unanswered_tests;
 /// What:
-///     `mod stopped_tests` declares the controls for plain `wfwc` and every service state
-///     around the stopped list.
+///     `mod stopped_tests` declares the controls for plain `wfwc` and every service state around the stopped list.
 /// Why:
 ///     These controls cover the stopped list grouping and the service state screens.
 #[cfg(test)]

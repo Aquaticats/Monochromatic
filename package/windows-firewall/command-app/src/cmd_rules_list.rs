@@ -78,8 +78,7 @@ use crate::saved::{
 /// What:
 ///     `wfwc_rule_core::screen::{ AnswerMeaning, FolderSummary, Screen, change_failed_screen,
 ///     nothing_changed_screen, rules_list_screen, rules_list_screen_with_left_alone,
-///     rules_search_hint_screen, service_not_answering_screen, service_not_running_screen,
-///     shown_rule_positions }`
+///     rules_search_hint_screen, service_not_answering_screen, service_not_running_screen, shown_rule_positions }`
 ///     are the answer meanings,
 ///     the folder summary,
 ///     the Screen type,

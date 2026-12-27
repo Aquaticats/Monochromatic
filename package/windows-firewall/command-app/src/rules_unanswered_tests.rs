@@ -20,8 +20,7 @@ use wfwc_rule_core::{
     WindowsPath,
 };
 /// What:
-///     `wfwc_service_messages::{ AnswerView, AnswersView, DecidedBy, Remaining, StoppedView }`
-///     are stored answers,
+///     `wfwc_service_messages::{ AnswerView, AnswersView, DecidedBy, Remaining, StoppedView }` are stored answers,
 ///     who decided them,
 ///     remaining time and the stopped list.
 /// Why:
@@ -40,8 +39,7 @@ use wfwc_service_messages::{
 };
 
 /// What:
-///     `crate::environment::{ ChangeAnswer, ReadAnswer }` are a change outcome and the service's
-///     three-way read reply.
+///     `crate::environment::{ ChangeAnswer, ReadAnswer }` are a change outcome and the service's three-way read reply.
 /// Why:
 ///     The controls script the replies and change answers the rules list receives.
 ///
