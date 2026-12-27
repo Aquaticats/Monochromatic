@@ -3381,17 +3381,35 @@ and the root files the root `BUILD` gives every test.
 
 The declared inputs are not complete:
 they were written by a generator that was removed and are kept by hand since.
-A change to a file no entry names starts the tests that read it only when another change selects their package.
+A change to a file no entry names starts the tests that read it only when another change selects their package,
+and each start of the suite and the nightly run,
+which runs everything,
+notices it meanwhile.
 The root `BUILD`'s `external_inputs_package_monorepo-task_core-exec` target names every file outside the package that
 the unit tests open,
-except workspace dependency sources that `workspace_sources_package_monorepo-task_core-exec` already names
-and the root files and tools every test is given.
+as narrowly as the rented-machine recording showed,
+except workspace dependency sources that `workspace_sources_package_monorepo-task_core-exec` already names,
+the root files and tools every test is given,
+and the wide reads listed next.
+The two crate-release step tests start the planner through
+`new URL('../../../crate-release/cli/src/', import.meta.url)` and dynamic imports inside a string,
+so `package/crate-release/cli/src/**` is declared for them:
+a change to any file there starts core-exec's suite.
 The `package-test-kinds` check (`src/package-test-kinds-foreign-reads.ts`) runs on every push over the whole checkout:
-it refuses a TypeScript unit test that names a tracked file outside its package in a string literal and no declaration
-covers,
+it refuses a TypeScript unit test that names a tracked file outside its package in a string literal,
+or a relative folder URL outside its package,
+and no declaration covers,
 naming the test,
-the file and the line to add to the root `BUILD`'s
+the file or folder and the line to add to the root `BUILD`'s
 `external_inputs_package_<path with / as _>` target.
+A test that reads much of the repository,
+such as every package manifest,
+every `BUILD` file or every TypeScript file,
+stays in the unit suite;
+its wide reads are not declared,
+and it is named in `WIDE_REPOSITORY_READ_TESTS` with what it reads and who notices meanwhile:
+each start of the suite and the nightly run,
+which runs everything.
 A test that only names sample paths,
 such as a fixture path passed to a selection function or a path written into a fixture checkout,
 stands in `FOREIGN_READ_EXEMPTIONS` as a test with the reason
@@ -3405,11 +3423,13 @@ built by a template,
 returned by a helper that reads the file,
 or opened by a child process;
 a test that gains such a read stays invisible until a change selects its package.
-A test that reads much of the repository runs in the `package-test-kinds` quick check on every push
+The `package-test-kinds` quick check runs `repository-document-claims.unit.test.ts` on every push
 (`src/package-test-kinds-quick-checks.ts`),
-not in the package's unit test task,
-so its whole-tree reads do not select the suite on every change;
-the unit test runner leaves those files to the quick check.
+not in the package's unit test task:
+it takes under a second in the quick job,
+and all tests moved there stay under three seconds together,
+and nothing else notices a document that says something false.
+The unit test runner leaves that file to the quick check.
 
 #### What counts as a pass
 

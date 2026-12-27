@@ -149,14 +149,21 @@ is listed with its reason in `src/tests-that-read-their-own-build-fixture.ts`.
 The root `BUILD`'s `external_inputs_package_<path with / as _>` targets are kept by hand too.
 The push-checks `package-test-kinds` check
 ([`package-test-kinds-foreign-reads.ts`](../core-exec/src/package-test-kinds-foreign-reads.ts))
-refuses a TypeScript unit test that names an undeclared tracked file of another package
+refuses a TypeScript unit test that names an undeclared tracked file of another package,
+or an undeclared relative folder URL outside its package,
 and prints the line to add to that package's target;
 a path only named stands in `FOREIGN_READ_EXEMPTIONS` with its reason,
 and a test that only names sample paths stands there as a test with the reason
 `hands made-up changes to a selection`.
 An excused test is still refused for a literal passed directly to a file-reading call.
-A test that reads much of the repository runs in that quick check instead of the package's unit test task
-([`package-test-kinds-quick-checks.ts`](../core-exec/src/package-test-kinds-quick-checks.ts)).
+A test that reads much of the repository stays in the unit suite;
+its wide reads are not declared,
+and it is named in `WIDE_REPOSITORY_READ_TESTS` with what it reads and who notices meanwhile:
+each start of the suite and the nightly run,
+which runs everything.
+The `package-test-kinds` quick check runs only `repository-document-claims.unit.test.ts` on every push
+([`package-test-kinds-quick-checks.ts`](../core-exec/src/package-test-kinds-quick-checks.ts)),
+which takes under a second there and under three seconds with all tests moved there.
 
 The root `//:check.files` target runs `file-enforcer check --outputs committed`,
 so its gate judges only tracked generated outputs and ignores gitignored local outputs.

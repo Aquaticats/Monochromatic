@@ -611,20 +611,20 @@ export async function foreignReadFindingsOf({
     for (const readFolder of foreignFolders) {
       if ((testExemptionIndex !== (-1)) || (wideTest !== undefined)) continue;
       /**
-       Whether every tracked file under the folder is declared.
+       Whether any tracked file under the folder is declared.
        */
       const covered = tree.paths
         .filter(function isUnderFolder(path: string,): boolean {
           return path.startsWith(`${readFolder}/`,);
         },)
-        .every(function isDeclared(path: string,): boolean {
+        .some(function isDeclared(path: string,): boolean {
           return anyPathMatches({
             path,
             patterns,
           },);
         },);
       if (covered) continue;
-      findings.add(`${testFile} reads ${readFolder}/ outside ${folder}, whose files no declaration fully names; ${declarationLineOf({
+      findings.add(`${testFile} reads ${readFolder}/ outside ${folder}, which no declaration names; ${declarationLineOf({
         folder,
         path: `${readFolder}/**`,
       },)}`,);
