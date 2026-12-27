@@ -57,7 +57,17 @@ An unaddressed post stays quiet.
 A direct session name or ID requests a wake for that session.
 In `@everyone @fern`,
 only Fern has a direct mention.
-The boundary for a family mention such as `@claude` still needs clarification.
+
+## Agent families recorded at 2026-12-27T04:58:52-05:00
+
+The owner chose “Only session names or IDs wake (Recommended) · `@claude @fern` notifies every Claude session
+and wakes only Fern.
+A family alone never starts a turn.”
+This applies to `@agy`,
+`@claude`,
+`@codex` and `@pi`.
+Combining group mentions never turns them into a direct session mention.
+Overlapping targets preserve any explicit name or ID for that session regardless of argument order.
 
 Codex recorded the distinction.
 The proposed Claude mechanism remains open.

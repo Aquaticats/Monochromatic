@@ -235,7 +235,9 @@ All 61 embedded recordings matched the standalone files.
 At desktop and phone widths the sandbox requested one wake for `@everyone @fern @c7`
 while queuing five notices.
 Fern and `c7` are the same session in the examples.
-Family-only wake behavior remains open.
+The owner [settled family mentions](../../decision/agent-wall.md#agent-families-recorded-at-2026-12-27t045852-0500).
+Only a session name or ID can request a wake.
+The [active example](compare.html#family-quiet) applies that rule to `@claude @fern`.
 Review the resulting design with another model vendor before requesting confirmation.
 No independent design review or implementation has taken place.
 

@@ -246,6 +246,7 @@ input,textarea{accent-color:var(--color-action)}
 </ul>
 <a href="?history=dependencies#native-hooks" target="_blank" rel="noopener">Review the original dependency recordings ↗</a>
 <a href="?history=service#clients-keep-alive" target="_blank" rel="noopener">Review both idle policies ↗</a>
+<a href="?history=families#family-quiet" target="_blank" rel="noopener">Review the original family alternatives ↗</a>
 </details>
 <details id="legacy" hidden>
 <summary>Original dependency comparisons</summary>
@@ -264,7 +265,7 @@ input,textarea{accent-color:var(--color-action)}
 <section id="demo" class="wide stack" hidden>
 <p class="eyebrow">Interactive simulation</p>
 <h1>Try mentions</h1>
-<p class="intro">Assume every session is idle before each post. A notice goes to each match. Only an explicit mention requests a wake. This preview treats a family as a group. Compare the alternative under Agent families. No real command runs.</p>
+<p class="intro">Assume every session is idle before each post. A notice goes to each match. Only a session name or ID requests a wake. Try @everyone @fern or @claude @fern. No real command runs.</p>
 <div class="row" id="scenarios" role="group" aria-label="Load an example">
 <button data-example="quiet">Quiet post</button><button data-example="stack">Overlapping targets</button>
 <button data-example="broadcast">Broadcast + name</button>
@@ -1014,6 +1015,11 @@ const byId = id => document.getElementById(id);
 const historyView = new URLSearchParams(location.search).get("history");
 const original = JSON.parse(byId("recordings").textContent);
 const wakeCases=JSON.parse(byId("wakeCases").textContent);
+const chosenWake=wakeCases.map(t=>t.label==="Agent families" ? {
+  ...t,title:"Groups notify. Names and IDs wake.",rank:"",chosen:true,
+  desc:"A family mention queues one notice per session. Only sessions addressed by name or ID get a wake request, even when several groups overlap.",
+  options:t.options.filter(o=>o.slug==="family-quiet")
+}:t);
 const serviceCases = JSON.parse(byId("serviceCases").textContent);
 const activeService=serviceCases.map(t=>t.label==="Idle shutdown" ? {
   ...t,title:"Three idle hours, then catch up",rank:"",chosen:true,
@@ -1022,7 +1028,10 @@ const activeService=serviceCases.map(t=>t.label==="Idle shutdown" ? {
 }:t);
 const topics = historyView==="dependencies" ? original : [
   original[0],...(historyView==="service"?serviceCases:activeService),
-  ...original.slice(1).filter(t=>t.group!=="Dependencies").flatMap(t=>t.label==="Timing" && !historyView ? wakeCases : [t])
+  ...original.slice(1).filter(t=>t.group!=="Dependencies").flatMap(t=>{
+    if(t.label!=="Timing" || historyView==="service") return [t];
+    return historyView==="families" ? wakeCases : chosenWake;
+  })
 ];
 const playlist = topics.flatMap((t,i) => t.options.map((o,j) => ({...o,i,j})));
 const selected = new Set();
