@@ -1410,3 +1410,44 @@ fn bash_cd_and_pushd_hand_on_the_persons_options() {
         "popd -n changed the folder:\n{output}"
     );
 }
+
+/// What:
+/// A bash PROMPT_COMMAND ending in `;`,
+/// a space or a line break keeps working with the hook added.
+/// Why:
+/// Joining the hook on the same line after a trailing `;` or line break would make a syntax error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const promptCommand of ['echo hi;', 'echo hi ', 'echo hi\n']) expect(runShell(promptCommand)).toContain('@@USERPROMPT');
+/// ```
+#[test]
+fn bash_prompt_commands_ending_in_semicolon_space_or_newline_keep_working() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let project: String = fixture.project.display().to_string();
+    let commands: String = format!("cd {project} && project-tool\necho \"@@\"DONE\n");
+    let preludes: [&str; 3] = [
+        "PROMPT_COMMAND='echo \"@@\"USERPROMPT;'",
+        "PROMPT_COMMAND='echo \"@@\"USERPROMPT '",
+        "PROMPT_COMMAND=$'echo \"@@\"USERPROMPT\\n'",
+    ];
+    for prelude in preludes {
+        let output: String = shell_hooks::run_shell(&fixture, "bash", &[], prelude, &commands);
+        assert!(
+            output.contains("@@USERPROMPT"),
+            "PROMPT_COMMAND did not run with prelude {prelude:?}:\n{output}"
+        );
+        assert!(
+            output.contains("@@TOOL:project"),
+            "the checkout's folder was not added with prelude {prelude:?}:\n{output}"
+        );
+        assert!(
+            !output.contains("syntax error"),
+            "the hook made PROMPT_COMMAND a syntax error with prelude {prelude:?}:\n{output}"
+        );
+        assert!(
+            output.contains("@@DONE"),
+            "the shell did not continue with prelude {prelude:?}:\n{output}"
+        );
+    }
+}

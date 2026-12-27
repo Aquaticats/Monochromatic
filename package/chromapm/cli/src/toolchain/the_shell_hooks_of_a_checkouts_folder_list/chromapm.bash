@@ -462,30 +462,28 @@ if [[ $(type -t cd) != function ]]; then
   }
 fi
 
-# What: adds the prompt hook to a string or an array PROMPT_COMMAND without replacing the person's own command.
-# Why: A prompt with its own PROMPT_COMMAND must go on working.
+# What: adds the prompt hook to a string or an array PROMPT_COMMAND on a line of its own without replacing the person's own command.
+# Why: A value ending in `;`, a space or a line break must still parse, and a second load must not add the hook twice.
 #
 # In TS you'd write (pseudocode):
 # ```ts
 # if (!String(promptCommand).includes('__chromapm_prompt_hook')) {
-#   promptCommand = Array.isArray(promptCommand) ? [...promptCommand, '__chromapm_prompt_hook'] : `${promptCommand};__chromapm_prompt_hook`;
+#   promptCommand = Array.isArray(promptCommand)
+#     ? [...promptCommand, '__chromapm_prompt_hook']
+#     : promptCommand ? `${promptCommand}\n__chromapm_prompt_hook` : '__chromapm_prompt_hook';
 # }
 # ```
-case " ${PROMPT_COMMAND[*]-} " in
-  *' __chromapm_prompt_hook '*) ;;
-  '  ') PROMPT_COMMAND=__chromapm_prompt_hook ;;
-  *)
-    if [[ $(declare -p PROMPT_COMMAND 2>/dev/null) == 'declare -a'* ]]; then
-      PROMPT_COMMAND+=(__chromapm_prompt_hook)
+if [[ ${PROMPT_COMMAND[*]-} != *__chromapm_prompt_hook* ]]; then
+  if [[ $(declare -p PROMPT_COMMAND 2>/dev/null) == 'declare -a'* ]]; then
+    PROMPT_COMMAND+=(__chromapm_prompt_hook)
+  else
+    if [[ -n ${PROMPT_COMMAND-} ]]; then
+      PROMPT_COMMAND="${PROMPT_COMMAND}"$'\n'__chromapm_prompt_hook
     else
-      if [[ -n ${PROMPT_COMMAND-} ]]; then
-        PROMPT_COMMAND="${PROMPT_COMMAND};__chromapm_prompt_hook"
-      else
-        PROMPT_COMMAND=__chromapm_prompt_hook
-      fi
+      PROMPT_COMMAND=__chromapm_prompt_hook
     fi
-    ;;
-esac
+  fi
+fi
 
 # What: applies the list of the folder the shell starts in.
 # Why: A shell opened inside a checkout has the folders before its first command, with no prompt needed.
