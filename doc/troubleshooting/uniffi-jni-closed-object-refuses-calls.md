@@ -147,8 +147,8 @@ The counter is needed to defer `uniffiCleanable?.clean()` until the last retaine
   makes `uniffiCloneHandle()` and `lowerObjectRef*` check the count and throw
   `IllegalStateException("<Class> object has already been destroyed")`,
   and wraps borrowed handles in `CallableBody.kt` with a `try/finally` release.
-  The tests are in `uniffi-bindgen-kotlin-jni/tests/tests/interfaces.kts`
-  and `references.kts`;
+  The tests are five new scripts in `uniffi-bindgen-kotlin-jni/tests/tests/`,
+  whose names begin with `closed_object_`;
   they cover use after close,
   two closes,
   an object argument by reference and by clone,
@@ -203,15 +203,16 @@ Walking the six constraints:
     The generator emits `close()` and documents concurrent calls in `Class.kt`'s header comments.
 4.  **Would the repository welcome our contribution?**
     Issue #3034 and PR #3083 discuss the same family of faults.
-The contribution guide welcomes help.
+    The contribution guide welcomes help.
     The draft discloses AI help.
 5.  **Will they likely fix it?**
     #3083 is open for the JNA generator;
     no JNI issue was found.
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
     Yes.
-The patch above is the prototype.
-Its Kotlin tests were not run here.
+    [The patch](uniffi-jni-closed-object-refuses-calls.patch) is the prototype;
+    its tests fail without it and pass with it,
+    as Verification says.
 
 ### Draft text for upstream
 
