@@ -374,7 +374,7 @@ fn a_held_estimate_reads_no_second_copy_and_agrees_with_the_whole_file() {
         "an Opus file has no bones either way"
     );
 
-    // The control: with no held file, the whole descriptor is read again.
+    // The control: with no held file, the descriptor is read only for its short prefix.
     let reader = SlowReadAt {
         file: second,
         slow: Arc::clone(&slow),
@@ -384,8 +384,8 @@ fn a_held_estimate_reads_no_second_copy_and_agrees_with_the_whole_file() {
     assert_eq!(from_descriptor.0, whole_provenance);
     assert_eq!(
         slow.bytes.load(Ordering::SeqCst),
-        bytes_before + length,
-        "the fallback reads every byte through the descriptor",
+        bytes_before + 10,
+        "the fallback reads only the ten-byte prefix through the descriptor",
     );
 }
 

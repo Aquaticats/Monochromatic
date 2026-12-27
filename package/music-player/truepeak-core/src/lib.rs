@@ -393,6 +393,8 @@ pub use crate::policy::{
 pub use crate::inputs::{
     probe_inputs_from_bytes,
     probe_inputs_from_file,
+    probe_inputs_from_read_at,
+    probe_inputs_from_stream,
 };
 
 /// Re-exports the per-provenance probe dials and the provenance signals.

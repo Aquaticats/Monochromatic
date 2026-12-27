@@ -226,9 +226,9 @@ ten-second windows:
    `open_borrowed_fd_for_measuring`).
    A file the engine does not hold,
    or one changed meanwhile,
-   is read through its descriptor as before.
+   reads only the prefix its probe needs through its descriptor.
    The probe reads only what `probe_inputs_from_bytes` needs:
-   the first four bytes for an MP3 or an Opus file,
+   at most ten bytes for an MP3 or an Opus file,
    the ten-byte ID3v2 header and four bytes after its tag and footer for an ID3-prefixed file,
    and four bytes `fLaC` for a FLAC's lossless provenance.
    FLAC bones need the whole stream's frame walk,
@@ -451,7 +451,8 @@ the figures ask for no change.
   `service_jni_support.rs::probe_inputs_from_fd`,
   `decode.rs::open_borrowed_fd`,
   `open_borrowed_fd_for_measuring`).
-  A file the engine does not hold still reads its descriptor whole for probe inputs
+  A file the engine does not hold reads only its probe prefix
+  (the whole file only when it is FLAC)
   and reads head and tail for content identity.
 - Android's start gain runs on IO threads (`NormalizationGainResolver.kt::resolve`)
   while the engine reads the same file ahead,

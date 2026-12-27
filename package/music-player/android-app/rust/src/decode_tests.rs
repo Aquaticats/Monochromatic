@@ -213,3 +213,51 @@ fn a_damaged_packet_is_skipped_and_a_failed_source_ends_the_track() {
 
     assert!(matches!(error, PlayerError::Decode(Error::IoError(_))));
 }
+
+// A fixture path beside the desktop fixtures both crates test.
+fn fixture(name: &str) -> std::path::PathBuf {
+    return std::path::Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../desktop-app/fixture"
+    ))
+    .join(name);
+}
+
+// WebM, Matroska and MKA sound files open and decode their first audible track.
+#[test]
+fn decodes_webm_matroska_and_mka() {
+    for name in ["tone.webm", "tone.mkv", "tone.mka"] {
+        let mut source = open(&fixture(name)).expect("the sound file opens");
+        let spec = source.spec();
+        assert!(spec.rate > 0, "{name}: positive rate");
+        assert!(spec.channels >= 1, "{name}: at least one channel");
+        let chunk = source.next_chunk().expect("the first chunk decodes");
+        assert!(!chunk.is_empty(), "{name}: decoded samples");
+    }
+}
+
+// A picture-only WebM or Matroska file is refused as having no audio track.
+#[test]
+fn picture_only_webm_and_matroska_are_refused_as_having_no_audio_track() {
+    for name in ["picture-only.webm", "picture-only.mkv"] {
+        let error = match open(&fixture(name)) {
+            Ok(_) => panic!("{name}: a picture-only file must not open"),
+            Err(error) => error,
+        };
+        match error {
+            PlayerError::Unsupported(message) => {
+                assert_eq!(message, "no audio track", "{name}");
+            }
+            other => panic!("{name}: expected Unsupported, got {other:?}"),
+        }
+    }
+}
+
+// The first audio track is chosen even when a video track comes first and another audio track follows.
+#[test]
+fn the_first_audio_track_of_matroska_is_chosen_over_a_following_one() {
+    let source = open(&fixture("first-sound.mkv")).expect("the file with two audio tracks opens");
+    let spec = source.spec();
+    assert_eq!(spec.rate, 44100, "the first audio track's sample rate");
+    assert_eq!(spec.channels, 2, "the first audio track's channel count");
+}

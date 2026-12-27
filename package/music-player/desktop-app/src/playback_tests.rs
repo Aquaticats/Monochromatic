@@ -219,8 +219,9 @@ fn expand_paths_keeps_only_audio_files_and_skips_junk() {
 //           the filename extensions macOS itself gives it.
 // Why:      The plist names UTIs, not extensions, so the test translates them to compare
 //           with `AUDIO_EXTENSIONS`.
-// Source:   copied from `/System/Library/CoreServices/CoreTypes.bundle/Contents/Info.plist`
-//           on macOS 27.2.1 (UTExportedTypeDeclarations' public.filename-extension tags).
+// Source:   system types copied from `/System/Library/CoreServices/CoreTypes.bundle/Contents/Info.plist`
+//           on macOS 27.2.1; the WebM and Matroska types come from the bundle's own
+//           `UTImportedTypeDeclarations` in `macos/Info.plist`.
 const MACOS_SYSTEM_EXTENSIONS_BY_TYPE: &[(&str, &[&str])] = &[
     ("org.xiph.flac", &["flac"]),
     ("com.microsoft.waveform-audio", &["wav", "wave"]),

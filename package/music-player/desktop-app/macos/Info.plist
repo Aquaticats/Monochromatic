@@ -38,12 +38,12 @@
   <!--
     Alternate openers in Finder's Open With and targets for files or folders
     dropped on the Dock icon.  LSItemContentTypes names only types macOS itself
-    declares in CoreTypes; their tags cover every extension in AUDIO_EXTENSIONS
-    in src/playback.rs: flac, wav, wave, mp3, ogg, oga, opus, m4a, m4b, mp4,
-    webm, mkv, mka, aac, aiff, aif and aifc.  macOS already declares
-    org.xiph.flac, org.xiph.ogg-audio (whose extensions include opus),
-    org.webmproject.webm, org.matroska.mkv and org.matroska.mka, so no
-    imported type is declared here.
+    declares in CoreTypes or the WebM and Matroska types declared below; their
+    tags cover every extension in AUDIO_EXTENSIONS in src/playback.rs: flac,
+    wav, wave, mp3, ogg, oga, opus, m4a, m4b, mp4, webm, mkv, mka, aac, aiff,
+    aif and aifc.  macOS declares org.xiph.flac, org.xiph.ogg-audio (whose
+    extensions include opus), but not the WebM and Matroska types, so those
+    are imported here.
   -->
   <key>CFBundleDocumentTypes</key>
   <array>
@@ -87,6 +87,68 @@
   </array>
   <key>NSHighResolutionCapable</key>
   <true/>
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>org.webmproject.webm</string>
+      <key>UTTypeDescription</key>
+      <string>WebM</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.movie</string>
+        <string>public.audio</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>webm</string>
+        </array>
+        <key>public.mime-type</key>
+        <string>video/webm</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>org.matroska.mkv</string>
+      <key>UTTypeDescription</key>
+      <string>Matroska Video</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.movie</string>
+        <string>public.audio</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>mkv</string>
+        </array>
+        <key>public.mime-type</key>
+        <string>video/x-matroska</string>
+      </dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key>
+      <string>org.matroska.mka</string>
+      <key>UTTypeDescription</key>
+      <string>Matroska Audio</string>
+      <key>UTTypeConformsTo</key>
+      <array>
+        <string>public.audio</string>
+      </array>
+      <key>UTTypeTagSpecification</key>
+      <dict>
+        <key>public.filename-extension</key>
+        <array>
+          <string>mka</string>
+        </array>
+        <key>public.mime-type</key>
+        <string>audio/x-matroska</string>
+      </dict>
+    </dict>
+  </array>
   <key>NSHumanReadableCopyright</key>
   <string>LGPL-3.0-or-later</string>
 </dict>

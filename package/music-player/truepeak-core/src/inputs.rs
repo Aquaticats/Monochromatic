@@ -29,7 +29,15 @@ use crate::bucketpolicy::TrackProvenance;
 /// Imports the policy for the bones seed count.
 use crate::policy::Policy;
 /// Imports the file reader for the path convenience form.
-use std::fs;
+use std::fs::File;
+/// Imports the reader,
+/// seek and error interfaces.
+use std::io::{
+    self,
+    Read,
+    Seek,
+    SeekFrom,
+};
 /// Imports the borrowed path type.
 use std::path::Path;
 
@@ -94,10 +102,145 @@ pub fn probe_inputs_from_bytes(
     return (provenance, bones);
 }
 
+/// The bytes of an ID3v2 header.
+const ID3_HEADER_BYTES: usize = 10;
+/// The bytes of a FLAC stream marker.
+const FLAC_MARKER_BYTES: usize = 4;
+/// The largest read asked of a random-access reader at once.
+const READ_AT_CHUNK_BYTES: usize = 64 * 1024;
+
+/// The byte offset after an ID3v2 header's tag and footer,
+/// or nothing when the header is shorter than ten bytes.
+fn after_id3(header: &[u8]) -> Option<u64> {
+    if header.len() < ID3_HEADER_BYTES {
+        return None;
+    }
+    let tag_size: u64 = (u64::from(header[6] & 0x7f) << 21)
+        | (u64::from(header[7] & 0x7f) << 14)
+        | (u64::from(header[8] & 0x7f) << 7)
+        | u64::from(header[9] & 0x7f);
+    let footer: u64 = if header[5] & 0x10 != 0 { 10 } else { 0 };
+    return Some(ID3_HEADER_BYTES as u64 + tag_size + footer);
+}
+
+/// Whether a file of `length` bytes is FLAC,
+/// reading only its first bytes and the marker behind an ID3 tag.
+/// `read_at` fills the borrowed slice at an offset.
+fn sniff_flac_prefix(
+    length: u64,
+    mut read_at: impl FnMut(u64, &mut [u8]) -> io::Result<()>,
+) -> io::Result<bool> {
+    if length < FLAC_MARKER_BYTES as u64 {
+        return Ok(false);
+    }
+    let header_len = length.min(ID3_HEADER_BYTES as u64) as usize;
+    let mut header = [0_u8; ID3_HEADER_BYTES];
+    // `&mut header[..header_len]` lends only the bytes the file has.
+    read_at(0, &mut header[..header_len])?;
+    if &header[..FLAC_MARKER_BYTES] == b"fLaC" {
+        return Ok(true);
+    }
+    if header_len < ID3_HEADER_BYTES || &header[..3] != b"ID3" {
+        return Ok(false);
+    }
+    let Some(offset) = after_id3(&header) else {
+        return Ok(false);
+    };
+    if length < offset.saturating_add(FLAC_MARKER_BYTES as u64) {
+        return Ok(false);
+    }
+    let mut marker = [0_u8; FLAC_MARKER_BYTES];
+    read_at(offset, &mut marker)?;
+    return Ok(&marker == b"fLaC");
+}
+
+/// Fills `into` from `offset` through a random-access reader.
+fn read_exact_at(
+    reader: &dyn crate::ReadAt,
+    mut offset: u64,
+    mut into: &mut [u8],
+) -> io::Result<()> {
+    while !into.is_empty() {
+        let chunk = into.len().min(READ_AT_CHUNK_BYTES);
+        reader.read_at(offset, &mut into[..chunk])?;
+        offset += chunk as u64;
+        into = &mut into[chunk..];
+    }
+    return Ok(());
+}
+
+/// The resolver's inputs from a random-access reader.
+///
+/// What:
+///  reads only a short prefix for a file that is not FLAC,
+///  and the whole file only for FLAC;
+///  a read failure yields the uninformed provenance.
+///  Why:
+///  a phone descriptor or content reader must not pull a long film into memory
+///  to learn that it is not lossless.
+pub fn probe_inputs_from_read_at(
+    reader: &dyn crate::ReadAt,
+    policy: &Policy,
+) -> (TrackProvenance, Option<Vec<usize>>) {
+    let length = reader.size();
+    let sniffed = sniff_flac_prefix(length, |offset, into| {
+        return read_exact_at(reader, offset, into);
+    });
+    let is_flac = match sniffed {
+        Ok(answer) => answer,
+        Err(error) => {
+            tracing::warn!(cause = %error, "could not read fd for probe inputs; using bare bucket");
+            return (TrackProvenance::unknown(), None);
+        }
+    };
+    if !is_flac {
+        return (TrackProvenance::unknown(), None);
+    }
+    let bytes_len = match usize::try_from(length) {
+        Ok(bytes_len) => bytes_len,
+        Err(_) => {
+            tracing::warn!("file too large for probe inputs; using bare bucket");
+            return (TrackProvenance::unknown(), None);
+        }
+    };
+    let mut bytes: Vec<u8> = vec![0_u8; bytes_len];
+    if let Err(error) = read_exact_at(reader, 0, &mut bytes) {
+        tracing::warn!(cause = %error, "could not read fd for probe inputs; using bare bucket");
+        return (TrackProvenance::unknown(), None);
+    }
+    return probe_inputs_from_bytes(&bytes, policy);
+}
+
+/// The resolver's inputs from a seekable stream of `length` bytes.
+///
+/// What:
+///  reads only a short prefix for a file that is not FLAC,
+///  and the whole file only for FLAC.
+///  Why:
+///  reading a long film whole here would hold it in memory for no purpose.
+pub fn probe_inputs_from_stream<R: Read + Seek>(
+    reader: &mut R,
+    length: u64,
+    policy: &Policy,
+) -> io::Result<(TrackProvenance, Option<Vec<usize>>)> {
+    let sniffed = sniff_flac_prefix(length, |offset, into| {
+        reader.seek(SeekFrom::Start(offset))?;
+        reader.read_exact(into)?;
+        return Ok(());
+    })?;
+    if !sniffed {
+        return Ok((TrackProvenance::unknown(), None));
+    }
+    reader.seek(SeekFrom::Start(0))?;
+    let mut bytes: Vec<u8> = Vec::new();
+    reader.read_to_end(&mut bytes)?;
+    return Ok(probe_inputs_from_bytes(&bytes, policy));
+}
+
 /// The resolver's inputs from a file path.
 ///
 /// What:
-///  reads the file and delegates to `probe_inputs_from_bytes`;
+///  opens the file and delegates to `probe_inputs_from_stream`;
 ///  an unreadable file yields the uninformed provenance.
 ///  Why:
 ///  the one-line form platforms with paths call.
@@ -108,9 +251,12 @@ pub fn probe_inputs_from_file(
     path: &Path,
     policy: &Policy,
 ) -> (TrackProvenance, Option<Vec<usize>>) {
-    // The degradation contract: any read failure lands in the bare bucket, cause logged.
-    match fs::read(path) {
-        Ok(bytes) => return probe_inputs_from_bytes(&bytes, policy),
+    let opened = File::open(path).and_then(|mut file| {
+        let length = file.metadata()?.len();
+        return probe_inputs_from_stream(&mut file, length, policy);
+    });
+    match opened {
+        Ok(inputs) => return inputs,
         Err(error) => {
             // Unreadable file: record why before degrading to the uninformed provenance.
             tracing::warn!(
