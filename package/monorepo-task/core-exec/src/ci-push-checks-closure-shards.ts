@@ -4,10 +4,10 @@
 
  The packages of one shard run in a bounded pool, families beside each other and the packages of one family one after
  another in a Cargo target folder of the family's own. The packages of one folder below `package/`, such as the crates of
- `package/git-policy`, depend on much the same, so they stay together: split over shards, each shard compiles those
- dependencies again.
- Each such family has the sum of its measured package times {@link closurePackageMillisecondsOf} reads, and the families
- are filled longest first onto the lightest shard.
+ `package/git-policy`, depend on much the same, so a family that fits one leg stays together: split over shards, each
+ shard compiles those dependencies again. A family whose listed time beside the shared build a cut repeats is past what
+ a leg aims for is cut into its largest crate against the rest, and the parts are filled longest first onto the lightest
+ shard.
 
  @module
  */
@@ -51,6 +51,13 @@ export const CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE: number = 2;
  2026-12-25 took 156, 185 and 372 seconds, the longest of them preparing `package-paused/terminal/app`.
  */
 export const CLOSURE_MEASURED_SETUP_MILLISECONDS: number = 180_000;
+
+/**
+ The time the shared crates of a cut family, `package/git-policy/cli` and its dependencies, take to build again on the
+ leg that takes the larger crate. Measured from push run 52093709795 of 2026-12-27 UTC, where `cli.mutation` alone took
+ PLACEHOLDER seconds beside its warm 415.95 seconds of run 52077064578.
+ */
+export const CLOSURE_CUT_FAMILY_SHARED_BUILD_MILLISECONDS: number = 235_000;
 
 /**
  How many times faster one Namespace machine of 16 processors checks packages than the list of GitHub's measured times
@@ -157,6 +164,15 @@ export type ClosureFamilyItem = {
 };
 
 /**
+ One family or part of a cut family the shard assignment places.
+ */
+type ClosureShardPart = {
+  readonly key: string;
+  readonly folders: readonly string[];
+  readonly milliseconds: number;
+};
+
+/**
  How long one family's packages take one after another, by their listed times.
 
  @param item - the family and its folders
@@ -248,6 +264,73 @@ function familiesOf({ packages, }: { readonly packages: string; },): ReadonlyMap
 }
 
 /**
+ The parts the shard assignment places: each family that fits a leg whole, and a longer family as its largest crate
+ against the rest, with the shared build the cut repeats counted in the largest crate's part.
+
+ @param packages - the plan's package list
+
+ @returns one part per family, or two for a family the cut divides
+
+ @example
+ ```ts
+ shardPartsOf({ packages: 'package/a/core' }); // [{ key: 'package/a', folders: ['package/a/core'], milliseconds: 20000 }]
+ ```
+ */
+function shardPartsOf({ packages, }: { readonly packages: string; },): readonly ClosureShardPart[] {
+  /**
+   The parts, one per family or two for a long family.
+   */
+  const parts: ClosureShardPart[] = [];
+  for (const [family, folders,] of familiesOf({ packages, },)) {
+    /**
+     The listed time of the family's crates together.
+     */
+    let total = 0;
+    /**
+     The crate with the longest listed time.
+     */
+    let largest = folders[0] ?? '';
+    /**
+     The longest listed time of one crate.
+     */
+    let largestMilliseconds = 0;
+    for (const folder of folders) {
+      /**
+       The listed time of this crate.
+       */
+      const milliseconds = millisecondsOfClosureFolder(folder,);
+      total += milliseconds;
+      if (milliseconds > largestMilliseconds) {
+        largest = folder;
+        largestMilliseconds = milliseconds;
+      }
+    }
+    if ((folders.length < 2)
+      || ((total + CLOSURE_CUT_FAMILY_SHARED_BUILD_MILLISECONDS) <= CLOSURE_SHORT_SHARD_TARGET_MILLISECONDS)) {
+      parts.push({
+        key: family,
+        folders,
+        milliseconds: total,
+      },);
+      continue;
+    }
+    parts.push({
+      key: `${family}#largest`,
+      folders: [largest,],
+      milliseconds: largestMilliseconds + CLOSURE_CUT_FAMILY_SHARED_BUILD_MILLISECONDS,
+    },);
+    parts.push({
+      key: `${family}#rest`,
+      folders: folders.filter(function isNotLargest(folder: string,): boolean {
+        return folder !== largest;
+      },),
+      milliseconds: total - largestMilliseconds,
+    },);
+  }
+  return parts;
+}
+
+/**
  The package folders one matrix leg checks.
 
  The step that installs the system libraries and the step that checks the packages both ask here, so a leg installs
@@ -272,27 +355,36 @@ export function closureShardFoldersOf({
   readonly shard: PackageShard;
 },): readonly string[] {
   /**
-   The selection's families with their folders.
+   The parts of the selection the shard assignment places.
    */
-  const families = familiesOf({ packages, },);
+  const parts = shardPartsOf({ packages, },);
   /**
-   The families this leg takes.
+   Each part by the key the assignment names it with.
+   */
+  const partByKey = new Map(parts.map(function keyed(part: ClosureShardPart,): readonly [
+    string,
+    ClosureShardPart,
+  ] {
+    return [
+      part.key,
+      part,
+    ];
+  },),);
+  /**
+   The part keys this leg takes.
    */
   const taken = longestFirstShardFoldersOf({
-    folders: [...families.keys(),],
+    folders: parts.map(function keyOfPart(part: ClosureShardPart,): string {
+      return part.key;
+    },),
     shard,
-    millisecondsOf: function millisecondsOfFamily(family: string,): number {
-      /**
-       The family's total so far.
-       */
-      let total = 0;
-      for (const folder of families.get(family,) ?? []) total += millisecondsOfClosureFolder(folder,);
-      return total;
+    millisecondsOf: function millisecondsOfPart(key: string,): number {
+      return partByKey.get(key,)?.milliseconds ?? 0;
     },
   },);
   return taken
-    .flatMap(function foldersOfFamily(family: string,): readonly string[] {
-      return families.get(family,) ?? [];
+    .flatMap(function foldersOfPart(key: string,): readonly string[] {
+      return partByKey.get(key,)?.folders ?? [];
     },)
     .toSorted(function byPath(
       left: string,
@@ -319,8 +411,8 @@ function estimatedMillisecondsOf({ packages, }: { readonly packages: string; },)
    The total so far.
    */
   let total = 0;
-  for (const folder of selectedFoldersOf({ packages, },)) {
-    total += closurePackageMillisecondsOf({ folder, },);
+  for (const part of shardPartsOf({ packages, },)) {
+    total += part.milliseconds;
   }
   return total;
 }
@@ -345,10 +437,10 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
    */
   const estimated = estimatedMillisecondsOf({ packages, },);
   /**
-   The selection's families: a shard takes whole families, so more shards than families would leave one with nothing to
-   check, which fails.
+   The selection's parts: a shard takes whole parts, so more shards than parts would leave one with nothing to check,
+   which fails.
    */
-  const families = familiesOf({ packages, },);
+  const parts = shardPartsOf({ packages, },);
   /**
    How many shards the selection needs so that each ends in the given time.
 
@@ -366,7 +458,7 @@ export function closureShardCountOf({ packages, }: { readonly packages: string; 
       estimatedMilliseconds: estimated,
       targetMilliseconds: target,
       setupMilliseconds: CLOSURE_MEASURED_SETUP_MILLISECONDS,
-      packageCount: families.size,
+      packageCount: parts.length,
     },);
   }
   return Math.max(
