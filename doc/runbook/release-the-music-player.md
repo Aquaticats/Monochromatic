@@ -1641,8 +1641,7 @@ checked the files and wrote this record.
 It mends what the owner saw in 0.2.1-alpha.2:
 the bar on the taskbar button jumped between the song and the measuring
 ([why](../troubleshooting/plasma-shows-a-jobs-progress-on-the-apps-taskbar-button.md)).
-Before the merge the whole desktop check passed on a rented machine
-except five tests of the notification package,
+Before the merge the whole desktop check passed on a rented machine except five tests of the notification package,
 which need KDE's `kreadconfig6`;
 on the owner's computer,
 which has it,
