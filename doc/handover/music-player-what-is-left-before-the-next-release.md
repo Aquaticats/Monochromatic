@@ -209,6 +209,14 @@ until the owner quits it and starts it again.
 
 ## Seen and left
 
+- Three places of the Android app where work that ends late could undo a newer choice,
+  found on 2026-12-27 among 39 that were read:
+  the pause after a file that could not be read on (`engine_worker_render_block.rs`),
+  the watch of the chosen folder (`watchGrantedTree`)
+  and the answer of the system's trash question (`TrashMediaStoreRequest`).
+  Each needs two events within milliseconds or under the system's own dialog,
+  and nothing is lost,
+  so they stay (**Written by Claude**).
 - A read that the Flatpak's document portal never answered,
   once in the running player and not in 800 rounds without it:
   [the record](../troubleshooting/xdg-document-portal-a-read-that-is-never-answered.md).
