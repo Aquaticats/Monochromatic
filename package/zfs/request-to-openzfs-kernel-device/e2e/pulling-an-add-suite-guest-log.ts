@@ -109,7 +109,7 @@ export async function runSuiteShare({
       'log=/root/step10-suite.log',
       'marker=/root/step10-suite-cut-off',
       'rm --force "$marker" "$log"',
-      `setsid ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > "$log" 2>&1 &`,
+      `setsid sh -c ${shellQuote(`for round in 1 2 3 4 5 6 7 8 9 10; do ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} >> /root/step10-suite.log 2>&1 || exit $?; done`,)} &`,
       'pid=$!',
       'last=""',
       'stalled=0',
