@@ -33,6 +33,14 @@ use std::path::{
 use std::time::{
     Duration,
     SystemTime,
+    UNIX_EPOCH,
+};
+
+/// Import the mount table reader and the mount covering one path.
+use crate::mountinfo::{
+    MountEntry,
+    covering_mount,
+    parse_mountinfo,
 };
 
 /// The folder below the state folder that holds one file per remembered checkout.
@@ -40,6 +48,18 @@ pub const CHECKOUTS_FOLDER_NAME: &str = "checkouts";
 
 /// Seconds in one day.
 const TOUCH_INTERVAL_SECONDS: u64 = 86_400;
+
+/// What:
+/// `RECORD_HEADER` is the first line of every record of the current form.
+/// Why:
+/// It says the file is one of this program's records and which form of content it holds,
+/// so a record of an older form is read as one to write again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const RECORD_HEADER = Buffer.from('podman-shadow checkout 1\n');
+/// ```
+const RECORD_HEADER: &[u8] = b"podman-shadow checkout 1\n";
 
 /// What:
 /// `RememberedCheckout` is one record file and the checkout folder its content names.
@@ -56,6 +76,10 @@ pub struct RememberedCheckout {
     pub record: PathBuf,
     /// The main checkout folder the record names.
     pub folder: PathBuf,
+    /// The mount point under which the checkout stood when the record was written,
+    /// decoded from `/proc/self/mountinfo`,
+    /// or empty when that mount could not be read then.
+    pub mount_point: String,
 }
 
 /// What:
@@ -192,6 +216,135 @@ pub fn main_checkout_of(start: &Path) -> Option<PathBuf> {
 }
 
 /// What:
+/// `pub fn mount_point_of(path: &Path) -> String` answers the mount point covering `path` in this process's mount
+/// table.
+/// Why:
+/// A record names the mount the checkout stood on,
+/// so a later pass can tell a removed folder from a disk that is not mounted now.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mountPointOf(path: string): string {
+///   try {
+///     const entries = parseMountinfo(readFileSync('/proc/self/mountinfo', 'utf8'));
+///     return coveringMount(entries, path)?.mountPoint ?? '';
+///   } catch { return ''; }
+/// }
+/// ```
+pub fn mount_point_of(path: &Path) -> String {
+    let Ok(text) = fs::read_to_string("/proc/self/mountinfo") else {
+        return String::new();
+    };
+    let entries: Vec<MountEntry> = parse_mountinfo(&text);
+    let Some(path_text) = path.to_str() else {
+        return String::new();
+    };
+    let Some(entry) = covering_mount(&entries, path_text) else {
+        return String::new();
+    };
+    return entry.mount_point.clone();
+}
+
+/// What:
+/// `pub fn encode_record(mount_point: &str, checkout: &Path) -> Vec<u8>` builds the bytes of one record.
+/// Why:
+/// The mount point and the checkout path both can hold any character but a zero byte,
+/// so a zero byte separates them and the header line says which form this is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const encodeRecord = (mountPoint: string, checkout: string): Uint8Array =>
+///   Buffer.concat([RECORD_HEADER, Buffer.from(mountPoint), Buffer.from([0]), Buffer.from(checkout)]);
+/// ```
+pub fn encode_record(
+    mount_point: &str,
+    checkout: &Path,
+) -> Vec<u8> {
+    let mut bytes: Vec<u8> = Vec::new();
+    bytes.extend_from_slice(RECORD_HEADER);
+    bytes.extend_from_slice(mount_point.as_bytes());
+    bytes.push(0);
+    bytes.extend_from_slice(checkout.as_os_str().as_bytes());
+    return bytes;
+}
+
+/// What:
+/// `pub fn decode_record(record: &Path, bytes: &[u8]) -> Option<(PathBuf, String)>` reads one record of the current
+/// form.
+/// Why:
+/// A record whose name is not the hash of its checkout,
+/// whose header is another form or missing,
+/// or whose fields are malformed is no record this pass can use,
+/// and this answers nothing instead of guessing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function decodeRecord(record: string, bytes: Uint8Array): [string, string] | undefined {
+///   if (!bytes.subarray(0, RECORD_HEADER.length).equals(RECORD_HEADER)) return undefined;
+///   const rest = bytes.subarray(RECORD_HEADER.length);
+///   const zero = rest.indexOf(0); if (zero < 0) return undefined;
+///   const mountPoint = rest.subarray(0, zero).toString('utf8');
+///   const checkoutBytes = rest.subarray(zero + 1); if (checkoutBytes.length === 0) return undefined;
+///   const checkout = checkoutBytes.toString();
+///   if (basename(record) !== hashOf(checkoutBytes).toString(16).padStart(16, '0')) return undefined;
+///   return [checkout, mountPoint];
+/// }
+/// ```
+pub fn decode_record(
+    record: &Path,
+    bytes: &[u8],
+) -> Option<(PathBuf, String)> {
+    let rest: &[u8] = bytes.strip_prefix(RECORD_HEADER)?;
+    let zero: usize = rest.iter().position(|byte| return *byte == 0)?;
+    let mount_point: &[u8] = &rest[..zero];
+    let path_bytes: &[u8] = &rest[zero + 1..];
+    if path_bytes.is_empty() {
+        return None;
+    }
+    let name: &str = record.file_name().and_then(|found| return found.to_str())?;
+    if name != format!("{:016x}", hash_of(path_bytes)) {
+        return None;
+    }
+    let mount_text: String = String::from_utf8(mount_point.to_vec()).ok()?;
+    let checkout: PathBuf = PathBuf::from(OsString::from_vec(path_bytes.to_vec()));
+    return Some((checkout, mount_text));
+}
+
+/// What:
+/// `pub fn record_is_older_than(record: &Path, now_seconds: i64, age_seconds: i64) -> bool` says whether the record
+/// file was last written more than `age_seconds` before `now_seconds`.
+/// Why:
+/// A record of a disk that never comes back goes only once it was not touched for longer than the longest age the
+/// pass judges by,
+/// and an old staged or malformed leftover can be taken away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const recordIsOlderThan = (record: string, nowSeconds: number, ageSeconds: number): boolean => {
+///   try { return nowSeconds - Math.floor(statSync(record).mtimeMs / 1000) > ageSeconds; } catch { return false; }
+/// };
+/// ```
+pub fn record_is_older_than(
+    record: &Path,
+    now_seconds: i64,
+    age_seconds: i64,
+) -> bool {
+    let Ok(metadata) = fs::metadata(record) else {
+        return false;
+    };
+    let Ok(modified) = metadata.modified() else {
+        return false;
+    };
+    let Ok(since_epoch) = modified.duration_since(UNIX_EPOCH) else {
+        return false;
+    };
+    let Ok(modified_seconds) = i64::try_from(since_epoch.as_secs()) else {
+        return false;
+    };
+    return now_seconds - modified_seconds > age_seconds;
+}
+
+/// What:
 /// `pub fn touched_today(record: &Path, now: SystemTime) -> bool` says whether the record file was written within
 /// the last day.
 /// Why:
@@ -236,10 +389,12 @@ pub fn write_record(
         return Err(String::from("the record has no folder"));
     };
     fs::create_dir_all(folder).map_err(|error| return format!("{}: {error}", folder.display()))?;
+    let mount_point: String = mount_point_of(checkout);
+    let content: Vec<u8> = encode_record(&mount_point, checkout);
     let mut staged: tempfile::NamedTempFile = tempfile::NamedTempFile::new_in(folder)
         .map_err(|error| return format!("{}: {error}", folder.display()))?;
     staged
-        .write_all(checkout.as_os_str().as_bytes())
+        .write_all(&content)
         .map_err(|error| return format!("{}: {error}", record.display()))?;
     staged
         .persist(record)
@@ -309,37 +464,17 @@ pub fn read_remembered_checkouts(state: &Path) -> Result<Vec<RememberedCheckout>
         }
         let bytes: Vec<u8> =
             fs::read(&record).map_err(|error| return format!("{}: {error}", record.display()))?;
-        if bytes.is_empty() {
-            return Err(format!("{} is empty", record.display()));
-        }
+        let Some((checkout, mount_point)) = decode_record(&record, &bytes) else {
+            return Err(format!("{} is not a record", record.display()));
+        };
         records.push(RememberedCheckout {
             record,
-            folder: PathBuf::from(OsString::from_vec(bytes)),
+            folder: checkout,
+            mount_point,
         });
     }
     records.sort_by(|left, right| return left.folder.cmp(&right.folder));
     return Ok(records);
-}
-
-/// What:
-/// `pub fn parent_is_there_and_readable(folder: &Path) -> bool` says whether the folder above a missing
-/// checkout exists and can be listed.
-/// Why:
-/// A checkout may be forgotten only when its folder is not there while the folder above it is there and can be read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export const parentIsThereAndReadable = (folder: string): boolean => { const parent = dirname(folder); try { if (!statSync(parent).isDirectory()) return false; readdirSync(parent); return true; } catch { return false; } };
-/// ```
-pub fn parent_is_there_and_readable(folder: &Path) -> bool {
-    let Some(parent) = folder.parent() else {
-        return false;
-    };
-    match fs::metadata(parent) {
-        Ok(metadata) if metadata.is_dir() => {}
-        _ => return false,
-    }
-    return fs::read_dir(parent).is_ok();
 }
 
 /// What:
