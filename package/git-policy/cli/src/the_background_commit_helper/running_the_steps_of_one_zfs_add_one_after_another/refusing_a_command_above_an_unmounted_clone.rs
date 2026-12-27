@@ -67,7 +67,7 @@ fn files_below_mount_line(
         operand_after_the_end_of_options(slot_path.as_os_str().as_encoded_bytes());
     let listed: String = listed_slot_entries_text(names, more);
     return format!(
-        "the worktree {} is not mounted, and the bare folder below the mount point holds files written there ({listed}); none is lost: no file is lost. This command did not run there. Type `git monochromatic-git-policy-cli cancel-worktree-removal {operand}` from {} to move those files aside whole and mount the clone of dataset {}.",
+        "the worktree {} is not mounted, and the bare folder below the mount point holds files written there ({listed}); none is lost: no file is lost. This command did not run there. Type `git monochromatic-git-policy-cli cancel-worktree-removal {operand}` from {}: it moves those files aside whole and mounts the clone of dataset {}.",
         slot_path.display(),
         main.display(),
         record.clone_dataset
