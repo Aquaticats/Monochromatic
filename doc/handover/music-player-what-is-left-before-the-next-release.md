@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 11:06 (UTC-05:00).
+State of 2026-12-27 11:10 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -130,13 +130,6 @@ and 4 lost their mend in a later change.
 
   They are small,
   so no alpha is made for them alone (**Written by Claude**).
-- Not decided:
-  what Android,
-  and a computer without FFmpeg,
-  do with a 32-bit FLAC file.
-  Today they play it as Symphonia decodes it,
-  which is wrong for some of them
-  ([the proof](../planning/which-files-symphonia-refuses-and-ffmpeg-reads.md)).
 - An Ogg file joined from several streams plays only its first one.
   Two ways were tried and neither is worth its code,
   so it is not built for now (**Written by Claude**);
