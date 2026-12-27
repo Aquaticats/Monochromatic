@@ -358,19 +358,19 @@ export function createHyperVRunCommitWindowsPort({
         words,
       },) {
         /**
-         Guest path the pushed phase script is launched from, absent when words run directly.
+         Guest path the pushed phase script is launched from, empty when words run directly.
          */
-        const pushedPath = await (async function pushedScriptPath(): Promise<string | undefined> {
+        const pushedPath = await (async function pushedScriptPath(): Promise<string> {
           if (phase === undefined)
-            return undefined;
+            return '';
           if (words.length !== 1)
-            return undefined;
+            return '';
           /**
            Script text this phase runs.
            */
           const [script,] = words;
           if (script === undefined)
-            return undefined;
+            return '';
           /**
            Guest file path this phase's script is pushed to and run from.
            */
@@ -388,7 +388,7 @@ export function createHyperVRunCommitWindowsPort({
         /**
          Words the guest runs, from the pushed file or directly.
          */
-        const runWords = (pushedPath === undefined)
+        const runWords = (pushedPath === '')
           ? words
           : [`& '${pushedPath}'`,];
         try {
