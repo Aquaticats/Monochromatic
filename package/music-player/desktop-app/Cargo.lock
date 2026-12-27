@@ -3427,7 +3427,7 @@ dependencies = [
 
 [[package]]
 name = "music-player"
-version = "0.2.1-alpha.4"
+version = "0.2.1-alpha.5"
 dependencies = [
  "anyhow",
  "arboard",
