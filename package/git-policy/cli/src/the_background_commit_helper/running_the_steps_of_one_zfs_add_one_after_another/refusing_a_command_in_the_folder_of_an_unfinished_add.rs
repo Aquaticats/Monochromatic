@@ -379,7 +379,7 @@ fn left_unfilled(
 /// ```ts
 /// function standingOfASlot(commonDir: string, slot: string, record: BindingRecord, slotPath: string): Standing;
 /// ```
-fn standing_of_a_slot(
+pub(super) fn standing_of_a_slot(
     common_dir: &Path,
     slot: &str,
     record: &BindingRecord,

@@ -337,7 +337,7 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
     if !guest() {
         return;
     }
-    let mut fixture: Fixture = Fixture::prepare();
+    let fixture: Fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     let name: &str = "unmounted-command";
     fixture.clear_the_slot(name);
@@ -384,11 +384,11 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
 
     let blocked: &str = "unmounted-command-blocked";
     fixture.clear_the_slot(blocked);
-    let added: Output = fixture.run_add(blocked);
+    let added_blocked: Output = fixture.run_add(blocked);
     assert!(
-        added.status.success(),
+        added_blocked.status.success(),
         "the second add failed: {}",
-        String::from_utf8_lossy(added.stderr.as_slice())
+        String::from_utf8_lossy(added_blocked.stderr.as_slice())
     );
     let blocked_slot: PathBuf = fixture.slot(blocked);
     assert!(
@@ -399,13 +399,24 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
         .expect("a stray entry in the bare folder");
     let refused: Output =
         fixture.run_wrapper_at_with_handler(blocked_slot.as_path(), &["status", "--porcelain"]);
-    let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
-    assert_ne!(refused.status.code(), Some(0), "the command ran: {said}");
-    assert_eq!(said.lines().count(), 1, "one line, not many: {said}");
-    assert!(said.contains("is not mounted"), "{said}");
-    assert!(said.contains("no file is lost"), "{said}");
-    assert!(said.contains("Type the same command again"), "{said}");
-    assert!(said.contains("doctor"), "{said}");
+    let refused_said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
+    assert_ne!(
+        refused.status.code(),
+        Some(0),
+        "the command ran: {refused_said}"
+    );
+    assert_eq!(
+        refused_said.lines().count(),
+        1,
+        "one line, not many: {refused_said}"
+    );
+    assert!(refused_said.contains("is not mounted"), "{refused_said}");
+    assert!(refused_said.contains("no file is lost"), "{refused_said}");
+    assert!(
+        refused_said.contains("Type the same command again"),
+        "{refused_said}"
+    );
+    assert!(refused_said.contains("doctor"), "{refused_said}");
     assert!(
         !fixture.mounted_at(blocked_slot.as_path()),
         "no mount covered the stray entry"
