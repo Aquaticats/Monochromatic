@@ -43,20 +43,23 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::IndexHeldAt;
 use std::path::PathBuf;
 
 /// What:
-///  A worktree file holding the merge's content over the branch's own index entry is not evidence that the merge began,
-///  so a saved merge behind it installs instead of being called partly installed when a brief live Git lock blocks its
-///  index write.
+///  A worktree file holding the merge's content over the branch's own index entry is not evidence that the merge began
+///  when the record names no install marker,
+///  so a live index lock leaves the saved merge whole instead of calling it partly installed.
 /// Why:
 ///  A held commit left its changed file in the worktree and is not on the branch yet;
 ///  when a live Git lock kept that commit from settling,
 ///  the worktree file equalled the saved merge's content while the index still held the branch's old entry.
+///  The lock is taken at the first index write so the merge's marker exists from its first write and is taken away when
+///  the files go back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// write('f.txt', mergeContent); deferredRecord(); const outcomes = await recover(...); expect(outcomes[0].action).toBe('completed');
+/// write('f.txt', mergeContent); deferredRecord(); hookBeforeIndexWrite(takeLiveLock); const outcomes = await recover(...); expect(outcomes[0].action).toMatchObject({ kind: 'index-held' });
 /// ```
 #[test]
 fn a_worktree_file_over_the_branchs_old_entry_is_not_an_install() {
@@ -68,21 +71,98 @@ fn a_worktree_file_over_the_branchs_old_entry_is_not_an_install() {
     );
     std::fs::write(world.repo.join("f.txt"), b"f.txt feature\n")
         .expect("the held commit's uncommitted file");
+    let lock: PathBuf = world.git_dir.join("index.lock");
+    let lock_for_hook: PathBuf = lock.clone();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "merge-recovery-before-index-write",
+        std::rc::Rc::new(move || {
+            std::fs::write(lock_for_hook.as_path(), b"").expect("the live lock stands");
+        }),
+    );
     let mut said: Vec<u8> = Vec::new();
     let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
-        .expect("the saved merge installs");
+        .expect("the command goes on with the saved merge whole");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    let _removed = std::fs::remove_file(lock.as_path());
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
     assert_eq!(
         outcomes[0].action,
-        MergeRecoveryAction::Completed,
-        "the merge began only when it installed: {}",
-        String::from_utf8_lossy(said.as_slice())
+        MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: false
+        }),
+        "the merge is not called partly installed: {text}"
+    );
+    assert!(record.exists(), "the record stays whole");
+    assert!(
+        !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::install_marker_exists(record.as_path()),
+        "the marker goes with the files put back"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("the file"),
+        b"f.txt feature\n",
+        "the person's file is where it was"
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["rev-parse", "main"]),
-        world.new_oid,
-        "the merge landed"
+        world.old_oid,
+        "the branch did not move"
     );
-    assert!(!record.exists(), "the record goes");
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  An index entry that the new head holds still counts as the install's when the file at its path is the old one,
+///  so a half install committed from the index has its files written instead of being dropped as nothing installed.
+/// Why:
+///  A kill or a failed checkout between `update-index` and `checkout-index` leaves the index merged and the files old;
+///  another command can commit that index and move the branch,
+///  and recovery must still install the files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// git(['read-tree','-m',old,new]); git(['commit','-m','half install']); deferredRecord(); const outcomes = await recover(...); expect(read('f.txt')).toBe('f.txt feature\n'); expect(record.exists()).toBe(false);
+/// ```
+#[test]
+fn an_index_entry_the_new_head_holds_still_counts_when_its_file_is_old() {
+    let world: World = world("merge-recovery-committed-half-install");
+    git(
+        world.repo.as_path(),
+        &[
+            "read-tree",
+            "-m",
+            world.old_oid.as_str(),
+            world.new_oid.as_str(),
+        ],
+    );
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=committed half install"],
+    );
+    let record: PathBuf = record_of(
+        &world,
+        dead_owner("45454545-0000-4000-8000-000000000045"),
+        Some("refs/heads/main"),
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the moved head's old files are installed");
+    assert_eq!(outcomes[0].action, MergeRecoveryAction::BranchMoved);
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        b"f.txt feature\n",
+        "the merge's file is written"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("dir/new.txt")).expect("dir/new.txt"),
+        b"new\n",
+        "the added file is written"
+    );
+    assert!(
+        !record.exists(),
+        "the record goes once the moved head is installed"
+    );
     remove(world.parent.as_path());
 }
 

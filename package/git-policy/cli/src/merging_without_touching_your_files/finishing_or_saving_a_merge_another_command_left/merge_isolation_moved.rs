@@ -36,7 +36,10 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
     standing_of_index,
 };
 /// The intent record.
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
+    MergeIntent,
+    worktree_file_may_be_evidence,
+};
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_install::install_entries_awaiting;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
@@ -60,7 +63,7 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 };
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_moved_head_entries::{
     holds_the_merge,
-    moved_head_holds_its_own_entry,
+    moved_checkout_shows_begun_install,
     only_the_record_goes,
 };
 /// The fail-closed recovery failure,
@@ -153,7 +156,9 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
             });
         }
     };
-    let worktree_shows_the_merge: bool = worktree.iter().any(holds_the_merge);
+    let worktree_may_be_evidence: bool = worktree_file_may_be_evidence(record);
+    let worktree_shows_the_merge: bool =
+        worktree_may_be_evidence && worktree.iter().any(holds_the_merge);
     // What each path ends as: the moved head's entry, which is the merge's own entry where the moved head left the path alone.
     let request: GitRequest = GitRequest::new(
         root,
@@ -198,15 +203,13 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
     //  (a cross-vendor review of the ninth round,
     // its fourth finding).
     // An index entry the moved head already holds the merge's content for is no evidence of an install either.
-    let mut index_shows_the_merge: bool = false;
-    if index_began {
-        for change in &changes {
-            if moved_head_holds_its_own_entry(&beyond_by_path, change.path.as_slice()) {
-                index_shows_the_merge = true;
-                break;
-            }
-        }
-    }
+    let (index_shows_the_merge, wrote_a_file): (bool, bool) = moved_checkout_shows_begun_install(
+        index_began,
+        changes.as_slice(),
+        worktree.as_slice(),
+        &beyond_by_path,
+        record,
+    );
     // A merge that left nothing of itself in the index or the worktree has nothing to settle, so the moved head is not read.
     if !index_shows_the_merge && !worktree_shows_the_merge {
         owe_before_a_moved_branch_drops_the_record_awaiting(
@@ -226,15 +229,6 @@ pub(crate) async fn settle_moved_branch_awaiting<W: std::io::Write + ?Sized>(
     //  person's own file for nothing.
     // One pass over the moved head's records answers every path asked about below, so neither list is walked per change
     //  (`AGENTS.md` `RG2`).
-    let mut wrote_a_file: bool = false;
-    for (judged, change) in worktree.iter().zip(changes.iter()) {
-        if holds_the_merge(judged)
-            && moved_head_holds_its_own_entry(&beyond_by_path, change.path.as_slice())
-        {
-            wrote_a_file = true;
-            break;
-        }
-    }
     let began: bool = index_shows_the_merge || wrote_a_file;
     if !began {
         owe_before_a_moved_branch_drops_the_record_awaiting(

@@ -147,7 +147,8 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
     // What this worktree already holds of the merge is read once, before anything can refuse: every refusal after this point
     //  reports from this one reading, so no path can say nothing is installed while the index holds the merge.
     let the_evidence: TheEvidence =
-        the_evidence_of_an_install_awaiting(place, root, intent, current.as_deref(), out).await?;
+        the_evidence_of_an_install_awaiting(place, root, record, intent, current.as_deref(), out)
+            .await?;
     let TheEvidence {
         changes,
         index_standing,

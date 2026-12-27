@@ -24,7 +24,10 @@
 /// The raw differences of an aggregate merge.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_changes::Change;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_index_reading::index_standings_awaiting;
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
+    MergeIntent,
+    worktree_file_may_be_evidence,
+};
 /// Where recovery runs Git.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 /// Whether the index and the worktree hold the merge's own entry at one path.
@@ -96,6 +99,7 @@ pub(crate) struct TheEvidence {
 pub(crate) async fn the_evidence_of_an_install_awaiting<W: Write + ?Sized>(
     place: &RecoveryPlace,
     root: &Path,
+    record: &Path,
     intent: &MergeIntent,
     current: Option<&str>,
     out: &mut W,
@@ -184,16 +188,17 @@ pub(crate) async fn the_evidence_of_an_install_awaiting<W: Write + ?Sized>(
         },
         None => Vec::new(),
     };
+    // A record written by this release leaves the install marker before the first write of any install,
+    //  because Git's own fast-forward and `read-tree -u` write worktree files before the index;
+    //  a record left by 0.6.1-alpha.148 has no marker and no word that its writer places none, so it is judged as that
+    //  release judged it, counting a worktree file over the branch's old index entry whether or not a marker stands.
+    let worktree_may_be_evidence: bool = worktree_file_may_be_evidence(record);
     let mut evidence: bool = false;
     for (index, lacks) in branch_lacks.iter().enumerate() {
-        // A file holding the merge's content over the branch's own index entry is a person's or a held commit's uncommitted
-        //  work, not an install: this program writes every index entry before it writes any file, so an install leaves a
-        //  New entry or an entry another command replaced (Foreign), never the branch's Old one.
         let index_shows_merge: bool = index_standing.get(index) == Some(&Standing::New);
-        let index_not_branch_old: bool = index_standing.get(index) != Some(&Standing::Old);
-        let held: bool = index_shows_merge
-            || (index_not_branch_old && judgements.get(index).is_some_and(holds_the_merge));
-        if *lacks && held {
+        let worktree_shows_merge: bool =
+            worktree_may_be_evidence && judgements.get(index).is_some_and(holds_the_merge);
+        if *lacks && (index_shows_merge || worktree_shows_merge) {
             evidence = true;
             break;
         }
