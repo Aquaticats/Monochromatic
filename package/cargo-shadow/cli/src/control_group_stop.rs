@@ -699,7 +699,8 @@ impl ControlGroup {
     /// const observed = await firstPopulation(); // undefined only for verified absence
     /// ```
     fn first_population(&self) -> io::Result<Option<(fs::File, bool)>> {
-        match fs::File::open(self.directory.join("cgroup.events")) {
+        let opening: io::Result<fs::File> = open_events_file(&self.directory);
+        match opening {
             Ok(events) => {
                 let populated = populated_through(&events)?;
                 return Ok(Some((events, populated)));
@@ -811,6 +812,24 @@ fn write_text(
     }
     let mut file = fs::OpenOptions::new().write(true).open(path)?;
     return file.write_all(text.as_bytes());
+}
+
+/// What:
+/// `fn open_events_file(directory: &Path) -> io::Result<fs::File>` opens `cgroup.events` of a group directory once.
+/// Why:
+/// The stop keeps the one descriptor for every later read,
+/// and a test switch supplies `ENODEV` at that open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openEventsFile(directory: string): FileHandle
+/// ```
+fn open_events_file(directory: &Path) -> io::Result<fs::File> {
+    #[cfg(test)]
+    if crate::failpoints::fires(crate::failpoints::Point::EventsOpenNoDevice) {
+        return Err(io::Error::from_raw_os_error(Errno::NODEV.raw_os_error()));
+    }
+    return fs::File::open(directory.join("cgroup.events"));
 }
 
 /// What:
