@@ -263,7 +263,7 @@ await describe({
     },),
     it({
       name: 'follows mozilla/uniffi-rs main by default',
-      fn: () => {
+      fn: async () => {
         expect(FOLLOWED_REPOSITORIES,).toEqual([
           {
             git: 'https://github.com/mozilla/uniffi-rs',
