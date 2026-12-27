@@ -4143,6 +4143,9 @@ fn a_fast_forward_waits_for_an_install_mark_to_go_and_then_moves_the_branch() {
     };
     let local_for_check = s.local.clone();
     let tip_for_check = tip.clone();
+    let local_for_ff = s.local.clone();
+    let tip_for_ff = tip.clone();
+    let target_for_ff = target.clone();
     let moved: Result<bool, String> = await_it(async move {
         let dropper = tokio::spawn(async move {
             tokio::time::sleep(INSTALL_MARK_RELEASE_DELAY).await;
@@ -4152,10 +4155,10 @@ fn a_fast_forward_waits_for_an_install_mark_to_go_and_then_moves_the_branch() {
             return branch_before_release == tip_for_check;
         });
         let moved = crate::merging_without_touching_your_files::the_automatic_push_on_the_services_runtime_and_what_a_restart_still_owes::auto_push_reconcile_branch_advance::advance_local_branch_awaiting(
-            &push_git(&s.local),
+            &push_git(&local_for_ff),
             "refs/heads/main",
-            &tip,
-            &target,
+            &tip_for_ff,
+            &target_for_ff,
         )
         .await
         .expect("git");
