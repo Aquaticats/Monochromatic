@@ -25,7 +25,7 @@ and `duplicate-prose report` shows what is said twice:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-repeats-still-light.svg">
-<img src="asset/readme/find-repeats-animated-light.svg" width="1124" height="508" alt="Terminal recording: duplicate-prose score compares an invented shop&#39;s three documents and prints the cost, and duplicate-prose report shows that README.md and doc/closing-the-shop.md both say to count the money in the evening and write it down, in different words.">
+<img src="asset/readme/find-repeats-animated-light.svg" width="1124" height="508" alt="Terminal recording: duplicate-prose score compares an invented shop&#39;s three documents in three steps and prints the cost, and duplicate-prose report shows that README.md and doc/closing-the-shop.md both say that unsold bread goes to the Mill Street shelter, in different words.">
 </picture>
 </a>
 
@@ -38,7 +38,7 @@ and shows which of it another file already says:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-a-change-still-light.svg">
-<img src="asset/readme/check-a-change-animated-light.svg" width="1124" height="464" alt="Terminal recording: a paragraph about unsold loaves is added to doc/first-day.md, and duplicate-prose check shows that README.md already says the same about bread left at closing time.">
+<img src="asset/readme/check-a-change-animated-light.svg" width="1124" height="596" alt="Terminal recording: a section about the end of a shift is added to doc/first-day.md, and duplicate-prose check shows that README.md already says the same about switching off the ovens.">
 </picture>
 </a>
 

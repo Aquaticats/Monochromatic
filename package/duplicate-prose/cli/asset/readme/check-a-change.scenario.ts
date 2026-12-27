@@ -1,5 +1,5 @@
 /**
- Records `duplicate-prose check` finding that a paragraph just written repeats
+ Records `duplicate-prose check` finding that a section just written repeats
  what another document already says.
 
  The recorder checks every field when it loads this file, see
@@ -16,16 +16,25 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~/Projects/shop$ ';
 
 /**
- Document after somebody added a paragraph to it.
+ Document after somebody added a section to it.
  */
-const FIRST_DAY_WITH_BREAD = [
+const FIRST_DAY_WITH_END_OF_SHIFT = [
   '# Your first day',
   '',
   'Wash your hands,',
   'tie back your hair and put on a clean apron before you touch any dough.',
   '',
-  'Loaves nobody bought by the evening are for the people at the Mill Street shelter,',
-  'so do not throw them away.',
+  'Read the allergen list before you serve your first customer,',
+  'because many people ask which of our breads contain nuts, milk or sesame.',
+  '',
+  '## At the end of your shift',
+  '',
+  'Turn the two ovens off and let them cool down with open doors,',
+  'which keeps their seals from wearing out.',
+  '',
+  'Before you leave,',
+  'the floor behind the counter is swept,',
+  'the counter itself is wiped clean and every chair stands on a table.',
   '',
 ].join('\n',);
 
@@ -34,9 +43,9 @@ const FIRST_DAY_WITH_BREAD = [
  */
 const scenario: Scenario = {
   name: 'check-a-change',
-  title: 'duplicate-prose check shows that a new paragraph repeats another document',
+  title: 'duplicate-prose check shows that a new section repeats another document',
   columns: 110,
-  rows: 20,
+  rows: 26,
   sampleFiles: [
     {
       path: '.bashrc',
@@ -76,8 +85,8 @@ const scenario: Scenario = {
     {
       kind: 'writeFile',
       path: 'Projects/shop/doc/first-day.md',
-      content: FIRST_DAY_WITH_BREAD,
-      caption: 'add a paragraph to doc/first-day.md',
+      content: FIRST_DAY_WITH_END_OF_SHIFT,
+      caption: 'add a section to doc/first-day.md',
     },
     {
       kind: 'key',
@@ -95,8 +104,8 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: 'so do not throw them away.',
-      label: 'added paragraph',
+      text: 'every chair stands on a table.',
+      label: 'added section',
     },
     {
       kind: 'waitFor',
@@ -109,8 +118,8 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: 'never into the bin.',
-      label: 'last line of the pair',
+      text: '"Switch off both ovens and leave',
+      label: 'statement the other document already has',
     },
     {
       kind: 'waitFor',
