@@ -4,8 +4,8 @@
  The step of the package tests check that gives the runner what this leg's packages need before their tests start: it
  installs their Ubuntu packages, lifts the restriction on user namespaces, links the job's Node
  into `/usr/bin`, enables linger and publishes the user manager's environment, and writes what the next steps install as
- its `tools`, `toolchain` and `rust` outputs: the tools, whether the locked Rust toolchain is needed, and its
- components.
+ its `tools`, `toolchain`, `rust` and `scanner` outputs: the tools, whether the locked Rust toolchain is needed, its
+ components, and whether the released forbidden-strings scanner is needed.
 
  Reads the plan's `PACKAGES` list and the leg's `SHARD` as environment variables. Imports only `node:` modules and
  sibling files that do, because the job runs it with the runner's Node. Every program it starts changes the runner, so it
@@ -112,7 +112,7 @@ async function prepareRunner(): Promise<void> {
     variable: 'GITHUB_OUTPUT',
     text: `tools=${needs.tools
       .join(' ',)}\ntoolchain=${needs.rustToolchain ? 'yes' : ''}\nrust=${needs.rustComponents
-        .join(' ',)}\n`,
+        .join(' ',)}\nscanner=${needs.scanner ? 'yes' : ''}\n`,
   },);
 }
 

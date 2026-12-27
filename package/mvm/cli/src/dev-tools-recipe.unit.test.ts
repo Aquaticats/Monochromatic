@@ -682,24 +682,28 @@ await describe({
          */
         const x64 = await devToolsRecipeOf({ root: REPO_ROOT, },);
         expect(arm.digest,).not.toBe(x64.digest,);
-        // The lock names the versions and the daily update moves them, so each entry leaves the version open.
-        for (const [starts, ends,] of [
-          ['node-v', '-linux-arm64.tar.gz',],
-          ['pants.', '-linux_aarch64',],
-          ['monochromatic-lint-', '-aarch64-unknown-linux-gnu.tar.gz',],
-          ['monochromatic-cargo-shadow-', '-aarch64-unknown-linux-gnu.tar.gz',],
-          ['cargo-nextest-', '-aarch64-unknown-linux-gnu.tar.gz',],
-          ['git-lfs-linux-arm64-v', '.tar.gz',],
-        ] as const) {
-          expect(
-            arm.script
-              .split('/',)
-              .some(function namesTheFile(part,) {
-                return part.startsWith(starts,) && part.includes(ends,);
-              },),
-            `${starts}<version>${ends}`,
-          ).toBe(true,);
-        }
+        /**
+         Beginning and end of every file name the Arm script has to fetch. The lock names the versions and the daily
+         update moves them, so each entry leaves the version open.
+         */
+        const files = [
+          { ends: '-linux-arm64.tar.gz', starts: 'node-v', },
+          { ends: '-linux_aarch64', starts: 'pants.', },
+          { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'monochromatic-lint-', },
+          { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'monochromatic-cargo-shadow-', },
+          { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'cargo-nextest-', },
+          { ends: '.tar.gz', starts: 'git-lfs-linux-arm64-v', },
+        ];
+        /**
+         The script cut at every slash, so a file name stands at the beginning of its part.
+         */
+        const parts = arm.script
+          .split('/',);
+        expect(files.filter(function isMissing(wanted,) {
+          return !parts.some(function namesIt(part,) {
+            return part.startsWith(wanted.starts,) && part.includes(wanted.ends,);
+          },);
+        },),).toEqual([],);
         expect(arm.script,).toContain('pnpm-linux-arm64.tar.gz',);
         expect(arm.script,).toContain('podman-linux-arm64.tar.gz',);
         expect(arm.script,).toContain('podman-linux-arm64/usr/local/bin',);
