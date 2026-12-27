@@ -15507,6 +15507,19 @@ the next command beside the installing merge leaves every saved merge to the com
 so the installing merge's own files and index are never read as another merge's partial work
 and no line calls a merge at work interrupted
 (`binary_merge_at_once_endings_tests.rs`).
+The service's fast-forward takes the same mark before its checks of the branch and status and holds it until
+its record is removed or settled,
+so it and a command settling saved merges never work in one worktree at once:
+a command that settles a dead owner's saved merge while the fast-forward stands between its record and its move goes on
+and leaves the saved merge to land afterwards.
+A fast-forward that meets a live mark waits for it,
+bounded by `MERGE_LOCK_CEILING`,
+off the runtime's workers,
+then reads the branch and worktree status again and moves the branch;
+at the bound it refuses with a reason naming the process and mark that held it.
+A record whose owner still runs and which nobody works on any more holds nothing back:
+a dead owner's saved merge is settled beside it and lands
+(`a_record_whose_owner_still_runs_does_not_keep_another_saved_merge_from_landing` in `binary_pull_behind_held_tests.rs`).
 A command that settles the records of merges whose owner is gone takes the same mark first,
 without waiting,
 and holds it until it has settled them.
@@ -29131,7 +29144,9 @@ such as an untracked file of the person's:
 it is refused before anything is written,
 because replacing it would leave the merge half installed and the file in the way.
 A record that is discarded,
-a record whose owner still runs and a branch that already names the merge change nothing of the branch and say nothing.
+a record whose owner still runs and a branch that already names the merge change nothing of the branch and say nothing;
+a record whose owner still runs settles nothing of itself,
+while another dead owner's saved merge is settled beside it if no live install mark stands.
 A merge saved on a side ref that cannot be finished now never stops a command while nothing of it has been installed:
 the line says where the merge is and what blocked it,
 and the command goes on.
