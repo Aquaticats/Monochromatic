@@ -15,6 +15,7 @@ import {
 } from '../hosts/host-files.ts';
 import type { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import { baseFolderOf, } from './base-image-facts.ts';
+import { ignoreLine, } from './base-image-bake-on-host-helpers.ts';
 import {
   windowsBaseBakeFailedLine,
   readWindowsBaseBakeFailure,
@@ -48,6 +49,11 @@ const NO_WINDOWS_PLAIN_BASE: unique symbol = Symbol('no whole plain Windows base
  @param alias - SSH alias of the host
 
  @throws Error naming the bake unit, the manual bake command and any running bake when the base is missing
+
+ @example
+ ```ts
+ await requireWindowsRunCommitBase({ alias: 'x13-win' });
+ ```
  */
 export async function requireWindowsRunCommitBase({
   alias,
@@ -139,9 +145,7 @@ export async function requireWindowsRunCommitBase({
   const failure = await readWindowsBaseBakeFailure({
     alias,
     folder,
-    onLine: function reportIgnored(line: string,): void {
-      void line;
-    },
+    onLine: ignoreLine,
   },);
   /**
    Last failure sentence, empty when none stands.

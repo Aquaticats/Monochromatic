@@ -77,7 +77,8 @@ function guestBasenameOf({
 },): string {
   if (style === 'posix')
     return basename(guestPath,);
-  return guestPath.replaceAll('\\', '/')
+  return guestPath
+    .replaceAll('\\', '/')
     .split('/')
     .filter(function notEmpty(part: string,): boolean {
       return part !== '';
@@ -118,7 +119,10 @@ export function resultTargetsForOs({
     /**
      The host file name of the guest path.
      */
-    const hostPath = guestBasenameOf({ guestPath, style, },);
+    const hostPath = guestBasenameOf({
+      guestPath,
+      style,
+    },);
     if (
       (hostPath === '')
         || (hostPath === '.')
@@ -148,7 +152,10 @@ export function resultTargetsForOs({
  ```
  */
 export function resultTargetsOf(guestPaths: readonly string[],): readonly RunCommitResultTarget[] {
-  return resultTargetsForOs({ guestPaths, style: 'posix', },);
+  return resultTargetsForOs({
+    guestPaths,
+    style: 'posix',
+  },);
 }
 
 /**
@@ -176,7 +183,7 @@ function resolvedGuestPathOf({
    Whether the guest path names an absolute Windows path.
    */
   const absolute = guestPath.startsWith('\\',)
-    || (guestPath.length > 2
+    || ((guestPath.length > 2)
       && (guestPath.charAt(1,) === ':')
       && ((guestPath.charAt(2,) === '\\') || (guestPath.charAt(2,) === '/')));
   if (absolute)

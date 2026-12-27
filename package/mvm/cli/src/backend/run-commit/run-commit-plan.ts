@@ -267,7 +267,11 @@ export async function prepareRunCommitPlan({
    the Windows base already carries it.
    */
   const preparationLines = await (async function toolchainLinesOf(): Promise<readonly string[]> {
-    if ((needs === undefined) || (!needs.needsToolchain) || (needs.lockRoot === undefined))
+    if (needs === undefined)
+      return [];
+    if (!needs.needsToolchain)
+      return [];
+    if (needs.lockRoot === undefined)
       return [];
     /**
      Pins and digest read from the worktree's lock file.

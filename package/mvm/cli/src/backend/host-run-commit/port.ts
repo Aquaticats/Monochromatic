@@ -111,15 +111,7 @@ export type HostRunCommitOperations = {
  const extras: HostRunCommitExtras = { guestPathStyle: 'windows', writesGuestMetrics: false };
  ```
  */
-export type HostRunCommitExtras = Pick<
-  RunCommitPort,
-  | 'guestCheckoutDir'
-  | 'guestPathStyle'
-  | 'guestScriptsOf'
-  | 'guestScriptWordsOf'
-  | 'templateBeforeCommand'
-  | 'writesGuestMetrics'
->;
+export type HostRunCommitExtras = Pick<RunCommitPort, 'guestCheckoutDir' | 'guestPathStyle' | 'guestScriptsOf' | 'guestScriptWordsOf' | 'templateBeforeCommand' | 'writesGuestMetrics'>;
 
 //endregion Contracts a host backend hands over
 
