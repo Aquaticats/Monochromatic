@@ -14,7 +14,6 @@ import {
   runPowerShell,
 } from './base-image-host.ts';
 import { baseLengthScript, } from './base-image-dev-tools-scripts.ts';
-import { powerShellSingleQuoted, } from './maker-identity.ts';
 import { removeHostText, } from './base-image-bake-on-host-helpers.ts';
 
 /**
@@ -80,8 +79,16 @@ export async function finishBakedBase({
   /**
    Whole length of the finished base.
    */
-  const size = Number(lengthAnswer.stdout.trim(),);
-  if ((lengthAnswer.status !== 0) || (!Number.isInteger(size,)) || (size <= 0))
+  const size = Number(
+    lengthAnswer.stdout.trim(),
+  );
+  /**
+   Whether the length answer was a whole positive number.
+   */
+  const lengthWhole = (lengthAnswer.status === 0)
+    && Number.isInteger(size,)
+    && (size > 0);
+  if (!lengthWhole)
     throw new Error(`reading the length of the Hyper-V base ${fileName} on host ${alias} failed: ${lengthAnswer.stdout.trim()}`,);
   await markReadOnlyOnHost({
     alias,
@@ -152,39 +159,6 @@ export async function clearFailedBake({
   catch (cleanupError: unknown) {
     l.warn(`clearing the failed Hyper-V base bake on host ${alias} left something: ${caughtValueText(cleanupError,)}`,);
   }
-}
-
-/**
- Whether text on the host equals one expected word, used before removing a
- making record.
-
- @param alias - SSH alias of the host
-
- @param path - host file path
-
- @returns whether the file exists
-
- @example
- ```ts
- await hostTextStands({ alias: 'x13-win', path: 'C:\\m.json' });
- ```
- */
-export async function hostTextStands({
-  alias,
-  path,
-}: {
-  readonly alias: string;
-  readonly path: string;
-},): Promise<boolean> {
-  /**
-   What the existence check answered.
-   */
-  const answer = await runPowerShell({
-    alias,
-    script: `if (Test-Path -LiteralPath ${powerShellSingleQuoted(path,)}) { Write-Output 'PRESENT' } else { Write-Output 'ABSENT' }`,
-  },);
-  return answer.stdout
-    .trim() === 'PRESENT';
 }
 
 //endregion Finish

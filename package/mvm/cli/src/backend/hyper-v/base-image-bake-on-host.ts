@@ -112,7 +112,15 @@ export async function bakeHyperVDevToolsBase({
     left,
     right,
   ) {
-    return Date.parse(right.record?.madeAt ?? '',) - Date.parse(left.record?.madeAt ?? '',);
+    /**
+     Moment the left base was made.
+     */
+    const leftAt = Date.parse(left.record?.madeAt ?? '',);
+    /**
+     Moment the right base was made.
+     */
+    const rightAt = Date.parse(right.record?.madeAt ?? '',);
+    return rightAt - leftAt;
   },)
     .at(0,);
   if (source === undefined)
@@ -199,8 +207,13 @@ export async function bakeHyperVDevToolsBase({
         sourceBase: source.path,
       },),
     },);
-    if (created.status !== 0)
-      throw new Error(`making the Hyper-V base bake machine on host ${alias} failed with status ${String(created.status,)}: ${created.stdout.trim()}`,);
+    if (created.status !== 0) {
+      /**
+       Trimmed create output for the failure sentence.
+       */
+      const output = created.stdout.trim();
+      throw new Error(`making the Hyper-V base bake machine on host ${alias} failed with status ${String(created.status,)}: ${output}`,);
+    }
     /**
      Identifier of the temporary bake machine.
      */
@@ -236,8 +249,13 @@ export async function bakeHyperVDevToolsBase({
       },),
     },);
     if ((registered.status !== 0) || (!registered.stdout
-      .includes('REGISTERED',)))
-      throw new Error(`registering the base bake deadline task on host ${alias} failed: ${registered.stdout.trim()}`,);
+      .includes('REGISTERED',))) {
+      /**
+       Trimmed registration output for the failure sentence.
+       */
+      const output = registered.stdout.trim();
+      throw new Error(`registering the base bake deadline task on host ${alias} failed: ${output}`,);
+    }
     /**
      What starting the temporary machine answered.
      */
@@ -246,8 +264,13 @@ export async function bakeHyperVDevToolsBase({
       deadlineMs: MS_PER_MINUTE,
       script: startMachineScript({ machineId, },),
     },);
-    if (started.status !== 0)
-      throw new Error(`starting the Hyper-V base bake machine on host ${alias} failed with status ${String(started.status,)}: ${started.stdout.trim()}`,);
+    if (started.status !== 0) {
+      /**
+       Trimmed start output for the failure sentence.
+       */
+      const output = started.stdout.trim();
+      throw new Error(`starting the Hyper-V base bake machine on host ${alias} failed with status ${String(started.status,)}: ${output}`,);
+    }
     if (!await waitBakeMachineOff({
       alias,
       machineId,

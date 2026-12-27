@@ -32,6 +32,11 @@ const STATE_POLL_MILLISECONDS = 5_000;
  Progress sink ignoring lines.
 
  @param _line - line ignored
+
+ @example
+ ```ts
+ ignoreLine('x');
+ ```
  */
 export function ignoreLine(_line: string,): void {
   // A caller without a sink needs no progress text.
@@ -43,6 +48,11 @@ export function ignoreLine(_line: string,): void {
  @returns host alias
 
  @throws Error when no host offers hyper-v
+
+ @example
+ ```ts
+ await oneHyperVHost();
+ ```
  */
 export async function oneHyperVHost(): Promise<string> {
   /**
@@ -64,6 +74,11 @@ export async function oneHyperVHost(): Promise<string> {
  @param alias - SSH alias of the host
 
  @param path - file path
+
+ @example
+ ```ts
+ await removeHostText({ alias: 'x13-win', path: 'C:\\a' });
+ ```
  */
 export async function removeHostText({
   alias,
@@ -90,6 +105,11 @@ export async function removeHostText({
  @param onLine - progress sink
 
  @param root - mvm's folder on the host
+
+ @example
+ ```ts
+ await removeOldBasesForBake({ alias: 'x13-win', fresh: 'b.vhdx', older: [], onLine: ignoreLine, root: 'C:\\mvm' });
+ ```
  */
 export async function removeOldBasesForBake({
   alias,
@@ -143,6 +163,11 @@ export async function removeOldBasesForBake({
  @returns whether it powered off; false when it vanished
 
  @throws Error when the wait passes its deadline
+
+ @example
+ ```ts
+ await waitBakeMachineOff({ alias: 'x13-win', machineId: 'id' });
+ ```
  */
 export async function waitBakeMachineOff({
   alias,
@@ -157,6 +182,8 @@ export async function waitBakeMachineOff({
   const began = Date.now();
   /**
    State of the machine after one look.
+
+   @returns state word the host printed
    */
   async function look(): Promise<string> {
     /**

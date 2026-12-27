@@ -6,6 +6,8 @@
  */
 
 
+import { HOURS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
+
 import { listHostFolder, } from '../hosts/host-files.ts';
 import { runOnHost, } from '../hosts/ssh-command-run.ts';
 import {
@@ -234,7 +236,7 @@ export function isStaleBase({
   readonly record: HyperVBaseRecord;
 },): boolean {
   return (now - Date.parse(record.madeAt,))
-    > (HYPERV_BASE_LIFETIME_HOURS * (MILLISECONDS_PER_DAY / 24));
+    > (HYPERV_BASE_LIFETIME_HOURS * (MILLISECONDS_PER_DAY / HOURS_PER_DAY));
 
 }
 

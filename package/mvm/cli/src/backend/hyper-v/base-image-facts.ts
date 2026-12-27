@@ -374,7 +374,9 @@ export function parseHyperVBaseRecord(text: string,): HyperVBaseRecord | typeof 
   /**
    Recipe digest the record names, when it is non-empty text.
    */
-  const digest = (('digest' in parsed) && ((typeof parsed.digest) === 'string') && (parsed.digest !== ''))
+  const digest = (('digest' in parsed)
+    && ((typeof parsed.digest) === 'string')
+    && (parsed.digest !== ''))
     ? parsed.digest
     : undefined;
   return {

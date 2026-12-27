@@ -159,6 +159,11 @@ export async function uploadBaseFile({
  @param path - file path on the host
 
  @param bytes - file content
+
+ @example
+ ```ts
+ await writeHostBytes({ alias: 'x13-win', bytes: new Uint8Array([1]), path: 'C:\\a' });
+ ```
  */
 export async function writeHostBytes({
   alias,
