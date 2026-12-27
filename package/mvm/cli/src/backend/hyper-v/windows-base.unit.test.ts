@@ -172,6 +172,7 @@ function envOf({
       'scp-calls.log',
     ),
     MVM_FAKE_SSH_DIR: state,
+    MVM_HYPER_V_WINDOWS_BASE_BAKE_START: '0',
     MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
@@ -747,7 +748,7 @@ await describe({
       timeout: 60_000,
     },),
     it({
-      name: 'renews a base older than 30 days and removes the old disk',
+      name: 'uses a base older than 30 days meanwhile and says a renewal starts beside it',
       fn: async () => {
         const source = await isoSource();
         const {
@@ -772,11 +773,17 @@ await describe({
             record.madeAt = new Date(Date.now() - (31 * MS_PER_DAY),)
               .toISOString();
             await writeFile(`${first}.json`, JSON.stringify(record,),);
+            const lines: string[] = [];
             const second = await windowsBaseOf({
               host: HOST_ENTRY,
-              onLine: function ignore() {},
+              onLine: function collect(line,) {
+                lines.push(line,);
+              },
             },);
-            expect(second,).not.toBe(first,);
+            expect(second,).toBe(first,);
+            expect(lines.some(function note(line,) {
+              return line.startsWith('no fresh Hyper-V Windows dev-tools base',);
+            },),).toBe(true,);
             const entries = await readdir(baseFolder,);
             const disks = entries.filter(function disk(name,) {
               return name.endsWith('.vhdx',);

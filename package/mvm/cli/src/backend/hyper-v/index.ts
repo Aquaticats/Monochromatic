@@ -164,6 +164,7 @@ export {
 } from './destroy.ts';
 export {
   HYPERV_WINDOWS_BASE_FILE_PREFIX,
+  HYPERV_WINDOWS_TOOLS_MAKING_FILE,
   HYPERV_WINDOWS_BASE_IMAGE_INDEX,
   HYPERV_WINDOWS_BASE_MACHINE_NAME,
   HYPERV_WINDOWS_EVALUATION_DAYS,
@@ -178,6 +179,7 @@ export {
   windowsBaseRanOut,
   windowsCredentialsPathOf,
   windowsIsoPathOf,
+  windowsToolsMakingPathOf,
 } from './windows-base-facts.ts';
 export {
   windowsBaseAnswerFile,
@@ -229,7 +231,32 @@ export {
 } from './windows-base-making.ts';
 export {
   clearWindowsBaseLeftovers,
+  clearWindowsToolsLeftovers,
 } from './windows-base-clearing.ts';
+export {
+  windowsBaseBakeNote,
+  windowsBaseDevToolsDigestOf,
+  windowsBaseDevToolsRecipeOf,
+  type WindowsBaseDevToolsPlain,
+} from './windows-base-dev-tools-recipe.ts';
+export {
+  HYPER_V_WINDOWS_BASE_BAKE_HOST_ENV,
+  HYPER_V_WINDOWS_BASE_BAKE_START_ENV,
+  HYPER_V_WINDOWS_BASE_BAKE_UNIT,
+  startHyperVWindowsBaseBake,
+} from './windows-base-dev-tools-start.ts';
+export {
+  bakeWindowsBaseDevTools,
+  WINDOWS_TOOLS_INSTALL_TIMEOUT_MS,
+} from './windows-base-dev-tools-bake.ts';
+export {
+  windowsToolsBakeCopyScript,
+  windowsToolsBakeFinishScript,
+  windowsToolsBakeMachineScript,
+  windowsToolsInstallGuestScript,
+  windowsToolsInstallHostScript,
+  windowsToolsShutdownScript,
+} from './windows-base-dev-tools-scripts.ts';
 export {
   watchWindowsFirstStart,
 } from './windows-base-first-start-watch.ts';

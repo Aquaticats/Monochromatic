@@ -1,8 +1,11 @@
 /**
  Which Windows base disk a Hyper-V host offers: the newest whole one that has
- not run out, renewed once it is older than 30 days, refused once its 180-day
- evaluation clock has run out, cleared after a maker died, and made while
- holding the host so two callers never make one at once.
+ not run out, with a base carrying this checkout's dev-tools recipe preferred
+ over a plain one, renewed once it is older than 30 days, refused once its
+ 180-day evaluation clock has run out, cleared after a maker died, and made
+ while holding the host so two callers never make one at once. A create never
+ waits for a dev-tools bake when any whole base stands: it uses a standing base
+ at once and starts a bake beside it in the background, saying so in one line.
 
  @module
  */
@@ -30,12 +33,21 @@ import {
   type HyperVBaseRecord,
 } from './base-image-facts.ts';
 import {
+  inspectCandidate,
   isWholeBase,
   listBaseCandidates,
 } from './base-image-host.ts';
 import { removeOldBases, } from './base-image-making.ts';
+import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import { clearWindowsBaseLeftovers, } from './windows-base-clearing.ts';
 import { makeWindowsBase, } from './windows-base-making.ts';
+import {
+  windowsBaseBakeNote,
+  windowsBaseDevToolsDigestOf,
+} from './windows-base-dev-tools-recipe.ts';
+import {
+  startHyperVWindowsBaseBake,
+} from './windows-base-dev-tools-start.ts';
 
 //region Constants
 
@@ -49,6 +61,11 @@ const l = tagged({ tag: 'mvm', },);
  that it waits.
  */
 const HOLD_LOOK_WAIT_MS = 1;
+
+/**
+ Sentinel a base selection answers when no whole base stands.
+ */
+const NO_FOUND_BASE: unique symbol = Symbol('no whole Hyper-V Windows base stands',);
 
 //endregion Constants
 
@@ -73,19 +90,11 @@ function newestWholeFirst(bases: readonly FoundBase[],): readonly FoundBase[] {
       /**
        Moment the left base was made.
        */
-      const leftAt = Date.parse(
-        left.record
-          ?.madeAt
-          ?? '',
-      );
+      const leftAt = Date.parse(left.record?.madeAt ?? '',);
       /**
        Moment the right base was made.
        */
-      const rightAt = Date.parse(
-        right.record
-          ?.madeAt
-          ?? '',
-      );
+      const rightAt = Date.parse(right.record?.madeAt ?? '',);
       return rightAt - leftAt;
     },);
 }
@@ -116,6 +125,22 @@ export async function listWindowsBaseCandidates({
     filePrefix: HYPERV_WINDOWS_BASE_FILE_PREFIX,
     folder,
   },);
+}
+
+/**
+ The base file name at the end of a path, under either separator.
+
+ @param path - path to take the last part of
+
+ @returns last path part
+ */
+function fileNameOf(path: string,): string {
+  return path.slice(
+    Math.max(
+      path.lastIndexOf('/',),
+      path.lastIndexOf('\\',),
+    ) + 1,
+  );
 }
 
 /**
@@ -167,7 +192,7 @@ async function whileHoldingHost<T>({
   readonly work: () => Promise<T>;
 },): Promise<T> {
   if (!await holdAtOnce({ alias, },)) {
-    onLine(`waiting for the Windows Hyper-V base on host ${alias}: another maker holds the host`,);
+    onLine(`waiting for the Hyper-V base on host ${alias}: another maker holds the host`,);
     await acquireHostHold({
       alias,
       os: 'windows',
@@ -196,6 +221,28 @@ async function whileHoldingHost<T>({
  */
 function madeAtMilliseconds(record: HyperVBaseRecord,): number {
   return Date.parse(record.madeAt,);
+}
+
+/**
+ Whether a whole base is younger than the renewal age.
+
+ @param now - moment judged at
+
+ @param record - base's record
+
+ @returns whether the base is fresh
+ */
+function baseFresh({
+  now,
+  record,
+}: {
+  readonly now: number;
+  readonly record: HyperVBaseRecord;
+},): boolean {
+  return !windowsBaseNeedsRenewal({
+    madeAt: madeAtMilliseconds(record,),
+    now,
+  },);
 }
 
 /**
@@ -237,8 +284,10 @@ function refuseRanOutBase({
  Answers the path of the read-only Windows Hyper-V base disk on a host that is
  there and whole, making it when none stands, clearing what a maker that died
  left, waiting in one line while another maker holds the host, renewing it
- once it is older than 30 days, and refusing one whose evaluation clock ran
- out.
+ once it is older than 30 days, refusing one whose evaluation clock ran out,
+ and preferring a base carrying this checkout's dev-tools recipe. When no
+ fresh dev-tools base stands it uses a standing base at once and starts a bake
+ beside this call in the background, saying so in one line.
 
  @param host - host entry whose alias reaches the Windows computer
 
@@ -287,21 +336,189 @@ export async function windowsBaseOf({
     alias,
     folder,
   },),);
+
   /**
-   Newest whole Windows base, when one stands.
+   The plain base a dev-tools recipe digest is computed over: the newest whole
+   plain base, when one stands.
+
+   @param candidates - whole bases, newest first
+
+   @returns newest plain base, when one stands
    */
-  const newest = whole.at(0,);
-  if (newest?.record !== undefined) {
-    refuseRanOutBase({
-      alias,
-      now,
-      record: newest.record,
+  function newestPlainOf(candidates: readonly FoundBase[],): FoundBase | undefined {
+    return candidates
+      .filter(function plainOnly(candidate,) {
+        return candidate.record
+          ?.digest
+          === undefined;
+      },)
+      .at(0,);
+  }
+
+  /**
+   The dev-tools digest this checkout would bake over one plain base, or the
+   sentinel when no lock file stands.
+
+   @param candidates - whole bases, newest first
+
+   @returns digest, or {@link NO_LOCK_ROOT}
+   */
+  async function expectedDigestOf(candidates: readonly FoundBase[],): Promise<string | typeof NO_LOCK_ROOT> {
+    /**
+     Newest whole plain base.
+     */
+    const plain = newestPlainOf(candidates,);
+    if ((plain?.record) === undefined)
+      return NO_LOCK_ROOT;
+    return await windowsBaseDevToolsDigestOf({
+      plain: {
+        fileName: plain.fileName,
+        size: plain.record.size,
+      },
     },);
-    if (!windowsBaseNeedsRenewal({
-      madeAt: madeAtMilliseconds(newest.record,),
-      now,
-    },))
-      return newest.path;
+  }
+
+  /**
+   Picks the base a call uses: a base carrying this checkout's dev-tools recipe
+   when one stands, else the newest whole base.
+
+   @param candidates - whole bases, newest first
+
+   @param expected - digest this checkout bakes, or the sentinel
+
+   @returns the base to use, when any stands
+   */
+  function baseForUse(
+    candidates: readonly FoundBase[],
+    expected: string | typeof NO_LOCK_ROOT,
+  ): FoundBase | typeof NO_FOUND_BASE {
+    if ((typeof expected) === 'string') {
+      /**
+       Bases carrying this recipe's dev tools.
+       */
+      const tools = candidates.filter(function sameRecipe(candidate,) {
+        return candidate.record
+          ?.digest
+          === expected;
+      },);
+      /**
+       Newest base carrying this recipe's dev tools.
+       */
+      const newestTool = tools.at(0,);
+      if (newestTool !== undefined)
+        return newestTool;
+    }
+    return candidates.at(0,) ?? NO_FOUND_BASE;
+  }
+
+  /**
+   Starts the background dev-tools bake when no fresh base of this checkout's
+   recipe stands and says so in one line.
+
+   @param candidates - whole bases standing, newest first
+
+   @param current - the base this call answers with
+
+   @param expected - digest this checkout bakes, or the sentinel
+   */
+  async function startBakeWhenNeeded(
+    candidates: readonly FoundBase[],
+    current: FoundBase,
+    expected: string | typeof NO_LOCK_ROOT,
+  ): Promise<void> {
+    if ((typeof expected) === 'symbol')
+      return;
+    /**
+     Newest whole base carrying this recipe's digest.
+     */
+    const tool = candidates.find(function sameRecipe(candidate,) {
+      return candidate.record
+        ?.digest
+        === expected;
+    },);
+    /**
+     Whether that tool base is young enough to use.
+     */
+    const toolFresh = (tool?.record !== undefined)
+      && baseFresh({
+        now,
+        record: tool.record,
+      },);
+    if (toolFresh)
+      return;
+    /**
+     Whether the background unit started.
+     */
+    const started = await startHyperVWindowsBaseBake({
+      alias,
+      rl: tagged({
+        tag: windowsBaseOf.name,
+        l,
+      },),
+    },);
+    onLine(windowsBaseBakeNote({
+      alias,
+      current: current.fileName,
+      digest: expected,
+      started,
+    },),);
+  }
+
+  if (whole.length > 0) {
+    /**
+     Digest this checkout bakes over the newest plain base.
+     */
+    const expected = await expectedDigestOf(whole,);
+    /**
+     Base this call may use.
+     */
+    const chosen = baseForUse(
+      whole,
+      expected,
+    );
+    if (chosen !== NO_FOUND_BASE) {
+      if (chosen.record !== undefined)
+        refuseRanOutBase({
+          alias,
+          now,
+          record: chosen.record,
+        },);
+      if ((chosen.record === undefined) || baseFresh({
+        now,
+        record: chosen.record,
+      },)) {
+        await startBakeWhenNeeded(
+          whole,
+          chosen,
+          expected,
+        );
+        /**
+         Whether the chosen base carries this checkout's recipe digest.
+         */
+        const sameRecipe = ((typeof expected) === 'string')
+          && (chosen.record?.digest === expected);
+        if (sameRecipe && (whole.length > 1)) {
+          await removeOldBases({
+            alias,
+            fresh: chosen.fileName,
+            freshIsPlain: false,
+            ...(((typeof expected) === 'symbol') ? {} : { keepingDigest: expected, }),
+            older: whole,
+            onLine,
+            root,
+          },);
+        }
+        return chosen.path;
+      }
+      if ((typeof expected) === 'string') {
+        await startBakeWhenNeeded(
+          whole,
+          chosen,
+          expected,
+        );
+        return chosen.path;
+      }
+    }
   }
   return await whileHoldingHost({
     alias,
@@ -311,27 +528,40 @@ export async function windowsBaseOf({
        Whole Windows bases still standing once the hold is held, after any
        half-made state is cleared.
        */
-      const remaining = await clearWindowsBaseLeftovers({
+      const remaining = newestWholeFirst(await clearWindowsBaseLeftovers({
         alias,
         folder,
         onLine,
-      },);
+      },),);
       /**
-       Newest whole Windows base after clearing.
+       Digest this checkout bakes over the newest remaining plain base.
        */
-      const fresh = newestWholeFirst(remaining,)
-        .at(0,);
-      if (fresh?.record !== undefined) {
-        refuseRanOutBase({
-          alias,
+      const expected = await expectedDigestOf(remaining,);
+      /**
+       Base this call may use after clearing.
+       */
+      const fresh = baseForUse(
+        remaining,
+        expected,
+      );
+      if (fresh !== NO_FOUND_BASE) {
+        if (fresh.record !== undefined)
+          refuseRanOutBase({
+            alias,
+            now,
+            record: fresh.record,
+          },);
+        if ((fresh.record === undefined) || baseFresh({
           now,
           record: fresh.record,
-        },);
-        if (!windowsBaseNeedsRenewal({
-          madeAt: madeAtMilliseconds(fresh.record,),
-          now,
-        },))
+        },)) {
+          await startBakeWhenNeeded(
+            remaining,
+            fresh,
+            expected,
+          );
           return fresh.path;
+        }
       }
       /**
        Path of the base this call made.
@@ -345,20 +575,36 @@ export async function windowsBaseOf({
       /**
        File name of the base this call made.
        */
-      const madeName = madePath.slice(
-        Math.max(
-          madePath.lastIndexOf('/',),
-          madePath.lastIndexOf('\\',),
-        ) + 1,
-      );
+      const madeName = fileNameOf(madePath,);
       await removeOldBases({
         alias,
         fresh: madeName,
         freshIsPlain: true,
+        ...(((typeof expected) === 'string') ? { keepingDigest: expected, } : {}),
         older: remaining,
         onLine,
         root,
       },);
+      /**
+       The plain base just made, with its record read back for the bake note.
+       */
+      const plain = await inspectCandidate({
+        alias,
+        fileName: madeName,
+        folder,
+      },);
+      /**
+       Every whole base standing now, the plain one included.
+       */
+      const standing = [
+        plain,
+        ...remaining,
+      ];
+      await startBakeWhenNeeded(
+        standing,
+        plain,
+        await expectedDigestOf(standing,),
+      );
       return madePath;
     },
   },);

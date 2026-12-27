@@ -30,6 +30,10 @@ import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
+import {
+  WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
+  WINDOWS_DEV_TOOLS_MANIFEST_PATH,
+} from '../../windows-dev-tools-pins.ts';
 
 /**
  State directory the stand-in reads its world from.
@@ -302,6 +306,9 @@ type AliasWorld = {
   readonly windowsCorruptTransfer?: boolean;
   readonly buildFailAt?: string;
   readonly bakeFailLines?: readonly string[];
+  readonly toolsBakeFailAt?: string;
+  readonly toolsInstallDelayMs?: number;
+  readonly toolsInstallFail?: boolean;
 };
 
 /**
@@ -1748,6 +1755,99 @@ async function runWindowsGuestInner({
   const alias = process.env
     .MVM_FAKE_HOST_ALIAS
     ?? '';
+  if (inner.includes('# mvm-windows-tools-install')) {
+    /**
+     Host path of the pushed install script.
+     */
+    const hostScriptPath = quotedAfter({
+      marker: '$mvmPath = ',
+      script: inner,
+    },);
+    /**
+     Host world this call belongs to.
+     */
+    const toolsWorld = await readWorld({
+      alias,
+      root: state,
+    },);
+    if (toolsWorld.toolsInstallDelayMs !== undefined) {
+      await delay(toolsWorld.toolsInstallDelayMs,);
+    }
+    /**
+     Pushed recipe script text.
+     */
+    const recipeScript = await readFile(
+      hostScriptPath,
+      'utf8',
+    );
+    /**
+     Digest the recipe script names.
+     */
+    const digest = /\$Digest = '([0-9a-f]+)'/u.exec(recipeScript,)?.[1] ?? '';
+    await mkdir(
+      join(
+        state,
+        alias,
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        state,
+        alias,
+        'tools-pushed-recipe.ps1',
+      ),
+      recipeScript,
+    );
+    if ((toolsWorld.toolsInstallFail === true) || (toolsWorld.toolsBakeFailAt === 'install')) {
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'mvm dev tools: download failed (56) from https://example.invalid/node.zip\nMVM_BAKE_INSTALL_EXIT 1\n',
+      };
+    }
+    /**
+     Marker entries the farm script writes into its manifest, as the stand-in's
+     guest manifest.
+     */
+    const markerEntries: string[] = [];
+    for (const line of recipeScript.split('\n',)) {
+      const match = /^  '([a-z0-9-]+=[^']*)',$/u.exec(line,);
+      if (match !== null)
+        markerEntries.push(match[1],);
+    }
+    /**
+     Guest manifest file the stand-in writes.
+     */
+    const manifestPath = standInGuestFile(WINDOWS_DEV_TOOLS_MANIFEST_PATH,);
+    await mkdir(
+      manifestPath.slice(
+        0,
+        Math.max(
+          manifestPath.lastIndexOf('/'),
+          manifestPath.lastIndexOf('\\'),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await writeFile(
+      manifestPath,
+      `${markerEntries.join('\n',)}\n`,
+    );
+    /**
+     Guest copy of the install script the recipe removes at its end.
+     */
+    const guestScriptPath = standInGuestFile(WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,);
+    await rm(
+      guestScriptPath,
+      { force: true, },
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `mvm dev tools: installed digest ${digest}\nMVM_BAKE_INSTALL_EXIT 0\n`,
+    };
+  }
   if (inner.includes('# mvm-windows-machine-direct')) {
     /**
      Machine identifier the script looks up.
@@ -3406,6 +3506,301 @@ async function runPowerShellScript({
       status: 0,
       stderr: '',
       stdout: 'CLEAN_DONE\n',
+    };
+  }
+  if (script.includes('# mvm-windows-tools-copy')) {
+    /**
+     Destination disk path the copy script names.
+     */
+    const diskPath = quotedAfter({
+      marker: '$mvmDisk = ',
+      script,
+    },);
+    /**
+     Source plain base disk path the copy script names.
+     */
+    const plainPath = quotedAfter({
+      marker: 'Copy-Item -LiteralPath ',
+      script,
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    if (world.toolsBakeFailAt === 'copy')
+      return {
+        status: 1,
+        stderr: 'Copy-Item: the stand-in copy failed\n',
+        stdout: '',
+      };
+    await mkdir(
+      diskPath.slice(
+        0,
+        Math.max(
+          diskPath.lastIndexOf('/'),
+          diskPath.lastIndexOf('\\'),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await copyFile(
+      plainPath,
+      diskPath,
+    );
+    await chmod(
+      diskPath,
+      0o644,
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'COPY_OK\n',
+    };
+  }
+  if (script.includes('# mvm-windows-tools-machine')) {
+    /**
+     Alias this call reaches.
+     */
+    const toolsAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Folder the machine's files go in.
+     */
+    const folder = quotedAfter({
+      marker: '$mvmFolder = ',
+      script,
+    },);
+    /**
+     Disk path of the machine.
+     */
+    const diskPath = quotedAfter({
+      marker: '-VHDPath ',
+      script,
+    },);
+    /**
+     Machine name Hyper-V shows.
+     */
+    const name = quotedAfter({
+      marker: 'New-VM -Name ',
+      script,
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: toolsAlias,
+      root: state,
+    },);
+    if (world.toolsBakeFailAt === 'machine')
+      return {
+        status: 1,
+        stderr: 'New-VM: the stand-in machine create failed\n',
+        stdout: '',
+      };
+    if (!await pathStands(diskPath,))
+      return {
+        status: 1,
+        stderr: `New-VM: the disk ${diskPath} does not stand\n`,
+        stdout: '',
+      };
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    /**
+     Hyper-V identifier chosen for the bake machine.
+     */
+    const id = randomUUID();
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(toolsAlias,);
+    vms.push({
+      computerName: 'mvm-win-base',
+      diskPath,
+      folder,
+      id,
+      mac: `00155D${id.replaceAll(
+        '-',
+        '',
+      )
+        .slice(
+          0,
+          6,
+        )}`.toUpperCase(),
+      memoryGiB: 6,
+      name,
+      networkAdapter: script.includes("-SwitchName 'Default Switch'",),
+      parentPath: '',
+      state: 'Running',
+      vcpus: 4,
+    },);
+    await writeHyperVVms({
+      alias: toolsAlias,
+      vms,
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `MACHINE_ID ${id}\n`,
+    };
+  }
+  if (script.includes('# mvm-windows-tools-shutdown')) {
+    /**
+     Alias this call reaches.
+     */
+    const toolsAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Credentials file path the shutdown script reads on the host.
+     */
+    const credentialsPath = quotedAfter({
+      marker: '$mvmCredentials = Get-Content -LiteralPath ',
+      script,
+    },);
+    /**
+     Machine identifier the shutdown script names.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmId = ',
+      script,
+    },);
+    try {
+      /**
+       Parsed credentials text.
+       */
+      const credentials: unknown = JSON.parse(await readFile(
+        credentialsPath,
+        'utf8',
+      ),);
+      if ((!isJsonValue(credentials,)) || ((typeof credentials.password) !== 'string')
+        || (credentials.password === ''))
+        return {
+          status: 1,
+          stderr: 'the Windows base credentials file holds no password\n',
+          stdout: '',
+        };
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return {
+        status: 1,
+        stderr: `cannot read the Windows base credentials file ${credentialsPath}\n`,
+        stdout: '',
+      };
+    }
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(toolsAlias,);
+    await writeHyperVVms({
+      alias: toolsAlias,
+      vms: vms.map(function stopped(entry,) {
+        return (entry.id === machineId)
+          ? {
+            ...entry,
+            state: 'Off',
+          }
+          : entry;
+      },),
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'GUEST_OFF\n',
+    };
+  }
+  if (script.includes('# mvm-windows-tools-finish')) {
+    /**
+     Alias this call reaches.
+     */
+    const toolsAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Disk path the finish script moves.
+     */
+    const diskPath = quotedAfter({
+      marker: 'Move-Item -LiteralPath ',
+      script,
+    },);
+    /**
+     Final base path the finish script names.
+     */
+    const finalPath = quotedAfter({
+      marker: '-Destination ',
+      script,
+    },);
+    /**
+     Work folder the finish script removes.
+     */
+    const workFolder = quotedAfter({
+      marker: '$mvmWork = ',
+      script,
+    },);
+    /**
+     Machine identifier the finish script ends.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmVm = Get-VM -Id ',
+      script,
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: toolsAlias,
+      root: state,
+    },);
+    if (world.toolsBakeFailAt === 'finish')
+      return {
+        status: 1,
+        stderr: 'the stand-in finish failed\n',
+        stdout: '',
+      };
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(toolsAlias,);
+    await writeHyperVVms({
+      alias: toolsAlias,
+      vms: vms.filter(function kept(entry,) {
+        return entry.id !== machineId;
+      },),
+    },);
+    await mkdir(
+      finalPath.slice(
+        0,
+        Math.max(
+          finalPath.lastIndexOf('/'),
+          finalPath.lastIndexOf('\\'),
+        ),
+      ),
+      { recursive: true, },
+    );
+    await copyFile(
+      diskPath,
+      finalPath,
+    );
+    await rm(
+      workFolder,
+      {
+        force: true,
+        recursive: true,
+      },
+    );
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `BASE_READY ${String((await stat(finalPath,)).size,)}\n`,
     };
   }
   if (script.includes('# mvm-windows-machine',)) {

@@ -7,6 +7,8 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { bakeHyperVDevToolsBase, } from './base-image-bake-on-host.ts';
 import { HYPER_V_BASE_BAKE_HOST_ENV, } from './base-image-bake-on-host-start.ts';
+import { bakeWindowsBaseDevTools, } from './windows-base-dev-tools-bake.ts';
+import { HYPER_V_WINDOWS_BASE_BAKE_HOST_ENV, } from './windows-base-dev-tools-start.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -42,6 +44,17 @@ function sayBaseBakeLine(line: string,): void {
  ```
  */
 export async function bakeHyperVDevToolsBaseFromEnvironment(): Promise<void> {
+  /**
+   Host alias the starting command named for a Windows dev-tools base bake, when any.
+   */
+  const windowsHost = (process.env[HYPER_V_WINDOWS_BASE_BAKE_HOST_ENV] ?? '').trim();
+  if (windowsHost !== '') {
+    await bakeWindowsBaseDevTools({
+      alias: windowsHost,
+      onLine: sayBaseBakeLine,
+    },);
+    return;
+  }
   /**
    Host alias the starting command named, when any.
    */

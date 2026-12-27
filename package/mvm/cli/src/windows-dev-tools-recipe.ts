@@ -51,6 +51,10 @@ const WINDOWS_DEV_TOOLS_RECIPE_VERSION = 1;
  */
 export type WindowsDevToolsRecipe = {
   /**
+   Pins, base template name and size the digest covers.
+   */
+  readonly base: WindowsDevToolsRecipeBase;
+  /**
    Lower-case hexadecimal digest of the pins, the base template and the script.
    */
   readonly digest: string;
@@ -63,6 +67,22 @@ export type WindowsDevToolsRecipe = {
    as Administrator inside the guest.
    */
   readonly script: string;
+};
+
+/**
+ What the digest names of the plain Windows base the layer stands on: its file
+ name and its size in bytes, so two bases of one name and different bytes get
+ different digests.
+ */
+export type WindowsDevToolsRecipeBase = {
+  /**
+   File name of the plain base, without any folder.
+   */
+  readonly name: string;
+  /**
+   Length of the plain base in bytes.
+   */
+  readonly size: number;
 };
 
 //endregion Shapes
@@ -90,21 +110,17 @@ export type WindowsDevToolsRecipe = {
  });
  ```
  */
-export async function windowsDevToolsRecipeOf({
-  plainTemplatePath,
+export async function windowsDevToolsRecipeFor({
+  base,
   root,
 }: {
-  readonly plainTemplatePath: string;
+  readonly base: WindowsDevToolsRecipeBase;
   readonly root: string;
 },): Promise<WindowsDevToolsRecipe> {
   /**
    Every release and component the recipe holds.
    */
   const pins = await windowsDevToolsPinsOf({ root, },);
-  /**
-   Metadata of the plain template the layer's overlay starts from.
-   */
-  const base = await stat(plainTemplatePath,);
   /**
    Script with the digest left as a placeholder so the digest covers every line.
    */
@@ -116,7 +132,7 @@ export async function windowsDevToolsRecipeOf({
   const digest = createHash('sha256',)
     .update(JSON.stringify({
       base: {
-        name: basename(plainTemplatePath,),
+        name: base.name,
         size: base.size,
       },
       pins,
@@ -130,6 +146,7 @@ export async function windowsDevToolsRecipeOf({
     DIGEST_HEX_LENGTH,
     );
   return {
+    base,
     digest,
     pins,
     script: template.replaceAll(
@@ -137,6 +154,47 @@ export async function windowsDevToolsRecipeOf({
       digest,
     ),
   };
+}
+
+/**
+ Builds the Windows dev-tools recipe from the repository's lock file, the
+ recorded Windows releases and the plain template it stands on.
+
+ @param plainTemplatePath - newest plain Windows template the layer starts from
+
+ @param root - folder holding `chromapm.lock.json`
+
+ @returns the recipe's digest, base, pins and PowerShell script, with the digest
+ written into the script's marker
+
+ @throws Error when the lock cannot be read or lacks a release the recipe needs
+
+ @example
+ ```ts
+ const { digest, script } = await windowsDevToolsRecipeOf({
+   plainTemplatePath: '/cache/mvm/images/template-windows.qcow2',
+   root: '/work/monochromatic',
+ });
+ ```
+ */
+export async function windowsDevToolsRecipeOf({
+  plainTemplatePath,
+  root,
+}: {
+  readonly plainTemplatePath: string;
+  readonly root: string;
+},): Promise<WindowsDevToolsRecipe> {
+  /**
+   Metadata of the plain template the layer's overlay starts from.
+   */
+  const base = await stat(plainTemplatePath,);
+  return await windowsDevToolsRecipeFor({
+    base: {
+      name: basename(plainTemplatePath,),
+      size: base.size,
+    },
+    root,
+  },);
 }
 
 //endregion Recipe
