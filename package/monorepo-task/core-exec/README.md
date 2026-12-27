@@ -3733,10 +3733,10 @@ unapproved and non-final,
 written by Claude on 2026-12-27,
 citing no owner acceptance and no review by another vendor.
 
-A hand-started run with `machines=namespace` sends `oxlint-packages` and `package-tests` to Namespace machines only when the
-plan itself runs on one.
-`src/ci-push-checks-where-the-typescript-jobs-run.ts` holds that choice and names the runner needs a Namespace machine cannot
-meet.
+A hand-started run with `machines=namespace` sends `oxlint-packages` and `package-tests` to Namespace machines only when
+the plan itself runs on one.
+`src/ci-push-checks-where-the-typescript-jobs-run.ts` holds that choice and names the runner needs a Namespace machine
+cannot meet.
 Oxlint reads source and runs no package test,
 so every package can run there.
 Package tests split the selected work into two groups:
@@ -3763,6 +3763,18 @@ process on a Namespace machine stands.
 `package/claude-cpu-cap/daemon` names `hwmon` for `/sys/class/hwmon`,
 `package/pnpm-override/shim-proper-lockfile` names `mount-proc` for its PID namespace's `/proc` mount,
 and `package/agent-wall/cli` and `package/terminal-recording/readme-images` name `podman` for their container tasks.
+
+For the whole tree the package tests check makes thirteen legs:
+six stay on GitHub and seven take Namespace machines.
+Before this split nine of eleven stayed on GitHub,
+because a single package whose needs a Namespace machine cannot meet
+kept its whole leg there.
+Oxlint takes two processors on a Namespace machine.
+Package tests takes two processors:
+in the whole-tree run 52134042516 the longest Namespace leg took 503 s,
+and the
+longest leg on GitHub in run 52086901771 took 468 s,
+so 503 s is below the 702 s that is half as long again as 468 s.
 
 Each Namespace leg publishes the check's outcome under `<id>-outcome-<shard>`,
 with static output names for the most legs the check can make,
