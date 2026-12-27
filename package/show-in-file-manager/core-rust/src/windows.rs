@@ -2,6 +2,10 @@
 //! Explorer opens the folder with the file selected through one raw `/select,` argument,
 //! and opens the folder alone when the file is gone.
 
+/// Imports the owned system string,
+/// which holds every name Windows allows,
+/// also one that is no valid text.
+use std::ffi::OsString;
 /// Imports the raw argument method that passes text to Explorer unchanged.
 use std::os::windows::process::CommandExt;
 /// Imports the borrowed path type.
@@ -27,8 +31,11 @@ mod tests;
 ///     Explorer splits its own command line,
 ///     and quoting the path alone keeps spaces and commas inside it;
 ///     a Windows path cannot contain a double quote.
-fn quoted_path(path: &Path) -> String {
-    return format!("\"{}\"", path.display());
+fn quoted_path(path: &Path) -> OsString {
+    let mut quoted = OsString::from("\"");
+    quoted.push(path);
+    quoted.push("\"");
+    return quoted;
 }
 
 /// What:
@@ -38,8 +45,10 @@ fn quoted_path(path: &Path) -> String {
 ///     which Explorer splits wrong for names with spaces,
 ///     commas or equals signs;
 ///     `Command::raw_arg` passes this text unchanged.
-pub(crate) fn selection_argument(path: &Path) -> String {
-    return format!("/select,{}", quoted_path(path));
+pub(crate) fn selection_argument(path: &Path) -> OsString {
+    let mut argument = OsString::from("/select,");
+    argument.push(quoted_path(path));
+    return argument;
 }
 
 /// What:
@@ -48,7 +57,7 @@ pub(crate) fn selection_argument(path: &Path) -> String {
 ///     explorer.exe ends with status 1 even when everything worked,
 ///     so its exit status says nothing about the result,
 ///     and waiting still reaps the process so none is left behind.
-fn run_explorer(argument: &str) -> Result<(), ShowError> {
+fn run_explorer(argument: &OsString) -> Result<(), ShowError> {
     let mut child = match Command::new("explorer.exe").raw_arg(argument).spawn() {
         Ok(child) => child,
         Err(error) => {
@@ -80,7 +89,7 @@ pub(crate) fn show(
         return Err(ShowError::NoFolder(path.to_path_buf()));
     };
     if path.exists() {
-        let argument: String = selection_argument(path);
+        let argument: OsString = selection_argument(path);
         run_explorer(&argument)?;
         return Ok(Shown::Selected);
     }
@@ -90,7 +99,7 @@ pub(crate) fn show(
             parent.display()
         )));
     }
-    let argument: String = quoted_path(parent);
+    let argument: OsString = quoted_path(parent);
     run_explorer(&argument)?;
     return Ok(Shown::FolderOpened);
 }
