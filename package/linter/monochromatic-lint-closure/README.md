@@ -91,7 +91,7 @@ The UI test exports `CARGO_MANIFEST_DIR` and `OUT_DIR` for the compiler processe
 and `tests/outside/` holds the file that lies beside the package directory.
 Measured effect:
 before the change `package/music-player/desktop-app` reported 5252 closures and
-`package/terminal/app` 118 inside the generated `app.rs`;
+`package-paused/terminal/app` 118 inside the generated `app.rs`;
 see the measurement in `doc/planning/closure-lint-everywhere.md` and the end-to-end run recorded in
 `doc/decision/rust-closure-lint-dylint.md`.
 

@@ -10,7 +10,7 @@ description: >
   `dylint-link` and `slint-viewer` have no archive in their own rows: the step installs them with the locked
   `cargo-binstall` (installed from that row's archive and SHA-256) at the version the lock records, and switches off the
   strategies that would build them from source. `electron` is not in the lock: the step takes the `electron` package the
-  job's `pnpm install --frozen-lockfile` put under `package/electron-infra/core`, runs its download script and links its
+  job's `pnpm install --frozen-lockfile` put under `package/nested-wayland-session/cli`, runs its download script and links its
   command-line file. `pagefind`
   and `agent-browser` are npm packages whose rows hold a version and no archive: the step installs each one with
   `npm install --global --prefix <its own folder>` at the version the lock records, and runs whatever else the tool

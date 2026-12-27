@@ -11,7 +11,7 @@
  section cannot end somewhere its name does not claim.
 
  Test modules are left out: a test's sections follow its suite tree rather than the behaviour a
- region name describes, which is the split `package/electron-infra/core` reads its own modules
+ region name describes, which is the split `package-paused/electron-infra/core` reads its own modules
  by. Keeping a substantial module unmarked means changing this guard on purpose, which is the
  point.
 

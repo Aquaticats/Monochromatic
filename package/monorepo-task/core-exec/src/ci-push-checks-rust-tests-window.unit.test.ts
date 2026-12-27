@@ -206,11 +206,11 @@ await describe({
           name: 'names the window test of a crate that declares one, and nothing for one that does not',
           fn: async () => {
             expect(await crateWindowTaskIn({
-              folder: 'package/file-manager/app',
+              folder: 'package/system-monitor/app',
               cwd: REPOSITORY_ROOT,
             },),).toEqual({
               present: true,
-              value: '//package/file-manager/app:test.wayland',
+              value: '//package/system-monitor/app:test.wayland',
             },);
             expect((await crateWindowTaskIn({
               folder: 'package/jsonc-edit/core-rust',

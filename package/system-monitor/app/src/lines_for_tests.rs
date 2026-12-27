@@ -76,6 +76,7 @@ pub fn line(
             key: graph.to_string(),
             title: format!("Title of {graph}"),
             stacked: false,
+            starts_hidden: false,
             // Zeros in front make text sort like numbers.
             place: FirstPlace::of(Part::default(), format!("{place:06}"), Shows::default()),
         },

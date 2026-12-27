@@ -13,8 +13,10 @@ and the steps below name it.
 
 ## When this applies
 
-You stop maintaining a package,
+You do not expect to come back to a package
+([the states a package can have](../decision/when-a-package-is-active-quiet-paused-or-deprecated.md)),
 but you want existing or new consumers to be able to keep using it.
+A deprecation can be undone later for a stated reason.
 Three preconditions usually hold:
 
 - The package was actually shipped or shared with outside users.

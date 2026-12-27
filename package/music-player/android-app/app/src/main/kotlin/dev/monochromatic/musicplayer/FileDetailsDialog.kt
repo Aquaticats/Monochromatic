@@ -46,6 +46,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -100,23 +101,28 @@ internal const val FILE_DETAILS_DIALOG_TAG: String = "file-details-dialog"
 private const val FILE_DETAILS_LOG_TAG: String = "FileDetails"
 
 /**
- * What: A Compose content lambda draws the inspected track as one scrolling list of cells and long texts (D188).
+ * What: A Compose content function draws the inspected track as one scrolling list of cells and long texts (D188).
  * Why: The listener can read every tag and fact, keep reading while playback advances, and dismiss during a slow read.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const fileDetailsDialog = (track, measure, crease, onDismiss) => {
+ * function fileDetailsDialog(track, measure, crease, beforeRowsPrepared, onInfoRead, onDismiss) {
  *   const info = useFileInfo(track);
  *   return <Dialog onClose={onDismiss} groups={fileDetailRows(info, measure)} />;
  * }
  * ```
  */
-internal val fileDetailsDialog: @Composable (
-    Track,
-    TrackMeasure?,
-    CreaseState,
-    () -> Unit,
-) -> Unit = { track, measure, crease, onDismiss ->
+@Composable
+internal fun fileDetailsDialog(
+    track: Track,
+    measure: TrackMeasure?,
+    crease: CreaseState,
+    /** Optional door a wiring test uses to hold row preparation while it checks the dialog's first frames. */
+    beforeRowsPrepared: suspend () -> Unit = {},
+    /** Optional observer a wiring test uses to see the facts object the dialog owns and closes. */
+    onInfoRead: (TrackFileInfo) -> Unit = {},
+    onDismiss: () -> Unit,
+) {
     /** Context holding the existing library grant. */
     val context = LocalContext.current
     /** File facts for this row only, initially pending even if a different row just finished loading. */
@@ -133,7 +139,10 @@ internal val fileDetailsDialog: @Composable (
         var loaded: TrackFileInfo? = null
         try {
             withContext(Dispatchers.IO) {
-                loaded = readTrackFileInfo(context, track)
+                /** Facts read from the file, handed to the read observer before the handoff to state. */
+                val readInfo: TrackFileInfo = readTrackFileInfo(context, track)
+                loaded = readInfo
+                onInfoRead(readInfo)
             }
             info = loaded?.takeIf { loadedInfo ->
                 loadedInfo.hasFacts() || loadedInfo.sizeBytes != null || loadedInfo.modifiedMillis != null
@@ -163,6 +172,7 @@ internal val fileDetailsDialog: @Composable (
     // background dispatcher so the dialog's first frame and later recompositions stay short.
     LaunchedEffect(info, measure, answered) {
         splitGroups = withContext(Dispatchers.Default) {
+            beforeRowsPrepared()
             splitLongTextRows(fileDetailRows(info, measure))
         }
         if (answered) {
@@ -297,8 +307,8 @@ private fun fileDetailsSurface(
     }
     /** Style of labels and values in the cells. */
     val labelStyle = MaterialTheme.typography.bodyMedium
-    /** Style of values in the cells. */
-    val valueStyle = MaterialTheme.typography.bodyMedium
+    /** Style of values in the cells, the one they are drawn in. */
+    val valueStyle: TextStyle = shortValueStyle()
     /** Packed group layouts, measured before the LazyColumn and only when width, font size or facts change. */
     val packed: Pair<List<FileDetailsGroupLayout>, Float> = remember(
         splitGroups,
@@ -562,6 +572,14 @@ private fun fileDetailsSurface(
     }
 }
 
+/**
+ * What: The style of a short value: body text in medium weight.
+ * Why: The layout measures a value to see whether it fits its cell; medium letters are wider than normal ones, so a
+ * value measured in another weight than it is drawn in broke in the middle of a number.
+ */
+@Composable
+private fun shortValueStyle(): TextStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+
 /** Draws one row of equal-width cells filled from left to right with the 16 dp gap. */
 @Composable
 private fun factCellsRow(
@@ -581,8 +599,7 @@ private fun factCellsRow(
                 )
                 Text(
                     text = cell.value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
+                    style = shortValueStyle(),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Start,
                 )
@@ -609,8 +626,7 @@ private fun factWideRow(
         // A blank line between verses or paragraphs keeps the line height of one space.
         Text(
             text = value.ifEmpty { " " },
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (longText) FontWeight.Normal else FontWeight.Medium,
+            style = if (longText) MaterialTheme.typography.bodyMedium else shortValueStyle(),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Start,
         )
@@ -636,8 +652,7 @@ private fun factChapterRow(
         )
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
+            style = shortValueStyle(),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )

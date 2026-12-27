@@ -85,6 +85,8 @@
 //!   the text of the settings file
 //! - `settings_file.rs`:
 //!   the file it is kept in
+//! - `window_place.rs`:
+//!   the size of the window and where it was
 //! - `monitor.rs`:
 //!   the state of the program
 //! - `what_a_graph_says.rs`:
@@ -97,8 +99,10 @@
 //!   the state with the rows the window follows
 //! - `window_answers.rs`:
 //!   what the window asks for each second
-//! - `scale_font.rs`:
-//!   the font of the numbers beside a graph
+//! - `own_fonts.rs`:
+//!   the fonts the program brings along
+//! - `letters_of_other_scripts.rs`:
+//!   letters these fonts lack
 //! - `window_page.rs`:
 //!   what the window has to know about the page
 //! - `window_arranging.rs`:
@@ -164,6 +168,8 @@ mod history;
 mod known_lines;
 /// How the window is drawn.
 mod launcher;
+/// Letters the program's own fonts lack.
+mod letters_of_other_scripts;
 /// The license notices the program carries.
 mod licenses;
 /// How close a graph is to a limit.
@@ -175,6 +181,8 @@ mod lines_for_tests;
 mod merging;
 /// The state of the program.
 mod monitor;
+/// The fonts the program brings along.
+mod own_fonts;
 /// The graphs,
 /// the selection and the way back.
 mod page;
@@ -188,8 +196,6 @@ mod program;
 mod reading_thread;
 /// The end of a scale.
 mod scale;
-/// The font of the numbers beside a graph.
-mod scale_font;
 /// Which graphs are selected.
 mod selection;
 /// What is kept between two starts.
@@ -231,6 +237,8 @@ mod window_answers;
 mod window_arranging;
 /// What the window has to know about the page.
 mod window_page;
+/// The size of the window and where it was.
+mod window_place;
 /// The settings in the window.
 mod window_settings;
 /// The state with the rows the window follows.

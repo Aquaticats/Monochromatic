@@ -945,6 +945,13 @@ await describe({
           },
         },),
         it({
+          name: 'is not asked of a folder that holds a README alone, which says where its package went',
+          fn: async () => {
+            expect(await refusedIn(inPackage({ 'README.md': '# Moved\n', },), { coverSpeed: false, },),)
+              .toEqual([],);
+          },
+        },),
+        it({
           name: 'does not count a file named for speed without a helper',
           fn: async () => {
             expect(await refusedIn(testedPackage({

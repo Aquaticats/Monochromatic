@@ -1,10 +1,11 @@
 //! What:
 //!     Prints what a check of a change would embed and score,
-//!     with the touched passage count,
-//!     the missing texts and the pairs still without answers,
+//!     with the touched place count,
+//!     the missing texts and the three steps of the method,
 //!     without reading a key or writing anything.
 //! Why:
-//!     A person sees the upper cost before the command spends money.
+//!     A person sees the upper cost before the command spends money,
+//!     named the same way `score --estimate` names its three steps.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -12,18 +13,6 @@
 //! // writeCheckEstimate(output, listed, touched, missing, databaseFile, threads): void
 //! ```
 
-/// Import the named check threshold.
-/// What:
-///     `CHECK_SECOND_MODEL_THRESHOLD` is 0.55 from the plan;
-///     its sibling `CHECK_SHOW_THRESHOLD` is the showing cut-off.
-/// Why:
-///     The estimate prints the threshold the second model reads from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CHECK_SECOND_MODEL_THRESHOLD } from './check_settings.ts';
-/// ```
-use crate::check_settings::CHECK_SECOND_MODEL_THRESHOLD;
 /// Import the summary line writers.
 /// What:
 ///     `write_summary_line` writes one line with the check write-failure message,
@@ -59,38 +48,35 @@ use crate::embeddings::{
 };
 /// Import the reranker model names and endpoint contract.
 /// What:
-///     `RERANK_LITE_MODEL`,
-///     `RERANK_INSTRUCTED_MODEL` and `RERANK_INSTRUCTION` name what is asked;
-///     their siblings are the request limits.
+///     `RERANK_LITE_MODEL` and `RERANK_INSTRUCTED_MODEL` name the two models;
+///     their siblings are the request limits and instructions.
 /// Why:
-///     The estimate shapes the same two model phases the real check sends.
+///     The estimate looks up each step's model price and shapes the same three phases the real check sends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RERANK_INSTRUCTED_MODEL, RERANK_INSTRUCTION, RERANK_LITE_MODEL } from './rerank_api.ts';
+/// import { RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL } from './rerank_api.ts';
 /// ```
 use crate::rerank_api::{
     RERANK_INSTRUCTED_MODEL,
-    RERANK_INSTRUCTION,
     RERANK_LITE_MODEL,
 };
-/// Import the steps from the listed passages to candidate pairs.
+/// Import the steps from the listed places to candidate pairs.
 /// What:
-///     `build_passage_index` loads the stored vectors
-///     and `leave_out_tracking` shortens the list while keeping the touched indexes;
-///     their siblings are the search and real scoring steps.
+///     `compute_candidate_pairs_for_places` searches only the touched places' neighbours;
+///     its sibling `compute_candidate_pairs` searches every place for `score`.
 /// Why:
 ///     The estimate needs the same pair count the real check would score.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { computeCandidatePairsForPassages } from './scoring_candidates.ts';
+/// import { computeCandidatePairsForPlaces } from './scoring_candidates.ts';
 /// ```
-use crate::scoring_candidates::compute_candidate_pairs_for_passages;
+use crate::scoring_candidates::compute_candidate_pairs_for_places;
 /// Import the scoring index steps.
 /// What:
-///     `ListedPassages` holds the one passage list,
-///     `build_passage_index` loads stored vectors,
+///     `ListedPlaces` holds the one place list,
+///     `build_place_index` loads stored vectors,
 ///     and `leave_out_tracking` shortens the list while keeping touched indexes;
 ///     their siblings are the request planners.
 /// Why:
@@ -98,74 +84,72 @@ use crate::scoring_candidates::compute_candidate_pairs_for_passages;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPassageIndex, leaveOutTracking, type ListedPassages } from './scoring_index.ts';
+/// import { buildPlaceIndex, leaveOutTracking, type ListedPlaces } from './scoring_index.ts';
 /// ```
 use crate::scoring_index::{
-    ListedPassages,
-    build_passage_index,
+    ListedPlaces,
+    build_place_index,
     leave_out_tracking,
 };
-/// Import the request planners and token sum.
+/// Import the three phase planners.
 /// What:
-///     `plan_lite_directions` finds missing first-model directions,
-///     `build_phase_tasks` groups them into requests,
-///     and `tasks_estimated_tokens` sums their estimate;
-///     their siblings are the instructed direction planners.
+///     `plan_lite_phase`,
+///     `plan_instructed_phase` and `plan_statement_phase` build each step's tasks,
+///     counts and costs;
+///     their siblings are the request builders.
 /// Why:
-///     Estimate and real run plan the same requests.
+///     The estimate prints each of the three steps with the same names and numbers a score estimate uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPhaseTasks, planLiteDirections, tasksEstimatedTokens } from './scoring_requests.ts';
+/// import { planInstructedPhase, planLitePhase, planStatementPhase, type PhasePlan } from './scoring_plan.ts';
 /// ```
-use crate::scoring_requests::{
-    build_phase_tasks,
-    plan_lite_directions,
-    tasks_estimated_tokens,
+use crate::scoring_plan::{
+    PhasePlan,
+    plan_instructed_phase,
+    plan_lite_phase,
+    plan_statement_phase,
 };
-/// Import the setup helpers.
+/// Import the three-step summary writer.
 /// What:
-///     `plan_instructed_reading` plans missing second-model directions,
-///     and `price_description` formats a price line;
-///     their siblings are the equal-text score rows.
+///     `write_score_summary` prints each step with its pair count,
+///     tokens and US dollars;
+///     its sibling is the real run's spent summary.
 /// Why:
-///     The estimate prints the second model's upper bound with the same threshold rule.
+///     The check estimate names its steps exactly as `score --estimate` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { planInstructedReading, priceDescription } from './scoring_setup.ts';
+/// import { writeScoreSummary } from './scoringSummary.ts';
 /// ```
-use crate::scoring_setup::{
-    plan_instructed_reading,
-    price_description,
+use crate::scoring_summary::write_score_summary;
+/// Import the shared statement index builder.
+/// What:
+///     `build_statement_index` cuts every place into statements once and shares equal texts;
+///     its sibling is the statement planner.
+/// Why:
+///     The estimate must count the same step 5 statement directions the real check would ask.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildStatementIndex, type StatementIndex } from './statementIndex.ts';
+/// ```
+use crate::statement_index::{
+    StatementIndex,
+    build_statement_index,
 };
-/// Import the SQLite store.
+/// Import the price lookup.
 /// What:
-///     `VectorStore::open_existing_read_only` reads committed scores without writing the file;
-///     its sibling `prepare_score_lookup` reads one directional score.
+///     `price_for` returns a model's price row;
+///     its sibling `cost_us_dollars` converts tokens to dollars.
 /// Why:
-///     An estimate must leave the database byte for byte as it was.
+///     Both step costs use the same price table as the real run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { VectorStore } from './vector_store.ts';
+/// import { priceFor } from './voyage_api.ts';
 /// ```
-use crate::vector_store::VectorStore;
-/// Import the price lookup and dollar conversion.
-/// What:
-///     `price_for` returns a model's price row and `cost_us_dollars` converts tokens to dollars;
-///     their sibling `MODEL_PRICES` is the whole table.
-/// Why:
-///     Both model estimates use the same table and conversion as the real run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { costUsDollars, priceFor } from './voyage_api.ts';
-/// ```
-use crate::voyage_api::{
-    cost_us_dollars,
-    price_for,
-};
+use crate::voyage_api::price_for;
 /// Import the writer trait so tests can pass a memory buffer.
 /// What:
 ///     `Write` is the trait of anything that accepts bytes and reports write failures;
@@ -192,9 +176,9 @@ use std::io::Write;
 use std::path::Path;
 
 /// What:
-///     Prints the touched passage count,
+///     Prints the touched place count,
 ///     the missing texts and their cost,
-///     and the candidate pair count with both models' upper costs.
+///     the candidate pair totals and the three steps' upper costs.
 /// Why:
 ///     This is the whole `duplicate-prose check --estimate` output
 ///     and it neither reads a key nor writes the database.
@@ -205,7 +189,7 @@ use std::path::Path;
 /// ```
 pub(crate) fn write_check_estimate<W: Write>(
     output: &mut W,
-    listed: ListedPassages,
+    listed: ListedPlaces,
     touched: &[usize],
     missing: &[MissingText],
     database_file: &Path,
@@ -216,12 +200,12 @@ pub(crate) fn write_check_estimate<W: Write>(
     write_summary_line(
         output,
         "check",
-        format!("touched passages: {}", touched.len()).as_str(),
+        format!("touched places: {}", touched.len()).as_str(),
     )?;
     // `write_missing_estimate` prints the count, tokens and dollars of texts without a vector.
     write_missing_estimate(output, missing, "check")?;
-    // The paired values keep the shorter passage list and the map from old indexes to new ones.
-    let comparable: ListedPassages;
+    // The paired values keep the shorter place list and the map from old indexes to new ones.
+    let comparable: ListedPlaces;
     let touched_kept: Vec<usize>;
     if missing.is_empty() {
         comparable = listed;
@@ -233,9 +217,9 @@ pub(crate) fn write_check_estimate<W: Write>(
             "check",
             "pairs of texts without a vector are not counted, because their neighbours are unknown",
         )?;
-        let shortened: (ListedPassages, Vec<usize>) = leave_out_tracking(listed, missing);
+        let shortened: (ListedPlaces, Vec<usize>) = leave_out_tracking(listed, missing);
         comparable = shortened.0;
-        // `Vec::new()` collects the touched passages that still have a vector.
+        // `Vec::new()` collects the touched places that still have a vector.
         let mut kept_touched: Vec<usize> = Vec::new();
         let mapping: &Vec<usize> = &shortened.1;
         for old_index in touched.iter() {
@@ -246,8 +230,9 @@ pub(crate) fn write_check_estimate<W: Write>(
         }
         touched_kept = kept_touched;
     }
-    let index = build_passage_index(comparable, "check")?;
-    let pairs = compute_candidate_pairs_for_passages(&index, touched_kept.as_slice(), threads)?;
+    let index = build_place_index(comparable, "check")?;
+    let pairs = compute_candidate_pairs_for_places(&index, touched_kept.as_slice(), threads)?;
+    let statements: StatementIndex = build_statement_index(&index);
     // `usize` counts equal-text pairs, which need no request.
     let mut identical_pairs: usize = 0;
     for pair in pairs.iter() {
@@ -257,107 +242,26 @@ pub(crate) fn write_check_estimate<W: Write>(
             identical_pairs += 1;
         }
     }
-    let lite_plan = {
-        // `open_existing_read_only` reads stored scores without writing.
-        let read_store: Option<VectorStore> =
-            VectorStore::open_existing_read_only(database_file, "check")?;
-        match read_store.as_ref() {
-            Some(open) => {
-                let mut lookup = open.prepare_score_lookup()?;
-                plan_lite_directions(&index, pairs.as_slice(), lookup.as_mut(), RERANK_LITE_MODEL)?
-            }
-            None => plan_lite_directions(&index, pairs.as_slice(), None, RERANK_LITE_MODEL)?,
-        }
-    };
-    let lite_tasks = build_phase_tasks(
-        &index,
-        lite_plan.directions.as_slice(),
-        RERANK_LITE_MODEL,
-        "",
-    );
-    let lite_tokens = tasks_estimated_tokens(&index, lite_tasks.as_slice());
-    let lite_tokens_u64: u64 = u64::try_from(lite_tokens).map_err(|error| {
-        return format!(
-            "the estimated rerank-3-lite token count is too large: {error}; report this defect and run duplicate-prose check again"
-        );
-    })?;
-    let lite_dollars = cost_us_dollars(lite_tokens_u64, lite_price);
-    write_summary_line(
-        output,
-        "check",
-        format!("pairs to compare: {}", pairs.len()).as_str(),
-    )?;
-    write_summary_line(
-        output,
-        "check",
-        format!("pairs with equal text: {identical_pairs}").as_str(),
-    )?;
-    write_summary_line(
-        output,
-        "check",
-        format!(
-            "pairs without a rerank-3-lite score: {}",
-            lite_plan.pairs_missing_lite
-        )
-        .as_str(),
-    )?;
-    write_summary_line(
-        output,
-        "check",
-        format!("estimated rerank-3-lite tokens: {lite_tokens}").as_str(),
-    )?;
-    write_summary_line(
-        output,
-        "check",
-        format!(
-            "estimated rerank-3-lite US dollars: {lite_dollars:.8} ({})",
-            price_description(lite_price)
-        )
-        .as_str(),
-    )?;
-    let instructed_directions = plan_instructed_reading(
+    let lite_phase: PhasePlan = plan_lite_phase(database_file, &index, pairs.as_slice(), "check")?;
+    let instructed_phase: PhasePlan =
+        plan_instructed_phase(database_file, &index, pairs.as_slice(), true, "check")?;
+    let statement_phase: PhasePlan = plan_statement_phase(
         database_file,
         &index,
+        &statements,
         pairs.as_slice(),
-        CHECK_SECOND_MODEL_THRESHOLD,
-        "check",
         true,
-    )?;
-    let instructed_tasks = build_phase_tasks(
-        &index,
-        instructed_directions.as_slice(),
-        RERANK_INSTRUCTED_MODEL,
-        RERANK_INSTRUCTION,
-    );
-    let instructed_tokens = tasks_estimated_tokens(&index, instructed_tasks.as_slice());
-    let instructed_tokens_u64: u64 = u64::try_from(instructed_tokens).map_err(|error| {
-        return format!(
-            "the estimated rerank-2.5 token count is too large: {error}; report this defect and run duplicate-prose check again"
-        );
-    })?;
-    let instructed_dollars = cost_us_dollars(instructed_tokens_u64, instructed_price);
-    write_summary_line(
-        output,
         "check",
-        format!(
-            "rerank-2.5 is asked only for pairs whose rerank-3-lite average is {CHECK_SECOND_MODEL_THRESHOLD} or more: at most {} directions",
-            instructed_directions.len()
-        )
-        .as_str(),
     )?;
-    write_summary_line(
+    write_score_summary(
         output,
-        "check",
-        format!("estimated rerank-2.5 tokens at most: {instructed_tokens}").as_str(),
-    )?;
-    write_summary_line(
-        output,
-        "check",
-        format!(
-            "estimated rerank-2.5 US dollars at most: {instructed_dollars:.8} ({})",
-            price_description(instructed_price)
-        )
-        .as_str(),
+        pairs.len(),
+        identical_pairs,
+        &lite_phase,
+        &instructed_phase,
+        &statement_phase,
+        lite_price,
+        instructed_price,
     )?;
     flush_summary(output, "check")?;
     return Ok(());

@@ -1,7 +1,7 @@
 /**
  Rebuilds a local container image when the inputs it was built from have changed.
 
- Rationale: the image tasks of `package/terminal/app`, `package/music-player/desktop-app` and `package/ide/app` built an
+ Rationale: the image tasks of `package-paused/terminal/app`, `package/music-player/desktop-app` and `package/ide/app` built an
  image only when none existed, so an image kept the Zig and `cargo-about` it was built with while
  `chromapm.lock.json` moved on. Each image now carries a label holding a digest of its build arguments (and the
  identities of the local images it starts from), and a task builds again whenever the label differs from the digest of the
@@ -49,7 +49,7 @@ const execFileAsync = promisifyExecFile(execFile,);
 export const IMAGE_BUILD_INPUTS_LABEL_NAME = 'dev.monochromatic.image-build-inputs-sha256';
 
 /**
- Bound of an image build whose caller gave none: 4 GiB and 4 CPUs, the bound `package/terminal/app` has put on the build
+ Bound of an image build whose caller gave none: 4 GiB and 4 CPUs, the bound `package-paused/terminal/app` has put on the build
  of its Ghostty and Slint image.
  Adopted for the CachyOS images built here, not measured.
  `podman build` has no process or disk-weight option, so the bound is memory and the CFS quota only.
