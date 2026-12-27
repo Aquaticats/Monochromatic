@@ -617,16 +617,20 @@ the measured caps and the check bounds are in
 `doc/planning/toolchain-always-latest.md` ("The daily update" and "Checking every package after the update").
 The unit starts `node` with `src/daily-update.ts` itself.
 Before any step the update puts the checkout's own folders in front of the `PATH` it inherited,
-in the order the
-repository declaration listed them:
-the shadow folders (`.cache/search-shadow-bin`,
-`.cache/pnpm-shadow-bin`,
-`.cache/cargo-shadow-bin`),
-the pants guard
-(`package/monorepo-task/core-exec/src/on-search-path-before-the-locked-pants`),
-`.cache/chromapm-bin`,
-`.cache/monochromatic-git-policy-cli-bin` and `node_modules/.bin`.
-A folder the checkout does not hold is left out (`src/daily-update-checkout-folders-on-search-path.ts`).
+reading them once from `<checkout>/.chromapm/environment.list`,
+the list `chromapm install` writes from `environment.folders` in `chromapm.plan.jsonc`
+(`package/chromapm/cli/README.md`,
+"Folders a checkout adds to PATH").
+The shared reader (`@monochromatic-dev/environment-checkout-folders-on-search-path`,
+`src/search-path-with-checkout-folders.ts`) keeps the list's order,
+leaves out a folder the checkout does not hold,
+passes over a line that is absolute,
+leaves the checkout or holds a colon,
+and keeps each entry once.
+A checkout without the list was not installed with a chromapm that writes it,
+and the error names `pants --no-pantsd run //:chromapm.install`.
+The update reads the list once before its steps,
+so a list that its own `chromapm install` step writes anew during the run changes no step's `PATH`.
 It adds no other variable.
 `RUSTUP_TOOLCHAIN` comes from rustup's default,
 and `JAVA_HOME`,
@@ -1725,8 +1729,9 @@ on Node 22.18 or later.
 `src/on-search-path-before-the-locked-pants/` holds one link,
 `pants`,
 to the program.
-The daily update puts that folder before the locked tools on its steps' `PATH`
-(`src/daily-update-checkout-folders-on-search-path.ts`).
+The daily update puts that folder before the locked tools on its steps' `PATH`,
+through the folder list `chromapm install` writes (`<checkout>/.chromapm/environment.list`,
+from `environment.folders` in `chromapm.plan.jsonc`).
 The checkout's `PATH` lists that folder before the locked tools,
 and the `pants` step of `.github/actions/pants-setup` puts it before the downloaded Pants.
 The folder holds nothing else,
