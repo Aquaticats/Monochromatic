@@ -626,9 +626,7 @@ const LOG_TAIL_LINES: usize = 20;
 /// Whether one line of a combined trace log is strace's own trace line rather than the program's words.
 fn is_strace_line(line: &str) -> bool {
     let trimmed: &str = line.trim();
-    if trimmed.starts_with("strace:")
-        || trimmed.starts_with("--- ")
-        || trimmed.starts_with("+++ ")
+    if trimmed.starts_with("strace:") || trimmed.starts_with("--- ") || trimmed.starts_with("+++ ")
     {
         return true;
     }
@@ -647,9 +645,9 @@ fn is_strace_line(line: &str) -> bool {
     };
     let name: &str = &rest[..open];
     if name.is_empty()
-        || !name
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || character == '_' || character == '.')
+        || !name.chars().all(|character| {
+            return character.is_ascii_alphanumeric() || character == '_' || character == '.';
+        })
     {
         return false;
     }
@@ -1285,7 +1283,11 @@ fn a_failure_that_names_the_log_folder_prints_the_program_last_lines_without_str
         !printed.contains("unlink(") && !printed.contains("[pid "),
         "trace lines reached the printed failure: {printed}"
     );
+}
 
+#[test]
+fn a_failed_program_is_printed_with_the_last_lines_of_both_its_streams() {
+    programs_or_skip();
     let failing: World = World::new();
     fs::write(
         failing.workspace.join("src").join("main.rs"),
