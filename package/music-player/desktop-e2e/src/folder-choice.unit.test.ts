@@ -205,6 +205,7 @@ function standIn(
           log(function ringOnNext(state,) {
             return {
               ...state,
+              reason: 'key',
               ring_folder: next,
               ring_visible: true,
             };
@@ -216,6 +217,7 @@ function standIn(
           log(function folderOpened(state,) {
             return {
               ...state,
+              reason: 'key',
               focus: 'track-list',
               folder: ring,
               zone: 'track-list',
@@ -229,15 +231,13 @@ function standIn(
             .toLowerCase()
             .startsWith(key,);
         },);
-        if ((first !== undefined) && (first !== ring)) {
-          log(function ringOnFirstOfLetter(state,) {
-            return {
-              ...state,
-              ring_folder: first,
-              ring_visible: true,
-            };
-          },);
-        }
+        log(function letterKey(state,) {
+          return {
+            ...state,
+            reason: 'key',
+            ...(first === undefined) ? {} : { ring_folder: first, ring_visible: true, },
+          };
+        },);
       }
     },
     async waitState({ after, predicate, what, },) {

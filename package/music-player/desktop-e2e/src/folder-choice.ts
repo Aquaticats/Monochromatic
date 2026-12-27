@@ -16,7 +16,6 @@
  @packageDocumentation
  */
 
-import { hasFolderRing, } from './conditions.ts';
 import {
   CheckFailureError,
   expect,
@@ -190,17 +189,17 @@ async function ringAfterStep(
   await act(session,);
   try {
     /**
-     The first state the key caused that shows a different ring row.
+     The state line the key itself caused.
      */
     const moved = await session.waitState({
       after,
-      predicate: function ringLeftOther(state,): boolean {
-        return hasFolderRing(state,) && (state.ring_folder !== from);
+      predicate: function keyState(state,): boolean {
+        return state.reason === 'key';
       },
       timeoutMs: FOLDER_WALK_STEP_TIMEOUT_MS,
       what: 'the folder ring moving',
     },);
-    return moved.ring_folder;
+    return moved.ring_folder || from;
   }
   catch (error: unknown) {
     if (!(error instanceof CheckFailureError))
@@ -345,19 +344,13 @@ export async function selectFolderByName(
 
   // A plain letter jumps to the first folder whose name starts with it; the names of one letter are adjacent, so the
   // name the caller wants sits at or below the ring from here. Wait for that jump, not for any state line.
-  /**
-   Folder under the ring before the letter key.
-   */
-  const ringBeforeLetter = (await session.last()).ring_folder;
   await sendTolerantly({
     act: keyStep(letter,),
     session,
-    until: function ringJumpedToLetter(state,): boolean {
-      return (state.ring_folder !== ringBeforeLetter)
-        && state.ring_folder.toLowerCase()
-          .startsWith(letter,);
+    until: function keyState(state,): boolean {
+      return state.reason === 'key';
     },
-    what: `the letter ${letter} moving the ring`,
+    what: `the letter ${letter} key line`,
   },);
   for (const _step of numbersBelow(stepLimit,)) {
     /**

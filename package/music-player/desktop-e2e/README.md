@@ -53,7 +53,10 @@ it refuses to start while another run of this suite is active.
    `pgrep`,
    ImageMagick (`magick`),
    Tesseract (`tesseract`),
-   and `wl-paste`.
+   `wl-paste`,
+   and an ordinary user for the read-only folder checks:
+   as root those two checks are skipped,
+   because root can write into a folder whose bits forbid writes.
 - The nested compositor `monochromatic-nested-wayland-session`,
   installed by `pants --no-pantsd run //:chromapm.install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
   or any executable named by `E2E_COMPOSITOR`.
