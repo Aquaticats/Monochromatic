@@ -6938,8 +6938,8 @@ No write to another file is rejected either:
 `--system`,
 `--worktree`,
 `--blob`,
-and a `--file` whose path is not the shared file are not rejected by this guard,
-as `git config --file other.config <key> <value>` and `git config --file other.config --edit` run.
+and a `--file` whose path is not the shared file,
+so `git config --file other.config <key> <value>` and `git config --file other.config --edit` run.
 An editor session on the shared file is refused as well:
 `git config --edit` and `git config edit` open that file when no scope option names another one,
 and an editor can change any remote setting,
@@ -10177,8 +10177,8 @@ and `native.perf` enforces both:
 
 No wrapped command is required to finish within a fixed time,
 and there is no 5-second bound on wrapped commands.
-[Forbidden strings](SPEC.md#forbidden-strings) in `SPEC.md`
-records the owner's change of 2026-11-12 that made this rule the bound it is,
+[The latency rule in `SPEC.md`](SPEC.md#forbidden-strings)
+has the owner's change of 2026-11-12 that made this rule the bound it is,
 and the owner's words of 2026-11-01 that it replaced.
 
 A pass that corrects many files is the shape that was over the rule for the longest:
