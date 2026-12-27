@@ -127,7 +127,9 @@ one text stays and the other files link to it,
 `file-enforcer` writes one source into every file that needs it,
 or the group is dismissed.
 
-In this repository the key is kept by the `secret` command.
+In this repository `duplicate-prose` comes with the other tools
+(`pants --no-pantsd run //:chromapm.install`),
+and the key is kept by the `secret` command.
 A new terminal has its stand-in already;
 from an older terminal or an agent,
 start the program with `secret run -- duplicate-prose score`.
