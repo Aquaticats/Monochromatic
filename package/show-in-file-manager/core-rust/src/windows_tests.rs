@@ -8,10 +8,8 @@ use std::path::{
     PathBuf,
 };
 use std::sync::mpsc;
-use std::time::{
-    Duration,
-    Instant,
-};
+
+use monochromatic_waiting_in_tests::wait_for;
 
 use windows::Win32::System::Com::{
     CLSCTX_ALL,
@@ -54,13 +52,6 @@ const NAME_KINDS: usize = 5;
 /// The invented files in the fixture folder,
 /// derived from the two counts above.
 const INVENTED_FILE_COUNT: usize = FILES_PER_NAME_KIND * NAME_KINDS;
-/// How long a test waits for a shell action that has to come before it calls the test hung.
-/// Why:
-/// it only ends a test that would wait for ever;
-/// it is far beyond any real wait and says nothing about the machine's speed.
-const HANG_GUARD: Duration = Duration::from_secs(300);
-/// How long the test sleeps between shell polls.
-const POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 /// One Explorer window and what the shell says it shows.
 struct ExplorerWindow {
@@ -346,10 +337,10 @@ fn wait_for_selection(
     shell: &IShellWindows,
     baseline: &[isize],
     expected_file: &Path,
-) -> Result<Vec<String>, String> {
+) -> Vec<String> {
     let expected: String = expected_file.display().to_string();
-    let deadline: Instant = Instant::now() + HANG_GUARD;
-    loop {
+    let what: String = format!("Explorer to select {expected}");
+    return wait_for(&what, || {
         let windows: Vec<ExplorerWindow> = explorer_windows(shell);
         let mut selected: Vec<String> = Vec::new();
         let mut found_window: bool = false;
@@ -363,21 +354,10 @@ fn wait_for_selection(
             }
         }
         if found_window && selected.len() == 1 && path_matches(&selected[0], &expected) {
-            return Ok(selected);
+            return Some(selected);
         }
-        if Instant::now() >= deadline {
-            let mut new_windows: usize = 0;
-            for window in &windows {
-                if !baseline.contains(&window.handle) {
-                    new_windows += 1;
-                }
-            }
-            return Err(format!(
-                "no new Explorer window selected {expected}; new_windows={new_windows} seen selection={selected:?}"
-            ));
-        }
-        std::thread::sleep(POLL_INTERVAL);
-    }
+        return None;
+    });
 }
 
 /// What:
@@ -389,10 +369,10 @@ fn wait_for_folder(
     shell: &IShellWindows,
     baseline: &[isize],
     expected_folder: &Path,
-) -> Result<(), String> {
+) {
     let expected: String = expected_folder.display().to_string();
-    let deadline: Instant = Instant::now() + HANG_GUARD;
-    loop {
+    let what: String = format!("Explorer to show {expected}");
+    wait_for(&what, || {
         let windows: Vec<ExplorerWindow> = explorer_windows(shell);
         for window in &windows {
             if baseline.contains(&window.handle) {
@@ -402,14 +382,12 @@ fn wait_for_folder(
                 continue;
             };
             if path_matches(folder, &expected) {
-                return Ok(());
+                return Some(());
             }
         }
-        if Instant::now() >= deadline {
-            return Err(format!("no new Explorer window showed {expected}"));
-        }
-        std::thread::sleep(POLL_INTERVAL);
-    }
+        return None;
+    });
+    return;
 }
 
 /// What:
@@ -457,12 +435,8 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
             close_windows_outside(&shell, &baseline);
             panic!("answer {answer:?} direct {direct:?} for {}", file.display());
         }
-        let selected: Result<Vec<String>, String> = wait_for_selection(&shell, &baseline, &file);
+        let selected_paths: Vec<String> = wait_for_selection(&shell, &baseline, &file);
         close_windows_outside(&shell, &baseline);
-        let selected_paths: Vec<String> = match selected {
-            Ok(paths) => paths,
-            Err(reason) => panic!("{reason}"),
-        };
         assert_eq!(
             selected_paths.len(),
             1,
@@ -485,16 +459,13 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
     })
     .expect("the worker thread starts");
     let answer: Answer = receiver.recv().expect("the answer arrives");
-    let opened: Result<(), String> = wait_for_folder(&shell, &baseline, folder);
+    wait_for_folder(&shell, &baseline, folder);
     close_windows_outside(&shell, &baseline);
     assert_eq!(
         answer,
         Ok(Shown::FolderOpened),
         "fallback answer for a missing file"
     );
-    if let Err(reason) = opened {
-        panic!("{reason}");
-    }
     drop(com);
 }
 

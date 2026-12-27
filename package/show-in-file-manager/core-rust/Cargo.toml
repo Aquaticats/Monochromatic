@@ -47,6 +47,10 @@ windows = { workspace = true, features = [
   "Win32_UI_WindowsAndMessaging",
 ] }
 
+[target.'cfg(windows)'.dev-dependencies]
+# The shared hang limit and waits for Rust tests.
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
+
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # The private bus that the tests play FileManager1 and the portal on.
 monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1", features = ["recording-server"] }
