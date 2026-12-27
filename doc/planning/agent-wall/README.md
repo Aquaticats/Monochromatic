@@ -32,14 +32,15 @@ storage and journal reader.
 
 ## What to compare
 
-Start with [the journal examples](compare.html#journal-unit).
+Start with [how to address a message](compare.html#leading-targets).
 The page lists what each alternative would install,
 what it stores,
 its costs and the reasons for the suggested order.
 Use **My picks** to collect preferences and copy them into chat.
 Browsing an alternative leaves it unselected.
 
-The screenshots collect the final frames from the [standalone recordings](recording/).
+The [journal simulator](frames/santas-log-with-and-without-an-explicit-route.png) shows the chosen behavior.
+The other screenshots preserve earlier rounds of the [standalone recordings](recording/).
 
 - [Walkthrough and installation](frames/walkthrough-and-installation.png)
 - [Service lifecycle and Claude Code Mods](frames/service-and-claude-mods.png)
@@ -54,16 +55,16 @@ The screenshots collect the final frames from the [standalone recordings](record
 Native integrations share one wall per account per machine.
 The owner chose Rust,
 SQLite and continuous journal collection with a Bazel-style service.
-The other screens preview the choices that follow.
-The journal source,
-filter,
-copied fields,
-retention,
-notification rules and behavior after log rotation still need decisions.
-So do delivery timing,
+The [journal choices](../../decision/agent-wall.md#journal-entries-recorded-at-2026-12-27t050555-0500)
+cover service selection,
+severity,
+summaries and optional routes.
+Open choices include mention syntax,
 session identity,
 conflicts,
-retries and read state.
+retries,
+notice contents,
+read state and inbox retention.
 
 ## Evidence and limits
 
@@ -239,6 +240,31 @@ Fern and `c7` are the same session in the examples.
 The owner [settled family mentions](../../decision/agent-wall.md#agent-families-recorded-at-2026-12-27t045852-0500).
 Only a session name or ID can request a wake.
 The [active example](compare.html#family-quiet) applies that rule to `@claude @fern`.
+
+## Journal simulator at 2026-12-27T05:08:55-05:00
+
+The owner chose “Q11 1 Q12 1 Q13 1”.
+Codex updated the [active recordings](compare.html#journal-unit) and the [sandbox](compare.html#demo).
+The [original journal alternatives](compare.html?history=journal#journal-unit) remain available.
+
+In **Try mentions** choose **Santa’s log**.
+The sample entry comes from `workshop.service` with severity `err`.
+The initial empty list,
+a different service and a critical threshold each excluded that entry.
+The error and warning thresholds matched it.
+The stored example showed the timestamp,
+service and severity.
+The original text stayed in the local log field.
+The `@everyone` inside that field never added a recipient.
+
+Codex checked the rendered results with `agent-browser` at 1440 and 390 CSS pixels in light and dark modes.
+An empty route queued no notices.
+`@claude` queued two without waking either agent.
+`@claude @fern` queued the same two and requested one wake.
+All 61 embedded recordings matched the standalone files.
+The updated recordings reproduced their scripts through `asciinema convert`.
+No real journal entries were imported.
+
 Review the resulting design with another model vendor before requesting confirmation.
 No independent design review or implementation has taken place.
 

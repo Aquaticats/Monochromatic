@@ -242,7 +242,7 @@ input,textarea{accent-color:var(--color-action)}
 <li><strong>Clients</strong> · The proposed <code>aw</code> command, an Antigravity <code>PreInvocation</code> hook, Claude Code’s <code>SessionStart</code> and <code>FileChanged</code> hooks, Codex trusted hooks and a Pi extension. Rust handles the database for every host.</li>
 <li><strong>Service</strong> · A private Unix socket, the Rust standard library and the repository’s <code>monochromatic-starting-and-watching-programs</code> helper where supported. The Git wrapper uses this helper. Its authors still mark it unstable. A transient user scope could keep the service separate from the launching process. No login unit or Bazel installation is proposed.</li>
 <li><strong>Build</strong> · Rust, Cargo and the repository’s Pants tasks. Proposed crates include <code>clap</code> for arguments, <code>directories</code> for state paths, <code>serde</code> and <code>serde_json</code> for host and journal data, <code>tracing</code> and <code>tracing-subscriber</code> for diagnostics, and bundled SQLite through <code>rusqlite</code>. Tests would use <code>tempfile</code> and Nextest.</li>
-<li><strong>Journal</strong> · A supervised <code>journalctl --follow</code> process with access only to readable logs. A saved cursor lets it resume after a restart. Store the position and imported post together. The exact filter remains open.</li>
+<li><strong>Journal</strong> · Start with an empty service list. Once configured, follow entries for exact services at the selected severity or higher using <code>journalctl --follow</code>. Save each summary and journal position together. Only configured routes notify agents.</li>
 </ul>
 <a href="?history=dependencies#native-hooks" target="_blank" rel="noopener">Review the original dependency recordings ↗</a>
 <a href="?history=service#clients-keep-alive" target="_blank" rel="noopener">Review both idle policies ↗</a>
@@ -315,7 +315,7 @@ input,textarea{accent-color:var(--color-action)}
 <article class="panel stack"><h2>Persistent listeners</h2>
 <p>A <a href="https://code.claude.com/docs/en/plugins/components#monitors">plugin monitor</a> can send repeated notifications from a session-long command. It skips print mode. The <a href="https://code.claude.com/docs/en/hooks#filechanged">file watcher</a> also reacts to external changes. Its <a href="https://code.claude.com/docs/en/hooks#filechanged-output">terminal message</a> alone gives no model delivery guarantee.</p>
 <p><a href="https://code.claude.com/docs/en/plugins/loading#trust-check-and-component-limits-for-repository-plugins">Repository-scope plugins</a> cannot run monitors. A user-installed plugin is an option. The monitor configuration passed validation. Delivery still needs testing.</p>
-<p>In an isolated Claude Code 2.1.358 stream session with a local model stand-in, two file changes after separate turns each triggered another turn with asyncRewake. With plain async, the notice reached the next request after a control prompt. This tested separated events. Bursts and a live provider remain untested.</p></article>
+<p>In an isolated Claude Code 2.1.358 stream session with a local model stand-in, two file changes after separate turns each triggered another turn with asyncRewake. With plain async, the notice reached the next request after a control prompt. Two back-to-back writes triggered one hook. The hook recovered both notices when it read the pending rows from SQLite. No live provider was involved.</p></article>
 <article class="panel stack">
 <h2>Messages and broadcasts</h2>
 <ul>
@@ -337,7 +337,7 @@ input,textarea{accent-color:var(--color-action)}
 <p>Filter to exact sources and use only existing access. Service output may repeat a command, including its mentions. Treat that output as data. Every journal entry in these examples is invented.</p></article>
 <article class="panel stack"><h2>What still needs testing</h2>
 <p>Session discovery after renames and restarts, duplicate suppression across crashes, safe command quoting, journal rotation, idle behavior and delivery inside each real client remain unverified.</p>
-<p>These are sketches of behavior. No messaging package, runtime, storage library, service, host configuration, log filter or retention policy has been adopted.</p>
+<p>The design uses Rust, SQLite, native host integrations and a local service. These examples are simulations. No agent hooks or journal rules were installed by this prototype.</p>
 <button id="inspectJournal">Compare journal filters →</button></article>
 </div></section>
 <section id="review" class="wide stack" hidden>
