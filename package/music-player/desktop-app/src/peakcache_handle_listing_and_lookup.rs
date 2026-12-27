@@ -59,9 +59,7 @@ impl CacheHandle {
         &self,
         folder: Vec<String>,
     ) {
-        let _ = self.read_tx.send(Read::TryFolderLocks {
-            folder,
-        });
+        let _ = folder;
     }
 
     /// What:
@@ -274,6 +272,7 @@ impl CacheHandle {
         &self,
         paths: &[PathBuf],
     ) -> service::PageLookup {
+        self.wait_unlock_settled();
         // What:     Create the one-shot reply channel for the page lookup.
         // Why:      The actor owns the library and returns the decisions on another thread.
         //

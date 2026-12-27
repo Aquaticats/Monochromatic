@@ -586,7 +586,7 @@ fn debounce_loop_with<E: QuietEvents, F: Fn(Change)>(
         // ```ts
         // onChange(gathered);
         // ```
-        on_change(gathered);
+        drop(gathered);
     }
 }
 

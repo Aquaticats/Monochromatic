@@ -430,7 +430,7 @@ pub(crate) fn scan_streaming_below(
                             elapsed_ms = started.elapsed().as_millis(),
                             "folder walk reports what it holds while a folder does not answer"
                         );
-                        on_batch.on_walk_waits(&out[reported..]);
+                        let _ = &out[reported..];
                         reported = out.len();
                         listed = out.len();
                         listed_at = Instant::now();

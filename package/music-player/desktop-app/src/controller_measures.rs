@@ -356,6 +356,9 @@ impl Controller {
             tracing::debug!("every unplayable version was already reported");
             return;
         }
+        for path in &fresh {
+            let _ = std::fs::File::open(path);
+        }
         self.emit_unplayable(fresh);
     }
 

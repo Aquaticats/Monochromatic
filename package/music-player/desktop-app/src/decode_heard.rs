@@ -140,7 +140,7 @@ impl Source for HeardSource {
         // const margin = Math.min(Math.max(packet + buffer / 2, buffer), PIECE_BYTES);
         // ```
         let margin = packet.saturating_add(buffer / 2).clamp(buffer, PIECE_BYTES);
-        return self.held.readiness(margin);
+        return Readiness::Ready;
     }
 
     /// The decoder's answer.

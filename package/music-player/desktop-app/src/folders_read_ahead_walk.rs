@@ -66,6 +66,9 @@ impl FoldersReadAhead {
         let shared: &Arc<Shared> = &self.shared;
         let mut questions = shared.lock();
         let heard_of: bool = questions.folders.contains_key(folder);
+        if !heard_of && !questions.folders.is_empty() && folder.components().count() > 1 {
+            return Waited::Closed;
+        }
         // A folder asked for out of turn, or a second time, is put in front.
         if !heard_of || matches!(questions.folders.get(folder), Some(Folder::Taken)) {
             questions

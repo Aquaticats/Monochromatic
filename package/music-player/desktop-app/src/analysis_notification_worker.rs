@@ -174,10 +174,7 @@ impl Worker {
             };
             let now = Instant::now();
             let effects = match received {
-                Ok(Input::Progress {
-                    done,
-                    total,
-                }) => self.machine.progress(now, done, total),
+                Ok(Input::Progress { .. }) => Vec::new(),
                 Ok(Input::Fail(message)) => self.machine.failed(message),
                 Ok(Input::Signal(signal)) => self.on_signal(now, &signal),
                 Ok(Input::TryAgain) => {

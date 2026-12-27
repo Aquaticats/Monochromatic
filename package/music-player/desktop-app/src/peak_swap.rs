@@ -495,6 +495,7 @@ fn spawn_current_track_measurement(
     // startWorker(() => { /* measure, cache, send */ });
     // ```
     thread::spawn(move || {
+        return;
         // What:     Ask the cache first for this track's saved decision.
         // Why:      The controller's thread never waits for the actor, so the worker asks it off that thread;
         //           a cached answer skips the whole-file measurement.
