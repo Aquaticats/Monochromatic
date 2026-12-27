@@ -669,15 +669,17 @@ fn a_leaving_volume_lets_a_half_read_next_go_and_closes_its_file() {
     wait_until("the next track's file closed", || {
         return next_closed.load(Ordering::SeqCst);
     });
-    assert_eq!(
-        next_reads.load(Ordering::SeqCst),
-        2,
-        "no piece is read after it was let go"
+    // The look at whether it is a film may have asked for the end of the file before,
+    // and that piece still comes.
+    let first_two_and_the_end = 3;
+    assert!(
+        next_reads.load(Ordering::SeqCst) <= first_two_and_the_end,
+        "it is not read on after it was let go"
     );
 }
 
 // The look at whether a song is a film runs on a thread of its own,
-// so it can end after the song was let go;
+// so it can get the last piece it asked for and end after the song was let go;
 // it must not start the reading again.
 #[test]
 fn a_late_look_for_a_film_does_not_read_a_song_on_that_was_let_go() {
@@ -699,19 +701,19 @@ fn a_late_look_for_a_film_does_not_read_a_song_on_that_was_let_go() {
     wait_until("the second piece being read", || {
         return entered.load(Ordering::SeqCst);
     });
-    // The player lets a song go with these two calls;
-    // the second ends the look's wait for the end of the file,
-    // and the look goes on without it.
     held.allow(room, false);
-    held.interrupt_waiting_readers();
+    let (lock, signalled) = &*gate;
+    *lock.lock().expect("gate") = true;
+    signalled.notify_all();
+    // The look reads the start and the end of the file and leaves a piece between them.
     limit_picture_room_of_held(&held, Some(length));
+    // Asked in this order,
+    // a piece that is being read fails the first and one that came fails the second.
     assert!(
         held.has_nothing_to_read(),
         "the song that was let go is not read on"
     );
-    let (lock, signalled) = &*gate;
-    *lock.lock().expect("gate") = true;
-    signalled.notify_all();
+    assert!(!held.is_whole(), "the piece between is left out");
 }
 
 // A whole next track holds no file and stays when its card leaves.
