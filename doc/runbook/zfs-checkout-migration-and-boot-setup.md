@@ -1929,15 +1929,12 @@ What the boot arms showed:
 
 ### Remaining checks on the workstation
 
-- The propagation step (`checkout_propagation`) is built,
-  and it is called at the head of `boot-reconcile` and of the default sweep
-  (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`,
-  `SPEC.md`,
-  "The shared-propagation step,
-  reached by both sweeps"):
-  the step makes a private checkout shared before it reconciles a clone mount,
-  so an old checkout changes over at the next root run or boot,
-  and a shared checkout is reported as `already-shared`.
+- `boot-reconcile` and the default sweep run the propagation step (`checkout_propagation`) at their head
+  (`worktree_clone_mount_handler/propagation_step_before_a_sweep.rs`),
+  which makes a private checkout shared before it reconciles a clone mount,
+  so an old checkout changes over at the next root run or boot.
+  [The shared-propagation step, reached by both sweeps](../../package/git-policy/cli/SPEC.md#the-shared-propagation-step-reached-by-both-sweeps) in `SPEC.md`
+  states every check and state the step reports.
   Its kernel half is the arm in a throwaway guest
   (`propagation_guest_arms_tests.rs`,
   driven by `package/git-policy/cli.e2e/src/bin/check_guest_propagation.rs`),
@@ -1972,9 +1969,10 @@ The removal prints one line saying the space is freed later and what it waits fo
 and `git monochromatic-git-policy-cli doctor` lists the clone's name,
 its `used` size,
 who holds it and since when.
-The commit service destroys the clone when the last copy is gone,
-a later wrapper command takes the owed plan up when the service is gone,
-and the boot unit leaves an owed clone unmounted.
+The commit service destroys the clone once the last copy of the mount is gone,
+or a later wrapper command does when the service is gone,
+and the boot unit leaves such a clone unmounted
+([the plan's head and who takes it up](../../package/git-policy/cli/SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md`).
 Such a removal cannot be cancelled,
 and the cancel command says so.
 A new worktree of the same name can be a clone again while the old clone is still owed.

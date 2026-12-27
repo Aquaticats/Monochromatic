@@ -144,3 +144,10 @@ On 2026-12-24 one expected summary line was edited as text,
 not recaptured:
 it no longer ends by saying that the controls passed before the suite's container started,
 because they came to run beside the build and the suite.
+
+## Without the environment launcher
+
+On 2026-12-27 the expected `--flavor` refusal sentences were edited as text,
+not recaptured:
+the command they tell a person to type is `mvm --backend <kind> sizes ...`,
+without `launcher exec --`.

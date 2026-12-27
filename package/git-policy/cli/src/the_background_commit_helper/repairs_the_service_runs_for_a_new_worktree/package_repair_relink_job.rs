@@ -26,6 +26,7 @@
 //! await relinkAwaiting(item); // for each tool of the record: run its own frozen install in the worktree
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::wait_line_before_a_service_write;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
@@ -51,6 +52,18 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 
 /// Tag used for diagnostics from this module.
 const TAG: &str = "packageRepairRelinkJob";
+
+/// What:
+///  Leave the relink whole and pending while the worktree's clone is not mounted.
+/// Why:
+///  The tools rewrite link layouts inside the worktree,
+///  and the bare folder below an unmounted
+///  clone is not the worktree.
+fn waiting_for_the_mount(root: &std::path::Path) -> Option<Verdict> {
+    let line: String = wait_line_before_a_service_write(root)?;
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log(line.as_str());
+    return Some(Verdict::Retry(line));
+}
 
 /// What:
 ///  Run one tool's repair in the worktree,
@@ -114,6 +127,9 @@ pub(crate) async fn relink_with(
             entry.root.display()
         ));
     }
+    if let Some(verdict) = waiting_for_the_mount(entry.root.as_path()) {
+        return verdict;
+    }
     let held: HeldWorktree = match HeldWorktree::open(entry.root.as_path()) {
         Ok(opened) => opened,
         Err(refusal) => return verdict_for_a_refusal(refusal),
@@ -130,6 +146,9 @@ pub(crate) async fn relink_with(
     for tool in &entry.tools {
         // The tool before this one can take a minute, so the directory the record names is proved again here: a worktree
         //  removed and replaced meanwhile is another directory, whatever its pointer says.
+        if let Some(verdict) = waiting_for_the_mount(entry.root.as_path()) {
+            return verdict;
+        }
         if let Some(verdict) = refusal_of_a_replaced_or_unregistered_worktree(item, &entry, &held) {
             return verdict;
         }

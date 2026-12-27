@@ -103,6 +103,7 @@ pub fn synchronize_created_worktree(
         None,
         &CopyCeiling::unbounded(),
         &mut std::io::sink(),
+        false,
     );
 }
 
@@ -178,6 +179,7 @@ pub fn synchronize_created_worktree_noting(
     binding: Option<&Binding>,
     ceiling: &CopyCeiling,
     notice: &mut dyn std::io::Write,
+    keep_existing_differences: bool,
 ) -> Result<usize, WorktreeCopyError> {
     let started: std::time::Instant = std::time::Instant::now();
     let claim: StageClaim = claim_for_the_copy(recorded, common_dir, destination_root)?;
@@ -288,6 +290,7 @@ pub fn synchronize_created_worktree_noting(
         &SnapshotSource::Staged(&staged),
         ceiling,
         claim_moment,
+        keep_existing_differences,
     )?;
     debug(
         "worktreeCopyTransaction",

@@ -139,10 +139,11 @@ export const RUSTUP_WINDOWS_SHA256: string = 'f6289656ce42e1099f3cbc6f10ef6321df
 export const NODE_WINDOWS_SHA256: string = 'd2547f11d5f9b9d227c73ae32ce7c47ea9acfdf1fe77421268909c5e0c37de1e';
 
 /**
- SHA-256 of the pnpm 12.30.1 Windows x64 archive, GitHub's asset digest and the
- downloaded bytes on 2026-12-23.
+ SHA-256 of the pnpm 12.31.0 Windows x64 archive, GitHub's asset digest read on
+ 2026-12-27; the lock moved pnpm past 12.30.1 whose digest was recorded on
+ 2026-12-23.
  */
-export const PNPM_WINDOWS_SHA256: string = '90e7697be80a6ccc0d34cdd5cf69594060979a920553e4e0f8459edb44cd05ac';
+export const PNPM_WINDOWS_SHA256: string = '2ea653d3624705a915eb0e3b142909c54fd0fd49ab0398e3e5fff78f464bff31';
 
 /**
  SHA-256 of the `cargo-nextest` 0.9.154 Windows x64 archive, GitHub's asset

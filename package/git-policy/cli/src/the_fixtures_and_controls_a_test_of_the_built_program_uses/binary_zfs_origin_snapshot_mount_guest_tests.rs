@@ -420,7 +420,8 @@ struct HandlerRun {
 fn run_handler(stop_after: Option<&str>) -> HandlerRun {
     super::super::zfs_sweep_guest::forget_the_sweep_window();
     let binary: PathBuf = installed_name("origin-snapshot");
-    let mut command: Command = Command::new(binary);
+    crate::support_installed_name::install_root_half(binary.as_path());
+    let mut command: Command = crate::support_installed_name::installed_handler_command();
     if let Some(step) = stop_after {
         command.env(STOP_VARIABLE, step);
     }

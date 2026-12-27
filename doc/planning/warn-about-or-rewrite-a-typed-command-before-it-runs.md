@@ -213,7 +213,7 @@ Together they form one sequence.
     {
       "name": "force-with-lease",
       "when": "^git\\s+push(?:\\s|$)",
-      "rewrite": { "replace": "\\s(?:-f|--force)(\\s|$)", "with": " --force-with-lease$1" },
+      "rewrite": { "replace": "\\s(?:-f|--force)(\\s|$)", "with": " --force-with-lease${match[1]}" },
       "warn": "Rewrote --force to --force-with-lease.",
     },
     {
@@ -447,20 +447,15 @@ so name the groups a rewrite uses.
   text to print.
 - `rewrite`:
   `replace` is a pattern and `with` is its replacement,
-  with `${name}` or `${1}` for captured text and `${0}` for the whole match.
-  The short forms `$name`,
-  `$1` and `$0` work too.
-  [The length token][length] takes a name or number,
-  as in `${len:word}` or `${len:1}`,
-  and counts Unicode scalar values.
+  with `${name}` or `${match[1]}` for a capture and `${match[0]}` for the whole match.
+  [The shared syntax](../decision/javascript-style-rewrite-templates.md) uses `${name.length}` or `${match[1].length}`
+  to count UTF-16 code units.
+  Capture names must also be legal JavaScript module variable names.
   A group that did not take part gives empty text and length `0`.
   Every match of `replace` in the text the rule sees is replaced.
   A rule whose `replace` matches nothing changes nothing,
   prints no warning,
   and holds nothing.
-  An unbraced reference takes every following ASCII letter,
-  digit and underscore.
-  Use `${1}x` to put an `x` after group one.
   `$$` writes a dollar sign,
   so `$${HOME}` passes `${HOME}` through to the shell.
   Naming a group that does not exist is an error in the rule.
@@ -811,68 +806,13 @@ and the skip variable.
 The owner's hand-written `codex` functions were removed on 2026-12-17,
 after the owner had tried the rule ("I just tested it and it's good").
 
-## Braces in rewrite templates, 2026-12-27T03:25:48-05:00
+## Installed rules and the migration, 2026-12-27T03:41:51-05:00
 
-The owner suggested "I suspect the best choice might be `${meow[1]}` or something."
-and specified "And the .length should look and work like `${meow.length}`".
-Codex checked the installed programs and Node.js v26.15.1.
-This proposal covers `rewrite.with` in `before-enter` and `async-prompt`.
-The name `match` and a migration are still open.
-
-### What the braces would mean
-
-For `^echo (?<meow>.+)$` matching `echo cat`,
-I recommend a fixed set of lookups with the following results.
-
-- `${meow}` gives `cat` and `${meow.length}` gives `3`.
-- `${match[0]}` gives `echo cat` and `${match[1]}` gives `cat`,
-  following [the order of a JavaScript regex result][js-match].
-  `${match[1].length}` gives `3`.
-- Keep an unmatched optional capture empty with length `0`.
-  Reject a reference to a group the pattern does not declare.
-
-This keeps a name like `meow` for captured text and `match` for the indexed result.
-I prefer explicit indexing to `${1}` because [a JS template literal][js-literal] prints the number `1` there.
-Both programs currently treat `${1}` as capture one.
-Neither evaluates JS expressions.
-The [JavaScript proposal][js-proposal] chose `$<day>` to echo `(?<day>...)`
-and distinguish a capture from a variable in the calling JavaScript code.
-Adopting [JavaScript replacement strings][js-replace] would give up `${name}` and the length operation.
-
-### What length counts
-
-For `meow` holding `👩‍💻`,
-Node.js gave these results.
-
-- `${meow.length}` gives `5` [UTF-16 code units][js-length].
-  I take "work like" to mean this count.
-- `${[...meow].length}` gives `3` [Unicode code points][js-iterator].
-  That agrees with `before-enter explain` for `${len:meow}` on this input.
-  I would preserve this count when migrating old length tokens.
-- `${[...new Intl.Segmenter().segment(meow)].length}` gives `1` grapheme cluster.
-  The [default unit][granularity] is a grapheme cluster.
-  [The result of `segment`][segments] is iterable and its own `.length` was `undefined`.
-
-**Known limit.**
-Neither program implements `Intl.Segmenter` in templates.
-The owner allowed leaving it out "if too difficult/complex to polyfill".
-[An existing Rust function][graphemes] counts clusters using `icu_segmenter` (`rust-catalog.toml`).
-I would leave the full API out of the initial grammar and consider just the count expression if needed.
-Implementing a constructor with locales and options,
-method calls and iterable objects exceeds the capture lookups needed here.
-
-### What could change a command
-
-[Rust regex group names][rust-names] can contain dots and square brackets.
-With `^echo (?<meow>\w+) (?<meow.length>\w+)$` on `echo cat tail`,
-`before-enter explain --shell=bash` (0.1.0-alpha.13) expanded
-`echo ${meow} ${len:meow} ${meow.length}` to `echo cat 3 tail`.
-Naming the second group `match[1]` made `${match[1]}` give `tail` as well.
-`async-prompt render` also showed `tail` for both names.
-With only `meow` declared,
-the program reported a missing group for `${meow.length}`.
-An upgrade must never silently change a working rewrite from `tail` to `3` or `cat`.
-I would keep old rules readable and flag such collisions before converting a rule to the new grammar.
+[The decision](../decision/javascript-style-rewrite-templates.md) supersedes the proposal in `8ab1df206a8`.
+In the folder reported by `before-enter info`,
+13 of 14 `rewrite.with` values used captures and all 13 used braced names.
+The new binary read all 17 rules in 12 files,
+and `before-enter explain --shell=bash` changed `sudo hx notes.txt` to `sudo helix notes.txt`.
 
 There is a reason to keep [named strings](#a-string) separate.
 With a saved string `word` containing `fixed` and a capture `word` matching `data`,
@@ -882,28 +822,8 @@ The program joins the pieces when it reads the rule,
 fills captures for each match and leaves the escaped reference for the shell.
 Using `${word}` for both the saved string and the capture would lose that distinction.
 
-### How much changes here
+## Held-command tests, 2026-12-27T04:54:34-05:00
 
-In the folder reported by `before-enter info`,
-13 of 14 `rewrite.with` values used captures and all 13 used braced names.
-[The shipped Zig rewrite][defaults] uses `zig $1`.
-In a disposable home,
-`async-prompt start` and `async-prompt render` (0.1.0-alpha.12) produced `zig CAT`
-for `zig $1`,
-`zig ${1}` and `zig ${word}` with `^(?<word>.+)$` on `CAT`.
-The default mask produced `a*(x1)b` for `a🐈b`.
-The proposed `${first}*(x${[...middle].length})${last}` preserves that output.
-Writing `${middle.length}` instead would give `a*(x2)b`.
-
-[length]: ../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md#how-the-configuration-writes-the-count-in-the-masked-account
-[defaults]: ../../package/async-prompt/cli/src/reading_the_configuration/shipped_default.jsonc
-[js-replace]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace#specifying_a_string_as_the_replacement
-[js-proposal]: https://github.com/tc39/proposal-regexp-named-groups#replacement-targets
-[js-length]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length#description
-[js-match]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/exec#return_value
-[rust-names]: https://docs.rs/regex/1.13.2/regex/#grouping-and-flags
-[js-literal]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Template_literals#string_interpolation
-[js-iterator]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/Symbol.iterator#description
-[granularity]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter/Segmenter#granularity
-[segments]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter/segment#return_value
-[graphemes]: ../../package/music-player/paired-text/src/breaks.rs#L271
+The [test report](../../package/before-enter/cli/doc/when-the-shell-tests-time-out-after-a-question.md)
+covers the adopted change and its regression tests.
+Only the test driver waits for a new prompt before checking the command's effects.

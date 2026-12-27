@@ -44,7 +44,7 @@ fn a_hidden_graph_is_in_the_settings_file_after_the_window_is_closed() {
         headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "system-monitor-closed");
     let settings: std::path::PathBuf = folder
         .home()
-        .join(".config/monochromatic-dev/system-monitor/settings.toml");
+        .join(".config/monochromatic-dev/system-monitor/settings.jsonc");
     // `env!("CARGO_BIN_EXE_...")` is the path of this package's built program.
     let mut session: headless::Session = headless::start(
         &folder,
@@ -64,7 +64,7 @@ fn a_hidden_graph_is_in_the_settings_file_after_the_window_is_closed() {
             assert_eq!(current.ask(&format!("key {key}")), "ok");
         }
         return std::fs::read_to_string(&settings)
-            .is_ok_and(|text| return text.contains("hidden = true"));
+            .is_ok_and(|text| return text.contains("\"hidden\": ["));
     });
     assert_eq!(
         session.ask("close 0"),

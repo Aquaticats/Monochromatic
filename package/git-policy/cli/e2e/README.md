@@ -239,7 +239,7 @@ The native image adds `/opt/native/bin/git`,
 a link to the release executable,
 on top of this image.
 
-The native executable prints a warning on a Git older than the oldest release it draws no warning for and runs as usual
+The native executable runs a Git older than its minimum with a warning and no refusal
 (`SPEC.md` "Compatibility and degradation"),
 so the image carries one Git,
 the distribution's current one.
@@ -891,10 +891,8 @@ with the backend table in `package/git-policy/cli.container-tests/src/guest_opti
 the TypeScript step-19 driver still takes it from `bin/mvm-guest-backend.ts`.
 A run that names no backend is refused there,
 before any step reaches a guest.
-The owner decided on 2026-11-28 that a guest starts only when its backend is named,
-after a round whose own script had not set the variable made a guest on the project's machine
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The guest recipe refuses to start when no backend is named"),
+The owner decided on 2026-11-28 that a guest starts only when its backend is named
+([the record](../../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-guest-recipe-refuses-to-start-when-no-backend-is-named-refuse-to-start-recommended)),
 so neither a local guest nor a rented machine can start by omission.
 
 A run names its backend in one of two ways,
@@ -947,8 +945,7 @@ drives the local guest.
 The one definition of the variable is `package/mvm/cli/src/backend/registry.ts`
 (`BACKEND_ENV_VAR`),
 and `mvm` itself refuses a command that names no backend
-(`resolveBackendKind`),
-so neither the command nor a driver nor a recipe of this repository makes a machine by omission.
+(`resolveBackendKind`).
 The guest recipe's own module reads the same two inputs the same way
 (`package/zfs/request-to-openzfs-kernel-device/e2e/guest-backend.ts`,
 which the recipe's own `e2e/guest-backend.check.ts` holds against `mvm`'s source).
@@ -1559,13 +1556,15 @@ a checkout dataset mounted at `/root/propagation-checkout`,
 and one phase per state the kernel can hand the step.
 
 The step's kernel half is what no control on a person's machine may run,
-because it changes a mount and reads the kernel's own answer about it,
-and no root mode reaches the step in this release:
-its call at the head of `boot-reconcile` and of the default sweep is plan step 19's wiring,
-which is not built.
-So the arm calls the step itself,
+because it changes a mount and reads the kernel's own answer about it.
+The arm calls the step itself,
 as root,
-through `run_the_step(places, resolution, TheKernelsCalls)`.
+through `run_the_step(places, resolution, TheKernelsCalls)`,
+so it reaches every kernel state directly.
+`boot-reconcile` and the default sweep call the step at their head
+(`SPEC.md`,
+"The shared-propagation step,
+reached by both sweeps").
 
 The phases:
 
@@ -1603,7 +1602,7 @@ The same arm carries the accepted design's measurement of the provisional system
 and what it must show").
 It writes the gate and the propagation pair the release code builds,
 with a stand-in gate whose `ExecStart` does nothing and whose `ExecReload` appends one line,
-because this release's gate does not call the step;
+so the trigger's activation is read without the real gate's work;
 then it replaces the checkout mount at a person's pace
 (the count is fixed in the arm before the run),
 reads whether the mount unit's activation started the propagation service once
@@ -1627,8 +1626,9 @@ MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_
 ## The ZFS shutdown pass's arm
 
 `check_guest_shutdown_unmount` in `package/git-policy/cli.e2e/src/bin/check_guest_shutdown_unmount.rs`
-runs plan step 19's shutdown pass end to end,
-which is the work the gate unit's `ExecStopPost` does now that `zfs-root shutdown-unmount` runs the pass.
+runs plan step 19's shutdown pass end to end
+(`SPEC.md`,
+"The shutdown pass the gate's stop line runs").
 The arm calls the pass itself as root,
 so what it proves is the pass and not the mode above it.
 The pass is `src/the_parts_that_run_as_root_and_the_scans_they_make/the_root_modes_that_attach_and_unmount_zfs_clones/`,
@@ -2104,10 +2104,8 @@ a worktree at the bound slot holding a modified file,
   an untracked file and a staged change,
 which is the building round's own reading of Git's cleanliness rule with the owner's veto open:
 refused without force as Git's own removal refuses it and removed with one.
-Git's own removal runs `git status --porcelain --ignore-submodules=none` at the worktree and nothing else
-(`check_clean_worktree`,
-  `builtin/worktree.c:1390` at Git `v2.56.1`),
-so all three changes refuse it at exit `128`,
+Git's own removal refuses all three changes at exit `128`
+(its proof is in [Which states a removal passes without a force](../SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md`),
 and arm `6c` reads stock Git's own answer on a plain worktree of the same checkout beside the
 wrapper's answer on the slot
 (measured 2026-11-28 with Git 2.56.1 on this host,
@@ -2122,7 +2120,7 @@ which a checkout outside this repository meets first:
   the fixture's own `.gitignore` holds `.claude/`,
   and the add's trash needs nothing there
   because the wrapper writes `/.claude/cli-git-trash/` into the repository's `info/exclude`
-  (`src/extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_exclude_line.rs`);
+  (`src/linux_file_and_disk_calls/the_names_a_trash_shares_and_the_manifest_it_records/worktree_trash_exclude_line.rs`);
 - the cleanliness refusal is said before the removal's proof,
   so a person at a clone the wrapper cannot prove whose slot holds a change reads only about the change
   (`src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_removal_of_a_bound_clone.rs`,
@@ -3362,18 +3360,12 @@ which is the run's name on a libvirt guest and `mvm-<name>` on an OVHcloud insta
 MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.cancel-and-settle-commands -- all --backend ovh --name <guest> --log-dir <dir>
 ```
 
-The size a guest round names is `b3-8-flex`:
-2 vCPUs,
-8000 MiB and 50 GB of disk,
-about CA$0.098 an hour,
-and five of them fit inside the project's 44000 MiB quota at once.
-That is the owner's answer of 2026-11-28
-(`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
-"The size guest rounds name"),
-whose option said what it gives up:
-half the cores,
-so each build takes longer than on four,
-and the forced-removal arms had only run on 100 GB of disk until 2026-11-29.
+The size a guest round names is `b3-8-flex`,
+a flexible OVHcloud size with 2 vCPUs,
+8000 MiB of memory and 50 GB of disk
+([The size guest rounds name](../../../../doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md#the-size-guest-rounds-name)
+is the owner's answer of 2026-11-28).
+The forced-removal arms had only run on 100 GB of disk until 2026-11-29.
 A round whose arm does not fit says so and takes the next flexible size up.
 
 ## The step 22 measurement driver

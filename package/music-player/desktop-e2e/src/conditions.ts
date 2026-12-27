@@ -31,6 +31,22 @@ export function hasFolderRing(state: UiState,): boolean {
 }
 
 /**
+ Condition: a state line carries the key press that caused it.
+
+ @param state - a state of the app
+
+ @returns whether the line is a key line
+
+ @example
+ ```ts
+ keyStateLine(state,);
+ ```
+ */
+export function keyStateLine(state: UiState,): boolean {
+  return state.reason === 'key';
+}
+
+/**
  Condition: the folder ring is on a folder whose name starts with Z, in either case.
  
  @param state - a state of the app

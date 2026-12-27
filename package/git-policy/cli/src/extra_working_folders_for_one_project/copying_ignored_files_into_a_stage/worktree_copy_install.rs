@@ -108,6 +108,10 @@ pub struct DestinationClaim<'a> {
     /// The moment that claim was written,
     /// or nothing when no claim names the stage.
     pub(crate) moment: Option<SystemTime>,
+    /// Whether a differing destination entry of the staged kind is kept whatever its moment.
+    /// The fallback path of an add keeps what Git or an earlier copy left standing in its worktree;
+    /// every other caller still refuses an entry written before its claim.
+    pub(crate) keep_existing_differences: bool,
 }
 
 /// What:
@@ -232,9 +236,11 @@ pub fn preflight_destination(
                     continue;
                 }
                 if !entry_matches(stage_root, destination_root, entry)? {
-                    // An entry something wrote after the claim is the worktree's own and is kept; one written before it stops the copy.
-                    if written_after_the_claim(&metadata, claim.moment)
-                        && holds_the_same_kind(entry, &metadata)
+                    // An entry something wrote after the claim is the worktree's own and is kept; one written before it stops the copy
+                    // unless this copy was told to keep every existing entry of the staged kind.
+                    if holds_the_same_kind(entry, &metadata)
+                        && (claim.keep_existing_differences
+                            || written_after_the_claim(&metadata, claim.moment))
                     {
                         kept.push(entry.relative_path.clone());
                         continue;
@@ -364,8 +370,11 @@ pub struct Installed {
     pub(crate) copied: usize,
     /// The repository paths kept as the worktree holds them,
     /// in manifest order,
-    /// being the entries something wrote there after this copy claimed its stage.
+    /// being the entries something wrote there after this copy claimed its stage,
+    /// or every differing entry the staged kind the fallback copy was told to keep.
     pub(crate) kept: Vec<Vec<u8>>,
+    /// Whether the kept entries were kept because this copy was told to keep every existing one.
+    pub(crate) kept_existing_differences: bool,
 }
 
 /// What:
@@ -462,6 +471,7 @@ fn install_all(
     // ```
     let proven: Option<crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId> =
         crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_add_binding_registration_path::path_identity(destination_root);
+    let keep_existing_differences: bool = claim.keep_existing_differences;
     let preflight: Preflight = preflight_destination(stage_root, destination_root, entries, claim)?;
     let absent: BTreeSet<Vec<u8>> = preflight.absent;
     let preflighted: std::time::Duration = started.elapsed();
@@ -525,6 +535,7 @@ fn install_all(
     return Ok(Installed {
         copied: selected,
         kept: preflight.kept,
+        kept_existing_differences: keep_existing_differences,
     });
 }
 

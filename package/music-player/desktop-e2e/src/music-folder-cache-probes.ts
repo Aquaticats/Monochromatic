@@ -354,7 +354,7 @@ export function requireLevelsInFacts(
     throw new CheckFailureError(
       `levels-not-in-facts-file-yet: ${where} has no measured level for ${String(missing.length,)} of ${
         String(expectedPaths.length,)
-      } tracks (${missing.join(', ',)}); measured levels are still to come in the measured-levels task`,
+      } tracks (${missing.join(', ',)})`,
     );
   /**
    Stored level of each expected path.

@@ -13,12 +13,14 @@ use git_policy_cli_container_tests::container_image_containerfile::TestContainer
 use git_policy_cli_container_tests::container_image_containerfile::test_containerfile;
 use git_policy_cli_container_tests::gate_verdict_constants::RECORDED_CHECK_TASKS;
 use git_policy_cli_container_tests::remote_prepare_downloaded_release_constants::*;
+use git_policy_cli_container_tests::remote_prepare_gate_call_script::gate_call_prepare_script_of;
 use git_policy_cli_container_tests::remote_prepare_gate_prepare_script::*;
 use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
+    ACCOUNT_WORDS,
     GATE_END_MARK,
-    LAUNCHER_PATH_NODE_SCRIPT,
     RENTED_CHECK_CRATE_MANIFESTS,
     STAMP_FILTER,
+    check_path_assignment,
     line_as_the_account,
 };
 use git_policy_cli_container_tests::remote_prepare_gate_scripts::{
@@ -33,9 +35,8 @@ use git_policy_cli_container_tests::rented_options_shared_constants::GATE_END_MA
 use serde_json::Value;
 use std::fs;
 use std::path::PathBuf;
-use std::process::Command;
 #[test]
-fn gate_preparation_covers_linter_and_leaves_pants_and_launcher_to_the_shared_preparation() {
+fn gate_preparation_covers_linter_and_leaves_pants_to_the_shared_preparation() {
     let fixture: Value = load_fixture("scripts.json");
     let pins: RentedMachinePins = pins_from_fixture(&fixture["fixturePins"]);
     let script: String = gate_preparation_script_of(&pins);
@@ -56,7 +57,7 @@ fn gate_preparation_covers_linter_and_leaves_pants_and_launcher_to_the_shared_pr
     )));
     assert!(script.contains("monochromatic-lint --version"));
     assert!(script.contains(GATE_PREPARATION_ALREADY_LINE));
-    // Pants and the launcher are installed by the shared preparation, once:
+    // Pants is installed by the shared preparation, once:
     // a second `pants --version` as root downloads a second copy of Pants.
     assert!(!script.contains("pants --version"));
     assert!(!script.contains(pins.pants.tarball_url.as_str()));
@@ -71,24 +72,65 @@ fn gate_preparation_covers_linter_and_leaves_pants_and_launcher_to_the_shared_pr
         "ln --force --symbolic {RENTED_PANTS_PREFIX}/pants /usr/local/bin/pants"
     )));
     assert!(prepare.contains("pants --version"));
-    assert!(prepare.contains(RENTED_LAUNCHER_PATH));
+    assert!(!prepare.contains("/usr/local/bin/launcher"));
 
     let gate: String = gate_script_of("/mnt/shared/subject.tar.gz", 900, None);
     let checks: String = checks_script_of("/mnt/shared/subject.tar.gz", 900, None);
     assert!(gate.contains(":/usr/local/bin:"));
     assert!(checks.contains(":/usr/local/bin:"));
-    assert!(gate.contains(LAUNCHER_PATH_NODE_SCRIPT));
-    assert!(checks.contains(LAUNCHER_PATH_NODE_SCRIPT));
+    assert!(gate.contains("step_here build-context-folder"));
+    assert!(!gate.contains("launcher-build"));
+    assert!(!checks.contains("launcher-build"));
     for script_text in [&gate, &checks] {
         let install_at: usize = script_text
             .find("pnpm install --frozen-lockfile")
             .expect("install");
-        let path_at: usize = script_text.find(LAUNCHER_PATH_NODE_SCRIPT).expect("path");
-        let pants_at: usize = script_text
-            .find("pants --no-pantsd export-codegen //package/environment/launcher:build")
-            .expect("launcher build");
-        assert!(path_at > install_at);
-        assert!(pants_at > path_at);
+        let check_at: usize = script_text
+            .find(&format!(
+                "env {} timeout 900 'pants' '--no-pantsd' 'export-codegen'",
+                check_path_assignment()
+            ))
+            .expect("check command");
+        assert!(check_at > install_at);
+    }
+}
+
+/// What:
+///  Checks that no preparation script installs or names the environment launcher.
+/// Why:
+///  the launcher package and its command are going,
+///  and a rented machine must prepare itself without them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(script).not.toContain('/usr/local/bin/launcher');
+/// ```
+#[test]
+fn preparations_install_no_environment_launcher() {
+    // `fixture` is the committed machine preparation corpus with the pins the scripts read.
+    let fixture: Value = load_fixture("scripts.json");
+    // `pins` are the releases the scripts name.
+    let pins: RentedMachinePins = pins_from_fixture(&fixture["fixturePins"]);
+    // `scripts` are every preparation and gate script a rented machine runs.
+    let scripts: [String; 4] = [
+        prepare_script_of(&pins),
+        gate_call_prepare_script_of(&pins, None),
+        gate_script_of("/mnt/shared/subject.tar.gz", 900, None),
+        checks_script_of("/mnt/shared/subject.tar.gz", 900, None),
+    ];
+    for script in scripts {
+        for forbidden in [
+            "/usr/local/bin/launcher",
+            "package/environment/launcher",
+            "installing the environment launcher",
+            "@monochromatic-dev/environment-launcher",
+            "'launcher' 'exec' '--'",
+        ] {
+            assert!(
+                !script.contains(forbidden),
+                "the generated script still names {forbidden}: {script}"
+            );
+        }
     }
 }
 
@@ -120,68 +162,54 @@ fn zfs_guest_recipe_pins_the_same_rustup_release_digest_and_archive_url() {
 }
 
 /// What:
-///  Runs the launcher path Node program and checks its printed search path entries.
+///  Checks every check line runs Pants directly with only the repository's package command folder added to its path.
 /// Why:
-///  both gate scripts read this path before Pants runs,
-///  so the declaration order and bin folder must hold.
+///  the checks no longer go through the environment launcher,
+///  and the package commands stand in the repository's `node_modules/.bin`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const printed = spawnSync('node', ['--input-type=module-typescript', '-e', LAUNCHER_PATH_NODE_SCRIPT], { cwd: repositoryRoot });
-/// expect(printed.stdout.split(':').slice(0, expected.length)).toEqual(expected);
+/// expect(line).toContain(`env ${checkPathAssignment()} timeout 900 'pants'`);
 /// ```
 #[test]
-fn launcher_path_program_prints_the_declared_entries_in_order() {
-    // `root` is the repository root the Node program runs in.
-    let root: PathBuf = repository_root();
-    // `output` is the Node program's captured status and streams.
-    let output = Command::new("node")
-        .args([
-            "--input-type=module-typescript",
-            "-e",
-            LAUNCHER_PATH_NODE_SCRIPT,
-        ])
-        .current_dir(root.as_path())
-        .output()
-        .expect("node starts");
-    assert_eq!(
-        output.status.code(),
-        Some(0),
-        "node said {}",
-        String::from_utf8_lossy(output.stderr.as_slice())
-    );
-    // `stdout` is the program's printed search path.
-    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    // `entries` splits that path on colons.
-    let entries: Vec<String> = stdout.split(':').map(str::to_owned).collect();
-    // `declaration_text` is the committed launcher declaration JSON.
-    let declaration_text: String =
-        fs::read_to_string(root.join("package/environment/launcher/repository-declaration.json"))
-            .expect("launcher declaration reads");
-    // `declaration` is the parsed declaration JSON.
-    let declaration: Value =
-        serde_json::from_str(declaration_text.as_str()).expect("declaration is JSON");
-    // `expected` maps each declared path entry under the repository root.
-    let expected: Vec<String> = declaration["pathEntries"]
-        .as_array()
-        .expect("path entries list")
-        .iter()
-        .map(|entry| {
-            return root
-                .join(entry.as_str().expect("path entry text"))
-                .to_string_lossy()
-                .into_owned();
-        })
-        .collect();
-    assert_eq!(entries.get(..expected.len()), Some(expected.as_slice()));
-    assert!(
-        entries.contains(
-            &root
-                .join("node_modules/.bin")
-                .to_string_lossy()
-                .into_owned()
-        )
-    );
+fn every_check_call_puts_only_the_repository_package_commands_on_path() {
+    // `command_words` are the quoted Pants words each check line carries.
+    let command_words: String = String::from("'pants' '--no-pantsd' 'export-codegen'");
+    // `path_assignment` is the one variable assignment each check line makes.
+    let path_assignment: String = check_path_assignment();
+    for script in [
+        gate_script_of("subject.tar.gz", 900, None),
+        checks_script_of("subject.tar.gz", 900, None),
+    ] {
+        // `check_lines` are the generated subshell lines that start the checks.
+        let check_lines: Vec<&str> = script
+            .lines()
+            .filter(|line| return line.starts_with("( set -o pipefail"))
+            .collect();
+        assert_eq!(check_lines.len(), RECORDED_CHECK_TASKS.len());
+        for line in check_lines {
+            let account_words: String = ACCOUNT_WORDS.join(" ");
+            let expected_prefix: String =
+                format!("{account_words} env {path_assignment} timeout 900 {command_words} ");
+            assert!(
+                line.contains(expected_prefix.as_str()),
+                "check line lacks {expected_prefix}: {line}"
+            );
+            for variable in [
+                "ANDROID_HOME",
+                "ANDROID_SDK_ROOT",
+                "JAVA_HOME",
+                "RUSTUP_TOOLCHAIN",
+                "SLINT_EMIT_DEBUG_INFO",
+                "SLINT_ENABLE_EXPERIMENTAL_FEATURES",
+            ] {
+                assert!(
+                    !line.contains(&format!("{variable}=")),
+                    "check line sets {variable}: {line}"
+                );
+            }
+        }
+    }
 }
 
 #[test]
@@ -361,11 +389,8 @@ fn gate_script_unit_invariants_hold() {
     let fixture: Value = load_fixture("scripts.json");
     let gate: String = field(&fixture["gateScriptCases"][0], "expected").to_owned();
     let checks: String = field(&fixture["checksScriptCases"][0], "expected").to_owned();
-    let check_words: String =
-        git_policy_cli_container_tests::rented_commit_shell_quote::shell_quote("launcher");
     let account_prefix: String = line_as_the_account("");
     let account_words: &str = account_prefix.trim_end();
-    let _ = check_words;
     let gate_program_lines: Vec<&str> = gate
         .split('\n')
         .filter(|line| return line.contains("target/debug/run_remote_verification_program"))
@@ -378,7 +403,7 @@ fn gate_script_unit_invariants_hold() {
         "cargo fetch --locked",
         "cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml",
         "cargo build --locked --manifest-path ../cli.container-tests/Cargo.toml",
-        "'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen'",
+        "'pants' '--no-pantsd' 'export-codegen'",
     ] {
         let written: Vec<&str> = gate
             .split('\n')
@@ -393,7 +418,7 @@ fn gate_script_unit_invariants_hold() {
     for work in [
         "tar --extract --gzip --file",
         "pnpm install --frozen-lockfile",
-        "'launcher' 'exec' '--' 'pants' '--no-pantsd' 'export-codegen'",
+        "'pants' '--no-pantsd' 'export-codegen'",
     ] {
         let written: Vec<&str> = checks
             .split('\n')

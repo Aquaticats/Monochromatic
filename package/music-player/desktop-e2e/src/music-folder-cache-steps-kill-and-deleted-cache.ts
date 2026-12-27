@@ -46,9 +46,10 @@ import { newestSweepHasEnded, } from './imitated-storage/newest-sweep-has-ended.
 import { pollUntilDeadline, } from './poll.ts';
 
 /**
- How long to watch a fresh kill-library start for its first written level before SIGKILL, in milliseconds.
+ Longest to wait for the facts file to hold the first measured level before SIGKILL, in milliseconds. The player writes
+ levels while it measures, at least thirty seconds after its opening write; this bound guards only against a hang.
  */
-const KILL_WAIT_MS = 6_000;
+const KILL_LEVEL_WAIT_BOUND_MS = 120_000;
 
 /**
  How long a restart after SIGKILL may take to finish the remaining measurements, in milliseconds.
@@ -214,9 +215,9 @@ export async function runKillWhileMeasuringStep(
     timeoutMs: SWEEP_TIMEOUT_MS,
   },);
   /**
-   Moment after which the session stops waiting for its first written level and kills the app anyway.
+   Moment after which the session stops waiting for its first written level because the app hangs.
    */
-  const deadline = Date.now() + KILL_WAIT_MS;
+  const deadline = Date.now() + KILL_LEVEL_WAIT_BOUND_MS;
   while (Date.now() < deadline) {
     /**
      Facts currently on disk.
@@ -228,8 +229,6 @@ export async function runKillWhileMeasuringStep(
       paths: expectedPaths,
     },);
     if (writtenBefore.size > 0)
-      break;
-    if (newestSweepHasEnded(await session.lines(),))
       break;
     await wait(KILL_POLL_MS,);
   }
@@ -264,9 +263,9 @@ export async function runKillWhileMeasuringStep(
       body: async function killKeepsWritten(): Promise<string> {
         if (writtenBefore.size === 0)
           throw new CheckFailureError(
-            `levels-not-in-facts-file-yet: the SIGKILL start wrote no measured level into the facts file before it was killed (${String(expectedPaths.length,)} tracks, kill landed while measuring: ${
+            `levels-not-in-facts-file-yet: the SIGKILL start wrote no measured level into the facts file within ${String(KILL_LEVEL_WAIT_BOUND_MS,)} ms (${String(expectedPaths.length,)} tracks, kill landed while measuring: ${
             String(killedWhileMeasuring,)
-          }, app gone: ${String(gone,)}); measured levels are still to come in the measured-levels task`,
+          }, app gone: ${String(gone,)}); the player writes levels while it measures`,
           );
         expect({
           condition: killedWhileMeasuring,
@@ -290,7 +289,7 @@ export async function runKillWhileMeasuringStep(
       body: async function restartMeasuresRest(): Promise<string> {
         if (writtenBefore.size === 0)
           throw new CheckFailureError(
-            'levels-not-in-facts-file-yet: nothing was written before SIGKILL, so the restart has no kept levels to check and measures the whole library again; measured levels are still to come in the measured-levels task',
+            'levels-not-in-facts-file-yet: nothing was written before SIGKILL, so the restart has no kept levels to check and measures the whole library again',
           );
       /**
        Restarted session after the SIGKILL.

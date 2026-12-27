@@ -8,6 +8,14 @@ use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::i
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::POLL_INTERVAL;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_wait;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::whether_the_pool_or_the_root_half_still_works::{
+    A_FEW_SECONDS,
+    LivenessRead,
+    TheRequestsLiveness,
+    read_the_requests_liveness,
+    the_ceiling_words,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::CloneMountReceipt;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder_refusals::ReceiptsRefusal;
@@ -75,6 +83,9 @@ pub(super) enum ReceiptLook {
     /// Another request's,
     /// another operation's or a malformed answer stands in the folder.
     Foreign(String),
+    /// The wait reached its ceiling with no answer,
+    /// with the words that say what it saw.
+    AtTheCeiling(String),
 }
 
 /// What one receipt read answered about this add's request.
@@ -118,8 +129,16 @@ pub(super) fn standing_receipt_text(
     let path: PathBuf = origin_snapshot_receipts()
         .directory()
         .join(clone_guid.file_name());
-    return crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(
+    if let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(
         path.as_path(),
+    ) {
+        return Some(text);
+    }
+    let fallback_path: PathBuf = ReceiptsFolder::live()
+        .directory()
+        .join(ReceiptsFolder::origin_snapshot_entry_name(clone_guid));
+    return crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(
+        fallback_path.as_path(),
     )
     .ok();
 }
@@ -137,45 +156,107 @@ pub(super) fn fresh_answer(
     };
 }
 
-/// Read the receipt for this add's request.
-pub(super) fn look_at_the_receipt(
+/// Read the receipt from the folder a caller names.
+pub(super) fn look_at_the_receipt_in(
+    folder: &ReceiptsFolder,
     clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
     nonce: &str,
     operation: MountOperation,
 ) -> ReceiptLook {
+    let primary: ReceiptLook =
+        receipt_look_of(clone_guid, nonce, operation, folder.read(clone_guid));
+    if !matches!(primary, ReceiptLook::None) {
+        return primary;
+    }
     return receipt_look_of(
         clone_guid,
         nonce,
         operation,
-        origin_snapshot_receipts().read(clone_guid),
+        ReceiptsFolder::live().read_origin_snapshot_answer(clone_guid),
     );
 }
 
 /// Wait until the handler files an answer to this add's request,
-/// or the bound passes.
+/// going on past the bound while the clone's pool writes slowly or root's pass runs,
+/// or the bound passes with neither,
+/// and ending at its ceiling with the words of what it saw.
 pub(super) fn wait_for_the_receipt(
+    pool: &str,
     clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
     nonce: &str,
     operation: MountOperation,
     previous_text: Option<&str>,
 ) -> ReceiptLook {
-    let bound: std::time::Duration = the_mount_wait();
+    return wait_for_the_receipt_with(
+        &origin_snapshot_receipts(),
+        clone_guid,
+        nonce,
+        operation,
+        previous_text,
+        &TheRequestsLiveness::live(pool),
+        the_mount_wait(),
+    );
+}
+
+/// What:
+///  The receipt wait with the liveness probe and the bound a caller hands in.
+/// Why:
+///  A control holds a slow write group by a stand-in kstat file and a short bound,
+///  and shows a receipt filed after the bound accepted while the group writes slowly.
+///
+pub(super) fn wait_for_the_receipt_with(
+    folder: &ReceiptsFolder,
+    clone_guid: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid,
+    nonce: &str,
+    operation: MountOperation,
+    previous_text: Option<&str>,
+    liveness: &TheRequestsLiveness<'_>,
+    bound: std::time::Duration,
+) -> ReceiptLook {
     let started: Instant = Instant::now();
-    let mut last: ReceiptLook = ReceiptLook::None;
-    while started.elapsed() < bound {
-        last = fresh_answer(
-            look_at_the_receipt(clone_guid, nonce, operation),
+    let mut told_why: bool = false;
+    loop {
+        let found: ReceiptLook = fresh_answer(
+            look_at_the_receipt_in(folder, clone_guid, nonce, operation),
             previous_text,
         );
-        if !matches!(last, ReceiptLook::None) {
-            return last;
+        if !matches!(found, ReceiptLook::None) {
+            return found;
         }
         let elapsed: std::time::Duration = started.elapsed();
-        if elapsed < bound {
-            let pause: std::time::Duration = POLL_INTERVAL.min(bound.saturating_sub(elapsed));
-            let _paused: Result<(), _> =
-                run_on_runtime(async move { tokio::time::sleep(pause).await });
+        if elapsed >= liveness.ceiling {
+            return ReceiptLook::AtTheCeiling(the_ceiling_words(liveness));
         }
+        if elapsed >= A_FEW_SECONDS
+            && !told_why
+            && let LivenessRead::Alive {
+                why,
+            } = read_the_requests_liveness(liveness)
+        {
+            told_why = true;
+            warn(
+                "originSnapshotReceiptWait",
+                format!(
+                    "the wait for the {} receipt goes on after {} s: {why}; it ends when the receipt is filed or the pool's slow write group and root's pass are over",
+                    operation.word(),
+                    elapsed.as_secs()
+                )
+                .as_str(),
+            );
+        }
+        let left: std::time::Duration = if elapsed < bound {
+            bound.saturating_sub(elapsed)
+        } else {
+            match read_the_requests_liveness(liveness) {
+                LivenessRead::Alive {
+                    ..
+                } => POLL_INTERVAL,
+                LivenessRead::NotAlive {
+                    ..
+                } => return ReceiptLook::None,
+            }
+        };
+        let pause: std::time::Duration = POLL_INTERVAL.min(left);
+        let _paused: Result<(), _> = run_on_runtime(async move { tokio::time::sleep(pause).await });
     }
-    return last;
 }

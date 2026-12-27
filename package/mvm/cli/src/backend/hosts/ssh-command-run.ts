@@ -13,9 +13,13 @@ import { rm, } from 'node:fs/promises';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  openHostConnection,
+  hostConnectionStands,
+} from './open-host-connection.ts';
+import {
   hostCommandTimeoutMs,
+  hostDirectOptions,
   hostKeptOnlyOptions,
-  hostKeptOptions,
   hostProbeTimeoutMs,
   hostSshCommand,
 } from './ssh-command.ts';
@@ -23,6 +27,7 @@ import {
   hostConnectionBroke,
   hostWasNeverSent,
   runHostSsh,
+  type HostSshAnswer,
 } from './ssh-client.ts';
 import {
   hostSocketFolder,
@@ -34,6 +39,23 @@ import {
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Returned when a socket already stands, so the call may travel the connection
+ without opening it.
+ */
+const NO_OPEN_NEEDED: unique symbol = Symbol('a socket already stands, so no ssh process opens it',);
+
+/**
+ Returned when the call may go on over the kept connection.
+ */
+const CALL_GOES_ON: unique symbol = Symbol('a kept connection carries this command',);
+
+/**
+ Sockets whose successful opener left no socket behind, so this process stops
+ asking them to open a kept connection and runs directly.
+ */
+const NO_KEPT_CONNECTION_SOCKETS = new Set<string>();
 
 /**
  Raised when a host did not answer in time: asleep, off the network, or its lid
@@ -108,8 +130,13 @@ export type HostCommandAnswer = {
  @param input - text handed to standard input, when any
 
  @returns what the call answered
+
+ @example
+ ```ts
+ await runSsh({ args: ['-V'], deadlineMs: 5000, folder: '/a' });
+ ```
  */
-async function runSsh({
+export async function runSsh({
   args,
   deadlineMs,
   folder,
@@ -230,31 +257,158 @@ export async function runOnHost({
     throw new Error('no runtime folder can hold SSH message files: set XDG_RUNTIME_DIR to an absolute path',);
   }
   /**
+   Runtime folder narrowed for the closures below.
+   */
+  const folderPath: string = folder;
+  /**
    Socket of the kept connection.
    */
   const socket = await hostSocketPath({
     alias,
-    folder,
+    folder: folderPath,
   },);
   /**
-   Options of this call: the kept connection's.
+   Options of this call: it only travels the kept connection.
    */
-  const options = hostKeptOptions(socket,);
+  const options = hostKeptOnlyOptions(socket,);
+  /**
+   Runs this call directly, when no kept connection can be made.
+
+   @param retried - whether this call followed a kept connection that was gone
+
+   @returns what the call answered
+   */
+  async function sendDirectly(retried: boolean,): Promise<HostCommandAnswer> {
+    /**
+     What the direct call answered.
+     */
+    const direct = await runSsh({
+      args: [
+        ...hostDirectOptions(),
+        '-T',
+        alias,
+        ...words,
+      ],
+      deadlineMs,
+      folder: folderPath,
+      ...(input === undefined ? {} : { input, }),
+      ...(signal === undefined ? {} : { signal, }),
+    },);
+    if (direct.timedOut) {
+      throw new HostNoAnswerError({
+        alias,
+        timeoutMs: deadlineMs,
+      },);
+    }
+    if ((direct.status === undefined) || hostConnectionBroke(direct.messages,)) {
+      throw new HostConnectionBrokeError({ alias, },);
+    }
+    return {
+      retried,
+      status: direct.status,
+      stderr: direct.stderr,
+      stdout: direct.stdout,
+    };
+  }
+  if (NO_KEPT_CONNECTION_SOCKETS.has(socket,))
+    return await sendDirectly(false,);
+  /**
+   Sends this call over the kept connection.
+
+   @returns what the call answered
+   */
+  async function sendOverKept(): Promise<HostSshAnswer> {
+    return await runSsh({
+      args: [
+        ...options,
+        '-T',
+        alias,
+        ...words,
+      ],
+      deadlineMs,
+      folder: folderPath,
+      ...(input === undefined ? {} : { input, }),
+      ...(signal === undefined ? {} : { signal, }),
+    },);
+  }
+  /**
+   Opens the kept connection when its socket is not there.
+
+   @returns what the opener answered, or undefined when a socket stands
+   */
+  async function openWhenAbsent(): Promise<HostSshAnswer | typeof NO_OPEN_NEEDED> {
+    if (await hostConnectionStands(socket,))
+      return NO_OPEN_NEEDED;
+    return await openHostConnection({
+      alias,
+      deadlineMs,
+      folder: folderPath,
+      ...(signal === undefined ? {} : { signal, }),
+      socket,
+    },);
+  }
+  /**
+   Answers a call from what opening the connection answered, or undefined when
+   the opener succeeded and the call may travel it.
+
+   @param opened - what the opener answered
+
+   @param retried - whether this opener followed a connection that was never
+   sent this call
+
+   @returns the call's answer, or {@link CALL_GOES_ON} to go on
+   */
+  async function openedAnswer({
+    opened,
+    retried,
+  }: {
+    readonly opened: HostSshAnswer | typeof NO_OPEN_NEEDED;
+    readonly retried: boolean;
+  },): Promise<HostCommandAnswer | typeof CALL_GOES_ON> {
+    if ((typeof opened) === 'symbol')
+      return CALL_GOES_ON;
+    if (opened.timedOut) {
+      throw new HostNoAnswerError({
+        alias,
+        timeoutMs: deadlineMs,
+      },);
+    }
+    if ((opened.status === undefined) || hostConnectionBroke(opened.messages,)) {
+      rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);
+      await dropKeptConnection({
+        alias,
+        folder: folderPath,
+        socket,
+      },);
+      throw new HostConnectionBrokeError({ alias, },);
+    }
+    if (opened.status !== 0) {
+      return {
+        retried,
+        status: opened.status,
+        stderr: opened.stderr,
+        stdout: opened.stdout,
+      };
+    }
+    return CALL_GOES_ON;
+  }
+  /**
+   Answer of the first opener, when one ran.
+   */
+  const firstOpened = await openedAnswer({
+    opened: await openWhenAbsent(),
+    retried: false,
+  },);
+  if (firstOpened !== CALL_GOES_ON)
+    return firstOpened;
+  if (!await hostConnectionStands(socket,)) {
+    NO_KEPT_CONNECTION_SOCKETS.add(socket,);
+    return await sendDirectly(false,);
+  }
   /**
    What the call over the kept connection answered.
    */
-  const answer = await runSsh({
-    args: [
-      ...options,
-      '-T',
-      alias,
-      ...words,
-    ],
-    deadlineMs,
-    folder,
-    ...(input === undefined ? {} : { input, }),
-    ...(signal === undefined ? {} : { signal, }),
-  },);
+  const answer = await sendOverKept();
   if (answer.timedOut) {
     throw new HostNoAnswerError({
       alias,
@@ -265,24 +419,26 @@ export async function runOnHost({
     rl.warn(`the kept SSH connection to host ${alias} no longer answered, so mvm dropped it and made it again once`,);
     await dropKeptConnection({
       alias,
-      folder,
+      folder: folderPath,
       socket,
     },);
     /**
+     Answer of the opener that made the connection anew, when one ran.
+     */
+    const reopenedAnswer = await openedAnswer({
+      opened: await openWhenAbsent(),
+      retried: true,
+    },);
+    if (reopenedAnswer !== CALL_GOES_ON)
+      return reopenedAnswer;
+    if (!await hostConnectionStands(socket,)) {
+      NO_KEPT_CONNECTION_SOCKETS.add(socket,);
+      return await sendDirectly(true,);
+    }
+    /**
      What the call on the connection made again answered.
      */
-    const fresh = await runSsh({
-      args: [
-        ...options,
-        '-T',
-        alias,
-        ...words,
-      ],
-      deadlineMs,
-      folder,
-      ...(input === undefined ? {} : { input, }),
-      ...(signal === undefined ? {} : { signal, }),
-    },);
+    const fresh = await sendOverKept();
     if (fresh.timedOut) {
       throw new HostNoAnswerError({
         alias,
@@ -303,7 +459,7 @@ export async function runOnHost({
     rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);
     await dropKeptConnection({
       alias,
-      folder,
+      folder: folderPath,
       socket,
     },);
     throw new HostConnectionBrokeError({ alias, },);
@@ -314,106 +470,4 @@ export async function runOnHost({
     stderr: answer.stderr,
     stdout: answer.stdout,
   };
-}
-
-/**
- Asks the kept connection to one host to run `true`.
-
- @param alias - SSH alias of the host
-
- @returns `alive`; `full` when the server would open no more sessions; `dead` when no answer came
- 
- @example
- ```ts
- const state = await askHostConnection({ alias: 'a-host' });
- ```
- */
-export async function askHostConnection({ alias, }: { readonly alias: string; },): Promise<'alive' | 'dead' | 'full'> {
-  /**
-   Folder sockets stand in, when one can be used.
-   */
-  const folder = await hostSocketFolder();
-  if (folder === NO_HOST_SOCKET_FOLDER)
-    return 'dead';
-  /**
-   Socket of this host.
-   */
-  const socket = await hostSocketPath({
-    alias,
-    folder,
-  },);
-  /**
-   What the probe answered.
-   */
-  const answer = await runSsh({
-    args: [
-      ...hostKeptOnlyOptions(socket,),
-      '-T',
-      alias,
-      'true',
-    ],
-    deadlineMs: hostProbeTimeoutMs(),
-    folder,
-  },);
-  if ((!answer.timedOut) && (answer.status === 0))
-    return 'alive';
-  return answer.messages
-    .includes('session request failed',) ? 'full' : 'dead';
-}
-
-/**
- Tells the process behind one host's socket to end, and removes the socket.
-
- @param alias - SSH alias of the host
-
- @param operation - `stop` lets running calls finish; `exit` ends them too
- 
- @example
- ```ts
- await endHostConnection({ alias: 'a-host', operation: 'exit' });
- ```
- */
-export async function endHostConnection({
-  alias,
-  operation,
-}: {
-  readonly alias: string;
-  readonly operation: 'exit' | 'stop';
-},): Promise<void> {
-  /**
-   Folder sockets stand in, when one can be used.
-   */
-  const folder = await hostSocketFolder();
-  if (folder === NO_HOST_SOCKET_FOLDER)
-    return;
-  /**
-   Socket of this host.
-   */
-  const socket = await hostSocketPath({
-    alias,
-    folder,
-  },);
-  if (operation === 'exit') {
-    await dropKeptConnection({
-      alias,
-      folder,
-      socket,
-    },);
-    return;
-  }
-  await runSsh({
-    args: [
-      '-o',
-      `ControlPath=${socket}`,
-      '-O',
-      operation,
-      alias,
-    ],
-    deadlineMs: hostProbeTimeoutMs(),
-    folder,
-  },);
-  await rm(
-    socket,
-    { force: true, },
-  );
 }

@@ -185,28 +185,6 @@ pub const RENTED_PNPM_PREFIX: &str = "/home/ubuntu/git-policy-cli-rented/pnpm";
 pub const RENTED_PANTS_PREFIX: &str = "/home/ubuntu/git-policy-cli-rented/pants";
 
 /// What:
-///  `RENTED_LAUNCHER_PATH` is where the environment launcher command is installed.
-/// Why:
-///  The gate scripts and checks start `launcher` by name from this path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RENTED_LAUNCHER_PATH = '/usr/local/bin/launcher';
-/// ```
-pub const RENTED_LAUNCHER_PATH: &str = "/usr/local/bin/launcher";
-
-/// What:
-///  `RENTED_ENVIRONMENT_LAUNCHER_ENTRY` is the launcher's built entry point inside the unpacked tree.
-/// Why:
-///  The installed launcher command delegates to this Node program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RENTED_ENVIRONMENT_LAUNCHER_ENTRY = `${RENTED_MACHINE_ROOT}/repository/package/environment/launcher/bundle/node/bin.mjs`;
-/// ```
-pub const RENTED_ENVIRONMENT_LAUNCHER_ENTRY: &str = "/home/ubuntu/git-policy-cli-rented/repository/package/environment/launcher/bundle/node/bin.mjs";
-
-/// What:
 ///  `RENTED_OPENSSH_PREFIX` is the prefix the OpenSSH release is built into.
 /// Why:
 ///  The terminal controls start this sshd and never the machine's own.
