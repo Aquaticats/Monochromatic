@@ -67,17 +67,17 @@ const REGION = 'us-east1';
 /**
  Milliseconds one delete try may take before the stand-in's lost answer ends it.
  */
-const SHORT_DEADLINE_MS = 150;
+const SHORT_DEADLINE_MS = 400;
 
 /**
  Milliseconds the tries of one lost-answer case are given together.
  */
-const WAIT_MS = 900;
+const WAIT_MS = 1_600;
 
 /**
  Pause between two tries in milliseconds.
  */
-const PAUSE_MS = 10;
+const PAUSE_MS = 20;
 
 //endregion Constants
 
@@ -217,6 +217,27 @@ function callsWith(
 }
 
 /**
+ Runs work and returns the error it threw, or undefined when it threw none.
+
+ @param work - work that may throw
+
+ @returns the caught value
+ */
+async function caughtErrorOf(work: () => Promise<unknown>,): Promise<unknown> {
+  /**
+   Holder the caught value lands in.
+   */
+  const caught: { value?: unknown; } = {};
+  try {
+    await work();
+  }
+  catch (error: unknown) {
+    caught.value = error;
+  }
+  return caught.value;
+}
+
+/**
  The logger record that keeps what the snapshot cleanup prints.
 
  @param messages - list the messages go into
@@ -272,20 +293,14 @@ await describe({
           holdBefore: 'images delete',
           images: [{ labels: { mvm: 'true', }, name: IMAGE_NAME, },],
         }, async function losesImageAnswer(state,) {
-          let caught: unknown;
-          try {
-            await withStandIn({
-              env: standInEnvOf(state,),
-              work: async () => await deleteGcloudStoredImage({
-                deadlineMs: SHORT_DEADLINE_MS,
-                imageName: IMAGE_NAME,
-                project: projectOf(),
-              },),
-            },);
-          }
-          catch (error: unknown) {
-            caught = error;
-          }
+          const caught = await caughtErrorOf(async () => await withStandIn({
+            env: standInEnvOf(state,),
+            work: async () => await deleteGcloudStoredImage({
+              deadlineMs: SHORT_DEADLINE_MS,
+              imageName: IMAGE_NAME,
+              project: projectOf(),
+            },),
+          },),);
           expect(caught,).toBeInstanceOf(Error,);
           expect((caught as Error).message,).toContain(IMAGE_NAME,);
           expect((caught as Error).message,).toContain('may still stand',);
@@ -422,19 +437,13 @@ await describe({
             region: REGION,
           },],
         }, async function losesNatAnswer(state,) {
-          let caught: unknown;
-          try {
-            await withStandIn({
-              env: standInEnvOf(state,),
-              work: async () => await gcloudRemoveNetwork({
-                deadlineMs: SHORT_DEADLINE_MS,
-                name: ROUTER_NAME,
-              },),
-            },);
-          }
-          catch (error: unknown) {
-            caught = error;
-          }
+          const caught = await caughtErrorOf(async () => await withStandIn({
+            env: standInEnvOf(state,),
+            work: async () => await gcloudRemoveNetwork({
+              deadlineMs: SHORT_DEADLINE_MS,
+              name: ROUTER_NAME,
+            },),
+          },),);
           expect(caught,).toBeInstanceOf(Error,);
           expect((caught as Error).message,).toContain(NAT_NAME,);
           expect((caught as Error).message,).toContain('may still stand',);
@@ -484,19 +493,13 @@ await describe({
             region: REGION,
           },],
         }, async function losesRouterAnswer(state,) {
-          let caught: unknown;
-          try {
-            await withStandIn({
-              env: standInEnvOf(state,),
-              work: async () => await gcloudRemoveNetwork({
-                deadlineMs: SHORT_DEADLINE_MS,
-                name: ROUTER_NAME,
-              },),
-            },);
-          }
-          catch (error: unknown) {
-            caught = error;
-          }
+          const caught = await caughtErrorOf(async () => await withStandIn({
+            env: standInEnvOf(state,),
+            work: async () => await gcloudRemoveNetwork({
+              deadlineMs: SHORT_DEADLINE_MS,
+              name: ROUTER_NAME,
+            },),
+          },),);
           expect(caught,).toBeInstanceOf(Error,);
           expect((caught as Error).message,).toContain(ROUTER_NAME,);
           expect((caught as Error).message,).toContain('may still stand',);

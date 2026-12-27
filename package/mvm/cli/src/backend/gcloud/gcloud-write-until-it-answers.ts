@@ -147,26 +147,26 @@ function unansweredAfterTheBound({
  resource and the fields its listing names it by.
  */
 export type GcloudDeleteConfirmGone =
-    | {
-      readonly kind: 'disks' | 'instances';
-      readonly name: string;
-      readonly zone: string
-    }
-    | {
-      readonly kind: 'images' | 'snapshots';
-      readonly name: string
-    }
-    | {
-      readonly kind: 'routers';
-      readonly name: string;
-      readonly region: string
-    }
-    | {
-      readonly kind: 'router-nats';
-      readonly name: string;
-      readonly region: string;
-      readonly router: string
-    };
+  | {
+    readonly kind: 'disks' | 'instances';
+    readonly name: string;
+    readonly zone: string
+  }
+  | {
+    readonly kind: 'images' | 'snapshots';
+    readonly name: string
+  }
+  | {
+    readonly kind: 'routers';
+    readonly name: string;
+    readonly region: string
+  }
+  | {
+    readonly kind: 'router-nats';
+    readonly name: string;
+    readonly region: string;
+    readonly router: string
+  };
 
 /**
  Reads the listed resource once to decide whether a delete whose call stayed
@@ -297,9 +297,10 @@ async function writeResourceIsGone({
     },);
     if (router === undefined)
       return true;
-    return !router.nats.some(function sameNat(nat,) {
-      return nat.name === confirmGone.name;
-    },);
+    return !router.nats
+      .some(function sameNat(nat,) {
+        return nat.name === confirmGone.name;
+      },);
   }
   catch (error: unknown) {
     l.debug(`the listing that would decide the delete of ${confirmGone.name} could not be read: ${String(error,)}`,);
