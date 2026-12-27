@@ -40,7 +40,9 @@ export function packageTestLegGroupOf({ text, }: { readonly text: string; },): P
    */
   const trimmed = text.trim();
   if (trimmed === '') return 'all';
-  if ((trimmed === 'github') || (trimmed === 'namespace') || (trimmed === 'all')) return trimmed;
+  if (trimmed === 'github') return 'github';
+  if (trimmed === 'namespace') return 'namespace';
+  if (trimmed === 'all') return 'all';
   throw new Error(`GROUP takes all, github or namespace, not ${JSON.stringify(trimmed,)}`,);
 }
 

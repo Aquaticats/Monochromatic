@@ -265,7 +265,7 @@ export function shardMatrixOf({
         shard: index + 1,
         shards,
         ...(namespaceOf?.(index,) === true ? { namespace: true, } : {}),
-        ...(extra === undefined ? {} : extra),
+        ...extra,
       };
     },
   ),);
