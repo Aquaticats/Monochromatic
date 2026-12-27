@@ -241,6 +241,9 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   // A release build's probe of the image that compiles it, whose run lines carry the step's memory and CPU bounds and
   // the workflow's CONTAINER_EXTRA_OPTIONS.
   { path: 'package/monorepo-task/core-exec/src/record-rust-toolchain-of-container-image.ts', role: 'starts' as const, },
+  // The agent-wall release step that starts its test container with the job's BUILD_* bounds and CONTAINER_EXTRA_OPTIONS;
+  // its export and publish subcommands copy from or remove that container and start none.
+  { path: 'package/monorepo-task/core-exec/src/agent-wall-release-step.ts', role: 'starts' as const, },
   // The step of playwright-image.yml that starts the freshly built image before it is pushed, with the helper's bounds.
   { path: 'package/monorepo-task/core-exec/src/playwright-image-start-check.ts', role: 'starts' as const, },
   // The step that prepares a Namespace machine names `podman` as an Ubuntu package to install and starts no container.
