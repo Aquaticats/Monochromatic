@@ -129,8 +129,16 @@ pub(super) fn standing_receipt_text(
     let path: PathBuf = origin_snapshot_receipts()
         .directory()
         .join(clone_guid.file_name());
-    return crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(
+    if let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(
         path.as_path(),
+    ) {
+        return Some(text);
+    }
+    let fallback_path: PathBuf = ReceiptsFolder::live()
+        .directory()
+        .join(ReceiptsFolder::origin_snapshot_entry_name(clone_guid));
+    return crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(
+        fallback_path.as_path(),
     )
     .ok();
 }
@@ -155,7 +163,17 @@ pub(super) fn look_at_the_receipt_in(
     nonce: &str,
     operation: MountOperation,
 ) -> ReceiptLook {
-    return receipt_look_of(clone_guid, nonce, operation, folder.read(clone_guid));
+    let primary: ReceiptLook =
+        receipt_look_of(clone_guid, nonce, operation, folder.read(clone_guid));
+    if !matches!(primary, ReceiptLook::None) {
+        return primary;
+    }
+    return receipt_look_of(
+        clone_guid,
+        nonce,
+        operation,
+        ReceiptsFolder::live().read_origin_snapshot_answer(clone_guid),
+    );
 }
 
 /// Wait until the handler files an answer to this add's request,

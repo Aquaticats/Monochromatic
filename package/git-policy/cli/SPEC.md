@@ -6679,6 +6679,15 @@ and every step reads the state a kill at the step before it leaves:
   since a record names the nonce,
   so the person's own `doctor` reads them while no other account does,
   and files its receipt under `/run/git-worktree-origin-snapshot-mount-results/<clone GUID>`.
+  When root cannot make its own origin snapshot folders,
+  a refusal is filed in the clone mount results folder `/run/git-worktree-clone-mount-results/<clone GUID>.origin-snapshot`,
+  and the add's wait reads it there,
+  naming the act and path that failed,
+  the system's own words and AppArmor's local rules as one thing to look at;
+  a results folder that does not exist yet is the ordinary state before the first answer and no reading error,
+  and the sweep records an origin snapshot refusal as a journal entry because ZED sends standard error to `/dev/null`.
+  The suffixed name keeps old and new clone-mount receipt readers from taking it for a clone receipt,
+  and like a clone receipt nothing removes it when its clone is gone.
   It refuses a request naming another dataset,
   snapshot,
   creation transaction or account,
@@ -12292,6 +12301,15 @@ the sweep's state (`finished`,
 `failed` or `never`) and its nonce
 where one applies,
 and the time with its offset.
+The account's half and root's half are installed separately,
+so this v1 record keeps its exact shape in every release.
+Root writes whether the installed root half could make and use every folder this release needs,
+including the origin snapshot mount and results folders,
+into a separate root-owned `0644` file named `root-folders` beside it,
+which only `doctor` reads.
+A missing `root-folders` file is said plainly as this root half does not say,
+with no finding;
+a not-ready state is a finding under `folders` and an `unknown` state is unknown.
 
 An attach is admitted only when the record names this boot,
 the caller's pool and the caller's checkout,

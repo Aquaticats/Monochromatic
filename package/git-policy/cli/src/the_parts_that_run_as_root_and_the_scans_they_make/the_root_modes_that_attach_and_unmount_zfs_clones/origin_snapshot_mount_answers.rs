@@ -113,13 +113,44 @@ pub(crate) fn answer_origin_snapshot_request(
         )
         .map(Some);
     }
-    return match request.operation {
+    let answer: Result<String, String> = match request.operation {
         MountOperation::Mount => mount_for_request(
             places, calls, &request, verified, facts, checkout, boot, time,
-        )
-        .map(Some),
+        ),
         MountOperation::Unmount => {
-            unmount_for_request(places, calls, &request, verified, facts, boot, time).map(Some)
+            unmount_for_request(places, calls, &request, verified, facts, boot, time)
+        }
+    };
+    return match answer {
+        Ok(line) => Ok(Some(line)),
+        Err(said) => {
+            warn(TAG, said.as_str());
+            // What: an answer that failed without filing a receipt gets a refusal filed where the account looks.
+            // Why:  the account learns at once which act and path failed, and names AppArmor's rules as a place to look; a failed unmount's own Cancelled receipt stays.
+            let already_filed: bool = matches!(
+                places.receipts.read(verified.dataset),
+                Ok(Some(receipt))
+                    if receipt.nonce == request.nonce
+                        && receipt.operation == request.operation
+            );
+            if already_filed {
+                return Err(said);
+            }
+            match refuse_with_receipt(
+                places,
+                verified,
+                &request.nonce,
+                request.operation,
+                "places",
+                said.clone(),
+                boot,
+                time,
+            ) {
+                Ok(_line) => Err(said),
+                Err(filing) => Err(format!(
+                    "{said}; and filing the refusal where the account looks failed too: {filing}"
+                )),
+            }
         }
     };
 }

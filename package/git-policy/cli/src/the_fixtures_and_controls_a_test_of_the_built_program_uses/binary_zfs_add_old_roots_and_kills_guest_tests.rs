@@ -1840,3 +1840,79 @@ fn the_same_add_after_the_proof_fallback_before_checkout_keeps_a_person_file_and
     fixture.write_the_cache_pin();
     _restore.forget();
 }
+
+/// Remove a blocker file where the root half must make its folders,
+/// so the next arm starts clean.
+struct FolderBlocker {
+    path: PathBuf,
+}
+
+impl Drop for FolderBlocker {
+    fn drop(&mut self) {
+        let _removed: std::io::Result<()> = std::fs::remove_file(self.path.as_path());
+    }
+}
+
+/// A root half that cannot make its new folders files the refusal where the add reads it,
+/// so the add stops in today's order at once and prints the failed path and AppArmor's rules.
+#[test]
+fn a_root_half_that_cannot_make_its_folders_files_the_refusal_and_the_add_stops_at_once() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let _restore = fixture.shared_restore(Some("folder-refusal"));
+    let name: &str = "folder-refusal";
+    fixture.clear_the_slot(name);
+    fixture.prepare_the_real_handler();
+    let blocked: PathBuf = PathBuf::from(ORIGIN_SNAPSHOT_MOUNTS_FOLDER);
+    if let Ok(metadata) = std::fs::symlink_metadata(blocked.as_path()) {
+        if metadata.is_dir() {
+            std::fs::remove_dir_all(blocked.as_path())
+                .expect("the old origin snapshots folder is removed");
+        } else {
+            std::fs::remove_file(blocked.as_path()).expect("the old blocker file is removed");
+        }
+    }
+    if let Some(parent) = blocked.parent() {
+        std::fs::create_dir_all(parent).expect("the sweep base folder is made");
+    }
+    std::fs::write(blocked.as_path(), b"not a folder\n")
+        .expect("the blocker stands where the folder goes");
+    let _blocker: FolderBlocker = FolderBlocker {
+        path: blocked.clone(),
+    };
+    let started: std::time::Instant = std::time::Instant::now();
+    let output: Output = fixture.run_add_with_the_real_handler(name);
+    let elapsed: std::time::Duration = started.elapsed();
+    let said: String = format!(
+        "{}{}",
+        String::from_utf8_lossy(output.stdout.as_slice()),
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert!(
+        output.status.success(),
+        "the add finishes in today's order: {said}"
+    );
+    assert!(
+        elapsed < std::time::Duration::from_secs(15),
+        "the add stops at once and does not wait twenty seconds for an absent answer ({} ms): {said}",
+        elapsed.as_millis()
+    );
+    assert!(
+        said.contains("the root half refused the origin snapshot mount request"),
+        "the add's line names the refusal: {said}"
+    );
+    assert!(
+        said.contains(blocked.to_str().expect("a text path")),
+        "the add's line names the path that could not be made: {said}"
+    );
+    assert!(
+        said.contains("AppArmor"),
+        "the add's line names AppArmor's local rules as one thing to look at: {said}"
+    );
+    let _record: BindingRecord = assert_good_worktree(&fixture, name);
+    drop(_blocker);
+    fixture.clear_the_slot(name);
+    _restore.forget();
+}

@@ -91,6 +91,7 @@ export const asRoot = [
   'a_status_that_refreshes_times_between_the_snapshot_and_the_proof_refuses_nothing',
   'an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing',
   'old_roots_and_kills::a_root_half_without_the_request_ends_in_todays_order_and_says_so',
+  'old_roots_and_kills::a_root_half_that_cannot_make_its_folders_files_the_refusal_and_the_add_stops_at_once',
   'old_roots_and_kills::a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_its_own',
   'old_roots_and_kills::a_kill_after_the_silent_root_checkout_then_the_same_add_and_remove_finish',
   'old_roots_and_kills::a_kill_at_each_way_back_stop_then_the_same_add_and_remove_leave_nothing',

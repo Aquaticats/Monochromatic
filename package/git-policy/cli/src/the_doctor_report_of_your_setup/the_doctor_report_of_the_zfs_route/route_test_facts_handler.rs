@@ -37,7 +37,10 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     RESULTS_DIRECTORY_MODE,
     ROOT_OWNER,
 };
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness::ReadinessFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness::{
+    FoldersFacts,
+    ReadinessFacts,
+};
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_unresolved_requests::RequestFacts;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_zed_wiring::HandlerWiringFacts;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
@@ -102,6 +105,10 @@ pub(crate) fn healthy_readiness() -> ReadinessFacts {
         boot: String::from(LIVE_BOOT),
         pool: ReadyState::Ready,
         checkout: ReadyState::Ready,
+        folders: FoldersFacts::Read {
+            state: ReadyState::Ready,
+            detail: String::new(),
+        },
         sweep: String::from("finished"),
     };
 }

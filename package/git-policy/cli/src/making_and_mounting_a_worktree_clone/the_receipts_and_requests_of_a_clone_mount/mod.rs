@@ -197,6 +197,10 @@ pub mod clone_mount_readiness_admission;
 /// The readiness record's parse.
 pub mod clone_mount_readiness_parse;
 
+/// The root half's own folders record,
+/// written beside the v1 readiness record and read by doctor alone.
+pub(crate) mod root_folders_record;
+
 /// The root-owned readiness directory and its file.
 pub mod clone_mount_readiness_file;
 

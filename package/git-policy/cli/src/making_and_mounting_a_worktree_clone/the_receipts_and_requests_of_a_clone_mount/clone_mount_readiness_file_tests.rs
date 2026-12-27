@@ -423,3 +423,44 @@ fn a_record_no_reader_accepts_is_not_written_and_a_leftover_does_not_block() {
         "the sibling is renamed over the record"
     );
 }
+
+/// The root half's own folders record stands beside the readiness record,
+/// reads back whole,
+/// and is absent before any root half writes one.
+#[test]
+fn the_root_folders_record_round_trips_beside_the_readiness_record() {
+    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_folders_record::{
+        RootFoldersFile,
+        RootFoldersRecord,
+    };
+    let readiness: ReadinessFile = live_file("root-folders-round-trip");
+    let folders: RootFoldersFile =
+        RootFoldersFile::at(readiness.directory().to_path_buf(), this_uid());
+    assert_eq!(
+        folders
+            .read()
+            .expect("a missing folders record is no refusal"),
+        None
+    );
+    let record: RootFoldersRecord = RootFoldersRecord {
+        boot: String::from(BOOT),
+        state: ReadyState::NotReady,
+        detail: String::from(
+            "the origin snapshot mount base folder could not be made: create /run/git-worktree-clone-mount-sweeps/origin-snapshots: Permission denied (os error 13). When this program runs under an AppArmor profile such as `zed`, check its local rules under /etc/apparmor.d/local/ as one thing that can refuse a root write",
+        ),
+        time: String::from("2026-11-21T15:00:00Z"),
+    };
+    folders
+        .publish(&record)
+        .expect("the folders record is published");
+    assert_eq!(
+        folders.read().expect("the folders record is read"),
+        Some(record)
+    );
+    assert_eq!(
+        readiness
+            .read()
+            .expect("the v1 record is untouched by the folders record"),
+        None
+    );
+}

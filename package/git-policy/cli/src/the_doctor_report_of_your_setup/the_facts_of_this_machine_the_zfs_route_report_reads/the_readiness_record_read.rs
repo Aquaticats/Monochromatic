@@ -23,10 +23,14 @@
 
 /// What the latest record answered,
 /// with the states the check compares.
-use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness::ReadinessFacts;
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::handler_checks_readiness::{
+    FoldersFacts,
+    ReadinessFacts,
+};
 /// The handler's own reader of the record,
 /// and its refusal.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadinessFile;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_folders_record::RootFoldersFile;
 /// The record the reader parsed,
 /// and the word its sweep state is written as.
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadinessRecord;
@@ -68,10 +72,26 @@ pub(crate) fn the_readiness_facts(readiness: &ReadinessFile) -> ReadinessFacts {
             ),
         };
     };
+    // What: the root half's own folders record stands beside the v1 record and is read only here.
+    // Why:  a missing one means this root half does not say, no finding, while the v1 record keeps every mixed install readable.
+    let folders_file: RootFoldersFile =
+        RootFoldersFile::at(readiness.directory().to_path_buf(), readiness.owner());
+    let folders: FoldersFacts = match folders_file.read() {
+        Ok(None) => FoldersFacts::Unsaid,
+        Ok(Some(folders_record)) if folders_record.boot != filed.boot => FoldersFacts::Unsaid,
+        Ok(Some(folders_record)) => FoldersFacts::Read {
+            state: folders_record.state,
+            detail: folders_record.detail,
+        },
+        Err(why) => FoldersFacts::Unreadable {
+            why,
+        },
+    };
     return ReadinessFacts::Read {
         boot: filed.boot,
         pool: filed.pool_state,
         checkout: filed.checkout_state,
+        folders,
         sweep: String::from(filed.sweep_state.word()),
     };
 }

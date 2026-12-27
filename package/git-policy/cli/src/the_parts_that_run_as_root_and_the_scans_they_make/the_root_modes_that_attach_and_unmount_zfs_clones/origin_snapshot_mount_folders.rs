@@ -102,27 +102,29 @@ pub(super) fn grant_account_access(
 
 /// Make and prove the folders and return the base folder's descriptor.
 /// `account` gets access to the record folder through its own ACL entry when named.
-pub(super) fn prepare_base(
+pub(crate) fn prepare_base(
     places: &OriginSnapshotMountPlaces,
     account: Option<u32>,
 ) -> Result<File, String> {
     if let Err(refusal) = make_and_prove(places.base.as_path(), places.root_owner, BASE_MODE) {
         return Err(format!(
-            "the origin snapshot mount base folder {} cannot be used ({refusal:?})",
-            places.base.display()
+            "the origin snapshot mount base folder {} cannot be made: {}. When this program runs under an AppArmor profile such as `zed`, check its local rules under /etc/apparmor.d/local/ as one thing that can refuse a root write",
+            places.base.display(),
+            refusal.message()
         ));
     }
     let records: PathBuf = places.records();
     if let Err(refusal) = make_and_prove(records.as_path(), places.root_owner, RECORDS_FOLDER_MODE)
     {
         return Err(format!(
-            "the origin snapshot mount record folder {} cannot be used ({refusal:?})",
-            records.display()
+            "the origin snapshot mount record folder {} cannot be made: {}. When this program runs under an AppArmor profile such as `zed`, check its local rules under /etc/apparmor.d/local/ as one thing that can refuse a root write",
+            records.display(),
+            refusal.message()
         ));
     }
     if let Err(refusal) = places.receipts.prepare() {
         return Err(format!(
-            "the origin snapshot mount receipt folder {} cannot be used ({})",
+            "the origin snapshot mount receipt folder {} cannot be made: {}. When this program runs under an AppArmor profile such as `zed`, check its local rules under /etc/apparmor.d/local/ as one thing that can refuse a root write",
             places.receipts.directory().display(),
             refusal.message()
         ));
