@@ -46,12 +46,16 @@ pub(super) fn detached_expected(
     held: &Held,
     intent: &Intent,
 ) -> String {
-    if held.reference.is_head()
-        && let Some(landed) = held.behind.last()
-    {
-        return landed.clone();
+    if held.reference.is_head() {
+        if let Some(sequence) = held.behind_seqs.last()
+            && let Some(done) = finished_intent_of(held.journal.as_path(), *sequence)
+        {
+            return done.new.clone();
+        }
+        if let Some(landed) = held.behind.last() {
+            return landed.clone();
+        }
     }
-    let _ = finished_intent_of;
     return intent.old.clone();
 }
 
