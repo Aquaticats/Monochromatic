@@ -91,6 +91,13 @@ pub(crate) const STATE_WAIT: Duration = Duration::from_secs(20);
 /// so every stand-in shares one named minute that a failing control can wait out.
 pub(crate) const STAND_IN_HANG_LIMIT: Duration = Duration::from_secs(60);
 
+/// How often a control repeats a wait that came out too long before it calls it too long.
+/// Why:
+/// A stalled machine only ever adds time to a wait,
+/// and a program that spends a second budget spends it on every try,
+/// so one try inside the limit proves the claim and a single stall proves nothing.
+pub(crate) const TRIES_BESIDE_A_STALL: usize = 3;
+
 /// The prefix of the line a test that cannot run prints,
 /// which names the test between brackets.
 /// A reader or a script can find it,

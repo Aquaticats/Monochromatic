@@ -690,29 +690,37 @@ fn a_discovery_that_cannot_reap_its_child_returns_at_the_deadline_and_says_so() 
     let control_started = Instant::now();
     let _control = detect_route(&settings).expect_err("a silent manager is a missing capability");
     let control: Duration = control_started.elapsed();
-    arm(Point::ReapStuck);
-    let started = Instant::now();
+    let limit: Duration = control + control / 2;
+    let mut shortest: Duration = Duration::MAX;
+    for _ in 0..crate::cgroup_test_support::TRIES_BESIDE_A_STALL {
+        arm(Point::ReapStuck);
+        let started = Instant::now();
 
-    let refused = detect_route(&settings)
-        .expect_err("a manager that does not answer is a missing capability");
-    let elapsed: Duration = started.elapsed();
+        let refused = detect_route(&settings)
+            .expect_err("a manager that does not answer is a missing capability");
+        let elapsed: Duration = started.elapsed();
 
+        assert!(
+            !crate::failpoints::fires(Point::ReapStuck),
+            "the reaping fault was never reached, so the report did not come from it"
+        );
+        assert!(refused.to_string().contains("did not answer"), "{refused}");
+        assert!(
+            refused.to_string().contains("could not be reaped"),
+            "the unreaped child was not reported: {refused}"
+        );
+        assert!(
+            elapsed >= bound,
+            "the discovery returned after {elapsed:?}, before its deadline of {bound:?}"
+        );
+        shortest = shortest.min(elapsed);
+        if shortest < limit {
+            break;
+        }
+    }
     assert!(
-        !crate::failpoints::fires(Point::ReapStuck),
-        "the reaping fault was never reached, so the report did not come from it"
-    );
-    assert!(refused.to_string().contains("did not answer"), "{refused}");
-    assert!(
-        refused.to_string().contains("could not be reaped"),
-        "the unreaped child was not reported: {refused}"
-    );
-    assert!(
-        elapsed >= bound,
-        "the discovery returned after {elapsed:?}, before its deadline of {bound:?}"
-    );
-    assert!(
-        elapsed < control + control / 2,
-        "the discovery with the fault returned after {elapsed:?}, beside a control run of {control:?} on the same bound of {bound:?}: a second budget was spent"
+        shortest < limit,
+        "the discovery with the fault returned after {shortest:?} at the shortest, beside a control run of {control:?} on the same bound of {bound:?}: a second budget was spent"
     );
 }
 
