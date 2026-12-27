@@ -1491,6 +1491,10 @@ fn start_the_arm_program(
 /// expect(() => startTheTestBinaryArm(root, 'missing-test', 'the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::no_such_test')).toThrow(/ran no test/);
 /// ```
 #[test]
+#[allow(
+    clippy::zombie_processes,
+    reason = "the arm returns a child only after its facts file appears, and this name makes its own facts wait panic before it can return"
+)]
 fn a_missing_child_test_name_is_refused() {
     // The missing name is one no test of this binary answers to.
     let missing: &str = "the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::no_such_test";
