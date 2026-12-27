@@ -1433,8 +1433,7 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
   one warning line names the missing volume or room and the job continues without the cache.
   Otherwise it bind-mounts `.cargo/registry`,
   `.cargo/git`,
-  `.cargo/build` and `.local/share/pnpm` from `/cache` into
-  the runner's home folder,
+  `.cargo/build` and `.local/share/pnpm` from `/cache` into the runner's home folder,
   binds the file `/cache/.cargo/file-times.json` onto `<home>/.cargo/file-times.json`,
   and binds the checkout folder `package/ide/app/target` from `/cache/workspace/package/ide/app/target`
   because the IDE's test and window tasks override `CARGO_BUILD_BUILD_DIR` there.
@@ -1442,8 +1441,7 @@ On a Namespace machine it gives the job what a GitHub machine has and what the c
   `[build] build-dir = "<home>/.cargo/build/{workspace-path-hash}"`,
   `[build] fingerprint = "content"` and `[unstable] checksum-freshness = true`.
   `checksum-freshness` alone does nothing:
-  Cargo selects content fingerprints only when
-  `build.fingerprint` also names `content`,
+  Cargo selects content fingerprints only when `build.fingerprint` also names `content`,
   and files a build script names keep mtime comparison.
   It clears the build folder,
   the IDE target folder and the file-time list when the marker `.namespace-toolchain` names another toolchain than the one
@@ -1485,6 +1483,13 @@ So the volumes with a list have names of their own,
 `push-checks-<check>-with-file-times`,
 which such a branch does not ask for.
 A change of what the list means gives the volumes a new name again.
+A new name costs a day of slow runs:
+[a volume lies on the computer whose job wrote it][namespace-volumes] and spreads to the others job by job,
+and a machine on a computer without it starts with an empty one.
+After the rename of 2026-12-26 that met 10 of the next 14 Rust jobs,
+where 3 of 18 had been empty before.
+So rename only when the old builds would be wrong,
+and release the old name with `nsc volume release <name>`.
 
 After the job installs its system packages,
 the watched system library folder `/usr/lib/x86_64-linux-gnu`
@@ -6514,3 +6519,5 @@ The owner's decision and the proof design it replaced are
 bash-output-filter:
   output passed the filter's 120000-byte bound,
   forwarding 94464 bytes after it unfiltered
+
+[namespace-volumes]: https://namespace.so/docs/architecture/storage/cache-volumes#cache-hits-and-misses

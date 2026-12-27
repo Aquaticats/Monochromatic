@@ -115,10 +115,15 @@ Being worked on:
     Since 2026-12-26T19:02:22-05:00 the window apps' Slint is not built again either:
     their tests took 163 seconds at most where they had taken 387 with an empty volume
     (runs 52027759717 and 52026220416).
-    Namespace gives a machine an empty volume now and then,
-    whatever a job wrote:
-    of four volumes written two and a half minutes earlier two came back
-    (run 52020350294).
+    A volume lies on one of Namespace's computers and spreads to the others with each job,
+    so a machine on one that has none yet starts with an empty volume.
+    The rename of these volumes at 2026-12-26T18:37:51-05:00 began that anew:
+    10 of the 14 Rust jobs until 20:44 found an empty one,
+    where 3 of 18 had under the old names,
+    and the Rust tests of push run 52037593476 took 19 minutes for it.
+    Count them again on 2026-12-28;
+    if more than one in five is still empty,
+    try a compiler cache that lies on no single computer (`nsc cache sccache`).
   - Tests that only fail beside others on a busy machine show up now,
     and each is mended where it goes wrong.
     The player's session took elapsed time out of the tests of the desktop app,
