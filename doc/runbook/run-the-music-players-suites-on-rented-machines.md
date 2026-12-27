@@ -36,7 +36,7 @@ delete it with `gcloud compute disks delete mvm-<name> --zone=<its zone>`.
 
 ```sh
 # the worktree's root
-./node_modules/.bin/launcher exec -- mvm --backend auto run-commit --needs-vm own-kernel \
+mvm --backend auto run-commit --needs-vm own-kernel \
   --name mp-android-1 --vcpus 4 --memory 16 -- \
   "cd package/music-player/android-app && ./gradlew --console=plain :app:testDebugUnitTest"
 ```
@@ -62,7 +62,7 @@ because Maven Central refuses some downloads to Beam's machines
 
 ```sh
 # the worktree's root
-./node_modules/.bin/launcher exec -- mvm --backend auto run-commit --needs-vm own-kernel \
+mvm --backend auto run-commit --needs-vm own-kernel \
   --name mp-desktop-1 --vcpus 4 --memory 16 -- \
   "sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq \
    && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
