@@ -377,7 +377,8 @@ fixture untouched.
     which mkvmerge's chapter XML did not create).
 
 This covers all 25 missing-element `ok_or` messages in `symphonia-format-mkv-0.6.1/src/segment.rs`;
-22 were made and probed and the three listed above were not.
+22 were made and probed,
+and the three under "Not tried with invented fixtures" were not.
 
 ## Verified workarounds
 
