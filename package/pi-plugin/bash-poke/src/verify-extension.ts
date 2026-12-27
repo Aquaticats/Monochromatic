@@ -11,8 +11,8 @@
 
  The factory reads the active Pi profile when it registers.
  The runner temporarily removes the profile override and supplies a disposable home.
- It resolves the shell from `PATH` and registers; a `user_bash` handler sends the
- poke, which this verification registers and never drives.
+ It registers the handlers; the shell is resolved when a `user_bash` command is
+ typed, which this verification registers and never drives.
 
  @module
  */
