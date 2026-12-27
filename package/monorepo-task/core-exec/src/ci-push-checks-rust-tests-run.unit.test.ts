@@ -322,8 +322,12 @@ await describe({
             const calls: number[] = [];
             /**
              What became of one crate whose task always leaves the given output.
+
+             @param output - the task output
+
+             @returns its verdict, or `missing` for no outcome
              */
-            const outcomeOf = async function outcomeOf(output: string,): Promise<string | undefined> {
+            async function outcomeOf(output: string,): Promise<string> {
               const index = calls.length;
               calls.push(0,);
               const outcomes = await testCrates({
@@ -347,10 +351,14 @@ await describe({
                 print: function quiet() {},
                 printError: function quiet() {},
               },);
-              return outcomes[0]?.verdict;
-            };
+              return outcomes[0]?.verdict ?? 'missing';
+            }
             expect(await outcomeOf(`${PASSING}\n${LOST_DIGEST_OUTPUT}`,),).toBe('failed',);
-            expect(await outcomeOf(LOST_DIGEST_OUTPUT.replace(PANTS_LOST_DIGEST_ANSWER, 'Missing digest:',),),).toBe('failed',);
+            /**
+             Another answer with the lost-process clause removed.
+             */
+            const otherAnswer = LOST_DIGEST_OUTPUT.replace(PANTS_LOST_DIGEST_ANSWER, 'Missing digest:',);
+            expect(await outcomeOf(otherAnswer,),).toBe('failed',);
             expect(await outcomeOf(LOST_DIGEST_OUTPUT,),).toBe('failed',);
             expect(calls,).toEqual([
               1,

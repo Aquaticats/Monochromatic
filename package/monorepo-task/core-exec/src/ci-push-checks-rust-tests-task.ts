@@ -72,6 +72,72 @@ const PANTS_DIGEST_NOT_IN_LOCAL_STORE = 'Was not present in the local store';
 export const CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST = 'Pants lost a digest before the crate\'s program began; starting this crate\'s test task once more (workaround for Pants 2.34.0)';
 
 /**
+ The width of the Pants log line's time field, `HH:MM:SS.ss`.
+ */
+const PANTS_LOG_TIME_WIDTH = 11;
+
+/**
+ The width of the hours field in a Pants log line's time.
+ */
+const PANTS_LOG_HOURS_WIDTH = 2;
+
+/**
+ The width of the minutes field in a Pants log line's time.
+ */
+const PANTS_LOG_MINUTES_WIDTH = 2;
+
+/**
+ The width of the seconds and fraction fields in a Pants log line's time.
+ */
+const PANTS_LOG_SECONDS_WIDTH = 5;
+
+/**
+ How many colon-separated parts a Pants log line's time has.
+ */
+const PANTS_LOG_CLOCK_PARTS = 3;
+
+/**
+ The place of the decimal point in a Pants log line's seconds field.
+ */
+const PANTS_LOG_DECIMAL_PLACE = 2;
+
+/**
+ The character a Pants log line's level starts with.
+ */
+const PANTS_LOG_LEVEL_OPEN = '[';
+
+/**
+ The decimal point in a Pants log line's time.
+ */
+const PANTS_LOG_DECIMAL_POINT = '.';
+
+/**
+ The separator between a Pants log line's time fields.
+ */
+const PANTS_LOG_CLOCK_SEPARATOR = ':';
+
+/**
+ The character Pants log lines separate their time from their level with.
+ */
+const PANTS_LOG_FIELD_SEPARATOR = ' ';
+
+/**
+ Whether one character is an ASCII digit.
+
+ @param character - one character
+
+ @returns whether it lies between `0` and `9`
+
+ @example
+ ```ts
+ isAsciiDigit('7'); // true
+ ```
+ */
+function isAsciiDigit(character: string,): boolean {
+  return (character >= '0') && (character <= '9');
+}
+
+/**
  The line starts Pants writes that belong to Pants itself rather than to the crate's program.
  */
 const PANTS_OWN_LINE_STARTS: readonly string[] = [
@@ -248,18 +314,31 @@ export function crateRedReasonOf({ run, }: { readonly run: PackageTestRun; },): 
  ```
  */
 function hasPantsLogPrefix(line: string,): boolean {
-  if (line.length < 13) return false;
-  if ((line.charAt(2,) !== ':') || (line.charAt(5,) !== ':') || (line.charAt(8,) !== '.') || (line.charAt(11,) !== ' ')) {
+  /**
+   The time and level fields Pants writes at the start of a log line.
+   */
+  const [time, level,] = line.split(PANTS_LOG_FIELD_SEPARATOR,);
+  if ((time === undefined) || (level === undefined)) return false;
+  if (!level.startsWith(PANTS_LOG_LEVEL_OPEN,)) return false;
+  if (time.length !== PANTS_LOG_TIME_WIDTH) return false;
+  /**
+   The time's colon-separated fields.
+   */
+  const parts = time.split(PANTS_LOG_CLOCK_SEPARATOR,);
+  if (parts.length !== PANTS_LOG_CLOCK_PARTS) return false;
+  const [hours, minutes, seconds,] = parts;
+  if ((hours === undefined) || (minutes === undefined) || (seconds === undefined)) return false;
+  if ((hours.length !== PANTS_LOG_HOURS_WIDTH) || (minutes.length !== PANTS_LOG_MINUTES_WIDTH) || (seconds.length !== PANTS_LOG_SECONDS_WIDTH)) {
     return false;
   }
-  for (const index of [0, 1, 3, 4, 6, 7, 9, 10,]) {
-    /**
-     Chronological or numeric character at the index.
-     */
-    const character = line.charAt(index,);
-    if ((character < '0') || (character > '9')) return false;
-  }
-  return line.charAt(12,) === '[';
+  if (seconds.charAt(PANTS_LOG_DECIMAL_PLACE,) !== PANTS_LOG_DECIMAL_POINT) return false;
+  /**
+   The time's digits without its separators.
+   */
+  const digits = `${hours}${minutes}${seconds.slice(0, PANTS_LOG_DECIMAL_PLACE,)}${
+    seconds.slice(PANTS_LOG_DECIMAL_PLACE + 1,)
+  }`;
+  return [...digits,].every(isAsciiDigit,);
 }
 
 /**
@@ -276,9 +355,13 @@ function hasPantsLogPrefix(line: string,): boolean {
  */
 function isPantsOwnOutputLine(line: string,): boolean {
   /**
+   The line without color codes.
+   */
+  const plain = withoutColorCodes(line,);
+  /**
    The line without color codes and trailing spaces.
    */
-  const text = withoutColorCodes(line,).trimEnd();
+  const text = plain.trimEnd();
   if (text.trim() === '') return true;
   if (hasPantsLogPrefix(text,)) return true;
   return PANTS_OWN_LINE_STARTS.some(function startsLikePants(start: string,): boolean {
@@ -318,9 +401,9 @@ function crateProgramBeganIn({ output, }: { readonly output: string; },): boolea
  ```
  */
 export function pantsLostADigestBeforeProgramBegan({ run, }: { readonly run: PackageTestRun; },): boolean {
-  return run.output.includes(PANTS_LOST_DIGEST_ANSWER,)
-    && run.output.includes(PANTS_DIGEST_NOT_IN_LOCAL_STORE,)
-    && !crateProgramBeganIn({ output: run.output, },);
+  if (!run.output.includes(PANTS_LOST_DIGEST_ANSWER,)) return false;
+  if (!run.output.includes(PANTS_DIGEST_NOT_IN_LOCAL_STORE,)) return false;
+  return !crateProgramBeganIn({ output: run.output, },);
 }
 
 /**

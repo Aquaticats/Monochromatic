@@ -377,13 +377,13 @@ export async function outcomeOfCrate({
     write,
   } as const;
   /**
-   What the test task left.
+   What the first try left.
    */
-  let run = await runTest(request,);
+  const firstRun = await runTest(request,);
   /**
-   Why the run is red, or nothing.
+   Why the first try is red, or nothing.
    */
-  let reason = crateRedReasonOf({ run, },);
+  const firstReason = crateRedReasonOf({ run: firstRun, },);
   /*
    Workaround for Pants 2.34.0: a file changed while Pants stores it leaves a digest absent from the local store,
    so a task started before the crate's own program begins ends with "Could not identify a process to backtrack to
@@ -392,11 +392,17 @@ export async function outcomeOfCrate({
    rewritten during a task no longer answers PANTS_LOST_DIGEST_ANSWER.
    doc/troubleshooting/pants-loses-a-digest-when-a-file-changes-while-a-task-starts.md
    */
-  if ((reason !== '') && pantsLostADigestBeforeProgramBegan({ run, },)) {
-    write(`${CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST}\n`,);
-    run = await runTest(request,);
-    reason = crateRedReasonOf({ run, },);
-  }
+  const startsAgain = (firstReason !== '')
+    && pantsLostADigestBeforeProgramBegan({ run: firstRun, },);
+  if (startsAgain) write(`${CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST}\n`,);
+  /**
+   What the test task left, after its one more start when it was given.
+   */
+  const run = startsAgain ? await runTest(request,) : firstRun;
+  /**
+   Why the run is red, or nothing.
+   */
+  const reason = startsAgain ? crateRedReasonOf({ run, },) : firstReason;
   return {
     folder,
     verdict: reason === '' ? 'passed' : 'failed',
