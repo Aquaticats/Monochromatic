@@ -7258,7 +7258,10 @@ Now the merge runs and the person's work is carried across it:
   the entry Git records for that path decides whether the file is executable,
   and the file system decides the rest from the process's umask and the directory's default ACL,
   exactly as Git's own checkout of the same entry does.
-  A permission bit Git does not record follows the same rule.
+  A permission bit Git does not record,
+  like the `0600` of a `chmod 0600` on a tracked `0644` file,
+  follows the same rule,
+  so a merge that changes such a file writes Git's mode over it.
   The one place your own bits are written for a file you did not stage is a path the merge deletes while your file stays:
   your entry goes back with every bit the capture read.
   A mode you staged is your work as your staged bytes are:
