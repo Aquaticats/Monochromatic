@@ -11,6 +11,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rm,
   stat,
   utimes,
   writeFile,
@@ -28,6 +29,8 @@ import {
 import {
   basePrepareCommand,
   DEFAULT_LINUX_DISK_GIB,
+  devToolsLockRoot,
+  devToolsRecipeOf,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
   makeUtmMachine,
@@ -297,6 +300,20 @@ async function pathStands(path: string,): Promise<boolean> {
  */
 async function writeBaseReady(world: World,): Promise<void> {
   /**
+   Folder holding the repository lock the base recipe digest is read from.
+   */
+  const lockRoot = await devToolsLockRoot();
+  if ((typeof lockRoot) !== 'string')
+    throw new Error('the UTM test fixture needs a chromapm.lock.json',);
+  /**
+   Recipe digest of the Arm base the record names.
+   */
+  const recipe = await devToolsRecipeOf({
+    architecture: 'arm64',
+    root: lockRoot,
+    system: 'ubuntu',
+  },);
+  /**
    Base folder on the stand-in Mac.
    */
   const baseFolder = join(world.root, 'base',);
@@ -313,7 +330,10 @@ async function writeBaseReady(world: World,): Promise<void> {
       efiSourceSha256: 'efi',
       folder: baseFolder,
       imageSha256: 'image',
+      madeAt: new Date()
+        .toISOString(),
       qemuImgSourceSha256: 'qemu',
+      recipeDigest: recipe.digest,
       state: 'ready',
       uuid: 'UUID-BASE',
     },),
@@ -870,6 +890,7 @@ await describe({
           qemuImgSourceSha256: 'qimg-source',
         },);
         expect(script,).toContain(`clang -o qimg qemu-img-helper.c -Wl,-rpath,${UTM_QEMU_IMG_HELPER_RPATH}`,);
+        expect(script,).toContain('truncate -s "$wanted_bytes" "$disk"',);
         expect(UTM_QEMU_IMG_HELPER_RPATH,).toBe('/Applications/UTM.app/Contents/Frameworks',);
       },
     },),
@@ -1088,6 +1109,100 @@ await describe({
           expect(goneKey,).toBe(false,);
         },);
       },
+    },),
+    it({
+      name: 'chooses a standing base again when its chosen base leaves before the copy',
+      fn: async () => {
+        const world = await makeWorld();
+        await writeBaseReady(world,);
+        /**
+         Record of the first base, read for its recipe digest.
+         */
+        const firstBase = JSON.parse(
+          await readFile(join(world.root, 'base', 'base.json',), 'utf8',),
+        ) as { readonly recipeDigest: string; };
+        /**
+         Folder of a second fresh base that stays beside the first because a
+         machine note stands.
+         */
+        const otherFolder = join(world.root, 'base-other',);
+        /**
+         Bundle inside the second base.
+         */
+        const otherBundle = join(otherFolder, 'mvm-base.utm',);
+        await mkdir(join(otherBundle, 'Data',), { recursive: true, },);
+        await writeFile(join(otherBundle, 'Data', 'disk.raw',), 'other disk',);
+        await writeFile(
+          join(otherFolder, 'base.json',),
+          JSON.stringify({
+            bundle: otherBundle,
+            efiSourceSha256: 'efi',
+            folder: otherFolder,
+            imageSha256: 'image',
+            madeAt: new Date(Date.now() - 5_000,).toISOString(),
+            qemuImgSourceSha256: 'qemu',
+            recipeDigest: firstBase.recipeDigest,
+            state: 'ready',
+            uuid: 'UUID-OTHER',
+          },),
+        );
+        await writeNote({
+          note: {
+            attempt: 'old-machine',
+            backend: 'utm',
+            computer: 'test',
+            createdAt: new Date().toISOString(),
+            folder: join(world.root, 'old-machine-attempt',),
+            machineId: 'UUID-OTHER-MACHINE',
+            name: 'old-machine',
+            pid: 1,
+            state: 'ready',
+          },
+          root: world.root,
+          state: world.state,
+        },);
+        /**
+         File the paused host call writes when it reaches the gate.
+         */
+        const reached = join(world.state, 'gate-reached',);
+        /**
+         File whose writing releases the paused host call.
+         */
+        const release = join(world.state, 'gate-release',);
+        await writeFile(
+          join(world.state, 'mac-host.json',),
+          JSON.stringify({
+            mode: 'ok',
+            pauseContains: 'vm_stat',
+            pauseReached: reached,
+            pauseRelease: release,
+          },),
+        );
+        await withWorld(world, async () => {
+          const creating = utmBackend.create({
+            host: world.alias,
+            name: 'base-gone',
+          },);
+          // oxlint-disable-next-line no-await-in-loop -- one look for the pause gate per wait step, within the test's own timeout
+          while (!await pathStands(reached,))
+            // oxlint-disable-next-line no-await-in-loop -- one look for the pause gate per wait step
+            await delay(20,);
+          const goneBase = join(world.root, 'base',);
+          await rm(goneBase, { force: true, recursive: true, },);
+          await writeFile(release, 'go',);
+          await creating;
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const note = notes.find(function named(entry,) {
+            return entry.name === 'base-gone';
+          },);
+          expect(note,).toBeDefined();
+          expect(note?.state,).toBe('ready',);
+          const machineBundle = join(note?.folder ?? '', 'base-gone.utm',);
+          expect(await pathStands(machineBundle,),).toBe(true,);
+          expect(await pathStands(goneBase,),).toBe(false,);
+        },);
+      },
+      timeout: 60_000,
     },),
     it({
       name: 'keeps a new note when a list clears a gone note while a create writes',

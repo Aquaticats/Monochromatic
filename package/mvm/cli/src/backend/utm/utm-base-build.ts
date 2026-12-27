@@ -13,6 +13,7 @@ import { setTimeout as delay, } from 'node:timers/promises';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { spawn, } from '../../spawn.ts';
+import type { DevToolsRecipe, } from '../../dev-tools-recipe.ts';
 import {
   removeHostNote,
   writeHostText,
@@ -28,6 +29,7 @@ import {
   QEMU_IMG_HELPER_C_SOURCE,
 } from './utm-base-helper-sources.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
+import { UTM_COPY_RESIZE_COMMAND, } from './utm-copy.ts';
 import {
   BASE_RECORD_FILE,
   endBaseBuild,
@@ -45,7 +47,10 @@ import {
   guestSshArgs,
   utmSshCommand,
 } from './utm-ssh-keys.ts';
-import { waitForGuestSsh, } from './utm-ssh.ts';
+import {
+  runGuestSsh,
+  waitForGuestSsh,
+} from './utm-ssh.ts';
 
 //region Tunables
 
@@ -89,6 +94,10 @@ const BASE_QUESTION_PAUSE_MS = 2_000;
 
  @param bundle - base bundle path
 
+ @param displayName - name UTM lists this base under
+
+ @param recipe - dev-tools recipe the base guest runs before it shuts down
+
  @returns the finished base record
 
  @throws Error naming the first failure and what clean-up did
@@ -101,18 +110,22 @@ const BASE_QUESTION_PAUSE_MS = 2_000;
 export async function buildBase({
   alias,
   bundle,
+  displayName,
   efiSourceSha256,
   folder,
   note,
   qemuImgSourceSha256,
+  recipe,
   uuid,
 }: {
   readonly alias: string;
   readonly bundle: string;
+  readonly displayName: string;
   readonly efiSourceSha256: string;
   readonly folder: string;
   readonly note: HostNoteMaking;
   readonly qemuImgSourceSha256: string;
+  readonly recipe: DevToolsRecipe;
   readonly uuid: string;
 },): Promise<UtmBaseRecord> {
   try {
@@ -161,7 +174,7 @@ package_update: false
       alias,
       os: 'macos',
       path: `${folder}/seed/meta-data`,
-      text: 'instance-id: mvm-base\nlocal-hostname: mvm-base\n',
+      text: `instance-id: ${displayName}\nlocal-hostname: ${displayName}\n`,
     },);
     await writeHostText({
       alias,
@@ -173,7 +186,7 @@ package_update: false
         efiVariableStorePath: 'efi_vars.fd',
         macAddress: '02:6d:76:6d:00:01',
         memoryMiB: 2_048,
-        name: 'mvm-base',
+        name: displayName,
         network: 'shared',
         seedIsoPath: 'seed.iso',
         uuid,
@@ -252,6 +265,38 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
       keyPath: baseKey.privateKeyPath,
     },);
     /**
+     The base guest grows its root filesystem to the disk size the recipe needs.
+     */
+    const grown = await runGuestSsh({
+      args: guestSshArgs({
+        address,
+        alias,
+        command: UTM_COPY_RESIZE_COMMAND,
+        keyPath: baseKey.privateKeyPath,
+      },),
+    },);
+    if (grown.exitCode !== 0) {
+      throw new Error(`growing the root filesystem of the base on host ${alias} failed with status ${String(grown.exitCode,)}: ${grown.stderr
+        .trim()}`,);
+    }
+    /**
+     Answer of the dev-tools recipe the guest runs as root before anything
+     shapes it for copies.
+     */
+    const recipeRun = await runGuestSsh({
+      args: guestSshArgs({
+        address,
+        alias,
+        command: 'sudo --non-interactive -- sh -s',
+        keyPath: baseKey.privateKeyPath,
+      },),
+      input: recipe.script,
+    },);
+    if (recipeRun.exitCode !== 0) {
+      throw new Error(`the dev-tools recipe on the base guest failed with status ${String(recipeRun.exitCode,)}: ${recipeRun.stderr
+        .trim()}`,);
+    }
+    /**
      Guest command that strips netplan's hardware-address lines so a copy gets
      an address of its own.
      */
@@ -325,7 +370,10 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
       efiSourceSha256,
       folder,
       imageSha256,
+      madeAt: new Date()
+        .toISOString(),
       qemuImgSourceSha256,
+      recipeDigest: recipe.digest,
       state: 'ready',
       uuid,
     };
