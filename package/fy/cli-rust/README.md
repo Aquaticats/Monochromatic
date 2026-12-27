@@ -742,8 +742,7 @@ so a skipped control's reason appears in the log,
 and forwards `RUSTUP_TOOLCHAIN`,
 so the tool's child Cargo calls use the nightly toolchain the job installed.
 The fixtures keep their generated entry and binary under their own `target` folder
-and stand alone inside this package's workspace
-([Fixture target folders](tests/README.md#fixture-target-folders)).
+and stand alone inside this package's workspace.
 
 The tests skip and print their reason on a runner that lacks what they need:
 `the_nightly_explanation_fires_against_real_stable_cargo` in `tests/nightly_cargo_refusal.rs`
