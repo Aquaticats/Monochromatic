@@ -6762,6 +6762,14 @@ What this means in the player (**Written by Claude**):
   without bundling it").
   Without it such a file cannot be played,
   as today.
+- "Outright wrong" also means a file Symphonia plays without an error but with the wrong sound.
+  No answer gives such a file away,
+  so its entry on the list names what the file says of itself.
+  The first is FLAC with 32 bits per sample:
+  Symphonia 0.6.1 loses the top bit where it puts two channels together,
+  and loud samples come out wrong by full scale
+  (added 2026-12-26,
+  **Written by Claude**).
 - Each entry has a test with an invented file that Symphonia must refuse.
   When a later Symphonia reads it,
   that test fails and the entry goes.
