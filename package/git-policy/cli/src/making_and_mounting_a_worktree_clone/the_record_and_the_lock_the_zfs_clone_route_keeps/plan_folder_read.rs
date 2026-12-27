@@ -254,14 +254,22 @@ pub fn the_plan_naming_the_clone(
         Err(refusal) => {
             return Err(a_folder_that_could_not_be_listed(
                 folder.as_path(),
-                format!("the plan folder's owner could not be read ({})", refusal.found).as_str(),
+                format!(
+                    "the plan folder's owner could not be read ({})",
+                    refusal.found
+                )
+                .as_str(),
             ));
         }
     };
     if let Err(refusal) = check_the_folder(folder.as_path(), folder_owner) {
         return Err(a_folder_that_could_not_be_listed(
             folder.as_path(),
-            format!("the plan folder could not be listed ({})", refusal.message(folder.as_path())).as_str(),
+            format!(
+                "the plan folder could not be listed ({})",
+                refusal.message(folder.as_path())
+            )
+            .as_str(),
         ));
     }
     let names: Vec<OsString> = match entry_names(&opened_folder) {
@@ -614,7 +622,7 @@ impl Drop for BeforeThePlansBytesAreReadGuard {
 /// ```
 #[cfg(test)]
 pub(super) fn in_a_control_before_the_plans_bytes_are_read(
-    step: impl FnOnce(&Path) + 'static,
+    step: impl FnOnce(&Path) + 'static
 ) -> BeforeThePlansBytesAreReadGuard {
     BEFORE_THE_PLANS_BYTES_ARE_READ.with(|slot| {
         *slot.borrow_mut() = Some(Box::new(step));

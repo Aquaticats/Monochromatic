@@ -399,7 +399,8 @@ fn a_plan_file_that_is_a_link_is_refused() {
     );
     let target: PathBuf = refiled(planted.as_path(), "elsewhere");
     let link: PathBuf = folder.join(clone_guid().file_name());
-    std::os::unix::fs::symlink(target.as_path(), link.as_path()).expect("a link at the plan's name");
+    std::os::unix::fs::symlink(target.as_path(), link.as_path())
+        .expect("a link at the plan's name");
     let stop: PlanUnreadable = the_plan_naming_the_clone(
         common_of(folder.as_path()),
         Some(clone_guid()),
@@ -458,11 +459,7 @@ fn a_plan_folder_that_is_a_link_is_refused() {
     )
     .expect_err("a link at the plan folder's name stops the add");
     assert_eq!(stop.plan, linked_folder.as_path());
-    assert!(
-        stop.sentence.contains("plan folder"),
-        "{}",
-        stop.sentence
-    );
+    assert!(stop.sentence.contains("plan folder"), "{}", stop.sentence);
 }
 
 /// What:
@@ -520,20 +517,18 @@ fn a_plan_file_that_grows_past_the_limit_is_refused() {
             .expect("the plan opens for the growth");
         let filler: Vec<u8> = vec![
             b'\n';
-            usize::try_from(super::PLAN_READ_MAXIMUM_BYTES).expect("the limit fits in memory")
+            usize::try_from(super::PLAN_READ_MAXIMUM_BYTES)
+                .expect("the limit fits in memory")
         ];
-        std::io::Write::write_all(&mut file, filler.as_slice()).expect("the plan grows past the limit");
+        std::io::Write::write_all(&mut file, filler.as_slice())
+            .expect("the plan grows past the limit");
     });
     let stop: PlanUnreadable = the_plan_naming_the_clone(
         common_of(folder.as_path()),
         Some(clone_guid()),
-        "tank/clones/add-cache-layer"
+        "tank/clones/add-cache-layer",
     )
     .expect_err("a plan that grows past the limit stops the add");
     assert_eq!(stop.plan, path.as_path());
-    assert!(
-        stop.sentence.contains("more bytes"),
-        "{}",
-        stop.sentence
-    );
+    assert!(stop.sentence.contains("more bytes"), "{}", stop.sentence);
 }
