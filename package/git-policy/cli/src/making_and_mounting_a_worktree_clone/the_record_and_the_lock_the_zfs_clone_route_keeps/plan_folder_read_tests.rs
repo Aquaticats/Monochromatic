@@ -342,3 +342,198 @@ fn a_plan_name_is_the_clones_canonical_guid_and_nothing_else() {
         "21 digits are past the bound"
     );
 }
+
+/// One private plan folder in a fresh common directory,
+/// and a named pipe at the clone's plan name.
+///
+/// What:
+///  Make the folder `0700` and a named pipe inside it at the clone's canonical GUID name.
+/// Why:
+///  The reader refuses a folder another account could write and a plan name that holds a pipe,
+///  and the pipe is made without opening it for reading so the control itself never waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folder = privatePlanFolder(root);
+/// mkfifo(join(folder, cloneGuid), 0o600);
+/// ```
+fn a_private_plan_folder_with_a_pipe(name: &str) -> (PathBuf, PathBuf) {
+    let (_root, folder) = with_plans(name);
+    std::fs::create_dir_all(folder.as_path()).expect("the plan folder is made");
+    std::fs::set_permissions(folder.as_path(), std::fs::Permissions::from_mode(0o700))
+        .expect("the plan folder is private");
+    let pipe: PathBuf = folder.join(clone_guid().file_name());
+    let pipe_name: std::ffi::CString =
+        std::ffi::CString::new(pipe.as_os_str().as_encoded_bytes()).expect("the path holds no NUL");
+    // SAFETY: `pipe_name` is a NUL-terminated string that outlives the call.
+    let made: libc::c_int = unsafe { libc::mkfifo(pipe_name.as_ptr(), 0o600) };
+    assert_eq!(
+        made,
+        0,
+        "mkfifo {}: {}",
+        pipe.display(),
+        std::io::Error::last_os_error()
+    );
+    return (folder, pipe);
+}
+
+/// What:
+///  A plan path that is a link is refused rather than skipped.
+/// Why:
+///  A link at a plan's name proves nothing about the plan it points at,
+///  and skipping it would let an add pass while a plan naming its clone stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(thePlanNamingTheClone(common, guid, dataset)).toEqual(err);
+/// ```
+#[test]
+fn a_plan_file_that_is_a_link_is_refused() {
+    let (_root, folder) = with_plans("plans-link-file");
+    let planted: PathBuf = plant_a_plan(
+        folder.as_path(),
+        clone_guid(),
+        "tank/clones/add-cache-layer",
+        HeadWord::Present,
+        A_PLANS_FIRST_WRITE,
+    );
+    let target: PathBuf = refiled(planted.as_path(), "elsewhere");
+    let link: PathBuf = folder.join(clone_guid().file_name());
+    std::os::unix::fs::symlink(target.as_path(), link.as_path()).expect("a link at the plan's name");
+    let stop: PlanUnreadable = the_plan_naming_the_clone(
+        common_of(folder.as_path()),
+        Some(clone_guid()),
+        "tank/clones/add-cache-layer",
+    )
+    .expect_err("a link at a plan's name stops the add");
+    assert_eq!(stop.plan, link.as_path());
+    assert!(
+        stop.sentence.contains("not a regular file"),
+        "{}",
+        stop.sentence
+    );
+}
+
+/// What:
+///  A plan folder that is a link is refused rather than listed through.
+/// Why:
+///  The reader lists the folder the common directory names,
+///  and a link there could point at another clone's plans.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(thePlanNamingTheClone(linkedCommon, guid, dataset)).toEqual(err);
+/// ```
+#[test]
+fn a_plan_folder_that_is_a_link_is_refused() {
+    let root: PathBuf =
+        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+            "plans-link-folder",
+        );
+    let real_common: PathBuf = root.join("real").join(".git");
+    std::fs::create_dir_all(real_common.as_path()).expect("the real common directory");
+    let real_folder: PathBuf = plans_folder(real_common.as_path());
+    plant_a_plan(
+        real_folder.as_path(),
+        clone_guid(),
+        "tank/clones/add-cache-layer",
+        HeadWord::Present,
+        A_PLANS_FIRST_WRITE,
+    );
+    let linked_common: PathBuf = root.join("linked").join(".git");
+    std::fs::create_dir_all(linked_common.as_path()).expect("the linked common directory");
+    let linked_folder: PathBuf = plans_folder(linked_common.as_path());
+    std::fs::create_dir_all(
+        linked_folder
+            .parent()
+            .expect("the plan folder has a parent"),
+    )
+    .expect("the wrapper folder below the linked common directory");
+    std::os::unix::fs::symlink(real_folder.as_path(), linked_folder.as_path())
+        .expect("a link at the plan folder's name");
+    let stop: PlanUnreadable = the_plan_naming_the_clone(
+        linked_common.as_path(),
+        Some(clone_guid()),
+        "tank/clones/add-cache-layer",
+    )
+    .expect_err("a link at the plan folder's name stops the add");
+    assert_eq!(stop.plan, linked_folder.as_path());
+    assert!(
+        stop.sentence.contains("plan folder"),
+        "{}",
+        stop.sentence
+    );
+}
+
+/// What:
+///  A plan name that holds a named pipe is refused without waiting.
+/// Why:
+///  Opening a pipe for reading waits for a writer that may never come,
+///  so a pipe at a plan's name must be answered as no regular file at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(thePlanNamingTheClone(common, guid, dataset)).toEqual(err);
+/// ```
+#[test]
+fn a_plan_file_that_is_a_named_pipe_is_refused() {
+    let (folder, pipe) = a_private_plan_folder_with_a_pipe("plans-pipe");
+    let stop: PlanUnreadable = the_plan_naming_the_clone(
+        common_of(folder.as_path()),
+        Some(clone_guid()),
+        "tank/clones/add-cache-layer",
+    )
+    .expect_err("a named pipe at a plan's name stops the add");
+    assert_eq!(stop.plan, pipe.as_path());
+    assert!(
+        stop.sentence.contains("not a regular file"),
+        "{}",
+        stop.sentence
+    );
+}
+
+/// What:
+///  A plan file that grows past the limit after its size was checked is refused.
+/// Why:
+///  The size check alone cannot bound a file that changes while the reader holds it,
+///  so the read of the same open file must stop at the limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guard = inAControlBeforeThePlansBytesAreRead((path) => append(path, filler));
+/// expect(thePlanNamingTheClone(common, guid, dataset)).toEqual(err);
+/// ```
+#[test]
+fn a_plan_file_that_grows_past_the_limit_is_refused() {
+    let (_root, folder) = with_plans("plans-grows");
+    let path: PathBuf = plant_a_plan(
+        folder.as_path(),
+        clone_guid(),
+        "tank/clones/add-cache-layer",
+        HeadWord::Present,
+        A_PLANS_FIRST_WRITE,
+    );
+    let _guard = super::in_a_control_before_the_plans_bytes_are_read(|plan: &Path| {
+        let mut file: std::fs::File = std::fs::OpenOptions::new()
+            .append(true)
+            .open(plan)
+            .expect("the plan opens for the growth");
+        let filler: Vec<u8> = vec![
+            b'\n';
+            usize::try_from(super::PLAN_READ_MAXIMUM_BYTES).expect("the limit fits in memory")
+        ];
+        std::io::Write::write_all(&mut file, filler.as_slice()).expect("the plan grows past the limit");
+    });
+    let stop: PlanUnreadable = the_plan_naming_the_clone(
+        common_of(folder.as_path()),
+        Some(clone_guid()),
+        "tank/clones/add-cache-layer"
+    )
+    .expect_err("a plan that grows past the limit stops the add");
+    assert_eq!(stop.plan, path.as_path());
+    assert!(
+        stop.sentence.contains("more bytes"),
+        "{}",
+        stop.sentence
+    );
+}

@@ -451,6 +451,10 @@ fn read_a_plan(path: &Path) -> Result<Vec<u8>, PlanUnreadable> {
             .as_str(),
         ));
     }
+    // What: a control may grow the plan file on this thread after its size was checked and before its bytes are read.
+    // Why: the reader's size bound must refuse a file that grows after the look, not only one already past it.
+    #[cfg(test)]
+    play_before_the_plans_bytes_are_read(path);
     let bytes: Vec<u8> = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(error) => {
@@ -475,6 +479,80 @@ fn read_a_plan(path: &Path) -> Result<Vec<u8>, PlanUnreadable> {
     // return bytes;
     // ```
     return Ok(bytes);
+}
+
+// What: a control may run one step on its own thread in the instant after a plan file's size was checked and before
+//       its bytes are read.
+// Why: a file that grows past the limit between the size check and the read must be refused by the read alone, which
+//      no fixture can guarantee without holding that instant.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let BEFORE_THE_PLANS_BYTES_ARE_READ: ((path: string) => void) | undefined;
+// ```
+#[cfg(test)]
+thread_local! {
+    /// The step the control on this thread runs in that instant.
+    static BEFORE_THE_PLANS_BYTES_ARE_READ: std::cell::RefCell<Option<Box<dyn FnOnce(&Path)>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// What:
+///  The guard that ends a control's step when it drops.
+/// Why:
+///  A step that stayed set after its test would grow the plan file of the next test on the same thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class BeforeThePlansBytesAreReadGuard { /* restores the hook on dispose */ }
+/// ```
+#[cfg(test)]
+pub(super) struct BeforeThePlansBytesAreReadGuard;
+
+#[cfg(test)]
+impl Drop for BeforeThePlansBytesAreReadGuard {
+    fn drop(&mut self) {
+        BEFORE_THE_PLANS_BYTES_ARE_READ.with(|slot| {
+            *slot.borrow_mut() = None;
+        });
+    }
+}
+
+/// What:
+///  Set `step` to run on this thread before a plan file's bytes are read.
+/// Why:
+///  A control's subject is what the bounded read answers when the file grows after the size was checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guard = inAControlBeforeThePlansBytesAreRead((path) => append(path));
+/// ```
+#[cfg(test)]
+pub(super) fn in_a_control_before_the_plans_bytes_are_read(
+    step: impl FnOnce(&Path) + 'static,
+) -> BeforeThePlansBytesAreReadGuard {
+    BEFORE_THE_PLANS_BYTES_ARE_READ.with(|slot| {
+        *slot.borrow_mut() = Some(Box::new(step));
+    });
+    return BeforeThePlansBytesAreReadGuard;
+}
+
+/// What:
+///  Run the step a control set for this thread,
+///  if any.
+/// Why:
+///  Every read of a plan calls it so the control's growth lands in the instant it means to test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function playBeforeThePlansBytesAreRead(path: string) { const step = BEFORE_THE_PLANS_BYTES_ARE_READ; BEFORE_THE_PLANS_BYTES_ARE_READ = undefined; step?.(path); }
+/// ```
+#[cfg(test)]
+fn play_before_the_plans_bytes_are_read(path: &Path) {
+    let step: Option<Box<dyn FnOnce(&Path)>> =
+        BEFORE_THE_PLANS_BYTES_ARE_READ.with(|slot| return slot.borrow_mut().take());
+    if let Some(run) = step {
+        run(path);
+    }
 }
 
 /// Controls stay out of the release executable.
