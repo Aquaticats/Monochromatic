@@ -108,7 +108,7 @@ use truepeak_core::seek_to_the_place::{
 /// ```ts
 /// function formatOf(format?: FormatReader): FormatReader
 /// ```
-pub(super) fn format_of(
+pub(crate) fn format_of(
     format: &Option<Box<dyn FormatReader>>
 ) -> Result<&dyn FormatReader, PlayerError> {
     return match format.as_deref() {
@@ -120,7 +120,7 @@ pub(super) fn format_of(
 }
 
 /// [`format_of`] for a reader that is moved.
-pub(super) fn format_mut_of(
+pub(crate) fn format_mut_of(
     format: &mut Option<Box<dyn FormatReader>>
 ) -> Result<&mut dyn FormatReader, PlayerError> {
     return match format.as_deref_mut() {
@@ -341,7 +341,7 @@ pub(crate) fn seek_format(
 /// ```ts
 /// function reopenAfterTheEnd(holder: { format?: FormatReader }): void
 /// ```
-pub(super) fn reopen_after_the_end(
+pub(crate) fn reopen_after_the_end(
     holder: &mut Option<Box<dyn FormatReader>>
 ) -> Result<(), PlayerError> {
     // `take()` moves the reader out and leaves nothing behind.

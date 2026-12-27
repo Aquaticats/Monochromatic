@@ -230,7 +230,7 @@ fn mkv_reads_matroska_tags() {
     );
     assert_eq!(
         find_row(&groups, "Sound", "Format").map(row_text),
-        Some("PCM in Matroska")
+        Some("PCM in Matroska, 16-bit")
     );
     assert_eq!(
         find_row(&groups, "Sound", "Duration").map(row_text),
@@ -261,7 +261,7 @@ fn webm_reads_format_length_channels_and_tags() {
     );
     assert_eq!(
         find_row(&groups, "Sound", "Format").map(row_text),
-        Some("PCM in WebM")
+        Some("PCM in WebM, 16-bit")
     );
     assert_eq!(
         find_row(&groups, "Sound", "Duration").map(row_text),
