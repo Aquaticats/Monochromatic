@@ -6504,6 +6504,7 @@ files(
         "package/config/dprint/index.json",
         "package/config/pnpr/BUILD",
         "package/crate-release/cli/releasable-crates.json",
+        "package/crate-release/cli/src/**",
         "package/dash-layout/core-rust/BUILD",
         "package/dash-layout/core-rust/Cargo.toml",
         "package/debounced-folder-watch/core-rust/Cargo.toml",
