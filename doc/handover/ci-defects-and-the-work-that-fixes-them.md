@@ -48,9 +48,6 @@ measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/kee
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
 
-- `feat/package-test-kinds-a-rust-test-declares-the-files-it-reads-elsewhere`
-  (`ci-rust-foreign-reads`):
-  Rust tests that read a file no `BUILD` declares.
 - `ci/codeql-reads-the-git-wrapper-without-losing-its-machine`
   (`ci-codeql-git-policy`):
   CodeQL reads the Git wrapper too.
@@ -58,6 +55,21 @@ An agent that a restart cut off goes on from the session file its run folder nam
   which rust-analyzer follows without end:
   a machine of 128 GB filled up with them,
   and without them the reading takes under 5 GB.
+  Its 181 findings were read one by one on 2026-12-27;
+  nearly all name what the program is for,
+  so its part is to take files alone as a source,
+  not the command line.
+- `fix/git-policy-cli-a-plan-is-read-from-the-file-that-was-checked`
+  (`git-policy-plan-read`):
+  what that reading asks for.
+- `test/music-player-search-core-search-stays-fast-as-the-library-grows`
+  (`search-core-speed`):
+  the automatic speed test of `music-player/search-core`.
+
+- `test/git-policy-cli-the-wrapper-adds-no-work-that-grows-with-the-repository`
+  (`git-policy-speed`):
+  the automatic speed test of the Git wrapper,
+  which counts what it adds to a command.
 
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.

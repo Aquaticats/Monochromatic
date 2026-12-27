@@ -185,6 +185,12 @@ adhoc_tool(
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=[
+        "../../git-policy/cli.e2e/Cargo.toml",
+        "../../git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service/catalog.json",
+        "../../git-policy/cli.fuzz/**",
+        "../../mvm/cli/src/backend/gcloud/find-machine.ts",
+    ],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     log_output=True,
 )
