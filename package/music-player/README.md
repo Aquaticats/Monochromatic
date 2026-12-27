@@ -1039,9 +1039,8 @@ The same page provides [checksums](#verify-a-download) and license notices.
 
 - Windows setup:
   `music-player-<version>-windows-x64-setup.exe` and `music-player-<version>-windows-arm64-setup.exe`.
-  The setup adds Music Player to the Start menu,
-  Open with and Default apps for your account and is removed under Installed apps;
-  your settings and cache stay.
+  [The desktop app's README](desktop-app/README.md#installing-with-the-setup-file)
+  describes what the setup installs and removes.
   The plain programs are named in [Windows](#windows).
 - Windows plain program:
   `music-player-<version>-windows-x64.exe` and `music-player-<version>-windows-arm64.exe`.
@@ -1064,13 +1063,9 @@ The same page provides [checksums](#verify-a-download) and license notices.
   or `flatpak install --user dev.monochromatic.musicplayer.flatpak`
   installs it,
   and `flatpak update` brings newer releases from the player's own repository after either.
-  The single file carries the repository's address and public signing key,
-  so it installs while the repository does not answer,
-  and later updates come from that repository too.
   The runtime comes from Flathub.
-  It can read your Music folder from the installation on,
-  and asks the system about drives so an eject lets go of them.
-  The [desktop app's README](desktop-app/README.md#flatpak) has the details.
+  [The desktop app's README](desktop-app/README.md#flatpak) describes the single file,
+  its updates and permissions.
 - Android:
   `music-player-<version>-android-arm64-v8a.apk` for phones,
   tablets and foldables (64-bit ARM),
@@ -1109,18 +1104,8 @@ Linux arm64 and physical Alpine machines is outside these automated checks.
 
 ### Windows
 
-Download `music-player-<version>-windows-x64-setup.exe` for an x64 PC,
-or `music-player-<version>-windows-arm64-setup.exe` for an arm64 PC,
-and run it once.
-It installs for your account only and asks no rights question;
-it adds Music Player to the Start menu,
-Open with and Default apps.
-Your settings and cache stay when you remove it under Installed apps.
-While Music Player runs,
-setup and removal ask you to close it first.
-The setup stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
-a shortcut and registry entries under your account;
-the plain programs named in this section store none of that.
+[The desktop app's README](desktop-app/README.md#installing-with-the-setup-file)
+describes the Windows setup file and what it installs and removes.
 
 Or download the plain `.exe` that matches your processor and run it.
 On an x64 processor,
