@@ -18,6 +18,11 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import { isRecord, } from './read-pi-fields.ts';
 
+/**
+ How many tab-separated fields one built-file stamp holds: its path, size, modification time and inode.
+ */
+const STAMP_FIELD_COUNT = 4;
+
 //region The record of the last refresh
 
 /**
@@ -266,7 +271,8 @@ export async function builtFilesMatchStamps({
   if (stamps === undefined) {
     return false;
   }
-  if (Object.keys(stamps,).length !== names.length) {
+  const stampedNames = Object.keys(stamps,);
+  if (stampedNames.length !== names.length) {
     return false;
   }
   /**
@@ -284,11 +290,23 @@ export async function builtFilesMatchStamps({
      The stamp's fields: path, size, modification time and inode.
      */
     const fields = stamp.split('\t',);
-    if (fields.length !== 4) {
+    if (fields.length !== STAMP_FIELD_COUNT) {
       return false;
     }
+    /**
+     The four fields of one stamp: path, size, modification time and inode.
+     */
     const [path, size, mtime, inode,] = fields;
-    if ((path === undefined) || (size === undefined) || (mtime === undefined) || (inode === undefined)) {
+    if (path === undefined) {
+      return false;
+    }
+    if (size === undefined) {
+      return false;
+    }
+    if (mtime === undefined) {
+      return false;
+    }
+    if (inode === undefined) {
       return false;
     }
     try {

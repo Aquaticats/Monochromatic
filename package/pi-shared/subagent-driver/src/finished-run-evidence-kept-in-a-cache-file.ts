@@ -2,24 +2,18 @@
  Keeps what the evidence takes from every finished run in a file beside the runs folder, one record per run folder stamped by its
  summary, so a start reads only the feeds of runs that are new or changed since the file was written.
 
- The file's first line names its format. A file of another format, a line it cannot parse or validate, or a file it cannot read
- counts as nothing remembered, and the evidence is read from every finished run as before.
+ The file's format and lines live in `./the-file-of-remembered-finished-runs.ts`. A file of another format, a line it cannot parse
+ or validate, or a file it cannot read counts as nothing remembered, and the evidence is read from every finished run as before.
 
  @module
  */
 
 import {
-  readFile,
   rename,
   stat,
   writeFile,
 } from 'node:fs/promises';
-import {
-  basename,
-  dirname,
-  join,
-  resolve,
-} from 'node:path';
+import { join, } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import { finishedRunOfFolder, } from './finished-pi-runs.ts';
@@ -30,7 +24,15 @@ import {
   closedCallTimesIn,
   evidenceOfFinishedRunNumbers,
 } from './overdue-limits.ts';
-import { isRecord, } from './read-pi-fields.ts';
+import {
+  type ReadMemory,
+  type RememberedRun,
+  emptyMemory,
+  evidenceCacheFileOf,
+  rememberedRunsOfText,
+  textOfFileOrNothing,
+  textOfRememberedRuns,
+} from './the-file-of-remembered-finished-runs.ts';
 
 //region Constants
 
@@ -45,38 +47,13 @@ const SUMMARY_FILE_NAME = 'summary.json';
 const MISSING_PATH_CODE = 'ENOENT';
 
 /**
- The number the first line of the memory file carries, which another format is no memory at all.
- */
-const FORMAT_NUMBER = 1;
-
-/**
  The stamp a finished run with no summary gives, as its own symbol so no text can be mistaken for it.
  */
 const NO_SUMMARY_STAMP: unique symbol = Symbol('finished run holds no summary, so it has no stamp',);
 
-/**
- What a line or a text that does not hold a remembered run answers, as its own symbol so no record can be mistaken for it.
- */
-const NOT_REMEMBERED: unique symbol = Symbol('line does not hold a remembered finished run',);
-
 //endregion Constants
 
 //region Types
-
-/**
- One finished run as the memory file remembers it: the summary stamp its numbers were read at, and the numbers themselves.
- */
-type RememberedRun = {
-  /**
-   The summary's stamp when the run's numbers were read.
-   */
-  readonly stamp: string;
-
-  /**
-   The numbers the evidence takes from the run.
-   */
-  readonly numbers: FinishedRunNumbers;
-};
 
 /**
  What one run folder answered: its name, and its remembered numbers when its summary is usable evidence.
@@ -93,24 +70,9 @@ type AnswerOfAName = {
   readonly run?: RememberedRun;
 };
 
-/**
- What reading the memory file answered: the runs it holds, and whether the file was the format this code writes.
- */
-type ReadMemory = {
-  /**
-   The remembered runs, keyed by folder name, empty when the file was not valid.
-   */
-  readonly runs: Map<string, RememberedRun>;
-
-  /**
-   Whether the file held this format and every line was valid.
-   */
-  readonly valid: boolean;
-};
-
 //endregion Types
 
-//region Reading and writing the memory file
+//region Reading one run's stamp and numbers
 
 /**
  The stamp of one finished run's summary that says whether its remembered numbers may have changed.
@@ -161,271 +123,6 @@ async function summaryStampIn({
 }
 
 /**
- Parses one line of JSON, or says it is no JSON.
-
- @param line - one line of the memory file
-
- @returns the parsed value, or {@link NOT_REMEMBERED}
-
- @example
- ```ts
- const value = parsedJsonLine({ line: '{"format":1}', });
- ```
- */
-function parsedJsonLine({ line, }: { readonly line: string },): unknown | typeof NOT_REMEMBERED {
-  try {
-    return JSON.parse(line,) as unknown;
-  }
-  catch (error) {
-    void caughtValueText(error,);
-    return NOT_REMEMBERED;
-  }
-}
-
-/**
- Reads one remembered run out of one line's value.
-
- @param value - the value the line parsed to
-
- @returns the remembered run, or {@link NOT_REMEMBERED} when its fields are absent or of another kind
-
- @example
- ```ts
- const run = rememberedRunOfValue({ value: { folder: 'a-1', stamp: '1:2:3', totalMilliseconds: 1, lengthCountsAsWork: true, closedMilliseconds: [] }, });
- ```
- */
-function rememberedRunOfValue({
-  value,
-}: {
-  readonly value: unknown;
-}): { readonly name: string; readonly run: RememberedRun; } | typeof NOT_REMEMBERED {
-  if (!isRecord(value,)) {
-    return NOT_REMEMBERED;
-  }
-  /**
-   The run folder's name, which keys the record.
-   */
-  const { folder, } = value;
-  /**
-   The summary's stamp.
-   */
-  const { stamp, } = value;
-  /**
-   The run's length.
-   */
-  const { totalMilliseconds, } = value;
-  /**
-   Whether the length is evidence.
-   */
-  const { lengthCountsAsWork, } = value;
-  /**
-   The run's ended call durations.
-   */
-  const { closedMilliseconds, } = value;
-  if (((typeof folder) !== 'string') || (folder === '') || ((typeof stamp) !== 'string')) {
-    return NOT_REMEMBERED;
-  }
-  if (((typeof totalMilliseconds) !== 'number') || (!Number.isFinite(totalMilliseconds,))) {
-    return NOT_REMEMBERED;
-  }
-  if ((typeof lengthCountsAsWork) !== 'boolean') {
-    return NOT_REMEMBERED;
-  }
-  if (!Array.isArray(closedMilliseconds,)) {
-    return NOT_REMEMBERED;
-  }
-  /**
-   The durations as values of no stated kind until each is checked.
-   */
-  const entries: readonly unknown[] = closedMilliseconds;
-  /**
-   The call durations, which are all finite numbers.
-   */
-  const calls: number[] = [];
-  /**
-   One entry of the durations array, of any kind until it is checked.
-   */
-  for (const call of entries) {
-    if (((typeof call) !== 'number') || (!Number.isFinite(call,))) {
-      return NOT_REMEMBERED;
-    }
-    calls.push(call,);
-  }
-  return {
-    name: folder,
-    run: {
-      stamp,
-      numbers: {
-        totalMilliseconds,
-        lengthCountsAsWork,
-        closedMilliseconds: calls,
-      },
-    },
-  };
-}
-
-/**
- Reads the memory file's text into the runs it remembers, or nothing remembered when its format or any line is wrong.
-
- @param text - what the memory file holds
-
- @returns the remembered runs, and whether the whole file was valid
-
- @example
- ```ts
- const { runs, valid } = rememberedRunsOfText({ text: await readFile(file, 'utf8'), });
- ```
- */
-function rememberedRunsOfText({ text, }: { readonly text: string },): ReadMemory {
-  /**
-   The file's lines, without the empty piece after its final line feed.
-   */
-  const lines = text.split('\n',);
-  if (lines.at(-1,) === '') {
-    lines.pop();
-  }
-  /**
-   The format line's value.
-   */
-  const first = parsedJsonLine({ line: lines.shift() ?? '', },);
-  if (!isRecord(first,) || ((typeof first.format) !== 'number') || (first.format !== FORMAT_NUMBER)) {
-    return {
-      runs: new Map(),
-      valid: false,
-    };
-  }
-  /**
-   The runs read from the lines so far.
-   */
-  const runs = new Map<string, RememberedRun>();
-  for (const line of lines) {
-    if (line === '') {
-      return {
-        runs: new Map(),
-        valid: false,
-      };
-    }
-    /**
-     The line's value.
-     */
-    const value = parsedJsonLine({ line, },);
-    if ((typeof value) === 'symbol') {
-      return {
-        runs: new Map(),
-        valid: false,
-      };
-    }
-    /**
-     The remembered run the line holds.
-     */
-    const remembered = rememberedRunOfValue({ value, },);
-    if ((typeof remembered) === 'symbol') {
-      return {
-        runs: new Map(),
-        valid: false,
-      };
-    }
-    runs.set(
-      remembered.name,
-      remembered.run,
-    );
-  }
-  return {
-    runs,
-    valid: true,
-  };
-}
-
-/**
- The text of the memory file for the remembered runs, with the format line first and one line per run in folder name order.
-
- @param runs - the remembered runs, keyed by folder name
-
- @returns the file's text
-
- @example
- ```ts
- const text = textOfRememberedRuns({ runs: new Map(), });
- ```
- */
-function textOfRememberedRuns({ runs, }: { readonly runs: ReadonlyMap<string, RememberedRun> },): string {
-  /**
-   The file's lines, starting with the format line.
-   */
-  const lines: string[] = [JSON.stringify({ format: FORMAT_NUMBER, },),];
-  for (const name of [...runs.keys(),].toSorted()) {
-    /**
-     The remembered run of that folder name.
-     */
-    const remembered = runs.get(name,);
-    if (remembered === undefined) {
-      continue;
-    }
-    lines.push(JSON.stringify({
-      folder: name,
-      stamp: remembered.stamp,
-      totalMilliseconds: remembered.numbers.totalMilliseconds,
-      lengthCountsAsWork: remembered.numbers.lengthCountsAsWork,
-      closedMilliseconds: remembered.numbers.closedMilliseconds,
-    },),);
-  }
-  return `${lines.join('\n',)}\n`;
-}
-
-/**
- Reads a text file, or answers no text when it is missing or cannot be read.
-
- @param path - the file to read
-
- @returns its text, absent when it could not be read
-
- @example
- ```ts
- const { text } = await textOfFileOrNothing({ path: '/runs/.finished-evidence.json', });
- ```
- */
-async function textOfFileOrNothing({ path, }: { readonly path: string },): Promise<{ readonly text?: string }> {
-  try {
-    return { text: await readFile(
-      path,
-      'utf8',
-    ), };
-  }
-  catch (error) {
-    // A missing, unreadable or damaged memory file is nothing remembered, and the evidence is read from the runs folder.
-    void caughtValueText(error,);
-    return {};
-  }
-}
-
-/**
- The hidden memory file that sits beside a runs folder, so the runs folder itself holds only run folders.
-
- @param runsFolder - folder the driver writes one run folder per run into
-
- @returns the memory file's path in the runs folder's parent
-
- @example
- ```ts
- const file = evidenceCacheFileOf({ runsFolder: '/runs', });
- ```
- */
-function evidenceCacheFileOf({ runsFolder, }: { readonly runsFolder: string },): string {
-  /**
-   The runs folder as an absolute path, so its parent is a folder a writer can name.
-   */
-  const absolute = resolve(runsFolder,);
-  return join(
-    dirname(absolute,),
-    `.${basename(absolute,)}-finished-evidence.json`,
-  );
-}
-
-//endregion Reading and writing the memory file
-
-//region Reading the evidence
-
-/**
  Reads the numbers the evidence takes from one changed run, through its summary and its feed.
 
  @param runsFolder - folder the driver writes one run folder per run into
@@ -440,7 +137,7 @@ function evidenceCacheFileOf({ runsFolder, }: { readonly runsFolder: string },):
 
  @example
  ```ts
- const numbers = await numbersOfOneRunIn({ runsFolder: '/runs', name: 'a-1', closedCallTimes: closedCallTimesIn });
+ const read = await numbersOfOneRunIn({ runsFolder: '/runs', name: 'a-1', closedCallTimes: closedCallTimesIn });
  ```
  */
 async function numbersOfOneRunIn({
@@ -453,12 +150,16 @@ async function numbersOfOneRunIn({
   readonly closedCallTimes: (folder: string) => Promise<readonly number[]>;
 },): Promise<{ readonly numbers?: FinishedRunNumbers }> {
   /**
-   The finished run the folder's summary names, absent when its summary is missing or says nothing usable.
+   The folder of the run whose numbers are read.
    */
-  const { run: finished, } = await finishedRunOfFolder({ folder: join(
+  const folder = join(
     runsFolder,
     name,
-  ), },);
+  );
+  /**
+   The finished run the folder's summary names, absent when its summary is missing or says nothing usable.
+   */
+  const { run: finished, } = await finishedRunOfFolder({ folder, },);
   if (finished === undefined) {
     return {};
   }
@@ -466,13 +167,48 @@ async function numbersOfOneRunIn({
     numbers: {
       totalMilliseconds: finished.totalMilliseconds,
       lengthCountsAsWork: finished.lengthCountsAsWork,
-      closedMilliseconds: await closedCallTimes(join(
-        runsFolder,
-        name,
-      ),),
+      closedMilliseconds: await closedCallTimes(folder,),
     },
   };
 }
+
+/**
+ Says whether the memory file has to be written for a reading of the runs folder.
+
+ @param previousText - what the file held, absent when it could not be read
+
+ @param memoryValid - whether that text was the format this code writes and every line was valid
+
+ @param newText - the text the runs folder gives now
+
+ @returns whether the file must be written
+
+ @example
+ ```ts
+ const write = memoryFileNeedsWriting({ memoryValid: true, newText: 'same', });
+ ```
+ */
+function memoryFileNeedsWriting({
+  previousText,
+  memoryValid,
+  newText,
+}: {
+  readonly previousText?: string;
+  readonly memoryValid: boolean;
+  readonly newText: string;
+},): boolean {
+  if (previousText === undefined) {
+    return true;
+  }
+  if (!memoryValid) {
+    return true;
+  }
+  return newText !== previousText;
+}
+
+//endregion Reading one run's stamp and numbers
+
+//region Reading the evidence
 
 /**
  Computes the finished runs' evidence from the memory file and the runs that are new or changed, rewriting the file only when
@@ -510,7 +246,7 @@ export async function evidenceFromFinishedRunsKept({
    The runs the memory file remembered, none when its format or a line was wrong.
    */
   const memory: ReadMemory = (previous.text === undefined)
-    ? { runs: new Map(), valid: false, }
+    ? emptyMemory()
     : rememberedRunsOfText({ text: previous.text, },);
   /**
    The run folders the runs folder holds now, in name order.
@@ -523,6 +259,10 @@ export async function evidenceFromFinishedRunsKept({
       return entry.name;
     },)
     .toSorted();
+  /**
+   The remembered runs the memory file holds now.
+   */
+  const rememberedRuns = memory.runs;
   /**
    What the runs folder holds now, one answer per run folder name.
    */
@@ -540,12 +280,14 @@ export async function evidenceFromFinishedRunsKept({
     /**
      What the memory file remembered for that folder, when it remembered it.
      */
-    const held = memory.runs.get(name,);
-    if ((held !== undefined) && (held.stamp === stamp)) {
-      return {
-        name,
-        run: held,
-      };
+    const held = rememberedRuns.get(name,);
+    if (held !== undefined) {
+      if (held.stamp === stamp) {
+        return {
+          name,
+          run: held,
+        };
+      }
     }
     /**
      The numbers the changed or new run gives.
@@ -582,7 +324,12 @@ export async function evidenceFromFinishedRunsKept({
    The memory file's text for the runs held now.
    */
   const text = textOfRememberedRuns({ runs, },);
-  if ((previous.text === undefined) || (!memory.valid) || (text !== previous.text)) {
+  const write = memoryFileNeedsWriting({
+    ...(previous.text === undefined ? {} : { previousText: previous.text, }),
+    memoryValid: memory.valid,
+    newText: text,
+  },);
+  if (write) {
     /**
      A name of this write's own, so two drivers writing the memory never share one.
      */
@@ -603,13 +350,17 @@ export async function evidenceFromFinishedRunsKept({
       void caughtValueText(error,);
     }
   }
-  return evidenceOfFinishedRunNumbers({ runs: [...runs.values(),].map(function numbersOf(run,) {
+  /**
+   The numbers every remembered run gives the evidence.
+   */
+  const numbers = [...runs.values(),].map(function numbersOf(run,) {
     return run.numbers;
-  },), },);
+  },);
+  return evidenceOfFinishedRunNumbers({ runs: numbers, },);
 }
 
 /**
- The evidence of a runs folder, read from the per-run memory file and the runs that changed, with the direct reader as fallback.
+ The evidence of a runs folder, read from the per-run memory file and the runs that changed.
 
  @param runsFolder - folder the driver writes one run folder per run into
 

@@ -38,6 +38,38 @@ const COMPLAINT_CHARACTERS = 240;
 const MISSING_PATH_CODE = 'ENOENT';
 
 /**
+ The shortest length of a commit hash written in hexadecimal.
+ */
+const SHORTEST_COMMIT_TEXT_LENGTH = 40;
+
+/**
+ The longest length of a commit hash written in hexadecimal.
+ */
+const LONGEST_COMMIT_TEXT_LENGTH = 64;
+
+/**
+ The characters a commit hash written in hexadecimal holds.
+ */
+const HEXADECIMAL_CHARACTERS: ReadonlySet<string> = new Set<string>([
+  '0',
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  'a',
+  'b',
+  'c',
+  'd',
+  'e',
+  'f',
+],);
+
+/**
  The paths, below the checkout, whose changes make a build of this repository read code no commit holds: every source a bundle is
  inlined from is a package, which sits below `package/`, and the two root files decide which workspace and which third-party versions
  produce it.
@@ -168,6 +200,134 @@ async function textOrNothingOf({ path, }: { readonly path: string },): Promise<{
  const { head } = await headOfCheckoutFromItsGitFiles({ mainCheckout: '/repo', });
  ```
  */
+/**
+ Says whether a text is a commit hash written in hexadecimal.
+
+ @param text - the text a Git file gave
+
+ @returns whether the text is 40 to 64 hexadecimal characters, of either case
+
+ @example
+ ```ts
+ const commit = isCommitText({ text: 'a'.repeat(40), });
+ ```
+ */
+function isCommitText({ text, }: { readonly text: string }): boolean {
+  /**
+   The text in lower case, so both cases of a hexadecimal digit match.
+   */
+  const lower = text.toLowerCase();
+  if (lower.length < SHORTEST_COMMIT_TEXT_LENGTH) {
+    return false;
+  }
+  if (lower.length > LONGEST_COMMIT_TEXT_LENGTH) {
+    return false;
+  }
+  for (const character of lower) {
+    if (!HEXADECIMAL_CHARACTERS.has(character,)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ Reads the commit a Git directory's `HEAD` names, from its ref file or its `packed-refs` file.
+
+ @param gitDirectory - the Git directory whose `HEAD` is read
+
+ @returns the commit it names, or no commit when its files do not answer simply
+
+ @example
+ ```ts
+ const { head } = await headOfGitDirectory({ gitDirectory: '/repo/.git', });
+ ```
+ */
+async function headOfGitDirectory({ gitDirectory, }: { readonly gitDirectory: string },): Promise<CommitOfTheCheckout> {
+  /**
+   What the Git directory's `HEAD` holds.
+   */
+  const headText = await textOrNothingOf({ path: join(
+    gitDirectory,
+    'HEAD',
+  ), },);
+  const rawHead = headText.text;
+  if (rawHead === undefined) {
+    return {};
+  }
+  /**
+   The trimmed `HEAD` line.
+   */
+  const shown = rawHead.trim();
+  if (!shown.startsWith('ref:',)) {
+    return isCommitText({ text: shown, }) ? { head: shown, } : {};
+  }
+  /**
+   The ref name after `HEAD`'s `ref:` word.
+   */
+  const afterRef = shown.slice('ref:'.length,);
+  /**
+   The ref `HEAD` names, such as `refs/heads/main`.
+   */
+  const ref = afterRef.trim();
+  if (!ref.startsWith('refs/',)) {
+    return {};
+  }
+  /**
+   The ref's own file, when it is a loose ref.
+   */
+  const loose = await textOrNothingOf({ path: join(
+    gitDirectory,
+    ref,
+  ), },);
+  const looseText = loose.text;
+  if (looseText !== undefined) {
+    /**
+     The commit the loose ref names.
+     */
+    const commit = looseText.trim();
+    return isCommitText({ text: commit, }) ? { head: commit, } : {};
+  }
+  /**
+   The packed refs file, which holds a ref whose loose file is gone.
+   */
+  const packed = await textOrNothingOf({ path: join(
+    gitDirectory,
+    'packed-refs',
+  ), },);
+  const packedText = packed.text;
+  if (packedText === undefined) {
+    return {};
+  }
+  /**
+   The lines of the packed refs file.
+   */
+  const packedLines = packedText.split('\n',);
+  for (const line of packedLines) {
+    if (line.startsWith('#',)) {
+      continue;
+    }
+    /**
+     The trimmed line of one packed ref.
+     */
+    const trimmedLine = line.trim();
+    /**
+     The fields of one packed ref line: the commit and the ref name.
+     */
+    const [commit, name,] = trimmedLine.split(' ',);
+    if (name !== ref) {
+      continue;
+    }
+    if (commit === undefined) {
+      continue;
+    }
+    if (isCommitText({ text: commit, })) {
+      return { head: commit, };
+    }
+  }
+  return {};
+}
+
 export async function headOfCheckoutFromItsGitFiles({
   mainCheckout,
 }: {
@@ -184,82 +344,25 @@ export async function headOfCheckoutFromItsGitFiles({
    The text of the marker, which is no file for a plain checkout.
    */
   const markerText = await textOrNothingOf({ path: marker, },);
+  const markerContent = markerText.text;
+  if (markerContent === undefined) {
+    return await headOfGitDirectory({ gitDirectory: marker, },);
+  }
   /**
-   The Git directory the marker names, when the checkout is a linked worktree.
+   The trimmed marker line.
    */
-  const gitDirectory = (markerText.text === undefined)
-    ? marker
-    : (markerText.text.trim().startsWith('gitdir:',) ? resolve(
-      mainCheckout,
-      markerText.text.trim().slice('gitdir:'.length,)
-        .trim(),
-    ) : undefined);
-  if (gitDirectory === undefined) {
+  const shownMarker = markerContent.trim();
+  if (!shownMarker.startsWith('gitdir:',)) {
     return {};
   }
   /**
-   What the Git directory's `HEAD` holds.
+   The Git directory path after the marker's `gitdir:` word.
    */
-  const headText = await textOrNothingOf({ path: join(
-    gitDirectory,
-    'HEAD',
+  const afterGitdir = shownMarker.slice('gitdir:'.length,);
+  return await headOfGitDirectory({ gitDirectory: resolve(
+    mainCheckout,
+    afterGitdir.trim(),
   ), },);
-  if (headText.text === undefined) {
-    return {};
-  }
-  /**
-   The trimmed `HEAD` line.
-   */
-  const shown = headText.text.trim();
-  if (!shown.startsWith('ref:',)) {
-    return (/^[0-9a-f]{40,64}$/i.test(shown,)) ? { head: shown, } : {};
-  }
-  /**
-   The ref `HEAD` names, such as `refs/heads/main`.
-   */
-  const ref = shown.slice('ref:'.length,)
-    .trim();
-  if (!ref.startsWith('refs/',)) {
-    return {};
-  }
-  /**
-   The ref's own file, when it is a loose ref.
-   */
-  const loose = await textOrNothingOf({ path: join(
-    gitDirectory,
-    ref,
-  ), },);
-  if (loose.text !== undefined) {
-    /**
-     The commit the loose ref names.
-     */
-    const commit = loose.text.trim();
-    return (/^[0-9a-f]{40,64}$/i.test(commit,)) ? { head: commit, } : {};
-  }
-  /**
-   The packed refs file, which holds a ref whose loose file is gone.
-   */
-  const packed = await textOrNothingOf({ path: join(
-    gitDirectory,
-    'packed-refs',
-  ), },);
-  if (packed.text === undefined) {
-    return {};
-  }
-  for (const line of packed.text.split('\n',)) {
-    if (line.startsWith('#',)) {
-      continue;
-    }
-    /**
-     The fields of one packed ref line: the commit and the ref name.
-     */
-    const [commit, name,] = line.trim()
-      .split(' ',);
-    if ((name === ref) && (commit !== undefined) && (/^[0-9a-f]{40,64}$/i.test(commit,))) {
-      return { head: commit, };
-    }
-  }
-  return {};
 }
 
 /**

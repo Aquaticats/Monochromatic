@@ -161,7 +161,7 @@ export async function finishedRunOfFolder({ folder, }: { readonly folder: string
    What the folder's summary said.
    */
   const run = await finishedRunIn(folder,);
-  return (typeof run === 'symbol') ? {} : { run, };
+  return ((typeof run) === 'symbol') ? {} : { run, };
 }
 
 /**

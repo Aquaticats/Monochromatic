@@ -177,13 +177,19 @@ async function recordProvesBuiltFilesCurrent({
    What the checkout's record says.
    */
   const record = await stampIn({ mainCheckout, },);
-  if ((record.stamp === undefined) || (record.stamp.head !== head)) {
+  const { stamp } = record;
+  if (stamp === undefined) {
     return false;
   }
+  const { head: recordedHead, stamps, files } = stamp;
+  if (recordedHead !== head) {
+    return false;
+  }
+  const names = Object.keys(files,);
   return await builtFilesMatchStamps({
     mainCheckout,
-    ...(record.stamp.stamps === undefined ? {} : { stamps: record.stamp.stamps, }),
-    names: Object.keys(record.stamp.files,),
+    ...(stamps === undefined ? {} : { stamps, }),
+    names,
   },);
 }
 

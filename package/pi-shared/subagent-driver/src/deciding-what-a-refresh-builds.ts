@@ -262,19 +262,24 @@ export async function decideWhatTheRefreshBuilds({
       mainCheckout,
       plugins,
     },);
-    if ((record.stamp !== undefined) && (stampsDiffer({
-      ...(record.stamp.stamps === undefined ? {} : { left: record.stamp.stamps, }),
-      right: stamps,
-    },))) {
-      await keepTheStamp({
-        mainCheckout,
-        stamp: {
-          head,
-          refreshedAt: new Date().toISOString(),
-          files: record.stamp.files,
-          stamps,
-        },
+    const { stamp: recorded } = record;
+    if (recorded !== undefined) {
+      const { stamps: recordedStamps, files } = recorded;
+      const differ = stampsDiffer({
+        ...(recordedStamps === undefined ? {} : { left: recordedStamps, }),
+        right: stamps,
       },);
+      if (differ) {
+        await keepTheStamp({
+          mainCheckout,
+          stamp: {
+            head,
+            refreshedAt: new Date().toISOString(),
+            files,
+            stamps,
+          },
+        },);
+      }
     }
     return {
       lines: said,
