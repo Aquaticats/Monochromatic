@@ -48,36 +48,34 @@ count_run() {
       GIT_AUTHOR_NAME=Fixture GIT_AUTHOR_EMAIL=fixture@example.invalid \
       GIT_COMMITTER_NAME=Fixture GIT_COMMITTER_EMAIL=fixture@example.invalid \
       strace -f --quiet=all -s 4096 -o "$trace" \
-      -e trace=open,openat,openat2,stat,lstat,newfstatat,statx,fstat,fsync,fdatasync,syncfs,sync_file_range,execve,execveat \
+      -e trace=open,openat,openat2,stat,lstat,newfstatat,statx,fstat,fsync,fdatasync,syncfs,sync_file_range,execve,execveat,getdents64 \
       "$@" >"$out" 2>"$err"
   )
-  local opens stats syncs execs
+  local opens stats syncs execs listings
   opens=$(grep -cE ' (open|openat|openat2)\(' "$trace" || true)
   stats=$(grep -cE ' (stat|lstat|newfstatat|statx|fstat)\(' "$trace" || true)
   syncs=$(grep -cE ' (fsync|fdatasync|syncfs|sync_file_range)\(' "$trace" || true)
   execs=$(grep -cE ' (execve|execveat)\(' "$trace" || true)
-  echo "$label opens=$opens stats=$stats syncs=$syncs execs=$execs"
+  listings=$(grep -c ' getdents64(' "$trace" || true)
+  echo "$label opens=$opens stats=$stats syncs=$syncs execs=$execs listings=$listings"
 }
 
 run_case() {
   local name="$1" files="$2" branches="$3" worktrees="$4"
-  for arm in wrapper real; do
-    local repo="$SCRATCH/repo-$name-$arm"
-    make_repo "$repo" "$files" "$branches" "$worktrees"
-    printf 'changed\n' > "$repo/file-00001"
-    local runtime="$RUNROOT/$name-$arm"
-    local home="$SCRATCH/home-$name-$arm"
-    mkdir -p "$runtime/monochromatic-git-policy-cli" "$home"
-    if [ "$arm" = wrapper ]; then
-      count_run "commit-$name-$arm" "$repo" "$runtime" "$home" bash -ec 'cd "$1"; "$2" commit --quiet --message=update -- file-00001; rc=$?; "$2" monochromatic-git-policy-cli service stop >/dev/null 2>&1 || true; exit $rc' _ "$repo" "$WRAPPER"
-      echo "head $(cat "$repo/.git/refs/heads/main")"
-    else
-      count_run "commit-$name-$arm" "$repo" "$runtime" "$home" bash -ec 'cd "$1"; exec /usr/bin/git commit --quiet --message=update -- file-00001' _ "$repo"
-    fi
-  done
+  local repo="$SCRATCH/repo-$name"
+  make_repo "$repo" "$files" "$branches" "$worktrees"
+  printf 'changed\n' > "$repo/file-00001"
+  local runtime="$RUNROOT/$name"
+  local home="$SCRATCH/home-$name"
+  mkdir -p "$runtime/monochromatic-git-policy-cli" "$home"
+  count_run "$name" "$repo" "$runtime" "$home" bash -ec 'cd "$1"; "$2" commit --quiet --message=update -- file-00001; rc=$?; "$2" monochromatic-git-policy-cli service stop >/dev/null 2>&1 || true; exit $rc' _ "$repo" "$WRAPPER"
 }
 
 run_case small 8 1 0
-run_case files 400 1 0
 run_case branches 8 400 0
 run_case worktrees 8 1 32
+
+echo "DIFF small branches"
+python3 package/git-policy/cli.container-tests/tests/speed_diff.py "$SCRATCH/trace-small" "$SCRATCH/trace-branches"
+echo "DIFF small worktrees"
+python3 package/git-policy/cli.container-tests/tests/speed_diff.py "$SCRATCH/trace-small" "$SCRATCH/trace-worktrees"
