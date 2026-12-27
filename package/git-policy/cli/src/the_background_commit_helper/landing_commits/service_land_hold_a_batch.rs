@@ -62,6 +62,32 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_o
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
+/// What:
+///  The place and commit of every request whose commit this batch built.
+/// Why:
+///  A request the batch left out is not in `built.commits`,
+///  so it gets no held answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// heldPlacesOf(landing, commits, newCommit) // [[place, commit], ...]
+/// ```
+pub(crate) fn held_places_of(
+    landing: &[(usize, &CommitRequest)],
+    commits: &[String],
+    new: &str,
+) -> Vec<(usize, String)> {
+    let mut held: Vec<(usize, String)> = Vec::with_capacity(landing.len());
+    for (slot, (place, _)) in landing.iter().enumerate() {
+        let commit: String = match commits.get(slot) {
+            Some(found) => found.clone(),
+            None => new.to_owned(),
+        };
+        held.push((*place, commit));
+    }
+    return held;
+}
+
 /// What a landing knows when a reference lock kept its branch where it was.
 pub struct ARefusedBatch<'a> {
     /// How the landing runs Git.

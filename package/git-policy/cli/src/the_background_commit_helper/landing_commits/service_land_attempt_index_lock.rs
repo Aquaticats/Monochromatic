@@ -26,6 +26,7 @@ use crate::the_background_commit_helper::landing_commits::service_land_hold_a_ba
     ARefusedBatch,
     DropTheBatch,
     drop_the_batch,
+    held_places_of,
     hold_the_batch,
 };
 use crate::the_background_commit_helper::landing_commits::service_land_outcomes::Outcome;
@@ -139,21 +140,11 @@ pub(crate) fn hold_the_index_lock(
                 lock.display()
             );
             let outcomes: Vec<Outcome> = std::mem::take(&mut the.outcomes);
-            let held_places: Vec<(usize, String)> = the
-                .landing
-                .iter()
-                .enumerate()
-                .map(|(slot, (place, _))| {
-                    return (
-                        *place,
-                        built
-                            .commits
-                            .get(slot)
-                            .cloned()
-                            .unwrap_or_else(|| return built.new.clone()),
-                    );
-                })
-                .collect();
+            let held_places: Vec<(usize, String)> = held_places_of(
+                the.landing.as_slice(),
+                built.commits.as_slice(),
+                built.new.as_str(),
+            );
             let refused: ARefusedBatch<'_> = ARefusedBatch {
                 git: &the.git,
                 context: the.context,

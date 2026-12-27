@@ -436,24 +436,9 @@ pub fn settle_a_recorded_hold(
             &held,
             crate::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Proved,
         );
-    if let crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::Landed {
-        commit,
-    }
-    | crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::LandedTheIndexWaits {
-        commit,
-    }
-    | crate::the_background_commit_helper::landing_commits::held_commit_settle_outcomes::Settled::AlreadyThere {
-        commit,
-    } = &settled
-    {
-        let promoted: bool = crate::the_background_commit_helper::landing_commits::held_commit_push_release::promote_push_of(&held, commit.as_str());
-        if promoted {
-            let _answered = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::WakeTheService::wake(
-                &crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::held_push_release_wakes_the_service::AskTheService { context: git },
-                held.git_dir.as_path(),
-            );
-        }
-    }
+    crate::the_background_commit_helper::landing_commits::held_commit_push_release::release_settled_push(
+        git, &held, &settled,
+    );
     let seq: u64 = intent.seq;
     log(format!(
         "{}",

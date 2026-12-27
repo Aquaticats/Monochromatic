@@ -27,6 +27,6 @@
     "crate": "cli",
     "folder": "landing_commits",
     "file": "held_commit_push_release",
-    "why": "It promotes the held push record of a held commit a settlement landed, so every settlement route releases the push the same way."
+    "why": "It promotes the held push record of a held commit a settlement landed and wakes the service once, so every settlement route releases the push the same way."
   }
 }
