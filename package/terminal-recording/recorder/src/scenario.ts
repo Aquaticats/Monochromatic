@@ -209,6 +209,33 @@ export type Scenario = {
 };
 
 /**
+ Checks a scenario's raw shell choice and returns its shell name or absence.
+
+ @param value - raw `shell` field value from a scenario object
+
+ @returns checked shell name, or {@link ABSENT} when the field is absent
+
+ @throws ScenarioError when the value names no supported shell
+
+ @example
+ ```ts
+ const shell = checkedShellChoice(optionalString({ record, field: 'shell', where: 'scenario' }));
+ ```
+ */
+function checkedShellChoice(
+  value: string | typeof ABSENT,
+): RecordedShellName | typeof ABSENT {
+  if (value === ABSENT)
+    return ABSENT;
+  if (!isRecordedShellName(value,)) {
+    throw new ScenarioError(
+      `scenario: "shell" must be one of ${RECORDED_SHELL_NAMES.join(', ',)}`,
+    );
+  }
+  return value;
+}
+
+/**
  Validates a scenario object and returns a normalized copy.
 
  The final step must be `waitForExit`, so the recorder always stops writing
@@ -272,15 +299,7 @@ export function validateScenario(value: unknown,): Scenario {
   /**
    Checked shell choice, or the absence sentinel for bash.
    */
-  let shell: RecordedShellName | typeof ABSENT = ABSENT;
-  if (shellField !== ABSENT) {
-    if (!isRecordedShellName(shellField,)) {
-      throw new ScenarioError(
-        `scenario: "shell" must be one of ${RECORDED_SHELL_NAMES.join(', ',)}`,
-      );
-    }
-    shell = shellField;
-  }
+  const shell = checkedShellChoice(shellField,);
   /**
    Optional default pause between typed characters.
    */

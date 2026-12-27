@@ -202,7 +202,14 @@ export function buildPodmanRunArguments({
   /**
    Executable path the recorded shell uses, also exported as SHELL.
    */
-  const shellExecutable = recordedShellOf(shell,).executable;
+  /**
+   Shell entry the scenario names, or the default bash entry.
+   */
+  const recordedShell = recordedShellOf(shell,);
+  /**
+   Executable path recorded as the container's SHELL variable.
+   */
+  const shellExecutable = recordedShell.executable;
   /**
    Host input folder mounted read-only inside the container.
    */

@@ -339,7 +339,11 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
   /**
    Shell entry chosen by the scenario, bash when the field is absent.
    */
-  const recordedShell = recordedShellOf(request.scenario.shell,);
+  const { shell: scenarioShell, } = request.scenario;
+  /**
+   Shell entry chosen by the scenario, bash when the field is absent.
+   */
+  const recordedShell = recordedShellOf(scenarioShell,);
   for (const startupFile of recordedShell.startupFiles) {
     /**
      Destination of one staged shell start file inside the input folder.

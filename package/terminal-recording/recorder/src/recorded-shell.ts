@@ -50,6 +50,8 @@ export type RecordedShell = {
 /**
  Start file of the invented bash shell, kept byte for byte as the bash
  recording used before a scenario could choose a shell.
+
+ @returns start file text staged as `recording-bashrc`
  */
 function bashStartupFileContent(): string {
   return `# Invented shell start-up for the recording: sets the invented prompt,\n# prepares the invented runtime folder, keeps shell history out of the\n# throwaway home, and sources a scenario's own ~/.bashrc when it has one.\nPS1='${INVENTED_PROMPT}'\nHISTFILE=\nif [[ -n "$XDG_RUNTIME_DIR" && ! -d "$XDG_RUNTIME_DIR" ]]; then\n  mkdir --parents -- "$XDG_RUNTIME_DIR"\n  chmod 700 -- "$XDG_RUNTIME_DIR"\nfi\nif [[ -f "$HOME/.bashrc" ]]; then\n  source "$HOME/.bashrc"\nfi\n`;
@@ -59,6 +61,8 @@ function bashStartupFileContent(): string {
  Start file of the invented fish shell. The shell runs with `--no-config`,
  so this file is the only start file fish reads, and it sources the scenario's
  own `~/.config/fish/config.fish` when one was placed there.
+
+ @returns start file text staged as `recording-fish`
  */
 function fishStartupFileContent(): string {
   return [
@@ -151,16 +155,12 @@ export function isRecordedShellName(value: unknown,): value is RecordedShellName
  ```
  */
 export function recordedShellOf(
-  name: RecordedShellName | undefined,
+  name: RecordedShellName = 'bash',
 ): RecordedShell {
-  /**
-   Shell name resolved from the scenario field or the default.
-   */
-  const chosen = name ?? 'bash';
-  if (!isRecordedShellName(chosen,)) {
+  if (!isRecordedShellName(name,)) {
     throw new ScenarioError(
-      `the recorder does not know shell "${String(chosen,)}"; supported shells are ${RECORDED_SHELL_NAMES.join(', ',)}`,
+      `the recorder does not know shell "${String(name,)}"; supported shells are ${RECORDED_SHELL_NAMES.join(', ',)}`,
     );
   }
-  return RECORDED_SHELLS[chosen];
+  return RECORDED_SHELLS[name];
 }

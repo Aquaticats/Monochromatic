@@ -60,7 +60,14 @@ export const ASCIINEMA_PROGRAM = '/usr/local/bin/asciinema';
 
  `-i` makes it interactive so it prints the invented prompt.
  */
-export const RECORDED_SHELL_COMMAND: string = recordedShellOf('bash',).command;
+/**
+ Shell entry of the default bash shell, used for the exported command below.
+ */
+const BASH_SHELL = recordedShellOf('bash',);
+/**
+ Shell command asciinema records for a scenario that names no shell.
+ */
+export const RECORDED_SHELL_COMMAND: string = BASH_SHELL.command;
 
 /**
  Environment variables asciinema captures into the cast header.
