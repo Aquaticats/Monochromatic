@@ -13,5 +13,6 @@ Nobody has accepted them.
   which is wrong.
 
 `trial-of-the-precreate-hook-2026-12-27.txt` is by Claude and came a day later.
+`review-of-the-design-by-muse-ember-2026-12-27.txt` is what Muse Ember found when it attacked that prototype.
 
 The paths in the reports that begin with `keep/` were in scratch folders that are gone.

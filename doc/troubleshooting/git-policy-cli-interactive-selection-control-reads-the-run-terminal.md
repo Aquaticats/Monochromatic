@@ -8,7 +8,8 @@ then 2026-12-10 in `c84ebee5c0`.
 `package/git-policy/cli/src/native/commit/commit_index_selection.rs` runs
 `git add --interactive` or `git add --patch` with the standard input of the process that calls it,
 because the person's terminal answers the selection.
-`cargo test --lib` runs the crate's tests as threads of one process,
+Under `cargo test --lib` the crate's tests share one process
+([how the tests run](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#tests-hold-as-threads-of-one-process)),
 so that process's standard input is the terminal the run was started from,
 and one control's Git asked it a question nobody answered.
 
@@ -78,7 +79,8 @@ so the control waited for a person at a terminal that was the caller's shell.
 
 The control asked the process for an answer,
 and the process is the whole run:
-`cargo test` holds its tests as threads of one process,
+the test run holds its tests in one process
+([how the tests run](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#tests-hold-as-threads-of-one-process)),
 which is the shape debt ledger item 3 collects.
 
 ## The fix

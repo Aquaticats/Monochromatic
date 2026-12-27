@@ -408,27 +408,22 @@ which is why every container run of a JavaScript tool against the checkout takes
 
 - `pnpmStoreMountArguments({ home?, physicalStoreDirectory? })` returns one `['--volume', '<store>:<store>:ro']` pair
   per spelling of the store the checkout's links can name,
-  and then one pair that puts the store below the container's root.
-  A link is relative to its own directory,
-  so the path it resolves to depends on how deep the checkout is mounted:
-  at the host path it lands on the store as the host spells it,
-  while at `/workspace` or `/work` the climb runs one folder above that,
-  past the container's root,
-  and the link lands on `/.local/share/pnpm/store`,
-  the store's home-relative spelling below the root
-  (`STORE_DIRECTORY_BELOW_CONTAINER_ROOT`).
+  and then one pair that puts the store below the container's root,
+  at `/.local/share/pnpm/store` (`STORE_DIRECTORY_BELOW_CONTAINER_ROOT`),
+  where a link of a `/workspace` or `/work` mount lands;
+  at the host path the links land on the store as the host spells it
+  ([the container note](../../../doc/troubleshooting/pnpm-symlinked-store-path.md#a-container-resolves-a-link-from-where-it-mounts-the-checkout-2026-12-06)
+  explains why the two land in different places).
   A runner writes those relative links on every fresh install,
   so a cell that mounts the checkout at `/workspace` and only the home spelling resolves nothing:
   the env-local-json matrix failed every such run with
   `Cannot find package 'p-limit' imported from /workspace/package/test-harness/core/src/describe.ts`
-  from 2026-11-07 to 2026-12-06
-  (`doc/troubleshooting/pnpm-symlinked-store-path.md`,
-  section A container resolves a link from where it mounts the checkout).
+  from 2026-11-07 to 2026-12-06.
   On a host whose home directory is a symbolic link the store also has a physical spelling,
   which the helper computes by resolving symbolic links in the home directory;
-  `pnpm-shadow` supplies the same canonical spelling to pnpm from `storeDir`,
-  so the links a fresh install writes name it;
-  equal spellings collapse to one mount.
+  equal spellings collapse to one mount;
+  [the decision](DECISION.synchronous-canonical-home-in-pnpm-store-mount.md#context)
+  says why the physical spelling needs a mount of its own.
 - `STORE_DIRECTORY_BELOW_CONTAINER_ROOT` names where a link of a shallow mount lands,
   `/` followed by `STORE_DIRECTORY_FROM_HOME`,
   and names no home directory,

@@ -66,16 +66,12 @@ so the campaign never writes outside them.
 
 `fuzz:coverage` runs the deterministic `src/coverage-driver.ts` under `NODE_V8_COVERAGE`
 and gates the covered-function count per runtime source file against the frozen `coverage-baseline.json`,
-mirroring `p-limit-fork.fuzz`'s gate.
+failing on any per-file decrease
+(see [how a sidecar uses the shared gate](../../fuzz/coverage-gate/README.md#how-a-sidecar-uses-the-gate)).
 It measures the runtime package's `src/` reachability,
 not this sidecar:
-the shared `@monochromatic-dev/fuzz-coverage-gate` is given
-`package/upstream-fork/conf` as its subject package,
-so its source marker targets `package/upstream-fork/conf/src`.
-Test files
-(`*.unit.test.ts`) and the test-only `test-support.ts` are excluded from the gate
-(unreachable from the public API,
-covered by their own unit tests and the mutation run).
+the shared `@monochromatic-dev/fuzz-coverage-gate` is given `package/upstream-fork/conf` as its subject package.
+The test-only `test-support.ts` is excluded from the gate.
 The driver exercises construction and option validation,
 the item surface and its error paths,
 store replacement with bookkeeping preservation,
@@ -83,8 +79,7 @@ change subscriptions,
 schema validation,
 encryption round-trips,
 and migrations;
-the frozen baseline records exactly what it reaches,
-so any change that makes a covered function unreachable from the public API fails the check.
+the frozen baseline records exactly what it reaches.
 
 ### Differential notes
 

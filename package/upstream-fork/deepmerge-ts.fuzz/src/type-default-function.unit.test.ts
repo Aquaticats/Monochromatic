@@ -48,14 +48,13 @@ await describe({
          Merge whose every function delegates to its default.
          */
         const delegating = target.deepmergeCustom({
-          // Array, Set, and other defaults take values only: see the known-defect case in this file.
-          mergeArrays: (values, utils,) => utils.defaultMergeFunctions.mergeArrays(values,),
+          mergeArrays: (values, utils, meta,) => utils.defaultMergeFunctions.mergeArrays(values, utils, meta,),
           mergeCircularReferences: (values, cyclicDepths, utils, meta,) =>
             utils.defaultMergeFunctions.mergeCircularReferences(values, cyclicDepths, utils, meta,),
           mergeMaps: (values, utils, meta,) => utils.defaultMergeFunctions.mergeMaps(values, utils, meta,),
-          mergeOthers: (values, utils,) => utils.defaultMergeFunctions.mergeOthers(values,),
+          mergeOthers: (values, utils, meta,) => utils.defaultMergeFunctions.mergeOthers(values, utils, meta,),
           mergeRecords: (values, utils, meta,) => utils.defaultMergeFunctions.mergeRecords(values, utils, meta,),
-          mergeSets: (values, utils,) => utils.defaultMergeFunctions.mergeSets(values,),
+          mergeSets: (values, utils, meta,) => utils.defaultMergeFunctions.mergeSets(values, utils, meta,),
         },);
         expect(
           delegating(...inputs(),),
@@ -70,32 +69,6 @@ await describe({
         const right: Record<string, unknown> = { w: 2, };
         right.self = right;
         expect(delegating(left, right,),).toEqual(target.deepmerge(left, right,),);
-      },
-    },),
-    it({
-      name: 'known defect: default array, Set, and other functions reject the utils their optional parameter declares',
-      // `mergeArrays`, `mergeSets`, and `mergeOthers` are declared as standalone generics
-      // (`utils?: U, meta?: M`) whose `M` is inferred apart from the invariant `M` of the `utils`
-      // a custom function receives, so passing that `utils` is TS2345. `mergeRecords`, `mergeMaps`,
-      // and `mergeCircularReferences`, declared inline, accept the same call. Runtime ignores `utils`.
-      // Upstream reporting: the combined issue draft, held locally for the user.
-      fn: async () => {
-        /**
-         Delegation passing everything the declaration allows.
-         */
-        const merge = target.deepmergeCustom({
-          // @ts-expect-error -- TS2345: Argument of type 'U' is not assignable (metaDataUpdater return types differ).
-          mergeArrays: (values, utils, meta,) => utils.defaultMergeFunctions.mergeArrays(values, utils, meta,),
-          // @ts-expect-error -- TS2345, as for mergeArrays.
-          mergeOthers: (values, utils, meta,) => utils.defaultMergeFunctions.mergeOthers(values, utils, meta,),
-          // @ts-expect-error -- TS2345, as for mergeArrays.
-          mergeSets: (values, utils, meta,) => utils.defaultMergeFunctions.mergeSets(values, utils, meta,),
-        },);
-        expect(
-          merge(...inputs(),),
-        ).toEqual(
-          target.deepmerge(...inputs(),),
-        );
       },
     },),
     it({

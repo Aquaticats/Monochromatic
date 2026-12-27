@@ -64,18 +64,15 @@ use crate::reading_the_configuration::configuration_mistakes::{
 };
 
 /// What:
-/// Import the resolved template parts and their resolver.
+/// Import the shared rewrite template compiler.
 /// Why:
 /// A rewrite template is checked against its pattern here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ResolvedTemplatePart, resolveTemplateParts } from './filling_matched_text_into_a_rewrite.ts';
+/// import { Template } from '@monochromatic-dev/rewrite-template';
 /// ```
-use crate::reading_the_configuration::filling_matched_text_into_a_rewrite::{
-    ResolvedTemplatePart,
-    resolve_template_parts,
-};
+use monochromatic_rewrite_template::Template;
 
 /// What:
 /// Import the ready rewrite type and the `gcloud` value names.
@@ -246,23 +243,22 @@ pub(super) fn compile_rewrite_for_segment(
         }
     };
     // What:
-    // `resolve_template_parts` parses the `with` text and looks up every group name in the pattern.
+    // `Template::compile` checks the pattern's capture names and resolves every reference in `with`.
     // Why:
     // A missing group is a mistake now rather than a failure for every prompt.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let template;
-    // try { template = resolveTemplateParts(rewrite.with, replace); } catch (error) { /* notice */ return undefined; }
+    // try { template = Template.compile(rewrite.with, replace); } catch (error) { /* notice */ return undefined; }
     // ```
-    let template: Vec<ResolvedTemplatePart> = match resolve_template_parts(&rewrite.with, &replace)
-    {
-        Ok(parts) => parts,
+    let template = match Template::compile(&rewrite.with, &replace) {
+        Ok(compiled) => compiled,
         Err(message) => {
             notices.push(Notice {
                 path: source.to_path_buf(),
                 rule: Some(segment_rule(segment_name)),
-                message: format!("rewrite.with: {message}"),
+                message: format!("rewrite.replace and rewrite.with: {message}"),
             });
             return None;
         }

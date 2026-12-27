@@ -13,11 +13,6 @@ import {
 } from './pants-task-invocation.ts';
 
 /**
- Repository-relative path of the environment launcher entry the plan runs.
- */
-export const ENVIRONMENT_LAUNCHER_SCRIPT = 'package/environment/launcher/bundle/node/bin.mjs';
-
-/**
  Milliseconds in one second.
  */
 export const MILLISECONDS_PER_SECOND = 1_000;
@@ -62,6 +57,12 @@ export const GRADLE_CHECKSUMS_STEP_PROGRAM =
   'package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts';
 
 /**
+ Repository-relative path of the step that moves Git branch catalog revisions to their branches' newest commit.
+ */
+export const UPDATE_CATALOG_BRANCH_REVISIONS_PROGRAM =
+  'package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts';
+
+/**
  Longest a lock re-resolution may run, in milliseconds.
  */
 export const RESOLVE_TIMEOUT_MS: number = RESOLVE_MINUTES * MILLISECONDS_PER_MINUTE;
@@ -86,8 +87,7 @@ export type PathSelector = {
 };
 
 /**
- One command the update runs, through Pants for a task or through the environment launcher for a tool that needs the
- repository environment.
+ One command the update runs, through Pants for a task or directly for a tool the update starts itself.
  */
 export type UpdateCommand = {
   /**
@@ -255,25 +255,25 @@ export function selects({
 }
 
 /**
- Builds a command that runs one program with the repository environment the environment launcher computes.
+ Builds a command that runs one program directly, with the checkout folders the daily update put first on search path.
 
- @param words - program and arguments the launcher starts
+ @param words - program and arguments to start
 
  @param timeoutMs - longest the command may run
 
- @param label - command line a person reads, defaulting to the launcher command
+ @param label - command line a person reads, defaulting to the words themselves
 
  @returns the command
 
  @example
  ```ts
- launcherExec({ words: ['cargo-shadow', 'update',], timeoutMs: INSTALL_TIMEOUT_MS, },);
+ programCommand({ words: ['cargo-shadow', 'update',], timeoutMs: INSTALL_TIMEOUT_MS, },);
  ```
  */
-export function launcherExec({
+export function programCommand({
   words,
   timeoutMs,
-  label = `launcher exec -- ${words.join(' ',)}`,
+  label = words.join(' ',),
 }: {
   readonly words: readonly string[];
   readonly timeoutMs: number;
@@ -281,13 +281,7 @@ export function launcherExec({
 },): UpdateCommand {
   return {
     label,
-    argv: [
-      process.execPath,
-      ENVIRONMENT_LAUNCHER_SCRIPT,
-      'exec',
-      '--',
-      ...words,
-    ],
+    argv: [...words,],
     timeoutMs,
   };
 }
@@ -359,7 +353,7 @@ export function pantsTask({
   readonly task: string;
   readonly timeoutMs: number;
 },): UpdateCommand {
-  return launcherExec({
+  return programCommand({
     words: [
       'pants',
       ...pantsExportCodegenArgsOf({ task, },),
@@ -372,15 +366,15 @@ export function pantsTask({
 /**
  The command that puts the machine's install back in step with the lock a failed step's files were put back from.
 
- Built through {@link launcherExec} how every other install the plan runs is, so it runs with the repository environment
- the launcher computes, including the pnpm shadow that supplies the store directory.
+ Built through {@link programCommand} how every other install the plan runs is, so it runs with the checkout folders the
+ daily update puts first on search path, including the pnpm shadow that supplies the store directory.
 
  @example
  ```ts
  await effects.runCommand(INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,);
  ```
  */
-export const INSTALL_AGAIN_FROM_THE_RESTORED_LOCK: UpdateCommand = launcherExec({
+export const INSTALL_AGAIN_FROM_THE_RESTORED_LOCK: UpdateCommand = programCommand({
   words: [
     'pnpm',
     'install',

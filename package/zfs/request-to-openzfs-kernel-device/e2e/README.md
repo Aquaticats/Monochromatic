@@ -660,6 +660,9 @@ so a template whose module files are gone ends in words rather than in a bare st
 and nothing is loaded.
 A refusal after a `modprobe` that failed says what the guest is left running,
 because the kernel may have loaded `spl` before refusing `zfs`.
+The step removes nothing,
+so a guest it refuses keeps whatever the template or an earlier step loaded,
+and each refusal names what the guest is left running.
 [`doc/prepare-in-a-prepared-guest-2026-11-27.md`](../doc/prepare-in-a-prepared-guest-2026-11-27.md)
 records the guest runs,
 issue 6644's own,

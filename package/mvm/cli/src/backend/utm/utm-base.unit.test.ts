@@ -168,17 +168,19 @@ async function withWorld<T>(world: World, fn: () => Promise<T>,): Promise<T> {
  Writes UTM's stand-in list.
  */
 async function writeUtm({
+  failDelete = false,
   failStart = false,
   rows,
   state,
 }: {
+  readonly failDelete?: boolean;
   readonly failStart?: boolean;
   readonly rows: readonly { readonly name: string; readonly status: string; readonly uuid: string; }[];
   readonly state: string;
 },): Promise<void> {
   await writeFile(
     join(state, 'utm.json',),
-    JSON.stringify({ failStart, rows, silent: false, },),
+    JSON.stringify({ failDelete, failStart, rows, silent: false, },),
   );
 }
 
@@ -461,6 +463,105 @@ await describe({
         },
         timeout: 60_000,
       },);
+    },),
+    it({
+      name: 'finishes a killed beside-base build by UTM delete before folder removal and keeps the owner row',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Folder holding the repository lock the base recipe digest is read from.
+           */
+          const lockRoot = await devToolsLockRoot();
+          if ((typeof lockRoot) !== 'string')
+            throw new Error('the utm base test fixture needs a chromapm.lock.json',);
+          /**
+           Recipe digest of the Arm base the kept base record names.
+           */
+          const recipe = await devToolsRecipeOf({
+            architecture: 'arm64',
+            root: lockRoot,
+            system: 'ubuntu',
+          },);
+          await writeBaseAt({
+            digest: recipe.digest,
+            folder: join(world.root, 'base',),
+            madeAt: new Date()
+              .toISOString(),
+            uuid: 'UUID-KEEP',
+          },);
+          /**
+           Folder of the killed beside-base build.
+           */
+          const besideFolder = join(world.root, 'base-1798354235718-45369278',);
+          await mkdir(join(besideFolder, 'mvm-base.utm', 'Data',), { recursive: true, },);
+          /**
+           File proving the beside folder still stands.
+           */
+          const marker = join(besideFolder, 'old-build-marker',);
+          await writeFile(marker, 'old',);
+          await writeFile(
+            join(world.root, 'notes.json',),
+            JSON.stringify([{
+              attempt: 'beside-attempt',
+              backend: 'utm',
+              computer: await computerMark(),
+              createdAt: new Date()
+                .toISOString(),
+              folder: besideFolder,
+              machineId: 'UUID-BESIDE',
+              name: 'base',
+              pid: deadPid(),
+              state: 'making',
+            },],),
+          );
+          const besideRow = {
+            name: 'mvm-base-base-1798354235718-45369278',
+            status: 'started',
+            uuid: 'UUID-BESIDE',
+          };
+          await writeUtm({
+            failDelete: true,
+            rows: [OWNER_ROW, besideRow,],
+            state: world.state,
+          },);
+          let refused: unknown;
+          try {
+            await ensureUtmBase({ alias: world.alias, },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toContain('could not be ended',);
+          expect(String(refused,),).toContain('delete refused by stand-in',);
+          expect(await pathStands(marker,),).toBe(true,);
+          expect(await readHostNotes({ alias: world.alias, os: 'macos', },),).toHaveLength(1,);
+          await writeUtm({
+            rows: [OWNER_ROW, besideRow,],
+            state: world.state,
+          },);
+          const record = await ensureUtmBase({ alias: world.alias, },);
+          expect(record.uuid,).toBe('UUID-KEEP',);
+          expect(await pathStands(besideFolder,),).toBe(false,);
+          expect(await readHostNotes({ alias: world.alias, os: 'macos', },),).toEqual([],);
+          const rows = JSON.parse(await readFile(join(world.state, 'utm.json',), 'utf8',),) as {
+            readonly rows: readonly { readonly uuid: string; }[];
+          };
+          const uuids = rows.rows.map(function id(row,) {
+            return row.uuid;
+          },);
+          expect(uuids,).toContain('UUID-OWNER',);
+          expect(uuids,).not.toContain('UUID-BESIDE',);
+          const calls = await utmctlCalls(world.state,);
+          expect(calls.some(function owner(args,) {
+            return args.includes('UUID-OWNER',);
+          },),).toBe(false,);
+          expect(calls.some(function deleted(args,) {
+            return (args[0] === 'delete') && (args[1] === 'UUID-BESIDE');
+          },),).toBe(true,);
+        },);
+      },
+      timeout: 60_000,
     },),
     it({
       name: 'ends its machine and folder itself when a build fails, naming the first failure and what clean-up did',

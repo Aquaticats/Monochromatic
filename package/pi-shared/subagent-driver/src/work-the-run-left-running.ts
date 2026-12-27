@@ -323,6 +323,8 @@ function lineOf({ work, }: { readonly work: WorkOfARun },): string {
 
  @param reads - how one record of a process is read, which a test replaces
 
+ @param readTheFeed - how the run's feed is read, which a caller keeping the text while the file is unchanged hands in
+
  @returns one line per process the run still has going, empty when it has none the driver can see
 
  @example
@@ -337,6 +339,7 @@ export async function workOutlivingTheTurnIn({
   ownProcess,
   run = runCommandWithChildProcess,
   reads = READS_OF_A_PROCESS_FOLDER,
+  readTheFeed,
 }: {
   readonly runFolder: string;
   readonly workingFolder: string;
@@ -344,14 +347,17 @@ export async function workOutlivingTheTurnIn({
   readonly ownProcess: number;
   readonly run?: RunCommand;
   readonly reads?: ReadsOfAProcessFolder;
+  readonly readTheFeed?: () => Promise<string>;
 },): Promise<readonly string[]> {
   /**
    The feed the run's own tool wrote its answers into.
    */
-  const feedShown = await readFileOrNothing(join(
-    runFolder,
-    'feed.jsonl',
-  ),);
+  const feedShown = (readTheFeed === undefined)
+    ? await readFileOrNothing(join(
+      runFolder,
+      'feed.jsonl',
+    ),)
+    : await readTheFeed();
   /**
    What the tool reported and did not report as ended.
    */

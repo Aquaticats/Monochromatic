@@ -32,17 +32,6 @@ use crate::reading_shell_text::commands_in_a_line::CommandOccurrence;
 use crate::reading_rule_files::rules_as_written::On;
 
 /// What:
-/// A function that fills what a match caught into the text of a rewrite.
-/// Why:
-/// What is put in depends on what this one match caught.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { expandTemplate } from '../preparing_rules/filling_matched_text_into_a_rewrite.ts';
-/// ```
-use crate::preparing_rules::filling_matched_text_into_a_rewrite::expand_template;
-
-/// What:
 /// One variable to set or take away,
 /// with its final value.
 /// Why:
@@ -395,26 +384,12 @@ fn rewrites_in(
 ) -> Vec<TextEdit> {
     let mut found: Vec<TextEdit> = Vec::new();
     for captures in rewrite.replace.captures_iter(&unit.text) {
-        // What:
-        // `if let ... && let ...` goes on only when both are there.
-        // Group `0` is everything the pattern matched.
-        // Why:
-        // The groups were checked when the rule was made ready,
-        // so this leaves nothing out;
-        // Rust still asks what to do if it did.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const replacement = expandTemplate(rewrite.withTemplate, rewrite.replace, captures);
-        // ```
-        if let Some(whole) = captures.get(0)
-            && let Ok(replacement) =
-                expand_template(&rewrite.with_template, &rewrite.replace, &captures)
-        {
+        // Group zero spans the whole match, even when a capture inside it was skipped.
+        if let Some(whole) = captures.get(0) {
             found.push(TextEdit {
                 start: unit.start + whole.start(),
                 end: unit.start + whole.end(),
-                replacement,
+                replacement: rewrite.template.expand(&captures),
                 origin: ChangeOrigin::Rewrite,
             });
         }

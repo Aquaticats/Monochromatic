@@ -2409,7 +2409,6 @@ adhoc_tool(
         "//package/css/cli:build",
         "//package/dependency-catalog/cli-cube:build",
         "//package/env-local-json/core:build",
-        "//package/environment/launcher:build",
         "//package/firewall/ivpn-ipv6-rule-repair:build",
         "//package/fy/cli:build",
         "//package/git-clone-size/cli:build",

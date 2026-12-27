@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 02:15 (UTC-05:00).
+State of 2026-12-27 02:35 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -110,12 +110,11 @@ and 4 lost their mend in a later change.
   which is wrong for some of them
   ([the proof](../planning/which-files-symphonia-refuses-and-ffmpeg-reads.md)).
 - An Ogg file joined from several streams plays only its first one.
-  `fix/music-player-both-apps-play-joined-ogg-files-to-their-end` plays such files to their end in both apps,
-  but with more than three thousand new lines and a look through every ordinary Ogg file when it opens,
-  so it is not merged (**Written by Claude**).
-  None of the owner's Ogg files is a joined one.
-  A much smaller way is looked for once the WebM branch is on `main`,
-  because both change the same lines.
+  Two ways were tried and neither is worth its code,
+  so it is not built for now (**Written by Claude**);
+  [issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331) holds what was learned.
+  The READMEs of both apps name the limit when the WebM branch lands,
+  because it edits the same lists there.
 - Being worked on:
   the checks that drive the running desktop app (`package/music-player/desktop-e2e`),
   on `fix/music-player-desktop-e2e-the-checks-ask-for-the-player-as-it-is-today`.
@@ -128,10 +127,6 @@ and 4 lost their mend in a later change.
   with 0.2.1-alpha.3,
   Alt+1 did not move the keyboard to the folder list;
   whether the check or the player failed there is being found out.
-- Being worked on:
-  0.2.1-alpha.4 used by hand on a rented Linux machine,
-  on `chore/music-player-0.2.1-alpha.4-the-desktop-app-used-like-a-person`;
-  the last movements are tried on the published file.
 - The owner opens issues at Symphonia
   (2026-12-26:
   "I'm still going to open issues on Symphonia,
@@ -146,22 +141,11 @@ and 4 lost their mend in a later change.
   Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
   [Issue 7330](https://github.com/Aquaticats/Monochromatic/issues/7330) reminds the owner to post;
   the 32-bit FLAC report is added there when its cause is proven.
-- Being worked on for the next alpha:
-  UniFFI comes from its makers again and no longer from a copy of our own
+- On `main` since 2026-12-27 and for the next alpha:
+  UniFFI comes from its makers and no longer from a copy of our own,
+  and the daily update follows their `main`
   ([D191](../../package/music-player/design/decisions.md)).
-  The owner on 2026-12-26:
-  "We don't need our own copy of uniffi since upstream merged our pr,
-  right?"
-  and "Fix our fault and try to track latest UniFFI."
-  On `fix/uniffi-kotlin-jni-a-closed-object-refuses-calls-instead-of-reading-freed-memory`:
-  the app runs with the makers' newest commit,
-  the fault was the loader of our unit tests,
-  and the daily update will follow the makers' `main`.
-  `rust-catalog.toml` keeps its format,
-  because the released `cargo-shadow` refuses a list with a key it does not know (**Written by Claude**).
-  The test that no short value in File details breaks into two lines (`feat/music-player-android-app-file-details-shows-every-fact-of-a-song`) lands with it.
-- On the same branch:
-  in the Kotlin code UniFFI generates,
+- In the Kotlin code UniFFI generates,
   a method called on a closed object reads freed memory instead of failing,
   also in upstream's newest code.
   A test for the new File details dialog found it on 2026-12-26.

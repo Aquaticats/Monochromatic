@@ -50,13 +50,10 @@ A crate release's tag names the commit the `cargo-publish.yml` run was dispatche
 `github.sha`,
 which is the version bump on the release branch `release/<crate>-<version>`.
 Every job of that run checks out that commit,
-so the archives,
-the `.crate` and their provenance attestations come from it,
-and following the tag reaches the source they were built from.
-The publish refuses a run that is not the commit named for the release plus that bump.
-The bump reaches `main` by a merge after the publish
-(`package/crate-release/cli/README.md`,
-"The merge into the default branch").
+so following the tag reaches the source the archives and the `.crate` were built from.
+The bump reaches `main` by a merge after the publish.
+[How a release runs](../../package/crate-release/cli/README.md#how-a-release-runs) has the rest,
+such as what the publish refuses.
 
 ## Amended 2026-12-06: the publish workflow decides every crate in one detect job
 

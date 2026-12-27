@@ -5,14 +5,13 @@ written by the session on 2026-12-06 for the owner to run.
 
 ## What this proves
 
-The token the `fastly` job of `.github/workflows/site-publish.yml` publishes with moves from a repository secret,
-which a workflow run from any branch can read,
-to the environment `site-publish-fastly`,
-which accepts runs from `main` only and asks no approval.
-`zizmor` in its auditor persona flagged the repository secret as `secrets-outside-env`,
-and the owner answered "Move it (Recommended)" on 2026-12-06
-(`TODO.site-update-decisions-and-open-questions.md`,
-"Faster publishes by merging jobs").
+The `fastly` job of `.github/workflows/site-publish.yml`
+now reads the token it publishes with from the environment `site-publish-fastly`,
+which accepts runs from `main` only and asks no approval,
+instead of a repository secret that a workflow run from any branch can read.
+`zizmor`'s auditor persona flagged that repository secret as `secrets-outside-env`,
+and the owner's decision is recorded under
+[Faster publishes by merging jobs, 2026-12-06T09:19:45-05:00][faster-publishes].
 
 Already done by the session:
 the environment exists,
@@ -138,3 +137,6 @@ TODO
 - Take the `environment:` line out of the `fastly` job before deleting the environment itself:
   a job that names an environment that does not exist makes GitHub create it again,
   empty and without the `main` rule.
+
+[faster-publishes]:
+  TODO.site-update-decisions-and-open-questions.md#faster-publishes-by-merging-jobs-2026-12-06t091945-0500

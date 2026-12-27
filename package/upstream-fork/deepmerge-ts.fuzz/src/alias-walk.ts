@@ -9,7 +9,7 @@
  @module
  */
 
-import { kindOf, } from './model.ts';
+import { kindOf, } from './model-value-kind.ts';
 
 /**
  Whether a value is a merge container (record, array, Set, or Map).

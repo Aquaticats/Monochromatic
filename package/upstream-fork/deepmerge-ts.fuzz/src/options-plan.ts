@@ -49,6 +49,12 @@ export type FilterChoice = 'absent' | 'dropArrays' | 'dropNull' | 'false';
 export type MaxDepthChoice = 'absent' | 'invalidNaN' | 'invalidNegative' | 'invalidString' | number;
 
 /**
+ Choice of `onMaxDepth`: left out (the cap throws), falling back to the last
+ value, or replacing the capped position with a marker record.
+ */
+export type OnMaxDepthChoice = 'absent' | 'defaultMerge' | 'replacement';
+
+/**
  Choice of `metaDataUpdater`: left out, or a custom updater that builds the
  same hierarchy entries as the default and also marks the metadata as
  tagged.
@@ -78,6 +84,7 @@ export type OptionsPlan = Readonly<Record<MergeFunctionName, CustomChoice>> & {
   readonly implicit: boolean;
   readonly filter: FilterChoice;
   readonly maxDepth: MaxDepthChoice;
+  readonly onMaxDepth: OnMaxDepthChoice;
   /**
    Whether the plan passes `rootMetaData`; never for FastUnsafe, which takes none.
    */
@@ -104,3 +111,22 @@ export const TAGGED_META_MARKER = 'metaProbe saw tagged metadata';
  Key a `metaTag` function adds to the into target record it merges into.
  */
 export const META_TAG_KEY: unique symbol = Symbol('metaTag marker key',);
+
+/**
+ Key of the record an `onMaxDepth` replacement returns or writes.
+ */
+export const MAX_DEPTH_REPLACEMENT_KEY: unique symbol = Symbol('onMaxDepth replacement key',);
+
+/**
+ Value an `onMaxDepth` replacement returns or writes.
+
+ @returns Fresh marker record.
+
+ @example
+ ```ts
+ maxDepthReplacement();
+ ```
+ */
+export function maxDepthReplacement(): Record<PropertyKey, unknown> {
+  return { [MAX_DEPTH_REPLACEMENT_KEY]: 'onMaxDepth replacement', };
+}

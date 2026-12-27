@@ -30,7 +30,7 @@ on:
         - monochromatic-dependency-catalog
         - monochromatic-browserslist
         - monochromatic-xml-edit
-        - monochromatic-podman-lean
+        - monochromatic-podman-shadow
         - monochromatic-duplicate-prose
         - monochromatic-search-shadow
         - monochromatic-nested-wayland-session
@@ -43,6 +43,7 @@ on:
         - monochromatic-zfs-request-to-openzfs-kernel-device
         - monochromatic-before-enter
         - monochromatic-async-prompt
+        - monochromatic-rewrite-template
         - monochromatic-desktop-notification
         default: forbidden-strings
       dry-run:
@@ -67,7 +68,7 @@ on:
     - 'package/dependency-catalog/core-native/Cargo.toml'
     - 'package/browserslist/core-rust/Cargo.toml'
     - 'package/xml-edit/core-rust/Cargo.toml'
-    - 'package/podman/lean/Cargo.toml'
+    - 'package/podman-shadow/cli/Cargo.toml'
     - 'package/duplicate-prose/cli/Cargo.toml'
     - 'package/search-shadow/cli/Cargo.toml'
     - 'package/nested-wayland-session/cli/Cargo.toml'
@@ -80,6 +81,7 @@ on:
     - 'package/zfs/request-to-openzfs-kernel-device/Cargo.toml'
     - 'package/before-enter/cli/Cargo.toml'
     - 'package/async-prompt/cli/Cargo.toml'
+    - 'package/rewrite-template/core-rust/Cargo.toml'
     - 'package/desktop-notification/core-rust/Cargo.toml'
 
 permissions:

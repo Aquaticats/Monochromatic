@@ -232,6 +232,7 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
         baseBundle: baseForCopy.bundle,
         bundle,
         cpus,
+        display: args.screen === 'on',
         folder,
         key,
         macAddress,
