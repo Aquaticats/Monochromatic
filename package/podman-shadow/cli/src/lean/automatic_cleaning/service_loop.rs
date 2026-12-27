@@ -53,10 +53,19 @@ use crate::lean::report_lines::{
     summary_line,
 };
 
-/// How long one check waits before it reads the state again.
-/// A test backdates the last-use or the clock record and sees the service react within this poll.
-/// The service sleeps in one thread and starts no program on these checks.
-pub const POLL_INTERVAL: Duration = Duration::from_millis(500);
+/// What:
+/// How long the service sleeps between two looks at its files.
+/// Why:
+/// It waits for an hour to pass or for three hours without a use,
+/// so nothing is lost when it notices that some seconds later,
+/// and a service that woke twice a second would keep a laptop's processor from resting.
+/// It starts no program for a look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const POLL_INTERVAL_SECONDS = 10;
+/// ```
+pub const POLL_INTERVAL: Duration = Duration::from_secs(10);
 
 /// What:
 /// `pass_is_due` says whether an hourly pass is due at the boot second `uptime_now`.
@@ -124,7 +133,7 @@ pub fn run_one_pass(state: &std::path::Path) {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTheService(): number { const state = stateDirectory(); if (state === undefined) return 1; const alive = tryToHoldServiceLifetime(state); if (alive === undefined) return 0; clearTheStartMarkerOfAService(state); takeAwayTheOldUnits(); let local: Instant | undefined; for (;;) { const now = new Date(); const [ending, kept] = tryToEndTheService(state, now, 3h, alive, noStop); alive = kept; if (ending === 'end') return 0; if (passIsDue(uptimeOfLastPass(state), uptimeSeconds(), local?.elapsed())) { runOnePass(state); local = Instant.now(); continue; } sleep(500ms); } }
+/// function runTheService(): number { const state = stateDirectory(); if (state === undefined) return 1; const alive = tryToHoldServiceLifetime(state); if (alive === undefined) return 0; clearTheStartMarkerOfAService(state); takeAwayTheOldUnits(); let local: Instant | undefined; for (;;) { const now = new Date(); const [ending, kept] = tryToEndTheService(state, now, 3h, alive, noStop); alive = kept; if (ending === 'end') return 0; if (passIsDue(uptimeOfLastPass(state), uptimeSeconds(), local?.elapsed())) { runOnePass(state); local = Instant.now(); continue; } sleep(POLL_INTERVAL); } }
 /// ```
 pub fn run_the_service() -> i32 {
     let Some(state) = state_directory() else {

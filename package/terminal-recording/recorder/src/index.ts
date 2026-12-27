@@ -105,6 +105,15 @@ export {
   packageNameOf,
 } from './package-manifest-dependencies.ts';
 export {
+  isRecordedShellName,
+  RECORDED_SHELL_NAMES,
+  RECORDED_SHELLS,
+  recordedShellOf,
+  type RecordedShell,
+  type RecordedShellName,
+  type RecordedShellStartupFile,
+} from './recorded-shell.ts';
+export {
   CAPTURED_ENVIRONMENT_VARIABLES,
   ASCIINEMA_PROGRAM,
   buildAsciinemaArguments,

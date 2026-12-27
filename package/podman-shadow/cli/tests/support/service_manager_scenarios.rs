@@ -17,6 +17,7 @@ use std::time::{
 
 /// Import the shared fixture of the contained scenarios.
 use crate::fixture::{
+    MOST_SECONDS,
     age_last_use,
     binary,
     clear_fake_calls,
@@ -54,11 +55,13 @@ pub fn run_all_scenarios() {
     let use_time: SystemTime = SystemTime::now() - Duration::from_secs(1_800);
     let unit: String = after_a_call_that_leaves_things(&state, true, &binary(), use_time)
         .expect("the call-side step starts the service");
-    wait_until("the service unit is active", 5, || {
+    wait_until("the service unit is active", MOST_SECONDS, || {
         return unit_is_active(&unit);
     });
-    wait_until("the first pass ran", 5, || return pass_count() >= 1);
-    wait_until("the first pass finished its listings", 5, || {
+    wait_until("the first pass ran", MOST_SECONDS, || {
+        return pass_count() >= 1;
+    });
+    wait_until("the first pass finished its listings", MOST_SECONDS, || {
         return fake_calls()
             .iter()
             .any(|line| return line.starts_with("volume ls"));
@@ -102,21 +105,29 @@ pub fn run_all_scenarios() {
     std::thread::sleep(Duration::from_millis(1_200));
     assert_eq!(pass_count(), 1, "missed hours made a second pass");
     age_last_use(&state, 4 * 3_600);
-    wait_until("the service ends after three idle hours", 5, || {
-        return !unit_is_active(&unit);
-    });
+    wait_until(
+        "the service ends after three idle hours",
+        MOST_SECONDS,
+        || {
+            return !unit_is_active(&unit);
+        },
+    );
     clear_fake_calls();
     let first: String = after_a_call_that_leaves_things(&state, true, &binary(), SystemTime::now())
         .expect("a new service starts after the end");
-    wait_until("the new service is active", 5, || {
+    wait_until("the new service is active", MOST_SECONDS, || {
         return unit_is_active(&first);
     });
     age_last_use(&state, 4 * 3_600);
     let second: Option<String> =
         after_a_call_that_leaves_things(&state, true, &binary(), SystemTime::now());
-    wait_until("exactly one service stands after the end race", 3, || {
-        return crate::fixture::active_services().len() == 1;
-    });
+    wait_until(
+        "exactly one service stands after the end race",
+        MOST_SECONDS,
+        || {
+            return crate::fixture::active_services().len() == 1;
+        },
+    );
     let active: Vec<String> = crate::fixture::active_services();
     assert_eq!(active.len(), 1, "{active:?}");
     if let Some(unit_name) = second {

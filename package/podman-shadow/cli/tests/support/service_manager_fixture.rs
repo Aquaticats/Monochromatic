@@ -112,6 +112,20 @@ pub fn stop_all_services() {
     });
 }
 
+/// What:
+/// The most seconds that a scenario waits for one thing.
+/// Why:
+/// The service looks at its files every ten seconds,
+/// and a loaded computer starts a container's programs late.
+/// A scenario goes on as soon as the thing is there,
+/// so only one that never comes costs all of it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const MOST_SECONDS = 90;
+/// ```
+pub const MOST_SECONDS: u64 = 90;
+
 /// Waits until a condition holds or the deadline passes.
 pub fn wait_until(
     what: &str,

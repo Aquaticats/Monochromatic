@@ -18,6 +18,7 @@ import {
 } from './open-host-connection.ts';
 import {
   hostCommandTimeoutMs,
+  hostDirectOptions,
   hostKeptOnlyOptions,
   hostProbeTimeoutMs,
   hostSshCommand,
@@ -49,6 +50,12 @@ const NO_OPEN_NEEDED: unique symbol = Symbol('a socket already stands, so no ssh
  Returned when the call may go on over the kept connection.
  */
 const CALL_GOES_ON: unique symbol = Symbol('a kept connection carries this command',);
+
+/**
+ Sockets whose successful opener left no socket behind, so this process stops
+ asking them to open a kept connection and runs directly.
+ */
+const NO_KEPT_CONNECTION_SOCKETS = new Set<string>();
 
 /**
  Raised when a host did not answer in time: asleep, off the network, or its lid
@@ -265,6 +272,47 @@ export async function runOnHost({
    */
   const options = hostKeptOnlyOptions(socket,);
   /**
+   Runs this call directly, when no kept connection can be made.
+
+   @param retried - whether this call followed a kept connection that was gone
+
+   @returns what the call answered
+   */
+  async function sendDirectly(retried: boolean,): Promise<HostCommandAnswer> {
+    /**
+     What the direct call answered.
+     */
+    const direct = await runSsh({
+      args: [
+        ...hostDirectOptions(),
+        '-T',
+        alias,
+        ...words,
+      ],
+      deadlineMs,
+      folder: folderPath,
+      ...(input === undefined ? {} : { input, }),
+      ...(signal === undefined ? {} : { signal, }),
+    },);
+    if (direct.timedOut) {
+      throw new HostNoAnswerError({
+        alias,
+        timeoutMs: deadlineMs,
+      },);
+    }
+    if ((direct.status === undefined) || hostConnectionBroke(direct.messages,)) {
+      throw new HostConnectionBrokeError({ alias, },);
+    }
+    return {
+      retried,
+      status: direct.status,
+      stderr: direct.stderr,
+      stdout: direct.stdout,
+    };
+  }
+  if (NO_KEPT_CONNECTION_SOCKETS.has(socket,))
+    return await sendDirectly(false,);
+  /**
    Sends this call over the kept connection.
 
    @returns what the call answered
@@ -353,6 +401,10 @@ export async function runOnHost({
   },);
   if (firstOpened !== CALL_GOES_ON)
     return firstOpened;
+  if (!await hostConnectionStands(socket,)) {
+    NO_KEPT_CONNECTION_SOCKETS.add(socket,);
+    return await sendDirectly(false,);
+  }
   /**
    What the call over the kept connection answered.
    */
@@ -379,6 +431,10 @@ export async function runOnHost({
     },);
     if (reopenedAnswer !== CALL_GOES_ON)
       return reopenedAnswer;
+    if (!await hostConnectionStands(socket,)) {
+      NO_KEPT_CONNECTION_SOCKETS.add(socket,);
+      return await sendDirectly(true,);
+    }
     /**
      What the call on the connection made again answered.
      */

@@ -214,14 +214,26 @@ eval "$(folder-variables hook zsh)"
 folder-variables hook fish | source
 ```
 
+```powershell
+# $PROFILE
+Invoke-Expression ((folder-variables hook pwsh) -join [Environment]::NewLine)
+```
+
 The hook calls what was there before when it wraps `cd`;
 in bash it wraps `pushd` and `popd` the same way.
+In PowerShell it chains a `LocationChangedAction` that was there before and wraps a person's `prompt` function.
 Another hook that wraps them works in either load order.
-It keeps a person's `PROMPT_COMMAND` and `fish_prompt`,
+It keeps a person's `PROMPT_COMMAND`,
+`fish_prompt` and `prompt` function,
+their key bindings,
+`$?`,
 and `set -e`,
 `set -u` and `pipefail` in bash.
+In PowerShell on Linux a variable name keeps its case,
+and setting an empty value is not the same as removing the variable.
 A prompt without a change starts no program:
 the hook compares the project's file and the text of both files with shell builtins,
+or with the calls built into PowerShell and .NET,
 with no marker files and no file times.
 The program starts only when the project's file counts differently or the text of one of the two files changed.
 
@@ -230,10 +242,12 @@ What was set is written down in one exported variable,
 Apply reads it,
 takes back what the old project set and prints plain export and unset lines,
 or `set -gx` and `set -e` in fish,
+or `$env:NAME = '...'` and `$env:NAME = $null` in PowerShell,
 and a new record.
 Without anything managed the record is unset.
 A shell started inside another one,
-such as `bash` in fish or an agent,
+such as `bash` in fish,
+`pwsh` in bash or an agent,
 inherits the record with the variables,
 so it lets go of the project's values when it leaves too.
 A record that cannot be read counts as empty and the terminal says so once.

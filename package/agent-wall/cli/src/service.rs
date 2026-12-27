@@ -327,6 +327,21 @@ fn reply(mut stream: UnixStream, result: Result<Response>) {
     }
 }
 
+// Hook clients use short-lived sockets. Their registration keeps them connected
+// between requests, even if a model has been quiet for the entire idle period.
+fn idle_exit(
+    db: &Connection,
+    runtime: &Path,
+    idle_since: &mut Option<Instant>,
+    now: Instant,
+) -> Result<bool> {
+    if sessions::prune(db, runtime)? {
+        *idle_since = None;
+        return Ok(false);
+    }
+    return Ok(now.duration_since(*idle_since.get_or_insert(now)) >= IDLE);
+}
+
 pub fn serve(paths: &Paths) -> Result<()> {
     let lock = OpenOptions::new()
         .create(true)
@@ -376,11 +391,13 @@ pub fn serve(paths: &Paths) -> Result<()> {
     });
     let mut signals = delivery::Signals::default();
     let mut follower = journal::Journal::default();
-    let mut last = Instant::now();
+    let mut idle_since = Some(Instant::now());
     let mut next = Instant::now();
     loop {
         if Instant::now() >= next {
-            sessions::prune(&db, &paths.runtime)?;
+            if idle_exit(&db, &paths.runtime, &mut idle_since, Instant::now())? {
+                break;
+            }
             if let Err(error) = follower.tick(&mut db) {
                 eprintln!("aw journal: {error:#}");
             }
@@ -390,10 +407,10 @@ pub fn serve(paths: &Paths) -> Result<()> {
             next = Instant::now() + TICK;
         }
         match rx.recv_timeout(next.saturating_duration_since(Instant::now())) {
-            Err(RecvTimeoutError::Timeout) if last.elapsed() < IDLE => continue,
-            Err(_) => break,
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => break,
             Ok((stream, message)) => {
-                last = Instant::now();
+                idle_since = Some(Instant::now());
                 let shutdown = matches!(message.action, Action::Shutdown);
                 if shutdown || message.version != env!("CARGO_PKG_VERSION") {
                     fs::remove_file(&paths.socket)?;
@@ -427,7 +444,7 @@ pub fn serve(paths: &Paths) -> Result<()> {
                     continue;
                 }
                 let result = sessions::prune(&db, &paths.runtime)
-                    .and_then(|()| return dispatch(paths, &mut db, message));
+                    .and_then(|_| return dispatch(paths, &mut db, message));
                 if let Err(error) = signals.tick(&db, &paths.runtime) {
                     eprintln!("aw signal: {error:#}");
                 }
@@ -437,4 +454,49 @@ pub fn serve(paths: &Paths) -> Result<()> {
     }
     fs::remove_file(&paths.socket)?;
     return Ok(());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_last_agent_leaving_starts_the_full_idle_period() -> Result<()> {
+        let db = Connection::open_in_memory()?;
+        store::init(&db)?;
+        let runtime = tempfile::tempdir()?;
+        let start = Instant::now();
+        let mut idle_since = Some(start);
+        sessions::register(
+            &db,
+            sessions::Registration {
+                agent: "pi",
+                id: "sleigh",
+                name: None,
+                pid: std::process::id(),
+                wake: "file",
+                endpoint: "",
+            },
+        )?;
+        let quiet = start + IDLE;
+        assert!(!idle_exit(&db, runtime.path(), &mut idle_since, quiet)?);
+        // Simulate a process that disappeared without a shutdown hook.
+        db.execute("UPDATE sessions SET birth='gone'", [])?;
+        let gone = quiet + TICK;
+        assert!(!idle_exit(&db, runtime.path(), &mut idle_since, gone)?);
+        assert!(sessions::roster(&db)?.is_empty());
+        assert!(!idle_exit(
+            &db,
+            runtime.path(),
+            &mut idle_since,
+            gone + IDLE - TICK
+        )?);
+        assert!(idle_exit(
+            &db,
+            runtime.path(),
+            &mut idle_since,
+            gone + IDLE
+        )?);
+        return Ok(());
+    }
 }

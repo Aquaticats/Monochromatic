@@ -67,11 +67,11 @@ export async function deleteBakeDisk({
     confirmGone: {
       kind: 'disks',
       name: diskName,
+      zone,
     },
     deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
     project,
     what: `deleting Google Cloud disk ${diskName} in ${zone}`,
-    zone,
   },);
   if ((!answer.timedOut) && (answer.status === 0))
     return;

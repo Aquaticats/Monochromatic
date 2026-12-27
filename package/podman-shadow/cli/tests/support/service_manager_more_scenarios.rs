@@ -16,6 +16,7 @@ use std::time::SystemTime;
 
 /// Import the shared fixture of the contained scenarios.
 use crate::fixture::{
+    MOST_SECONDS,
     age_last_use,
     binary,
     clear_fake_calls,
@@ -99,7 +100,7 @@ fn a_start_takes_the_old_installed_units_away() {
     );
     let _unit: String = after_a_call_that_leaves_things(&state, true, &binary(), SystemTime::now())
         .expect("the service starts");
-    wait_until("the old unit files are gone", 10, || {
+    wait_until("the old unit files are gone", MOST_SECONDS, || {
         return !service.exists() && !timer.exists();
     });
     assert!(
@@ -126,14 +127,18 @@ fn two_passes_at_once_leave_the_work_to_the_first() {
     fs::write("/tmp/podman-slow-pass", "").expect("the slow marker");
     let unit: String = after_a_call_that_leaves_things(&state, true, &binary(), SystemTime::now())
         .expect("the service starts");
-    wait_until("the service unit is active", 5, || {
+    wait_until("the service unit is active", MOST_SECONDS, || {
         return unit_is_active(&unit);
     });
-    wait_until("the service pass is in its slow listing", 8, || {
-        return fake_calls()
-            .iter()
-            .any(|line| return line.starts_with("images --all"));
-    });
+    wait_until(
+        "the service pass is in its slow listing",
+        MOST_SECONDS,
+        || {
+            return fake_calls()
+                .iter()
+                .any(|line| return line.starts_with("images --all"));
+        },
+    );
     let output = Command::new(binary())
         .args(["lean", "--repository"])
         .arg(home().join("repo"))
@@ -176,9 +181,13 @@ fn a_stop_of_the_service_leaves_the_pause_process_of_its_first_podman() {
     fs::write("/tmp/podman-pause-mode", "").expect("the pause marker");
     let unit: String = after_a_call_that_leaves_things(&state, true, &binary(), SystemTime::now())
         .expect("the service starts");
-    wait_until("the first podman call started its pause process", 8, || {
-        return std::path::Path::new("/tmp/fake-pause-pid").exists();
-    });
+    wait_until(
+        "the first podman call started its pause process",
+        MOST_SECONDS,
+        || {
+            return std::path::Path::new("/tmp/fake-pause-pid").exists();
+        },
+    );
     let pid: u32 = read_pid("/tmp/fake-pause-pid");
     assert!(process_exists(pid), "the pause process did not start");
     assert!(unit_is_active(&unit), "the service ended too early");
@@ -194,7 +203,7 @@ fn a_stop_of_the_service_leaves_the_pause_process_of_its_first_podman() {
     );
     remove_marker("/tmp/podman-pause-mode");
     remove_marker("/tmp/fake-pause-pid");
-    wait_until("the pause process ends on its own", 6, || {
+    wait_until("the pause process ends on its own", MOST_SECONDS, || {
         return !process_exists(pid);
     });
     stop_all_services();

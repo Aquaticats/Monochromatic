@@ -7,6 +7,7 @@ The shell command works on its own.
 [Watch a release build send, read and check a delivery](asset/readme/send-and-read.cast)
 with `asciinema play package/agent-wall/cli/asset/readme/send-and-read.cast`.
 The recipient in the recording is a disposable test process.
+The playback adds pauses for reading.
 
 ```sh
 # From a separate shell after connecting agents
@@ -18,6 +19,12 @@ aw read
 ```
 
 ## Install
+
+If using the prebuilt Linux archive,
+extract it and add its `bin` directory to `PATH` for each host.
+Its adapters live in `lib/agent-wall/hosts`.
+The included Codex helper has its own copy of `ws`.
+Keep the extracted tree together so the executable can find it.
 
 Use the repository build from its root.
 
@@ -143,7 +150,10 @@ Removing a rule stops collection and preserves already saved summaries.
 The first command starts a local service.
 A matching service is reused,
 and a different release retires before the new client submits work.
-The journal follower alone does not prevent the three-hour idle exit.
+A live agent registration keeps the service running between hook calls.
+Once the last session leaves,
+the service exits after three hours without a client request.
+The journal follower alone does not reset the timer.
 `aw shutdown` stops the service without deleting the inbox.
 
 Files live in `$XDG_STATE_HOME/agent-wall` (default `~/.local/state/agent-wall`)
