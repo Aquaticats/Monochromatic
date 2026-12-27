@@ -363,11 +363,3 @@ pub fn hand_over_or_serve(
 ))]
 #[path = "lib_tests.rs"]
 mod tests;
-
-#[cfg(test)]
-mod planted_failing_package_test {
-    #[test]
-    fn planted_failing_test_in_opened_files() {
-        panic!("planted failing test in opened-files for the workflow proof");
-    }
-}
