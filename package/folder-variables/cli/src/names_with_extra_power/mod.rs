@@ -113,10 +113,8 @@ pub fn what_it_is(name: &str) -> Option<(Door, &'static str)> {
             return Some((Door::Code, listed.what));
         }
     }
-    for listed in names_that_lead_connections::LISTED {
-        if fits(listed, name) {
-            return Some((Door::Connection, listed.what));
-        }
+    if let Some(what) = names_that_lead_connections::what_it_leads(name) {
+        return Some((Door::Connection, what));
     }
     return None;
 }

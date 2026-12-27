@@ -8,7 +8,10 @@
 mod common;
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 use common::{
     Session,
@@ -35,7 +38,7 @@ fn set_node_options(shell: Shell) -> String {
 
 fn inner_command(
     shell: Shell,
-    script: &PathBuf,
+    script: &Path,
 ) -> String {
     return match shell {
         Shell::Bash => format!("bash --noprofile --norc {}", script.display()),
@@ -72,9 +75,14 @@ fn a_shell_inside_a_shell_leaves_the_project_for_a_set_and_an_appended_variable(
         ("fish starts bash", Shell::Fish, Shell::Bash, false),
         ("bash starts bash", Shell::Bash, Shell::Bash, false),
         ("bash starts zsh", Shell::Bash, Shell::Zsh, false),
-        ("bash starts bash with only the saved functions", Shell::Bash, Shell::Bash, true),
+        (
+            "bash starts bash with only the saved functions",
+            Shell::Bash,
+            Shell::Bash,
+            true,
+        ),
     ];
-    for (name, outer, inner, saved) in cases {
+    for (name, outer, inner_shell, saved) in cases {
         let world: World = world(Some(ALLOWED));
         let project: PathBuf = folder(&world, "work/proj");
         write_project(
@@ -103,9 +111,9 @@ fn a_shell_inside_a_shell_leaves_the_project_for_a_set_and_an_appended_variable(
                 "{name}: saved functions have no hook: {saved_text}"
             );
         }
-        let script: PathBuf = write_inner_script(&world, inner, functions.as_ref());
-        let inner: String = inner_command(inner, &script);
-        let answer_2 = session.type_line(&inner);
+        let script: PathBuf = write_inner_script(&world, inner_shell, functions.as_ref());
+        let inner_line: String = inner_command(inner_shell, &script);
+        let answer_2 = session.type_line(&inner_line);
         assert!(
             answer_2.text.contains("SET=<> APP=<--require=old.js>"),
             "{name}: {}",

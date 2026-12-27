@@ -89,12 +89,7 @@ fn entry_as_json(entry: &RecordEntry) -> String {
     let (mode, value, text, separator): (&str, String, String, String) = match &entry.mode {
         RecordMode::Set {
             value,
-        } => (
-            "set",
-            escape_json_text(value),
-            String::new(),
-            String::new(),
-        ),
+        } => ("set", escape_json_text(value), String::new(), String::new()),
         RecordMode::Append {
             text,
             separator,
@@ -130,10 +125,7 @@ pub fn parse_record(text: &str) -> Result<Record, String> {
     let tree: PlacedValue = match place(text) {
         Ok(tree) => tree,
         Err(problem) => {
-            return Err(format!(
-                "line {}: {}",
-                problem.line, problem.message
-            ));
+            return Err(format!("line {}: {}", problem.line, problem.message));
         }
     };
     let PlacedKind::Record {
@@ -164,10 +156,7 @@ pub fn parse_record(text: &str) -> Result<Record, String> {
     };
     let mut record: Record = Record::default();
     for item in items {
-        match read_entry(item) {
-            Ok(entry) => record.entries.push(entry),
-            Err(problem) => return Err(problem),
-        }
+        record.entries.push(read_entry(item)?);
     }
     return Ok(record);
 }
@@ -186,39 +175,48 @@ fn read_entry(item: &PlacedValue) -> Result<RecordEntry, String> {
         entries: fields,
     } = &item.kind
     else {
-        return Err(format!("line {}: a record entry is not an object", item.line));
+        return Err(format!(
+            "line {}: a record entry is not an object",
+            item.line
+        ));
     };
-    let mut name: Option<String> = None;
-    let mut before: Option<Option<String>> = None;
-    let mut mode: Option<String> = None;
-    let mut value: Option<String> = None;
-    let mut text: Option<String> = None;
-    let mut separator: Option<String> = None;
+    let mut name_text: Option<String> = None;
+    let mut before_field: Option<Option<String>> = None;
+    let mut mode_text: Option<String> = None;
+    let mut value_text: Option<String> = None;
+    let mut appended_text: Option<String> = None;
+    let mut separator_field: Option<String> = None;
     for field in fields {
         match field.key.as_str() {
-            "name" => name = Some(text_of(&field.value, "name")?),
+            "name" => name_text = Some(text_of(&field.value, "name")?),
             "before" => {
-                before = match &field.value.kind {
+                before_field = match &field.value.kind {
                     PlacedKind::Text {
-                        text,
-                    } => Some(Some(text.clone())),
+                        text: placed_text,
+                    } => Some(Some(placed_text.clone())),
                     PlacedKind::Other {
                         what: "null",
                     } => Some(None),
-                    _ => return Err(format!("\"before\" of entry line {} is not text or null", item.line)),
+                    _ => {
+                        return Err(format!(
+                            "\"before\" of entry line {} is not text or null",
+                            item.line
+                        ));
+                    }
                 };
             }
-            "mode" => mode = Some(text_of(&field.value, "mode")?),
-            "value" => value = Some(text_of(&field.value, "value")?),
-            "text" => text = Some(text_of(&field.value, "text")?),
-            "separator" => separator = Some(text_of(&field.value, "separator")?),
+            "mode" => mode_text = Some(text_of(&field.value, "mode")?),
+            "value" => value_text = Some(text_of(&field.value, "value")?),
+            "text" => appended_text = Some(text_of(&field.value, "text")?),
+            "separator" => separator_field = Some(text_of(&field.value, "separator")?),
             other => return Err(format!("unknown field \"{other}\" in a record entry")),
         }
     }
-    let name = name.ok_or_else(|| return String::from("a record entry has no \"name\""))?;
-    let before = before.ok_or_else(|| return String::from("a record entry has no \"before\""))?;
-    let mode = mode.ok_or_else(|| return String::from("a record entry has no \"mode\""))?;
-    let value = value.ok_or_else(|| return String::from("a record entry has no \"value\""))?;
+    let name = name_text.ok_or_else(|| return String::from("a record entry has no \"name\""))?;
+    let before =
+        before_field.ok_or_else(|| return String::from("a record entry has no \"before\""))?;
+    let mode = mode_text.ok_or_else(|| return String::from("a record entry has no \"mode\""))?;
+    let value = value_text.ok_or_else(|| return String::from("a record entry has no \"value\""))?;
     let had_before: bool = before.is_some();
     let before_text: String = before.unwrap_or_default();
     let record_mode: RecordMode = match mode.as_str() {
@@ -226,8 +224,11 @@ fn read_entry(item: &PlacedValue) -> Result<RecordEntry, String> {
             value,
         },
         "append" => RecordMode::Append {
-            text: text.ok_or_else(|| return String::from("an appended record entry has no \"text\""))?,
-            separator: separator.ok_or_else(|| return String::from("an appended record entry has no \"separator\""))?,
+            text: appended_text
+                .ok_or_else(|| return String::from("an appended record entry has no \"text\""))?,
+            separator: separator_field.ok_or_else(|| {
+                return String::from("an appended record entry has no \"separator\"");
+            })?,
             value,
         },
         other => return Err(format!("unknown mode \"{other}\" in a record entry")),

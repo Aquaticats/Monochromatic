@@ -148,7 +148,11 @@ fn a_mistake_in_either_file_stops_every_setting_and_names_the_line() {
     let script: String = String::from_utf8_lossy(&result.stdout).into_owned();
     assert!(!script.contains("HCLOUD_LOCATION"), "{script}");
     assert!(errors.contains("line 4"), "{errors}");
-    let report = doctor(&world_one, &project, &[("FOLDER_VARIABLES_HOOK", &own_pid())]);
+    let report = doctor(
+        &world_one,
+        &project,
+        &[("FOLDER_VARIABLES_HOOK", &own_pid())],
+    );
     let text: String = String::from_utf8_lossy(&report.stdout).into_owned();
     assert!(
         text.contains("nothing is set because the allowed file has a mistake"),
@@ -199,14 +203,9 @@ fn dollar_dollar_is_plain_text_and_config_dir_ignores_a_variable_of_that_name() 
         .expect("real project")
         .display()
         .to_string();
+    assert!(script.contains("export LITERAL='${USER}'"), "{script}");
     assert!(
-        script.contains("export LITERAL='${USER}'"),
-        "{script}"
-    );
-    assert!(
-        script.contains(&format!(
-            "export KUBECONFIG='{real}/kube.yaml'"
-        )),
+        script.contains(&format!("export KUBECONFIG='{real}/kube.yaml'")),
         "{script}"
     );
     assert!(!script.contains("/wrong"), "{script}");
@@ -307,11 +306,8 @@ fn the_new_families_and_missing_names_need_letter_by_letter() {
         let line: &str = errors
             .lines()
             .find(|line| return line.contains(&format!("\"{name}\"")))
-            .unwrap_or_else(|| return panic!("no message for {name}: {errors}"));
-        assert!(
-            line.contains("letter by letter"),
-            "{name}: {line}"
-        );
+            .unwrap_or_else(|| panic!("no message for {name}: {errors}"));
+        assert!(line.contains("letter by letter"), "{name}: {line}");
         assert!(
             line.contains(what),
             "{name} message does not say {what:?}: {line}"

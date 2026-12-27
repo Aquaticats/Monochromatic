@@ -100,6 +100,15 @@ pub struct Record {
     pub entries: Vec<RecordEntry>,
 }
 
+/// What:
+/// Helpers that answer from the record what a name held before and what it holds after taking back.
+/// Why:
+/// Apply and doctor read the record through these helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Record { beforeOf(name: string): { known: boolean; value?: string } | undefined; static takeBackEntry(entry: RecordEntry, current?: string): string | undefined }
+/// ```
 impl Record {
     /// What:
     /// What a name held before the project,
@@ -159,14 +168,9 @@ impl Record {
                 separator,
                 value: _,
             } => {
-                let Some(current_text) = current else {
-                    return None;
-                };
-                let outcome: Option<String> = taking_an_append_back::remove_appended_text(
-                    &current_text,
-                    text,
-                    separator,
-                );
+                let current_text: String = current?;
+                let outcome: Option<String> =
+                    taking_an_append_back::remove_appended_text(&current_text, text, separator);
                 let Some(rest) = outcome else {
                     return Some(current_text);
                 };

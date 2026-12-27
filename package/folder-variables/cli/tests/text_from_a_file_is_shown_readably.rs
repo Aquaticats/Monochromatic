@@ -19,7 +19,10 @@ use common::{
 };
 
 fn json_escape(character: char) -> String {
-    return format!("\\u{:04x}", u32::try_from(u32::from(character)).expect("code point fits"));
+    return format!(
+        "\\u{:04x}",
+        u32::try_from(u32::from(character)).expect("code point fits")
+    );
 }
 
 fn run_program(
@@ -42,7 +45,10 @@ fn run_program(
     return command.output().expect("run folder-variables");
 }
 
-fn apply(world: &World, folder: &PathBuf) -> Output {
+fn apply(
+    world: &World,
+    folder: &PathBuf,
+) -> Output {
     let args: Vec<String> = vec![
         String::from("apply"),
         String::from("--shell=bash"),
@@ -51,7 +57,10 @@ fn apply(world: &World, folder: &PathBuf) -> Output {
     return run_program(world, folder, &args, &[]);
 }
 
-fn doctor(world: &World, folder: &PathBuf) -> Output {
+fn doctor(
+    world: &World,
+    folder: &PathBuf,
+) -> Output {
     return run_program(
         world,
         folder,
@@ -102,16 +111,23 @@ fn control_characters_from_either_file_reach_the_terminal_visibly() {
 }"#,
         ));
         let project: PathBuf = folder(&first_world, "work/proj");
-        write_project(
-            &project,
-            &format!("{{ \"BAD{escaped}NAME\": \"x\" }}"),
-        );
+        write_project(&project, &format!("{{ \"BAD{escaped}NAME\": \"x\" }}"));
         let applied = apply(&first_world, &project);
         let stderr: String = String::from_utf8_lossy(&applied.stderr).into_owned();
-        assert_shown(&stderr, character, &format!("BAD{shown}NAME"), "apply project");
+        assert_shown(
+            &stderr,
+            character,
+            &format!("BAD{shown}NAME"),
+            "apply project",
+        );
         let reported = doctor(&first_world, &project);
         let stdout: String = String::from_utf8_lossy(&reported.stdout).into_owned();
-        assert_shown(&stdout, character, &format!("BAD{shown}NAME"), "doctor project");
+        assert_shown(
+            &stdout,
+            character,
+            &format!("BAD{shown}NAME"),
+            "doctor project",
+        );
 
         let second_world: World = world(Some(&format!(
             "{{ \"allowed\": [ {{ \"name\": [\"BAD{escaped}NAME[\"], \"value\": [\".*\"], \"in\": [\"~/work/.*\"] }} ] }}"

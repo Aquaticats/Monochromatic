@@ -169,10 +169,7 @@ fn a_pattern_warning_does_not_stop_the_pair_from_counting() {
     write_project(&project, r#"{ "SAFE": "anything" }"#);
     let output_5 = run_apply(&world, &project, &[]);
     let script: String = String::from_utf8_lossy(&output_5.stdout).into_owned();
-    assert!(
-        script.contains("export SAFE='anything'"),
-        "{script}"
-    );
+    assert!(script.contains("export SAFE='anything'"), "{script}");
     assert_eq!(output_5.status.code(), Some(0));
 }
 
@@ -253,10 +250,7 @@ fn a_literal_sensitive_name_counts_and_a_prepend_is_refused_with_a_way_out() {
     write_project(&project, r#"{ "LD_PRELOAD": "/opt/x.so" }"#);
     let output_8 = run_apply(&world, &project, &[]);
     let script: String = String::from_utf8_lossy(&output_8.stdout).into_owned();
-    assert!(
-        script.contains("export LD_PRELOAD='/opt/x.so'"),
-        "{script}"
-    );
+    assert!(script.contains("export LD_PRELOAD='/opt/x.so'"), "{script}");
     write_project(&project, r#"{ "LD_PRELOAD": { "prepend": "/opt/x.so" } }"#);
     let output_9 = run_apply(&world, &project, &[]);
     let text: String = String::from_utf8_lossy(&output_9.stderr).into_owned();
@@ -351,10 +345,7 @@ fn a_risky_name_says_what_it_does_in_every_case_where_it_is_not_set() {
         write_project(&project, r#"{ "LD_PRELOAD": "/opt/x.so" }"#);
         let output_13 = run_apply(&world, &project, &[]);
         let errors: String = String::from_utf8_lossy(&output_13.stderr).into_owned();
-        assert!(
-            errors.contains("makes programs run other code"),
-            "{errors}"
-        );
+        assert!(errors.contains("makes programs run other code"), "{errors}");
         assert!(
             errors.contains("the dynamic linker reads it and runs code it names"),
             "{errors}"

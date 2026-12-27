@@ -54,7 +54,10 @@ fn cds_inside_a_project_start_nothing_say_nothing_and_entering_again_says_it_aga
             answer_1.text
         );
         let after_enter: usize = starts(&log);
-        assert!(after_enter > before_enter, "{shell:?}: entering started nothing");
+        assert!(
+            after_enter > before_enter,
+            "{shell:?}: entering started nothing"
+        );
         let answer_2 = session.type_line(&format!("cd {}", inner.display()));
         assert!(
             !answer_2.text.contains("is not set"),

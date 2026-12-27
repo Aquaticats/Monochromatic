@@ -172,8 +172,16 @@ pub const LISTED: &[ListedName] = &[
         "less reads options from it that can load key bindings or name a filter",
         Door::Code,
     ),
-    exact("VIMINIT", "Vim runs the commands in it at start", Door::Code),
-    exact("EXINIT", "vi and ex run the commands in it at start", Door::Code),
+    exact(
+        "VIMINIT",
+        "Vim runs the commands in it at start",
+        Door::Code,
+    ),
+    exact(
+        "EXINIT",
+        "vi and ex run the commands in it at start",
+        Door::Code,
+    ),
     prefix(
         "CMAKE_",
         "CMake reads settings that can name a compiler, a launcher or a toolchain script",
@@ -195,6 +203,14 @@ pub const LISTED: &[ListedName] = &[
         Door::Code,
     ),
     suffix("_PAGER", "a program runs the pager named by it", Door::Code),
-    suffix("_EDITOR", "a program runs the editor named by it", Door::Code),
-    suffix("_COMMAND", "a program runs the command named by it", Door::Code),
+    suffix(
+        "_EDITOR",
+        "a program runs the editor named by it",
+        Door::Code,
+    ),
+    suffix(
+        "_COMMAND",
+        "a program runs the command named by it",
+        Door::Code,
+    ),
 ];

@@ -74,6 +74,10 @@ with every regex sign escaped.
 The program never writes the allowed file.
 Without the allowed file nothing is ever set,
 and with a mistake in either file nothing is set and the terminal names the line.
+Every name and value from either file is printed with the characters nobody can see made visible:
+a line break,
+an escape,
+a control character or a direction sign.
 `PATH` is never set,
 and the message says that `chromapm` adds folders.
 
@@ -99,7 +103,43 @@ certificate lists,
 package registries and indexes,
 Git configuration,
 cloud endpoints,
-container and Kubernetes configuration.
+container and Kubernetes configuration,
+compiler and linker flags,
+`RIPGREP_CONFIG_PATH`,
+`FZF_DEFAULT_COMMAND`,
+`FZF_DEFAULT_OPTS`,
+`LESS`,
+`BROWSER`,
+`VIMINIT`,
+`EXINIT`,
+`INPUTRC`,
+`IFS`,
+`CDPATH`,
+`HOME`,
+`DOTNET_STARTUP_HOOKS`,
+`PYTHONWARNINGS`,
+`npm_config_`,
+`CMAKE_`,
+`GIT_DIR`,
+`GIT_WORK_TREE`,
+`GH_HOST`,
+the names of this program,
+of `chromapm` and of `secret`.
+Families count by their endings and beginnings:
+`_PAGER`,
+`_EDITOR`,
+`_COMMAND`,
+`FLAGS`,
+`_BASE_URL`,
+`_API_URL`,
+`_HOST`,
+`_PROXY`,
+`_CA_BUNDLE`,
+`_COMPILER_LAUNCHER`,
+`_LINKER`,
+`_ENDPOINT_URL`.
+A risky name that is not set says what it does,
+also when no entry fits it at all.
 `folder-variables doctor` names a value pattern that fits any text,
 and a dot in a name or value pattern that is not written `[.]`;
 the pair still counts.
@@ -138,12 +178,15 @@ When the variable was empty or not there,
 the text stands alone.
 The allowed value pattern checks only the new text after inserting.
 On leaving,
-exactly that text is taken out once and the rest stays,
-also when the person added something meanwhile;
-when nothing else is left and the variable was not there before,
+that item is taken out as a whole item between its separators,
+together with one separator,
+so no half words and no empty items are left;
+a value the person edited meanwhile stays as they left it.
+When nothing else is left and the variable was not there before,
 it is unset.
-When the text is no longer there,
+When the item is no longer there as a whole item,
 nothing is touched.
+A list of folders the person added to in front and behind loses only the appended item.
 There is no `prepend`:
 what stands in front of a list of folders wins over the person's own,
 so whoever needs that writes the whole value with `${configDir}` and `${NAME}`,
@@ -170,19 +213,37 @@ folder-variables hook fish | source
 ```
 
 The hook calls what was there before when it wraps `cd`;
-another hook that wraps `cd` works in either load order.
+in bash it wraps `pushd` and `popd` the same way.
+Another hook that wraps them works in either load order.
 It keeps a person's `PROMPT_COMMAND` and `fish_prompt`,
 and `set -e`,
 `set -u` and `pipefail` in bash.
 A prompt without a change starts no program:
-the hook checks only the folder and the times of the two files with shell builtins.
-The program starts only when the folder or one of the two files changed.
+the hook compares the project's file and the text of both files with shell builtins,
+with no marker files and no file times.
+The program starts only when the project's file counts differently or the text of one of the two files changed.
+
+What was set is written down in one exported variable,
+`FOLDER_VARIABLES_RECORD`.
+Apply reads it,
+takes back what the old project set and prints plain export and unset lines,
+or `set -gx` and `set -e` in fish,
+and a new record.
+Without anything managed the record is unset.
+A shell started inside another one,
+such as `bash` in fish or an agent,
+inherits the record with the variables,
+so it lets go of the project's values when it leaves too.
+A record that cannot be read counts as empty and the terminal says so once.
+`FOLDER_VARIABLES_HOOK` holds the number of the shell that loaded the hook,
+so `doctor` can tell a hooked shell from a child shell that only inherited the number.
 
 ## `folder-variables doctor`
 
 `doctor` changes nothing and reports in two parts.
 First it names what is not in order:
 the hook is not loaded in this terminal,
+which includes a child shell that only inherited the hook number,
 a file cannot be read or has a mistake with its line,
 or a pattern allows more than it seems.
 Those make it end with status 1.

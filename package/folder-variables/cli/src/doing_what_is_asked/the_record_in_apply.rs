@@ -121,9 +121,7 @@ pub fn read_record() -> ReadRecord {
     if text.is_empty() {
         return ReadRecord {
             record: Record::default(),
-            problem: Some(format!(
-                "{RECORD_NAME} is empty, so it is treated as empty"
-            )),
+            problem: Some(format!("{RECORD_NAME} is empty, so it is treated as empty")),
         };
     }
     return match parse_record(&text) {

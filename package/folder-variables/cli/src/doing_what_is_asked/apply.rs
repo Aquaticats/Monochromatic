@@ -383,12 +383,7 @@ pub fn apply(
             }
         }
     }
-    let script: String = lines_for_changes(
-        shell,
-        &read.record,
-        &next_record,
-        &after_values,
-    );
+    let script: String = lines_for_changes(shell, &read.record, &next_record, &after_values);
     for line in messages {
         eprintln!("{}", shown_for_a_terminal(&line));
     }

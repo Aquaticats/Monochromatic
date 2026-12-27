@@ -33,13 +33,18 @@ fn doctor_says_the_hook_is_loaded_in_its_shell_and_not_in_a_child_without_it() {
         session.type_line(&format!("cd {}", project.display()));
         let answer_1 = session.type_line("folder-variables doctor");
         assert!(
-            !answer_1.text.contains("the hook is not loaded in this terminal"),
+            !answer_1
+                .text
+                .contains("the hook is not loaded in this terminal"),
             "{shell:?}: doctor in the hooked shell said it is not loaded: {}",
             answer_1.text
         );
-        let answer_2 = session.type_line("bash --noprofile --norc -c 'folder-variables doctor; true'");
+        let answer_2 =
+            session.type_line("bash --noprofile --norc -c 'folder-variables doctor; true'");
         assert!(
-            answer_2.text.contains("the hook is not loaded in this terminal"),
+            answer_2
+                .text
+                .contains("the hook is not loaded in this terminal"),
             "{shell:?}: doctor in a child shell without the hook did not say so: {}",
             answer_2.text
         );
