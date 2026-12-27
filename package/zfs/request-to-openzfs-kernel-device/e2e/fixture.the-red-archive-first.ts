@@ -1,0 +1,10 @@
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { makeWorld, runRecipeChild } from './fixture.the-stand-in-world-of-the-suite-claims.ts';
+const folder = join(import.meta.dirname, '..', 'target', 'red2');
+await mkdir(folder, { recursive: true });
+const world = join(folder, 'archive');
+await mkdir(world, { recursive: true });
+const setup = await makeWorld({ world, controls: { 'archive-name': 'red2-suite-archive', 'create-records-machine': 'yes', 'create-state': 'active', 'require-archive-listed': 'yes', 'run-commit-record-after-ms': '400', 'run-commit-sleep-ms': '400' } });
+const run = await runRecipeChild({ args: ['zfs-add-suite', '--backend', 'gcloud', '--name', 'red2-suite', '--log-dir', join(world, 'logs'), '--suite-guests', '1'], env: setup.env, state: setup.state });
+console.log('RED guest asked before the archive machine:', run.said.includes('asked for before the archive machine'));
