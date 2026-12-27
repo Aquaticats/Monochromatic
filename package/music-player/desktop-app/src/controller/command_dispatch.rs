@@ -259,13 +259,6 @@ impl Controller {
             // case "seek": this.seek(command.secs); break;
             // ```
             Command::Seek(secs) => self.seek(secs),
-            // What:     `Command::SetAppVolume(percent)` sets the app's own volume on the sound path.
-            // Why:      The Settings slider is heard while it moves, after the song's level and clamp.
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // case "setAppVolume": this.audio.setAppVolumePercent(command.percent); break;
-            // ```
-            Command::SetAppVolume(percent) => self.audio.set_app_volume_percent(percent),
             // What:     `Command::SetPlaybackMode(mode) => { ... }`. Set the playback mode.
             // Why:      The four-state mode control: Repeat, InOrder, ShufflePage and ShuffleAll.
             //

@@ -176,6 +176,7 @@ pub(crate) fn preview_volume(
     // ```
     write_screen().app_volume_percent = Some(percent);
     window.set_app_volume_percent(i32::from(percent));
+    window.set_app_volume_text(volume_text(percent).into());
     // What:     Send the percentage to the engine when its handle exists.
     // Why:      The sound follows while the slider moves.
     //
@@ -217,6 +218,7 @@ pub(crate) fn commit_volume(
     // ```
     write_screen().app_volume_percent = Some(percent);
     window.set_app_volume_percent(i32::from(percent));
+    window.set_app_volume_text(volume_text(percent).into());
     tracing::info!(
         percent,
         volume = volume_text(percent),
@@ -257,4 +259,5 @@ pub(crate) fn project_volume(window: &AppWindow) {
     // ```
     let percent: u8 = read_screen().app_volume_percent.unwrap_or(FULL_APP_VOLUME);
     window.set_app_volume_percent(i32::from(percent));
+    window.set_app_volume_text(volume_text(percent).into());
 }

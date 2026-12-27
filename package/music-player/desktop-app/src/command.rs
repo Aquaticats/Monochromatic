@@ -267,17 +267,6 @@ pub enum Command {
         usize,
     ),
     /// What:
-    ///      `SetAppVolume(u8)` sets the app's own volume to a whole percentage from Settings.
-    /// Why:
-    ///       The Settings slider changes the sound while it moves,
-    ///       and the engine applies it to samples after each song's level and clamp.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// { kind: "setAppVolume"; percent: number }
-    /// ```
-    SetAppVolume(u8),
-    /// What:
     ///      `Seek(f64)` carries a target time in SECONDS as an `f64`.
     ///  Siblings:
     ///           `f32`,

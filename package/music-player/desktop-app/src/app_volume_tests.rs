@@ -4,6 +4,7 @@
 
 /// Import the names under test from the sibling module.
 use super::{
+    AppVolumeTarget,
     clamp_percent,
     stored_or_full,
     volume_text,
@@ -71,4 +72,19 @@ fn the_text_shows_silent_only_at_zero() {
     assert_eq!(volume_text(40), "40%");
     assert_eq!(volume_text(100), "100%");
     assert_eq!(volume_text(140), "100%");
+}
+
+/// The shared target stores the cube gain and a clone sees a change made on another handle.
+#[test]
+fn the_shared_target_stores_and_updates_the_gain() {
+    let target = AppVolumeTarget::full();
+    assert_eq!(target.gain(), 1.0);
+    let clone = target.clone();
+    clone.set_percent(40);
+    assert_eq!(
+        target.gain().to_bits(),
+        truepeak_core::app_volume::gain_of_app_volume(40).to_bits()
+    );
+    clone.set_percent(0);
+    assert_eq!(clone.gain(), 0.0);
 }

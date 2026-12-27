@@ -12,17 +12,40 @@
 //! the Settings row and the window tests all need the same whole-percentage rules,
 //! and the shared gain rule stays in `truepeak_core::app_volume`.
 
-/// Import the full percentage the shared gain rule defines.
+/// Import the shared ownership and atomic types for the gain target handed to outputs.
 /// What:
-///     `FULL_APP_VOLUME` is the percentage at the right end of the slider.
+///     `Arc` shares the target between the engine and every open output;
+///     `AtomicU32` stores the gain's `f32` bits without a lock.
 /// Why:
-///     The desktop setting's default and upper end are the same value both apps share.
+///     A sound callback must read the current gain without a lock or allocation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FULL_APP_VOLUME } from "truepeak-core";
+/// // Atomics over a SharedArrayBuffer shared by every output.
 /// ```
-use truepeak_core::app_volume::FULL_APP_VOLUME;
+use std::sync::{
+    Arc,
+    atomic::{
+        AtomicU32,
+        Ordering,
+    },
+};
+
+/// Import the full percentage and gain rule the shared crate defines.
+/// What:
+///     `FULL_APP_VOLUME` is the percentage at the right end of the slider;
+///     `gain_of_app_volume` turns a percentage into the factor.
+/// Why:
+///     The desktop target stores the same gain both apps use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FULL_APP_VOLUME, gainOfAppVolume } from "truepeak-core";
+/// ```
+use truepeak_core::app_volume::{
+    FULL_APP_VOLUME,
+    gain_of_app_volume,
+};
 
 /// What:
 /// `SESSION_KEY` is the session file field that stores the app volume percentage.
@@ -46,6 +69,94 @@ pub const SESSION_KEY: &str = "app_volume_percent";
 /// const VOLUME_LABEL = "Volume";
 /// ```
 pub const VOLUME_LABEL: &str = "Volume";
+
+/// What:
+/// `AppVolumeTarget` is the shared atomic that holds the gain of the app's own volume.
+/// Why:
+/// the engine owns one and hands a clone to every output that opens,
+/// so a slider step is heard with the output's next block without a command queue or lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AppVolumeTarget = { bits: SharedArrayBuffer };
+/// ```
+#[derive(Clone)]
+pub struct AppVolumeTarget {
+    /// What:
+    /// `bits: Arc<AtomicU32>` holds the `f32` bits of the current gain.
+    /// Why:
+    /// outputs on other threads read the gain with one atomic load.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// bits: Int32Array; // over a SharedArrayBuffer
+    /// ```
+    bits: Arc<AtomicU32>,
+}
+
+/// Methods of the shared gain target.
+impl AppVolumeTarget {
+    /// What:
+    /// `new` makes a target at `percent`.
+    /// Why:
+    /// an output opened now starts its stage at the kept gain.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static new(percent: number): AppVolumeTarget { return { bits: gainOfAppVolume(percent) }; }
+    /// ```
+    #[must_use]
+    pub fn new(percent: u8) -> AppVolumeTarget {
+        return AppVolumeTarget {
+            bits: Arc::new(AtomicU32::new(gain_of_app_volume(percent).to_bits())),
+        };
+    }
+
+    /// What:
+    /// `full` makes a target at full volume.
+    /// Why:
+    /// tests and first-run outputs start with the unchanged sound.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static full(): AppVolumeTarget { return AppVolumeTarget.new(FULL_APP_VOLUME); }
+    /// ```
+    #[must_use]
+    pub fn full() -> AppVolumeTarget {
+        return AppVolumeTarget::new(FULL_APP_VOLUME);
+    }
+
+    /// What:
+    /// `set_percent` stores the gain of a whole slider percentage.
+    /// Why:
+    /// the Settings slider writes here and every open output sees it on its next block.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setPercent(percent: number): void { this.bits.store(gainOfAppVolume(percent)); }
+    /// ```
+    pub fn set_percent(
+        &self,
+        percent: u8,
+    ) {
+        self.bits
+            .store(gain_of_app_volume(percent).to_bits(), Ordering::Relaxed);
+    }
+
+    /// What:
+    /// `gain` reads the current linear gain.
+    /// Why:
+    /// a sound callback reads it once per block without a lock.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// gain(): number { return this.bits.load(); }
+    /// ```
+    #[must_use]
+    pub fn gain(&self) -> f32 {
+        return f32::from_bits(self.bits.load(Ordering::Relaxed));
+    }
+}
 
 /// What:
 /// `stored_or_full` reads one session field:

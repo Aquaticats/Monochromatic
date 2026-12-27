@@ -268,24 +268,17 @@ mod audio_spec;
 /// ```
 pub use self::audio_spec::AudioSpec;
 
-/// What:
-///     `mod app_volume_stage;` compiles `src/app_volume_stage.rs`,
-///     the stage that applies the app's own volume after the song's level and clamp.
-/// Why:
-///     The stage is one part of the sound path and its own file keeps `ring_producer.rs` within its budget.
+/// The volume of the app itself.
 mod app_volume_stage;
 
-/// What:
-///     `mod ring_producer_app_volume;` adds `set_app_volume_percent` to the ring producer.
-/// Why:
-///     Keeping that method in its own file keeps `ring_producer.rs` within its budget.
-mod ring_producer_app_volume;
+/// The app volume stage,
+/// handed to each output callback.
+pub use self::app_volume_stage::AppVolumeStage;
 
-/// What:
-///     `mod ring_producer_default;` holds the ring producer's `Default` implementation.
-/// Why:
-///     Keeping that block in its own file keeps `ring_producer.rs` within its budget.
-mod ring_producer_default;
+/// Unit tests of the app-volume output stage.
+#[cfg(test)]
+#[path = "app_volume_stage_tests.rs"]
+mod app_volume_stage_tests;
 
 /// The write end of the sample ring with its format,
 /// carryover,

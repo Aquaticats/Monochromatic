@@ -160,7 +160,10 @@ const _: () = assert!(pipewire_backend::FILL_FRAMES_FLOOR == alsa_backend::FILL_
 ///   return AlsaOutput.create(worker);
 /// }
 /// ```
-fn open_alsa(worker: Thread) -> Result<alsa_backend::Output, PlayerError> {
+fn open_alsa(
+    worker: Thread,
+    app_volume: crate::app_volume::AppVolumeTarget,
+) -> Result<alsa_backend::Output, PlayerError> {
     // What:     `let host = cpal::default_host();` asks cpal for the platform's audio host (ALSA on Linux).
     // Why:      The device is reached through the host.
     //
@@ -202,7 +205,7 @@ fn open_alsa(worker: Thread) -> Result<alsa_backend::Output, PlayerError> {
     // ```ts
     // return AlsaOutput.create(worker);
     // ```
-    return alsa_backend::Output::new(worker);
+    return alsa_backend::Output::new(worker, app_volume);
 }
 
 /// What:
@@ -290,7 +293,10 @@ impl Output {
     ///   catch (alsaError) { throw new PlayerError(`${pipewireError}; ${alsaError}`); }
     /// }
     /// ```
-    pub fn new(worker: Thread) -> Result<Output, PlayerError> {
+    pub fn new(
+        worker: Thread,
+        app_volume: crate::app_volume::AppVolumeTarget,
+    ) -> Result<Output, PlayerError> {
         // What:     `worker.clone()` duplicates the `Thread` handle. A `Thread` is a cheap reference-counted handle,
         //           so the clone points at the same running thread.
         // Why:      The first attempt consumes its argument, and the second attempt still needs one.
@@ -299,7 +305,8 @@ impl Output {
         // ```ts
         // const first = worker; // a second reference to the same worker
         // ```
-        let pipewire_attempt = pipewire_backend::Output::new(worker.clone());
+        let pipewire_attempt =
+            pipewire_backend::Output::new(worker.clone(), app_volume.clone());
         // What:     `match pipewire_attempt { Ok(output) => ..., Err(error) => ... }` takes the result apart. `Ok`
         //           is the success variant, `Err` the failure variant.
         // Why:      Success returns at once;  failure is logged and the ALSA attempt follows.
@@ -344,7 +351,7 @@ impl Output {
                 // ```ts
                 // try { return wrap(AlsaOutput.create(worker)); } catch (alsaError) { throw ... }
                 // ```
-                match open_alsa(worker) {
+                match open_alsa(worker, app_volume) {
                     // What:     `Ok(output) => return Ok(Output::Alsa(output))` wraps the working ALSA backend.
                     // Why:      ALSA opened a default device, so it is the backend for this run.
                     //

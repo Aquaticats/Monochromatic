@@ -182,7 +182,7 @@ pub struct RingProducer {
     /// Why:
     ///     Ring capacity,
     ///     frame counts and the player's seek bar need it.
-    pub(crate) spec: Option<AudioSpec>,
+    spec: Option<AudioSpec>,
     /// What:
     ///     `playing: bool` is whether the player is feeding sound.
     /// Why:
@@ -193,11 +193,6 @@ pub struct RingProducer {
     /// Why:
     ///     A late measured gain moves by at most one decibel per second.
     gain_change: LateGainChange,
-    /// What:
-    ///     `app_volume: AppVolumeStage` is the app's own volume gain and its short ramp.
-    /// Why:
-    ///     Settings' slider scales the samples after the song's level and clamp.
-    pub(crate) app_volume: crate::app_volume_stage::AppVolumeStage,
     /// What:
     ///     `staged: Option<StagedSong>` is the next song opened behind the audible one,
     ///     if any.
@@ -234,7 +229,6 @@ impl RingProducer {
             spec: None,
             playing: false,
             gain_change: LateGainChange::new(0, 0, CEILING),
-            app_volume: crate::app_volume_stage::AppVolumeStage::new(),
             staged: None,
             pending: Vec::new(),
             pending_pos: 0,
@@ -671,13 +665,6 @@ impl RingProducer {
         for sample in chunk.iter_mut() {
             *sample = process_sample(*sample, 1.0);
         }
-        // What:     `let channels = ...` reads the loaded format's channel count, or zero with no track.
-        // Why:      The app-volume stage advances its short ramp once per whole frame.
-        let channels: u16 = match self.spec {
-            Some(spec) => spec.channels,
-            None => 0,
-        };
-        self.app_volume.apply(chunk, channels);
     }
 
     /// What:
@@ -759,9 +746,6 @@ impl RingProducer {
         gain: f32,
     ) {
         self.gain_change.start_track(rate, channels, gain);
-        // What:     `self.app_volume.start_track();` lands the app volume on its kept target for this track's first sample.
-        // Why:      The app's own volume holds from the first sound after a start.
-        self.app_volume.start_track();
     }
 
     /// What:
@@ -1009,6 +993,30 @@ impl RingProducer {
         // What:     `Some(staged.previous_spec)` hands the format back.
         // Why:      The player rebuilds the output for it.
         return Some(staged.previous_spec);
+    }
+}
+
+/// What:
+///     `impl Default for RingProducer` builds the same value as `new`.
+/// Why:
+///     Rust's lint expects `new` beside a `Default` implementation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// static default(): RingProducer { return RingProducer.new(); }
+/// ```
+impl Default for RingProducer {
+    /// What:
+    ///     `fn default() -> RingProducer` calls `new`.
+    /// Why:
+    ///     Lets callers build the part with `Default`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static default(): RingProducer { return RingProducer.new(); }
+    /// ```
+    fn default() -> RingProducer {
+        return RingProducer::new();
     }
 }
 

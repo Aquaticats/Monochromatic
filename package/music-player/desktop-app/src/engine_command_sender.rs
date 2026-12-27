@@ -90,19 +90,43 @@ impl super::Engine {
     }
 
     /// What:
-    /// `set_app_volume` sends the Settings slider's whole percentage to the engine worker.
+    /// `set_app_volume` stores the Settings slider's whole percentage in the shared gain target.
     /// Why:
-    /// the slider is heard while it moves and the sound path applies it without waiting for a reply.
+    /// every open output reads the target on its next block,
+    /// even while the worker waits for a slow drive.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// setAppVolume(percent: number): void { this.send({ kind: "setAppVolume", percent }); }
+    /// setAppVolume(percent: number): void { this.appVolume.setPercent(percent); }
     /// ```
     pub fn set_app_volume(
         &self,
         percent: u8,
     ) {
-        self.send(Command::SetAppVolume(percent));
+        self.app_volume.set_percent(percent);
+    }
+
+    /// What:
+    /// `send` queues one command for the engine worker and wakes it.
+    /// Why:
+    /// the UI's only way to control playback,
+    /// shared with the off-UI-thread command sender.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// send(command: Command): void { sendAndWake(this.tx, this.worker, command, this.updates); }
+    /// ```
+    pub fn send(
+        &self,
+        command: Command,
+    ) {
+        send_and_wake(
+            &self.tx,
+            &self.worker,
+            command,
+            &self.updates,
+            &self.drive_wait,
+        );
     }
 }
 

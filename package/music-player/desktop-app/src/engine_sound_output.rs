@@ -72,16 +72,24 @@ fn raise_for_decode() {
 }
 
 /// Opens PipeWire (or ALSA,
-/// or the system's own sound) and hands it the thread to wake.
-fn open_real_output(worker: Thread) -> Result<Box<dyn SoundOutput>, OutputError> {
+/// or the system's own sound) and hands it the thread to wake and the shared gain target.
+fn open_real_output(
+    worker: Thread,
+    app_volume: crate::app_volume::AppVolumeTarget,
+) -> Result<Box<dyn SoundOutput>, OutputError> {
     // The `?` converts `PlayerError` into `OutputError` through the `From` impl above.
-    return Ok(Box::new(Output::new(worker)?));
+    return Ok(Box::new(Output::new(worker, app_volume)?));
 }
 
 /// What production does once before the first output,
 /// and how it opens each.
-pub(super) fn real() -> (fn(), OpenSoundOutput) {
-    return (raise_for_decode, Arc::new(open_real_output));
+pub(super) fn real(
+    app_volume: crate::app_volume::AppVolumeTarget,
+) -> (fn(), OpenSoundOutput) {
+    let open: OpenSoundOutput = Arc::new(move |worker| {
+        return open_real_output(worker, app_volume.clone());
+    });
+    return (raise_for_decode, open);
 }
 
 /// A test's thread is never raised.

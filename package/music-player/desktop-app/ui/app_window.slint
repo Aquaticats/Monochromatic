@@ -251,8 +251,8 @@ export component AppWindow inherits Window {
     in property <string> auto-play-on-select-text: "";
     // The app's own volume in whole percent, kept in step with the Settings slider (D194).
     in-out property <int> app-volume-percent: 100;
-    // The percentage as text, with the silent wording at zero.
-    out property <string> app-volume-text: root.app-volume-percent == 0 ? "0%, silent" : "\{root.app-volume-percent}%";
+    // The percentage as text, written by Rust once.
+    in property <string> app-volume-text: "100%";
     // True while the Settings page should open with the keyboard on its Licenses row, as when Licenses was just closed.
     in-out property <bool> settings-start-on-licenses: false;
     // True while the Settings page should open with the keyboard on its Text size row, as when the Text size page was

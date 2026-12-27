@@ -96,7 +96,6 @@ impl RecordingHost {
             Command::Play => "play".to_owned(),
             Command::Pause => "pause".to_owned(),
             Command::Seek(seconds) => format!("seek {seconds}"),
-            Command::SetAppVolume(percent) => format!("volume {percent}"),
             Command::SetPlaybackMode(mode) => format!("mode {mode:?}"),
             Command::SetPageScope(indices) => format!("scope {}", indices.len()),
             Command::SelectIndex(index) => format!("select {index}"),

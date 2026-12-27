@@ -50,8 +50,10 @@ use crate::ui_test_support::{
 const WINDOW_HEIGHT: f32 = 900.0;
 /// Single-column Settings width.
 const NARROW_WIDTH: f32 = 443.0;
-/// Width of one finger that still counts as the left end.
-const FINGER_WIDTH: f32 = 48.0;
+/// First part of the slider that counts as 0%:
+/// a quarter touch target,
+/// 12 px.
+const LEFT_END: f32 = 12.0;
 
 thread_local! {
     /// What:
@@ -224,12 +226,19 @@ fn the_volume_row_sits_under_auto_play_in_the_playback_group() {
         "the usual 2 px gap below Auto-play"
     );
     assert_eq!(switch_h, ROW_HEIGHT, "Auto-play keeps its 72 px row");
-    assert_eq!(volume_h, ROW_HEIGHT, "the Volume row is 72 px tall");
+    assert_eq!(
+        volume_h, 114.0,
+        "the Volume row has two lines and the slider, 114 px tall"
+    );
     assert_eq!(volume_x, SIDE_MARGIN, "16 px from the window edge");
     let (icon_x, icon_y, icon_w, icon_h) = box_of(&only(&app, "SettingsPage::volume-icon"));
     assert_eq!((icon_w, icon_h), (ICON_DIAMETER, ICON_DIAMETER));
     assert_eq!(icon_x, ICON_X_FROM_EDGE);
-    assert_eq!(icon_y, volume_y + (ROW_HEIGHT - ICON_DIAMETER) / 2.0);
+    assert_eq!(
+        icon_y,
+        volume_y + 16.0,
+        "icon circle at the neighbour's distance"
+    );
     let (title_x, _, _, _) = box_of(&only(&app, "SettingsPage::volume-title"));
     assert_eq!(title_x, TITLE_X_FROM_EDGE);
     let (track_x, track_y, track_w, track_h) = slider_track(&app);
@@ -240,9 +249,15 @@ fn the_volume_row_sits_under_auto_play_in_the_playback_group() {
         "to the row's right margin"
     );
     assert!(track_h >= 48.0, "the target is at least 48 high");
-    assert!(
-        track_y >= volume_y && track_y + track_h <= volume_y + volume_h + 0.5,
-        "the slider target sits inside its 72 px row"
+    assert_eq!(
+        track_y,
+        volume_y + 58.0,
+        "slider below the two text lines"
+    );
+    assert_eq!(
+        track_y + track_h,
+        volume_y + volume_h - 8.0,
+        "the row ends 8 px below the slider"
     );
 }
 
@@ -252,10 +267,10 @@ fn the_slider_is_named_volume_with_its_percentage_and_text() {
     let slider = slider_touch(&app);
     assert_eq!(slider.accessible_role(), Some(AccessibleRole::Slider));
     assert_eq!(slider.accessible_label().as_deref(), Some("Volume"));
-    assert_eq!(slider.accessible_value().as_deref(), Some("100%"));
+    assert_eq!(slider.accessible_value().as_deref(), Some("100"));
     assert_eq!(slider.accessible_value_minimum(), Some(0.0));
     assert_eq!(slider.accessible_value_maximum(), Some(100.0));
-    assert_eq!(slider.accessible_value_step(), Some(1.0));
+    assert_eq!(slider.accessible_value_step(), Some(5.0));
     assert!(
         slider.size().height >= 48.0,
         "the target is at least 48 high"
@@ -270,11 +285,11 @@ fn a_pointer_drag_is_heard_while_it_moves_and_saved_only_when_it_ends() {
     let app = open_settings_at(NARROW_WIDTH, WINDOW_HEIGHT);
     let (x, y, width, height) = slider_track(&app);
     let middle = y + height / 2.0;
-    press_at(&app, x + width * 0.4, middle);
+    press_at(&app, x + LEFT_END + (width - LEFT_END) * 0.4, middle);
     assert_eq!(applied_values(), [40], "the slider is heard at the press");
     assert!(saved_values().is_empty(), "nothing is saved while held");
-    move_to(&app, x + width * 0.8, middle);
-    move_to(&app, x + width * 0.2, middle);
+    move_to(&app, x + LEFT_END + (width - LEFT_END) * 0.8, middle);
+    move_to(&app, x + LEFT_END + (width - LEFT_END) * 0.2, middle);
     assert_eq!(
         applied_values(),
         [40, 80, 20],
@@ -285,7 +300,7 @@ fn a_pointer_drag_is_heard_while_it_moves_and_saved_only_when_it_ends() {
         "nothing is saved until the drag ends"
     );
     assert_eq!(volume_text(&app), "20%");
-    release_at(&app, x + width * 0.2, middle);
+    release_at(&app, x + LEFT_END + (width - LEFT_END) * 0.2, middle);
     assert_eq!(saved_values(), [20], "the drag's end saves once");
     assert_eq!(app.get_app_volume_percent(), 20);
     assert_eq!(
@@ -295,21 +310,27 @@ fn a_pointer_drag_is_heard_while_it_moves_and_saved_only_when_it_ends() {
 }
 
 #[test]
-fn the_left_end_counts_as_zero_from_a_fingers_width_before_it() {
+fn the_left_end_and_a_drag_short_of_it_are_zero_the_icon_is_not_the_slider() {
     let app = open_settings_at(NARROW_WIDTH, WINDOW_HEIGHT);
-    let (x, y, _width, height) = slider_track(&app);
+    let (x, y, width, height) = slider_track(&app);
     let middle = y + height / 2.0;
-    // A press inside the finger width before the track's left end, not on the track itself.
-    assert!(FINGER_WIDTH > 20.0);
-    click_at(&app, x - 20.0, middle);
-    assert_eq!(applied_values(), [0], "a press before the left end is 0%");
-    assert_eq!(saved_values(), [0], "and its release saves 0%");
+    let (icon_x, icon_y, icon_w, icon_h) =
+        box_of(&only(&app, "SettingsPage::volume-icon"));
+    click_at(&app, icon_x + icon_w / 2.0, icon_y + icon_h / 2.0);
+    assert_eq!(
+        app.get_app_volume_percent(),
+        100,
+        "a click on the icon leaves the volume alone"
+    );
+    assert!(applied_values().is_empty());
+    press_at(&app, x + LEFT_END + (width - LEFT_END) * 0.5, middle);
+    move_to(&app, x + 4.0, middle);
+    release_at(&app, x + 4.0, middle);
     assert_eq!(app.get_app_volume_percent(), 0);
     assert_eq!(volume_text(&app), "0%, silent");
-    assert_eq!(
-        slider_touch(&app).accessible_value().as_deref(),
-        Some("0%, silent")
-    );
+    assert_eq!(slider_touch(&app).accessible_value().as_deref(), Some("0"));
+    click_at(&app, x + LEFT_END + (width - LEFT_END) * 0.4, middle);
+    assert_eq!(app.get_app_volume_percent(), 40);
 }
 
 #[test]
@@ -384,6 +405,24 @@ fn a_wheel_over_the_slider_scrolls_the_page_and_leaves_the_volume_alone() {
 }
 
 #[test]
+fn the_accessibility_actions_set_increment_and_decrement_the_percentage() {
+    let app = open_settings_at(NARROW_WIDTH, WINDOW_HEIGHT);
+    slider_touch(&app).invoke_accessible_decrement_action();
+    settle();
+    assert_eq!(app.get_app_volume_percent(), 95);
+    assert_eq!(saved_values(), [95], "decrement commits at once");
+    slider_touch(&app).invoke_accessible_increment_action();
+    settle();
+    assert_eq!(app.get_app_volume_percent(), 100);
+    slider_touch(&app).set_accessible_value("40".into());
+    settle();
+    assert_eq!(app.get_app_volume_percent(), 40);
+    assert_eq!(slider_touch(&app).accessible_value().as_deref(), Some("40"));
+    assert_eq!(saved_values(), [95, 100, 40]);
+    assert_eq!(applied_values(), [95, 100, 40]);
+}
+
+#[test]
 fn a_saved_percentage_shows_at_once_in_the_window() {
     let app = open_settings_at(NARROW_WIDTH, WINDOW_HEIGHT);
     update_state(|state| {
@@ -396,6 +435,6 @@ fn a_saved_percentage_shows_at_once_in_the_window() {
     assert_eq!(volume_text(&app), "40%");
     assert_eq!(
         slider_touch(&app).accessible_value().as_deref(),
-        Some("40%")
+        Some("40")
     );
 }
