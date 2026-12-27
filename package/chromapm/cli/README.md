@@ -292,10 +292,34 @@ Other commands stay quiet,
 including `chromapm allow`,
 `chromapm forbid` and `chromapm install`.
 
+Every form of `chromapm init` that adds a line also links `~/.local/bin/chromapm`
+to the newest installed copy,
+`<data home>/monochromatic-dev/toolchain/chromapm/current/chromapm`,
+when no `chromapm` is found among the folders a new terminal begins with.
+Folders of a checkout do not count there,
+even when the process that runs `init` already has them.
+A file at `~/.local/bin/chromapm` that is not this link is never replaced;
+it is named instead.
+Running it a second time changes nothing.
+The start-file line puts `~/.local/bin` at the front of `PATH` when the shell starts
+if that folder is not already there,
+so when `~/.local/bin` is not among the folders a new terminal begins with,
+the answer says so and names the start files that add it in each shell.
+`chromapm init --no-shell` leaves the link in place,
+because the program may be used without the hook,
+and says so when the link is there.
+On Windows this link is not built yet;
+the code names that place.
+
+`chromapm doctor` also reports a shell whose start file has `chromapm`'s line
+while `chromapm` is not found on the `PATH` that shell begins with.
+
 `chromapm doctor` also names a start-file line that loads `.cache/path.bash`
 or `.cache/path.fish`,
 the files `file-enforcer` no longer writes,
-and says that the line is no longer needed.
+and says that the line can be taken out,
+naming the file and the lines of its block.
+It names `chromapm init` only for a shell that has no line of `chromapm` yet.
 
 The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`,
 and stops at a folder holding `.git`.

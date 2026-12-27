@@ -121,6 +121,18 @@ const HOW_IT_IS_STARTED: &str = "chromapm init";
 const COMMANDS_THAT_OFFER_THE_LIST: &[&str] = &["doctor"];
 
 /// What:
+/// The shell expression of the person's bin folder that the start-file line puts on `PATH`.
+/// Why:
+/// `init` links `chromapm` into that folder,
+/// and the line must find it there in a new terminal whose `PATH` does not yet hold the folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { THE_PERSONS_BIN_FOLDER_IN_A_START_FILE } from './the_link_that_puts_chromapm_on_a_new_terminals_path.ts';
+/// ```
+use super::the_link_that_puts_chromapm_on_a_new_terminals_path::THE_PERSONS_BIN_FOLDER_IN_A_START_FILE;
+
+/// What:
 /// What `chromapm` hands the package.
 /// Why:
 /// Its hook counts in shells without a prompt too,
@@ -135,7 +147,8 @@ const COMMANDS_THAT_OFFER_THE_LIST: &[&str] = &["doctor"];
 pub(crate) fn tool() -> Tool {
     return Tool::new(TOOL_NAME, COMMENT, HOW_IT_IS_STARTED, &Shell::ALL)
         .in_shells_without_a_prompt_too()
-        .replacing_earlier_start_commands(&["chromapm hook"]);
+        .replacing_earlier_start_commands(&["chromapm hook"])
+        .putting_a_folder_on_path(THE_PERSONS_BIN_FOLDER_IN_A_START_FILE);
 }
 
 /// What:

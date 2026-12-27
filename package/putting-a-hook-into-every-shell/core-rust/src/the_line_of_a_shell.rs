@@ -69,6 +69,51 @@ pub fn start_command(
 }
 
 /// What:
+/// The shell text that puts `tool`'s folder on `PATH` before the rest of its line runs,
+/// or an empty text when the tool names no folder.
+/// Why:
+/// The program the line starts may stand in that folder,
+/// and the line's own check looks for the program on `PATH`.
+/// Each shell has its own variable syntax and its own list test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putsFolderOnPathBeforeLine(tool: Tool, shell: Shell): string {
+///   const folder = tool.folderToPutOnPath;
+///   if (!folder) return '';
+///   if (shell === 'fish') return `if not contains -- "${folder}" $PATH; set --global --export PATH "${folder}" $PATH; end; `;
+///   if (shell === 'bash' || shell === 'zsh') return `if [[ ":$PATH:" != *":${folder}:"* ]]; then PATH="${folder}:$PATH"; export PATH; fi; `;
+///   return `if (-not ($env:PATH.Split([System.IO.Path]::PathSeparator) -contains "${folder}")) { $env:PATH = "${folder}" + [System.IO.Path]::PathSeparator + $env:PATH }; `;
+/// }
+/// ```
+fn puts_folder_on_path_before_line(
+    tool: &Tool,
+    shell: Shell,
+) -> String {
+    // What: the folder expression the tool named, or nothing.
+    // Why: most tools name no folder and their line stays as it was.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const folder = tool.folderToPutOnPath;
+    // ```
+    let Some(folder) = tool.folder_to_put_on_path.as_deref() else {
+        return String::new();
+    };
+    return match shell {
+        Shell::Fish => format!(
+            "if not contains -- \"{folder}\" $PATH; set --global --export PATH \"{folder}\" $PATH; end; "
+        ),
+        Shell::Bash | Shell::Zsh => format!(
+            "if [[ \":$PATH:\" != *\":{folder}:\"* ]]; then PATH=\"{folder}:$PATH\"; export PATH; fi; "
+        ),
+        Shell::Pwsh => format!(
+            "if (-not ($env:PATH.Split([System.IO.Path]::PathSeparator) -contains \"{folder}\")) {{ $env:PATH = \"{folder}\" + [System.IO.Path]::PathSeparator + $env:PATH }}; "
+        ),
+    };
+}
+
+/// What:
 /// The line for a start file.
 /// It does nothing when the program is not there any more,
 /// and nothing in a shell without a prompt,
@@ -105,15 +150,26 @@ pub fn line_for(
         Shell::Zsh => "[[ -o interactive ]] && ",
         Shell::Pwsh => "",
     };
-    return match shell {
-        Shell::Fish => format!("{question}type -q {executable}; and {start} | source"),
-        Shell::Bash | Shell::Zsh => format!(
-            "if {question}command -v {executable} >/dev/null 2>&1; then eval \"$({start})\"; fi"
-        ),
-        Shell::Pwsh => format!(
-            "if (Get-Command {executable} -ErrorAction SilentlyContinue) {{ Invoke-Expression ({start} | Out-String) }}"
-        ),
-    };
+    // What: the shell text that puts the tool's folder on PATH first, or nothing.
+    // Why: the program the line checks and starts may be reachable only through that folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const putsFolder = putsFolderOnPathBeforeLine(tool, shell);
+    // ```
+    let puts_folder: String = puts_folder_on_path_before_line(tool, shell);
+    return format!(
+        "{puts_folder}{}",
+        match shell {
+            Shell::Fish => format!("{question}type -q {executable}; and {start} | source"),
+            Shell::Bash | Shell::Zsh => format!(
+                "if {question}command -v {executable} >/dev/null 2>&1; then eval \"$({start})\"; fi"
+            ),
+            Shell::Pwsh => format!(
+                "if (Get-Command {executable} -ErrorAction SilentlyContinue) {{ Invoke-Expression ({start} | Out-String) }}"
+            ),
+        }
+    );
 }
 
 /// What:
