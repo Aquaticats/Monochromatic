@@ -29,6 +29,7 @@ import {
   QEMU_IMG_HELPER_C_SOURCE,
 } from './utm-base-helper-sources.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
+import { UTM_COPY_RESIZE_COMMAND, } from './utm-copy.ts';
 import {
   BASE_RECORD_FILE,
   endBaseBuild,
@@ -259,6 +260,21 @@ open -g -a /Applications/UTM.app ${posixQuote(bundle,)}`,
       deadlineMs: 120_000,
       keyPath: baseKey.privateKeyPath,
     },);
+    /**
+     The base guest grows its root filesystem to the disk size the recipe needs.
+     */
+    const grown = await runGuestSsh({
+      args: guestSshArgs({
+        address,
+        alias,
+        command: UTM_COPY_RESIZE_COMMAND,
+        keyPath: baseKey.privateKeyPath,
+      },),
+    },);
+    if (grown.exitCode !== 0) {
+      throw new Error(`growing the root filesystem of the base on host ${alias} failed with status ${String(grown.exitCode,)}: ${grown.stderr
+        .trim()}`,);
+    }
     /**
      Answer of the dev-tools recipe the guest runs as root before anything
      shapes it for copies.
