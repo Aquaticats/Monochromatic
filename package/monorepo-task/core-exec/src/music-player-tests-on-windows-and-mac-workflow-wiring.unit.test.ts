@@ -448,6 +448,22 @@ await describe({
           },
         },),
         it({
+          name: 'runs Clippy on the macOS code in the tests-only path, in the target directory the tests built',
+          fn: async function macClippyTestsOnly() {
+            const macClippy = stepTextOf(DESKTOP_ACTION, 'Run Clippy on the macOS code (tests only)',);
+            expect(macClippy,).toContain(`fromJSON(inputs.platform).os == 'macos'`,);
+            expect(macClippy,).not.toContain('windows',);
+            expect(macClippy,).toContain(`inputs.alpha != 'true'`,);
+            expect(macClippy,).toContain(`inputs.tests_only == 'true'`,);
+            expect(macClippy,).toContain('working-directory: package/music-player/desktop-app',);
+            expect(macClippy,).toContain('cargo clippy --locked --target "$TARGET" --all-targets -- -D warnings',);
+            expect(DESKTOP_ACTION.indexOf('Run the tests of the packages the app is built from (macOS, tests only)'),)
+              .toBeLessThan(DESKTOP_ACTION.indexOf('Run Clippy on the macOS code (tests only)'),);
+            expect(DESKTOP_ACTION.indexOf('Run Clippy on the macOS code (tests only)'),)
+              .toBeLessThan(DESKTOP_ACTION.indexOf('Prune this package\'s own artifacts from the macOS test cache'),);
+          },
+        },),
+        it({
           name: 'runs every package the app is built from after the app tests, only in the tests-only path, on both systems',
           fn: async function appPackageTests() {
             expect(WINDOWS_ACTION,).toContain('  tests_only:',);
