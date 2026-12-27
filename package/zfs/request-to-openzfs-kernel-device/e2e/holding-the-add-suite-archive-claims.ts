@@ -149,16 +149,22 @@ export async function holdTheAddSuiteArchiveClaims({
     'utf8',
   );
   hold({
-    claim: 'an archive command that fails before any guest ends the suite with no guest create, no test counted failed, and the archive reason first',
+    claim: 'an archive command that fails before any guest ends the suite with no test counted failed and the archive reason first',
+    holds: archiveFailureCombinedLog.includes('no test ran',)
+      && (!archiveFailureCombinedLog.includes('144 failed',))
+      && archiveFailureRun.said
+        .includes('Error: the add suite archive build failed: mvm run-commit exited 1: mvm: the worktree has changes that are not committed',),
+  },);
+  hold({
+    claim: 'no guest is created after the archive failed',
     holds: archiveFailureRun.calls
       .every(function noGuestCreate(call: string,): boolean {
         return !(call.includes(' create ') && (!call.includes(' run-commit ')));
-      },)
-      && archiveFailureCombinedLog.includes('no test ran',)
-      && (!archiveFailureCombinedLog.includes('144 failed',))
-      && archiveFailureRun.said
-        .includes('Error: the add suite archive build failed: mvm run-commit exited 1: mvm: the worktree has changes that are not committed',)
-      && (archiveFailureLeftFetchedFiles.length === 0)
+      },),
+  },);
+  hold({
+    claim: 'fetched files are moved out of the checkout and into the build folder when the archive command fails',
+    holds: (archiveFailureLeftFetchedFiles.length === 0)
       && movedArchive.includes('stand-in nextest archive bytes',),
   },);
   /**

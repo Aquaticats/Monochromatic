@@ -1,0 +1,353 @@
+// Holding the add-suite claims that a signal moves fetched files and that a create under way ends with its suite.
+
+import {
+  access,
+  mkdir,
+  readdir,
+  readFile,
+} from 'node:fs/promises';
+import {
+  join,
+  resolve,
+} from 'node:path';
+import { setTimeout as delay, } from 'node:timers/promises';
+
+import {
+  ZFS_ADD_TESTS_ARCHIVE_NAME,
+} from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
+import {
+  makeWorld,
+  runStandInMvm,
+  startRecipeChild,
+} from './fixture.the-stand-in-world-of-the-suite-claims.ts';
+import {
+  PULLED_ADD_TESTS_FILE_NAMES,
+} from './moving-the-fetched-add-tests-files.ts';
+import {
+  hold,
+} from './the-claims-a-check-holds.ts';
+
+//region Constants
+
+/**
+ Milliseconds between two looks for fetched files in the checkout.
+ */
+const FETCHED_FILE_POLL_MS = 50;
+
+/**
+ The longest a check waits for the fetched files to appear in the checkout.
+ */
+const FETCHED_FILE_WAIT_MS = 10_000;
+
+/**
+ Milliseconds the create-under-way check waits past a guest create whose machine appears after its caller died.
+ */
+const CREATE_APPEARS_WAIT_MS = 7_000;
+
+//endregion Constants
+
+//region Waiting
+
+/**
+ Whether a file exists, reading the operating system's own answer.
+
+ @param path - the file to look for
+
+ @returns whether the file is there
+ */
+async function fileExists(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    if (
+      Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'ENOENT')
+    )
+      return false;
+    throw error;
+  }
+}
+
+/**
+ Wait until every fetched archive file stands in the checkout root.
+
+ @param wrapperCheckout - the checkout the archive command runs in
+
+ @returns whether every file appeared before the deadline
+ */
+async function waitForFetchedFiles(wrapperCheckout: string,): Promise<boolean> {
+  /**
+   When this wait stops.
+   */
+  const deadline = Date.now() + FETCHED_FILE_WAIT_MS;
+  while (Date.now() < deadline) {
+    /**
+     Which fetched files are present now.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one look at the fetched files per pause
+    const present = await Promise.all(PULLED_ADD_TESTS_FILE_NAMES.map(async function isThere(name: string,): Promise<boolean> {
+      return await fileExists(join(
+        wrapperCheckout,
+        name,
+      ),);
+    },),);
+    if (present.every(function allThere(here: boolean,): boolean {
+      return here;
+    },))
+      return true;
+    // oxlint-disable-next-line no-await-in-loop -- one look at a time for the fetched files
+    await delay(FETCHED_FILE_POLL_MS,);
+  }
+  return false;
+}
+
+//endregion Waiting
+
+//region The signal and create claims
+
+/**
+ Hold the claims that a signal moves fetched files and that a create under way ends by its suite record.
+
+ @param folder - the check's own home folder, under which the stand-in worlds work
+
+ @example
+ ```ts
+ await holdTheAddSuiteSignalAndCreateClaims({ folder });
+ ```
+ */
+export async function holdTheAddSuiteSignalAndCreateClaims({
+  folder,
+}: {
+  readonly folder: string;
+},): Promise<void> {
+  /**
+   The checkout the archive command runs in, where --pull writes before a signal moves the files.
+   */
+  const wrapperCheckout = resolve(
+    import.meta.dirname,
+    '../../../..',
+  );
+  /**
+   The world of the signal claim.
+   */
+  const signalWorld = join(
+    folder,
+    'signal-fetched-files',
+  );
+  await mkdir(
+    signalWorld,
+    { recursive: true, },
+  );
+  /**
+   The stand-in world whose run-commit writes all fetched files and then waits for a signal.
+   */
+  const signalSetup = await makeWorld({
+    world: signalWorld,
+    controls: {
+      'run-commit-creates-machine': 'no',
+      'run-commit-pull': 'yes',
+      'run-commit-sleep-ms': '10000',
+    },
+  },);
+  /**
+   The logs the signalled suite writes.
+   */
+  const signalLogs = join(
+    signalWorld,
+    'logs',
+  );
+  /**
+   The suite process the signal stops.
+   */
+  const signalSuite = startRecipeChild({
+    env: signalSetup.env,
+    args: [
+      'zfs-add-suite',
+      '--backend',
+      'gcloud',
+      '--name',
+      'signal-fetched',
+      '--log-dir',
+      signalLogs,
+      '--suite-guests',
+      '1',
+    ],
+  },);
+  /**
+   Whether every fetched file appeared before the signal was sent.
+   */
+  const fetchedBeforeSignal = await waitForFetchedFiles(wrapperCheckout,);
+  /**
+   The suite child process the signal stops.
+   */
+  const signalChild = signalSuite.child;
+  signalChild.kill('SIGTERM',);
+  /**
+   What the signal suite's close event carried.
+   */
+  const signalClosed = await signalSuite.closed;
+  await signalSuite.said;
+  /**
+   Every entry left in the checkout root after the signal.
+   */
+  const signalCheckoutEntries = await readdir(wrapperCheckout,);
+  /**
+   Fetched file names still left in the checkout root.
+   */
+  const signalLeftFetchedFiles = PULLED_ADD_TESTS_FILE_NAMES.filter(function leftInCheckout(name: string,): boolean {
+    return signalCheckoutEntries.includes(name,);
+  },);
+  /**
+   Every entry moved into the suite's build folder.
+   */
+  const signalBuildEntries = await readdir(
+    join(
+      signalLogs,
+      'add-tests-build',
+    ),
+  );
+  hold({
+    claim: 'a signal moves every fetched archive file out of the checkout into the build folder',
+    holds: fetchedBeforeSignal
+      && (signalLeftFetchedFiles.length === 0)
+      && PULLED_ADD_TESTS_FILE_NAMES.every(function movedOne(name: string,): boolean {
+        return signalBuildEntries.includes(name,);
+      },)
+      && (signalClosed[1] === 'SIGTERM'),
+  },);
+  /**
+   The world of the create-under-way claim.
+   */
+  const createWorld = join(
+    folder,
+    'create-under-way',
+  );
+  await mkdir(
+    createWorld,
+    { recursive: true, },
+  );
+  /**
+   The stand-in world whose archive fails while a guest create is still waiting for its machine.
+   */
+  const createSetup = await makeWorld({
+    world: createWorld,
+    controls: {
+      'create-records-after-sleep': 'yes',
+      'create-records-machine': 'yes',
+      'create-sleep-ms': '6000',
+      'create-state': 'active',
+      'run-commit-creates-machine': 'yes',
+      'run-commit-exit': '1',
+      'run-commit-message': 'mvm: the archive command failed while a guest create was under way',
+      'run-commit-pull': 'no',
+      'run-commit-sleep-ms': '6000',
+    },
+  },);
+  /**
+   The logs the create-under-way suite writes.
+   */
+  const createLogs = join(
+    createWorld,
+    'logs',
+  );
+  /**
+   The suite process whose guest create is under way when its archive fails.
+   */
+  const createSuite = startRecipeChild({
+    env: createSetup.env,
+    args: [
+      'zfs-add-suite',
+      '--backend',
+      'gcloud',
+      '--name',
+      'create-under-way',
+      '--log-dir',
+      createLogs,
+      '--suite-guests',
+      '1',
+    ],
+  },);
+  await createSuite.closed;
+  /**
+   What the create-under-way suite said on standard error.
+   */
+  const createSaid = await createSuite.said;
+  await delay(CREATE_APPEARS_WAIT_MS,);
+  /**
+   A listing after the suite is gone, which sweeps a machine recorded with the suite's process.
+   */
+  const listAfterSuite = await runStandInMvm({
+    env: createSetup.env,
+    args: [
+      '--backend',
+      'gcloud',
+      'list',
+    ],
+  },);
+  /**
+   Every call the create-under-way stand-in answered.
+   */
+  const createCalls = (await readFile(
+    join(
+      createSetup.state,
+      'calls.txt',
+    ),
+    'utf8',
+  ))
+    .split('\n',)
+    .filter(function hasText(line: string,): boolean {
+      return line.length > 0;
+    },);
+  /**
+   The create-under-way suite child process.
+   */
+  const createSuiteChild = createSuite.child;
+  /**
+   The process number of the create-under-way suite.
+   */
+  const suiteProcessNumber = createSuiteChild.pid;
+  /**
+   The guest create call with the suite's process number.
+   */
+  const guestCreateCall = createCalls
+    .find(function isGuestCreate(call: string,): boolean {
+      return call.includes(' create ')
+        && (!call.includes(' run-commit '))
+        && call.includes(`--end-with-process ${String(suiteProcessNumber,)} `);
+    },);
+  /**
+   Machines the stand-in still holds after the listing.
+   */
+  const remainingMachines = (await readFile(
+    join(
+      createSetup.state,
+      'machines.txt',
+    ),
+    'utf8',
+  ))
+    .trim();
+  /**
+   The archive failure words the suite said.
+   */
+  const archiveFailureSaid = createSaid.includes('the add suite archive build failed:',);
+  /**
+   The later listing's error text.
+   */
+  const listAfterSuiteSaid = listAfterSuite.said;
+  /**
+   Whether the later listing swept the machine by its dead owner.
+   */
+  const sweptByOwner = listAfterSuiteSaid.includes('whose asking process is gone',);
+  hold({
+    claim: 'a guest machine whose create was killed with its suite ends by the record naming the suite process on the next mvm command',
+    holds: (guestCreateCall !== undefined)
+      && archiveFailureSaid
+      && sweptByOwner
+      && (remainingMachines === ''),
+  },);
+}
+
+//endregion The signal and create claims

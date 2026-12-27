@@ -5,12 +5,14 @@
 // Why apart: two check files build the same world, and one file's own checks must sit under the line limit.
 
 import {
+  type ChildProcess,
   spawn,
 } from 'node:child_process';
 import { once, } from 'node:events';
 import {
   mkdir,
   readFile,
+  rm,
   symlink,
   writeFile,
 } from 'node:fs/promises';
@@ -95,11 +97,15 @@ export async function makeWorld({
   readonly controls: Readonly<Record<string, string>>;
 },): Promise<StandInWorld> {
   /**
-   The stand-in's state folder.
+   The stand-in's state folder, after clearing whatever an earlier run of this world left on a kept disk.
    */
   const state = join(
     world,
     'state',
+  );
+  await rm(
+    world,
+    { recursive: true, force: true, },
   );
   await mkdir(
     state,
@@ -171,6 +177,131 @@ export async function makeWorld({
 //endregion Environment
 
 //region Running a recipe child
+
+/**
+ Start a recipe command as a child and hand back its process, standard error and close promise.
+
+ @param env - environment for the child
+
+ @param args - words after the recipe file
+
+ @returns the running child, its standard error promise and its close promise
+
+ @example
+ ```ts
+ const running = startRecipeChild({ env, args: ['zfs-add-suite'], });
+ ```
+ */
+export function startRecipeChild({
+  env,
+  args,
+}: {
+  readonly env: Record<string, string>;
+  readonly args: readonly string[];
+},): {
+  readonly child: ChildProcess;
+  readonly said: Promise<string>;
+  readonly closed: Promise<readonly unknown[]>;
+} {
+  /**
+   The child command.
+   */
+  const child = spawn(
+    process.execPath,
+    [
+      RUN_FIXTURE,
+      ...args,
+    ],
+    {
+      env,
+      stdio: [
+        'ignore',
+        'ignore',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   The child's standard error read to its end.
+   */
+  const said = (async function readError(): Promise<string> {
+    /**
+     Chunks of standard error read so far.
+     */
+    const chunks: Buffer[] = [];
+    for await (const chunk of child.stderr)
+      chunks.push((Buffer.isBuffer(chunk,)) ? chunk : Buffer.from(String(chunk,),),);
+    return Buffer.concat(chunks,)
+      .toString('utf8',);
+  })();
+  return {
+    child,
+    said,
+    closed: once(
+      child,
+      'close',
+    ),
+  };
+}
+
+/**
+ Run one stand-in mvm command and answer what it wrote on standard error and its status word.
+
+ @param env - environment naming the stand-in world
+
+ @param args - words after mvm
+
+ @returns its standard error and its status as text
+
+ @example
+ ```ts
+ await runStandInMvm({ env, args: ['--backend', 'gcloud', 'list'] });
+ ```
+ */
+export async function runStandInMvm({
+  env,
+  args,
+}: {
+  readonly env: Record<string, string>;
+  readonly args: readonly string[];
+},): Promise<{
+  readonly said: string;
+  readonly status: string;
+}> {
+  /**
+   The stand-in mvm process.
+   */
+  const child = spawn(
+    'mvm',
+    args,
+    {
+      env,
+      stdio: [
+        'ignore',
+        'ignore',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   Chunks of standard error read so far.
+   */
+  const chunks: Buffer[] = [];
+  for await (const chunk of child.stderr)
+    chunks.push((Buffer.isBuffer(chunk,)) ? chunk : Buffer.from(String(chunk,),),);
+  /**
+   What the close event carried: the status first.
+   */
+  const closed = await once(
+    child,
+    'close',
+  );
+  return {
+    said: Buffer.concat(chunks,)
+      .toString('utf8',),
+    status: (typeof closed[0]) === 'number' ? String(closed[0],) : 'signal',
+  };
+}
 
 /**
  Run a recipe command as a child and wait for it to end, reading the stand-in's calls.

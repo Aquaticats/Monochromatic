@@ -26,6 +26,12 @@ import {
   holdTheAddSuiteArchiveClaims,
 } from './holding-the-add-suite-archive-claims.ts';
 import {
+  holdTheAddSuiteFailedArchiveClaims,
+} from './holding-the-add-suite-failed-archive-claims.ts';
+import {
+  holdTheAddSuiteSignalAndCreateClaims,
+} from './holding-the-add-suite-signal-and-create-claims.ts';
+import {
   holdTheAddSuiteStopSignalClaims,
 } from './holding-the-add-suite-stop-signal-claims.ts';
 import {
@@ -224,6 +230,8 @@ export async function holdTheAddSuiteStopAndBackendClaims({
       },),
   },);
   await holdTheAddSuiteArchiveClaims({ folder, },);
+  await holdTheAddSuiteFailedArchiveClaims({ folder, },);
+  await holdTheAddSuiteSignalAndCreateClaims({ folder, },);
   await holdTheAddSuiteStopSignalClaims({ folder, },);
 }
 

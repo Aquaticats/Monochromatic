@@ -50,11 +50,11 @@ export const PULLED_ADD_TESTS_FILE_NAMES: readonly string[] = [
 //region Moving the files
 
 /**
- The shell script that moves each named file into the build folder, skipping one that is absent.
+ The script that moves each named file into the build folder, skipping one that is absent.
 
- Passed as positional arguments so no path is parsed as shell syntax.
+ Passed as positional arguments so no path is parsed as script syntax.
  */
-const MOVE_FETCHED_FILES_SCRIPT = 'directory=$1; shift; for source do if [ -e "$source" ]; then mv -- "$source" "$directory/"; fi; done';
+const MOVE_FETCHED_FILES_SCRIPT = 'const { existsSync, copyFileSync, unlinkSync, } = await import("node:fs"); const { basename, join, } = await import("node:path"); const [directory, ...sources] = process.argv.slice(1); for (const source of sources) { if (!existsSync(source)) continue; copyFileSync(source, join(directory, basename(source))); unlinkSync(source); }';
 
 /**
  The log name one fetched-file move writes.
@@ -91,11 +91,11 @@ export function moveFetchedAddTestsFiles({
 },): void {
   host({
     options: { logDir: logDirectory, },
-    command: 'sh',
+    command: process.execPath,
     args: [
-      '-c',
+      '--input-type=module',
+      '-e',
       MOVE_FETCHED_FILES_SCRIPT,
-      'sh',
       buildDirectory,
       ...PULLED_ADD_TESTS_FILE_NAMES.map(function sourceOf(name: string,): string {
         return join(

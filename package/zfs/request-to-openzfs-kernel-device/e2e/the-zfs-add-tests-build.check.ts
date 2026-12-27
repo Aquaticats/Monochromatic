@@ -248,6 +248,10 @@ hold({
 
 //region The build step through the stand-in container
 
+await rm(
+  WORK,
+  { recursive: true, force: true, },
+);
 await mkdir(
   WORK,
   { recursive: true, },

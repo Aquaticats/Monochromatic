@@ -593,6 +593,10 @@ if (verb === 'run-commit') {
    */
   if ((await control({ controlName: 'run-commit-pull', },)) === 'yes') {
     /**
+     Whether the stand-in writes an empty archive, standing for a cut archive.
+     */
+    const emptyArchive = (await control({ controlName: 'run-commit-empty-archive', },)) === 'yes';
+    /**
      Every file this run-commit pulls, with the basename and bytes it writes.
      */
     const pulledFiles: readonly PulledStandInFile[] = args.flatMap(
@@ -617,7 +621,9 @@ if (verb === 'run-commit') {
          */
         const content = (pulledName === 'add-tests-list.json')
           ? '{"rust-suites":{"a::native_binary":{"testcases":{"zfs_add_guest::a_test":{}}}}}\n'
-          : ((pulledName === 'add-tests.tar.zst') ? 'stand-in nextest archive bytes\n' : 'stand-in\n');
+          : ((pulledName === 'add-tests.tar.zst')
+            ? ((emptyArchive) ? '' : 'stand-in nextest archive bytes\n')
+            : 'stand-in\n');
         return [
           {
             name: pulledName,
@@ -829,7 +835,11 @@ if (verb === 'create') {
       },
     ]
     : storeState.machines;
-  if (records)
+  /**
+   Whether the machine appears only after this create's wait, as a provider request still in flight does.
+   */
+  const recordsAfterSleep = (await control({ controlName: 'create-records-after-sleep', },)) === 'yes';
+  if (records && (!recordsAfterSleep))
     await writeStore({ machines: building, },);
   // The two folders a real `mvm create` makes for a local machine (`package/mvm/cli/src/create.ts`, `mkdir(vmDir)` and
   // then `mkdir(sharedDir)`), made before this create answers because the real one makes them before a provider is
