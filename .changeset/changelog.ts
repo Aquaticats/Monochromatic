@@ -10,6 +10,8 @@
  @module
  */
 
+debugger;
+
 /**
  Subset of a changeset the release line needs: its summary text and the
  commit that added it, when changesets could attribute one.
