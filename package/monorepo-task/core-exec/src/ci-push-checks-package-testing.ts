@@ -62,6 +62,15 @@ export {
   type MeasuredRange,
 } from './ci-push-checks-package-tests-measured-ranges.data.ts';
 export {
+  MACHINES_INPUT_GITHUB,
+  MACHINES_INPUT_NAMESPACE,
+  machinesInputOf,
+  namespaceCanMeetNeedsOf,
+  namespaceUnmetNeedsOf,
+  takesNamespaceMachineForTheTypeScriptJobs,
+  type UnmetNamespaceNeed,
+} from './ci-push-checks-where-the-typescript-jobs-run.ts';
+export {
   PACKAGE_TESTS_SETUP_MILLISECONDS,
   PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
   PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE,

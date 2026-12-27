@@ -130,6 +130,8 @@ const RUNNER_OF_PLATFORM = new Map<string, string>([
  */
 const NAMESPACE_CACHE_TAG_OF_JOB = new Map<string, string>([
   ['closure-rust', 'nscloud-cache-tag-push-checks-closure-rust-with-file-times',],
+  ['oxlint-packages', 'nscloud-cache-tag-push-checks-oxlint-packages-with-file-times',],
+  ['package-tests', 'nscloud-cache-tag-push-checks-package-tests-with-file-times',],
   ['rust-lint', 'nscloud-cache-tag-push-checks-rust-lint-with-file-times',],
   ['rust-tests', 'nscloud-cache-tag-push-checks-rust-tests-with-file-times',],
 ],);
@@ -2087,6 +2089,39 @@ await describe({
               expect(runsOn,).toContain(`"${tag}"`,);
               expect(stepsOf({ job, },)[1]?.fields.get('uses',),).toBe('./.github/actions/namespace-machine-setup',);
             }
+          },
+        },),
+        it({
+          name: 'takes the machines input with github as its default and hands it to the plan',
+          fn: async () => {
+            /**
+             The input's own lines, from its key to the next input or the end of the block.
+             */
+            const inputAt = LINES.findIndex(function isMachinesInput(line: string,): boolean {
+              return line === '      machines:';
+            },);
+            expect(inputAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             The input's block, ending at the next key of the same depth.
+             */
+            const block = children({
+              lines: LINES,
+              keyAt: inputAt,
+            },);
+            expect(block.join('\n',),).toContain('        default: github',);
+            /**
+             The plan step, whose environment reads the input.
+             */
+            const planSteps = stepsOf({ job: jobOf({ id: PLAN_JOB, },), },);
+            /**
+             The plan step's environment lines.
+             */
+            const planText = planSteps
+              .map(function linesOf(step: WorkflowStep,): string {
+                return step.lines.join('\n',);
+              },)
+              .join('\n',);
+            expect(planText,).toContain(`CI_PUSH_CHECKS_MACHINES: \${{ inputs.machines }}`,);
           },
         },),
         it({

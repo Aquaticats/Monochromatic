@@ -7,6 +7,8 @@
  - `user-manager`: a lingering systemd user manager for the job's account
  - `user-namespaces`: unprivileged user namespaces, which Ubuntu's AppArmor setting restricts
  - `system-node`: the job's Node linked into `/usr/bin`, for programs started under a `PATH` of the system folders alone
+ - `jar`: a JDK's `jar` on `PATH`, which GitHub's image carries and the Namespace image lacks
+ - `android-sdk`: the Android SDK's tools, which GitHub's image carries and the Namespace image lacks
  - `scanner`: the released `forbidden-strings` scanner installed on `PATH` for the package's tests
  - `tool:<name>`: a tool `.github/actions/repo-tools-setup` installs
  - `rust`: the locked Rust toolchain
@@ -48,10 +50,21 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'tool:dprint',
       'rust:rustfmt',
+      'jar',
       'scanner',
       'task://package/terminal-recording/recorder:build',
     ],
-    reason: 'its tests format with dprint and the locked rustfmt, drive the released scanner, and judge the built command of terminal-recorder',
+    reason: 'its tests format with dprint and the locked rustfmt, make an archive with the JDK\'s jar, drive the released scanner, and judge the built command of terminal-recorder',
+  },
+  {
+    folder: 'package/gradle/switch-library-sites',
+    needs: ['jar',],
+    reason: 'its tests run the Android app and Kotlin linter Gradle wrappers, which need a JDK\'s java, javac and jar',
+  },
+  {
+    folder: 'package/gradle/write-library-checksums',
+    needs: ['jar',],
+    reason: 'its tests run Gradle, which needs a JDK\'s java and jar',
   },
   {
     folder: 'package/music-player/desktop-e2e',

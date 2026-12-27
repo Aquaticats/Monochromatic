@@ -50,6 +50,14 @@ on:
         required: false
         type: string
         default: ''
+      machines:
+        description: >-
+          Which machines package-tests and oxlint-packages run on: github, the default, or namespace, which takes a
+          Namespace machine when the run is started by hand and the plan runs there. Packages whose tests need what the
+          Namespace image lacks stay on GitHub. Ignored for every event other than a hand-started run.
+        required: false
+        type: string
+        default: github
       no-enforce-download-speed:
         description: >-
           Lets the download of the repository take as long as it needs, for a connection that is always slow. Without it a
@@ -471,6 +479,7 @@ jobs:
           CI_PUSH_CHECKS_ONLY: ${{ inputs.checks }}
           CI_PUSH_CHECKS_PACKAGES: ${{ inputs.packages }}
           CI_PUSH_CHECKS_CASES: ${{ inputs.cases }}
+          CI_PUSH_CHECKS_MACHINES: ${{ inputs.machines }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks.ts
 # A check with a known pass writes what the plan knows on into this run before any other work runs: an
 # unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
@@ -887,7 +896,9 @@ jobs:
     needs: plan
 # The linter is its own job, so no other check and no heavy job waits behind it; the last job still reads its outcome.
     if: ${{ !cancelled() && needs.plan.outputs.check-oxlint-packages-runs == 'true' }}
-    runs-on: ubuntu-latest
+# The plan asks for a Namespace machine when a hand-started run names it and every package of this leg can run there
+# (ci-push-checks-where-the-typescript-jobs-run.ts).
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-8x16-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-oxlint-packages-with-file-times"]') }}
     timeout-minutes: 30
 # The plan sizes the shard count from the measured per-package times in the job log of run 50496832081: 206 packages
 # took 1,680.5 s of package work and 81.8 s of setup, so four round-robin shards hold at most 508.1 s of package work
@@ -904,6 +915,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
+      - name: Prepare a Namespace machine and the caches it keeps
+        uses: ./.github/actions/namespace-machine-setup
+        with:
+          caches: 'true'
+          containers: 'false'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools the Oxlint check runs
@@ -928,8 +944,11 @@ jobs:
         if: ${{ !cancelled() && needs.plan.outputs.check-oxlint-packages-record != 'never' && needs.plan.outputs.check-oxlint-packages-runs == 'true' && steps.oxlint-packages.outputs.record-state != '' }}
         run: echo The Oxlint package check recorded its state at this commit
 # A shard that failed makes the matrix job's conclusion red, which the last job reads for every shard at once.
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, and the status job turns
+# the run red by the check's own answer.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
+        continue-on-error: ${{ matrix.namespace == true }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
@@ -939,7 +958,9 @@ jobs:
     needs: plan
 # Every package's build, type check and unit tests, one package after another, so no other check waits behind them.
     if: ${{ !cancelled() && needs.plan.outputs.check-package-tests-runs == 'true' }}
-    runs-on: ubuntu-latest
+# The plan asks for a Namespace machine when a hand-started run names it and every package of this leg can run there
+# (ci-push-checks-where-the-typescript-jobs-run.ts).
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-8x16-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-package-tests-with-file-times"]') }}
 # The plan sizes the shards from each package's measured time (ci-push-checks-tested-package-times.data.ts) and divides a
 # package over the target into parts by its files' measured times (ci-push-checks-tested-package-file-times.data.ts). A leg
 # stops starting packages and parts after START_LIMIT_MINUTES and carries the rest to the next push, so its record step
@@ -957,6 +978,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 1
+      - name: Prepare a Namespace machine and the caches it keeps
+        uses: ./.github/actions/namespace-machine-setup
+        with:
+          caches: 'true'
+          containers: 'false'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Give the runner what this leg's packages need before their tests start
@@ -1008,8 +1034,11 @@ jobs:
           path: target/window-test-evidence/
           if-no-files-found: ignore
           retention-days: 7
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, and the status job turns
+# the run red by the check's own answer.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
+        continue-on-error: ${{ matrix.namespace == true }}
         env:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}

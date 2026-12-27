@@ -231,6 +231,8 @@ export function shardCountOfWork({
 
  @param shards - how many shards
 
+ @param namespaceOf - whether the leg with this zero-based index takes a Namespace machine
+
  @returns one JSON line holding the matrix's legs as an array
 
  @example
@@ -238,7 +240,13 @@ export function shardCountOfWork({
  shardMatrixOf({ shards: 1 }); // '[{"shard":1,"shards":1}]'
  ```
  */
-export function shardMatrixOf({ shards, }: { readonly shards: number; },): string {
+export function shardMatrixOf({
+  shards,
+  namespaceOf,
+}: {
+  readonly shards: number;
+  readonly namespaceOf?: (index: number,) => boolean;
+},): string {
   return JSON.stringify(Array.from(
     { length: shards, },
     function legAt(
@@ -248,6 +256,7 @@ export function shardMatrixOf({ shards, }: { readonly shards: number; },): strin
       return {
         shard: index + 1,
         shards,
+        ...(namespaceOf?.(index,) === true ? { namespace: true, } : {}),
       };
     },
   ),);

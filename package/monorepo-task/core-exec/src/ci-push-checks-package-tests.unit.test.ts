@@ -1342,6 +1342,7 @@ await describe({
             expect(result.missing,).toStrictEqual([
               'window-test',
               'rust',
+              'android-sdk',
             ],);
             expect(allRunnerNeedWays()
               .every(function chosenOrMissing(way: string,): boolean {
@@ -2032,6 +2033,8 @@ await describe({
               userManager: true,
               userNamespaces: true,
               systemNode: true,
+              jdk: false,
+              androidSdk: false,
               scanner: true,
               tools: [
                 'age',
@@ -2049,6 +2052,8 @@ await describe({
               userManager: false,
               userNamespaces: false,
               systemNode: false,
+              jdk: false,
+              androidSdk: false,
               scanner: false,
               tools: [],
               rustToolchain: false,

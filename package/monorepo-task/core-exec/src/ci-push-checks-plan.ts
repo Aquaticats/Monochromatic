@@ -245,9 +245,14 @@ export type PlanInput = {
   readonly lintedFolders?: ReadonlySet<string>;
   readonly oxlintSample?: SampleProfile;
   /**
-   The name of the runner the plan runs on, by which a Rust check may take a Namespace machine; without one none does.
+   The name of the runner the plan runs on, by which a check may take a Namespace machine; without one none does.
    */
   readonly runnerName?: string;
+  /**
+   The machine choice a hand-started run asked for, `github` when it named none; only `namespace` lets the TypeScript
+   jobs take Namespace machines.
+   */
+  readonly machines?: string;
   /**
    For each check that reads the root `BUILD` by its content, by its id, a reader of what a change of that file reaches;
    a check without one keeps the file as a shared input.
@@ -413,6 +418,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       ...(input.jobFilesReaders === undefined ? {} : { jobFilesReaders: input.jobFilesReaders, }),
       ...(input.buildTextOf === undefined ? {} : { buildTextOf: input.buildTextOf, }),
       ...(input.oxlintSample === undefined ? {} : { oxlintSample: input.oxlintSample, }),
+      ...(input.machines === undefined ? {} : { machines: input.machines, }),
     },);
     if (planner.present) {
       /**
@@ -446,6 +452,8 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
           .matrixOf({
             packages: decided.packages,
             runnerName: input.runnerName ?? '',
+            machines: input.machines ?? 'github',
+            ...(input.lintedFolders === undefined ? {} : { lintedFolders: input.lintedFolders, }),
           },),
         ...(carry === '' ? {} : { carry, }),
       },);

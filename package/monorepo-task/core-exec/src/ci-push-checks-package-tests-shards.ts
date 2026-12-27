@@ -24,6 +24,14 @@ import {
 import {
   TESTED_PACKAGE_FILE_MILLISECONDS,
 } from './ci-push-checks-tested-package-file-times.data.ts';
+import {
+  PACKAGE_TEST_RUNNER_NEEDS,
+  type PackageRunnerNeed,
+} from './ci-push-checks-package-tests-runner-needs.ts';
+import {
+  namespaceCanMeetNeedsOf,
+  takesNamespaceMachineForTheTypeScriptJobs,
+} from './ci-push-checks-where-the-typescript-jobs-run.ts';
 
 export {
   PACKAGE_PART_TARGET_MILLISECONDS,
@@ -188,6 +196,9 @@ export function packageTestsShardCountOf({
 /**
  The matrix a workflow's `fromJSON` reads for the package tests shards.
 
+ A leg whose packages need something a Namespace machine cannot meet stays on GitHub, and so does every leg when the
+ plan did not ask for a Namespace machine.
+
  @param packages - the plan's package list, or empty when nothing is selected
 
  @param cwd - the checkout root
@@ -195,6 +206,12 @@ export function packageTestsShardCountOf({
  @param fileTimes - the last known file times by package folder and file
 
  @param targetMilliseconds - the wall time one part aims for
+
+ @param machines - the machine choice the hand-started run asked for
+
+ @param runnerName - the name of the runner the plan runs on
+
+ @param needs - the runner needs data
 
  @returns one JSON line holding the matrix's legs as an array
 
@@ -208,19 +225,63 @@ export function packageTestsShardMatrixOf({
   cwd = process.cwd(),
   fileTimes = TESTED_PACKAGE_FILE_MILLISECONDS,
   targetMilliseconds = PACKAGE_PART_TARGET_MILLISECONDS,
+  machines = 'github',
+  runnerName = '',
+  needs = PACKAGE_TEST_RUNNER_NEEDS,
 }: {
   readonly packages: string;
   readonly cwd?: string;
   readonly fileTimes?: ReadonlyMap<string, ReadonlyMap<string, number>>;
   readonly targetMilliseconds?: number;
+  readonly machines?: string;
+  readonly runnerName?: string;
+  readonly needs?: readonly PackageRunnerNeed[];
 },): string {
+  /**
+   Each work item the selected packages make.
+   */
+  const works = packageTestWorksOfPackages({
+    packages,
+    cwd,
+    fileTimes,
+    targetMilliseconds,
+  },);
+  /**
+   How many shards the selection needs.
+   */
+  const shards = packageTestsShardCountOf({
+    packages,
+    cwd,
+    fileTimes,
+    targetMilliseconds,
+    works,
+  },);
+  /**
+   Whether this run asks the TypeScript jobs for Namespace machines.
+   */
+  const asksForNamespace = takesNamespaceMachineForTheTypeScriptJobs({
+    runnerName,
+    machines,
+  },);
   return shardMatrixOf({
-    shards: packageTestsShardCountOf({
-      packages,
-      cwd,
-      fileTimes,
-      targetMilliseconds,
-    },),
+    shards,
+    namespaceOf: function legTakesNamespace(index: number,): boolean {
+      if (!asksForNamespace) return false;
+      return namespaceCanMeetNeedsOf({
+        folders: packageTestsShardFoldersOf({
+          packages,
+          shard: {
+            index: index + 1,
+            total: shards,
+          },
+          cwd,
+          fileTimes,
+          targetMilliseconds,
+          works,
+        },),
+        needs,
+      },);
+    },
   },);
 }
 
