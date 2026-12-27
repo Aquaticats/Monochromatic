@@ -6,7 +6,7 @@ This is a personal-use design-system recreation for prototyping — **any produc
 Material Design 3** as the source design language.
 Not affiliated with or endorsed by Google.
 
-**Source material:**
+Source material:
 a full offline (SingleFile) capture of `m3.material.io` — styles,
 foundations,
 component specs,
@@ -54,53 +54,53 @@ styles/components index) as a demonstration of the tokens and components in use.
 
 ## Content fundamentals
 
-- **Voice:**
+- Voice:
    second person,
    instructional,
    calm — "Use typography to make content readable,"
    "Build beautiful,
    usable products."
    Imperative verbs open most headings.
-- **Casing:**
+- Casing:
    sentence case everywhere — headings,
    buttons,
    nav labels ("Get started,"
    not "Get Started").
-- **Tone:**
+- Tone:
    confident but not salesy;
    explains *why* a rule exists ("Display styles are reserved for short,
    important text... because they work best on large screens").
-- **Emoji:**
+- Emoji:
    never used.
    Iconography (Material Symbols) carries visual emphasis instead.
-- **Length:**
+- Length:
    short declarative sentences;
    docs favor one idea per sentence over long compound explanations.
 
 ## Visual foundations
 
-- **Color:**
+- Color:
    a 6-role system (primary/secondary/tertiary + error,
    each with a "container" and "on-" pair) generated from a single seed color via HCT tonal palettes,
    plus a neutral surface ramp (`surface-container-lowest` → `highest`,
    5 steps) that replaces flat elevation shadows in most cases.
    Light and dark schemes swap tone indices on the same roles (e.g. primary = tone 40 light,
    tone 80 dark).
-- **Type:**
+- Type:
    Roboto (`md.ref.typeface.brand` and `.plain`,
    both Roboto in the default theme) across 5 roles × 3 sizes (display/headline/title/body/label × large/medium/small)
    = 15 styles,
    each with an "emphasized" (heavier-weight) counterpart new in M3 Expressive.
-- **Spacing:**
+- Spacing:
    an 8dp grid (`space100`=8 … `space900`=72),
    plus window-size-class edge margins (16dp compact,
    24dp medium/expanded).
-- **Backgrounds:**
+- Backgrounds:
    flat tonal surfaces,
    no gradients,
    no photographic full-bleed heroes on the docs site itself (product screenshots are the imagery);
    occasional soft squiggle-line dividers between sections.
-- **Animation:**
+- Animation:
    two easing families — "standard" (functional,
    quick) and "emphasized" (spring-like,
    used for shape morphs and selection).
@@ -108,17 +108,17 @@ styles/components index) as a demonstration of the tokens and components in use.
    toggles,
    and menus.
    No bounce/elastic overshoot outside springs.
-- **Hover / press states:**
+- Hover / press states:
    a single mechanism — a **state layer**:
    a scrim of the foreground ("on-") color over the container at 8% opacity (hover),
    10% (press/focus),
    16% (drag).
    Never a lightened/darkened background color swap.
-- **Borders:**
+- Borders:
    thin 1dp `outline`/`outline-variant` hairlines on outlined components;
    no double borders,
    no colored borders except for error/warning semantics.
-- **Shadows / elevation:**
+- Shadows / elevation:
    6 levels (0–5),
    each a two-part umbra/penumbra shadow tinted with `md.sys.color.shadow` (black).
    Increasingly,
@@ -126,30 +126,30 @@ styles/components index) as a demonstration of the tokens and components in use.
    genuinely floating elements (FAB,
    menu,
    dialog).
-- **Corner radius:**
+- Corner radius:
    a 10-step scale from `none` (0) to `full` (9999px/pill),
    stepping 4/8/12/16/20/28/32/48.
    Buttons and chips are typically `full`;
    cards are `medium` (12dp);
    dialogs and sheets are `extra-large` (28dp).
-- **Cards:**
+- Cards:
    three variants — elevated (level-1 shadow,
    `surface-container-low`),
    filled (flat,
    `surface-container-highest`),
    outlined (1dp `outline-variant` border,
    no shadow) — always 12dp corner.
-- **Transparency/blur:**
+- Transparency/blur:
    scrims (32% black) behind modal dialogs/sheets;
    blur is not a default M3 device — clarity favors tonal opacity over backdrop-filter.
-- **Imagery:**
+- Imagery:
    product screenshots and UI mockups only,
    warm-neutral color grading,
    no stock photography or illustration style baked into the system itself.
 
 ## Iconography
 
-- **System:**
+- System:
    Material Symbols — a single variable icon font (axes:
    FILL 0–1,
    weight 300–600,
@@ -160,12 +160,12 @@ styles/components index) as a demonstration of the tokens and components in use.
    referenced by name ("search",
    "home",
    "more_vert") rather than per-icon SVGs.
-- **Usage:**
+- Usage:
    ligature text inside a `<span class="md-symbol">` (or the `Icon` component here).
    Filled (`FILL 1`) marks the *active* state — e.g. the selected nav-bar destination — outlined is default/inactive.
-- **Emoji:**
+- Emoji:
    never used as UI icons.
-- **Assets copied in:**
+- Assets copied in:
    `assets/fonts/google-symbols.woff2` (the variable icon font,
    self-hosted from the captured site) and the M3 favicon mark (`assets/logo/m3-mark.svg`).
 - **No custom SVG icon set** exists in the source;
@@ -182,7 +182,7 @@ docs-site UI kit recreation;
 - `assets/img/` — hero and section imagery captured from m3.material.io (home page cards,
    color/typography section illustrations).
 
-**No separate brand logo exists beyond the M3 mark** — Material Design 3 is a design language,
+No separate brand logo exists beyond the M3 mark — Material Design 3 is a design language,
 not a consumer brand with a wordmark identity.
 
 ## Tokens
@@ -230,7 +230,7 @@ rounded or approximated.
 
 ## Components (31)
 
-- **Actions:**
+- Actions:
    `Button`,
    `IconButton`,
    `Fab`,
@@ -239,26 +239,26 @@ rounded or approximated.
    `SplitButton`,
    `ButtonGroup`,
    `SegmentedButton`
-- **Forms:**
+- Forms:
    `TextField`,
    `Checkbox`,
    `RadioButton`,
    `Switch`,
    `Slider`,
    `SearchBar`
-- **Containment:**
+- Containment:
    `Card`,
    `Chip`,
    `Badge`,
    `BottomSheet`,
    `SideSheet`
-- **Feedback:**
+- Feedback:
    `ProgressIndicator`,
    `LoadingIndicator`,
    `Snackbar`,
    `Tooltip`,
    `Dialog`
-- **Navigation:**
+- Navigation:
    `Tabs`,
    `NavigationBar`,
    `NavigationRail`,
@@ -266,13 +266,13 @@ rounded or approximated.
    `TopAppBar`,
    `Menu`,
    `Toolbar`
-- **Layout:**
+- Layout:
    `ListItem`,
    `Divider`
-- **Core:**
+- Core:
    `Icon`
 
-**Intentional additions:**
+Intentional additions:
 `Icon` (a thin wrapper around the Material Symbols glyph font — needed since M3 icons aren't a per-icon SVG set)
 and `Toolbar` (a simplified version of M3's floating/docked toolbar spec).
 `Carousel`,

@@ -37,7 +37,7 @@ and segmented buttons remain available even where Material 3 Expressive recommen
 The questionnaire must therefore satisfy baseline component guidance without silently
 switching the product to Material 3 Expressive.
 
-**Geometry supersession.**
+**Geometry supersession**.
 Several historical sections of this audit prescribe a 24dp blank pane spacer for the unfolded player.
 Those describe an older prototype,
 not the current E2 boundary:

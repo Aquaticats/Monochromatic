@@ -80,8 +80,7 @@ because the wait starts when a write ends.
   Measured 2026-12-25 in the in-memory test folder (`waiting_levels_write_tests`):
   onto a file of a million songs,
   16,384,
-  32,768 and 131,072 waiting levels asked for
-  1 opening for reading,
+  32,768 and 131,072 waiting levels asked for 1 opening for reading,
   1 opening for appending,
   0 new files,
   3 reads of 524,340 bytes (the 12-byte start and two tail frames),
@@ -222,27 +221,27 @@ and the next write came sooner.
 
 At 2 songs a second:
 
-- **2,000 facts:**
+- 2,000 facts:
   every upload finished.
   A write every 16 songs made 31 uploads and 10.7 MB,
   every 32 songs 16 uploads and 5.6 MB,
   at 10 and at 50 Mbit/s alike.
-- **100,000 facts,
-  every 32 songs:**
+- 100,000 facts,
+  every 32 songs:
   at 50 Mbit/s 15 uploads finished and 1 was cancelled,
   263 MB.
   At 10 Mbit/s 15 were cancelled and only the last one finished,
   250 MB.
-- **100,000 facts,
-  every 16 songs:**
+- 100,000 facts,
+  every 16 songs:
   30 cancelled and 1 finished at both rates,
   175 MB at 10 Mbit/s and 247 MB at 50.
-- **A million facts,
-  every 32 songs:**
+- A million facts,
+  every 32 songs:
   15 cancelled and 1 finished,
   403 MB at 10 Mbit/s and 895 MB at 50.
-- **A million facts,
-  every 16 songs:**
+- A million facts,
+  every 16 songs:
   29 cancelled and 1 finished,
   327 MB at 10 Mbit/s and 388 MB at 50.
 
@@ -358,29 +357,29 @@ the writes are under 5 s apart and one upload follows the end:
 These keep a folder on the computer and send what changes in it,
 which is not what `rclone mount` does.
 
-- **Google Drive for desktop:**
+- Google Drive for desktop:
   announced in January 2025 that it uploads only the changed parts of edited large files
   ([Workspace's weekly recap, in its Portuguese translation](https://workspaceupdates-pt.googleblog.com/2025/01/resumo-semanal-do-blog-google-workspace_16.html):
   "uploads diferenciais").
   From which size and in parts of which size:
   unknown.
-- **OneDrive:**
+- OneDrive:
   differential sync for all file types,
   said under the heading for work or school accounts
   ([restrictions and limitations](https://support.microsoft.com/en-us/onedrive/restrictions-and-limitations-in-onedrive-and-sharepoint)).
   For personal accounts the page says nothing:
   unknown.
-- **Dropbox:**
+- Dropbox:
   cuts files into blocks of 4 MB and uploads the blocks its servers lack
   ([its own article of 2014](https://dropbox.tech/infrastructure/streaming-file-synchronization)).
   An added record changes the last block,
   so each write would send up to 4 MB.
   Whether this holds unchanged today:
   unknown.
-- **iCloud Drive:**
+- iCloud Drive:
   no statement of Apple's about it was found:
   unknown.
-- **What any of them does with a file that changes while it is uploading:**
+- What any of them does with a file that changes while it is uploading:
   unknown.
 
 So of these,

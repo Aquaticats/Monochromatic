@@ -1,9 +1,8 @@
 # Music player WebM, Matroska and installed FFmpeg on the desktop used like a person (2026-12-27)
 
-**Written by Claude.**
+**Written by Claude**.
 The requirements are the project's own,
-from D190 in [decisions](../../package/music-player/design/decisions.md)
-and D188 for File details.
+from D190 in [decisions](../../package/music-player/design/decisions.md) and D188 for File details.
 The audit ran on commit `3580e368f87` of the branch,
 on one rented Google Cloud `c3-standard-8` machine,
 destroyed at the end.
@@ -34,8 +33,7 @@ covers and an invented special name.
 3-bit IMA ADPCM WAV,
 32-bit FLAC,
 two picture-only files),
-the fifteen missing-element Matroska variants and the missing Tracks variant from
-`decode_proven_refusal_tests.rs`,
+the fifteen missing-element Matroska variants and the missing Tracks variant from `decode_proven_refusal_tests.rs`,
 a 90 s Matroska song with its MuxingApp voided,
 and the readable invented control.
 `04 Film Only` had the big Matroska film,
@@ -65,8 +63,7 @@ and the readable invented control.
   [message](music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person/file-manager-message.png)).
 - Directly opening the `.webm` with the installed binary worked while the player ran
   (handed over in 330 to 354 ms,
-  selected and playing)
-  and while it did not (folder open,
+  selected and playing) and while it did not (folder open,
   selected and playing at 1.15 s),
   also from a fresh HOME
   ([fresh open](music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person/open-webm-fresh.png)).
@@ -98,8 +95,7 @@ and the readable invented control.
   and 70.7 ms without it,
   exit 0.
 - File details of the ordinary song,
-  the `.mka` covers and the WebM and Matroska films
-  showed their formats and tags
+  the `.mka` covers and the WebM and Matroska films showed their formats and tags
   ([WebM film](music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person/file-details-webm-film.png),
   [Matroska film](music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person/file-details-mkv-film.png),
   [MKA cover](music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person/file-details-mka-cover.png),
@@ -118,11 +114,9 @@ What I saw:
 `xdg-mime query filetype` answered `video/webm` for `02 Film WebM.webm`,
 `video/x-matroska` for `04 Film Matroska.mkv`,
 and also `video/x-matroska` for `01 Mka Opus Cover.mka`.
-`gio mime video/webm` and `gio mime video/x-matroska` both said
-`No default applications`,
+`gio mime video/webm` and `gio mime video/x-matroska` both said `No default applications`,
 while `audio/webm` and `audio/x-matroska` named `monochromatic.music-player.desktop`.
-`xdg-open` exited status 4 with
-`Failed to find default application for content type ‘video/webm’`,
+`xdg-open` exited status 4 with `Failed to find default application for content type ‘video/webm’`,
 left no new window and started no player process,
 both while a player ran and on a bare compositor.
 
@@ -131,8 +125,7 @@ a `.webm`,
 `.mkv` or `.mka` the player lists opens in the player from the file manager.
 
 Cause:
-the `MimeType=` line of
-`package/music-player/desktop-app/share/applications/monochromatic.music-player.desktop`
+the `MimeType=` line of `package/music-player/desktop-app/share/applications/monochromatic.music-player.desktop`
 and its Flatpak twin lists `audio/webm` and `audio/x-matroska` only,
 never `video/webm` or `video/x-matroska`.
 The guard in `playback_tests.rs` only checks the two audio strings.
@@ -142,8 +135,7 @@ The guard in `playback_tests.rs` only checks the two audio strings.
 Steps:
 open File details on `02 FLAC 768 kHz.flac`,
 `03 WAV IMA ADPCM 3 bits.wav`,
-`10 Refused muxing app.mka` and `Z1 Long Refused 90s.mka`
-in the pass with FFmpeg installed,
+`10 Refused muxing app.mka` and `Z1 Long Refused 90s.mka` in the pass with FFmpeg installed,
 then play them.
 
 What I saw:
@@ -161,8 +153,7 @@ File details names the same format the player uses to play the file.
 Cause:
 `package/audio-file-facts/core-rust/src/reading.rs` probes only with Symphonia
 and returns `None` on a refusal;
-`package/music-player/desktop-app/src/ui_file_details.rs` then orders facts from `None`
-without asking FFmpeg.
+`package/music-player/desktop-app/src/ui_file_details.rs` then orders facts from `None` without asking FFmpeg.
 
 ### A film's Bit rate in File details is the video bit rate, not the sound's
 
@@ -190,8 +181,7 @@ it subtracts no moving-picture track bytes.
 - The words for both the silent film and the refused files are plain and told once.
   Without FFmpeg the Refused folder sweep posted
   `Cannot play a file` and `22 files can't be played, including 01 HE-AAC tone.m4a.`;
-  the whole library sweep in the same pass posted
-  `23 files can't be played, including 08 Film No Sound.webm.`
+  the whole library sweep in the same pass posted `23 files can't be played, including 08 Film No Sound.webm.`
   Clicking a refused file's own notice was not completed by the driver after its row lookup broke.
 - `with-ffmpeg` and `without-ffmpeg` were separate library copies;
   without FFmpeg the `.mka` cover songs still played and were measured,
@@ -208,7 +198,7 @@ A known tone,
 recorded and found again,
 stands before the measurements.
 
-**No FFmpeg process outlives the player.**
+**No FFmpeg process outlives the player**.
 Counted by process number and parent,
 not by file name:
 
@@ -227,7 +217,7 @@ and reads it through the same kind of pipe,
 which is what ended it after `kill -9`,
 so that case is concluded from the code and not measured (**Written by Claude**).
 
-**No gap is heard.**
+**No gap is heard**.
 Each recording was looked at in windows of 20 ms;
 a shorter gap would not be seen.
 None had a silent window between its first and last sound:
@@ -239,7 +229,7 @@ None had a silent window between its first and last sound:
   and from a song to a file FFmpeg plays and back,
   each change by itself at the end of the track.
 
-**The place comes back.**
+**The place comes back**.
 Quit at 4.2 s of the WebM film,
 the next start showed it at 4.0 s,
 paused,

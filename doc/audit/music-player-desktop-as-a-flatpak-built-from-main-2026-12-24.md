@@ -16,8 +16,7 @@ No manifest change was needed or made.
 ## What was built and where it was tried
 
 Commit `3a7febb3c0b` of `main` (committed 2026-12-24T13:07:08-05:00),
-built on 2026-12-24 by
-`package/music-player/desktop-app/bin/build-flatpak-from-the-commit.ts`
+built on 2026-12-24 by `package/music-player/desktop-app/bin/build-flatpak-from-the-commit.ts`
 with the notices of `//package/music-player/desktop-app:notices`.
 The Pants target `build.flatpak` itself was not run.
 

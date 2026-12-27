@@ -1,8 +1,7 @@
 # Music player: a second start inside the Flatpak (2026-12-26)
 
-**Written by Claude.**
-Trial of decisions D171 and D175 of the music player
-in the real Flatpak sandbox on a rented Ubuntu 24.04.5 machine,
+**Written by Claude**.
+Trial of decisions D171 and D175 of the music player in the real Flatpak sandbox on a rented Ubuntu 24.04.5 machine,
 with Flatpak 1.14 and the app installed from a build of commit `5dd849bcfbbafc9c11d097df76be0a738702e602`.
 The display was `Xvfb :99` with `SLINT_BACKEND=software`;
 headless Weston crashed in `libpixman` before the window opened.
@@ -13,16 +12,16 @@ The session bus showed one `dev.monochromatic.musicplayer` owner in every case.
 
 ## What worked
 
-- **Start.**
+- **Start**.
   `this start holds the name and serves later opens app_id="dev.monochromatic.musicplayer"object_path=/dev/monochromatic/musicplayer` after 77 to 196 ms;
   `now playing emitted name=track-01.flac` after 243 to 570 ms.
   One `music-player` process.
-- **Second start without a song.**
+- **Second start without a song**.
   `flatpak run dev.monochromatic.musicplayer` exited 0 in 54 to 105 ms.
   The holder logged `the running player was asked to come forward has_activation_token=false`.
   Players stayed one,
   bus owner `:1.6` unchanged.
-- **One song through the file manager path (`gio open`).**
+- **One song through the file manager path (`gio open`)**.
   18 ms;
   holder logged `the running player took songs from a later start has_activation_token=false files=1`,
   `queue applied; the library rows are projected next names=1`,
@@ -32,26 +31,26 @@ The session bus showed one `dev.monochromatic.musicplayer` owner in every case.
   `file:/run/user/1000/doc/10530ca3/outside-one.flac` (a document portal path).
   Players stayed one,
   owner unchanged.
-- **Two starts at the same moment.**
+- **Two starts at the same moment**.
   Both wrappers started 3 ms apart.
   One holder appeared after 67 ms (`:1.73`);
   the handover line appeared after 122 ms.
   Logs had one holder and zero in the other start;
   players stayed one.
-- **Start while the first is still starting.**
+- **Start while the first is still starting**.
   Second wrapper started 226 ms after the first,
   when the first already held the name.
   Handover line appeared after 300 ms;
   players stayed one,
   owner `:1.97` unchanged.
-- **Start right after SIGKILL.**
+- **Start right after SIGKILL**.
   First killed 22 ms before the second wrapper started.
   The new start held the name after 75 ms from the kill,
   emitted `track-02.flac` after 129 ms and `"playing":true` after 135 ms.
   New owner `:1.146`,
   one player,
   old wrapper exit 127.
-- **MPRIS inside the sandbox.**
+- **MPRIS inside the sandbox**.
   The player owned
   `org.mpris.MediaPlayer2.dev.monochromatic.musicplayer.instance2_1798253508919069515` (the sandbox pid appears as 2).
   `Identity` was `Music Player`,
@@ -71,7 +70,7 @@ The session bus showed one `dev.monochromatic.musicplayer` owner in every case.
 ## What failed or stayed unfinished
 
 - **Round 2 correction:
-  twenty files in one `Open` works.**
+  twenty files in one `Open` works**.
   On a clean session through the exported desktop entry Exec line,
   one `Open` with 2,
   5,
@@ -111,7 +110,7 @@ The session bus showed one `dev.monochromatic.musicplayer` owner in every case.
   The script had no GLib main loop for the async D-Bus activation,
   so this is likely a harness artifact,
   not an app result.
-- **Native player beside the Flatpak one was not run.**
+- **Native player beside the Flatpak one was not run**.
   The two installs use different single-instance names (`monochromatic.music-player` for the native build,
   `dev.monochromatic.musicplayer` for the Flatpak app) and therefore different MPRIS names too.
   Which one receives a song from a file manager depends on which desktop entry is default

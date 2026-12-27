@@ -1,6 +1,6 @@
 # Why Windows refuses to eject a USB stick while the player measures its songs, 2026-12-26
 
-**Written by Claude.**
+**Written by Claude**.
 Unapproved and non-final.
 The cause and counts are first;
 the history of the rounds,
@@ -9,7 +9,7 @@ is below.
 
 ## The cause and the counts
 
-**Written by Claude.**
+**Written by Claude**.
 The measuring sweep looks at a song's size and time with `std::fs::metadata` before decoding it.
 That metadata handle was neither counted as open nor refused while the drive was leaving,
 and a sweep worker could reach it after the eject question had set the gate,
@@ -66,7 +66,7 @@ What was ruled out:
 
 ## Other looks at the music's drive
 
-**Written by Claude.**
+**Written by Claude**.
 The search was over the threads that measure and every other call that reaches the drive while measuring (metadata,
 `exists`,
 `canonicalize`,
@@ -107,8 +107,7 @@ Found and dealt with:
   `OpenOptions`) run on the opening and looking threads,
   not the measuring threads.
   No `exists`,
-  `canonicalize` or `read_dir` call was found in the measuring threads themselves
-  other than `folder_listing.rs` above.
+  `canonicalize` or `read_dir` call was found in the measuring threads themselves other than `folder_listing.rs` above.
 
 The red and green test was run on the rented machine `mp-eject-arms-3` in `package/music-player/desktop-app`.
 Without the mend (sources reverted to the commit before the stamp guard while keeping the test):
@@ -121,7 +120,7 @@ The logs are in scratch `keep/red-test.log` and `keep/green-test.log`.
 
 ## Round 4: the final mend in the Windows guest
 
-**Written by Claude.**
+**Written by Claude**.
 On the rented machine `mp-eject-arms-3` (a `c3-standard-8` SPOT instance in `us-south1-a`,
 destroyed after this round),
 a Windows Server 2025 Standard Evaluation guest with the same 24 invented silent WAV files on `E:\Music`,
@@ -162,7 +161,7 @@ the guest summaries,
 
 ## The machine, the guest, the stick and the player
 
-**Written by Claude.**
+**Written by Claude**.
 One rented Google Cloud machine,
 `mp-why-eject-1`
 (`mvm --backend gcloud create --image ubuntu --needs-vm kvm --vcpus 8 --memory 16 --delete-after 6h mp-why-eject-1`),
@@ -171,8 +170,7 @@ Inside it a Windows Server 2025 Standard Evaluation desktop guest
 (4 vCPUs,
 6 GiB,
 build 26100.ge_release.240331-1435),
-with one `usb-audio` output (`audiodev none`)
-and one `usb-storage` stick (`stick.img`,
+with one `usb-audio` output (`audiodev none`) and one `usb-storage` stick (`stick.img`,
 raw,
 4 GiB,
 serial `STICK001`).
@@ -190,7 +188,7 @@ as the earlier page did.
 
 ## Case 1: the control without the player, and the player measuring
 
-**Written by Claude.**
+**Written by Claude**.
 Three control runs without the player alternated with three runs with the player.
 In each control run a PowerShell script read all 24 files,
 four at once,
@@ -211,8 +209,7 @@ and then asked Explorer's Eject.
     Eject invoked 10:15:07.888,
     gone in 571 ms.
   No `Microsoft-Windows-Kernel-PnP` event 225 was logged at those times.
-  In Explorer the `MusicStick (E:)` icon disappeared and a
-  `Safe To Remove Hardware` notification appeared.
+  In Explorer the `MusicStick (E:)` icon disappeared and a `Safe To Remove Hardware` notification appeared.
 - Player measuring (three of three refused):
   - run 1:
     `warming sweep started` at 10:12:59.066918Z,
@@ -253,7 +250,7 @@ and then asked Explorer's Eject.
   and `facts write ended ... refused=false` at 10:14:17.991864Z;
   the refusal was the same.
 
-**Written by Claude.**
+**Written by Claude**.
 What this shows:
 the refusal is not caused by reading the same files and closing every handle.
 It needs the player,
@@ -264,7 +261,7 @@ and the Explorer pictures are in `keep/case1/shots`.
 
 ## Case 2: asking again, partly measured
 
-**Written by Claude.**
+**Written by Claude**.
 The run hit its wall-clock limit before this case had three runs of each delay.
 What was measured:
 
@@ -295,21 +292,17 @@ What was measured:
   `case2b-retry5-2`:
   `RemovalCancelled` at 10:32:58.311845Z).
 - No 15 s retry completed:
-  the time ended while
-  `case2b-retry15-2` was waiting for its second ask.
+  the time ended while `case2b-retry15-2` was waiting for its second ask.
   No second-try condition was run three times.
 - In Explorer a refused ejection left `MusicStick (E:)` listed in `This PC`
   and showed no error dialog.
-  A successful one removed the icon and Windows showed
-  `Safe To Remove Hardware`.
+  A successful one removed the icon and Windows showed `Safe To Remove Hardware`.
 
 ## Case 3: the stick whose folder cannot be written, unfinished
 
-**Written by Claude.**
-One attempt was made with `icacls` denying write and delete to
-`E:\Music` and its children before the player started.
-The player never logged `warming sweep started` in the 30 s the eject script
-waited (`case3-deny-1`:
+**Written by Claude**.
+One attempt was made with `icacls` denying write and delete to `E:\Music` and its children before the player started.
+The player never logged `warming sweep started` in the 30 s the eject script waited (`case3-deny-1`:
 `trigger seen=False matches=0`,
 `error=trigger not seen`),
 so that run does not test whether a measuring player without writes ejects.
@@ -319,7 +312,7 @@ The summary is in `keep/case3-deny-1.log`.
 
 ## Case 4: which write, and how long after it, not measured
 
-**Written by Claude.**
+**Written by Claude**.
 Not measured.
 The measurements above already show that a facts append and its sync
 can land 12 ms before an answer that is followed by a successful removal
@@ -329,7 +322,7 @@ for that run.
 
 ## Cause as far as it is proven, and a candidate in the code
 
-**Written by Claude.**
+**Written by Claude**.
 Proven:
 
 - Reading all 24 files four at a time,
@@ -337,18 +330,15 @@ Proven:
   does not stop Windows ejecting the stick:
   three of three controls ejected.
 - With the player measuring,
-  the player answers the system with
-  `clear=true still_open=0` in microseconds to milliseconds,
+  the player answers the system with `clear=true still_open=0` in microseconds to milliseconds,
   and Windows can still cancel 45 to 170 ms later,
   naming `System`,
   process 4,
   in event 225.
   This is not an open file the player's own count knows about.
-- The same player in the same nominal measuring state is sometimes accepted
-  on the first ask and sometimes refused,
+- The same player in the same nominal measuring state is sometimes accepted on the first ask and sometimes refused,
   and a second ask 1 s later can be accepted while measuring and writing continue.
-  The blocker is therefore transient and in what the system holds at the
-  moment the removal is checked,
+  The blocker is therefore transient and in what the system holds at the moment the removal is checked,
   not in the player's steady state.
 
 Leading explanation from the code,
@@ -365,30 +355,25 @@ while the drive is leaving (`reading_turns.rs:280`),
 intending the read itself to be refused;
 but the fingerprint metadata call happens before any refused read.
 A sweep worker that had already claimed a track can therefore call
-`metadata` on a song after `let_go_of_the_drive` set the gate and
-even after the answer thread saw `open_now() == 0`.
+`metadata` on a song after `let_go_of_the_drive` set the gate and even after the answer thread saw `open_now() == 0`.
 The window is small and race-dependent,
 which matches the mix of accepted
 and refused first asks.
 The second candidate,
 also not probed,
-is the asynchronous `watcher.unwatch()`
-in `controller_drive_leaving.rs:247`,
+is the asynchronous `watcher.unwatch()` in `controller_drive_leaving.rs:247`,
 which sends a request to the watcher's registration thread without waiting
 for the handle to close (`package/debounced-folder-watch/core-rust/src/watch.rs:251`).
 
-The smallest change that would close the first candidate is one guard before
-the fingerprint in `measure_one`:
-return early (give the track back) when
-`SweepGate::shared().is_drive_leaving()` is true,
+The smallest change that would close the first candidate is one guard before the fingerprint in `measure_one`:
+return early (give the track back) when `SweepGate::shared().is_drive_leaving()` is true,
 so no metadata open starts once the drive is leaving.
-Whether that alone lets the first ejection work was not built or tried in
-this run,
+Whether that alone lets the first ejection work was not built or tried in this run,
 because the task asked for no mend.
 
 ## Round 2: temporary switch built, the arm trial not completed
 
-**Written by Claude.**
+**Written by Claude**.
 The next round rented one Google Cloud machine,
 `mp-eject-arms-1` (c3-highcpu-8 SPOT in asia-south2-a),
 and ran the same Windows Server 2025 guest and stick.
@@ -411,8 +396,7 @@ What was measured before the wall-clock limit ended the round:
   the plain four-reader PowerShell script without the player ejected both times
   (gone in 996 ms and 684 ms);
   a file held open by PowerShell (`FileShare.Read`,
-  no delete sharing)
-  was refused both times (`while_held gone=False ms=2003` and `ms=2034`),
+  no delete sharing) was refused both times (`while_held gone=False ms=2003` and `ms=2034`),
   and event 225 named `powershell.exe` with the hold-open script's command line
   and also `System`,
   process 4.
@@ -425,10 +409,8 @@ Not measured:
   so no arm is shown to help or to be ruled out.
 - No combination of arms,
   no real mend,
-  no red/green test and no mend-side
-  ten-ejection run.
-- `package/music-player/desktop-app/README.md` was left unchanged because
-  no new behavior holds afterwards.
+  no red/green test and no mend-side ten-ejection run.
+- `package/music-player/desktop-app/README.md` was left unchanged because no new behavior holds afterwards.
 
 The summaries and pictures of this round are in scratch `keep/round2`.
 `mp-eject-arms-1` and its transfer bucket `mp-eject-arms-1-ts` were destroyed:
@@ -438,7 +420,7 @@ and no bucket with that name was listed.
 
 ## Round 3: ten first ejections per arm, and the unfinished mend
 
-**Written by Claude.**
+**Written by Claude**.
 The arm trial ran on a rented `mp-eject-arms-2`
 (c3-highcpu-8 SPOT in asia-south2-a),
 with the same Windows Server 2025 guest and stick.
@@ -452,8 +434,7 @@ The machine,
 the three transfer buckets
 (`mp-eject-arms-2-ts`,
 `-ts2`,
-`-ts3`)
-and the buckets' objects were destroyed at 12:27Z;
+`-ts3`) and the buckets' objects were destroyed at 12:27Z;
 `mvm list --prefix mp-eject-arms-2` said no VM begins the prefix,
 event/instance/disk/image filters by `eject-arms` were empty
 and no `mp-eject-arms-2` bucket was listed.
@@ -480,8 +461,7 @@ in rounds A B C D:
   4 refused.
 
 The positive control before the rounds ejected in 324 ms.
-The control after the rounds was refused once (event 225 `System` process 4)
-and a repeat ejected in 407 ms;
+The control after the rounds was refused once (event 225 `System` process 4) and a repeat ejected in 407 ms;
 both rows are in `results.tsv`.
 Every refusal logged `let go ... clear=true still_open=0`
 (answer after 1.6 to 41.5 ms) and event 225 named `System`,
@@ -489,7 +469,7 @@ process 4.
 Every ejection reported `gone` between 36 and 385 ms,
 with `none` for event 225.
 
-**Written by Claude judgement:**
+Written by Claude judgement:
 B was the only arm with no refusal in ten
 (10 of 10 against A 6 of 10 and D 6 of 10;
 one-sided Fisher exact 0.043 against A,
@@ -499,8 +479,7 @@ That is weaker than ten against three,
 but B matches the code reading (a metadata stamp that is neither counted
 nor refused),
 so the mend below was started as the next question.
-C's ten refusals of ten say that waiting for the watcher unwatch
-did not help;
+C's ten refusals of ten say that waiting for the watcher unwatch did not help;
 why closing that handle went with every refusal was not examined.
 D,
 skipping the write,
@@ -511,34 +490,30 @@ and leave the uncounted metadata stamp as the candidate.
 
 ### The mend, not yet tested red and green nor tried in the guest
 
-**Written by Claude.**
+**Written by Claude**.
 The worktree holds a proposed mend in the place that counts what is open:
-`OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp` in
-`package/music-player/desktop-app/src/files_on_the_drive.rs`
+`OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp` in `package/music-player/desktop-app/src/files_on_the_drive.rs`
 counts a stamp as open without counting it as a file,
 and `measure/one_track.rs` holds that guard across
 `shared.sweeps.drive.stamp(path)` and gives the track back when refused.
 `measure/drive_in_memory_tests.rs` has the test
 `a_stamp_on_the_drive_is_counted_so_an_eject_waits_and_no_stamp_starts_after_it_leaves`.
 The red run,
-the green run and the ten-with-mend against ten-without run
-were not finished before the hour ended:
+the green run and the ten-with-mend against ten-without run were not finished before the hour ended:
 the Linux test build was still compiling its dependencies when the machine was destroyed.
 Next command:
 rent a machine,
 rebuild the same gnullvm target from the worktree,
 run that test without and with the two source changes,
-then build the Windows program with the mend and run ten first ejections
-with it beside ten without,
+then build the Windows program with the mend and run ten first ejections with it beside ten without,
 in turns,
 in the guest.
 
 ## Follow-up: the other opens and looks, and two tests
 
-**Written by Claude.**
+**Written by Claude**.
 The owner's follow-up recorded that the guest proof stands:
-10 of 10 with the mend
-against 4 of 10 without,
+10 of 10 with the mend against 4 of 10 without,
 red and green.
 No guest was run in this follow-up.
 
@@ -548,22 +523,19 @@ and with the mend `None` also means a refused look,
 which dropped the measured decision and the gain.
 `put_batch` now holds one open count for the whole batch
 through `OpenOnTheDrive::unless_the_drive_is_leaving_for_whole_work`;
-when the drive is leaving it returns before touching any gain or listing
-with a debug line.
+when the drive is leaving it returns before touching any gain or listing with a debug line.
 A quit still saves its levels,
 so the new guard refuses only a leaving drive,
 not a closed quit gate.
 The two looks and opens inside the batch go through the counted path
 (`listed_from_path_while_the_drive_is_counted`,
-and `FileReadAt::open` itself)
-while that one count is held.
+and `FileReadAt::open` itself) while that one count is held.
 
 Other refusals read as gone or uncounted music-file opens found and mended:
 
 - `peakcache_handle_listing_and_lookup.rs::refresh_listings`:
   a refused look told the actor every watched file vanished and dropped its gain.
-  It now skips the whole refresh while the drive is leaving and holds one count
-  through the whole listing pass,
+  It now skips the whole refresh while the drive is leaving and holds one count through the whole listing pass,
   using the counted look inside.
 - `controller_measures.rs::report_unplayable_once`:
   a refused fingerprint was recorded as a new unplayable version.
@@ -589,8 +561,7 @@ Other refusals read as gone or uncounted music-file opens found and mended:
 - `ui_file_details.rs` and `ui_menu_size.rs`:
   use `music_player::peakcache::metadata_while_the_drive_stays`,
   which is now public for the window binary.
-- `peakcache_service/actor.rs::opaque_ref` and
-  `peakcache_service/actor_listing.rs::run_unlock_fallback`:
+- `peakcache_service/actor.rs::opaque_ref` and `peakcache_service/actor_listing.rs::run_unlock_fallback`:
   hold a count across their `FileReadAt::open` and content-id read,
   and do nothing while the drive is leaving.
 - `truepeak.rs` had two spaces before `streaming scan` in a doc comment;
@@ -607,13 +578,11 @@ with their reasons:
 - `peakcache_service/actor_pages.rs` calls `listed_from_path` in one lookup;
   a refusal only skips that row in that one answer,
   stores nothing and drops no gain.
-- `peak_swap.rs` and `folder_question_walk.rs::drive_now` read fingerprints and stamps
-  through the counted helper;
+- `peak_swap.rs` and `folder_question_walk.rs::drive_now` read fingerprints and stamps through the counted helper;
   a refusal leaves that result without a version or stamp,
   which costs only a repeat measurement or a repeated check,
   no stored gain.
-- `controller_flow.rs::answer_unplayable_choice` remembers a refused fingerprint as
-  `None` for a file the person chose;
+- `controller_flow.rs::answer_unplayable_choice` remembers a refused fingerprint as `None` for a file the person chose;
   no gain is lost.
 - `looking_for_the_saved_drive.rs`,
   `waiting_for_a_folder.rs`,
@@ -622,8 +591,7 @@ with their reasons:
   `music_folder_library_service/desktop_cache_folder.rs`,
   `folder_presence.rs`'s device look,
   `folder_write_failure_facts.rs`,
-  `drive_of_the_folder.rs` and the app-folder and
-  notification-history files keep raw metadata or file opens.
+  `drive_of_the_folder.rs` and the app-folder and notification-history files keep raw metadata or file opens.
   They are folder,
   hidden-cache or app-config looks or run on opening/looking threads,
   not music-file opens of the measuring threads.
@@ -676,13 +644,10 @@ Commits in this follow-up:
 `21005fae96b` quit guard split.
 
 Scratch `keep/` holds the red and green log,
-the full suite log with its one
-failure,
+the full suite log with its one failure,
 and the final check log.
 The machine `mp-eject-fix-1`,
 its template disk
-(`mvm --backend gcloud remove-template mp-eject-fix-1`) and its temporary
-`cargo-shadow` state were removed;
+(`mvm --backend gcloud remove-template mp-eject-fix-1`) and its temporary `cargo-shadow` state were removed;
 `mvm --backend gcloud list --prefix mp-eject-fix-1` said no VM begins the prefix,
-and `gcloud compute disks list` and `instances list` filtered by `eject-fix`
-were empty.
+and `gcloud compute disks list` and `instances list` filtered by `eject-fix` were empty.
