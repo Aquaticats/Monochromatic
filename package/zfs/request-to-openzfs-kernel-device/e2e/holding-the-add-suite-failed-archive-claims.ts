@@ -163,7 +163,7 @@ export async function holdTheAddSuiteFailedArchiveClaims({
         .includes('Error: the add suite archive build failed: mvm run-commit exited 3',),
   },);
   /**
-   A suite whose run-commit succeeds but pulls none of the files the archive build needs.
+   A suite whose run-commit pulls the runner, manifest, config and test list but leaves the archive file out.
    */
   const missingArchive = await runFailedArchiveSuite({
     folder,
@@ -173,7 +173,8 @@ export async function holdTheAddSuiteFailedArchiveClaims({
       'create-state': 'active',
       'run-commit-creates-machine': 'no',
       'run-commit-exit': '0',
-      'run-commit-pull': 'no',
+      'run-commit-omit-archive': 'yes',
+      'run-commit-pull': 'yes',
     },
   },);
   /**
@@ -189,7 +190,7 @@ export async function holdTheAddSuiteFailedArchiveClaims({
     holds: noGuestCreate(missingArchive.calls,)
       && missingArchiveLog.includes('no test ran',)
       && missingArchiveSaid.includes('the add suite archive build failed:',)
-      && missingArchiveSaid.includes('add-tests-cargo-nextest',),
+      && missingArchiveSaid.includes('add-tests.tar.zst',),
   },);
   /**
    A suite whose run-commit pulls an archive file with no bytes.

@@ -105,7 +105,10 @@ export async function makeWorld({
   );
   await rm(
     world,
-    { recursive: true, force: true, },
+    {
+      recursive: true,
+      force: true,
+    },
   );
   await mkdir(
     state,

@@ -597,6 +597,10 @@ if (verb === 'run-commit') {
      */
     const emptyArchive = (await control({ controlName: 'run-commit-empty-archive', },)) === 'yes';
     /**
+     Whether the stand-in leaves the archive file out, standing for a missing archive beside the other files.
+     */
+    const omitArchive = (await control({ controlName: 'run-commit-omit-archive', },)) === 'yes';
+    /**
      Every file this run-commit pulls, with the basename and bytes it writes.
      */
     const pulledFiles: readonly PulledStandInFile[] = args.flatMap(
@@ -614,7 +618,7 @@ if (verb === 'run-commit') {
          The basename mvm writes into the caller's working folder.
          */
         const pulledName = guestPath.slice(guestPath.lastIndexOf('/') + 1,);
-        if (pulledName === '')
+        if ((pulledName === '') || (omitArchive && (pulledName === 'add-tests.tar.zst')))
           return [];
         /**
          The bytes the stand-in writes for that pulled file.

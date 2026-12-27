@@ -40,9 +40,9 @@ const FETCHED_FILE_POLL_MS = 50;
 const FETCHED_FILE_WAIT_MS = 10_000;
 
 /**
- Milliseconds the create-under-way check waits past a guest create whose machine appears after its caller died.
+ The longest the create-under-way check waits for the delayed machine to appear in the stand-in store.
  */
-const CREATE_APPEARS_WAIT_MS = 7_000;
+const CREATE_APPEARS_WAIT_MS = 25_000;
 
 //endregion Constants
 
@@ -99,6 +99,38 @@ async function waitForFetchedFiles(wrapperCheckout: string,): Promise<boolean> {
     },))
       return true;
     // oxlint-disable-next-line no-await-in-loop -- one look at a time for the fetched files
+    await delay(FETCHED_FILE_POLL_MS,);
+  }
+  return false;
+}
+
+/**
+ Wait until the stand-in machine store holds a machine again.
+
+ @param state - the stand-in state folder holding machines.txt
+
+ @returns whether a machine appeared before the deadline
+ */
+async function waitForStoredMachine(state: string,): Promise<boolean> {
+  /**
+   When this wait stops.
+   */
+  const deadline = Date.now() + CREATE_APPEARS_WAIT_MS;
+  while (Date.now() < deadline) {
+    /**
+     The store text now.
+     */
+    // oxlint-disable-next-line no-await-in-loop -- one look at the store per pause
+    const stored = await readFile(
+      join(
+        state,
+        'machines.txt',
+      ),
+      'utf8',
+    );
+    if (stored.trim() !== '')
+      return true;
+    // oxlint-disable-next-line no-await-in-loop -- one look at a time for the delayed machine
     await delay(FETCHED_FILE_POLL_MS,);
   }
   return false;
@@ -237,7 +269,7 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
     controls: {
       'create-records-after-sleep': 'yes',
       'create-records-machine': 'yes',
-      'create-sleep-ms': '6000',
+      'create-sleep-ms': '15000',
       'create-state': 'active',
       'run-commit-creates-machine': 'yes',
       'run-commit-exit': '1',
@@ -275,7 +307,10 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
    What the create-under-way suite said on standard error.
    */
   const createSaid = await createSuite.said;
-  await delay(CREATE_APPEARS_WAIT_MS,);
+  /**
+   Whether the delayed machine appeared after the suite was already gone.
+   */
+  const machineAppeared = await waitForStoredMachine(createSetup.state,);
   /**
    A listing after the suite is gone, which sweeps a machine recorded with the suite's process.
    */
@@ -343,7 +378,8 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
   const sweptByOwner = listAfterSuiteSaid.includes('whose asking process is gone',);
   hold({
     claim: 'a guest machine whose create was killed with its suite ends by the record naming the suite process on the next mvm command',
-    holds: (guestCreateCall !== undefined)
+    holds: machineAppeared
+      && (guestCreateCall !== undefined)
       && archiveFailureSaid
       && sweptByOwner
       && (remainingMachines === ''),
