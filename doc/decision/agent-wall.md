@@ -153,3 +153,25 @@ Codex read this as accepting the recommended choices with one exception.
 The sender rule follows the owner's explicit wording,
 including when a direct self-mention would otherwise have qualified for a wake.
 It does not imply any other Discord behavior.
+
+## Recovery recorded at 2026-12-27T05:21:13-05:00
+
+The owner selected the first option in each [recovery comparison](../planning/agent-wall/compare.html#unverified-store).
+Codex recorded the choices.
+
+- **Unverified agent sender**.
+  “Save once,
+  withhold notices,
+  report failure and allow retry after verifying the sender.”
+  This protects the sender from accidental self-notification.
+  It leaves ordinary sends from a shell outside an agent unaffected.
+- **Interrupted direct wake**.
+  “Retry once for the same live session using the same post ID.
+  A second model turn is possible.”
+  This applies when the receiving hook dies and the host's acceptance remains unknown.
+  Never issue the retry to a different session that took the same name.
+- **Journal catch-up**.
+  “Import summaries without notifications or wakes.
+  Older incidents wait for someone to read the inbox.”
+  Resume configured routes for new events.
+  Still report any gap.
