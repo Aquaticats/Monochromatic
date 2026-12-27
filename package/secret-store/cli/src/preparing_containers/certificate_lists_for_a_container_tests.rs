@@ -1,0 +1,319 @@
+//! What:
+//! Reading the list of certificates of an image safely.
+//! Why:
+//! An image is a stranger,
+//! and its list must not become a way to read another file or fill the memory.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! describe('certificate lists for a container', () => {});
+//! ```
+
+/// What:
+/// Files,
+/// folders and links.
+/// Why:
+/// Each test makes an image folder of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+/// ```
+use std::{
+    fs,
+    io::Read,
+    os::unix::fs::{
+        MetadataExt,
+        PermissionsExt,
+        symlink,
+    },
+    path::{
+        Path,
+        PathBuf,
+    },
+};
+
+/// What:
+/// A folder for one test that is deleted when it ends.
+/// Why:
+/// The tests need folders that are theirs alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdtempDisposable } from 'node:fs/promises';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
+
+/// What:
+/// The functions and the limit under test.
+/// Why:
+/// The tests call them with folders of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { IMAGE_LIST_LIMIT, listsForAnImage, makeFolderWithLists } from './certificate_lists_for_a_container.ts';
+/// ```
+use super::{
+    TheTwoLists,
+    folder_base,
+    IMAGE_LIST_LIMIT,
+    lists_for_an_image,
+    make_folder_with_lists,
+    write_lists,
+};
+
+/// What:
+/// The files outside of the image.
+/// Why:
+/// The two lists that the installation made.
+fn the_files() -> (PathBuf, PathBuf) {
+    let folder: PathBuf = fixture("certificate-lists-files");
+    let ours: PathBuf = folder.join("ours.pem");
+    let computer: PathBuf = folder.join("computer.pem");
+    fs::write(&ours, b"OURS\n").expect("writes");
+    fs::write(&computer, b"COMPUTER\nOURS\n").expect("writes");
+    return (ours, computer);
+}
+
+/// What:
+/// A list file in an image at the first usual name.
+/// Why:
+/// Every test puts something at that name.
+fn a_list_path(root: &Path) -> PathBuf {
+    let path: PathBuf = root.join("etc/ssl/certs/ca-certificates.crt");
+    fs::create_dir_all(path.parent().expect("has a folder")).expect("makes folders");
+    return path;
+}
+
+/// An image with a list gets its list and then ours.
+/// An image without one gets the list of this computer.
+#[test]
+fn the_image_list_counts_when_there_is_one() {
+    let (ours, computer) = the_files();
+    for (image, expected) in [
+        (Some(&b"IMAGE\n"[..]), b"IMAGE\nOURS\n".as_slice()),
+        (None, b"COMPUTER\nOURS\n".as_slice()),
+    ] {
+        let root: PathBuf = fixture("certificate-lists-image");
+        fs::create_dir_all(root.join("etc/ssl/certs")).expect("makes folders");
+        if let Some(bytes) = image {
+            fs::write(a_list_path(&root), bytes).expect("writes");
+        }
+        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(lists.ours, b"OURS\n");
+        assert_eq!(lists.all_and_ours, expected);
+    }
+}
+
+/// A link to a magic file,
+/// a link to a file of this computer,
+/// a link to a folder,
+/// a folder and a list that is too large are passed over,
+/// and without another list the list of this computer counts.
+#[test]
+fn a_strange_list_is_passed_over() {
+    let (ours, computer) = the_files();
+    let outside_folder: PathBuf = fixture("certificate-lists-outside-folder");
+    for kind in [
+        "magic-link",
+        "computer-file",
+        "link-to-folder",
+        "folder",
+        "large",
+    ] {
+        let root: PathBuf = fixture(&format!("certificate-lists-{kind}"));
+        let path: PathBuf = a_list_path(&root);
+        match kind {
+            "magic-link" => symlink("/proc/self/mem", &path).expect("links"),
+            "computer-file" => symlink("/etc/passwd", &path).expect("links"),
+            "link-to-folder" => symlink(&outside_folder, &path).expect("links"),
+            "folder" => fs::create_dir(&path).expect("makes a folder"),
+            _ => fs::write(&path, vec![b'x'; usize::try_from(IMAGE_LIST_LIMIT).expect("fits") + 1])
+                .expect("writes"),
+        }
+        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(lists.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
+    }
+}
+
+/// The folder has both lists and every program may read them.
+/// The folder keeping them has the right permissions,
+/// the same lists reuse it,
+/// and other lists make another folder.
+#[test]
+fn the_folder_holds_both_lists() {
+    let base: PathBuf = fixture("certificate-lists-folder");
+    let ours: Vec<u8> = vec![b'o'; 733];
+    let all: Vec<u8> = vec![b'a'; 1024];
+    let lists = TheTwoLists {
+        ours: ours.clone(),
+        all_and_ours: all.clone(),
+    };
+    let folder: PathBuf = make_folder_with_lists(&base, &lists).expect("can be made");
+    assert_eq!(make_folder_with_lists(&base, &lists).expect("is reused"), folder);
+    assert_eq!(fs::read_dir(&base).expect("reads").count(), 1);
+    assert_eq!(fs::read(folder.join("ours.pem")).expect("reads"), ours);
+    assert_eq!(
+        fs::read(folder.join("all-and-ours.pem")).expect("reads"),
+        all
+    );
+    let mode = |path: &Path| return fs::metadata(path).expect("exists").permissions().mode() & 0o777;
+    assert_eq!(mode(&folder), 0o755);
+    assert_eq!(mode(&folder.join("ours.pem")), 0o644);
+    assert_eq!(mode(&folder.join("all-and-ours.pem")), 0o644);
+    let other: PathBuf = make_folder_with_lists(
+        &base,
+        &TheTwoLists {
+            ours: ours.clone(),
+            all_and_ours: b"OTHER\n".to_vec(),
+        },
+    )
+    .expect("can be made");
+    assert_ne!(other, folder);
+    assert_eq!(fs::read_dir(&base).expect("reads").count(), 2);
+}
+
+/// The real layouts of Arch,
+/// Fedora,
+/// Debian and Alpine are read through their links.
+#[test]
+fn the_real_layouts_of_arch_fedora_debian_and_alpine_are_read() {
+    let (ours, computer) = the_files();
+    for (distro, expected) in [
+        ("arch", b"ARCH\n".as_slice()),
+        ("fedora", b"FEDORA\n".as_slice()),
+        ("debian", b"DEBIAN\n".as_slice()),
+        ("alpine", b"ALPINE\n".as_slice()),
+    ] {
+        let root: PathBuf = fixture(&format!("certificate-lists-{distro}"));
+        match distro {
+            "arch" => {
+                let target: PathBuf = root.join("etc/ca-certificates/extracted/tls-ca-bundle.pem");
+                fs::create_dir_all(target.parent().expect("has a folder")).expect("makes folders");
+                fs::write(&target, expected).expect("writes");
+                let link: PathBuf = a_list_path(&root);
+                symlink("../../ca-certificates/extracted/tls-ca-bundle.pem", &link).expect("links");
+            }
+            "fedora" => {
+                let target: PathBuf = root.join("etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem");
+                fs::create_dir_all(target.parent().expect("has a folder")).expect("makes folders");
+                fs::write(&target, expected).expect("writes");
+                let link: PathBuf = root.join("etc/pki/tls/certs/ca-bundle.crt");
+                fs::create_dir_all(link.parent().expect("has a folder")).expect("makes folders");
+                symlink("/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", &link).expect("links");
+            }
+            "debian" => {
+                let bundle: PathBuf = a_list_path(&root);
+                fs::write(&bundle, expected).expect("writes");
+                let hash_link: PathBuf = root.join("etc/ssl/certs/4a0a...0");
+                symlink("/usr/share/ca-certificates/mozilla/ISRG_Root_X1.pem", &hash_link)
+                    .expect("links");
+            }
+            _ => {
+                let bundle: PathBuf = a_list_path(&root);
+                fs::write(&bundle, expected).expect("writes");
+                let alpine_link: PathBuf = root.join("etc/ssl/cert.pem");
+                symlink("certs/ca-certificates.crt", &alpine_link).expect("links");
+            }
+        }
+        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        let mut wanted: Vec<u8> = expected.to_vec();
+        wanted.extend_from_slice(b"OURS\n");
+        assert_eq!(lists.all_and_ours, wanted, "{distro}");
+    }
+}
+
+/// A link that leads out of the image or to a magic file is passed over for the next list.
+#[test]
+fn a_link_out_of_the_image_is_passed_over() {
+    let (ours, computer) = the_files();
+    let outside: PathBuf = fixture("certificate-lists-outside");
+    let outside_file: PathBuf = outside.join("secret.pem");
+    fs::write(&outside_file, b"OUTSIDE\n").expect("writes");
+    for kind in ["outside", "magic", "loop"] {
+        let root: PathBuf = fixture(&format!("certificate-lists-skip-{kind}"));
+        let first: PathBuf = a_list_path(&root);
+        match kind {
+            "outside" => symlink(&outside_file, &first).expect("links"),
+            "magic" => symlink("/proc/self/mem", &first).expect("links"),
+            _ => symlink(&first, &first).expect("links"),
+        }
+        let second: PathBuf = root.join("etc/pki/tls/certs/ca-bundle.crt");
+        fs::create_dir_all(second.parent().expect("has a folder")).expect("makes folders");
+        fs::write(&second, b"SECOND\n").expect("writes");
+        let with_second = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(with_second.all_and_ours, b"SECOND\nOURS\n", "{kind}");
+        fs::remove_file(&second).expect("removes");
+        let with_computer = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(with_computer.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
+    }
+}
+
+/// A place that is not an ordinary file,
+/// is too large or cannot be read is passed over.
+#[test]
+fn a_place_that_is_no_ordinary_list_is_passed_over() {
+    let (ours, computer) = the_files();
+    for kind in ["folder", "large", "dangling"] {
+        let root: PathBuf = fixture(&format!("certificate-lists-pass-{kind}"));
+        let first: PathBuf = a_list_path(&root);
+        match kind {
+            "folder" => fs::create_dir(&first).expect("makes a folder"),
+            "large" => fs::write(
+                &first,
+                vec![b'x'; usize::try_from(IMAGE_LIST_LIMIT).expect("fits") + 1],
+            )
+            .expect("writes"),
+            _ => symlink("missing-target.pem", &first).expect("links"),
+        }
+        let second: PathBuf = root.join("etc/pki/tls/certs/ca-bundle.crt");
+        fs::create_dir_all(second.parent().expect("has a folder")).expect("makes folders");
+        fs::write(&second, b"SECOND\n").expect("writes");
+        let with_second = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(with_second.all_and_ours, b"SECOND\nOURS\n", "{kind}");
+        fs::remove_file(&second).expect("removes");
+        let with_computer = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(with_computer.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
+    }
+}
+
+/// Each list is replaced in one step,
+/// so a reader sees the old list or the new one.
+#[test]
+fn each_list_is_replaced_in_one_step() {
+    let folder: PathBuf = fixture("certificate-lists-one-step");
+    let before = TheTwoLists {
+        ours: vec![b'o'; 4096],
+        all_and_ours: vec![b'a'; 4096],
+    };
+    write_lists(&folder, &before).expect("writes");
+    let old_ours: PathBuf = folder.join("ours.pem");
+    let old_inode: u64 = fs::metadata(&old_ours).expect("exists").ino();
+    let mut still_old = fs::File::open(&old_ours).expect("opens");
+    let after = TheTwoLists {
+        ours: vec![b'O'; 4096],
+        all_and_ours: vec![b'A'; 4096],
+    };
+    write_lists(&folder, &after).expect("writes");
+    let new_inode: u64 = fs::metadata(&old_ours).expect("exists").ino();
+    assert_ne!(old_inode, new_inode, "the file was replaced, not overwritten");
+    let mut old_bytes: Vec<u8> = Vec::new();
+    still_old.read_to_end(&mut old_bytes).expect("can be read");
+    assert_eq!(old_bytes, before.ours);
+    assert_eq!(fs::read(&old_ours).expect("reads"), after.ours);
+    assert_eq!(
+        fs::read(folder.join("all-and-ours.pem")).expect("reads"),
+        after.all_and_ours
+    );
+    assert_eq!(fs::read_dir(&folder).expect("reads").count(), 2);
+}
+
+/// The folder lies under the runtime folder of the person.
+#[test]
+fn the_folder_is_in_the_runtime_folder() {
+    let person: u32 = rustix::process::getuid().as_raw();
+    assert_eq!(
+        folder_base(person),
+        PathBuf::from(format!("/run/user/{person}"))
+    );
+}

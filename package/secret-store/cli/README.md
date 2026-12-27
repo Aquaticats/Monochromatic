@@ -358,13 +358,32 @@ that is the one that starts.
   start it with `secret run`.
   All of its connections then lead to the service,
   so it can only reach websites.
-- It runs in a container and the site says that the key is wrong:
-  containers that you start from a terminal with stand-ins connect to websites by themselves.
-  So a stand-in that you pass into one is worth nothing there.
+- It runs in a container:
+  a container that you start from a terminal with stand-ins gets the same stand-ins.
+  Its programs trust the certificate of the service,
+  and their connections go through a door in the container.
+  Only sites in your rules go through the service.
+  Every other site is reached from the network of the container itself.
+  A container started with `--network=none` stays as it is,
+  and one started with `--network=host` gets the stand-ins and the certificate but no door,
+  because the service is already in reach there.
+  `podman build` gets the same in every step,
+  and nothing of `secret` stays in the finished image.
+  The image's own list of certificates is used when it has one,
+  also when that list is a link as on Arch,
+  Fedora and Alpine;
+  without one the list of this computer counts.
+  A container without `/etc/hosts` or `/etc/resolv.conf`,
+  such as one started with `podman run --no-hosts`,
+  still gets the stand-ins,
+  with an empty file in place of the missing one.
 - No website can be reached from a container:
   `echo $CONTAINERS_CONF_OVERRIDE` shows whether you name settings of your own to Podman.
   Those stay as they are,
   so add `http_proxy = false` below `[containers]` in that file.
+  Keep its `hooks_dir` entries:
+  ours has to be among them,
+  or the container gets no stand-ins.
   If nothing is shown,
   type `secret install` again.
 - A firewall that asks about each program asks about `/usr/local/bin/secret`:
@@ -414,8 +433,13 @@ secret uninstall         # takes everything away but your secrets, also from the
   It takes a recent `age`:
   1.3.1 can do it and 1.1.1 cannot.
 - `/usr/local/share/secret-store-for-containers.conf` tells Podman not to copy the address of the service into containers,
-  where it leads nowhere.
+  where it leads nowhere,
+  and names the folder of hooks.
   Only terminals with stand-ins name it.
+- `/usr/local/share/secret-store/oci-hooks/secret-store.json` prepares a container before Podman creates it.
+  The file in `/usr/local/share/secret-store-for-containers.conf` adds the folder to the hook folders that you set yourself.
+- `/usr/local/lib/secret-store/crun-for-a-step-of-a-build` is another name of the command,
+  which a build uses as the runtime of each step.
 - `/usr/local/bin/secret` has a group of its own.
   The service gives real values only to a program with that group.
 - `secret-store-<number>.socket` starts `secret-store-<number>.service` when something needs it.
