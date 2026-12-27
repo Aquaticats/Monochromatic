@@ -229,6 +229,10 @@ export async function runKillWhileMeasuringStep(
       facts: current.facts,
       paths: expectedPaths,
     },);
+
+    /**
+     What the levels on disk and the log of the sweep say to do now.
+     */
     const state = killStateOf({
       written: writtenBefore.size,
       total: expectedPaths.length,

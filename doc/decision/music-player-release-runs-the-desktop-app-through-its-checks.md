@@ -14,8 +14,7 @@ on hearing that these checks would be run by hand before each version:
 That is the owner's decision.
 Two earlier words bear on it:
 
-- "make the release pipeline avoid running any extra work for alphas"
-  (2026-11-11,
+- "make the release pipeline avoid running any extra work for alphas" (2026-11-11,
   D185 in [`package/music-player/design/decisions.md`](../../package/music-player/design/decisions.md)).
 - A product release runs its own tests
   ([`a-product-release-runs-its-own-tests.md`](a-product-release-runs-its-own-tests.md)).
@@ -23,8 +22,7 @@ Two earlier words bear on it:
 ## What holds
 
 A plain version of the music player runs the whole desktop end-to-end suite
-(`package/music-player/desktop-e2e`)
-against the packed Linux x64 program it is about to publish,
+(`package/music-player/desktop-e2e`) against the packed Linux x64 program it is about to publish,
 in a job `desktop-e2e` of `.github/workflows/music-player-release.yml`.
 The program is unpacked from the archive `build-linux-x64` wrote and the job downloads as `asset-linux-x64`,
 never from a second build,
@@ -50,8 +48,7 @@ and the `detect` step says so in one line.
 
 When `desktop-e2e` is red,
 its summary,
-screenshots and failure evidence stay as the workflow artifact
-`music-player-desktop-e2e-failure` for seven days.
+screenshots and failure evidence stay as the workflow artifact `music-player-desktop-e2e-failure` for seven days.
 
 The step is one tested TypeScript program,
 `package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts`,
@@ -93,8 +90,7 @@ not by shape:
 - a job of its own after the `build-desktop` matrix;
 - the x64 leg taken out of the matrix.
 
-Measured plain-version run [51951776237](https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237)
-(0.2.0,
+Measured plain-version run [51951776237](https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237) (0.2.0,
 2026-12-26):
 
 - `Desktop (ubuntu-24.04)` ran 13:07:48 to 13:57:47,
@@ -114,8 +110,7 @@ measured by the coordinating session on 2026-12-27,
 and 274.5 s (4 min 34.5 s) on GitHub's runner
 (151 passed,
 1 failed,
-1 not injectable)
-in [run 52112398333](https://github.com/Aquaticats/Monochromatic/actions/runs/52112398333).
+1 not injectable) in [run 52112398333](https://github.com/Aquaticats/Monochromatic/actions/runs/52112398333).
 The glibc Linux x64 job of the plan,
 [build-linux-x64 in run 52100211780](https://github.com/Aquaticats/Monochromatic/actions/runs/52100211780),
 ran 11:23:09 to 11:32:31,
@@ -131,8 +126,7 @@ Option B,
 a job of its own after the matrix,
 cannot start until the whole matrix ends,
 because a job waits for a whole matrix and not for one leg of it.
-It would start only after the longest leg (up to 51 minutes in plain runs)
-and add the setup and suite time after that.
+It would start only after the longest leg (up to 51 minutes in plain runs) and add the setup and suite time after that.
 
 Option C,
 the x64 leg taken out of the matrix,
@@ -148,7 +142,7 @@ Its wall time is hidden under the longest build,
 so the release comes no later than before;
 the cost is one extra runner job for the x64 build.
 
-**Written by Claude:**
+This is **written by Claude**:
 the measured minutes make option C the choice.
 The `build-desktop` matrix no longer carries `linux-x64`,
 and `desktop-e2e` waits for `build-linux-x64` alone.

@@ -26,8 +26,7 @@ node package/music-player/desktop-e2e/src/cli.ts --app-dir package/music-player/
 ```
 
 `--program` names the program itself,
-for bytes unpacked from a packed release file
-rather than a build under the app directory:
+for bytes unpacked from a packed release file rather than a build under the app directory:
 
 ```sh
 # shell, from the repository root
