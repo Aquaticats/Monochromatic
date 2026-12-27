@@ -5865,6 +5865,87 @@ fn the_second_commit_of_an_unborn_branch_lands() {
 }
 
 /// What:
+///  A second commit of a branch without a commit that names only its own file leaves the first commit's file on the branch.
+/// Why:
+///  `git commit -- second.txt` on such a branch records a tree with that one file,
+///  and carrying it with the branch as it is now as the base reads the missing first file as a removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdRoot('root.txt'); holdSecondRoot('second.txt'); removeLock(); settle(); expect(filesOf(fresh)).toEqual(['root.txt', 'second.txt'])
+/// ```
+#[test]
+fn a_second_commit_of_an_unborn_branch_that_names_one_file_keeps_the_first_file() {
+    let world: World = world("service-land-unborn-second-one-file");
+    let zero: String = "0".repeat(40);
+    let fresh = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/fresh");
+    let mut first: CommitRequest = built_request(&world, "root", "root.txt", &[]);
+    first.reference = fresh.clone();
+    first.base = zero.clone();
+    let root_commit: String = first.commit.clone().expect("built root");
+    let mut second: CommitRequest = built_request(&world, "second", "second.txt", &[]);
+    std::fs::write(world.repo.join("root.txt"), b"root\n").expect("root file");
+    std::fs::write(world.repo.join("second.txt"), b"second\n").expect("second file");
+    git(
+        world.repo.as_path(),
+        &["add", "--", "second.txt"],
+    );
+    let tree: String = git_text(world.repo.as_path(), &["write-tree"]);
+    git(world.repo.as_path(), &["reset", "--quiet"]);
+    second.commit = Some(git_text(
+        world.repo.as_path(),
+        &["commit-tree", tree.as_str(), "-m", "typed second"],
+    ));
+    second.reference = fresh;
+    second.base = zero;
+    git(
+        world.repo.as_path(),
+        &["symbolic-ref", "HEAD", "refs/heads/fresh"],
+    );
+    let lock: PathBuf = world.repo.join(".git/refs/heads/fresh.lock");
+    plant_lock(lock.as_path());
+    let first_outcomes = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
+    assert!(
+        matches!(first_outcomes.as_slice(), [Outcome::Held { .. }]),
+        "the first commit on the unborn branch is held: {first_outcomes:?}"
+    );
+    let second_outcomes =
+        land_batch(&world.context, 2, std::slice::from_ref(&second)).expect("held");
+    assert!(
+        matches!(second_outcomes.as_slice(), [Outcome::Held { .. }]),
+        "the second commit on the unborn branch is held: {second_outcomes:?}"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", root_commit.as_str()]),
+        root_commit,
+        "the first commit exists"
+    );
+    std::fs::remove_file(lock.as_path()).expect("lock goes");
+    let _settled = settle_all(&world);
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &["log", "--reverse", "--format=%s", "refs/heads/fresh"]
+        ),
+        "typed root\ntyped second",
+        "both commits land in order"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["show", "refs/heads/fresh:root.txt"]),
+        "root",
+        "the file only the first commit names stays on the branch"
+    );
+    assert_eq!(
+        git_text(
+            world.repo.as_path(),
+            &["show", "refs/heads/fresh:second.txt"]
+        ),
+        "second"
+    );
+    remove(world.root.as_path());
+}
+
+/// What:
 ///  A commit concluding a merge held behind an earlier commit is told it stays kept and how to land it,
 ///  not that it lands after the earlier commit.
 /// Why:
