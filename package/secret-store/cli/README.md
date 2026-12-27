@@ -510,6 +510,11 @@ secret uninstall         # takes everything away but your secrets, also from the
 - `secret-store-<number>.socket` starts `secret-store-<number>.service` when something needs it.
   The service ends after three hours without work.
   An open connection and an open terminal with stand-ins count as work.
+- Installing a newer version stops the service for a moment.
+  A request that is under way breaks off,
+  and the program has to send it again.
+  Terminals that are open keep their stand-ins,
+  which are good until the computer is started anew.
 
 Every choice behind this is in
 [the decision about the first version](../../../doc/decision/secret-store-first-version.md).
