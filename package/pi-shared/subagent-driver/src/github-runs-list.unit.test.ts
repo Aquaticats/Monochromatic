@@ -1,0 +1,1130 @@
+/**
+ The shared list of GitHub runs: the writer asks GitHub through a stand-in `gh` on `PATH` and replaces one whole file, and the
+ waiter reads that file without asking GitHub, ends with the run's outcome, and ends with its own status when the list stops
+ being renewed or the deadline passes.
+
+ Every folder, home and `PATH` here is the test's own, so no test reaches GitHub, starts a unit or reads the account's state
+ folder.
+
+ @module
+ */
+
+import { execFile, spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { delimiter, dirname, join, } from 'node:path';
+import { setTimeout as wait, } from 'node:timers/promises';
+import { promisify, } from 'node:util';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+/**
+ Specialized promisified `execFile`, typed through Node's own adapter contract.
+ */
+const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
+const execFileAsync = promisifyExecFile(execFile,);
+
+/**
+ The writer command's source, which the test runs as a program.
+ */
+const KEEP_COMMAND = new URL('./keep-the-list-of-github-runs.ts', import.meta.url,).pathname;
+
+/**
+ The waiter command's source, which the test runs as a program.
+ */
+const WAIT_COMMAND = new URL('./wait-for-a-github-run.ts', import.meta.url,).pathname;
+
+/**
+ The header suffix every list carries after its timestamp.
+ */
+const HEADER_SUFFIX = '; id status conclusion | workflow | branch | commit | event | created | updated';
+
+/**
+ How long a test waits for a file or a child before failing with its name.
+ */
+const TEST_BOUND_MILLISECONDS = 5_000;
+
+/**
+ A fixture folder the test throws away.
+ */
+type Fixture = {
+  readonly path: string;
+  readonly bins: string;
+  readonly home: string;
+  readonly state: string;
+  readonly list: string;
+  readonly plan: string;
+  readonly counts: string;
+  readonly ghLog: string;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+/**
+ The stand-in `gh`: it serves one answer per call from the plan's route list and logs every call's arguments.
+
+ Each route is `list` for the first page or the run's number for one run's ask. The last answer of a route is repeated once its
+ list ends, so a writer that keeps asking sees a steady answer. A route the plan does not name fails loudly rather than
+ answering as another route.
+
+ @example
+ ```ts
+ await writeStandInGh({ folder: fixture.bins, });
+ ```
+ */
+const STAND_IN_GH_BODY = [
+  "const fs = require('node:fs');",
+  "const path = require('node:path');",
+  'const args = process.argv.slice(2);',
+  "fs.appendFileSync(process.env.STAND_IN_GH_LOG, `${args.join(' ')}\\n`);",
+  "const api = args[1] ?? '';",
+  "const after = api.split('/actions/runs')[1] ?? '';",
+  "const key = after.startsWith('/') ? after.slice(1).split(/[\\/?]/)[0] : 'list';",
+  "const plan = JSON.parse(fs.readFileSync(process.env.STAND_IN_GH_PLAN, 'utf8'));",
+  "const answers = key === 'list' ? plan.list : plan.runs?.[key];",
+  'if (!Array.isArray(answers) || answers.length === 0) {',
+  "  process.stderr.write(`stand-in gh: no answer planned for ${api}\\n`);",
+  '  process.exit(2);',
+  '}',
+  "const countFile = path.join(process.env.STAND_IN_GH_COUNTS, key);",
+  'const count = fs.existsSync(countFile) ? Number(fs.readFileSync(countFile, \'utf8\')) : 0;',
+  'fs.writeFileSync(countFile, String(count + 1));',
+  'const answer = answers[Math.min(count, answers.length - 1)];',
+  'if (answer.stderr) { process.stderr.write(answer.stderr); }',
+  'if (answer.json !== undefined) { process.stdout.write(JSON.stringify(answer.json)); }',
+  'else if (answer.stdout !== undefined) { process.stdout.write(answer.stdout); }',
+  'process.exit(answer.status ?? 0);',
+  '',
+].join('\n');
+
+/**
+ Writes the stand-in `gh` as a Node program.
+
+ @param folder - the folder the stand-in is written in
+
+ @example
+ ```ts
+ await writeStandInGh({ folder: fixture.bins, });
+ ```
+ */
+async function writeStandInGh({ folder, }: { readonly folder: string },): Promise<void> {
+  /**
+   The stand-in's path.
+   */
+  const file = join(
+    folder,
+    'gh',
+  );
+  await writeFile(
+    file,
+    `#!/usr/bin/env node\n${STAND_IN_GH_BODY}`,
+  );
+  await chmod(
+    file,
+    0o700,
+  );
+}
+
+/**
+ Makes a fixture folder with its stand-in `gh`, its folders and empty plan.
+
+ @returns the fixture and how to remove it
+
+ @example
+ ```ts
+ await using fixture = await makeFixture();
+ ```
+ */
+async function makeFixture(): Promise<Fixture> {
+  /**
+   The fixture folder.
+   */
+  const path = await mkdtemp(join(scratchRoot(), 'pi-github-runs-',),);
+  /**
+   The folder of stand-in programs.
+   */
+  const bins = join(
+    path,
+    'bin',
+  );
+  /**
+   The home folder the command is given.
+   */
+  const home = join(
+    path,
+    'home',
+  );
+  /**
+   The user's state folder, given as `XDG_STATE_HOME`.
+   */
+  const state = join(
+    path,
+    'state',
+  );
+  /**
+   The explicit list file most tests name.
+   */
+  const list = join(
+    path,
+    'shared',
+    'runs.txt',
+  );
+  /**
+   The plan the stand-in `gh` serves.
+   */
+  const plan = join(
+    path,
+    'gh-plan.json',
+  );
+  /**
+   The folder of per-route call counts.
+   */
+  const counts = join(
+    path,
+    'gh-counts',
+  );
+  /**
+   The file the stand-in `gh` logs its arguments into.
+   */
+  const ghLog = join(
+    path,
+    'gh.log',
+  );
+  await Promise.all([
+    mkdir(bins,),
+    mkdir(home,),
+    mkdir(state,),
+    mkdir(counts,),
+  ],);
+  await writeStandInGh({ folder: bins, },);
+  await writeFile(
+    plan,
+    JSON.stringify({ list: [], runs: {}, },),
+  );
+  await writeFile(
+    ghLog,
+    '',
+  );
+  return {
+    path,
+    bins,
+    home,
+    state,
+    list,
+    plan,
+    counts,
+    ghLog,
+    async [Symbol.asyncDispose]() {
+      await rm(path, { recursive: true, force: true, },);
+    },
+  };
+}
+
+/**
+ Writes the answers the stand-in `gh` serves.
+
+ @param fixture - the fixture whose stand-in serves them
+
+ @param served - the answers by route
+
+ @example
+ ```ts
+ await setPlan({ fixture, served: { list: [{ json: { workflow_runs: [] } }], runs: {} }, });
+ ```
+ */
+async function setPlan({
+  fixture,
+  served,
+}: {
+  readonly fixture: Fixture;
+  readonly served: {
+    readonly list: readonly unknown[];
+    readonly runs?: Readonly<Record<string, readonly unknown[]>>
+  };
+},): Promise<void> {
+  await writeFile(
+    fixture.plan,
+    JSON.stringify({
+      list: served.list,
+      runs: served.runs ?? {},
+    },),
+  );
+}
+
+/**
+ Forms one run GitHub's API answers.
+
+ @param fields - the fields this test changes
+
+ @returns the run
+
+ @example
+ ```ts
+ const run = runOf({ id: 100, status: 'in_progress' });
+ ```
+ */
+function runOf({
+  id,
+  status = 'in_progress',
+  conclusion = null,
+  name = 'push-checks',
+  branch = 'main',
+  sha = 'abcdef1234567890',
+  event = 'push',
+}: {
+  readonly id: number;
+  readonly status?: string;
+  readonly conclusion?: string | null;
+  readonly name?: string;
+  readonly branch?: string;
+  readonly sha?: string;
+  readonly event?: string;
+},): Record<string, unknown> {
+  return {
+    id,
+    status,
+    conclusion,
+    name,
+    head_branch: branch,
+    head_sha: sha,
+    event,
+    created_at: '2026-12-27T04:00:00Z',
+    updated_at: '2026-12-27T04:01:00Z',
+  };
+}
+
+/**
+ Forms one run's expected line in the list.
+
+ @param fields - the fields this test changes
+
+ @returns the line
+
+ @example
+ ```ts
+ const line = lineOf({ id: 100, status: 'completed', conclusion: 'success' });
+ ```
+ */
+function lineOf({
+  id,
+  status = 'in_progress',
+  conclusion = null,
+  name = 'push-checks',
+  branch = 'main',
+  sha = 'abcdef1234567890',
+  event = 'push',
+}: {
+  readonly id: number;
+  readonly status?: string;
+  readonly conclusion?: string | null;
+  readonly name?: string;
+  readonly branch?: string;
+  readonly sha?: string;
+  readonly event?: string;
+},): string {
+  return `${String(id,)} ${status} ${conclusion ?? '-'} | ${name} | ${branch} | ${sha.slice(
+    0,
+    11,
+  )} | ${event} | 2026-12-27T04:00:00Z | 2026-12-27T04:01:00Z`;
+}
+
+/**
+ Writes one list file directly, with the header's timestamp given.
+
+ @param file - the file to write
+
+ @param askedAt - when the list was written, as an ISO time
+
+ @param lines - each run's line
+
+ @example
+ ```ts
+ await writeList({ file: fixture.list, askedAt: new Date().toISOString(), lines: [], });
+ ```
+ */
+async function writeList({
+  file,
+  askedAt,
+  lines,
+}: {
+  readonly file: string;
+  readonly askedAt: string;
+  readonly lines: readonly string[];
+},): Promise<void> {
+  await mkdir(
+    dirname(file,),
+    { recursive: true, },
+  );
+  await writeFile(
+    file,
+    [
+      `# asked ${askedAt}${HEADER_SUFFIX}`,
+      ...lines,
+      '',
+    ].join('\n',),
+  );
+}
+
+/**
+ Reads a file, or answers nothing when it is not there.
+
+ @param file - the file to read
+
+ @returns its text, or nothing when it is missing
+
+ @example
+ ```ts
+ const shown = await fileTextOrNothing(fixture.list);
+ ```
+ */
+async function fileTextOrNothing(file: string,): Promise<string | undefined> {
+  try {
+    return await readFile(
+      file,
+      { encoding: 'utf8', },
+    );
+  }
+  catch (error) {
+    if ((error as { readonly code?: unknown; }).code === 'ENOENT') {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+/**
+ The environment every command and stand-in of one fixture gets.
+
+ @param fixture - the fixture whose folders and stand-in it names
+
+ @returns the environment
+
+ @example
+ ```ts
+ const environment = environmentOf(fixture);
+ ```
+ */
+function environmentOf(fixture: Fixture,): Readonly<Record<string, string>> {
+  return {
+    PATH: [
+      fixture.bins,
+      dirname(process.execPath,),
+      '/usr/bin',
+      '/bin',
+    ].join(delimiter,),
+    HOME: fixture.home,
+    XDG_STATE_HOME: fixture.state,
+    TMPDIR: fixture.path,
+    DBUS_SESSION_BUS_ADDRESS: '',
+    STAND_IN_GH_PLAN: fixture.plan,
+    STAND_IN_GH_COUNTS: fixture.counts,
+    STAND_IN_GH_LOG: fixture.ghLog,
+  };
+}
+
+/**
+ Starts the writer command as a program and collects what it prints.
+
+ @param fixture - the fixture its folders and stand-in come from
+
+ @param words - the command's own words
+
+ @returns the child, its collected streams and how to stop it
+
+ @example
+ ```ts
+ const writer = await startWriter({ fixture, words: ['--seconds-between-asks=0.02'], });
+ ```
+ */
+function startWriter({
+  fixture,
+  words,
+}: {
+  readonly fixture: Fixture;
+  readonly words: readonly string[];
+},): {
+  readonly child: ReturnType<typeof spawn>;
+  readonly stdout: string[];
+  readonly stderr: string[];
+  readonly stop: () => Promise<void>
+} {
+  /**
+   The writer process.
+   */
+  const child = spawn(
+    process.execPath,
+    [
+      KEEP_COMMAND,
+      ...words,
+    ],
+    {
+      cwd: fixture.path,
+      env: environmentOf(fixture,),
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   What it printed to standard output.
+   */
+  const stdout: string[] = [];
+  /**
+   What it printed to standard error.
+   */
+  const stderr: string[] = [];
+  child.stdout.on('data', function take(chunk: Buffer) {
+    stdout.push(String(chunk,),);
+  },);
+  child.stderr.on('data', function take(chunk: Buffer) {
+    stderr.push(String(chunk,),);
+  },);
+  return {
+    child,
+    stdout,
+    stderr,
+    async stop() {
+      if ((child.exitCode !== null) || (child.signalCode !== null)) {
+        return;
+      }
+      child.kill('SIGKILL',);
+      await once(
+        child,
+        'close',
+      );
+    },
+  };
+}
+
+/**
+ Runs the waiter command and answers its status and streams.
+
+ @param fixture - the fixture its folders and environment come from
+
+ @param words - the command's own words
+
+ @returns its status and both streams
+
+ @example
+ ```ts
+ const ran = await runWaiter({ fixture, words: ['--run=100', '--deadline-seconds=5'], });
+ ```
+ */
+async function runWaiter({
+  fixture,
+  words,
+}: {
+  readonly fixture: Fixture;
+  readonly words: readonly string[];
+},): Promise<{
+  readonly status: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  try {
+    /**
+     What the command printed.
+     */
+    const done = await execFileAsync(process.execPath, [
+      WAIT_COMMAND,
+      ...words,
+    ], {
+      cwd: fixture.path,
+      env: environmentOf(fixture,),
+      encoding: 'utf8',
+      timeout: TEST_BOUND_MILLISECONDS * 3,
+      killSignal: 'SIGKILL',
+    },);
+    return {
+      status: 0,
+      stdout: done.stdout,
+      stderr: done.stderr,
+    };
+  }
+  catch (caught) {
+    /**
+     What a command that exited non-zero carries.
+     */
+    const failure = caught as {
+      readonly code?: unknown;
+      readonly stdout?: unknown;
+      readonly stderr?: unknown;
+    };
+    return {
+      status: ((typeof failure.code) === 'number') ? failure.code : 1,
+      stdout: ((typeof failure.stdout) === 'string') ? failure.stdout : '',
+      stderr: ((typeof failure.stderr) === 'string') ? failure.stderr : '',
+    };
+  }
+}
+
+/**
+ Waits for a condition to come true inside a bound.
+
+ @param request - what to wait for, how long and what to name when the bound passes
+
+ @returns nothing once the condition came true
+
+ @throws Error naming the condition when the bound passed without it
+
+ @example
+ ```ts
+ await waitUntil({ what: 'the list to show run 100', condition: async () => true, });
+ ```
+ */
+async function waitUntil({
+  what,
+  condition,
+  timeoutMilliseconds = TEST_BOUND_MILLISECONDS,
+}: {
+  readonly what: string;
+  readonly condition: () => Promise<boolean>;
+  readonly timeoutMilliseconds?: number;
+},): Promise<void> {
+  /**
+   When the wait must stop.
+   */
+  const deadline = Date.now() + timeoutMilliseconds;
+  /* oxlint-disable eslint/no-await-in-loop -- one condition, a short pause, then the next look at a file the writer replaces. */
+  for (;;) {
+    if (await condition()) {
+      return;
+    }
+    if (Date.now() >= deadline) {
+      throw new Error(`the test timed out waiting for ${what}`,);
+    }
+    await wait(10,);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: 'keep-the-list-of-github-runs',
+      children: [
+        it({
+          name: 'asks GitHub for the newest runs and writes the shared list newest first in its form',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await setPlan({
+              fixture,
+              served: {
+                list: [{ json: { workflow_runs: [
+                  runOf({ id: 100, status: 'in_progress', }),
+                  runOf({
+                    id: 200,
+                    status: 'completed',
+                    conclusion: 'success',
+                  },),
+                ], }, }],
+              },
+            },);
+            /**
+             The writer process.
+             */
+            const writer = startWriter({
+              fixture,
+              words: [
+                '--repository=owner/name',
+                `--file=${fixture.list}`,
+                '--seconds-between-asks=0.02',
+              ],
+            },);
+            try {
+              await waitUntil({
+                what: 'the shared list to hold both runs',
+                condition: async () => {
+                  /**
+                   The file's text, when it is there.
+                   */
+                  const shown = await fileTextOrNothing(fixture.list,);
+                  return (shown !== undefined) && shown.includes('200 completed success',);
+                },
+              },);
+              /**
+               The list's lines.
+               */
+              const shown = (await fileTextOrNothing(fixture.list,)) ?? '';
+              /**
+               Every line of the list.
+               */
+              const lines = shown.split('\n',);
+              expect(lines[0],).toMatch(/^# asked \d{4}-\d\d-\d\dT[\d:.]+Z; id status conclusion \| workflow \| branch \| commit \| event \| created \| updated$/,);
+              expect(lines[1],).toBe(lineOf({
+                id: 200,
+                status: 'completed',
+                conclusion: 'success',
+              },),);
+              expect(lines[2],).toBe(lineOf({ id: 100, }),);
+              expect(lines[3],).toBe('',);
+              /**
+               What the stand-in `gh` was asked.
+               */
+              const log = await readFile(
+                fixture.ghLog,
+                { encoding: 'utf8', },
+              );
+              expect(log,).toContain('api repos/owner/name/actions/runs?per_page=100\n',);
+            }
+            finally {
+              await writer.stop();
+            }
+          },
+        },),
+        it({
+          name: 'follows a run pushed off the first page until it ends',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await setPlan({
+              fixture,
+              served: {
+                list: [
+                  { json: { workflow_runs: [
+                    runOf({
+                      id: 200,
+                      status: 'completed',
+                      conclusion: 'success',
+                    },),
+                    runOf({ id: 100, }),
+                  ], }, },
+                  { json: { workflow_runs: [
+                    runOf({
+                      id: 300,
+                      status: 'completed',
+                      conclusion: 'success',
+                    },),
+                    runOf({
+                      id: 200,
+                      status: 'completed',
+                      conclusion: 'success',
+                    },),
+                  ], }, },
+                ],
+                runs: {
+                  100: [{ json: runOf({
+                    id: 100,
+                    status: 'completed',
+                    conclusion: 'success',
+                  },), },],
+                },
+              },
+            },);
+            /**
+             The writer process.
+             */
+            const writer = startWriter({
+              fixture,
+              words: [
+                `--file=${fixture.list}`,
+                '--seconds-between-asks=0.02',
+              ],
+            },);
+            try {
+              await waitUntil({
+                what: 'run 100 to be followed after it left the first page',
+                condition: async () => {
+                  /**
+                   The file's text, when it is there.
+                   */
+                  const shown = await fileTextOrNothing(fixture.list,);
+                  return (shown !== undefined) && shown.includes(lineOf({
+                    id: 100,
+                    status: 'completed',
+                    conclusion: 'success',
+                  },),);
+                },
+              },);
+              /**
+               The list's lines.
+               */
+              const shown = (await fileTextOrNothing(fixture.list,)) ?? '';
+              /**
+               Every line of the list.
+               */
+              const lines = shown.split('\n',);
+              expect(lines[1],).toBe(lineOf({
+                id: 300,
+                status: 'completed',
+                conclusion: 'success',
+              },),);
+              expect(lines[2],).toBe(lineOf({
+                id: 200,
+                status: 'completed',
+                conclusion: 'success',
+              },),);
+              expect(lines[3],).toBe(lineOf({
+                id: 100,
+                status: 'completed',
+                conclusion: 'success',
+              },),);
+              /**
+               What the stand-in `gh` was asked.
+               */
+              const log = await readFile(
+                fixture.ghLog,
+                { encoding: 'utf8', },
+              );
+              expect(log,).toContain('api repos/Aquaticats/Monochromatic/actions/runs/100\n',);
+            }
+            finally {
+              await writer.stop();
+            }
+          },
+        },),
+        it({
+          name: 'logs an ask that fails and goes on with the next ask',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await setPlan({
+              fixture,
+              served: {
+                list: [
+                  {
+                    status: 1,
+                    stderr: 'gh: API rate limit exceeded (HTTP 403)',
+                  },
+                  { json: { workflow_runs: [runOf({ id: 100, }),], }, },
+                ],
+              },
+            },);
+            /**
+             The writer process.
+             */
+            const writer = startWriter({
+              fixture,
+              words: [
+                `--file=${fixture.list}`,
+                '--seconds-between-asks=0.02',
+              ],
+            },);
+            try {
+              await waitUntil({
+                what: 'the next ask to write the list',
+                condition: async () => {
+                  /**
+                   The file's text, when it is there.
+                   */
+                  const shown = await fileTextOrNothing(fixture.list,);
+                  return (shown !== undefined) && shown.includes(lineOf({ id: 100, }),);
+                },
+              },);
+              /**
+               What the writer logged.
+               */
+              const logged = writer.stderr.join('',);
+              expect(logged,).toContain('asking GitHub for runs failed',);
+              expect(logged,).toContain('rate limit',);
+              /**
+               What the stand-in `gh` was asked.
+               */
+              const log = await readFile(
+                fixture.ghLog,
+                { encoding: 'utf8', },
+              );
+              expect(log.split('\n',).filter(function notEmpty(line,) {
+                return line !== '';
+              },).length,).toBeGreaterThanOrEqual(2,);
+            }
+            finally {
+              await writer.stop();
+            }
+          },
+        },),
+        it({
+          name: 'logs a follow-up ask that fails and marks the held line completed unknown',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: new Date()
+                .toISOString(),
+              lines: [lineOf({ id: 100, }),],
+            },);
+            await setPlan({
+              fixture,
+              served: {
+                list: [{ json: { workflow_runs: [runOf({
+                  id: 200,
+                  status: 'completed',
+                  conclusion: 'success',
+                },),], }, }],
+                runs: {
+                  100: [{
+                    status: 1,
+                    stderr: 'gh: HTTP 404',
+                  },],
+                },
+              },
+            },);
+            /**
+             The writer process.
+             */
+            const writer = startWriter({
+              fixture,
+              words: [
+                `--file=${fixture.list}`,
+                '--seconds-between-asks=0.02',
+              ],
+            },);
+            try {
+              await waitUntil({
+                what: 'the held line of run 100 to say completed unknown',
+                condition: async () => {
+                  /**
+                   The file's text, when it is there.
+                   */
+                  const shown = await fileTextOrNothing(fixture.list,);
+                  return (shown !== undefined) && shown.includes(lineOf({
+                    id: 100,
+                    status: 'completed',
+                    conclusion: 'unknown',
+                  },),);
+                },
+              },);
+              expect(writer.stderr.join('',),).toContain('run 100 could not be read',);
+            }
+            finally {
+              await writer.stop();
+            }
+          },
+        },),
+        it({
+          name: 'keeps the list under XDG_STATE_HOME when the caller names no file',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await setPlan({
+              fixture,
+              served: {
+                list: [{ json: { workflow_runs: [runOf({ id: 100, }),], }, }],
+              },
+            },);
+            /**
+             The default file under the fixture's state folder.
+             */
+            const stateFile = join(
+              fixture.state,
+              'pi-github-runs',
+              'runs.txt',
+            );
+            /**
+             The writer process.
+             */
+            const writer = startWriter({
+              fixture,
+              words: ['--seconds-between-asks=0.02',],
+            },);
+            try {
+              await waitUntil({
+                what: 'the list under XDG_STATE_HOME',
+                condition: async () => {
+                  /**
+                   The file's text, when it is there.
+                   */
+                  const shown = await fileTextOrNothing(stateFile,);
+                  return (shown !== undefined) && shown.includes(lineOf({ id: 100, }),);
+                },
+              },);
+              expect(await fileTextOrNothing(stateFile,),).toContain(lineOf({ id: 100, }),);
+            }
+            finally {
+              await writer.stop();
+            }
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'wait-for-a-github-run',
+      children: [
+        it({
+          name: 'waits through a new run and ends 0 with its line when the run succeeds',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await setPlan({
+              fixture,
+              served: {
+                list: [
+                  { json: { workflow_runs: [], }, },
+                  { json: { workflow_runs: [runOf({ id: 100, }),], }, },
+                  { json: { workflow_runs: [runOf({
+                    id: 100,
+                    status: 'completed',
+                    conclusion: 'success',
+                  },),], }, },
+                ],
+              },
+            },);
+            /**
+             The writer process.
+             */
+            const writer = startWriter({
+              fixture,
+              words: [
+                `--file=${fixture.list}`,
+                '--seconds-between-asks=0.05',
+              ],
+            },);
+            try {
+              await waitUntil({
+                what: 'the writer to make the list before the run appears',
+                condition: async () => {
+                  /**
+                   The file's text, when it is there.
+                   */
+                  const shown = await fileTextOrNothing(fixture.list,);
+                  return (shown !== undefined) && shown.startsWith('# asked ',);
+                },
+              },);
+              /**
+               What the waiter answered.
+               */
+              const ran = await runWaiter({
+                fixture,
+                words: [
+                  '--run=100',
+                  `--file=${fixture.list}`,
+                  '--deadline-seconds=5',
+                  '--period-seconds=0.02',
+                  '--seconds-between-asks=1',
+                ],
+              },);
+              expect(ran.status,).toBe(0,);
+              expect(ran.stdout,).toBe(`${lineOf({
+                id: 100,
+                status: 'completed',
+                conclusion: 'success',
+              },)}\n`,);
+            }
+            finally {
+              await writer.stop();
+            }
+          },
+        },),
+        it({
+          name: 'ends 1 with the run line when the run completed with another conclusion',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: new Date()
+                .toISOString(),
+              lines: [lineOf({
+                id: 100,
+                status: 'completed',
+                conclusion: 'failure',
+              },),],
+            },);
+            /**
+             What the waiter answered.
+             */
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=5',
+                '--period-seconds=0.02',
+              ],
+            },);
+            expect(ran.status,).toBe(1,);
+            expect(ran.stdout,).toBe(`${lineOf({
+              id: 100,
+              status: 'completed',
+              conclusion: 'failure',
+            },)}\n`,);
+          },
+        },),
+        it({
+          name: 'ends 2 naming since when nobody wrote the list and how to start the writer when the list stands still',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: '2026-12-26T21:01:00.000Z',
+              lines: [lineOf({ id: 100, }),],
+            },);
+            /**
+             What the waiter answered.
+             */
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=30',
+                '--period-seconds=0.02',
+              ],
+            },);
+            expect(ran.status,).toBe(2,);
+            expect(ran.stdout,).toBe('',);
+            expect(ran.stderr,).toContain('2026-12-26T21:01:00.000Z',);
+            expect(ran.stderr,).toContain('keep-the-list-of-github-runs',);
+            expect(ran.stderr,).toContain('systemd-run',);
+          },
+        },),
+        it({
+          name: 'ends 3 when the deadline passes before the run is over',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: new Date()
+                .toISOString(),
+              lines: [lineOf({ id: 100, }),],
+            },);
+            /**
+             What the waiter answered.
+             */
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=0.15',
+                '--period-seconds=0.03',
+              ],
+            },);
+            expect(ran.status,).toBe(3,);
+            expect(ran.stderr,).toContain('the deadline passed',);
+            expect(ran.stderr,).toContain('run 100',);
+          },
+        },),
+        it({
+          name: 'waits for a list that is not there until the deadline',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            /**
+             What the waiter answered.
+             */
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                '--deadline-seconds=0.12',
+                '--period-seconds=0.03',
+              ],
+            },);
+            expect(ran.status,).toBe(3,);
+            expect(ran.stderr,).toContain('the deadline passed',);
+            expect(ran.stderr,).toContain('holds no line',);
+          },
+        },),
+      ],
+    },),
+  ],
+},);

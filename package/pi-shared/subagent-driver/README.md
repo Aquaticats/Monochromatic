@@ -6545,6 +6545,96 @@ once,
 before it makes anything
 (see the section "The git a session would run").
 
+### `keep-the-list-of-github-runs` and `wait-for-a-github-run`
+
+One program asks GitHub for this repository's newest runs and writes them into one shared list,
+so every session and agent reads that list instead of spending the account's 5,000 calls an hour.
+The list lives under the user's state folder and never in a scratch folder:
+`$XDG_STATE_HOME/pi-github-runs/runs.txt`,
+or `$HOME/.local/state/pi-github-runs/runs.txt` when `XDG_STATE_HOME` is unset or empty.
+Its first line is
+`# asked <ISO time>; id status conclusion | workflow | branch | commit | event | created | updated`,
+then one line per run newest first,
+at most 1,000 runs.
+A run that is not over is followed until it is over,
+also when newer runs push it off GitHub's first page.
+The file is replaced whole by a rename,
+so a reader never sees half of a list.
+
+`keep-the-list-of-github-runs` takes:
+
+- `--repository=<owner/name>`:
+  the repository whose runs are listed,
+  `Aquaticats/Monochromatic` by default.
+- `--file=<file>`:
+  the shared list's file,
+  the state file above by default.
+- `--seconds-between-asks=<n>`:
+  seconds between two asks of GitHub,
+  30 by default.
+
+It asks at once and then every `--seconds-between-asks`.
+An ask that fails is logged on standard error and the next ask goes on,
+so a refusal or an outage delays the list rather than ending its writer.
+
+Start it as a user unit with these caps,
+which are the ones the scratch writer's unit ran with:
+
+```sh
+# package/pi-shared/subagent-driver
+cd ~/Monochromatic &&
+systemd-run --user --unit=keep-the-list-of-github-runs \
+  --slice=agent-work.slice --collect --expand-environment=no \
+  --property=RuntimeMaxUSec=infinity --property=MemoryMax=600M \
+  --property=CPUQuota=50% --property=TasksMax=80 --property=IOWeight=1 \
+  --setenv=HOME=~ --setenv=PATH=~/Monochromatic/.cache/chromapm-bin:/usr/bin \
+  --working-directory=~/Monochromatic \
+  node ~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/keep-the-list-of-github-runs.mjs
+```
+
+`wait-for-a-github-run` takes:
+
+- `--run=<id>`:
+  the run's number,
+  required.
+- `--deadline-seconds=<n>`:
+  how long the wait may take,
+  required.
+- `--file=<file>`:
+  the shared list's file,
+  the state file above by default.
+- `--period-seconds=<n>`:
+  seconds between two looks at the list,
+  5 by default.
+- `--seconds-between-asks=<n>`:
+  seconds between two asks of the writer,
+  shared with `keep-the-list-of-github-runs` so a wait matches a custom ask interval,
+  30 by default.
+
+It never asks GitHub.
+When the list says the run is completed it prints the run's line on standard output,
+and ends `0` when the run succeeded and `1` when it completed with another conclusion.
+When the list's first line is older than `STALE_ASKS_IN_A_ROW` asks in a row should take,
+three asks by default,
+it ends `2` and says on standard error since when nobody has written the list and how to start the writer.
+When the deadline passes before the run is over it ends `3` and says so.
+
+```sh
+# package/pi-shared/subagent-driver
+node ~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/wait-for-a-github-run.mjs \
+  --run=<id> --deadline-seconds=3600
+```
+
+The two commands' unit tests are `src/github-runs-list.unit.test.ts`,
+which runs both with a stand-in `gh` on `PATH`,
+covering a new run,
+a run that ends,
+a run pushed off the first page,
+an ask that fails,
+a list that stands still,
+and the deadline.
+No test reaches GitHub and no test waits longer than the options make it wait.
+
 
 ## Files a run writes
 
