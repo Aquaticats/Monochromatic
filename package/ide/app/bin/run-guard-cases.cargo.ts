@@ -41,7 +41,7 @@ function findCargoResultLine(lines: readonly string[]): string | typeof NO_RESUL
 
 /**
  Reads the test count of cargo's own, outermost test run.
- 
+
  A test that starts the test executable again in a child process prints the child's own `running N tests` summary inside the parent's output; only the first summary belongs to the run cargo started.
  
  @returns the outer run count, or its absence sentinel
