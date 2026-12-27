@@ -59,14 +59,14 @@ use super::super::observe::{
     observe_tool,
     satisfies_lock,
 };
-/// Imports `write_tool_env` from `super::super::tool_env`.
-use super::super::tool_env::write_tool_env;
 /// Imports the settlement of the link beside the versions of a tool whose variable names its folder.
 use super::super::the_current_link_beside_versions::{
     CurrentLinkOutcome,
     foreign_entry_warning,
     settle_after_install,
 };
+/// Imports `write_tool_env` from `super::super::tool_env`.
+use super::super::tool_env::write_tool_env;
 /// Imports the recovery of a killed install and the newest-only rule applied to an older repository tool.
 use super::recovering_a_killed_install::{
     older_version_rule,
@@ -299,7 +299,9 @@ pub fn sync_tools(
                 Ok(CurrentLinkOutcome::ForeignEntry {
                     path,
                     description,
-                }) => report.warnings.push(foreign_entry_warning(&path, &description)),
+                }) => report
+                    .warnings
+                    .push(foreign_entry_warning(&path, &description)),
                 Ok(_) => {}
                 Err(error) => report
                     .failed
