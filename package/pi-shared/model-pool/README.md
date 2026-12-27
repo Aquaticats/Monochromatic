@@ -19,9 +19,7 @@ edit `src/models-the-pi-pools-run.ts` and nothing else:
 the packages in "Who reads it" follow at their next build,
 and no page repeats the ids.
 
-The owner asked for this on 2026-12-15 that the model/pool list be recorded in one place
-for the driver,
-the virtual model and whatever
+The owner asked on 2026-12-15 that this list is recorded in one place only
 ([the owner's words](../../../doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md#the-pool-list-is-written-in-one-place)).
 The decisions behind the entries are in
 [`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`][record].
