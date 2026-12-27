@@ -59,8 +59,9 @@ and the progress line written to standard output although the run failed are
 No single CSS tool handles all three requirements at once:
 
 1.  **Monorepo-aware `@import` resolution**:
-    off-the-shelf CSS tools resolve relative paths only,
-    not `node_modules` or package.json `exports`
+    resolves `node_modules` and `package.json` `exports`,
+    which off-the-shelf CSS tools do not
+    ([the tooling record](../../../doc/troubleshooting/css-tooling.md#bug-2-lightningcss-bundle-has-no-node_modules-resolution))
 2.  **Custom `@mixin`/`@apply` processing**:
     no standard plugin provides the mixin semantics this monorepo needs
 3.  **Browser-compatible**:

@@ -5,10 +5,11 @@ upstream bugs as GitHub issues.
 
 ## Why this is out of scope
 
-The CSS build (`packages/build-tool/css/`,
-`@monochromatic-dev/css-cli`) ran a LightningCSS-based pipeline for a
-while, then removed LightningCSS entirely in favour of a pure-JS PostCSS
-pipeline. LightningCSS no longer appears in any `package.json` or in the
+The CSS build ran a LightningCSS-based pipeline for a while,
+then removed LightningCSS entirely;
+the [CSS tooling record](../doc/troubleshooting/css-tooling.md#2026-07-22-postcss-replaced-by-the-in-house-css-edit-cst)
+holds that history and the in-house parser the build uses now.
+LightningCSS no longer appears in any `package.json` or in the
 lockfile. Two LightningCSS limitations forced the move:
 
 - `customAtRules` cannot coexist with `var()`. Configuring `@mixin`/`@apply`
@@ -20,13 +21,12 @@ lockfile. Two LightningCSS limitations forced the move:
   resolution only: no `node_modules` walk, no `exports`-field support, no
   workspace links. A cross-package monorepo `@import` cannot resolve.
 
-The first workaround stacked PostCSS (for mixins) and oxc-resolver (for import
-resolution) on top of LightningCSS. That stack carried its own failures (a
-pnpm-isolated-mode symlink loss for oxc-resolver) and ran three tools where one
-would do. The pure-JS PostCSS pipeline replaced all of it: a custom PostCSS
-plugin handles `@import` inlining with an in-house `node_modules` resolver, and
-PostCSS handles `@mixin`/`@apply`. No native binary, no LightningCSS, no
-oxc-resolver in the CSS build.
+The first workaround stacked PostCSS and oxc-resolver on top of LightningCSS,
+ran three tools where one would do,
+and carried its own pnpm-isolated-mode symlink loss;
+[the CSS tooling record](../doc/troubleshooting/css-tooling.md#css-mixinapply-in-a-pnpm-monorepo-lightningcss-customatrules-var-bug-no-node_modules-resolver)
+keeps that history.
+No native binary, no LightningCSS and no oxc-resolver remain in the CSS build.
 
 With LightningCSS removed, its bugs no longer affect this workspace. A local
 GitHub issue tracking an upstream LightningCSS fix has nothing to act on: even
@@ -36,14 +36,14 @@ therefore issue clutter.
 
 ## What we use instead
 
-- The in-house `@monochromatic-dev/css-cli` package: pure-JS PostCSS
-  pipeline, no native binary. `docs/troubleshooting/css-tooling.md` holds the
-  full history of why each candidate (LightningCSS, oxc-resolver under pnpm
+- The in-house `@monochromatic-dev/css-cli` package over
+  `@monochromatic-dev/css-core-edit`: a pure-JS pipeline, no native binary.
+  [The CSS tooling record](../doc/troubleshooting/css-tooling.md#2026-07-22-postcss-replaced-by-the-in-house-css-edit-cst)
+  holds the full history of why each candidate (LightningCSS, oxc-resolver under pnpm
   isolated mode, Vite/Astro) was tried and dropped.
-- For mixin processing: PostCSS plugins on the source CSS
-  (`packages/build-tool/css/src/mixin.ts`).
+- For mixin processing: `package/css/cli/src/mixin.ts`.
 - For `@import` resolution: the in-house resolver in
-  `packages/build-tool/css/src/package-resolver.ts`.
+  `package/css/cli/src/package-resolver.ts`.
 
 ## Examples of this category
 
