@@ -468,8 +468,7 @@ fn a_file_that_changes_between_read_and_publish_makes_the_run_replan() {
 ///  A view answers a second listing and a second read of one path with the first snapshot it took.
 /// Why:
 ///  Rules repeat the same directory listings and manifest reads,
-///  and reading them again costs one
-///  readdir and lstat per entry and one open per file for no new answer.
+///  and reading them again costs one readdir and lstat per entry and one open per file for no new answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
