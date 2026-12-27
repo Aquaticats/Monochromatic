@@ -1,0 +1,11 @@
+name: temporary-plutil-check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  plutil:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: plutil -lint package/music-player/desktop-app/macos/Info.plist
