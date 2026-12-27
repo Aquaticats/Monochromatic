@@ -32,8 +32,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_with_overlay;
 use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed::stored_commit_fields;
-use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed_the_commit_made_again::BuildSite;
-use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed_the_commit_made_again::rebuilt_onto;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::conflicts_of_merge_tree;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree_attributes::{
@@ -388,28 +386,23 @@ pub fn onto(
                 ),
             };
         }
-        let Ok(commit_scratch) = tempfile::tempdir_in(message_folder.path()) else {
-            return Replay::Cannot {
-                because: String::from(
-                    "a temporary directory for the commit message cannot be made",
-                ),
-            };
-        };
-        let site: BuildSite<'_> = BuildSite {
-            context: git,
-            cwd: held.repository.as_path(),
-            scratch: commit_scratch.path(),
-            signing: None,
-        };
-        match rebuilt_onto(&fields, &site, merged.as_str(), head.as_str()) {
+        match crate::the_background_commit_helper::landing_commits::held_commit_replay_member::write_carried_commit(
+            git,
+            held,
+            &fields,
+            prepared.as_str(),
+            merged.as_str(),
+            head.as_str(),
+            message_folder.path(),
+        ) {
             Ok(rebuilt) => {
                 written.push(rebuilt.clone());
                 head = rebuilt;
                 base = prepared.clone();
             }
-            Err(_stop) => {
+            Err(because) => {
                 return Replay::Cannot {
-                    because: format!("the commit made from {prepared} could not be written"),
+                    because,
                 };
             }
         }

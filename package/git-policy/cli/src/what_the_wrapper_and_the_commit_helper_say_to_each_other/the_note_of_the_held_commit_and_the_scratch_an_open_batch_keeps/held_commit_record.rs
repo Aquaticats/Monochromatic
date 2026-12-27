@@ -331,24 +331,15 @@ fn paths(
 fn parse(text: &str) -> Option<Held> {
     let mut behind_seqs: Vec<u64> = Vec::new();
     for item in items(text, "behindSeqs") {
-        let Ok(sequence) = item.parse::<u64>() else {
-            continue;
-        };
-        behind_seqs.push(sequence);
+        behind_seqs.push(item.parse::<u64>().unwrap_or(0));
     }
     let mut behind_captures: Vec<u64> = Vec::new();
     for item in items(text, "behindCaptures") {
-        let Ok(capture) = item.parse::<u64>() else {
-            continue;
-        };
-        behind_captures.push(capture);
+        behind_captures.push(item.parse::<u64>().unwrap_or(0));
     }
     let mut captures: Vec<u64> = Vec::new();
     for item in items(text, "captures") {
-        let Ok(capture) = item.parse::<u64>() else {
-            continue;
-        };
-        captures.push(capture);
+        captures.push(item.parse::<u64>().unwrap_or(0));
     }
     return Some(Held {
         seq: value_of(text, "seq")?.parse::<u64>().ok()?,

@@ -23,6 +23,12 @@
     "file": "held_commit_base_behind",
     "why": "It builds the tree a held commit is merged from on the paths it names when it was held behind earlier held commits, so a second pathspec commit of one file does not conflict with the first for ever."
   },
+  "native/the_background_commit_helper/landing_commits/held_commit_replay_member.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "held_commit_replay_member",
+    "why": "It writes one carried commit of a held batch with its own message scratch folder, so each member has a scratch folder of its own."
+  },
   "native/the_background_commit_helper/landing_commits/held_commit_settle_the_entries_still_ours.rs": {
     "crate": "cli",
     "folder": "landing_commits",

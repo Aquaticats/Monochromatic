@@ -297,11 +297,10 @@ run the real Git unchanged.
   "Retry after a moved branch").
   Concurrent commits from several worktrees or sessions therefore never overwrite each other,
    and none waits for another.
-  When an earlier commit of the branch is held behind a lock,
-   a second held commit carries the paths it names from that earlier held commit as its merge base
-   (`held_commit_base_behind.rs`),
-   so the second file version lands on the same lines as it would after the first without a lock;
-   on a detached HEAD it expects the commit the earlier batch landed.
+  When two commits of one file are held behind a lock and one was written before the other,
+   both changes land when the later commit read the file after the earlier one,
+   and otherwise the earlier change is kept or Git names the file as a conflict;
+   on a detached HEAD a later held commit expects the commit the earlier batch landed.
   The index update of a carried commit compares entries with the branch value it moved from,
    so after two held commits of one file `git status` matches the second commit.
   The wrapper takes no lock of its own:

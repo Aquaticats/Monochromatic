@@ -6,6 +6,9 @@
 //! - `held_commit_base_behind.rs`:
 //!   the merge base a held commit uses for the paths it names when it was held behind earlier held commits.
 //!
+//! - `held_commit_replay_member.rs`:
+//!   writing one carried commit of a held batch with its own message scratch folder.
+//!
 //! - `held_commit_replay.rs`:
 //!   the change of a held commit put onto the branch as it is now,
 //!   when that branch moved while the lock stood.
@@ -683,6 +686,9 @@ pub mod service_scratch_ref_marker_of_a_batch;
 
 /// The merge base a held commit uses for the paths it names when it was held behind earlier held commits.
 pub mod held_commit_base_behind;
+
+/// Writing one carried commit of a held batch with its own message scratch folder.
+pub mod held_commit_replay_member;
 
 /// The change of a held commit put onto the branch as it is now,
 /// when that branch moved while the lock stood.
