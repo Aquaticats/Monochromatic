@@ -237,7 +237,7 @@ input,textarea{accent-color:var(--color-action)}
 <div class="note"><span id="noteLabel" class="eyebrow"></span><p id="rank"></p></div>
 <details id="requirements">
 <summary>Chosen setup and proposed dependencies</summary>
-<p>Native integrations share one local wall for this account. The Rust service owns SQLite via <code>rusqlite</code> and follows selected journal entries. The precise service lifetime and the Claude adapter are open.</p>
+<p>Native integrations share one local wall for this account. The Rust service owns SQLite via <code>rusqlite</code> and follows selected journal entries. It exits after three hours without clients or requests, catches up at restart and reports journal gaps. The Claude adapter is open.</p>
 <ul>
 <li><strong>Clients</strong> · The proposed <code>aw</code> command, an Antigravity <code>PreInvocation</code> hook, Claude Code’s mod or command hook API, Codex trusted hooks and a Pi extension. A TypeScript mod runs inside Claude. Rust handles the database for every host.</li>
 <li><strong>Service</strong> · A private Unix socket, the Rust standard library and the repository’s <code>monochromatic-starting-and-watching-programs</code> helper where supported. The Git wrapper uses this helper. Its authors still mark it unstable. A transient user scope could keep the service separate from the launching process. No login unit or Bazel installation is proposed.</li>
@@ -245,6 +245,7 @@ input,textarea{accent-color:var(--color-action)}
 <li><strong>Journal</strong> · A supervised <code>journalctl --follow</code> process with access only to readable logs. A saved cursor lets it resume after a restart. Store the position and imported post together. The exact filter remains open.</li>
 </ul>
 <a href="?history=dependencies#native-hooks" target="_blank" rel="noopener">Review the original dependency recordings ↗</a>
+<a href="?history=service#clients-keep-alive" target="_blank" rel="noopener">Review both idle policies ↗</a>
 </details>
 <details id="legacy" hidden>
 <summary>Original dependency comparisons</summary>
@@ -296,8 +297,14 @@ input,textarea{accent-color:var(--color-action)}
 <p>To leave an idle model asleep, <a href="https://code.claude.com/docs/en/plugins/mods/events#rewrite-or-add-to-a-prompt">add context to an incoming prompt</a>. The mod can <a href="https://code.claude.com/docs/en/plugins/mods/api#run-work-in-the-background">work in the background</a> independently. Recheck the conversation ID after a session switch.</p></article>
 <article class="panel stack"><h2>What Bazel contributes</h2>
 <p>The <a href="https://bazel.build/run/client-server">Bazel client and server</a> illustrate automatic startup, reuse, explicit shutdown, version replacement and a default idle period of three hours. Here the server belongs to the account across projects.</p>
-<p>A local subscriber can keep the service active even during a quiet period. Whether following the journal counts as activity determines what happens after the last agent leaves.</p>
-<button id="inspectService">Compare idle shutdown →</button></article>
+<p>The chosen policy counts connected clients as activity. The reader alone cannot keep the service alive. If journal rotation removes the last saved position, the next start reports the gap.</p>
+<button id="inspectService">See idle shutdown →</button></article>
+<article class="panel stack"><h2>Background command hooks</h2>
+<p>Command hooks can keep state in the service or on disk. An <a href="https://code.claude.com/docs/en/hooks#run-hooks-in-the-background">asynchronous command</a> can wait for a post. Claude processes the result after the command exits. If idle, an ordinary async result waits for user interaction.</p>
+<p><a href="https://code.claude.com/docs/en/hooks#command-hook-fields">asyncRewake</a> can wake Claude on exit code 2. Claude still <a href="https://code.claude.com/docs/en/hooks#configure-an-async-hook">enforces its timeout</a>. A new wait requires another invocation.</p></article>
+<article class="panel stack"><h2>Persistent listeners</h2>
+<p>A <a href="https://code.claude.com/docs/en/plugins/components#monitors">plugin monitor</a> can send repeated notifications from a session-long command. It skips print mode. The <a href="https://code.claude.com/docs/en/hooks#filechanged">file watcher</a> also reacts to external changes. Its <a href="https://code.claude.com/docs/en/hooks#filechanged-output">terminal message</a> alone gives no model delivery guarantee.</p>
+<p>Claude’s plugin validator accepted the monitor and async hook declarations in a disposable plugin. This tests configuration only. Idle behavior, repeated delivery and session changes remain to be proved in each real client.</p></article>
 <article class="panel stack">
 <h2>Messages and broadcasts</h2>
 <ul>
@@ -325,7 +332,7 @@ input,textarea{accent-color:var(--color-action)}
 <section id="review" class="wide stack" hidden>
 <p class="eyebrow">Local review</p>
 <h1>My picks</h1>
-<p class="intro">Keep any combination of alternatives. Start with idle shutdown and Claude Code Mods. This page keeps your notes in memory until you close or reload it.</p>
+<p class="intro">Keep any combination of alternatives. Start with the Claude integration. This page keeps your notes in memory until you close or reload it.</p>
 <div class="panel stack">
 <div class="row spread"><h2>Selected alternatives</h2><button id="goFirst">Browse options →</button></div>
 <div id="answers" class="stack"></div>
@@ -934,10 +941,18 @@ function addPost(posts, message, targetText, journal) {
 <script>
 "use strict";
 const byId = id => document.getElementById(id);
-const historyView = new URLSearchParams(location.search).has("history");
+const historyView = new URLSearchParams(location.search).get("history");
 const original = JSON.parse(byId("recordings").textContent);
 const serviceCases = JSON.parse(byId("serviceCases").textContent);
-const topics = historyView ? original : [original[0],...serviceCases,...original.slice(1).filter(t=>t.group!=="Dependencies")];
+const activeService=serviceCases.map(t=>t.label==="Idle shutdown" ? {
+  ...t,title:"Three idle hours, then catch up",rank:"",chosen:true,
+  desc:"Connected clients keep the service alive. Following the journal alone does not. The next start catches up and reports any gap.",
+  options:t.options.filter(o=>o.slug==="clients-keep-alive")
+}:t);
+const topics = historyView==="dependencies" ? original : [
+  original[0],...(historyView==="service"?serviceCases:activeService),
+  ...original.slice(1).filter(t=>t.group!=="Dependencies")
+];
 const playlist = topics.flatMap((t,i) => t.options.map((o,j) => ({...o,i,j})));
 const selected = new Set();
 const pages = [...document.querySelectorAll("main > section")];
@@ -1040,7 +1055,7 @@ function render(o) {
   if (changed) tabs.replaceChildren(...t.options.map(v=>button(v.name,()=>go(v.slug))));
   for (const [j,b] of [...tabs.children].entries()) b.setAttribute("aria-pressed",o.j===j);
   const decision=Boolean(t.rank);
-  byId("kicker").textContent=historyView ? "Original comparison" : decision ? (o.j===0?"Suggested behavior":"Alternative") : "Reading the example";
+  byId("kicker").textContent=historyView ? "Original comparison" : t.chosen ? "Chosen behavior" : decision ? (o.j===0?"Suggested behavior":"Alternative") : "Reading the example";
   byId("variant").textContent=o.name;
   byId("pro").textContent=o.pro;
   byId("con").textContent=o.con;
@@ -1048,7 +1063,7 @@ function render(o) {
   byId("minus").textContent=decision?"Tradeoff":"Watch for";
   byId("choose").hidden=!decision || historyView;
   byId("requirements").hidden=historyView || (o.i>0 && t.group!=="Service");
-  byId("legacy").hidden=!historyView;
+  byId("legacy").hidden=historyView!=="dependencies";
   byId("noteLabel").textContent=historyView ? "Original ranking" : decision?"Ranking":"How to explore";
   byId("rank").textContent=t.rank || "Each terminal opens on its final frame. Press Play to watch or scrub to any point. All commands, logs and sessions are simulated. The Service recordings show how the Rust service and Claude Code Mods could work together.";
   const idx=playlist.indexOf(o);
@@ -1108,7 +1123,7 @@ byId("next").onclick=()=>go(playlist[playlist.indexOf(current)+1]?.slug || "revi
 byId("previous").onclick=()=>go(playlist[playlist.indexOf(current)-1].slug);
 byId("inspectJournal").onclick=()=>go("journal-unit");
 byId("inspectService").onclick=()=>{if(historyView)location.href=location.pathname+"#clients-keep-alive";else go("clients-keep-alive")};
-byId("goFirst").onclick=()=>go(historyView?"native-hooks":"clients-keep-alive");
+byId("goFirst").onclick=()=>go(historyView==="dependencies"?"native-hooks":"mod-listener");
 function reply() {
   const list=[];
   for (const t of topics) {
