@@ -4450,8 +4450,8 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
             world.repo.as_path(),
             &["show", format!("HEAD:{file}").as_str()]
         ),
-        "first\nsecond",
-        "the second commit keeps its own content"
+        "base\nsecond",
+        "the second commit's own version of the file landed"
     );
     assert_eq!(
         git_text(world.repo.as_path(), &["status", "--porcelain=v1"]),
@@ -4595,7 +4595,18 @@ fn a_held_second_commit_that_takes_the_first_change_back_lands_its_own_version()
 ///  commit's change on those paths from the old tip.
 #[test]
 fn a_held_second_commit_combines_with_another_commit_that_landed_between() {
-    let (world, lock) = base_world("service-land-second-other-commit-between");
+    let world: World = world("service-land-second-other-commit-between");
+    std::fs::write(
+        world.repo.join("f.txt"),
+        b"base one\none\ntwo\nthree\nfour\n",
+    )
+    .expect("base file");
+    git(world.repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        world.repo.as_path(),
+        &["commit", "--quiet", "--message=base"],
+    );
+    let lock: PathBuf = world.repo.join(".git/refs/heads/main.lock");
     plant_lock(lock.as_path());
     let first: CommitRequest = request(&world, "first", "f.txt", "first\none\ntwo\nthree\nfour\n");
     let _held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
