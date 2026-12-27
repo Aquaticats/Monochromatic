@@ -138,12 +138,35 @@ pub fn pants_task_command_of(
     return format!("pants --no-pantsd export-codegen //package/{relative}:{task}");
 }
 
+/// Whether Cargo's refusal says a locked package is not on this computer.
+/// Why:
+///  A cold cargo cache refuses with the same nonzero status as a stale lock,
+///  and its remedy is a download rather than recording versions again.
+fn refusal_names_missing_download(refusal: &str) -> bool {
+    return refusal.contains("no matching package named `")
+        || refusal.contains("failed to download `");
+}
+
+/// The command that downloads one sidecar's locked packages.
+/// Why:
+///  The diagnostic names the sidecar's own manifest from the repository root,
+///  so a person copies the command without naming their checkout path.
+///
+pub fn cargo_fetch_command_of(directory: &str) -> String {
+    let marker: &str = "/package/";
+    let manifest: String = match directory.rfind(marker) {
+        Some(index) => format!("{}/Cargo.toml", &directory[index + 1..]),
+        None => format!("{directory}/Cargo.toml"),
+    };
+    return format!("cargo fetch --locked --manifest-path {manifest}");
+}
+
 /// What:
 ///  The diagnostic lines for one sidecar's disagreement.
 /// Why:
 ///  Each line names the subject version,
 ///  the sidecar's versions or Cargo's refusal,
-///  and the task that refreshes the sidecar lock.
+///  and the task that refreshes the sidecar lock or the command that downloads its packages.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,10 +181,20 @@ pub fn describe_problem(
         Some(name) => name.to_string_lossy().into_owned(),
         None => String::new(),
     };
-    let mut lines: Vec<String> = vec![format!(
-        "{}: its Cargo.lock no longer agrees with {}/Cargo.lock",
-        problem.sidecar, subject
-    )];
+    let missing_download: bool = !problem.refusal.is_empty()
+        && refusal_names_missing_download(problem.refusal.as_str());
+    let header: String = if missing_download {
+        format!(
+            "{}: its locked packages are not all on this computer",
+            problem.sidecar
+        )
+    } else {
+        format!(
+            "{}: its Cargo.lock no longer agrees with {}/Cargo.lock",
+            problem.sidecar, subject
+        )
+    };
+    let mut lines: Vec<String> = vec![header];
     for dependency in &problem.stale {
         let found: String = match &dependency.found {
             Some(versions) => format!("where it locks {}", versions.join(", ")),
@@ -176,10 +209,17 @@ pub fn describe_problem(
         lines.push(format!("  cargo refused the lock: {}", problem.refusal));
     }
     let directory_text: String = problem.directory.to_string_lossy().into_owned();
-    let command: String = pants_task_command_of(directory_text.as_str(), "lock.members");
-    lines.push(format!(
-        "Run `{command}` to record these versions, then commit its Cargo.lock."
-    ));
+    if missing_download {
+        let command: String = cargo_fetch_command_of(directory_text.as_str());
+        lines.push(format!(
+            "Run `{command}` to download its locked packages."
+        ));
+    } else {
+        let command: String = pants_task_command_of(directory_text.as_str(), "lock.members");
+        lines.push(format!(
+            "Run `{command}` to record these versions, then commit its Cargo.lock."
+        ));
+    }
     return Ok(lines.join("\n"));
 }
 

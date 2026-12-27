@@ -108,7 +108,10 @@ pub fn refusal_line(stderr: &str) -> String {
 /// Why:
 ///  The record fixes whether the subject asks for its normal and build graph across all targets or
 ///  whether a sidecar asks for locked metadata,
-///  both with `--locked --offline`.
+///  both with `--locked --offline`:
+///  `--locked` makes Cargo refuse a lock its manifest moved past instead of writing a new one,
+///  and `--offline` keeps the read off the network,
+///  so a package this computer lacks is refused rather than downloaded here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

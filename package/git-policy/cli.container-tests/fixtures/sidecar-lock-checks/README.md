@@ -34,6 +34,9 @@ and the package directory entry point in `native-sidecar-locks.ts`.
 Real `cargo` runs in these fixtures never write a lock file.
 Every command passes `--locked` and `--offline`.
 No policy edit or lock regeneration runs.
+The `describeProblem` cases added after the port name a package the offline cache lacks as a missing download
+with the `cargo fetch --locked` command,
+while a stale lock keeps the `lock.members` advice.
 
 ## Capture and stability
 
