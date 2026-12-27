@@ -2419,7 +2419,7 @@ adhoc_tool(
         "//package/monorepo-task/pants-build:build",
         "//package/mutation-test/cli:build",
         "//package/mutation-test/cli-unused-export:build",
-        "//package/mvm/cli:build",
+        "//package/mvm/cli:build.js",
         "//package/open-code-review-issue/cli:build",
         "//package/pi-plugin/spawn:build",
         "//package/pi-shared/subagent-driver:build",
