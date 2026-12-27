@@ -2261,11 +2261,10 @@ that restore reads the saved session (`SessionStore`) and loads the saved track 
 and a Play request that arrives before the library scan has delivered anything
 is answered from the saved session alone.
 
-That answer is media3's own playback-resumption contract.
+That answer is media3's playback-resumption contract;
+[the troubleshooting note][resumption-conditions] has its conditions and the hooks.
 `BrainPlayer` advertises `COMMAND_SET_MEDIA_ITEM`,
-because media3 asks `MediaSession.Callback.onPlaybackResumption`
-only when the player can read its current item and take one;
-`PlatformSessionCallback` overrides that callback
+and `PlatformSessionCallback` overrides `MediaSession.Callback.onPlaybackResumption`
 and asks `SavedSessionResume`
 (`SavedSessionResume.kt`).
 The decision itself is `resumptionFor` in `core/PlaybackResumption.kt`:
@@ -2298,41 +2297,24 @@ and the playback mode,
 which `RestoredSecondSurvivesRestartTest` and Rust
 `engine_tests::a_sought_second_is_reported_as_soon_as_it_is_asked_and_until_the_worker_applies_it` pin.
 
-That paused load is not enough on its own,
-which the owner's Pixel 6 run of 2026-12-03 showed:
-the media key reached the app,
-the saved track was loaded,
-and `dumpsys media_session` still reported `state=NONE(0)` with no description,
-because media3 reports the platform session's state and description from the player it holds,
-and this player built its timeline only from the library's queue.
-Two more things therefore keep the resumed track visible and playing:
+That paused load is not enough on its own:
 `PlayerController.snapshot` reports the loaded track as its single item while the queue names no current track,
 under the display path the session saves beside the track's URI (`Session.selectedDisplay`,
 `PlayerController.currentDisplayPath`),
 so the player's state is ready and the notification names the track;
-and `PlayerController.reconcileBuilt` keeps a loaded track that a scan batch does not list while a scan is still
+`PlayerController.reconcileBuilt` keeps a loaded track that a scan batch does not list while a scan is still
 delivering batches,
 because a streaming scan publishes only the tracks it has found so far.
 A store written before the display path was saved shows the last segment of the URI until the scan names the track.
+The owner's Pixel 6 run of 2026-12-03 showed why,
+and [the troubleshooting note][resumption-holds-item] records it.
 
-What happens after the resumed track reaches its last frame is the other half of the same run:
-the saved track played from its saved second to its end
-(that run's `dumpsys media_session` reported `state=PAUSED` at `position=8019`,
-the track's own length,
-and its log holds `track ended; advancing`),
-and then nothing could play again,
-because the engine keeps its ended state until a load or a seek
-so every later Play opened its gate into an empty ring.
-Two rules keep the session playable:
-`PlayerController.stopAtScopeEnd` seeks the track the engine still holds back to its start
-when the queue has nothing to ready,
-which is the rewind D2 already asks for at the end of a folder,
-so the deck shows the saved track paused at 0:00;
-and `PlayerController.playLoadedTrack`,
-the one play both the deck and the media session use,
-seeks to the start first when the playhead already sits at the end of the track
-(`sitsAtItsEnd` in `core/PlaybackResumption.kt`),
-so a saved position at the very end is started over on the first Play.
+After a resumed track plays to its last frame,
+`PlayerController.stopAtScopeEnd` seeks the held track back to its start when the queue has nothing to ready,
+and `PlayerController.playLoadedTrack` seeks a track already at its end to the start first
+(`sitsAtItsEnd` in `core/PlaybackResumption.kt`).
+[The troubleshooting note][resumption-runs] records the ended engine,
+the device run and the rewind rules behind them.
 
 The manifest carries media3's `MediaButtonReceiver`,
 which the installed release documents as how a media key reaches the app
@@ -2574,20 +2556,19 @@ and it is reported once,
 in plain words,
 with no retry button.
 
-The charging sweep measures with one thread on every core while nobody uses the phone or the player is in front
-and the only app visible,
-and with one thread otherwise (D173,
+Both measuring jobs take their thread count from the phone state (`severalMayMeasure`):
+the charging sweep uses one thread for every core while nobody uses the phone
+or the player is in front and the only app visible,
+and one thread otherwise (D173,
 `PlayerInFront.kt`);
-its reads wait behind the playing song's.
-The visible sweep in `PeakSweepService` measures with `max(2, cores / 2)` threads (`FOREGROUND_SWEEP_WORKERS`),
-also reading behind the playing song's;
-one place makes both jobs' threads (`MeasuringSweepThreads.kt`).
-What decides the number of threads decides their priority too,
-asked before each song on the thread that measures it (`takeMeasuringSeat`):
-several threads measure at nice 9
-(`SEVERAL_MEASURE_PRIORITY`,
-one step above `THREAD_PRIORITY_BACKGROUND` 10),
-and one thread measures at `THREAD_PRIORITY_LOWEST` (nice 19).
+the visible sweep in `PeakSweepService` uses `max(2, cores / 2)` threads (`FOREGROUND_SWEEP_WORKERS`);
+one place makes both jobs' threads (`MeasuringSweepThreads.kt`),
+and both ask `takeMeasuringSeat` before each song for their priority:
+nice 9 (`SEVERAL_MEASURE_PRIORITY`,
+one step above `THREAD_PRIORITY_BACKGROUND` 10) while several may measure,
+and `THREAD_PRIORITY_LOWEST` (nice 19) while one does.
+[The decision page](DECISION.peak-sweep-parallelism.md#what-the-jobs-do-now)
+has the source lines and reasons behind them.
 On the owner's Pixel 6 the lowest priority was kept on the four small cores:
 130.9 songs a minute at default priority with 4 threads,
 55.5 at the lowest with 4,
@@ -2687,6 +2668,9 @@ refreshing an open query and refusing updates from a replaced library.
 The [Pixel 6 measurements][pixel-search] cover the minified build and the phone's media library.
 
 [pixel-search]: ../../../doc/planning/music-player-shared-search-on-uniffis-jni-backend.md#8-verify-on-the-device
+[resumption-conditions]: ../../../doc/troubleshooting/music-player-android-media3-playback-resumption-requirements.md#the-player-must-be-able-to-take-one-media-item
+[resumption-holds-item]: ../../../doc/troubleshooting/music-player-android-media3-playback-resumption-requirements.md#the-player-must-hold-an-item-before-the-session-reports-anything
+[resumption-runs]: ../../../doc/troubleshooting/music-player-android-media3-playback-resumption-requirements.md#the-runs-on-the-device-that-confirmed-it
 
 ### Search field caret
 
