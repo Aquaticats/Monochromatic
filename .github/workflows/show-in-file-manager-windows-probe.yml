@@ -37,6 +37,98 @@ jobs:
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
         run: cargo clippy --all-targets -- -D warnings
+      - name: Probe explorer with raw select arguments
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $shots = Join-Path $env:GITHUB_WORKSPACE 'screenshots-show-in-file-manager'
+          New-Item -ItemType Directory -Force -Path $shots | Out-Null
+          $root = Join-Path $env:RUNNER_TEMP 'show-in-file-manager-probe'
+          $folder = Join-Path $root 'music folder, equals=日本語'
+          $other = Join-Path $root 'other folder'
+          New-Item -ItemType Directory -Force -Path $folder, $other | Out-Null
+          $names = @(
+            'song 000 space.mp3',
+            'song,000,comma.mp3',
+            'song=000=equals.mp3',
+            '日本語の歌 000.mp3',
+            '歌 000, equals=space 日本語.mp3',
+            'song&000&amp.mp3',
+            'song%000%percent.mp3',
+            'song#000#hash.mp3',
+            "song'000'quote.mp3",
+            'song (1).mp3'
+          )
+          foreach ($name in $names) { Set-Content -LiteralPath (Join-Path $folder $name) -Value '' }
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          function Close-Explorer {
+            $shell = New-Object -ComObject Shell.Application
+            foreach ($w in @($shell.Windows())) { try { $w.Quit() } catch {} }
+            Start-Sleep -Milliseconds 600
+          }
+          function Get-Selected([string]$wanted) {
+            $shell = New-Object -ComObject Shell.Application
+            $found = @()
+            foreach ($w in @($shell.Windows())) {
+              try {
+                $doc = $w.Document
+                $shown = $doc.Folder.Self.Path
+                if ($shown -and $shown.ToLower() -eq $wanted.ToLower()) {
+                  foreach ($item in $doc.SelectedItems()) { $found += $item.Path }
+                }
+              } catch {}
+            }
+            return $found
+          }
+          function Start-Explorer([string]$argsLine) {
+            $psi = New-Object System.Diagnostics.ProcessStartInfo
+            $psi.FileName = 'explorer.exe'
+            $psi.Arguments = $argsLine
+            $psi.UseShellExecute = $false
+            $p = [System.Diagnostics.Process]::Start($psi)
+            $p.WaitForExit()
+          }
+          function Take-Shot([string]$name) {
+            Start-Sleep -Milliseconds 1200
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $bmp.Save((Join-Path $shots $name), [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+          }
+          Close-Explorer
+          foreach ($case in @('none', 'other')) {
+            foreach ($name in $names) {
+              Close-Explorer
+              if ($case -eq 'other') {
+                Start-Explorer "`"$other`""
+                for ($i = 0; $i -lt 40; $i++) {
+                  $shell = New-Object -ComObject Shell.Application
+                  $open = @($shell.Windows() | Where-Object { try { $_.Document.Folder.Self.Path -eq $other } catch { $false } })
+                  if ($open.Count -gt 0) { break }
+                  Start-Sleep -Milliseconds 250
+                }
+              }
+              $path = Join-Path $folder $name
+              Start-Explorer "/select,`"$path`""
+              $selected = @()
+              for ($i = 0; $i -lt 40; $i++) {
+                $selected = @(Get-Selected $folder)
+                if ($selected.Count -gt 0) { break }
+                Start-Sleep -Milliseconds 250
+              }
+              Write-Output "CASE=$case NAME=$name SELECTED=$($selected -join '|')"
+              if ($selected.Count -ne 1 -or $selected[0] -ne $path) { throw "not selected: $case $name -> $($selected -join '|')" }
+              if ($name -in @('song 000 space.mp3', 'song,000,comma.mp3', '日本語の歌 000.mp3')) {
+                $label = if ($name -like '*space*') { 'space' } elseif ($name -like '*comma*') { 'comma' } else { 'japanese' }
+                Take-Shot "$case-$label.png"
+              }
+            }
+          }
+          Close-Explorer
+
       - name: Run the package tests on Windows
         working-directory: package/show-in-file-manager/core-rust
         shell: bash
