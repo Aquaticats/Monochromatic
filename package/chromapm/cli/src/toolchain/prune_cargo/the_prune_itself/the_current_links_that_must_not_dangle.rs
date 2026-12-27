@@ -15,8 +15,6 @@ use std::fs;
 /// Imports the owned path type.
 use std::path::PathBuf;
 
-/// Imports the version order the newest-finished choice uses.
-use crate::version::compare_versions;
 /// Imports the link name `current`.
 use super::super::super::cargo_installs::CURRENT_LINK_NAME;
 /// Imports the toolchain error type.
@@ -37,6 +35,8 @@ use super::super::the_version_directories_under_the_toolchain_root::{
 /// Imports what the known locks name,
 /// which holds the programs a copy's finish is read by.
 use super::super::what_the_known_locks_name::NamedByTheLocks;
+/// Imports the version order the newest-finished choice uses.
+use crate::version::compare_versions;
 
 /// What:
 /// Whether `version` of `tool` is a finished copy this run keeps,
@@ -125,19 +125,19 @@ pub(super) fn settle_current_links(
             .map(|copies| return copies.bins.as_slice())
             .unwrap_or(&[]);
         let first_bin: &str = bins.first().map(String::as_str).unwrap_or("");
-        let chosen: Option<String> =
-            if finished_and_kept(tool, &named_version, &planned_here, bins) {
-                Some(named_version)
-            } else {
-                let mut candidates: Vec<String> = Vec::new();
-                for listed_version in &tool.versions {
-                    if finished_and_kept(tool, &listed_version.name, &planned_here, bins) {
-                        candidates.push(listed_version.name.clone());
-                    }
+        let chosen: Option<String> = if finished_and_kept(tool, &named_version, &planned_here, bins)
+        {
+            Some(named_version)
+        } else {
+            let mut candidates: Vec<String> = Vec::new();
+            for listed_version in &tool.versions {
+                if finished_and_kept(tool, &listed_version.name, &planned_here, bins) {
+                    candidates.push(listed_version.name.clone());
                 }
-                candidates.sort_by(|left, right| return compare_versions(right, left));
-                candidates.first().cloned()
-            };
+            }
+            candidates.sort_by(|left, right| return compare_versions(right, left));
+            candidates.first().cloned()
+        };
         match chosen {
             Some(version) => {
                 point_current_link_at_version(&tool.directory, &version, first_bin)?;
