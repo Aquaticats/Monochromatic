@@ -104,6 +104,44 @@ pub(crate) fn webm_file() -> Vec<u8> {
     return mkv_document("webm", "Webm Song");
 }
 
+/// Builds a small Matroska film with a moving picture track and one sound track of `audio_codec`.
+pub(crate) fn mkv_film_file(audio_codec: &str) -> Vec<u8> {
+    let ebml_header = ebml(
+        &[0x1A, 0x45, 0xDF, 0xA3],
+        &ebml_string(&[0x42, 0x82], "matroska"),
+    );
+    let mut info_payload = ebml_string(&[0x4D, 0x80], "test");
+    info_payload.extend_from_slice(&ebml_string(&[0x57, 0x41], "test"));
+    info_payload.extend_from_slice(&ebml(&[0x44, 0x89], &5000.0f64.to_be_bytes()));
+    let info = ebml(&[0x15, 0x49, 0xA9, 0x66], &info_payload);
+    let mut video_payload = ebml_uint(&[0xB0], 640);
+    video_payload.extend_from_slice(&ebml_uint(&[0xBA], 480));
+    let mut video_track = ebml_uint(&[0xD7], 1);
+    video_track.extend_from_slice(&ebml_uint(&[0x73, 0xC5], 1));
+    video_track.extend_from_slice(&ebml_uint(&[0x83], 1));
+    video_track.extend_from_slice(&ebml_string(&[0x86], "V_VP9"));
+    video_track.extend_from_slice(&ebml(&[0xE0], &video_payload));
+    let mut audio_payload = ebml(&[0xB5], &48_000.0f64.to_be_bytes());
+    audio_payload.extend_from_slice(&ebml_uint(&[0x9F], 2));
+    audio_payload.extend_from_slice(&ebml_uint(&[0x62, 0x64], 16));
+    let mut audio_track = ebml_uint(&[0xD7], 2);
+    audio_track.extend_from_slice(&ebml_uint(&[0x73, 0xC5], 2));
+    audio_track.extend_from_slice(&ebml_uint(&[0x83], 2));
+    audio_track.extend_from_slice(&ebml_string(&[0x86], audio_codec));
+    audio_track.extend_from_slice(&ebml(&[0xE1], &audio_payload));
+    let mut tracks_payload = ebml(&[0xAE], &video_track);
+    tracks_payload.extend_from_slice(&ebml(&[0xAE], &audio_track));
+    let tracks = ebml(&[0x16, 0x54, 0xAE, 0x6B], &tracks_payload);
+    let cluster = ebml(&[0x1F, 0x43, 0xB6, 0x75], &[]);
+    let mut segment_payload = info;
+    segment_payload.extend_from_slice(&tracks);
+    segment_payload.extend_from_slice(&cluster);
+    let segment = ebml(&[0x18, 0x53, 0x80, 0x67], &segment_payload);
+    let mut out = ebml_header;
+    out.extend_from_slice(&segment);
+    return out;
+}
+
 /// Builds a small Matroska-family file with the DocType `doc_type`.
 fn mkv_document(
     doc_type: &str,

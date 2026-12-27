@@ -21,7 +21,8 @@ internal const val FILE_DETAILS_EDGE_INSET_DP: Float = 16f
 internal const val FILE_DETAILS_MIN_TIME_COLUMN_DP: Float = 48f
 
 /** Labels whose cells always stay cells, so a late measurement moves no other cell. */
-internal val CELL_KEEPING_LABELS: Set<String> = setOf("Duration", "Bit rate", "True peak", "Playback level")
+internal val CELL_KEEPING_LABELS: Set<String> =
+    setOf("Duration", "Bit rate", "Bit rate with the picture", "True peak", "Playback level")
 
 /** Heading the shared package gives the chapter list. */
 internal const val CHAPTERS_HEADING: String = "Chapters"

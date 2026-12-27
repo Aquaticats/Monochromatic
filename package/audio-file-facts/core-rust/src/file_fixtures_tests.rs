@@ -281,6 +281,43 @@ fn webm_reads_format_length_channels_and_tags() {
     }
 }
 
+/// A film whose sound track's rate its header fixes shows that rate under Sound and no whole-file rate.
+#[test]
+fn a_film_with_pcm_sound_shows_the_sounds_own_bit_rate() {
+    let facts = read_facts(Box::new(Cursor::new(mkv_film_file("A_PCM/INT/LIT"))), Some("mkv"))
+        .expect("the film reads");
+    assert!(facts.has_moving_picture);
+    let groups = ordered_groups(Some(&facts), &app_for_tests());
+    assert_eq!(
+        find_row(&groups, "Sound", "Bit rate").map(row_text),
+        Some("1,536 kbps")
+    );
+    assert_eq!(
+        find_row(&groups, "File", "Bit rate with the picture").map(row_text),
+        None
+    );
+}
+
+/// A film whose sound track's rate is not in the header shows the whole file's rate under File only.
+#[test]
+fn a_film_with_compressed_sound_shows_the_whole_files_bit_rate_under_file() {
+    let facts = read_facts(Box::new(Cursor::new(mkv_film_file("A_AAC"))), Some("mkv"))
+        .expect("the film reads");
+    assert!(facts.has_moving_picture);
+    let mut app = app_for_tests();
+    app.size_bytes = Some(1_000_000);
+    app.duration_secs = Some(100.0);
+    let groups = ordered_groups(Some(&facts), &app);
+    assert_eq!(
+        find_row(&groups, "Sound", "Bit rate").map(row_text),
+        Some("Unknown")
+    );
+    assert_eq!(
+        find_row(&groups, "File", "Bit rate with the picture").map(row_text),
+        Some("80 kbps")
+    );
+}
+
 /// Reading a header reads far less than a large file on disk.
 #[test]
 fn a_header_read_does_not_read_the_whole_file() {
