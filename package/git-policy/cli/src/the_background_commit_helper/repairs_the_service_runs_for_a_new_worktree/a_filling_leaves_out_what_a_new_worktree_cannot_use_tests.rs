@@ -26,13 +26,6 @@ use std::collections::BTreeSet;
 /// The lock the recorded clones are kept behind,
 /// because a filling copies on a thread of the blocking pool.
 use std::sync::Mutex;
-/// Import the map the newest result of each unit is remembered in.
-use std::collections::BTreeMap;
-/// Import the modified time of a unit folder.
-use std::time::{
-    SystemTime,
-    UNIX_EPOCH,
-};
 
 /// The source of every clone any control of this file asked for.
 /// Why:
@@ -222,81 +215,6 @@ fn the_host_triple() -> String {
 }
 
 /// What:
-///  The unit folder of each profile and package role that was written last.
-/// Why:
-///  The fixture builds each profile twice,
-///  once with a feature,
-///  so the source holds two versions of every registry unit;
-///  only the newest of each belongs in the expected clone.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const newestUnits = (source, profiles) => { const newest = new Map(); ...; return kept; };
-/// ```
-fn newest_unit_folders(
-    source: &Path,
-    profiles: &[String],
-) -> BTreeSet<PathBuf> {
-    let mut newest: BTreeMap<(String, String, String), (SystemTime, PathBuf)> = BTreeMap::new();
-    for profile in profiles {
-        let build: PathBuf = source.join(profile).join("build");
-        let Ok(packages) = std::fs::read_dir(build.as_path()) else {
-            continue;
-        };
-        for package in packages.flatten() {
-            let Ok(hashes) = std::fs::read_dir(package.path()) else {
-                continue;
-            };
-            for hash in hashes.flatten() {
-                let folder: PathBuf = hash.path();
-                let fingerprint: PathBuf = folder.join("fingerprint");
-                let Ok(entries) = std::fs::read_dir(fingerprint.as_path()) else {
-                    continue;
-                };
-                let mut role: Vec<String> = Vec::new();
-                let mut time: SystemTime = UNIX_EPOCH;
-                for entry in entries.flatten() {
-                    let name: String = entry.file_name().to_string_lossy().into_owned();
-                    if let Ok(modified) = entry.metadata().and_then(|meta| return meta.modified())
-                        && modified > time
-                    {
-                        time = modified;
-                    }
-                    if name.ends_with(".json") || name.ends_with(".timestamp") {
-                        continue;
-                    }
-                    let without_dep: &str = name.strip_prefix("dep-").unwrap_or(name.as_str());
-                    let without_output: &str =
-                        without_dep.strip_prefix("output-").unwrap_or(without_dep);
-                    role.push(String::from(without_output));
-                }
-                role.sort();
-                let key: (String, String, String) = (
-                    profile.clone(),
-                    package.file_name().to_string_lossy().into_owned(),
-                    role.join("+"),
-                );
-                match newest.get(&key) {
-                    Some((old_time, old_folder)) if *old_time >= time => {
-                        let _old: &PathBuf = old_folder;
-                    }
-                    Some(_) => {
-                        newest.insert(key, (time, folder));
-                    }
-                    None => {
-                        newest.insert(key, (time, folder));
-                    }
-                }
-            }
-        }
-    }
-    return newest
-        .into_values()
-        .map(|(_, folder)| return folder)
-        .collect();
-}
-
-/// What:
 ///  A filled worktree at another path compiles only its member and its path package,
 ///  and the filling asked no clone of an `incremental` folder or of a unit of either,
 ///  in every profile folder:
@@ -342,7 +260,6 @@ fn a_filled_worktree_compiles_no_registry_library_and_nothing_of_local_packages_
         String::from(OTHER_PROFILE),
         format!("{triple}/{OTHER_PROFILE}"),
     ];
-    let newest: BTreeSet<PathBuf> = newest_unit_folders(source.as_path(), &profiles);
     let new: PathBuf = a_checkout(root.join("new").as_path(), vendor.as_path());
     std::fs::copy(main.join("Cargo.lock"), new.join("Cargo.lock")).expect("the checked-out lock");
     let destination: PathBuf = root.join("new-build");
@@ -359,18 +276,6 @@ fn a_filled_worktree_compiles_no_registry_library_and_nothing_of_local_packages_
 
     let mut unusable: Vec<PathBuf> = Vec::new();
     for profile in &profiles {
-        let build: PathBuf = source.join(profile).join("build");
-        if let Ok(packages) = std::fs::read_dir(build.as_path()) {
-            for package in packages.flatten() {
-                if let Ok(hashes) = std::fs::read_dir(package.path()) {
-                    for hash in hashes.flatten() {
-                        if !newest.contains(&hash.path()) {
-                            unusable.push(hash.path());
-                        }
-                    }
-                }
-            }
-        }
         for folder in [
             String::from("incremental"),
             format!("build/{MEMBER}"),
@@ -552,6 +457,176 @@ fn a_filling_stays_the_same_size_when_the_source_is_built_ten_times_after_a_chan
     assert_eq!(
         second_entries, first_entries,
         "a filling's entries stay the same after ten rebuilt source files"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  Create the workspace of the mode,
+///  feature and build-script control.
+/// Why:
+///  The same workspace is built in the source and copied into the new worktree.
+fn a_modes_control_workspace(
+    checkout: &Path,
+    vendor: &Path,
+) {
+    let workspace: PathBuf = checkout.join("ws");
+    std::fs::create_dir_all(workspace.join("src")).expect("the workspace source");
+    std::fs::write(
+        workspace.join("Cargo.toml"),
+        "[workspace]\nresolver = \"2\"\nmembers = [\".\"]\n\n[package]\nname = \"own\"\nversion = \"0.1.0\"\nedition = \"2024\"\nbuild = \"build.rs\"\n\n[dependencies]\nfeatured = { version = \"0.1.0\", features = [\"one\"] }\nplain = \"0.1.0\"\n\n[build-dependencies]\nfeatured = { version = \"0.1.0\", features = [\"two\"] }\nscript_used = \"0.1.0\"\n",
+    )
+    .expect("the workspace manifest");
+    std::fs::write(
+        workspace.join("src/lib.rs"),
+        "pub fn own() -> u8 { featured::value() + plain::value() }\n",
+    )
+    .expect("the workspace source");
+    std::fs::write(
+        workspace.join("build.rs"),
+        "fn main() { let _ = featured::value() + script_used::value(); }\n",
+    )
+    .expect("the build script");
+    read_the_registry_from(workspace.as_path(), vendor);
+}
+
+/// Run one Cargo command in a fixture workspace with optional RUSTFLAGS,
+/// and return its output.
+fn a_cargo_control_run(
+    cargo: &Path,
+    workspace: &Path,
+    cargo_home: &Path,
+    build: &Path,
+    target: &Path,
+    arguments: &[&str],
+    rustflags: Option<&str>,
+) -> String {
+    let mut command: std::process::Command = std::process::Command::new(cargo);
+    command
+        .args(arguments)
+        .current_dir(workspace)
+        .env("CARGO_HOME", cargo_home.as_os_str())
+        .env(BUILD_DIRECTORY_VARIABLE, build.as_os_str())
+        .env(TARGET_DIRECTORY_VARIABLE, target.as_os_str())
+        .env("CARGO_INCREMENTAL", "1");
+    if let Some(flags) = rustflags {
+        command.env("RUSTFLAGS", flags);
+    }
+    let built: std::process::Output =
+        output_of_within_bound(&mut command, A_CARGO_RUN_IS_GIVEN_UP_AT)
+            .expect("cargo answers within the bound");
+    let said: String = String::from_utf8_lossy(built.stderr.as_slice()).into_owned();
+    assert!(built.status.success(), "the control command builds: {said}");
+    return said;
+}
+
+/// How many lines of Cargo's output compile or check a registry package.
+fn registry_compile_or_check_lines(said: &str) -> usize {
+    return said
+        .lines()
+        .filter(|line| {
+            let trimmed: &str = line.trim_start();
+            let starts: bool =
+                trimmed.starts_with("Compiling ") || trimmed.starts_with("Checking ");
+            if !starts {
+                return false;
+            }
+            return ["featured", "plain", "script_used"]
+                .iter()
+                .any(|name| return trimmed.contains(format!(" {name} v").as_str()));
+        })
+        .count();
+}
+
+/// What:
+///  A filled worktree compiles or checks no registry package again for check,
+///  clippy,
+///  build and test,
+///  across two feature sets,
+///  a build-script dependency and two sets of RUSTFLAGS.
+/// Why:
+///  Cargo gives the same role names to units of different mode,
+///  features and kind,
+///  and the owner filled the build directory so no agent has to rebuild them.
+#[test]
+fn a_filled_copy_compiles_no_registry_package_for_check_clippy_build_and_test() {
+    let root: PathBuf = fixture("prewarm-modes-features");
+    let vendor: PathBuf = root.join(VENDOR_FOLDER);
+    a_vendored_library(
+        vendor.as_path(),
+        "featured",
+        "[features]\none = []\ntwo = []\n",
+        "pub fn value() -> u8 { 1 }\n",
+    );
+    a_vendored_library(
+        vendor.as_path(),
+        "plain",
+        "",
+        "pub fn value() -> u8 { 2 }\n",
+    );
+    a_vendored_library(
+        vendor.as_path(),
+        "script_used",
+        "",
+        "pub fn value() -> u8 { 3 }\n",
+    );
+    let cargo: PathBuf = cargo_on_the_search_path();
+    let cargo_home: PathBuf = a_cargo_home_that_holds_no_registry(root.as_path());
+    let source: PathBuf = root.join("source-build");
+    let main_checkout: PathBuf = root.join("main");
+    a_modes_control_workspace(main_checkout.as_path(), vendor.as_path());
+    let main: PathBuf = main_checkout.join("ws");
+    let commands: [&[&str]; 4] = [
+        &["check", "--offline", "-v"],
+        &["clippy", "--offline", "-v", "--", "-D", "warnings"],
+        &["build", "--offline", "-v"],
+        &["test", "--offline", "-v"],
+    ];
+    for rustflags in [None, Some("--cfg=second_round")] {
+        for arguments in commands {
+            let _said: String = a_cargo_control_run(
+                cargo.as_path(),
+                main.as_path(),
+                cargo_home.as_path(),
+                source.as_path(),
+                root.join("source-target").as_path(),
+                arguments,
+                rustflags,
+            );
+        }
+    }
+    let new_checkout: PathBuf = root.join("new");
+    a_modes_control_workspace(new_checkout.as_path(), vendor.as_path());
+    let new: PathBuf = new_checkout.join("ws");
+    std::fs::copy(main.join("Cargo.lock"), new.join("Cargo.lock")).expect("the checked-out lock");
+    let destination: PathBuf = root.join("new-build");
+    let entry: PrewarmEntry = PrewarmEntry {
+        root: new.clone(),
+        from: Some(source.clone()),
+        to: destination.clone(),
+        members: vec![String::from("own")],
+        staged_in: None,
+    };
+    let filled: Filled =
+        fill_one_in_a_control(&counting_fill(cargo.clone()), &entry).expect("the copy is filled");
+    assert_eq!(filled, Filled::Published);
+    let mut registry_lines: usize = 0;
+    for arguments in commands {
+        let said: String = a_cargo_control_run(
+            cargo.as_path(),
+            new.as_path(),
+            cargo_home.as_path(),
+            destination.as_path(),
+            root.join("new-target").as_path(),
+            arguments,
+            Some("--cfg=second_round"),
+        );
+        registry_lines += registry_compile_or_check_lines(said.as_str());
+    }
+    println!("REGISTRY_COMPILE_LINES={registry_lines}");
+    assert_eq!(
+        registry_lines, 0,
+        "a filled copy compiles or checks no registry package again"
     );
     remove(root.as_path());
 }

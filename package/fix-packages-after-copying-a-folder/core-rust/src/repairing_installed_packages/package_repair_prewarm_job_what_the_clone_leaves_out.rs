@@ -48,7 +48,7 @@ use crate::repairing_installed_packages::package_repair_prewarm_job_lock_package
 /// Import the log tag the filling's lines carry.
 use crate::repairing_installed_packages::package_repair_prewarm_job_names::TAG;
 /// Import the choice of the newest usable unit folder for every profile and package.
-use crate::repairing_installed_packages::package_repair_prewarm_job_newest_unit_folders::stale_unit_folders;
+use crate::repairing_installed_packages::package_repair_prewarm_job_newest_unit_folders::stale_unit_folders_within_the_budget;
 /// What:
 ///  `BTreeSet` is a sorted set from the standard library,
 ///  the sibling of `HashSet`,
@@ -307,7 +307,8 @@ pub(super) async fn what_the_clone_leaves_out(
         |_| return LockPackages::default(),
         |text| return packages_in_lock(text.as_str()),
     );
-    let stale: BTreeSet<PathBuf> = stale_unit_folders(source, &local_packages, &lock);
+    let stale: BTreeSet<PathBuf> =
+        stale_unit_folders_within_the_budget(source, &local_packages, &lock).await;
     return WhatTheCloneLeavesOut {
         local_packages,
         packages_in_the_lock: lock.names,

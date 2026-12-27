@@ -1,36 +1,50 @@
 //! What:
-//!  The unit folders of a source build directory that a filling keeps:
-//!  for every profile and package,
-//!  the newest result of each unit the current lock and sources can still use,
-//!  and the relative paths of the older ones beside it.
+//!  The unit folders of a source build directory that a filling leaves out:
+//!  the older results of the same unit that stand beside its newest one,
+//!  and the folders whose package or package version the current lock no longer names.
 //! Why:
-//!  A source build directory accumulates a new folder for every changed
-//!  feature set,
-//!  dependency graph or package version,
-//!  and only the newest folder of a unit can be reused by a new worktree.
-//!  Cargo writes each unit as `<profile>/build/<package>/<hash>/` in the new layout,
-//!  with its `fingerprint` folder inside;
-//!  the filter already reads those names,
-//!  and this file decides which of the hash folders under one package and unit kind
-//!  is the one to copy.
-//!  It leaves out every folder whose package is missing from the worktree's `Cargo.lock`
-//!  and every folder whose package version the lock no longer names,
-//!  and when several results of one unit remain it keeps the newest.
+//!  A unit's key is its profile folder,
+//!  package,
+//!  version,
+//!  role and the fingerprint fields
+//!  target,
+//!  profile (which holds the compile mode),
+//!  features,
+//!  declared_features,
+//!  compile_kind and path.
+//!  Two folders of one key are the same unit;
+//!  an older one is left out only when rustc,
+//!  deps,
+//!  config or rustflags
+//!  differs from the newest one.
+//!  Folders whose fingerprint JSON is missing,
+//!  unreadable or lacks a field are copied.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const stale = staleUnitFolders(source, localPackages, lock);
+//! const offRuntime = await staleUnitFoldersWithinTheBudget(source, localPackages, lock);
 //! ```
 
 /// Import the lock's package names and name-version pairs.
 use crate::repairing_installed_packages::package_repair_prewarm_job_lock_packages::LockPackages;
-/// Import the map the newest result of each unit is remembered in.
+/// Import the log tag the filling's lines carry.
+use crate::repairing_installed_packages::package_repair_prewarm_job_names::TAG;
+/// Import the fingerprint reader and the comparison that makes an older result unusable.
+use crate::repairing_installed_packages::package_repair_prewarm_job_unit_fingerprint::{
+    UnitFingerprint,
+    read_unit_fingerprint,
+    unusable_beside_newest,
+};
+/// Import the runner that puts long file work off the runtime.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_job_or_in_turn;
+/// Import the map each unit's candidate folders are remembered in.
 use std::collections::BTreeMap;
-/// Import the sorted set of names and paths the filter answers with.
+/// Import the sorted set of paths the filter answers with.
 use std::collections::BTreeSet;
 /// Import `Read` for the bounded read of a dep-info file.
 use std::io::Read as _;
-/// Import the owned name of a profile and the borrowed paths read here.
+/// Import the borrowed and owned paths read here.
 use std::path::{
     Path,
     PathBuf,
@@ -56,15 +70,7 @@ const PROFILE_LOCKS: [&str; 2] = [".cargo-build-lock", ".cargo-lock"];
 /// How much of a dep-info file is read to find the package version in its first path.
 const DEP_INFO_HEAD: u64 = 4096;
 
-/// What:
-///  Whether `directory` is a profile folder holding Cargo's lock.
-/// Why:
-///  The filter judges a unit only inside such a folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isProfile = (directory) => ['.cargo-build-lock', '.cargo-lock'].some((name) => existsSync(join(directory, name)));
-/// ```
+/// Whether `directory` is a profile folder holding Cargo's lock.
 fn is_a_profile_folder(directory: &Path) -> bool {
     for name in PROFILE_LOCKS {
         if directory.join(name).is_file() {
@@ -74,17 +80,9 @@ fn is_a_profile_folder(directory: &Path) -> bool {
     return false;
 }
 
-/// What:
-///  Every profile folder of the source,
-///  relative to it,
-///  at the top level and below one target triple folder.
-/// Why:
-///  Cargo writes a profile at `debug` and below a build's target triple as `<triple>/debug`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function profileFolders(source: string): string[];
-/// ```
+/// Every profile folder of the source,
+/// relative to it,
+/// at the top level and below one target triple.
 fn profile_folders(source: &Path) -> Vec<PathBuf> {
     let mut found: Vec<PathBuf> = Vec::new();
     let Ok(top) = std::fs::read_dir(source) else {
@@ -120,20 +118,8 @@ fn profile_folders(source: &Path) -> Vec<PathBuf> {
     return found;
 }
 
-/// What:
-///  The role of one unit folder,
-///  from the names in its `fingerprint` folder:
-///  a library,
-///  a build script's compile,
-///  or a build script's run.
-/// Why:
-///  One package has one result per role in a profile at once,
-///  so choosing the newest folder by package alone would drop a role a build still uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const unitRole = (folder) => readdirSync(join(folder, 'fingerprint')).filter((n) => !n.endsWith('.json') && !n.endsWith('.timestamp')).map((n) => n.replace(/^(dep-|output-)/, '')).sort().join('+');
-/// ```
+/// The role of one unit folder,
+/// from the names in its `fingerprint` folder.
 fn unit_role(hash_directory: &Path) -> String {
     let mut roles: BTreeSet<String> = BTreeSet::new();
     let Ok(listing) = std::fs::read_dir(hash_directory.join(FINGERPRINT)) else {
@@ -156,18 +142,8 @@ fn unit_role(hash_directory: &Path) -> String {
     return roles.into_iter().collect::<Vec<String>>().join("+");
 }
 
-/// What:
-///  The package version a unit folder was built from,
-///  read from the source path in a dep-info file of its `out` folder.
-/// Why:
-///  The lock names both package and version,
-///  and a lock may name two versions of one crate;
-///  keeping the newest folder of one package alone would drop the other version a build still uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const versionOf = (folder, pkg) => { const line = firstLineOfFirstDFile(join(folder, 'out')); return new RegExp(`/${pkg}-([0-9][^/]*)/`).exec(line)?.[1]; };
-/// ```
+/// The package version a unit folder was built from,
+/// from a dep-info file's source path.
 fn version_of_a_unit(
     hash_directory: &Path,
     package: &str,
@@ -209,16 +185,7 @@ fn version_of_a_unit(
     return None;
 }
 
-/// What:
-///  The newest time anything in a unit folder's fingerprint was written.
-/// Why:
-///  Cargo writes the fingerprint and its timestamp last,
-///  so the newest of those file times says which result came last.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const newestTimeOf = (folder) => max(mtimes([folder, ...readdirSync(join(folder, 'fingerprint'))]));
-/// ```
+/// The newest time anything in a unit folder's fingerprint was written.
 fn newest_time_of_a_unit(hash_directory: &Path) -> SystemTime {
     let mut newest: SystemTime = std::fs::metadata(hash_directory)
         .and_then(|meta| return meta.modified())
@@ -236,12 +203,25 @@ fn newest_time_of_a_unit(hash_directory: &Path) -> SystemTime {
     return newest;
 }
 
+/// One candidate folder of a unit under one identity key.
+struct Candidate {
+    /// The path relative to the source build directory.
+    relative: PathBuf,
+    /// When its fingerprint was last written.
+    time: SystemTime,
+    /// Its fingerprint fields.
+    fingerprint: UnitFingerprint,
+}
+
 /// What:
-///  The relative paths of the unit folders that stand beside a newer result of the same unit,
-///  or whose package or package version the current lock no longer names.
+///  The relative paths of unit folders that stand beside a newer result of the same unit with changed
+///  rustc,
+///  deps,
+///  config or rustflags,
+///  or whose package or version the current lock no longer names.
 /// Why:
 ///  A filling passes this set to its clone filter,
-///  so only the newest usable result of each unit reaches the new worktree.
+///  so a build in the new worktree still finds every unit it can use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -253,7 +233,7 @@ pub fn stale_unit_folders(
     lock: &LockPackages,
 ) -> BTreeSet<PathBuf> {
     let mut stale: BTreeSet<PathBuf> = BTreeSet::new();
-    let mut newest: BTreeMap<(PathBuf, String, String, String), (SystemTime, PathBuf)> =
+    let mut units: BTreeMap<(PathBuf, String, String, String, String), Vec<Candidate>> =
         BTreeMap::new();
     for profile in profile_folders(source) {
         let build_relative: PathBuf = profile.join(UNITS_BY_PACKAGE);
@@ -297,35 +277,95 @@ pub fn stale_unit_folders(
                     }
                 }
                 let role: String = unit_role(hash_path.as_path());
-                let key: (PathBuf, String, String, String) = (
+                let Some(fingerprint) = read_unit_fingerprint(hash_path.as_path(), role.as_str())
+                else {
+                    // A missing, unreadable or incomplete fingerprint copies the folder rather than guessing.
+                    continue;
+                };
+                let key: (PathBuf, String, String, String, String) = (
                     profile.clone(),
                     package.clone(),
-                    role,
                     version.unwrap_or_default(),
+                    role,
+                    fingerprint.identity.clone(),
                 );
-                let time: SystemTime = newest_time_of_a_unit(hash_path.as_path());
-                match newest.get(&key) {
-                    Some((old_time, old_relative))
-                        if (*old_time, old_relative.as_path()) > (time, relative.as_path()) =>
-                    {
-                        stale.insert(relative);
-                    }
-                    Some(_) => {
-                        let old_relative = newest
-                            .insert(key, (time, relative.clone()))
-                            .map(|(_, found)| return found);
-                        if let Some(old) = old_relative {
-                            stale.insert(old);
-                        }
-                    }
-                    None => {
-                        newest.insert(key, (time, relative));
-                    }
-                }
+                units.entry(key).or_default().push(Candidate {
+                    relative,
+                    time: newest_time_of_a_unit(hash_path.as_path()),
+                    fingerprint,
+                });
+            }
+        }
+    }
+    for candidates in units.into_values() {
+        if candidates.len() < 2 {
+            continue;
+        }
+        let mut newest_index: usize = 0;
+        for index in 1..candidates.len() {
+            let newer: bool = (candidates[index].time, candidates[index].relative.as_path())
+                > (
+                    candidates[newest_index].time,
+                    candidates[newest_index].relative.as_path(),
+                );
+            if newer {
+                newest_index = index;
+            }
+        }
+        for (index, candidate) in candidates.iter().enumerate() {
+            if index == newest_index {
+                continue;
+            }
+            if unusable_beside_newest(
+                &candidate.fingerprint,
+                &candidates[newest_index].fingerprint,
+            ) {
+                stale.insert(candidate.relative.clone());
             }
         }
     }
     return stale;
+}
+
+/// The state one stale-unit scan owns when it runs as a job of the blocking pool.
+type StaleUnitScan = (PathBuf, BTreeSet<String>, LockPackages);
+
+/// The job of the blocking pool that scans one source build directory's unit folders.
+fn scan_stale_units_in_a_job(state: StaleUnitScan) -> BTreeSet<PathBuf> {
+    let (source, local_packages, lock) = state;
+    return stale_unit_folders(source.as_path(), &local_packages, &lock);
+}
+
+/// What:
+///  `stale_unit_folders` awaited off the runtime as a job of the process's blocking pool.
+/// Why:
+///  It opens Cargo's fingerprint files for every unit folder,
+///  and that long file work must not run on the task that polls the repair's waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stale = await staleUnitFoldersWithinTheBudget(source, localPackages, lock);
+/// ```
+pub async fn stale_unit_folders_within_the_budget(
+    source: &Path,
+    local_packages: &BTreeSet<String>,
+    lock: &LockPackages,
+) -> BTreeSet<PathBuf> {
+    let state: StaleUnitScan = (source.to_path_buf(), local_packages.clone(), lock.clone());
+    return match run_a_job_or_in_turn(state, scan_stale_units_in_a_job).await {
+        Ok(found) => found,
+        Err(refused) => {
+            tracing::debug!(
+                tag = TAG,
+                message = format!(
+                    "{}: the unit folders could not be scanned off the runtime ({refused}), so more is copied",
+                    source.display()
+                )
+                .as_str(),
+            );
+            BTreeSet::new()
+        }
+    };
 }
 
 /// The controls of which unit folders are kept.

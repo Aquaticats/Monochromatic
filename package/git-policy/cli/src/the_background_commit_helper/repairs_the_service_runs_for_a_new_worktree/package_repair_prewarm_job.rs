@@ -66,7 +66,7 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::{
     Fill,
     Filled,
-    fill_one_with_stats,
+    fill_one_with_stats_classified,
 };
 /// Import what one refusal of a worktree's registration settles this item as.
 use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_job_worktree_proof::verdict_for_a_refusal;
@@ -290,7 +290,7 @@ pub(crate) async fn prewarm_awaiting_with(
     };
     let mut published: usize = 0;
     let mut kept: usize = 0;
-    let mut failures: Vec<String> = Vec::new();
+    let mut failures: Vec<(String, bool)> = Vec::new();
     let mut entries_cloned: u64 = 0;
     let mut bytes_cloned: u64 = 0;
     let mut source_stale: bool = false;
@@ -305,7 +305,7 @@ pub(crate) async fn prewarm_awaiting_with(
             return refusal;
         }
         source_stale = source_stale || source_build_stale(entry);
-        match fill_one_with_stats(&fill, entry).await {
+        match fill_one_with_stats_classified(&fill, entry).await {
             Ok((Filled::Published, stats)) => {
                 published += 1;
                 entries_cloned += stats.entries;
@@ -316,7 +316,7 @@ pub(crate) async fn prewarm_awaiting_with(
                 entries_cloned += stats.entries;
                 bytes_cloned += stats.bytes;
             }
-            Err(reason) => failures.push(reason),
+            Err(failure) => failures.push((failure.reason, failure.source_missing)),
         }
     }
     let worked_ms: u128 = work_began.elapsed().as_millis();
@@ -332,15 +332,12 @@ pub(crate) async fn prewarm_awaiting_with(
         source_stale,
     );
     log(line.as_str());
-    let Some(first_failure) = failures.first() else {
+    let Some((first_failure, _)) = failures.first() else {
         return Verdict::Done;
     };
     // A source that disappeared while it was copied (a cleanup between its build and this filling) may be built again,
-    // so a failure naming an absent file returns to the queue rather than staying a failed record nothing scans.
-    if failures
-        .iter()
-        .all(|reason| return reason.contains("No such file or directory"))
-    {
+    // so a failure whose source folder was absent returns to the queue rather than staying a failed record nothing scans.
+    if failures.iter().all(|(_, missing)| return *missing) {
         return Verdict::Retry(first_failure.clone());
     }
     return Verdict::Failed(first_failure.clone());
