@@ -46,9 +46,9 @@ type StartFileCase = {
 
   /**
    Variables that put the file where this case puts it, beyond the home folder.
-   *
+   
    @param home - the disposable home
-   *
+   
    @returns the environment the driver would have
    */
   readonly environment?: (params: { readonly home: string }) => Record<string, string>;

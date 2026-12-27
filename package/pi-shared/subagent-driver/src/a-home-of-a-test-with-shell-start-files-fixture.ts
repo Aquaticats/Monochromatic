@@ -14,8 +14,16 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join, } from 'node:path';
+import {
+  dirname,
+  join,
+} from 'node:path';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+
+/**
+ The mode of a folder only its owner may read and enter.
+ */
+const FOLDER_MODE = 0o700;
 
 /**
  A disposable home folder and the files a test puts in it.
@@ -47,14 +55,17 @@ export async function makeDisposableHome({ prefix, }: { readonly prefix: string 
   ),);
   await chmod(
     path,
-    0o700,
+    FOLDER_MODE,
   );
   return {
     path,
-    async [Symbol.asyncDispose]() {
+    async [Symbol.asyncDispose](): Promise<void> {
       await rm(
         path,
-        { recursive: true, force: true, },
+        {
+          recursive: true,
+          force: true,
+        },
       );
     },
   };
@@ -96,6 +107,9 @@ export async function writeFileInHome({
     dirname(path,),
     { recursive: true, },
   );
-  await writeFile(path, text,);
+  await writeFile(
+    path,
+    text,
+  );
   return path;
 }

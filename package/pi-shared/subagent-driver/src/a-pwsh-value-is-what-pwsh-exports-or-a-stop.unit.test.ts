@@ -29,7 +29,7 @@ const NAME = 'STAND_IN_PWSH_TOKEN';
 const PWSH = 'pwsh';
 
 /** The character PowerShell uses to escape the next character inside a double-quoted string. */
-const BACKTICK = String.fromCharCode(96,);
+const BACKTICK = '\u0060';
 
 /**
  The PowerShell spellings, each with what PowerShell does with it.
