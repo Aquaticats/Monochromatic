@@ -2,94 +2,6 @@
 # Everything that begins with __folder_variables_ is only for this file.
 # The hook starts the program only when the folder, the project's file or the allowed file changed.
 
-# Sets a variable and keeps what it was before.
-function __folder_variables_put
-  set -l name $argv[1]
-  set -l value $argv[2]
-  if not contains -- $name $__folder_variables_names
-    set -g __folder_variables_names $__folder_variables_names $name
-    if set -q $name
-      set -g __folder_variables_had_$name yes
-      set -g __folder_variables_before_$name $$name
-    else
-      set -g __folder_variables_had_$name no
-    end
-  end
-  set -g __folder_variables_mode_$name set
-  set -g __folder_variables_set_$name "$value"
-  set -gx $name "$value"
-end
-
-# Appends a text behind what the variable holds and remembers exactly what was added.
-function __folder_variables_append
-  set -l name $argv[1]
-  set -l appended $argv[2]
-  set -l separator $argv[3]
-  if not contains -- $name $__folder_variables_names
-    set -g __folder_variables_names $__folder_variables_names $name
-    if set -q $name
-      set -g __folder_variables_had_$name yes
-      set -g __folder_variables_before_$name $$name
-    else
-      set -g __folder_variables_had_$name no
-    end
-  end
-  set -l current ""
-  if set -q $name
-    set current $$name
-  end
-  set -l chunk $appended
-  if test -n "$current"
-    set chunk "$separator$appended"
-  end
-  set -g __folder_variables_mode_$name append
-  set -g __folder_variables_chunk_$name "$chunk"
-  set -gx $name "$current$chunk"
-end
-
-# Removes what the project added, keeping a variable the person changed meanwhile.
-function __folder_variables_take_back
-  for name in $__folder_variables_names
-    set -l mode_name __folder_variables_mode_$name
-    if test "$$mode_name" = append
-      set -l chunk_name __folder_variables_chunk_$name
-      set -l chunk "$$chunk_name"
-      if test -n "$chunk"; and set -q $name
-        set -l current $$name
-        if string match --quiet -- "*$chunk*" "$current"
-          set -l rest (string replace -- "$chunk" "" "$current")
-          set -l had_name __folder_variables_had_$name
-          if test -z "$rest"
-            if test "$$had_name" = yes
-              set -l before_name __folder_variables_before_$name
-              set -gx $name "$$before_name"
-            else
-              set -e -g $name
-            end
-          else
-            set -gx $name "$rest"
-          end
-        end
-      end
-    else
-      if set -q $name
-        set -l current $$name
-        set -l set_name __folder_variables_set_$name
-        if test "$current" = "$$set_name"
-          set -l had_name __folder_variables_had_$name
-          if test "$$had_name" = yes
-            set -l before_name __folder_variables_before_$name
-            set -gx $name "$$before_name"
-          else
-            set -e -g $name
-          end
-        end
-      end
-    end
-  end
-  set -g __folder_variables_names
-end
-
 # Finds the nearest project file upwards and leaves it in __folder_variables_found.
 function __folder_variables_find
   set -l dir $PWD
@@ -159,7 +71,6 @@ function __folder_variables_ask
   if not command -q folder-variables
     return 0
   end
-  __folder_variables_take_back
   set -l output (command folder-variables apply --shell fish --folder "$PWD" --marker "$__folder_variables_marker" | string collect)
   set -l code $pipestatus[1]
   if test "$code" = 0; and test -n "$output"
@@ -207,7 +118,6 @@ if not set -q __folder_variables_loaded
   else
     set -g __folder_variables_allowed "$HOME/.config/folder-variables/allowed.jsonc"
   end
-  set -g __folder_variables_names
   set -gx FOLDER_VARIABLES_HOOK 1
   __folder_variables_ask
 end

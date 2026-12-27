@@ -32,6 +32,9 @@ pub mod shells;
 /// Applies variables and runs doctor.
 pub mod doing_what_is_asked;
 
+/// The record that travels in the environment between a shell and its children.
+pub mod record_of_managed_variables;
+
 /// What:
 /// Runs the command line and returns its exit status.
 /// Why:

@@ -2,92 +2,6 @@
 # Everything that begins with __folder_variables_ is only for this file.
 # The hook starts the program only when the folder, the project's file or the allowed file changed.
 
-# Sets a variable and keeps what it was before.
-__folder_variables_put() {
-  local name=$1 value=$2
-  if [[ -z ${__folder_variables_managed[$name]-} ]]; then
-    if [[ -v $name ]]; then
-      __folder_variables_before[$name]=${!name}
-      __folder_variables_had[$name]=1
-    else
-      __folder_variables_had[$name]=0
-    fi
-    __folder_variables_managed[$name]=1
-    __folder_variables_names+=("$name")
-  fi
-  __folder_variables_mode[$name]=set
-  __folder_variables_set[$name]=$value
-  export "$name=$value"
-}
-
-# Appends a text behind what the variable holds and remembers exactly what was added.
-__folder_variables_append() {
-  local name=$1 appended=$2 separator=$3
-  if [[ -z ${__folder_variables_managed[$name]-} ]]; then
-    if [[ -v $name ]]; then
-      __folder_variables_before[$name]=${!name}
-      __folder_variables_had[$name]=1
-    else
-      __folder_variables_had[$name]=0
-    fi
-    __folder_variables_managed[$name]=1
-    __folder_variables_names+=("$name")
-  fi
-  local current=
-  if [[ -v $name ]]; then
-    current=${!name}
-  fi
-  local chunk
-  if [[ -z $current ]]; then
-    chunk=$appended
-  else
-    chunk="$separator$appended"
-  fi
-  __folder_variables_mode[$name]=append
-  __folder_variables_chunk[$name]=$chunk
-  export "$name=$current$chunk"
-}
-
-# Removes what the project added, keeping a variable the person changed meanwhile.
-__folder_variables_take_back() {
-  local name
-  for name in "${__folder_variables_names[@]}"; do
-    if [[ ${__folder_variables_mode[$name]-} == append ]]; then
-      local chunk=${__folder_variables_chunk[$name]-}
-      if [[ -n $chunk && -v $name ]]; then
-        local current=${!name}
-        if [[ $current == *"$chunk"* ]]; then
-          local rest=${current/"$chunk"/}
-          if [[ -z $rest ]]; then
-            if [[ ${__folder_variables_had[$name]} == 1 ]]; then
-              export "$name=${__folder_variables_before[$name]}"
-            else
-              unset -v "$name"
-            fi
-          else
-            export "$name=$rest"
-          fi
-        fi
-      fi
-    elif [[ -v $name ]]; then
-      if [[ ${!name} == "${__folder_variables_set[$name]-}" ]]; then
-        if [[ ${__folder_variables_had[$name]} == 1 ]]; then
-          export "$name=${__folder_variables_before[$name]}"
-        else
-          unset -v "$name"
-        fi
-      fi
-    fi
-  done
-  __folder_variables_names=()
-  __folder_variables_before=()
-  __folder_variables_set=()
-  __folder_variables_had=()
-  __folder_variables_managed=()
-  __folder_variables_mode=()
-  __folder_variables_chunk=()
-}
-
 # Finds the nearest project file upwards and leaves it in __folder_variables_found.
 __folder_variables_find() {
   local dir=$PWD candidate
@@ -160,9 +74,13 @@ __folder_variables_ask() {
   if ! command -v folder-variables > /dev/null 2>&1; then
     return 0
   fi
-  __folder_variables_take_back || true
   local output
-  if output=$(command folder-variables apply --shell bash --folder "$PWD" --marker "$__folder_variables_marker"); then
+  local marker=${__folder_variables_marker-}
+  if [[ -z $marker ]]; then
+    marker="${XDG_STATE_HOME:-$HOME/.local/state}/folder-variables/marker-$$"
+    __folder_variables_marker=$marker
+  fi
+  if output=$(command folder-variables apply --shell bash --folder "$PWD" --marker "$marker"); then
     eval "$output" || true
   fi
   __folder_variables_folder=$PWD
@@ -217,13 +135,6 @@ if [[ -z ${__folder_variables_loaded-} ]]; then
   __folder_variables_allowed_exists=0
   __folder_variables_marker="${XDG_STATE_HOME:-$HOME/.local/state}/folder-variables/marker-$$"
   __folder_variables_allowed="${XDG_CONFIG_HOME:-$HOME/.config}/folder-variables/allowed.jsonc"
-  declare -gA __folder_variables_before=()
-  declare -gA __folder_variables_set=()
-  declare -gA __folder_variables_had=()
-  declare -gA __folder_variables_managed=()
-  declare -gA __folder_variables_mode=()
-  declare -gA __folder_variables_chunk=()
-  declare -ga __folder_variables_names=()
   export FOLDER_VARIABLES_HOOK=1
   __folder_variables_chain cd
   if [[ ${PROMPT_COMMAND[*]-} != *__folder_variables_prompt* ]]; then

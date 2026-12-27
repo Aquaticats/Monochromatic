@@ -131,6 +131,21 @@ use crate::names_with_extra_power::Door;
 /// ```
 use crate::reading_the_texts::the_projects_file::ProjectValue;
 
+/// Import the record helpers.
+/// What:
+/// `read_record` reads the exported record and `value_before_project` gives the value from before the project.
+/// Why:
+/// Doctor inserts variables with the same before values that apply uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { read_record, value_before_project } from './the_record_in_apply';
+/// ```
+use crate::doing_what_is_asked::the_record_in_apply::{
+    read_record,
+    value_before_project,
+};
+
 /// Import the writer trait so doctor can write a line without panicking when the reader is gone.
 /// What:
 /// `Write::write_all` writes the whole line to standard output.
@@ -202,6 +217,10 @@ pub fn doctor() -> Result<i32, String> {
     if env::var_os("FOLDER_VARIABLES_HOOK").is_none() {
         findings.push(String::from("the hook is not loaded in this terminal"));
     }
+    let read = read_record();
+    if let Some(problem) = &read.problem {
+        findings.push(problem.clone());
+    }
     let home: Option<String> = home_folder();
     let allowed: AllowedLoad = load_allowed(home.as_deref());
     if allowed.missing {
@@ -271,7 +290,7 @@ pub fn doctor() -> Result<i32, String> {
             } => (text, Some(separator)),
         };
         let worked_result = work_out(text, &project.real_folder, |name| {
-            return env::var(name).ok();
+            return value_before_project(&read.record, name);
         });
         let worked = match worked_result {
             Ok(done) => done,

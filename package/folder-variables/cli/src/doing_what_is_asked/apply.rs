@@ -1,8 +1,8 @@
 //! What:
-//! The hidden `apply` command that the hooks run when the folder or one of the two files changed.
+//! The hidden `apply` command that the hooks run when something changed.
 //! Why:
-//! It prints shell code on standard output and messages on standard error,
-//! and touches the marker so an unchanged prompt starts nothing.
+//! It prints plain shell lines on standard output and messages on standard error,
+//! and works out the whole difference from the record it inherited.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,18 +21,6 @@
 /// ```
 use std::fs;
 
-/// Import the environment lookup for inserted variables.
-/// What:
-/// `std::env::var` reads one variable as text or says it is not set.
-/// Why:
-/// `${NAME}` stands for the variable as it was before the project.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: process.env[name];
-/// ```
-use std::env;
-
 /// Import the path types.
 /// What:
 /// `Path` and `PathBuf` name the folder handed by the hook.
@@ -48,11 +36,23 @@ use std::path::{
     PathBuf,
 };
 
+/// Import the ordered map.
+/// What:
+/// `BTreeMap` holds the value each touched variable has after the old project is taken back.
+/// Why:
+/// The new project builds on those values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: new Map()
+/// ```
+use std::collections::BTreeMap;
+
 /// Import the decision of one variable.
 /// What:
 /// `decide_one` and `Decision` say whether a project variable is set and which entry allowed it.
 /// Why:
-/// Every project variable is decided before the shell code is written.
+/// Every project variable is decided before the shell lines are written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,28 +118,61 @@ use crate::doing_what_is_asked::reading_the_setup::{
     load_project,
 };
 
-/// Import the shell output helpers.
+/// Import the record helpers.
 /// What:
-/// `Shell`,
-/// `put_line` and `append_line` write shell lines for the chosen shell.
+/// `lines_for_changes`,
+/// `read_record`,
+/// `take_back_values` and `value_before_project` work the record out.
 /// Why:
-/// Values become quoted shell text only here.
+/// Apply takes the old project back and sets the new one in one difference.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { append_line, put_line } from '../shells';
+/// import { lines_for_changes, read_record, take_back_values, value_before_project } from './the_record_in_apply';
 /// ```
-use crate::shells::{
-    Shell,
-    append_line,
-    put_line,
+use crate::doing_what_is_asked::the_record_in_apply::{
+    lines_for_changes,
+    read_record,
+    take_back_values,
+    value_before_project,
 };
+
+/// Import the record types.
+/// What:
+/// `Record`,
+/// `RecordEntry`,
+/// `RecordMode` and the record's read outcome are the new record's shape.
+/// Why:
+/// Apply builds the new record while it decides each variable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Record, type RecordEntry, type RecordMode } from '../record_of_managed_variables';
+/// ```
+use crate::record_of_managed_variables::{
+    Record,
+    RecordEntry,
+    RecordMode,
+};
+
+/// Import the shell type.
+/// What:
+/// `Shell` chooses the plain lines for bash,
+/// zsh or fish.
+/// Why:
+/// Apply prints the chosen shell's lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { Shell } from '../shells';
+/// ```
+use crate::shells::Shell;
 
 /// Import the project value forms.
 /// What:
 /// `ProjectValue` tells a set from an append.
 /// Why:
-/// The two forms are worked out and emitted differently.
+/// The two forms are worked out and recorded differently.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,14 +181,14 @@ use crate::shells::{
 use crate::reading_the_texts::the_projects_file::ProjectValue;
 
 /// What:
-/// What a project variable's value is worked out to before it is emitted.
+/// What a project variable's value is worked out to before it is decided.
 /// Why:
 /// A set uses the finished text,
 /// while an append adds its finished text behind the old value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const codeFor = (value: ProjectValue, finished: string) => value.kind === 'set' ? ... : ...;
+/// type ValueOutcome = { finished: string; patternText: string; appendSeparator: string | undefined };
 /// ```
 struct ValueOutcome {
     /// The finished text that the allowed pattern checks.
@@ -169,7 +202,7 @@ struct ValueOutcome {
 /// What:
 /// Runs `apply` and returns the exit status.
 /// Why:
-/// The hooks capture standard output and evaluate it,
+/// The hooks evaluate standard output,
 /// while people see standard error.
 ///
 /// In TS you'd write (pseudocode):
@@ -186,7 +219,10 @@ pub fn apply(
     let allowed = load_allowed(home.as_deref());
     let project = load_project(&start);
     let mut messages: Vec<String> = Vec::new();
-    let mut script: String = String::new();
+    let read = read_record();
+    if let Some(problem) = &read.problem {
+        messages.push(problem.clone());
+    }
     let mut usable_allowed: bool = true;
     if let Some(problem) = &allowed.problem {
         messages.push(problem.clone());
@@ -211,10 +247,12 @@ pub fn apply(
         });
         usable_project = false;
     }
+    let mut after_values: BTreeMap<String, Option<String>> = take_back_values(&read.record);
+    let mut next_record: Record = Record::default();
     if usable_allowed && usable_project {
         for variable in &project.reading.variables {
             let worked_out: Result<ValueOutcome, WorkProblem> =
-                work_out_variable(&variable.value, &project.real_folder);
+                work_out_variable(&variable.value, &project.real_folder, &read.record);
             let outcome: ValueOutcome = match worked_out {
                 Ok(outcome) => outcome,
                 Err(WorkProblem::MissingVariable {
@@ -258,15 +296,43 @@ pub fn apply(
             match decision.decision {
                 Decision::Set {
                     entry: _,
-                } => match &outcome.append_separator {
-                    Some(separator) => script.push_str(&append_line(
-                        shell,
-                        &variable.name,
-                        &outcome.finished,
-                        separator,
-                    )),
-                    None => script.push_str(&put_line(shell, &variable.name, &outcome.finished)),
-                },
+                } => {
+                    let before: Option<String> = match after_values.get(&variable.name) {
+                        Some(value) => value.clone(),
+                        None => std::env::var(&variable.name).ok(),
+                    };
+                    let (new_value, mode): (String, RecordMode) = match &outcome.append_separator {
+                        Some(separator) => {
+                            let appended: String = match &before {
+                                Some(current) if !current.is_empty() => {
+                                    format!("{current}{separator}{}", outcome.finished)
+                                }
+                                _ => outcome.finished.clone(),
+                            };
+                            (
+                                appended.clone(),
+                                RecordMode::Append {
+                                    text: outcome.finished.clone(),
+                                    separator: separator.clone(),
+                                    value: appended,
+                                },
+                            )
+                        }
+                        None => (
+                            outcome.finished.clone(),
+                            RecordMode::Set {
+                                value: outcome.finished.clone(),
+                            },
+                        ),
+                    };
+                    after_values.insert(variable.name.clone(), Some(new_value));
+                    next_record.entries.push(RecordEntry {
+                        name: variable.name.clone(),
+                        had_before: before.is_some(),
+                        before: before.unwrap_or_default(),
+                        mode,
+                    });
+                }
                 Decision::Path => {
                     messages.push(String::from("PATH is not set; chromapm adds folders."));
                 }
@@ -321,6 +387,12 @@ pub fn apply(
             }
         }
     }
+    let script: String = lines_for_changes(
+        shell,
+        &read.record,
+        &next_record,
+        &after_values,
+    );
     touch_marker(marker)?;
     for line in messages {
         eprintln!("{line}");
@@ -333,15 +405,16 @@ pub fn apply(
 /// Works out one project variable's value form.
 /// Why:
 /// Both a set text and an append text insert variables,
-/// while an append keeps its separator for the hook.
+/// while an append keeps its separator for the record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function workOutVariable(value: ProjectValue, folder: string): ValueOutcome
+/// function workOutVariable(value: ProjectValue, folder: string, record: Record): ValueOutcome
 /// ```
 fn work_out_variable(
     value: &ProjectValue,
     folder: &str,
+    record: &Record,
 ) -> Result<ValueOutcome, WorkProblem> {
     let (text, separator): (&str, Option<String>) = match value {
         ProjectValue::Set {
@@ -352,7 +425,9 @@ fn work_out_variable(
             separator,
         } => (text, Some(separator.clone())),
     };
-    let worked = work_out(text, folder, |name| return env::var(name).ok())?;
+    let worked = work_out(text, folder, |name| {
+        return value_before_project(record, name);
+    })?;
     return Ok(ValueOutcome {
         finished: worked.finished,
         pattern_text: worked.pattern_text,

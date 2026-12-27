@@ -111,45 +111,43 @@ pub fn quote(
 }
 
 /// What:
-/// The shell line that sets a variable to a finished value.
+/// The shell line that sets a variable to a value.
 /// Why:
-/// The hook's helper records what was there before and restores it on leaving.
+/// Apply prints only plain assignments and unsets,
+/// so a shell needs no helper functions to apply them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const putLine = (shell: Shell, name: string, value: string) => `__folder_variables_put ${quote(shell, name)} ${quote(shell, value)}\n`;
+/// const exportLine = (shell: Shell, name: string, value: string) =>
+///   shell === 'fish' ? `set -gx ${name} ${quote(shell, value)}\n` : `export ${name}=${quote(shell, value)}\n`;
 /// ```
-pub fn put_line(
+pub fn export_variable_line(
     shell: Shell,
     name: &str,
     value: &str,
 ) -> String {
-    return format!(
-        "__folder_variables_put {} {}\n",
-        quote(shell, name),
-        quote(shell, value)
-    );
+    return match shell {
+        Shell::Bash | Shell::Zsh => format!("export {name}={}\n", quote(shell, value)),
+        Shell::Fish => format!("set -gx {name} {}\n", quote(shell, value)),
+    };
 }
 
 /// What:
-/// The shell line that appends a finished text with its separator.
+/// The shell line that unsets a variable.
 /// Why:
-/// The hook adds it behind the value the shell holds and removes exactly it on leaving.
+/// A variable the project created is removed when leaving,
+/// and the record is unset when nothing is managed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const appendLine = (shell: Shell, name: string, text: string, separator: string) => `__folder_variables_append ${quote(shell, name)} ${quote(shell, text)} ${quote(shell, separator)}\n`;
+/// const unsetLine = (shell: Shell, name: string) => shell === 'fish' ? `set -e ${name}\n` : `unset ${name}\n`;
 /// ```
-pub fn append_line(
+pub fn unset_variable_line(
     shell: Shell,
     name: &str,
-    text: &str,
-    separator: &str,
 ) -> String {
-    return format!(
-        "__folder_variables_append {} {} {}\n",
-        quote(shell, name),
-        quote(shell, text),
-        quote(shell, separator)
-    );
+    return match shell {
+        Shell::Bash | Shell::Zsh => format!("unset {name}\n"),
+        Shell::Fish => format!("set -e {name}\n"),
+    };
 }

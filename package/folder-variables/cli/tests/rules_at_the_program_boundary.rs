@@ -81,13 +81,13 @@ fn overlapping_entries_add_up_and_agree_where_their_folders_overlap() {
     let project: PathBuf = folder(&world, "work/shared");
     write_project(&project, r#"{ "APP_ENV": "prod" }"#);
     let first = apply(&world, &project, &[("FOLDER_VARIABLES_HOOK", "1")]);
-    assert!(String::from_utf8_lossy(&first.stdout).contains("'APP_ENV' 'prod'"));
+    assert!(String::from_utf8_lossy(&first.stdout).contains("export APP_ENV='prod'"));
     write_project(&project, r#"{ "APP_ENV": "staging" }"#);
     let second = apply(&world, &project, &[("FOLDER_VARIABLES_HOOK", "1")]);
-    assert!(String::from_utf8_lossy(&second.stdout).contains("'APP_ENV' 'staging'"));
+    assert!(String::from_utf8_lossy(&second.stdout).contains("export APP_ENV='staging'"));
     write_project(&project, r#"{ "APP_ENV": "dev" }"#);
     let third = apply(&world, &project, &[("FOLDER_VARIABLES_HOOK", "1")]);
-    assert!(!String::from_utf8_lossy(&third.stdout).contains("'APP_ENV'"));
+    assert!(!String::from_utf8_lossy(&third.stdout).contains("APP_ENV"));
     let report = doctor(&world, &project, &[("FOLDER_VARIABLES_HOOK", "1")]);
     let text: String = String::from_utf8_lossy(&report.stdout).into_owned();
     assert!(
@@ -198,12 +198,12 @@ fn dollar_dollar_is_plain_text_and_config_dir_ignores_a_variable_of_that_name() 
         .display()
         .to_string();
     assert!(
-        script.contains("__folder_variables_put 'LITERAL' '${USER}'"),
+        script.contains("export LITERAL='${USER}'"),
         "{script}"
     );
     assert!(
         script.contains(&format!(
-            "__folder_variables_put 'KUBECONFIG' '{real}/kube.yaml'"
+            "export KUBECONFIG='{real}/kube.yaml'"
         )),
         "{script}"
     );

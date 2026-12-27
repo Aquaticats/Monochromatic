@@ -171,7 +171,7 @@ fn a_pattern_warning_does_not_stop_the_pair_from_counting() {
     let output_5 = run_apply(&world, &project, &[]);
     let script: String = String::from_utf8_lossy(&output_5.stdout).into_owned();
     assert!(
-        script.contains("__folder_variables_put 'SAFE' 'anything'"),
+        script.contains("export SAFE='anything'"),
         "{script}"
     );
     assert_eq!(output_5.status.code(), Some(0));
@@ -255,7 +255,7 @@ fn a_literal_sensitive_name_counts_and_a_prepend_is_refused_with_a_way_out() {
     let output_8 = run_apply(&world, &project, &[]);
     let script: String = String::from_utf8_lossy(&output_8.stdout).into_owned();
     assert!(
-        script.contains("__folder_variables_put 'LD_PRELOAD' '/opt/x.so'"),
+        script.contains("export LD_PRELOAD='/opt/x.so'"),
         "{script}"
     );
     write_project(&project, r#"{ "LD_PRELOAD": { "prepend": "/opt/x.so" } }"#);

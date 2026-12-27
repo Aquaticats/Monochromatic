@@ -20,3 +20,6 @@ pub mod apply;
 
 /// Runs `doctor`.
 pub mod doctor;
+
+/// Reads the record and writes the lines that change the environment.
+pub mod the_record_in_apply;
