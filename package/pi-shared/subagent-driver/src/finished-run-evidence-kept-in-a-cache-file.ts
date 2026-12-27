@@ -281,13 +281,11 @@ export async function evidenceFromFinishedRunsKept({
      What the memory file remembered for that folder, when it remembered it.
      */
     const held = rememberedRuns.get(name,);
-    if (held !== undefined) {
-      if (held.stamp === stamp) {
-        return {
-          name,
-          run: held,
-        };
-      }
+    if ((held !== undefined) && (held.stamp === stamp)) {
+      return {
+        name,
+        run: held,
+      };
     }
     /**
      The numbers the changed or new run gives.
@@ -324,6 +322,9 @@ export async function evidenceFromFinishedRunsKept({
    The memory file's text for the runs held now.
    */
   const text = textOfRememberedRuns({ runs, },);
+  /**
+   Whether the memory file needs writing for this reading.
+   */
   const write = memoryFileNeedsWriting({
     ...(previous.text === undefined ? {} : { previousText: previous.text, }),
     memoryValid: memory.valid,

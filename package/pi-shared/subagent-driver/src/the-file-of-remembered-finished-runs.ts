@@ -334,7 +334,11 @@ export function textOfRememberedRuns({ runs, }: { readonly runs: ReadonlyMap<str
     /**
      The run's length, whether it is work, and its call durations.
      */
-    const { totalMilliseconds, lengthCountsAsWork, closedMilliseconds } = numbers;
+    const {
+      totalMilliseconds,
+      lengthCountsAsWork,
+      closedMilliseconds,
+    } = numbers;
     lines.push(JSON.stringify({
       folder: name,
       stamp: remembered.stamp,

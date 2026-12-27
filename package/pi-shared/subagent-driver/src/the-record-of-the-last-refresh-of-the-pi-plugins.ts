@@ -271,6 +271,9 @@ export async function builtFilesMatchStamps({
   if (stamps === undefined) {
     return false;
   }
+  /**
+   The plugins the record's stamps cover.
+   */
   const stampedNames = Object.keys(stamps,);
   if (stampedNames.length !== names.length) {
     return false;

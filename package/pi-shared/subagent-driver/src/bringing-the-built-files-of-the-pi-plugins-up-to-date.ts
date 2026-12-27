@@ -37,10 +37,8 @@ import {
   lineOfARefreshThatStopped,
 } from './built-files-of-the-pi-plugins.ts';
 import { decideWhatTheRefreshBuilds, } from './deciding-what-a-refresh-builds.ts';
-import {
-  headOf,
-  headOfCheckoutFromItsGitFiles,
-} from './reading-the-main-checkout-before-a-refresh.ts';
+import { headOf, } from './reading-the-main-checkout-before-a-refresh.ts';
+import { headOfCheckoutFromItsGitFiles, } from './head-of-a-checkout-from-its-git-files.ts';
 import { pluginPackagesOfACheckout, } from './reading-the-plugin-packages-of-a-checkout.ts';
 import {
   CLAIM_WAIT_SECONDS,
@@ -177,14 +175,27 @@ async function recordProvesBuiltFilesCurrent({
    What the checkout's record says.
    */
   const record = await stampIn({ mainCheckout, },);
+  /**
+   The record's stamp.
+   */
   const { stamp } = record;
   if (stamp === undefined) {
     return false;
   }
-  const { head: recordedHead, stamps, files } = stamp;
+  /**
+   The record's commit, built-file stamps, and built-file fingerprints.
+   */
+  const {
+    head: recordedHead,
+    stamps,
+    files,
+  } = stamp;
   if (recordedHead !== head) {
     return false;
   }
+  /**
+   The plugins the record's fingerprints name.
+   */
   const names = Object.keys(files,);
   return await builtFilesMatchStamps({
     mainCheckout,

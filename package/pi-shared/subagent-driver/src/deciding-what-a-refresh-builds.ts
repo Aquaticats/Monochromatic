@@ -262,9 +262,21 @@ export async function decideWhatTheRefreshBuilds({
       mainCheckout,
       plugins,
     },);
+    /**
+     The record's stamp.
+     */
     const { stamp: recorded } = record;
     if (recorded !== undefined) {
-      const { stamps: recordedStamps, files } = recorded;
+      /**
+       The stamps the record held and the fingerprints it names.
+       */
+      const {
+        stamps: recordedStamps,
+        files,
+      } = recorded;
+      /**
+       Whether the stamps differ from the record's.
+       */
       const differ = stampsDiffer({
         ...(recordedStamps === undefined ? {} : { left: recordedStamps, }),
         right: stamps,
