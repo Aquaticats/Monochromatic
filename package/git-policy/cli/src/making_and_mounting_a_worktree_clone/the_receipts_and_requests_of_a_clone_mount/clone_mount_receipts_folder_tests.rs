@@ -733,6 +733,11 @@ fn an_origin_snapshot_answer_is_filed_and_read_under_its_own_name() {
         folder.read(control_guid()).expect("read").is_none(),
         "the clone mount receipt name stays empty"
     );
+    assert_eq!(
+        folder.latest_receipt_millis(),
+        None,
+        "an older reader scanning dataset GUID names ignores the suffixed answer"
+    );
     let read: CloneMountReceipt = folder
         .read_origin_snapshot_answer(control_guid())
         .expect("read")
