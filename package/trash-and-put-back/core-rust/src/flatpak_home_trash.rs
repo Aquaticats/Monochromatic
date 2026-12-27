@@ -207,18 +207,27 @@ const SHARED_BELOW_THEM: &[&str] = &[
     "/var/run/media",
 ];
 
+/// Whether `path` starts with one of the folders of `folders`.
+/// `starts_with` on a path compares whole names,
+/// so `/runner` does not start with `/run`.
+fn lies_below_any(
+    path: &Path,
+    folders: &[&str],
+) -> bool {
+    for folder in folders {
+        if path.starts_with(folder) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// Whether a file at `path`,
 /// which holds no link,
 /// has this very path outside the sandbox too.
 pub(crate) fn has_the_same_path_outside(path: &Path) -> bool {
-    // `iter().any` asks whether one item of the list passes the test, as TS's `some`; `starts_with` on a path
-    // compares whole names, so `/runner` does not start with `/run`.
-    let shadowed = SANDBOX_ONLY
-        .iter()
-        .any(|folder| return path.starts_with(folder));
-    let shared = SHARED_BELOW_THEM
-        .iter()
-        .any(|folder| return path.starts_with(folder));
+    let shadowed = lies_below_any(path, SANDBOX_ONLY);
+    let shared = lies_below_any(path, SHARED_BELOW_THEM);
     return shared || !shadowed;
 }
 

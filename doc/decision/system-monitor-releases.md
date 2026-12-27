@@ -191,3 +191,29 @@ byte for byte.
 The published program was installed in `~/.local` of that computer
 and ran on its desktop.
 Nobody has started the ARM build beyond `--version` on GitHub's machine.
+
+## What was checked before 0.2.0
+
+The owner chose "Publish it (Recommended)" in the question tool on 2026-12-27,
+after the files of release run
+[52065669246](https://github.com/Aquaticats/Monochromatic/actions/runs/52065669246) were checked by the Claude session that asked:
+
+- The tests passed in that run,
+  the ones that open a window included.
+- The Intel/AMD archive opened on the owner's computer,
+  in the nested compositor on its graphics card,
+  and its graphs moved.
+- It showed 43% used for the pool,
+  and `zfs list` gave 42.6%.
+
+After publishing,
+the downloaded archive was the checked one,
+byte for byte.
+The owner chose "Install 0.2.0 (Recommended)" too,
+and the published program replaced 0.1.0 in `~/.local` of that computer.
+
+The runs before it published nothing.
+[52063933047](https://github.com/Aquaticats/Monochromatic/actions/runs/52063933047) refused the version `0.2.0-alpha.1`,
+and [52064181362](https://github.com/Aquaticats/Monochromatic/actions/runs/52064181362) failed on a window test that counted too early,
+which was a fault of the test.
+Nobody has started the ARM build of 0.2.0.

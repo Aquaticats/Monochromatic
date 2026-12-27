@@ -342,6 +342,9 @@ from the start of the program to the picture with all of its 107 graphs:
 Version 0.1.0 took 500 ms,
 431 ms and 1,118 ms,
 in turns with it.
+An hour later more other work was going on,
+and the published 0.2.0 took 231 ms in the middle of 15 starts,
+110 ms at best and 363 ms at worst.
 [Where the time goes](design/README.md#the-launch).
 
 ## How it is drawn

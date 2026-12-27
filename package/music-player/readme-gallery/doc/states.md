@@ -181,7 +181,9 @@ A capture would rest the image on where the caret happened to stop.
 ### The dialog and messages a track row opens
 
 View `details` captures the scrollable File details dialog in `ui/file_details.slint`.
-The session closes it with `Escape` before the next shortcut.
+The session waits for the dialog's log line `file details shown`,
+then presses PageDown for view `details-scrolled`,
+and closes it with `Escape` before the next shortcut.
 
 `src/ui_overlays.rs` shows feedback near the bottom of the track pane (D83).
 `src/ui_menu.rs` supplies the message text.
@@ -330,8 +332,9 @@ and `library` is the same screen on the main device.
 
 ### The dialog and messages Android shows
 
-View `details` captures `FileDetailsDialog.kt` after the Close button appears.
-The session taps Close before continuing to the next view.
+View `details` captures `FileDetailsDialog.kt` after the Close button appears and logcat holds `file details shown`.
+The session swipes up for view `details-scrolled`,
+then taps Close before continuing to the next view.
 
 `FeedbackOverlay.kt` and `core/TrackFileMessages.kt` handle the transient messages.
 
