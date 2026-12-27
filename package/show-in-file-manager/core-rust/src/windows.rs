@@ -21,23 +21,17 @@ use windows::Win32::System::Com::{
 /// Imports the item identifier list type.
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 /// Imports the shell calls that parse the path,
-/// take the item's child identifier,
 /// ask Explorer to show it selected,
 /// and open the folder alone.
 use windows::Win32::UI::Shell::{
-    ILClone,
-    ILFindLastID,
-    ILRemoveLastID,
     SHOpenFolderAndSelectItems,
     SHParseDisplayName,
     ShellExecuteW,
 };
 /// Imports the window-show command that ShellExecuteW takes.
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-/// Imports the HRESULT result type,
-/// the Win32 boolean and wide string pointer.
+/// Imports the HRESULT result type and wide string pointer.
 use windows::core::{
-    BOOL,
     Error,
     HRESULT,
     PCWSTR,
@@ -206,24 +200,8 @@ fn select_item(path: &Path) -> Result<(), String> {
     let item: OwnedPidl = OwnedPidl {
         pointer: item_pointer,
     };
-    // SAFETY: `item` is a valid PIDL for the lifetime of this function.
-    let folder_pointer: *mut ITEMIDLIST = unsafe { ILClone(item.pointer()) };
-    if folder_pointer.is_null() {
-        return Err("ILClone returned no folder".to_string());
-    }
-    let folder: OwnedPidl = OwnedPidl {
-        pointer: folder_pointer,
-    };
-    // SAFETY: `folder` is a cloned PIDL whose last identifier is removed here.
-    let removed: BOOL = unsafe { ILRemoveLastID(Some(folder.pointer)) };
-    if removed.0 == 0 {
-        return Err("ILRemoveLastID found no folder".to_string());
-    }
-    // SAFETY: `item` remains alive and the returned child pointer borrows its last identifier.
-    let child_pointer: *const ITEMIDLIST = unsafe { ILFindLastID(item.pointer()) }.cast_const();
-    let children: [*const ITEMIDLIST; 1] = [child_pointer];
-    // SAFETY: both PIDLs are live and `children` holds the one child identifier to select.
-    return match unsafe { SHOpenFolderAndSelectItems(folder.pointer(), Some(&children), 0) } {
+    // SAFETY: `item` is a valid full PIDL for the lifetime of this function.
+    return match unsafe { SHOpenFolderAndSelectItems(item.pointer(), None, 0) } {
         Ok(()) => Ok(()),
         Err(error) => Err(format!("SHOpenFolderAndSelectItems: {error}")),
     };
