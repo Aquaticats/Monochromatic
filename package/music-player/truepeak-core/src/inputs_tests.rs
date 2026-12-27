@@ -89,3 +89,86 @@ fn missing_file_stays_uninformed() {
     assert_eq!(provenance, TrackProvenance::unknown());
     assert!(bones.is_none());
 }
+
+/// A virtual file that counts the bytes each read asks for.
+struct CountingReadAt {
+    /// The bytes the file holds at its start;
+    /// everything past them is zero.
+    bytes: Vec<u8>,
+    /// The file's reported length.
+    length: u64,
+    /// Bytes readers asked for so far.
+    read: std::cell::Cell<usize>,
+}
+
+impl crate::ReadAt for CountingReadAt {
+    fn size(&self) -> u64 {
+        return self.length;
+    }
+
+    fn read_at(
+        &self,
+        offset: u64,
+        buf: &mut [u8],
+    ) -> std::io::Result<()> {
+        self.read.set(self.read.get() + buf.len());
+        let start = offset as usize;
+        for (index, byte) in buf.iter_mut().enumerate() {
+            let at = start + index;
+            *byte = self.bytes.get(at).copied().unwrap_or(0);
+        }
+        return Ok(());
+    }
+}
+
+/// A non-FLAC long file's estimate reads only its prefix.
+#[test]
+fn a_long_webm_read_at_estimate_reads_a_prefix_only() {
+    // EBML magic, as WebM and Matroska files start.
+    let mut bytes = vec![0x1a, 0x45, 0xdf, 0xa3];
+    bytes.extend_from_slice(&[0u8; 6]);
+    let reader = CountingReadAt {
+        bytes,
+        length: 10_000_000_000,
+        read: std::cell::Cell::new(0),
+    };
+    let (provenance, bones) = probe_inputs_from_read_at(&reader, &default_policy());
+    assert_eq!(provenance, TrackProvenance::unknown());
+    assert!(bones.is_none());
+    assert_eq!(reader.read.get(), 10, "only the ten-byte prefix was read");
+}
+
+/// The stream form reads only the first ten bytes of a non-FLAC long file.
+#[test]
+fn a_long_webm_stream_estimate_reads_a_prefix_only() {
+    let mut bytes = vec![0x1a, 0x45, 0xdf, 0xa3];
+    bytes.extend_from_slice(&[0u8; 10_000]);
+    let mut cursor = std::io::Cursor::new(bytes);
+    let (provenance, bones) =
+        probe_inputs_from_stream(&mut cursor, 10_000_000_000, &default_policy())
+            .expect("the prefix reads");
+    assert_eq!(provenance, TrackProvenance::unknown());
+    assert!(bones.is_none());
+    assert_eq!(cursor.position(), 10, "only the ID3-sized prefix was read");
+}
+
+/// An ID3-prefixed FLAC through the read-at form keeps its lossless bucket and bones.
+#[test]
+fn id3_prefixed_flac_read_at_keeps_lossless_and_bones() {
+    let mut bytes = vec![b'I', b'D', b'3', 3, 0, 0, 0, 0, 0, 2, 0, 0];
+    bytes.extend_from_slice(&synthetic_flac(&[300, 3000, 300]));
+    let length = bytes.len() as u64;
+    let reader = CountingReadAt {
+        bytes,
+        length,
+        read: std::cell::Cell::new(0),
+    };
+    let (provenance, bones) = probe_inputs_from_read_at(&reader, &default_policy());
+    assert!(provenance.lossless);
+    assert!(bones.is_some());
+    assert_eq!(
+        reader.read.get() as u64,
+        length + 14,
+        "the FLAC was read whole after its ID3 tag prefix"
+    );
+}

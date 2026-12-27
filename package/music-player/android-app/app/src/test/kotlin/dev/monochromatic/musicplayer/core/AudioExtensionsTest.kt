@@ -154,6 +154,12 @@ class AudioExtensionsTest {
         // expect(isAudioFile("/x/y/b.OpUs")).toBe(true);
         // ```
         assertTrue(isAudioFile("/x/y/b.OpUs"))
+        assertTrue(isAudioFile("song.webm"))
+        assertTrue(isAudioFile("SONG.WEBM"))
+        assertTrue(isAudioFile("song.mkv"))
+        assertTrue(isAudioFile("SONG.MKV"))
+        assertTrue(isAudioFile("song.mka"))
+        assertTrue(isAudioFile("SONG.MKA"))
         // What:     `assertFalse(isAudioFile("cover.jpg"))` calls `assertFalse`, which FAILS the
         //           test unless its `Boolean` argument is `false`. Here the argument is the
         //           predicate applied to a `.jpg` (cover art) name.
