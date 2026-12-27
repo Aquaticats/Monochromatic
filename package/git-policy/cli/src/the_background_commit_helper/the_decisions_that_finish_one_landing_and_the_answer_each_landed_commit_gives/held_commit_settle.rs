@@ -280,7 +280,7 @@ fn one_for(
                 git,
                 held,
                 current.as_str(),
-                detached_expected(held, intent).as_str(),
+                detached_expected(held, &intent).as_str(),
             )
             && !landed_below(git, held, &intent, current.as_str())
         {
@@ -369,7 +369,7 @@ fn one_for(
                         git,
                         held,
                         current.as_str(),
-                        detached_expected(held, intent).as_str(),
+                        detached_expected(held, &intent).as_str(),
                     )
                 {
                     return stays_kept(held, because.as_str());

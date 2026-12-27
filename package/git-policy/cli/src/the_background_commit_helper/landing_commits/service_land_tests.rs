@@ -4646,14 +4646,14 @@ fn a_held_second_commit_lands_on_a_detached_head() {
     let lock: PathBuf = world.repo.join(".git/HEAD.lock");
     plant_lock(lock.as_path());
     let mut first: CommitRequest = request(&world, "first", "f.txt", "first\n");
-    first.reference = crate::waits_logs_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
+    first.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
     let held = land_batch(&world.context, 1, std::slice::from_ref(&first)).expect("held");
     assert!(
         matches!(held.as_slice(), [Outcome::Held { .. }]),
         "the first detached commit is held: {held:?}"
     );
     let mut second: CommitRequest = request(&world, "second", "g.txt", "second g\n");
-    second.reference = crate::waits_logs_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
+    second.reference = crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("HEAD");
     let held_ahead: Option<Vec<PathBuf>> = locks_held_ahead(&world, first.reference.bytes());
     let outcomes = crate::the_background_commit_helper::landing_commits::service_land::land_batch_with_held_ahead(
         &world.context,
