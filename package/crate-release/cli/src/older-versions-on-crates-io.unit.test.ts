@@ -93,6 +93,17 @@ await describe({
           },
         }),
         it({
+          name: 'refuses to say who builds on a listed crate when nobody read the repository',
+          fn: async () => {
+            expect(function withoutTheRepository() {
+              return olderVersionsRuleOf({
+                registry: shipped,
+                crateName: 'monochromatic-jsonc-edit',
+              });
+            }).toThrow('Nobody read which manifests pin monochromatic-jsonc-edit');
+          },
+        }),
+        it({
           name: 'yanks nothing of a crate the registry does not list, or when no registry is known',
           fn: async () => {
             for (const rule of [olderVersionsRuleOf({ registry: shipped, crateName: 'serde', repositoryFiles: shippedFiles }), olderVersionsRuleOf({ crateName: 'serde' })]) {
