@@ -377,15 +377,15 @@ The longest build of the last real release took 31 min 54 s (run 52069580652),
 so neither leg makes a release later.
 The x64 leg passed every crate.
 The arm64 leg passed 2,616 of the 2,617 desktop tests and every other crate.
-Red there is `picture_room_tests::a_film_stops_at_its_stretch`,
-"a film is not kept whole".
-The test is at fault,
-as the player's session found:
-a held file starts with its full room,
-and on that machine the whole fixture was read before its header lowered the room to the film's stretch.
-`fix/music-player-the-film-stretch-test-decides-by-state` mends it.
-Until that is on `main` a release that is no alpha ends red before it publishes,
-and an alpha does not run these legs.
+Red there was `picture_room_tests::a_film_stops_at_its_stretch`,
+and the test was at fault:
+the whole fixture was read before its header lowered the room to the film's stretch.
+It decides by state since f58f99bf0e2 (2026-12-27T10:26-05:00).
+That mend has run on x86_64,
+Windows,
+macOS and Android,
+and not yet on ARM64 Linux.
+An alpha does not run these legs.
 
 ## What the push checks pass, and what nobody runs
 

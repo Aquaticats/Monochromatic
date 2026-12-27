@@ -403,6 +403,12 @@ nothing repeats a storage to show their spread.
   The message is read off the screenshot with Tesseract (`tesseract`,
   with its English data).
 - `src/settings-row.ts` moves to a Settings row by the name the app reports for it.
+- `src/ffprobe-session.ts` and its `ffprobe-*.ts` modules are the ffprobe session:
+  a stand-in `ffprobe` in the session's own bin directory writes its process id into a file of the run's folder and then
+  hangs,
+  so File details of a refused file shows `Reading the file…`,
+  an ordinary file's File details show at once,
+  and Ctrl+Q or SIGKILL on Linux ends the stand-in.
 - `src/music-folder-cache-session.ts` and its step modules
    (`music-folder-cache-step-*.ts`,
    `music-folder-cache-probes*.ts`,

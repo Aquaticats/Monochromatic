@@ -1425,44 +1425,23 @@ and the verdict.
 ## What happens with each finding
 
 Weighed by Claude on 2026-12-27.
-The owner decided that [a tool that lacks one of the four shells gets it](../decision/every-tool-of-ours-works-in-fish-bash-zsh-and-pwsh-and-installs-its-own-hook.md);
-the order here is Claude's.
+The owner decided that [a tool that lacks one of the four shells gets it](../decision/every-tool-of-ours-works-in-fish-bash-zsh-and-pwsh-and-installs-its-own-hook.md).
+A finding that is mended has left this page;
+its commit is the last one that names it here (`git log -S'### F1 ' -- <this page>` for F1).
 
-First,
-because something private can get out:
+Still open:
 
-- F9:
-  the driver of the Pi runs hides the keys that stand in the start files of all four shells.
-- F18:
-  `mvm` finds and removes the history of all four.
-  The session that looks after `mvm` does it.
-
-Next,
-because a person or an agent meets it:
-
-- F1 to F5:
-  the hooks and their installation are being built;
-  what is left of these findings afterwards becomes a task of its own.
-- F10 and F11:
-  the guards of the agents know scripts of fish and PowerShell,
-  and the tool for PowerShell that Claude Code has.
-  F12 and F13 come with them.
-- F15:
-  a line typed with `!` in Pi runs in the shell of the person.
 - F16:
-  a recording can be made in each shell,
-  and then F2 and F4 get theirs.
-- F19,
-  F21,
-  F22 and F23:
-  small ones,
-  in what is printed for a person to type.
+  the recorder makes recordings in bash,
+  fish and zsh,
+  and PowerShell is being built.
+  Then F2 and F4 get a recording for each shell.
+- F17:
+  the program that films Windows Terminal starts the Windows PowerShell 5.1 that Windows brings.
+- F18 and F23:
+  the session that looks after `mvm` and the Git wrapper does them.
 - F24 and F25:
-  the lines in the READMEs work wherever they are pasted.
-  Each package's own session does its lines.
-- F26:
-  the editor colors fish and PowerShell.
-- F8 and F17.
+  what is left are lines of packages that other sessions look after.
 
 Not done:
 
@@ -1476,6 +1455,10 @@ Not done:
 - F20.
   A command in a Pants task is written for one shell on purpose,
   and nobody types it.
+- One part of F1.
+  fish has no way to send a function into the background with `&`,
+  so a program with a rule cannot be started that way there.
+  The README of `secret` says so.
 
 ## Findings
 
@@ -1483,41 +1466,6 @@ Each finding names the file and line,
 what a person in the missing shell meets,
 what was tried in a real shell where possible,
 and the smallest mend.
-
-### F1 `secret`, beyond the known PowerShell hook work
-
-- Files:
-  `package/secret-store/cli/src/doing_what_is_asked/settling_into_a_terminal.rs:136`
-  and `:196`,
-  `src/doing_what_is_asked/texts/for_bash.bash:75`,
-  `src/doing_what_is_asked/texts/for_zsh.zsh:105`,
-  `src/doing_what_is_asked/whether_another_secret_comes_first.rs:96` to `104`,
-  and `README.md:173`,
-  `195` to `212`,
-  `365`.
-- Meets:
-  PowerShell gets no Tab completion;
-  the completion hook text exists only for fish,
-  bash and zsh;
-  `secret doctor` gives a PowerShell user the POSIX line `PATH="...:$PATH"`
-  and names `~/.bashrc`;
-  the README prompt snippet exists only for fish and bash;
-  `echo $CONTAINERS_CONF_OVERRIDE` prints nothing in PowerShell
-  because PowerShell reads `$name` as its own variable,
-  not the environment;
-  the README says fish cannot send a rule program into the background with `&`.
-- Tried:
-  `secret init pwsh` exited 2 with possible values `fish, bash, zsh`;
-  with `FOO=bar`,
-  fish printed `bar` for `echo $FOO`
-  while pwsh printed empty for `$FOO` and `bar` only for `$env:FOO`;
-  completion registration appears only in the three text files named in Files.
-- Mend:
-  add a PowerShell completion block and test a real pwsh completion parse;
-  make the `doctor` PATH hint choose `$env:PATH` and the shell's own start file;
-  add zsh and pwsh prompt snippets and use `$env:CONTAINERS_CONF_OVERRIDE` for pwsh;
-  give fish a way to run a rule program through `secret run` when backgrounded,
-  or record the limitation as an owner decision.
 
 ### F2 `before-enter`, beyond the known PowerShell hook work
 
@@ -1544,29 +1492,6 @@ and the smallest mend.
   and `check` and `explain` tests;
   record the hook in each of the four shells after F16.
 
-### F3 `folder-variables`, beyond the known PowerShell hook work
-
-- Files:
-  `package/folder-variables/cli/src/shells/mod.rs:23` to `55` and `121` to `151`,
-  `src/lib.rs:58`,
-  `71`,
-  `README.md:203` to `236`.
-- Meets:
-  `folder-variables hook pwsh` and `folder-variables apply --shell pwsh` are refused;
-  no PowerShell line writer exists for `$env:NAME = '...'` or `Remove-Item Env:NAME`,
-  so a PowerShell hook would have nothing to apply.
-- Tried:
-  the built `folder-variables hook pwsh` exited 1 with
-  `there is no hook for shell "pwsh"; use bash, zsh or fish`;
-  `folder-variables apply --shell pwsh --folder ...` exited 1 with
-  `there is no shell code for "pwsh"; use bash, zsh or fish`.
-- Mend:
-  add `Shell::PowerShell`,
-  its quoting,
-  its export and unset lines,
-  and tests that reject and accept the four names;
-  the hook text itself is part of the known hook work.
-
 ### F4 `async-prompt`, beyond the known self-install work
 
 - Files:
@@ -1582,25 +1507,6 @@ and the smallest mend.
 - Mend:
   record the other three shells after the recorder supports them in F16;
   the missing self-install is already the known work.
-
-### F5 `chromapm`, beyond the known PowerShell hook work
-
-- Files:
-  `package/chromapm/cli/README.md:271` to `290`,
-  `333` to `349`,
-  `src/toolchain/verb_grammar.rs:239`.
-- Meets:
-  the hook command and README know bash,
-  fish and zsh only;
-  the non-interactive agent-shell paragraph gives `BASH_ENV`,
-  `~/.zshenv` and fish config instructions only,
-  with no PowerShell instruction;
-  this is part of the known missing PowerShell hook.
-- Tried:
-  the built `chromapm hook pwsh` exited 2 with possible values `bash, fish, zsh`.
-- Mend:
-  no separate code gap found beyond the known hook;
-  add the PowerShell non-interactive paragraph with that hook.
 
 ### F6 `environment/launcher` prints assignments for bash and fish only
 
@@ -1656,176 +1562,6 @@ and the smallest mend.
   and regenerate the `.cache/path.*` files.
   Split the zsh and pwsh fields into two tasks.
 
-### F8 `search-fetch/core` credential migration cleans `~/.bashrc` only
-
-- Files:
-  `package/search-fetch/core/src/migrate.ts:160` to `225`,
-  `src/migrate-bashrc.ts:17` to `77`,
-  `src/migrate-files.ts:255`.
-- Meets:
-  migration reads,
-  backs up,
-  cleans and pins only `${HOME}/.bashrc`;
-  old `EXA_API_KEY` and `LINKUP_API_KEY` exports in `.zshrc`,
-  fish `config.fish` and the PowerShell profile stay,
-  and those shells never get `ENV_LOCAL_JSON_PATH`;
-  the final line still says `.bashrc cleaned`.
-- Tried:
-  the built `migrate.mjs` ran against a disposable home with all four start files
-  and a synthetic encrypted store;
-  it exited 0,
-  removed the two exports and added `export ENV_LOCAL_JSON_PATH=...` to `.bashrc`,
-  and left `.zshrc`,
-  fish `config.fish` and the pwsh profile unchanged.
-- Mend:
-  clean and pin each shell's start file with its own syntax,
-  locate the PowerShell profile through PowerShell 7 or the documented paths,
-  include all files in the backup set,
-  name each cleaned file in the message,
-  and test each shell in a disposable home.
-
-### F9 `pi-shared/subagent-driver` masks credentials from bash start files only
-
-- Files:
-  `package/pi-shared/subagent-driver/src/secret-values-in-the-files-of-this-machine.ts:64` to `71`,
-  `427` to `490`,
-  `src/shell-assignments-of-a-start-up-file.ts:28` to `33`,
-  `src/secret-values-of-this-machine.ts:8`,
-  `doc/rules-every-pi-brief-carries.md:302` to `304`.
-- Meets:
-  the driver reads `.bashrc`,
-  `.bash_profile` and `.profile` only;
-  tokens exported in `.zshrc`,
-  `.zshenv`,
-  fish `config.fish` or a PowerShell profile
-  are not masked in tool results or transcripts;
-  the reader understands `export` and `declare -x` only,
-  not `set -gx` or `$env:NAME =`;
-  the brief rule repeats the bash-only list.
-- Tried:
-  importing `readSecretValuesOfThisMachine` against a disposable home with
-  `TOKEN_SECRET` in `.bashrc`,
-  `.zshrc` and fish `config.fish`
-  returned only `.bashrc TOKEN_SECRET=bash-value`
-  and listed only `.bashrc` as a source.
-- Mend:
-  add zsh,
-  fish and PowerShell start files,
-  parse their assignment syntax,
-  update the rule document and tests,
-  and test with a disposable home per shell.
-
-### F10 `agent-harness-shared/shell-command-analyzer` misses fish and PowerShell scripts
-
-- Files:
-  `package/agent-harness-shared/shell-command-analyzer/src/shell-script-file.ts:16` to `43`,
-  `src/guard-file-read.ts:41`,
-  `README.md:5`.
-- Meets:
-  a script is recognized as a shell script only for `.bash`,
-  `.bats`,
-  `.dash`,
-  `.ksh`,
-  `.sh`,
-  `.zsh`
-  and shebangs for ash,
-  bash,
-  dash,
-  ksh,
-  mksh,
-  sh and zsh;
-  `.fish`,
-  `.ps1`,
-  `#!/usr/bin/env fish` and `#!/usr/bin/env pwsh`
-  are not recognized,
-  so the literal-`rm` and here-document file guards skip them;
-  the parser itself is `unbash`,
-  Bash only.
-- Tried:
-  importing `isShellScriptFile` returned true for `a.sh` and `a.zsh`,
-  and false for `a.fish`,
-  `a.ps1`,
-  `#!/usr/bin/env fish` and `#!/usr/bin/env pwsh`.
-- Mend:
-  add `.fish`,
-  `.ps1` and the fish,
-  pwsh and powershell shebang names,
-  update the size measurement in `guard-file-read.ts`,
-  and decide and test what the Bash parser does with a file it cannot read.
-
-### F11 `claude-code-plugin/guardrail` checks Bash tool calls only
-
-- Files:
-  `package/claude-code-plugin/source/src/handler/guardrail.ts:245`,
-  `295`,
-  `package/claude-code-plugin/guardrail/.claude-plugin/plugin.json`,
-  `package/claude-code-plugin/hook-type/src/tool-inputs-union.ts:54`.
-- Meets:
-  Claude Code has a PowerShell tool:
-  `doc/decision/claude-code-bash-blocking-timeout.md:104` to `106` says the change
-  applies to the Bash tool only and `PowerShell is unchanged`,
-  and `doc/troubleshooting/claude-code-subagent-background-wait-context-dump.md:108`
-  quotes the `Bash or PowerShell tool command` setting;
-  the local hook type map has no PowerShell entry and its `Bash` input only;
-  the plugin's PreToolUse hook has no tool matcher and receives every tool,
-  but the handler checks only `tool_name === 'Bash'`;
-  a PowerShell tool call reaches the final
-  `if (event.tool_name !== 'Agent') return {}`
-  and is allowed without any of the shell checks.
-- Tried:
-  source and doc inspection;
-  no PowerShell tool was available on this host.
-- Mend:
-  add the PowerShell tool input shape to `hook-type`,
-  then handle the tool with equivalent checks or refuse it explicitly
-  until such a handler exists,
-  and add a fixture with a PowerShell tool event.
-
-### F12 `claude-code-plugin/bash-output-filter` leaves PowerShell unchanged
-
-- Files:
-  `package/claude-code-plugin/bash-output-filter/README.md:247`,
-  `doc/decision/claude-code-bash-blocking-timeout.md:104` to `106`,
-  `package/claude-code-plugin/source/src/handler/bash-output-filter/index.ts:116` to `118`,
-  `183`,
-  `package/claude-code-plugin/bash-output-filter/.claude-plugin/plugin.json`.
-- Meets:
-  PreToolUse is matched for `Bash` only,
-  and the handler returns `{}` for any tool name other than `Bash`;
-  the README and decision say `PowerShell is unchanged`;
-  PowerShell tool calls get no output filtering and no foreground timeout.
-- Tried:
-  source and doc inspection;
-  no PowerShell tool was available on this host.
-- Mend:
-  add a PowerShell PreToolUse matcher and handler branch with a pwsh-safe wrapper
-  and timeout,
-  or state the refusal explicitly in the hook output;
-  add a PowerShell event fixture.
-
-### F13 `claude-code-plugin/hook-type` and `terminal-title` map Bash only
-
-- Files:
-  `package/claude-code-plugin/hook-type/src/tool-inputs-union.ts:50` to `54`,
-  `package/claude-code-plugin/source/src/handler/terminal-title/tool-titles.ts:22` to `28`,
-  `package/agent-harness-shared/terminal-title/src/entries.ts:227`,
-  `package/pi-plugin/terminal-title/src/tool-titles.ts:24`.
-- Meets:
-  the hook type map lists `Bash` and no PowerShell tool;
-  the Claude Code type library has no input shape for the PowerShell tool that
-  the decision and troubleshooting docs name;
-  Claude Code titles a shell command only for `Bash`;
-  a PowerShell tool call receives a generic or fallback title with no command summary;
-  Pi maps only its `bash` tool.
-- Tried:
-  source and doc inspection;
-  no PowerShell tool was available on this host.
-- Mend:
-  add a PowerShell input shape to `hook-type`,
-  add its title entry for the command field once the host input shape is confirmed,
-  and test it;
-  Pi's tool map has only `bash`.
-
 ### F14 `codex-plugin/bash-limit` handles Bash events and POSIX shell source only
 
 - Files:
@@ -1847,27 +1583,6 @@ and the smallest mend.
 - Mend:
   name the Bash boundary in the diagnostic and refuse other tool names clearly,
   and if Codex supports another shell add its membership write and quoting per shell.
-
-### F15 `pi-plugin/bash-poke` starts `/bin/bash`, `bash` or `sh` by name
-
-- Files:
-  `package/pi-plugin/bash-poke/src/shell-resolution.ts:191` to `265`,
-  `README.md:105` to `108`.
-- Meets:
-  the extension takes over `!` commands and always chooses `/bin/bash`,
-  then `bash` on `PATH`,
-  then `sh`;
-  it ignores `$SHELL` and the Pi setting,
-  so fish,
-  zsh and pwsh users' `!` lines run in a different shell.
-- Tried:
-  importing `resolveShell` with `SHELL=/usr/bin/fish` and a `PATH` holding the
-  four shells returned `{"command":"/bin/bash","args":["-c"]}`.
-- Mend:
-  resolve the user's shell through the available Pi setting or `$SHELL`,
-  use `-c` for fish and zsh and `-Command` for pwsh,
-  and add resolution tests per shell;
-  or document Bash-only in the extension.
 
 ### F16 `terminal-recording/recorder` records in bash only
 
@@ -1937,33 +1652,6 @@ and the smallest mend.
   remove `.zsh_history` in cleanup,
   and add disposable image-root tests.
 
-### F19 `config/sudo-request-notice` does not know pwsh and quotes for POSIX
-
-- Files:
-  `package/config/sudo-request-notice/src/read-sudo-request.ts:28` to `39`,
-  `src/notice-text.ts:23` to `75`.
-- Meets:
-  the starter shell list has bash,
-  dash,
-  fish,
-  zsh,
-  sh and others but not
-  `pwsh` or `powershell`;
-  a sudo request started in pwsh stops at `pwsh`
-  and names pwsh instead of the program behind it;
-  `quoted` escapes a single quote with POSIX `'\''` only,
-  which is not PowerShell quoting.
-- Tried:
-  `readSudoRequest` over a fake proc tree with sudo started by pwsh,
-  itself started by claude,
-  returned program `pwsh` and notice title
-  `pwsh is asking for sudo`;
-  `noticeText` rendered the word `it's` as `'it'\''s'` in POSIX quoting.
-- Mend:
-  add `pwsh` and `powershell` to the starters,
-  pass the found shell's kind to the notice text or use a shell-neutral escape,
-  and add fake-proc tests for a pwsh parent.
-
 ### F20 `monorepo-task/core-exec` runs shell commands through `/bin/sh` or `cmd.exe`
 
 - Files:
@@ -1992,49 +1680,6 @@ and the smallest mend.
   zsh,
   bash or pwsh with its own `-c` or `-Command`;
   document the default POSIX `/bin/sh` and `cmd.exe` contract.
-
-### F21 `shell-argument-core` quotes for POSIX only, and `wg/cli-quicker` prints it
-
-- Files:
-  `package/shell-argument/core/src/shell-quote.ts:14` to `38`,
-  `README.md:29`,
-  `package/wg/cli-quicker/src/shell-quote.ts:95` to `112`,
-  `src/tunnel-teardown-manual.ts:299` to `378`.
-- Meets:
-  `shellQuote` produces a POSIX single-quoted word with `'\''`;
-  PowerShell parses that form as a syntax error;
-  `wg-quicker` uses the same spelling in the teardown commands it prints for a person.
-- Tried:
-  `printf '%s\n' 'it'\''s'` printed `it's` in bash,
-  zsh and fish,
-  and pwsh exited 1 with a parser error.
-- Mend:
-  add shell-aware quoting or a PowerShell form to `shell-argument-core`,
-  use it for commands printed to a person,
-  and add a prompt to choose the shell or say the printed commands are POSIX.
-
-### F22 `terminal-exec` examples start `bash -l` by name
-
-- Files:
-  `package/terminal-exec/cli/README.md:45`,
-  `227`,
-  `src/index.ts:11` to `13`,
-  `src/build-command.ts:120`,
-  `src/cli.ts:41` to `42`.
-- Meets:
-  the launcher itself passes a command through and starts no shell,
-  but its README,
-  help examples and recording show `terminal-exec bash -l`,
-  so a fish,
-  zsh or pwsh user sees a bash shell started by name
-  and no example of their own shell.
-- Tried:
-  source inspection;
-  no terminal emulator window was opened.
-- Mend:
-  show `terminal-exec` alone for the terminal's own shell,
-  or show a shell-neutral `$SHELL` form and a note per shell,
-  and update the recording.
 
 ### F23 `git-policy` SSH-agent refusal names bash and fish commands only
 
@@ -2134,302 +1779,6 @@ Checked and found portable:
 `package/rss/app/README.md:100` to `110` (a `.env` file,
 not shell syntax),
 and `package/cpu-temperature/cli/README.md:82` to `84` (a unit config file).
-
-### F26 `ide/app` has no fish or PowerShell grammar
-
-- Files:
-  `package/ide/app/src/bin/ide-runtime.rs:42` to `65`,
-  `package/ide/app/tests/syntax_inventory.rs:253` to `269`.
-- Meets:
-  the IDE runtime's pinned Helix grammar list contains `bash` and `batch`,
-  but no fish or PowerShell grammar;
-  a person editing `.fish` or `.ps1` gets no grammar for those shells,
-  and the syntax inventory tests cover only a shell script read as bash.
-- Tried:
-  source inspection;
-  the IDE window was not opened.
-- Mend:
-  add the fish and PowerShell grammar ids to `GRAMMARS`,
-  update the language inventory test,
-  and rebuild the runtime asset.
-
-## Tasks
-
-Each task is one sitting of at most an hour.
-Task titles say the work;
-the finding and files say what to change and how to check it.
-Recording tasks depend on the recorder tasks T14 to T16.
-
-- T1:
-  Add zsh and pwsh output to environment/launcher.
-  F6.
-  Extend `ShellName`,
-  `cli-arguments.ts` and `shell-output.ts`,
-  update the README lines,
-  and run the built bundle under zsh and pwsh with a test environment.
-- T2:
-  Add a zsh path file to file-enforcer shell-path.
-  F7.
-  Add `zshOutput`,
-  the zsh sourced-file path,
-  renderer,
-  config decode and tests;
-  update the README loading line and regenerate the local file.
-- T3:
-  Add a pwsh path file to file-enforcer shell-path.
-  F7.
-  Add `pwshOutput`,
-  `$PSScriptRoot`,
-  renderer,
-  config decode and tests;
-  update the README loading line and regenerate the local file.
-- T4:
-  Clean zsh and fish profiles in search-fetch migration.
-  F8.
-  Extend `migrate.ts` and `migrate-bashrc.ts` to the zsh and fish files
-  with their own pin lines,
-  include them in backups and tests,
-  and update the final message.
-- T5:
-  Clean the pwsh profile in search-fetch migration.
-  F8.
-  Find the PowerShell profile,
-  remove the old `$env:` keys,
-  add the pwsh store pin,
-  and test in a disposable home.
-- T6:
-  Mask zsh and fish start-file secrets in subagent-driver.
-  F9.
-  Add the zsh and fish files to `SHELL_START_FILE_NAMES`,
-  teach the reader `export` and `set -gx`,
-  update the rule document and tests.
-- T7:
-  Mask pwsh start-file secrets in subagent-driver.
-  F9.
-  Add PowerShell profile locations and `$env:NAME =` and `Set-Item Env:`,
-  update the rule document and tests,
-  and verify with the disposable-home probe.
-- T8:
-  Recognize fish and pwsh scripts in shell-command-analyzer.
-  F10.
-  Extend `SHELL_SCRIPT_EXTENSIONS` and `SHELL_SHEBANG_PROGRAM_NAMES`,
-  update the measurement comment,
-  and test the classifier and guards.
-- T9:
-  Guard PowerShell tool calls in the Claude Code guardrail.
-  F11.
-  Add a PowerShell branch or an explicit refusal in `guardrail.ts`,
-  add its event fixture,
-  and state the chosen behavior in the README.
-- T10:
-  Filter PowerShell output in bash-output-filter.
-  F12.
-  Add a PowerShell matcher and handler branch with pwsh-safe wrapper and timeout,
-  or refuse it explicitly,
-  and add the event fixture.
-- T11:
-  Add PowerShell tool shape and title entry.
-  F13.
-  Add the PowerShell input shape to `hook-type`,
-  read the host's PowerShell tool input,
-  add the terminal-title entry,
-  and add tests.
-- T12:
-  Name or extend the shell boundary in codex-plugin/bash-limit.
-  F14.
-  Refuse non-Bash events with a clear diagnostic,
-  or add fish and pwsh membership prefixes if Codex uses them,
-  and test the event parser.
-- T13:
-  Resolve all four shells in pi-plugin/bash-poke.
-  F15.
-  Read the available shell setting or `$SHELL`,
-  build the invocation per shell,
-  add resolution tests,
-  and update the README.
-- T14:
-  Add fish support to terminal-recording/recorder.
-  F16.
-  Add a scenario shell choice and fish startup and prompt files,
-  with a test scenario in fish.
-- T15:
-  Add zsh support to terminal-recording/recorder.
-  F16.
-  Add the zsh startup and prompt path and a test scenario.
-- T16:
-  Add pwsh support to terminal-recording/recorder.
-  F16.
-  Add the pwsh startup and profile path and a test scenario.
-- T17:
-  Use PowerShell 7 in windows-desktop-video.
-  F17.
-  Change the profile,
-  the `powershell.exe` command and the guest image need,
-  and record the Windows verification as required.
-- T18:
-  Scan and remove fish and pwsh histories in mvm.
-  F18.
-  Add the history paths to the scanner,
-  remove zsh,
-  fish and pwsh histories in the guest cleanup,
-  and add disposable-root tests.
-- T19:
-  Teach sudo-request-notice pwsh.
-  F19.
-  Add `pwsh` and `powershell` to the starter set,
-  pass the shell to the quoting or use neutral quoting,
-  and add fake-proc tests.
-- T20:
-  Let monorepo-task/core-exec select the shell.
-  F20.
-  Add a shell option or configured shell for `task-command --shell` and the
-  dependency probes,
-  invoke the four shells correctly,
-  and update the README and tests.
-- T21:
-  Add shell-aware quoting for printed commands.
-  F21.
-  Add a shell kind or PowerShell form to `shell-argument-core`,
-  use it in `wg-quicker` manual output,
-  and test the quote probe in each shell.
-- T22:
-  Replace bash examples in terminal-exec documentation.
-  F22.
-  Update the README examples,
-  help examples and recording to show the terminal's
-  own shell or a per-shell line.
-- T23:
-  Add a PowerShell SSH-agent line to git-policy.
-  F23.
-  Update both refusal sentences and the README with a tested PowerShell form,
-  and update the text tests.
-- T24:
-  Add pwsh completion and hints to secret.
-  F1.
-  Add a PowerShell completion block,
-  make the PATH hint shell-specific,
-  and add zsh and pwsh prompt snippets plus the `$env:` doc line.
-- T25:
-  Decide fish background handling for secret.
-  F1.
-  Either implement a fish wrapper that keeps `&` through `secret run`,
-  or record the owner limit where users meet it;
-  change no other tool while deciding.
-- T26:
-  Add PowerShell word and quote reading to before-enter.
-  F2.
-  Add PowerShell quoting and variable-assignment rules with tests.
-- T27:
-  Add PowerShell command grammar to before-enter.
-  F2.
-  Add the PowerShell tree-sitter grammar and extractor,
-  accept `pwsh` in `check` and `explain`,
-  and add tests.
-- T28:
-  Add a PowerShell line writer to folder-variables apply.
-  F3.
-  Add `Shell::PowerShell`,
-  quoting,
-  export and unset lines,
-  accept it in `apply --shell` and `hook`,
-  and test both commands.
-- T29:
-  Add the PowerShell paragraph to chromapm README.
-  F5.
-  Write the non-interactive agent-shell paragraph with the PowerShell hook
-  when that hook lands.
-- T30:
-  Record secret demos in fish,
-  zsh and pwsh.
-  F1 and F16.
-  Add one recording per shell after T14 to T16 and update the README media.
-- T31:
-  Record before-enter demos in fish,
-  zsh and pwsh.
-  F2 and F16.
-  Add one recording per shell after T14 to T16 and update the README media.
-- T32:
-  Record async-prompt demos in fish,
-  zsh and pwsh.
-  F4 and F16.
-  Add one recording per shell after T14 to T16 and update the README media.
-- T33:
-  Record chromapm demos in fish,
-  zsh and pwsh.
-  F5 and F16.
-  Add one recording per shell after T14 to T16 and update the README media.
-- T34:
-  Record folder-variables demos in fish,
-  zsh and pwsh.
-  F3 and F16.
-  Add one recording per shell after T14 to T16 and update the README media.
-- T35:
-  Make advisor and duplicate-prose README commands shell-neutral.
-  F24 lines for `advisor/claude-code-mcp` and `duplicate-prose/cli`.
-  Put the commands on one line or add fish and pwsh forms and syntax-check them.
-- T36:
-  Make forbidden-strings and mvm README commands shell-neutral.
-  F24 lines for `forbidden-strings/cli` and `mvm/cli`.
-  Replace variable assignments and continuations with single lines or shell forms,
-  and replace the bash pipefail note with four-shell text.
-- T37:
-  Make cosign,
-  pnpr and tofu README commands shell-neutral.
-  F24 lines for `config/cosign`,
-  `config/pnpr` and `config/tofu`.
-  Put each command on one line and add env forms where needed.
-- T38:
-  Make sudo-notice,
-  hardware-watch and firewall READMEs shell-neutral.
-  F24 lines for `config/sudo-request-notice`,
-  `hardware-error/watch`
-  and `firewall/ivpn-ipv6-rule-repair`.
-  Put each command on one line and replace `${HOME}` with `$HOME` where present.
-- T39:
-  Make tool README commands shell-neutral in four packages.
-  F24 lines for `claude-code-plugin/source`,
-  `pi-plugin/spawn`,
-  `claude-cpu-cap/daemon` and `crate-release/cli`.
-  Add fish and pwsh PATH and continuation forms.
-- T40:
-  Make four more tool READMEs shell-neutral.
-  F24 lines for `desktop-notification/core`,
-  `open-code-review-issue/cli`,
-  `search-fetch/mcp` and `terminal-recording/readme-images`.
-  Put commands on one line or add shell forms.
-- T41:
-  Make recording,
-  firewall and wg README commands shell-neutral.
-  F24 lines for `terminal-recording/recorder`,
-  `terminal-recording/windows-desktop-video`,
-  `windows-firewall/windows-access-rust` and `wg/cli-quicker-exempt`.
-  Put commands on one line or add shell forms.
-- T42:
-  Make app and driver README commands shell-neutral.
-  F24 lines for `music-player/desktop-app`,
-  `pi-shared/subagent-driver`,
-  `codex-plugin/bash-limit` and `pi-plugin/bash-poke`.
-  Replace loops,
-  exports and continuations and check the syntaxes.
-- T43:
-  Put internal README snippets on one line.
-  F25 paths for `fy/cli-rust`,
-  `git-policy/cli`,
-  `logger/core`,
-  `monorepo-task/core-exec`,
-  `music-player/search-core`,
-  `mutation-test/cli-cargo-mutants`,
-  `nested-wayland-session/cli`,
-  `ssg/aquati.cat` and `upstream-fork/deepmerge-ts.fuzz`.
-  Keep each command's meaning and check it with `bash -n`,
-  `zsh -n`,
-  `fish --no-execute` and the PowerShell parser.
-- T44:
-  Add fish and PowerShell grammars to ide/app.
-  F26.
-  Add the grammar ids to `GRAMMARS`,
-  extend the syntax inventory tests,
-  and rebuild the runtime asset.
 
 ## Checks run
 

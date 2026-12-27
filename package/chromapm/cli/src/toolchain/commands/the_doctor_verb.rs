@@ -184,7 +184,29 @@ fn old_path_line_findings(
 ) -> Vec<String> {
     let mut findings: Vec<String> = Vec::new();
     for shell in Shell::ALL {
-        let file: SettingsFile = SettingsFile::of(shell, home, variable);
+        // What:
+        // The start file of this shell,
+        // or the reason the system could not name it.
+        // Why:
+        // On Windows naming the Documents folder can fail,
+        // and the other shells are still checked.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let file;
+        // try { file = SettingsFile.of(shell, home, variable); }
+        // catch (problem) { findings.push(`${shell.name()}: the start file cannot be found: ${problem}`); continue; }
+        // ```
+        let file: SettingsFile = match SettingsFile::of(shell, home, variable) {
+            Ok(found) => found,
+            Err(problem) => {
+                findings.push(format!(
+                    "{}: the start file cannot be found: {problem}",
+                    shell.name()
+                ));
+                continue;
+            }
+        };
         let text: String = match fs::read_to_string(&file.path) {
             Ok(text) => text,
             Err(problem) if problem.kind() == io::ErrorKind::NotFound => continue,

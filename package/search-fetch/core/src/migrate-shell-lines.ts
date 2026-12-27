@@ -8,6 +8,11 @@
  */
 
 import {
+  shellQuoteForShell,
+  type ShellName,
+} from '@monochromatic-dev/shell-argument-core/ts/shell-quote.ts';
+
+import {
   assignedNameOfLine,
   isOldCredentialName,
   STORE_PATH_NAME,
@@ -17,82 +22,6 @@ import type { ShellKind, } from './migrate-shell-files.ts';
 //region Writing the pin line
 
 /**
- Quotes a path as one POSIX shell word.
-
- @param value - raw path
-
- @returns single-quoted POSIX word
-
- @example
- ```ts
- posixQuote({ value: '/a b/.env.local.json', }); // "'/a b/.env.local.json'"
- ```
- */
-function posixQuote({ value, }: { readonly value: string },): string {
-  /**
-   Value with embedded single quotes escaped.
-   */
-  const escaped = value.replaceAll(
-    '\'',
-    String.raw`'\''`,
-  );
-  return `'${escaped}'`;
-}
-
-/**
- Quotes a path as one fish single-quoted word, where a backslash escapes its quote and itself.
-
- @param value - raw path
-
- @returns single-quoted fish word
-
- @example
- ```ts
- fishQuote({ value: '/a b/.env.local.json', }); // "'/a b/.env.local.json'"
- ```
- */
-function fishQuote({ value, }: { readonly value: string },): string {
-  /**
-   Value with backslashes escaped.
-   */
-  const withoutBackslashes = value.replaceAll(
-    '\\',
-    String.raw`\\`,
-  );
-  /**
-   Value with single quotes escaped too.
-   */
-  const escaped = withoutBackslashes.replaceAll(
-    '\'',
-    String.raw`\'`,
-  );
-  return `'${escaped}'`;
-}
-
-/**
- Quotes a path as one PowerShell single-quoted string, where a quote doubles.
-
- @param value - raw path
-
- @returns single-quoted PowerShell string
-
- @example
- ```ts
- pwshQuote({ value: '/a b/.env.local.json', }); // "'/a b/.env.local.json'"
- ```
- */
-function pwshQuote({ value, }: { readonly value: string },): string {
-  /**
-   Value with embedded single quotes doubled.
-   */
-  const escaped = value.replaceAll(
-    '\'',
-    '\'\'',
-  );
-  return `'${escaped}'`;
-}
-
-/**
  Pin line that sets `ENV_LOCAL_JSON_PATH` to the store path in one shell's syntax.
 
  @param kind - shell syntax of the file
@@ -100,6 +29,8 @@ function pwshQuote({ value, }: { readonly value: string },): string {
  @param storePath - absolute encrypted store path
 
  @returns the complete pin line
+
+ @throws ShellArgumentError when the store path holds a NUL character, which no process argument can hold
 
  @example
  ```ts
@@ -113,11 +44,22 @@ export function pinLineFor({
   readonly kind: ShellKind;
   readonly storePath: string;
 }): string {
+  /**
+   Shell name the shared quoting knows for this start-file syntax.
+   */
+  const shell: ShellName = kind === 'posix' ? 'bash' : kind;
+  /**
+   Store path as one word the shell reads back as itself.
+   */
+  const quoted = shellQuoteForShell({
+    value: storePath,
+    shell,
+  },);
   if (kind === 'posix')
-    return `export ${STORE_PATH_NAME}=${posixQuote({ value: storePath, },)}`;
+    return `export ${STORE_PATH_NAME}=${quoted}`;
   if (kind === 'fish')
-    return `set -gx ${STORE_PATH_NAME} ${fishQuote({ value: storePath, },)}`;
-  return `$env:${STORE_PATH_NAME} = ${pwshQuote({ value: storePath, },)}`;
+    return `set -gx ${STORE_PATH_NAME} ${quoted}`;
+  return `$env:${STORE_PATH_NAME} = ${quoted}`;
 }
 
 //endregion Writing the pin line
@@ -132,6 +74,8 @@ export function pinLineFor({
  @param storePath - absolute encrypted store path
 
  @returns rewritten text and whether it differs from the current text
+
+ @throws ShellArgumentError when the store path holds a NUL character, which no process argument can hold
 
  @example
  ```ts

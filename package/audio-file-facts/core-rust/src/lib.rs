@@ -8,6 +8,8 @@
 
 /// The chapters a file tells.
 mod chapter_facts;
+/// Turns ffprobe's JSON answer into the package's facts.
+mod ffprobe_facts;
 /// Builds the finished rows in D188 order.
 mod ordering;
 /// Gathers paired number rows.
@@ -50,6 +52,8 @@ mod wave_info;
 /// The words and number formats shared by the package.
 mod words;
 
+/// Re-export the ffprobe answer converter.
+pub use ffprobe_facts::facts_from_ffprobe_json;
 /// Re-export the row orderer.
 pub use ordering::ordered_groups;
 /// Re-export the public types both apps build on.
@@ -79,6 +83,10 @@ pub mod uniffi_ffi;
 #[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();
 
+/// Tests of FFmpeg answers turned into the package's facts.
+#[cfg(test)]
+#[path = "ffprobe_facts_tests.rs"]
+mod ffprobe_facts_tests;
 /// Tests over small invented sound files.
 #[cfg(test)]
 #[path = "file_fixtures_tests.rs"]

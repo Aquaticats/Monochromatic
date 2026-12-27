@@ -3,7 +3,7 @@
 //! What:
 //! `read_from_file` opens a file as a counted drive read,
 //! hands its bytes to `monochromatic_audio_file_facts::read_facts`,
-//! and returns what it read.
+//! and asks an installed ffprobe when Symphonia cannot read it.
 //! Why:
 //! the dialog reads tags and headers away from the window thread,
 //! and an eject must wait for that open read to close.
@@ -18,6 +18,15 @@ use monochromatic_audio_file_facts::{
     AudioFileFacts,
     read_facts,
 };
+
+/// Reads facts of a file Symphonia cannot read through the installed ffprobe.
+#[path = "audio_file_facts_ffmpeg.rs"]
+mod through_ffprobe;
+
+/// Whether an installed ffprobe can be asked for facts.
+pub fn ffprobe_installed() -> bool {
+    return crate::decode::installed_ffprobe().is_some();
+}
 
 /// Reads every fact the shared package finds in one sound file.
 /// What:
@@ -47,5 +56,18 @@ pub fn read_from_file(path: &Path) -> Option<AudioFileFacts> {
     };
     // The extension only hints at the container; the bytes decide the rest.
     let extension = path.extension().and_then(std::ffi::OsStr::to_str);
-    return read_facts(crate::measure::paced_reads::source(file), extension);
+    if let Some(facts) = read_facts(crate::measure::paced_reads::source(file), extension) {
+        return Some(facts);
+    }
+    tracing::info!(
+        path = %path.display(),
+        "Symphonia could not read a file for File details; asking installed ffprobe"
+    );
+    return through_ffprobe::read_facts(path, extension);
 }
+
+/// Window tests of the File facts reader,
+/// in the sidecar file `audio_file_facts_tests.rs`.
+#[cfg(test)]
+#[path = "audio_file_facts_tests.rs"]
+mod tests;
