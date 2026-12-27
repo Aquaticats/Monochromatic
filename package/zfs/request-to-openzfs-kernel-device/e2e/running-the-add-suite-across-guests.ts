@@ -126,7 +126,7 @@ async function archiveOutcomeOf({
     /**
      The machine a failed archive build's cleanup could not confirm gone.
      */
-    const standing = (error instanceof AddTestsBuildError,)
+    const standing = (error instanceof AddTestsBuildError)
       ? error.mayStillStandMachine
       : undefined;
     return {
