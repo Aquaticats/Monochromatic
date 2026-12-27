@@ -17,6 +17,7 @@ use common::{
     Session,
     World,
     folder,
+    pwsh_quote,
     world,
     write_project,
 };
@@ -33,6 +34,7 @@ fn set_node_options(shell: Shell) -> String {
     return match shell {
         Shell::Fish => String::from("set -gx NODE_OPTIONS --require=old.js"),
         Shell::Bash | Shell::Zsh => String::from("export NODE_OPTIONS=--require=old.js"),
+        Shell::Pwsh => String::from("$env:NODE_OPTIONS = '--require=old.js'"),
     };
 }
 
@@ -43,7 +45,11 @@ fn inner_command(
     return match shell {
         Shell::Bash => format!("bash --noprofile --norc {}", script.display()),
         Shell::Zsh => format!("zsh -f {}", script.display()),
-        Shell::Fish => String::new(),
+        Shell::Fish => format!("fish --no-config {}", script.display()),
+        Shell::Pwsh => format!(
+            "pwsh -NoLogo -NoProfile -File {}",
+            pwsh_quote(&script.display().to_string())
+        ),
     };
 }
 
@@ -52,26 +58,36 @@ fn write_inner_script(
     shell: Shell,
     saved_functions: Option<&PathBuf>,
 ) -> PathBuf {
-    let script: PathBuf = world.home.join("inner_script");
-    let hook: String = match shell {
-        Shell::Bash => String::from("eval \"$(folder-variables hook bash)\""),
-        Shell::Zsh => String::from("eval \"$(folder-variables hook zsh)\""),
-        Shell::Fish => String::new(),
-    };
+    let script: PathBuf = world.home.join("inner_script.ps1");
     let start: String = match saved_functions {
-        Some(path) => format!("source {}", path.display()),
-        None => hook,
+        Some(path) => match shell {
+            Shell::Bash | Shell::Zsh | Shell::Fish => format!("source {}", path.display()),
+            Shell::Pwsh => format!(". {}", pwsh_quote(&path.display().to_string())),
+        },
+        None => match shell {
+            Shell::Bash => String::from("eval \"$(folder-variables init bash)\""),
+            Shell::Zsh => String::from("eval \"$(folder-variables init zsh)\""),
+            Shell::Fish => String::from("folder-variables init fish | source"),
+            Shell::Pwsh => String::from(
+                "Invoke-Expression ((& folder-variables init pwsh) -join [Environment]::NewLine)",
+            ),
+        },
     };
-    let text: String = format!(
-        "{start}\ncd /\nprintf 'SET=<%s> APP=<%s>\\n' \"$HCLOUD_LOCATION\" \"$NODE_OPTIONS\"\n"
-    );
+    let text: String = match shell {
+        Shell::Pwsh => format!(
+            "{start}\nSet-Location /\nWrite-Output (\"SET=<{{0}}> APP=<{{1}}>\" -f $env:HCLOUD_LOCATION, $env:NODE_OPTIONS)\n"
+        ),
+        Shell::Bash | Shell::Zsh | Shell::Fish => format!(
+            "{start}\ncd /\nprintf 'SET=<%s> APP=<%s>\\n' \"$HCLOUD_LOCATION\" \"$NODE_OPTIONS\"\n"
+        ),
+    };
     fs::write(&script, text).expect("write inner script");
     return script;
 }
 
 #[test]
 fn a_shell_inside_a_shell_leaves_the_project_for_a_set_and_an_appended_variable() {
-    let cases: [(&str, Shell, Shell, bool); 4] = [
+    let cases: [(&str, Shell, Shell, bool); 10] = [
         ("fish starts bash", Shell::Fish, Shell::Bash, false),
         ("bash starts bash", Shell::Bash, Shell::Bash, false),
         ("bash starts zsh", Shell::Bash, Shell::Zsh, false),
@@ -81,6 +97,12 @@ fn a_shell_inside_a_shell_leaves_the_project_for_a_set_and_an_appended_variable(
             Shell::Bash,
             true,
         ),
+        ("pwsh starts bash", Shell::Pwsh, Shell::Bash, false),
+        ("pwsh starts zsh", Shell::Pwsh, Shell::Zsh, false),
+        ("pwsh starts fish", Shell::Pwsh, Shell::Fish, false),
+        ("bash starts pwsh", Shell::Bash, Shell::Pwsh, false),
+        ("zsh starts pwsh", Shell::Zsh, Shell::Pwsh, false),
+        ("fish starts pwsh", Shell::Fish, Shell::Pwsh, false),
     ];
     for (name, outer, inner_shell, saved) in cases {
         let world: World = world(Some(ALLOWED));

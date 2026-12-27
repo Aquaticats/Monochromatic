@@ -71,7 +71,10 @@ const CLEARNET = {
  The command that puts the traffic block in place,
  for an interface without exceptions.
  */
-const BLOCK_LINE = `  sudo nft ${shellQuote({ value: blockStatements({ interfaceName: INTERFACE_NAME, },), },)}`;
+const BLOCK_LINE = `  sudo nft ${shellQuote({
+  value: blockStatements({ interfaceName: INTERFACE_NAME, },),
+  shell: 'bash',
+},)}`;
 
 /**
  Process ID the record of the route watcher names.
@@ -292,7 +295,10 @@ await describe({
          */
         const withExceptions = manualFinishSteps({ interfaceName: INTERFACE_NAME, facts: { statePath: STATE_PATH, companionPath: COMPANION_PATH, clearnet: CLEARNET, }, },);
         const statements = blockStatements({ interfaceName: INTERFACE_NAME, clearnet: CLEARNET, },);
-        expect(withExceptions,).toContain(`  sudo nft ${shellQuote({ value: statements, },)}`,);
+        expect(withExceptions,).toContain(`  sudo nft ${shellQuote({
+          value: statements,
+          shell: 'bash',
+        },)}`,);
         expect(statements,).toContain('meta mark 0x64 counter accept',);
         expect(statements,).toContain('ip daddr { 203.0.113.7 } counter accept',);
         expect(statements,).toContain('ip saddr { 203.0.113.7 } counter accept',);

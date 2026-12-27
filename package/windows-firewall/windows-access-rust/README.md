@@ -146,14 +146,7 @@ The repository host cannot link Windows programs.
 Build and test the Windows side in the CachyOS container:
 
 ```sh
-podman run --rm --name wfwc-build4-build --cpus=4 --memory=8g --pids-limit=1024 \
-  -v "$PWD:/work" -v "$HOME/.rustup:/root/.rustup:ro" \
-  -v "$HOME/.cargo/registry:/root/.cargo/registry:ro" \
-  -w /work/package/windows-firewall/windows-access-rust \
-  docker.io/cachyos/cachyos-v3:latest \
-  sh -c 'pacman -Sy --noconfirm --needed mingw-w64-gcc gcc && \
-    PATH=/root/.rustup/toolchains/nightly-2026-12-21-x86_64-unknown-linux-gnu/bin:$PATH \
-    cargo test --locked --offline --target x86_64-pc-windows-gnu --no-run'
+podman run --rm --name wfwc-build4-build --cpus=4 --memory=8g --pids-limit=1024 -v "$(pwd):/work" -v "$HOME/.rustup:/root/.rustup:ro" -v "$HOME/.cargo/registry:/root/.cargo/registry:ro" -w /work/package/windows-firewall/windows-access-rust docker.io/cachyos/cachyos-v3:latest sh -c 'pacman -Sy --noconfirm --needed mingw-w64-gcc gcc && PATH=/root/.rustup/toolchains/nightly-2026-12-21-x86_64-unknown-linux-gnu/bin:$PATH cargo test --locked --offline --target x86_64-pc-windows-gnu --no-run'
 ```
 
 Copy the printed executable to a Windows VM and run it there.

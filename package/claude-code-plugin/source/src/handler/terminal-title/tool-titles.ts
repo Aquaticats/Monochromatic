@@ -19,13 +19,14 @@ import { SEARCH_TOOL_TITLES, } from './tool-titles-search.ts';
 /**
  Built-in tool names held in the core registry segment.
  */
-type CoreToolTitleName = 'Bash' | 'Read' | 'Edit' | 'Write' | 'Grep' | 'Glob' | 'Agent';
+type CoreToolTitleName = 'Bash' | 'PowerShell' | 'Read' | 'Edit' | 'Write' | 'Grep' | 'Glob' | 'Agent';
 
 /**
  Core Claude Code tool title entries for file, search, and agent tools.
  */
 const CORE_TOOL_TITLES: Record<CoreToolTitleName, ToolTitleEntry> = {
   Bash: shellCommandTitleEntry({ field: 'command', },),
+  PowerShell: shellCommandTitleEntry({ field: 'command', },),
   Read: pathTitleEntry({
     field: 'file_path',
     labels: {

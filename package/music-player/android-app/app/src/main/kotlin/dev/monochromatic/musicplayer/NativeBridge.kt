@@ -729,6 +729,19 @@ object NativeBridge {
      */
     external fun nativeMemoryLimitSizes(): LongArray
 
+    // What:     `external fun nativeGainOfAppVolume(percent: Int): Float` is a JNI native function taking a whole
+    //           percentage (`Int`, 32-bit; sibling `Long` is wider than needed) and returning the linear gain factor
+    //           (`Float`, matching the native sample path).
+    // Why:      the volume slider in Settings and the headless engine start both need the shared `truepeak-core` cube
+    //           function, and one JNI call avoids a second Kotlin formula.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // declare function nativeGainOfAppVolume(percent: number): number;
+    // ```
+    /** Returns the shared linear gain factor for a whole app-volume [percent] from the native rule. */
+    external fun nativeGainOfAppVolume(percent: Int): Float
+
     // What:     `external fun nativeEngineCreate(): Long` is a JNI native function returning a `Long`
     //           (64-bit signed integer). The `Long` is an OPAQUE HANDLE: a native pointer/address
     //           the Rust engine owns, passed back on every later call. Sibling `Int` (32-bit) is

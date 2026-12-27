@@ -432,6 +432,53 @@ await describe({
           },
         },),
         it({
+          name: 'accepts a shell choice and leaves it out when absent',
+          fn: async () => {
+            const bash = validateScenario({
+              ...validScenario(),
+              shell: 'bash',
+            },);
+            expect(bash.shell,).toBe('bash',);
+            const fish = validateScenario({
+              ...validScenario(),
+              shell: 'fish',
+            },);
+            expect(fish.shell,).toBe('fish',);
+            const zsh = validateScenario({
+              ...validScenario(),
+              shell: 'zsh',
+            },);
+            expect(zsh.shell,).toBe('zsh',);
+            const absent = validateScenario(validScenario(),);
+            expect(absent.shell,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'refuses an unknown or malformed shell choice',
+          fn: async () => {
+            const failures: string[] = [];
+            const cases: unknown[] = ['nu', '', 7,];
+            for (const shell of cases) {
+              try {
+                validateScenario({
+                  ...validScenario(),
+                  shell,
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(cases.length,);
+            expect(failures[0],).toContain('"shell" must be one of',);
+            expect(failures[0],).toContain('bash',);
+            expect(failures[0],).toContain('fish',);
+            expect(failures[0],).toContain('zsh',);
+            expect(failures[1],).toContain('"shell" must be one of',);
+            expect(failures[2],).toContain('"shell" must be a string',);
+          },
+        },),
+        it({
           name: 'keeps named container rights and packages a scenario asks for',
           fn: async () => {
             const scenario = validateScenario({

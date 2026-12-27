@@ -78,6 +78,32 @@ pub mod podman_option_scans;
 pub mod podman_words;
 /// Remembers the checkout of a call that works on the person's own storage.
 pub mod remembered_call_on_the_persons_storage;
+/// What:
+/// Decides of each remembered checkout whether a pass may read it,
+/// forget its record because the disk that held it is there while the checkout was deleted,
+/// or must keep every named image and volume because its disk is not mounted now.
+/// Why:
+/// A checkout removed with its folder and a disk that is not mounted look the same to one listing,
+/// and the mount point recorded beside the path tells them apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './remembered_checkout_on_its_mount.ts';
+/// ```
+pub mod remembered_checkout_on_its_mount;
+/// What:
+/// The content of one remembered checkout record file:
+/// its header,
+/// the mount point and checkout path it holds,
+/// and its age.
+/// Why:
+/// Keeping the format in one module lets the reader and the pass agree on what one record names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './remembered_checkout_record.ts';
+/// ```
+pub mod remembered_checkout_record;
 /// Remembers and reads the main checkouts in which podman was called.
 pub mod remembered_checkouts;
 /// The shadow mode that applies the quirks and starts podman.

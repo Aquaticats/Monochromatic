@@ -129,6 +129,43 @@ use crate::lines_for_a_person::{
 };
 
 /// What:
+/// Removes any line of this tool from one start file when the file has one.
+/// Why:
+/// Taking a line out must remove an older command's line too,
+/// and both modes without a question share the step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeAnyLineOfTool(file: SettingsFile, tool: Tool): boolean
+/// ```
+fn remove_any_line_of_tool(
+    file: &SettingsFile,
+    tool: &Tool,
+) -> io::Result<bool> {
+    // What:
+    // `?` is Rust's error-propagation operator: when the call on its left answers an error,
+    // the function returns that error at once, and when it answers a value the expression is that value.
+    // Why:
+    // Reading the start file can fail,
+    // and the caller reports the failure beside the shell's name.
+    // Gotcha:
+    // `?` also converts the error type through `From`,
+    // which works here because both sides use `io::Error`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hasAny = file.hasAnyLine(tool); // throws on failure
+    // ```
+    let has_any: bool = file.has_any_line(tool)?;
+    if !has_any {
+        return Ok(false);
+    }
+    // The `?` returns a failure to write the file to the caller at once.
+    file.remove_the_line(tool)?;
+    return Ok(true);
+}
+
+/// What:
 /// Adds the line to every shell of this computer that has a hook for the tool,
 /// without asking.
 /// Why:
@@ -162,30 +199,26 @@ pub fn every_shell(
     let mut changed: usize = 0;
     let mut failed: usize = 0;
     for file in files {
-        let has_it: bool = match file.has_the_line(tool) {
-            Ok(answer) => answer,
-            Err(problem) => {
-                failed += 1;
-                remark(&format!(
-                    "{}: {} cannot be changed: {problem}; it is about this line: {}",
-                    tool.name,
-                    file.shown(home),
-                    file.line(tool)
-                ));
-                continue;
-            }
-        };
-        if has_it {
-            continue;
-        }
+        // What:
+        // Adding answers whether this file changed,
+        // because moving a before-enter line or replacing an earlier one changes it too.
+        // Why:
+        // A line already there is not written a second time,
+        // and a changed file is counted once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // match (file.addTheLine(tool)) { Ok(true) => changed++, Ok(false) => {}, Err(e) => failed++ }
+        // ```
         match file.add_the_line(tool) {
-            Ok(()) => {
+            Ok(true) => {
                 changed += 1;
                 say(&format!(
                     "{}: new terminals load its hook.",
                     file.shown(home)
                 ));
             }
+            Ok(false) => {}
             Err(problem) => {
                 failed += 1;
                 remark(&format!(
@@ -233,10 +266,17 @@ pub fn no_shell(
                 continue;
             }
         };
-        let removed: io::Result<bool> = match file.has_the_line(tool) {
-            Ok(true) => file.remove_the_line(tool).map(|()| return true),
-            other => other,
-        };
+        // What:
+        // Whether the file holds any line of the tool,
+        // in its current form or an earlier one.
+        // Why:
+        // Taking the line out has to remove a line of an old command too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const removed = file.hasAnyLine(tool) ? file.removeTheLine(tool) : false;
+        // ```
+        let removed: io::Result<bool> = remove_any_line_of_tool(&file, tool);
         match removed {
             Ok(true) => say(&format!("The line in {} is gone.", file.shown(home))),
             Ok(false) => {}
@@ -319,10 +359,17 @@ pub fn take_the_lines_back(
                 continue;
             }
         };
-        let removed: io::Result<bool> = match file.has_the_line(tool) {
-            Ok(true) => file.remove_the_line(tool).map(|()| return true),
-            other => other,
-        };
+        // What:
+        // Whether the file holds any line of the tool,
+        // in its current form or an earlier one.
+        // Why:
+        // Uninstalling has to remove a line of an old command too.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const removed = file.hasAnyLine(tool) ? file.removeTheLine(tool) : false;
+        // ```
+        let removed: io::Result<bool> = remove_any_line_of_tool(&file, tool);
         match removed {
             Ok(true) => say(&format!("The line in {} is gone.", file.shown(home))),
             Ok(false) => {}

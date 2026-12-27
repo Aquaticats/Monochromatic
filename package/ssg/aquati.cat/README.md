@@ -340,22 +340,22 @@ and `manifest.webmanifest` are rewritten to match.
 This runs as a post-processing step (`src/build/postprocess.ts`) in three phases
 to respect the dependency chain between assets:
 
-1. **Leaf assets**:
+1. Leaf assets:
     images,
     fonts,
     JS,
     favicons (no outgoing references to other hashable assets)
-2. **CSS**:
+2. CSS:
     rewrite font `url()` references with hashed names from phase 1,
     then hash the CSS itself
-3. **Reference rewriting**:
+3. Reference rewriting:
     replace original basenames with hashed basenames in all HTML files and `manifest.webmanifest`
 
 Phase 3 uses basename-level `replaceAll` (e.g. `inter.woff2` -> `inter.693b77d4f3.woff2`),
 which handles both absolute paths (`/inter.woff2`) and relative paths (`../glass-collection.avif`)
 without needing to parse HTML.
 
-**Excluded from fingerprinting**:
+Excluded from fingerprinting:
 HTML (entry points),
 MDX source files,
 `pagefind/` (manages its own hashing),
@@ -602,21 +602,11 @@ the next real publish tries them:
 ```bash
 # .github/workflows/site-publish.yml
 node package/monorepo-task/core-exec/src/site-publish-create-release.ts
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" \
-  --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" \
-  --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS" \
-  --rewrite-all
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/publish/fastly-task.ts --build "$BUILD"
+pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
+pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS" --rewrite-all
+pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/fastly-task.ts --build "$BUILD"
 node package/monorepo-task/core-exec/src/site-publish-wait-for-origin.ts
-pants --no-pantsd run //:node -- \
-  package/ssg/aquati.cat/publish/verify-task.ts --build "$BUILD" \
-  --base https://aquati.cat --base https://amazon.aquati.cat \
-  --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat \
-  --base https://mirror.fastly.aquati.cat
+pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/verify-task.ts --build "$BUILD" --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat --base https://mirror.fastly.aquati.cat
 ```
 
 Locally,

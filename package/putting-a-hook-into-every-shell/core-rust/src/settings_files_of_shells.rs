@@ -99,10 +99,11 @@ use crate::a_tool_with_a_hook::Tool;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { addTheLine, isTheLineThere, removeTheLine } from './changing_a_start_file.ts';
+/// import { addTheLine, isAnyLineOfToolThere, isTheLineThere, removeTheLine } from './changing_a_start_file.ts';
 /// ```
 use crate::changing_a_start_file::{
     add_the_line as add_to_text,
+    is_any_line_of_tool_there,
     is_the_line_there,
     remove_the_line as remove_from_text,
 };
@@ -250,8 +251,29 @@ impl SettingsFile {
     }
 
     /// What:
-    /// Adds the comment and line to the file.
-    /// It does nothing when the line is already there.
+    /// Whether the file holds any line of the tool,
+    /// in its current form or an earlier one.
+    /// Why:
+    /// Taking the line out has to remove an old line too.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hasAnyLine(tool: Tool): boolean
+    /// ```
+    pub fn has_any_line(
+        &self,
+        tool: &Tool,
+    ) -> io::Result<bool> {
+        let text: String = self.read()?;
+        return Ok(is_any_line_of_tool_there(tool, self.shell, &text));
+    }
+
+    /// What:
+    /// Adds the comment and line to the file,
+    /// and says whether the file changed.
+    /// It does nothing when the line is already there,
+    /// except for before-enter,
+    /// whose line is moved to the end when it stands earlier.
     /// Why:
     /// What is set further up,
     /// such as `PATH`,
@@ -259,18 +281,19 @@ impl SettingsFile {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// addTheLine(tool: Tool): void
+    /// addTheLine(tool: Tool): boolean
     /// ```
     pub fn add_the_line(
         &self,
         tool: &Tool,
-    ) -> io::Result<()> {
+    ) -> io::Result<bool> {
         let text: String = self.read()?;
         let changed: String = add_to_text(tool, self.shell, &text);
         if changed == text {
-            return Ok(());
+            return Ok(false);
         }
-        return self.write(&changed);
+        self.write(&changed)?;
+        return Ok(true);
     }
 
     /// What:
@@ -294,7 +317,7 @@ impl SettingsFile {
         if changed != text {
             self.write(&changed)?;
         }
-        if is_the_line_there(tool, self.shell, &changed) {
+        if is_any_line_of_tool_there(tool, self.shell, &changed) {
             return Err(io::Error::other(
                 "it stands inside of a block that somebody wrote, which could be empty without it, so please take it out by hand",
             ));

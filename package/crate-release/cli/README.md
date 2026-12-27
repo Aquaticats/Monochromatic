@@ -709,21 +709,11 @@ Each entry holds
   the repository-relative directory of the crate with its `Cargo.toml` and `Cargo.lock`;
 - `scope`,
   the commit scope of the release commit;
-- `pinFiles`,
-  the manifests that pin the crate exactly,
-  such as a fuzz crate,
-  each moved with the crate and committed with the `Cargo.lock` beside it;
 - `checkBins`,
   the binaries the check builds,
   empty to check the whole crate.
   A release builds and packs exactly these,
   so for a crate with a `githubRelease` they are every binary its `Cargo.toml` declares;
-- `lockDirs`,
-  the directories whose lockfile records the changed version of a workspace member,
-  each refreshed with `cargo update --workspace` and committed with its `Cargo.lock`
-  (a directory that only reaches the crate through another crate,
-  such as `package/file-enforcer/cli` for `monochromatic-jsonc-edit`,
-  belongs here and not in `pinFiles`);
 - `dispatchGate`,
   optional:
   the command a real release of the crate waits for,
@@ -849,12 +839,25 @@ and the result rests on the publish run and the crates.io line,
 so an alpha of such a library passes when its publish run succeeded.
 The release job installs the Wayland build libraries only when the crate is `monochromatic-nested-wayland-session`,
 which links them.
-A pin and a lock directory are found by scanning every tracked `Cargo.toml` and `Cargo.lock` for the crate
-(a dependency line,
-a `[dependencies.<crate>]` table,
-a lockfile package without a `source`);
-the unit test `release-workflow.unit.test.ts` checks both lists against that scan,
-so an entry that misses a pin file or a lock directory fails there.
+### How a release finds the files that pin a crate
+
+A release reads the repository once for all its files (`src/repository-release-files.ts`).
+It lists the tracked `package/**/Cargo.toml` and `**/Cargo.lock` files outside `fixtures` folders,
+leaving out `package-paused/` and `package-deprecated/`.
+A pin file is every manifest that depends on the crate by an exact pin at the version in the crate's own `Cargo.toml`
+(a dependency line with an inline table,
+or a `[dependencies.<crate>]` table,
+`dev-` and `build-` included);
+a manifest that pins the crate at another version is refused with its path named.
+A lock directory is every directory after the crate's own whose `Cargo.lock` has a `[[package]]` block naming the crate
+without a `source` line,
+so it reaches the crate as a path dependency,
+directly or through another crate.
+The release moves each pin file with the crate and commits it with the `Cargo.lock` beside it,
+refreshes each lock directory with `cargo update --workspace` and commits its `Cargo.lock`,
+and commits the crate's own manifest and lockfile.
+The unit test `repository-release-files.unit.test.ts` adds a path dependency to a made-up repository and sees both
+answers follow.
 
 ### Adding a crate
 
@@ -890,12 +893,10 @@ The crate's first publish is by hand
 
 ```bash
 # what the workflow runs on the runner
-node bin/release.ts --crate <name> --host runner -- <from> <to> <note>
+node bin/release.ts --crate '<name>' --host runner -- '<from>' '<to>' '<note>'
 
 # the same with every argument spelled out, for a crate that is not in the registry
-node bin/release.ts --crate-name <name> --crate-dir <dir> --scope <scope> \
-  [--pin-file <Cargo.toml>]... [--check-bin <name>]... [--lock-dir <dir>]... \
-  [--host <local|runner>] <from> <to> <note>
+node bin/release.ts --crate-name '<name>' --crate-dir '<dir>' --scope '<scope>' '[--pin-file <Cargo.toml>]...' '[--check-bin <name>]...' '[--lock-dir <dir>]...' '[--host <local|runner>]' '<from>' '<to>' '<note>'
 ```
 
 The command moves a crate from `<from>` to `<to>` and records the bump as a local commit.
@@ -997,9 +998,8 @@ or with `--help`,
 for the same list with defaults.
 
 - `--crate <name>` reads the crate directory,
-  scope,
-  pins,
-  check binaries and lock directories from the registry.
+  scope and check binaries from the registry,
+  and finds the pin files and lock directories in the checked-out repository.
   It cannot be combined with the options that spell them out.
 - `--crate-name`,
   `--crate-dir` and `--scope` are required without `--crate`:
@@ -1388,7 +1388,7 @@ yanked monochromatic-jsonc-edit 0.2.1
 PUBLISHED monochromatic-jsonc-edit-v0.2.2
 ```
 
-- **It needs a cargo login that may yank**
+- It needs a cargo login that may yank
   (`cargo login`,
   with a token of the yank scope).
   The publish workflow cannot do this step:
@@ -1409,7 +1409,7 @@ PUBLISHED monochromatic-jsonc-edit-v0.2.2
   Nor before the crates.io index offers the new version:
   the cache in front of the index may be ten minutes old,
   so the command asks again at the poll interval.
-- **What a yank does:**
+- What a yank does:
   the version stays on crates.io and a lock file that names it keeps working.
   A new project no longer gets it,
   nor does `cargo install` without `--locked`.
@@ -1426,7 +1426,7 @@ PUBLISHED monochromatic-jsonc-edit-v0.2.2
 - **crates.io limits yanks** to a burst of a hundred for each account and then one a minute.
   The command waits as long as the refusal says,
   at most two hours in one run.
-- **When cargo cannot yank,**
+- When cargo cannot yank,
   the command says what cargo said and which versions are still on offer,
   prints `YANK FAILED` instead of `PUBLISHED` and exits 1.
   The release itself is out;

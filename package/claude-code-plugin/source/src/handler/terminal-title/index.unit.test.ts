@@ -73,6 +73,23 @@ function bashPreToolUseEvent(command: string,): HookInput {
   };
 }
 
+/**
+ Builds a typed pre-tool hook input for PowerShell title tests.
+ 
+ @param command - because command payload is display text under test
+ 
+ @returns complete Claude Code hook input
+ */
+function powerShellPreToolUseEvent(command: string,): HookInput {
+  return {
+    ...BASE_HOOK_INPUT,
+    hook_event_name: 'PreToolUse',
+    tool_name: 'PowerShell',
+    tool_input: { command, },
+    tool_use_id: 'tool-1',
+  };
+}
+
 await describe({
   name: terminalTitleForEvent.name,
   children: [
@@ -103,6 +120,16 @@ await describe({
           terminalTitleForEvent(bashPreToolUseEvent('env timeout 10 npm test',),),
         ).toBe(
           '✳ Running npm test',
+        );
+      },
+    },),
+    it({
+      name: 'uses meaningful command suffix in PowerShell titles',
+      fn: async () => {
+        expect(
+          terminalTitleForEvent(powerShellPreToolUseEvent('Get-ChildItem -Recurse',),),
+        ).toBe(
+          '✳ Running Get-ChildItem -Recurse',
         );
       },
     },),

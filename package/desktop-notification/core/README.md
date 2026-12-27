@@ -63,8 +63,7 @@ replacing and progress are left out.
 
 ```sh
 # /usr/bin/node, for a unit whose PATH holds no other
-node package/desktop-notification/core/src/bin/post-notification.ts \
-  --app-name='Disk watcher' --title='The disk reports errors' --body='Back it up now.'
+node package/desktop-notification/core/src/bin/post-notification.ts --app-name='Disk watcher' --title='The disk reports errors' --body='Back it up now.'
 ```
 
 `--help` lists the options,

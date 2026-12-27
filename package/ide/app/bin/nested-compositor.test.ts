@@ -171,6 +171,16 @@ void test(
 );
 
 void test(
+  'a session that has ended leaves no clock running, so the program that asked can end too',
+  async () => {
+    const clocks = (): number => process.getActiveResourcesInfo().filter((resource) => resource === 'Timeout').length;
+    const before = clocks();
+    assert.equal(await endedWithin({ exited: Promise.resolve(), ms: 60_000 }), true);
+    assert.equal(clocks(), before);
+  }
+);
+
+void test(
   'a session that never ends is not seen as ended',
   async () => {
     assert.equal(await endedWithin({ exited: never(), ms: 1 }), false);

@@ -27,8 +27,10 @@ import {
 } from './ci-push-checks-package-tests-task.ts';
 import type { RustJobPrerequisite, } from './ci-push-checks-rust-job-prerequisites.data.ts';
 import {
+  CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST,
   crateFailingLinesOf,
   crateRedReasonOf,
+  pantsLostADigestBeforeProgramBegan,
 } from './ci-push-checks-rust-tests-task.ts';
 import {
   NOTHING_FOUND,
@@ -366,18 +368,44 @@ export async function outcomeOfCrate({
       .output, },),
   };
   /**
-   What the test task left.
+   The request that starts this crate's test task.
    */
-  const run = await runTest({
+  const request = {
     folder,
     cwd,
     ...limitOf(prerequisite,),
     write,
-  },);
+  } as const;
+  /**
+   What the first try left.
+   */
+  const firstRun = await runTest(request,);
+  /**
+   Why the first try is red, or nothing.
+   */
+  const firstReason = crateRedReasonOf({ run: firstRun, },);
+  /*
+   Workaround for Pants 2.34.0: a file changed while Pants stores it leaves a digest absent from the local store,
+   so a task started before the crate's own program begins ends with "Could not identify a process to backtrack to
+   for: Missing digest". Start the task once more, only for that answer and only while the program has not begun.
+   Remove this second start when the locked Pants release stops returning a digest it did not store, and a file
+   rewritten during a task no longer answers PANTS_LOST_DIGEST_ANSWER.
+   doc/troubleshooting/pants-loses-a-digest-when-a-file-changes-while-a-task-starts.md
+   */
+  /**
+   Whether this crate's task is started once more for Pants's lost-digest answer before the program began.
+   */
+  const startsAgain = (firstReason !== '')
+    && pantsLostADigestBeforeProgramBegan({ run: firstRun, },);
+  if (startsAgain) write(`${CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST}\n`,);
+  /**
+   What the test task left, after its one more start when it was given.
+   */
+  const run = startsAgain ? await runTest(request,) : firstRun;
   /**
    Why the run is red, or nothing.
    */
-  const reason = crateRedReasonOf({ run, },);
+  const reason = startsAgain ? crateRedReasonOf({ run, },) : firstReason;
   return {
     folder,
     verdict: reason === '' ? 'passed' : 'failed',

@@ -40,19 +40,17 @@ function findCargoResultLine(lines: readonly string[]): string | typeof NO_RESUL
 }
 
 /**
- Counts the tests a cargo test run reported.
+ Reads the test count of cargo's own, outermost test run.
+
+ A test that starts the test executable again in a child process prints the child's own `running N tests` summary inside the parent's output; only the first summary belongs to the run cargo started.
  
- @returns the total run count, or its absence sentinel
+ @returns the outer run count, or its absence sentinel
  
  @param lines - captured output lines
  
  @internal
  */
 function cargoRunningCount(lines: readonly string[]): number | typeof NO_RUNNING_COUNT {
-  /**
-   The counts each `running N tests` line reported.
-   */
-  const counts: number[] = [];
   for (const line of lines) {
     /**
      The line without its indentation.
@@ -69,18 +67,9 @@ function cargoRunningCount(lines: readonly string[]): number | typeof NO_RUNNING
      The count this line reported.
      */
     const count = Number(parts[0] ?? '');
-    if (!Number.isNaN(count)) counts.push(count);
+    if (!Number.isNaN(count)) return count;
   }
-  if (counts.length === 0) return NO_RUNNING_COUNT;
-  return counts.reduce(
-    function sum(
-      total,
-      value
-    ) {
-      return total + value;
-    },
-    0
-  );
+  return NO_RUNNING_COUNT;
 }
 
 /**

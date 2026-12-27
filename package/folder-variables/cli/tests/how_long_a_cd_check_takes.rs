@@ -1,5 +1,7 @@
 //! What:
-//! Compares the processor time of cds inside a project and outside of it with the same cds and no check.
+//! Compares the processor time of cds inside a project and outside of it with the same cds and no check,
+//! in bash and in PowerShell,
+//! each with a control of its own.
 //! Why:
 //! The design says a prompt without a change starts no program,
 //! and a cd inside a project or outside of every project asks nothing.
@@ -30,9 +32,12 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
 use common::{
     World,
     folder,
+    pwsh_binary,
+    pwsh_quote,
     world,
     write_project,
 };
+use folder_variables::shells::Shell;
 
 const ALLOWED: &str = r#"{
   "allowed": [
@@ -43,19 +48,34 @@ const ALLOWED: &str = r#"{
 const CHECKS: usize = 100;
 
 /// What:
-/// Runs one bash script and returns the processor time it and its children used.
+/// Runs one shell's script and returns the processor time it and its children used.
 /// Why:
 /// Processor time is what the cd check adds,
 /// while the clock on a busy computer adds waits.
 fn processor_time_of_a_script(
     world: &World,
+    shell: Shell,
     script: &str,
 ) -> Duration {
-    let mut command = Command::new("bash");
-    command.arg("--noprofile");
-    command.arg("--norc");
-    command.arg("-c");
-    command.arg(script);
+    let mut command: Command = match shell {
+        Shell::Bash => {
+            let mut command = Command::new("bash");
+            command.arg("--noprofile");
+            command.arg("--norc");
+            command.arg("-c");
+            command.arg(script);
+            command
+        }
+        Shell::Pwsh => {
+            let mut command = Command::new(pwsh_binary());
+            command.arg("-NoLogo");
+            command.arg("-NoProfile");
+            command.arg("-Command");
+            command.arg(script);
+            command
+        }
+        other => panic!("the cd check speed test has no runner for {other:?}"),
+    };
     command.current_dir(&world.home);
     command.env_clear();
     command.env("HOME", &world.home);
@@ -63,6 +83,8 @@ fn processor_time_of_a_script(
     command.env("XDG_STATE_HOME", world.home.join("state"));
     command.env("PATH", format!("{}:/usr/bin:/bin", world.bin.display()));
     command.env("LANG", "C.UTF-8");
+    command.env("POWERSHELL_TELEMETRY_OPTOUT", "1");
+    command.env("POWERSHELL_UPDATECHECK", "Off");
     command.stdout(Stdio::null());
     command.stderr(Stdio::null());
     let mut child = command.spawn().expect("start one turn's shell");
@@ -94,6 +116,8 @@ fn processor_time_of_a_script(
 struct WithAndWithoutChecks<'a> {
     /// The world both arms run in.
     world: &'a World,
+    /// The shell whose scripts both arms run.
+    shell: Shell,
     /// The script the subject runs.
     subject: String,
     /// The script the control runs.
@@ -111,28 +135,45 @@ impl TimeASide for WithAndWithoutChecks<'_> {
         } else {
             &self.control
         };
-        return processor_time_of_a_script(self.world, script);
+        return processor_time_of_a_script(self.world, self.shell, script);
     }
 }
 
 /// What:
-/// The two scripts for cds between two folders.
+/// The two scripts for cds between two folders in a shell.
 /// Why:
 /// Both arms load the hook and start the program once,
 /// and the control replaces the folder and file check with a refusal to ask.
 fn scripts_between(
+    shell: Shell,
     first: &Path,
     second: &Path,
 ) -> (String, String) {
     let first_text: String = first.display().to_string();
     let second_text: String = second.display().to_string();
-    let subject: String = format!(
-        "eval \"$(folder-variables hook bash)\"\ncd {first_text} || exit 1\nfor ((__i = 0; __i < {CHECKS}; __i++)); do cd {second_text} || exit 1; cd {first_text} || exit 1; done\n"
-    );
-    let control: String = format!(
-        "eval \"$(folder-variables hook bash)\"\n__folder_variables_changed() {{ return 1; }}\ncommand folder-variables apply --shell=bash --folder \"$PWD\" > /dev/null 2>&1\nfor ((__i = 0; __i < {CHECKS}; __i++)); do cd {second_text} || exit 1; cd {first_text} || exit 1; done\n"
-    );
-    return (subject, control);
+    return match shell {
+        Shell::Bash => {
+            let subject: String = format!(
+                "eval \"$(folder-variables init bash)\"\ncd {first_text} || exit 1\nfor ((__i = 0; __i < {CHECKS}; __i++)); do cd {second_text} || exit 1; cd {first_text} || exit 1; done\n"
+            );
+            let control: String = format!(
+                "eval \"$(folder-variables init bash)\"\n__folder_variables_changed() {{ return 1; }}\ncommand folder-variables apply --shell=bash --folder \"$PWD\" > /dev/null 2>&1\nfor ((__i = 0; __i < {CHECKS}; __i++)); do cd {second_text} || exit 1; cd {first_text} || exit 1; done\n"
+            );
+            (subject, control)
+        }
+        Shell::Pwsh => {
+            let first_quoted: String = pwsh_quote(&first_text);
+            let second_quoted: String = pwsh_quote(&second_text);
+            let subject: String = format!(
+                "Invoke-Expression ((& folder-variables init pwsh) -join [Environment]::NewLine)\nSet-Location {first_quoted}\nfor ($__i = 0; $__i -lt {CHECKS}; $__i++) {{ Set-Location {second_quoted}; Set-Location {first_quoted} }}\n"
+            );
+            let control: String = format!(
+                "Invoke-Expression ((& folder-variables init pwsh) -join [Environment]::NewLine)\nfunction global:__folder_variables_changed {{ return $false }}\nSet-Location {first_quoted}\n& folder-variables apply --shell pwsh --folder \"$PWD\" > $null 2>&1\nfor ($__i = 0; $__i -lt {CHECKS}; $__i++) {{ Set-Location {second_quoted}; Set-Location {first_quoted} }}\n"
+            );
+            (subject, control)
+        }
+        other => panic!("the cd check speed test has no scripts for {other:?}"),
+    };
 }
 
 #[test]
@@ -144,24 +185,49 @@ fn a_cd_inside_and_outside_a_project_costs_little_beside_the_same_cds_without_ch
     let project_second: PathBuf = folder(&world, "work/proj/second");
     let outside_first: PathBuf = folder(&world, "elsewhere/first");
     let outside_second: PathBuf = folder(&world, "elsewhere/second");
-    let (inside_subject, inside_control) = scripts_between(&project_first, &project_second);
-    let (outside_subject, outside_control) = scripts_between(&outside_first, &outside_second);
-    for (name, subject, control, most) in [
+    let (inside_subject, inside_control) =
+        scripts_between(Shell::Bash, &project_first, &project_second);
+    let (outside_subject, outside_control) =
+        scripts_between(Shell::Bash, &outside_first, &outside_second);
+    let (pwsh_inside_subject, pwsh_inside_control) =
+        scripts_between(Shell::Pwsh, &project_first, &project_second);
+    let (pwsh_outside_subject, pwsh_outside_control) =
+        scripts_between(Shell::Pwsh, &outside_first, &outside_second);
+    for (name, shell, subject, control, most) in [
         (
             "cd between two folders inside a project in bash",
+            Shell::Bash,
             inside_subject,
             inside_control,
             4.5,
         ),
         (
             "cd between two folders outside every project in bash",
+            Shell::Bash,
             outside_subject,
             outside_control,
             4.5,
         ),
+        (
+            "cd between two folders inside a project in pwsh",
+            Shell::Pwsh,
+            pwsh_inside_subject,
+            pwsh_inside_control,
+            // Measured on 2026-12-27 on this machine under host load: the subject took 1.14 to 1.18 times the control.
+            1.7,
+        ),
+        (
+            "cd between two folders outside every project in pwsh",
+            Shell::Pwsh,
+            pwsh_outside_subject,
+            pwsh_outside_control,
+            // Measured on 2026-12-27 on this machine under host load: the subject took 1.06 times the control.
+            1.7,
+        ),
     ] {
         let mut programs = WithAndWithoutChecks {
             world: &world,
+            shell,
             subject,
             control,
         };

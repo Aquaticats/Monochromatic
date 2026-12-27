@@ -39,11 +39,12 @@ use crate::the_shells::Shell;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isABeforeEnterLine, isALineOfTool, lineFor } from './the_line_of_a_shell.ts';
+/// import { isABeforeEnterLine, isALineOfTool, isTheCurrentLineOfTool, lineFor } from './the_line_of_a_shell.ts';
 /// ```
 use crate::the_line_of_a_shell::{
     is_a_before_enter_line,
     is_a_line_of_tool,
+    is_the_current_line_of_tool,
     line_for,
 };
 
@@ -135,14 +136,14 @@ fn take_back_the_line_ending(text: &mut String) {
 }
 
 /// What:
-/// Whether the line of this tool is already in the text.
+/// Whether the current line of this tool is already in the text.
 /// Why:
 /// Adding it twice leaves the same bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const isThere = (tool: Tool, shell: Shell, text: string): boolean =>
-///   text.split('\n').some((line) => isALineOfTool(tool, shell, line));
+///   text.split('\n').some((line) => isTheCurrentLineOfTool(tool, shell, line));
 /// ```
 pub fn is_the_line_there(
     tool: &Tool,
@@ -159,9 +160,66 @@ pub fn is_the_line_there(
     // const [, body] = splitByteOrderMark(text);
     // ```
     let (_mark, body): (&str, &str) = split_byte_order_mark(text);
-    return body
-        .lines()
-        .any(|line| return is_a_line_of_tool(tool, shell, line));
+    // What:
+    // Each line of the body is checked for the current line of the tool.
+    // Why:
+    // A plain loop says which parameters the check reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of body.split('\n')) if (isTheCurrentLineOfTool(tool, shell, line)) return true;
+    // return false;
+    // ```
+    for line in body.lines() {
+        if is_the_current_line_of_tool(tool, shell, line) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+/// Whether any line of this tool is in the text,
+/// in its current form or an earlier one.
+/// Why:
+/// Removing and replacing have to see an old line too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isAnyThere = (tool: Tool, shell: Shell, text: string): boolean =>
+///   text.split('\n').some((line) => isALineOfTool(tool, shell, line));
+/// ```
+pub fn is_any_line_of_tool_there(
+    tool: &Tool,
+    shell: Shell,
+    text: &str,
+) -> bool {
+    // What:
+    // The sign at the start is no part of the first line.
+    // Why:
+    // An earlier line behind the sign must still be recognized and replaced.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [, body] = splitByteOrderMark(text);
+    // ```
+    let (_mark, body): (&str, &str) = split_byte_order_mark(text);
+    // What:
+    // Each line of the body is checked for any line of the tool.
+    // Why:
+    // A plain loop says which parameters the check reads.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const line of body.split('\n')) if (isALineOfTool(tool, shell, line)) return true;
+    // return false;
+    // ```
+    for line in body.lines() {
+        if is_a_line_of_tool(tool, shell, line) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -202,59 +260,42 @@ fn before_enter_block_start(
 }
 
 /// What:
-/// The text with the tool's comment and line added.
-/// It adds nothing when the line is already there.
+/// Whether the last line of this text that is not blank is a before-enter line for this shell.
 /// Why:
-/// The block goes in front of before-enter,
-/// and otherwise at the end of the file.
+/// Before-enter has to stay last,
+/// and its own line is moved there when it stands earlier in the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function addTheLine(tool: Tool, shell: Shell, text: string): string
+/// const beforeEnterIsLast = (shell: Shell, text: string): boolean => {
+///   const lines = text.split('\n').map((line) => line.trim()).filter((line) => line !== '');
+///   return lines.length > 0 && isABeforeEnterLine(shell, lines[lines.length - 1]);
+/// };
 /// ```
-pub fn add_the_line(
-    tool: &Tool,
+fn before_enter_is_last(
     shell: Shell,
     text: &str,
-) -> String {
+) -> bool {
     // What:
-    // The sign at the start stays apart from the body that lines are added to.
+    // The lines of the text that are not empty, trimmed.
     // Why:
-    // The first line goes behind the sign,
-    // never in front of it.
+    // The last one says whether before-enter stands at the end.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [mark, body] = splitByteOrderMark(text);
+    // const lines = text.split('\n').map((line) => line.trim()).filter((line) => line !== '');
     // ```
-    let (mark, body): (&str, &str) = split_byte_order_mark(text);
-    if is_the_line_there(tool, shell, body) {
-        return text.to_owned();
-    }
-    // What:
-    // The block ends its lines the way the body of the file does.
-    // Why:
-    // A file of Windows keeps its line ends.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const ending = lineEndingOf(body);
-    // const block = `${tool.comment}${ending}${lineFor(tool, shell)}${ending}`;
-    // ```
-    let ending: &str = line_ending_of(body);
-    let block: String = format!("{}{ending}{}{ending}", tool.comment, line_for(tool, shell));
-    if let Some(offset) = before_enter_block_start(shell, body) {
-        let before: &str = &body[..offset];
-        let after: &str = &body[offset..];
-        if before.is_empty() {
-            return format!("{mark}{block}{after}");
+    let mut lines: Vec<&str> = Vec::new();
+    for line in text.split('\n') {
+        let trimmed: &str = line.trim();
+        if !trimmed.is_empty() {
+            lines.push(trimmed);
         }
-        return format!("{mark}{before}{ending}{block}{after}");
     }
-    if body.is_empty() {
-        return format!("{mark}{block}");
-    }
-    return format!("{mark}{body}{ending}{block}");
+    return match lines.last() {
+        Some(last) => is_a_before_enter_line(shell, last),
+        None => false,
+    };
 }
 
 /// What:
@@ -349,6 +390,101 @@ pub fn remove_the_line(
         take_back_the_line_ending(&mut result);
     }
     return format!("{mark}{result}");
+}
+
+/// What:
+/// The text with the tool's comment and line added.
+/// It adds nothing when the current line is already there,
+/// replaces an earlier command's line with the current one,
+/// and moves a before-enter line that stands earlier to the end.
+/// Why:
+/// The block goes in front of before-enter,
+/// and otherwise at the end of the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addTheLine(tool: Tool, shell: Shell, text: string): string
+/// ```
+pub fn add_the_line(
+    tool: &Tool,
+    shell: Shell,
+    text: &str,
+) -> String {
+    // What:
+    // The sign at the start stays apart from the body that lines are counted in.
+    // Why:
+    // A line behind the sign is still found,
+    // and the new block goes behind the sign.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const [mark, body] = splitByteOrderMark(text);
+    // ```
+    let (mark, body): (&str, &str) = split_byte_order_mark(text);
+    let line: String = line_for(tool, shell);
+    if is_the_line_there(tool, shell, body) {
+        // What:
+        // Whether the current before-enter line has to move to the end of the file.
+        // Why:
+        // Before-enter has to stay behind every other hook,
+        // even when its line already stands in the file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const mustMove = isABeforeEnterLine(shell, line) && !beforeEnterIsLast(shell, body);
+        // ```
+        let must_move: bool =
+            is_a_before_enter_line(shell, &line) && !before_enter_is_last(shell, body);
+        if !must_move {
+            return text.to_owned();
+        }
+    }
+    // What:
+    // The body without an earlier line of this tool or its moved line.
+    // Why:
+    // Replacing and moving both take the old block out before the new one goes in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cleaned = isAnyLineOfToolThere(tool, shell, body) ? removeTheLine(tool, shell, body) : body;
+    // ```
+    let cleaned: String = if is_any_line_of_tool_there(tool, shell, body) {
+        remove_the_line(tool, shell, body)
+    } else {
+        body.to_owned()
+    };
+    // What:
+    // The line end that the body of the file uses.
+    // Why:
+    // A file of Windows keeps its line ends when a block is replaced or moved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ending = lineEndingOf(body);
+    // ```
+    let ending: &str = line_ending_of(body);
+    // What:
+    // The comment and line of the tool, each ended the way the file ends its lines.
+    // Why:
+    // The block is one unit that goes in front of before-enter or at the end.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const block = `${tool.comment}${ending}${line}${ending}`;
+    // ```
+    let block: String = format!("{}{ending}{line}{ending}", tool.comment);
+    if let Some(offset) = before_enter_block_start(shell, &cleaned) {
+        let before: &str = &cleaned[..offset];
+        let after: &str = &cleaned[offset..];
+        if before.is_empty() {
+            return format!("{mark}{block}{after}");
+        }
+        return format!("{mark}{before}{ending}{block}{after}");
+    }
+    if cleaned.is_empty() {
+        return format!("{mark}{block}");
+    }
+    return format!("{mark}{cleaned}{ending}{block}");
 }
 
 /// What:

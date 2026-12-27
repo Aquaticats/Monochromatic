@@ -95,6 +95,7 @@ const config: NodeFlavorConfigs = perEntryNodeConfig({
     './src/interface-name.ts',
     './src/cli-args.ts',
     './src/shell-quote.ts',
+    './src/shell-of-the-person.ts',
     './src/tunnel-clearnet.ts',
     './src/runner.ts',
     './src/bypass-watch-sentinel-core.ts',

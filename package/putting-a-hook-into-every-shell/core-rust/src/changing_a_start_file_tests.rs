@@ -172,6 +172,60 @@ fn a_line_in_front_of_before_enter_stays_behind_the_mark() {
     assert_eq!(remove_the_line(&other, shell, &added), before);
 }
 
+/// A before-enter line that stands earlier is moved to the end
+/// without losing the line ends of Windows or the byte order mark.
+#[test]
+fn moving_a_before_enter_line_keeps_line_ends_and_mark() {
+    let shell = Shell::Bash;
+    let before_tool = Tool::new(
+        "before-enter",
+        "# Checks typed lines before they run. To change that, type: before-enter init",
+        "before-enter init",
+        &[shell],
+    );
+    let before: String = format!(
+        "\u{feff}{}\r\n{}\r\none\r\ntwo\r\n",
+        before_tool.comment,
+        line_for(&before_tool, shell),
+    );
+    let added: String = add_the_line(&before_tool, shell, &before);
+    assert!(added.starts_with('\u{feff}'), "{added:?}");
+    assert_eq!(added.matches('\u{feff}').count(), 1, "{added:?}");
+    assert_eq!(
+        added.matches('\n').count(),
+        added.matches("\r\n").count(),
+        "{added:?}"
+    );
+    let expected: String = format!(
+        "\u{feff}one\r\ntwo\r\n\r\n{}\r\n{}\r\n",
+        before_tool.comment,
+        line_for(&before_tool, shell),
+    );
+    assert_eq!(added, expected);
+}
+
+/// An earlier command's line is replaced without losing the line ends of Windows or the byte order mark.
+#[test]
+fn replacing_an_earlier_line_keeps_line_ends_and_mark() {
+    let tool = demo_tool(Shell::Bash).replacing_earlier_start_commands(&["demo hook"]);
+    let before: &str = "\u{feff}one\r\neval \"$(demo hook bash)\"\r\ntwo\r\n";
+    let added: String = add_the_line(&tool, Shell::Bash, before);
+    assert!(added.starts_with('\u{feff}'), "{added:?}");
+    assert_eq!(added.matches('\u{feff}').count(), 1, "{added:?}");
+    assert!(!added.contains("demo hook"), "{added:?}");
+    assert_eq!(
+        added.matches('\n').count(),
+        added.matches("\r\n").count(),
+        "{added:?}"
+    );
+    let expected: String = format!(
+        "\u{feff}one\r\ntwo\r\n\r\n{}\r\n{}\r\n",
+        tool.comment,
+        line_for(&tool, Shell::Bash),
+    );
+    assert_eq!(added, expected);
+}
+
 /// The bytes of a file on disk with a byte order mark and the line ends of Windows
 /// come back exactly after a line was added and taken out again.
 #[test]

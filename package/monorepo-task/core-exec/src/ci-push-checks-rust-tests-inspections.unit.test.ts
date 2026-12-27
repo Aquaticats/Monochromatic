@@ -131,7 +131,7 @@ await describe({
           },
         },),
         it({
-          name: 'chooses the source navigator\'s three inspections that no test replaces',
+          name: 'chooses the source navigator\'s three inspections that no test replaces, and none of its guard inspections',
           fn: async () => {
             /**
              The source navigator's unlisted inspections.
@@ -140,9 +140,12 @@ await describe({
               folder: 'package/ide/app',
               cwd: REPOSITORY_ROOT,
             },);
-            expect(tasks,).toContain('//package/ide/app:inspect.find-reference',);
-            expect(tasks,).toContain('//package/ide/app:inspect.layout-constraints',);
-            expect(tasks,).toContain('//package/ide/app:inspect.search-accessibility',);
+            // The nightly check runs the guard inspections: in this job every one of their 564 cases was red (run 52099016973).
+            expect(tasks,).toStrictEqual([
+              '//package/ide/app:inspect.find-reference',
+              '//package/ide/app:inspect.layout-constraints',
+              '//package/ide/app:inspect.search-accessibility',
+            ],);
           },
         },),
         it({

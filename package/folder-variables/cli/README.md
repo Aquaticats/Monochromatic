@@ -197,31 +197,41 @@ and the pattern has to fit the whole value then.
 ## Loading the hook
 
 Put `folder-variables` into a folder on `PATH`,
-then load the hook at the end of the start file of the shell:
+then type:
 
 ```sh
-# ~/.bashrc
-eval "$(folder-variables hook bash)"
+folder-variables init
 ```
 
-```sh
-# ~/.zshrc
-eval "$(folder-variables hook zsh)"
-```
-
-```fish
-# ~/.config/fish/config.fish
-folder-variables hook fish | source
-```
+It shows the shells of this computer in a list,
+and the shells you tick get the hook in the file they read at start.
+`folder-variables init --every-shell` does that for all of them without a question,
+and `folder-variables init --no-shell` takes every line out again.
+A line that you wrote by hand,
+such as `eval "$(folder-variables init bash)"`,
+counts as there,
+and a line with the old `hook` command is replaced by the new line.
+`folder-variables init fish`,
+`bash`,
+`zsh` or `pwsh` prints the hook itself.
+The line works in shells without a prompt too,
+so an agent's program that reads the start file once finds the project's variables.
 
 The hook calls what was there before when it wraps `cd`;
 in bash it wraps `pushd` and `popd` the same way.
+In PowerShell it chains a `LocationChangedAction` that was there before and wraps a person's `prompt` function.
 Another hook that wraps them works in either load order.
-It keeps a person's `PROMPT_COMMAND` and `fish_prompt`,
+It keeps a person's `PROMPT_COMMAND`,
+`fish_prompt` and `prompt` function,
+their key bindings,
+`$?`,
 and `set -e`,
 `set -u` and `pipefail` in bash.
+In PowerShell on Linux a variable name keeps its case,
+and setting an empty value is not the same as removing the variable.
 A prompt without a change starts no program:
 the hook compares the project's file and the text of both files with shell builtins,
+or with the calls built into PowerShell and .NET,
 with no marker files and no file times.
 The program starts only when the project's file counts differently or the text of one of the two files changed.
 
@@ -230,10 +240,12 @@ What was set is written down in one exported variable,
 Apply reads it,
 takes back what the old project set and prints plain export and unset lines,
 or `set -gx` and `set -e` in fish,
+or `$env:NAME = '...'` and `$env:NAME = $null` in PowerShell,
 and a new record.
 Without anything managed the record is unset.
 A shell started inside another one,
-such as `bash` in fish or an agent,
+such as `bash` in fish,
+`pwsh` in bash or an agent,
 inherits the record with the variables,
 so it lets go of the project's values when it leaves too.
 A record that cannot be read counts as empty and the terminal says so once.
@@ -246,6 +258,7 @@ so `doctor` can tell a hooked shell from a child shell that only inherited the n
 First it names what is not in order:
 the hook is not loaded in this terminal,
 which includes a child shell that only inherited the hook number,
+a shell of this computer lacks the line in its start file and the command that adds it,
 a file cannot be read or has a mistake with its line,
 or a pattern allows more than it seems.
 Those make it end with status 1.

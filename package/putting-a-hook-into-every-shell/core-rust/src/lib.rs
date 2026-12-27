@@ -19,6 +19,8 @@
 //! - `changing_a_start_file.rs`
 //! - `settings_files_of_shells.rs`
 //! - `installed_shells_and_their_offers.rs`
+//! - `offering_the_list_of_shells.rs`
+//! - `offering_to_a_tool_without_a_hooked_shell.rs`
 //! - `modes_without_a_question.rs`
 //! - `offering_to_every_shell.rs`
 //!
@@ -37,6 +39,8 @@
 //! export * from './changing_a_start_file';
 //! export * from './settings_files_of_shells';
 //! export * from './installed_shells_and_their_offers';
+//! export * from './offering_the_list_of_shells';
+//! export * from './offering_to_a_tool_without_a_hooked_shell';
 //! export * from './modes_without_a_question';
 //! export * from './offering_to_every_shell';
 //! ```
@@ -82,10 +86,17 @@ pub mod settings_files_of_shells;
 /// and the changes of a list.
 pub mod installed_shells_and_their_offers;
 
+/// The list of shells and whether a person is there to tick it.
+pub mod offering_the_list_of_shells;
+
+/// The shells without the line and the offer when none has it.
+pub mod offering_to_a_tool_without_a_hooked_shell;
+
 /// The modes that write or remove the hook without a question.
 pub mod modes_without_a_question;
 
-/// The list of shells and the modes without a question.
+/// The modes without a question,
+/// the list and the offer for callers.
 pub mod offering_to_every_shell;
 
 /// A folder for one test,

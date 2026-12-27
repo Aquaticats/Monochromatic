@@ -1,7 +1,8 @@
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks that every guard inspection case still finds its source anchor and its named test.
 // What: each case's anchor must occur as the case says, found through the same helper the inspection uses, and its
-// test filter must match a test defined in the crate that inspection's cargo command runs. A stale case passes only
+// test filter must match exactly one test defined in the crate that inspection's cargo command runs. A stale case
+// passes only
 // while listed in inspect-guard-cases.stale.data.ts, and a listed case that was mended must be removed from that list.
 // Why: the inspections take hours and run by hand, so a stale anchor or a renamed test went unnoticed until an
 // inspection failed partway; this test runs with the package's bin tests on every push and names the case.
@@ -59,6 +60,13 @@ type Inspection = {
 
 type AnchorSearchProblem = {
   readonly problem: string;
+};
+
+type TestFilterCheck = {
+  readonly found: true;
+} | {
+  readonly found: false;
+  readonly reason: string;
 };
 
 const packageFolder = resolve(import.meta.dirname, '..');
@@ -352,15 +360,72 @@ function staleReasons(item: CaseLike): string[] {
   return reasons;
 }
 
-function testFilterFindsTest(item: CaseLike, inspection: Inspection): boolean {
+/**
+ Checks that an inspection's test filter names exactly one test.
+
+ @returns whether the filter names one test, or why it does not
+
+ @param item - guard case whose test filter is checked
+
+ @param inspection - inspection script that runs the case
+ */
+function testFilterCheck(item: CaseLike, inspection: Inspection): TestFilterCheck {
   const target = inspection.target(item);
   /** The filter's parts, of which the last names the test. */
   const parts = item.test.split('::');
   /** The test's name in the filter. */
   const name = parts.at(-1) ?? '';
-  return testsOf(target.root).some(found => (target.exact ? (found.name === name) : found.name.includes(name))
+  /** The tests the filter names. */
+  const matches = testsOf(target.root).filter(found => (target.exact ? (found.name === name) : found.name.includes(name))
     && standsInModules({ modules: parts.slice(0, -1), exact: target.exact, root: target.root, found }));
+  if (matches.length === 1) return { found: true };
+  /** The exactness note for the root in the reason. */
+  const exact = target.exact ? ' (exact)' : '';
+  if (matches.length === 0) return {
+    found: false,
+    reason: `named test matches no test in ${target.root}${exact}: ${item.test}`
+  };
+  /** The matched tests named in the reason. */
+  const listed = matches.map(found => `${found.file}::${found.name}`)
+    .join(', ');
+  return {
+    found: false,
+    reason: `named test matches more than one test in ${target.root}${exact}: ${item.test} (${listed})`
+  };
 }
+
+/**
+ Whether a guard inspection runs native window tests from the language folder, whose readers start the scripted server.
+
+ @returns whether any native case names a test in a file below `src/native/language/`
+
+ @param inspection - the inspection and its case list
+ */
+function runsLanguageWindowTests(inspection: Inspection): boolean {
+  return inspection.cases.some(function namesLanguageWindowTest(item: CaseLike): boolean {
+    if (inspection.target(item).root !== NATIVE_ROOT) return false;
+    const name = item.test.split('::').at(-1) ?? '';
+    return testsOf(NATIVE_ROOT).some(function standsInLanguageFolder(found: RustTest): boolean {
+      return found.name.includes(name) && found.file.startsWith('src/native/language/');
+    });
+  });
+}
+
+void test('every guard inspection that runs language window tests builds the scripted server first', () => {
+  const problems: string[] = [];
+  for (const inspection of inspections) {
+    if (!runsLanguageWindowTests(inspection)) continue;
+    const text = readFileSync(resolve(packageFolder, 'bin', inspection.script), 'utf8');
+    if (!text.includes('guardScriptedServerBuildCommand')) {
+      problems.push(`${inspection.script}: runs language window tests but does not build ide-scripted-lsp before its cases`);
+    }
+  }
+  assert.deepEqual(
+    problems,
+    [],
+    `guard inspection server build check found problems:\n${problems.join('\n')}`
+  );
+});
 
 void test('every guard case finds its line and its test unless it is listed stale', () => {
   const problems: string[] = [];
@@ -384,10 +449,9 @@ void test('every guard case finds its line and its test unless it is listed stal
     }
     for (const item of inspection.cases) {
       const reasons = staleReasons(item);
-      if (!testFilterFindsTest(item, inspection)) {
-        const target = inspection.target(item);
-        reasons.push(`named test is absent from ${target.root}${target.exact ? ' (exact)' : ''}: ${item.test}`);
-      }
+      /** Whether the case's test filter names one test, or why it does not. */
+      const filterCheck = testFilterCheck(item, inspection);
+      if (!filterCheck.found) reasons.push(filterCheck.reason);
       if (reasons.length === 0) {
         if (listed.has(item.name)) {
           problems.push(`${inspection.script}: listed stale case ${item.name} is mended; remove it from inspect-guard-cases.stale.data.ts`);

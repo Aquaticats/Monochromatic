@@ -224,6 +224,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   // Workflows on hosted runners, which refuse the disk weight (run 42447009237 of music-player-release.yml): they carry
   // a process limit and the switch that turns the weight off, and say why.
   ...[
+    '.github/workflows/agent-wall-release.yml',
     '.github/workflows/ide-release.yml',
     '.github/workflows/music-player-release.yml',
   ].map((path,) => ({ path, role: 'hosted-runner' as const, }),),
@@ -517,11 +518,16 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/podman-shadow/cli/src/podman_option_scans.rs',
     'package/podman-shadow/cli/src/podman_words.rs',
     'package/podman-shadow/cli/src/remembered_call_on_the_persons_storage.rs',
+    'package/podman-shadow/cli/src/remembered_checkout_on_its_mount.rs',
+    'package/podman-shadow/cli/src/remembered_checkout_on_its_mount_tests.rs',
+    'package/podman-shadow/cli/src/remembered_checkout_on_its_real_mount_tests.rs',
+    'package/podman-shadow/cli/src/remembered_checkout_record.rs',
     'package/podman-shadow/cli/src/remembered_checkouts.rs',
     'package/podman-shadow/cli/src/shim.rs',
     'package/podman-shadow/cli/src/storage_of_the_person.rs',
     'package/podman-shadow/cli/src/system_commands.rs',
     // The program and its step over pause processes name the tool; the step reads `/proc` and runs no program.
+    'package/podman-shadow/cli/src/lean/automatic_cleaning.rs',
     'package/podman-shadow/cli/src/lean/command.rs',
     'package/podman-shadow/cli/src/lean/pause_processes.rs',
     'package/podman-shadow/cli/src/lean/pause_processes/identity.rs',
@@ -539,7 +545,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The container tools that moved from TypeScript to Rust, `cargo-shadow`'s container test run and mvm's Podman route.
   // These build a `run` or `create` line and take the shared limits themselves.
-  ...[
+  ...[ 
+    // Starts one disposable container with the systemd user manager of the contained scenarios, bounded by its own
+    // cpus, memory, pids and disk weight.
+    'package/podman-shadow/cli/tests/support/service_manager_container.rs',
     'package/cargo-shadow/cli/bin/test-suite.ts',
     'package/mvm/cli/src/backend/podman/create.ts',
     // Runs a compile in a container on a machine rented for it alone, bounded by what the machine was asked to have.
@@ -1295,6 +1304,7 @@ await describe({
       name: 'turns the weight off in every workflow job that starts containers on a hosted runner, and says why',
       fn: async () => {
         for (const workflow of [
+          '.github/workflows/agent-wall-release.yml',
           '.github/workflows/ide-release.yml',
           '.github/workflows/music-player-release.yml',
           '.github/workflows/playwright-image.yml',
@@ -1343,6 +1353,7 @@ await describe({
       name: 'keeps a process limit and no weight option in the option variable of the hosted-runner workflows',
       fn: async () => {
         for (const workflow of [
+          '.github/workflows/agent-wall-release.yml',
           '.github/workflows/ide-release.yml',
           '.github/workflows/music-player-release.yml',
         ]) {

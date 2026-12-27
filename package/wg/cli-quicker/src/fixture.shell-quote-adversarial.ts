@@ -48,6 +48,7 @@ export const ADVERSARIAL: readonly string[] = [
   '\ntrailing newline\n',
   'carriage\rreturn',
   'escape\u001B[31mred',
+  'control\u0001a',
   'bell\u0007',
   'delete\u007F',
   'c1\u0085next-line',

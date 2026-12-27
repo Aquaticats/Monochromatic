@@ -228,7 +228,7 @@ fn program_names_on_windows(
         names.push(format!("{name}{}", trimmed.to_ascii_lowercase()));
     }
     let with_exe: String = format!("{name}.exe");
-    if !names.iter().any(|candidate| return candidate == &with_exe) {
+    if !names.contains(&with_exe) {
         names.push(with_exe);
     }
     return names;
@@ -384,7 +384,7 @@ pub(crate) fn sentence_record(
 /// ```ts
 /// function filesOfInstalledShells(tool: Tool, home: string, variable: (name: string) => string | undefined): SettingsFile[]
 /// ```
-pub(crate) fn files_of_installed_shells(
+pub fn files_of_installed_shells(
     tool: &Tool,
     home: &Path,
     variable: &impl Fn(&str) -> Option<OsString>,
@@ -430,11 +430,10 @@ mod tests;
 /// const shellWords = (tool: Tool): string => tool.shells.map((s) => s.name()).join(', ');
 /// ```
 pub(crate) fn shell_words(tool: &Tool) -> String {
-    let names: Vec<&str> = tool
-        .shells
-        .iter()
-        .map(|shell| return shell.name())
-        .collect();
+    let mut names: Vec<&str> = Vec::new();
+    for shell in &tool.shells {
+        names.push(shell.name());
+    }
     return match names.split_last() {
         Some((last, rest)) if rest.is_empty() => (*last).to_owned(),
         Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
@@ -465,8 +464,10 @@ pub(crate) fn remember_the_offer(
         }
     }
     let written: io::Result<()> = match record.parent() {
-        Some(folder) => fs::create_dir_all(folder)
-            .and_then(|()| return fs::write(record, names.join("\n") + "\n")),
+        Some(folder) => match fs::create_dir_all(folder) {
+            Ok(()) => fs::write(record, names.join("\n") + "\n"),
+            Err(problem) => Err(problem),
+        },
         None => Ok(()),
     };
     if let Err(problem) = written {
@@ -500,13 +501,18 @@ pub(crate) fn change(
         if entry.ticked == *has_it {
             continue;
         }
-        let (result, done) = if entry.ticked {
-            (file.add_the_line(tool), "new terminals load its hook")
+        let result: io::Result<()> = if entry.ticked {
+            match file.add_the_line(tool) {
+                Ok(_changed) => Ok(()),
+                Err(problem) => Err(problem),
+            }
         } else {
-            (
-                file.remove_the_line(tool),
-                "new terminals no longer load its hook",
-            )
+            file.remove_the_line(tool)
+        };
+        let done: &str = if entry.ticked {
+            "new terminals load its hook"
+        } else {
+            "new terminals no longer load its hook"
         };
         match result {
             Ok(()) => {
