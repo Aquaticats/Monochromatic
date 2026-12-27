@@ -1,58 +1,28 @@
 /**
- The manager commands and questions more than one step of the rebuild unit asks: the run whose failure has to say what it left
- standing, the clearing of the service's last run, the question that names the units the manager holds, the wait for it to let go of
- them, and the words a person reads when it will not.
+ The manager commands and questions more than one step of a unit install asks: the run whose failure has to say what it left standing,
+ the clearing of a service's last run, the stopping of a unit, the question that names the units the manager holds, the wait for it to let
+ go of them, and the words a person reads when it will not.
 
- Every one of them is reload-free: the manager reads a unit file when it first loads the unit, so a file written while the manager
- holds an older copy of that unit is read only after a reload, and the steps here make it let go instead (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
+ Every one of them is reload-free: the manager reads a unit file when it first loads the unit, so a file written while the manager holds
+ an older copy of that unit is read only after a reload, and the steps here make it let go instead
+ (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
  Nothing this module runs is `daemon-reload`.
 
  @module
  */
 
 import { setTimeout as wait, } from 'node:timers/promises';
-import { complaintOf, } from './reading-the-main-checkout-before-a-refresh.ts';
-import type {
-  CommandOutput,
-  RunCommand,
-} from './run-command.ts';
-import { SERVICE_UNIT_NAME, } from './the-pi-plugins-rebuild-unit.ts';
-import type { UnitReport, } from './the-steps-of-the-pi-plugins-rebuild-unit.ts';
 import {
-  type LingeringAnswer,
-  whenTheManagerNextReadsItsUnitFiles,
-} from './when-the-manager-next-reads-its-unit-files.ts';
+  COMMAND_MILLISECONDS,
+  complaintOf,
+  type CommandOutput,
+  MANAGER_LET_GO_MILLISECONDS,
+  MANAGER_LOOK_AGAIN_MILLISECONDS,
+  RELOAD_RECORD_PATH,
+  type RunCommand,
+} from './a-command-of-the-machine.ts';
 
-/**
- How long one manager command of a step may take, which is the bound `run-command.ts` ships for a question of the machine.
- */
-export const COMMAND_MILLISECONDS = 60_000;
-
-/**
- How long a wait for the manager to let go of a unit it holds may take.
-
- Measured in a container whose user manager was its own on 2026-11-30: after the path unit was stopped and the service's last run was
- cleared, the manager listed neither unit at the first question, 68 to 152 ms after the stop
- (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
- Five seconds is that delay many times over, so a manager busy with other work fits, and a copy that is still held after it is one no
- wait of a few seconds will free: a service run that is going takes as long as its own bound, which the service's
- `TimeoutStartSec=360s` allows.
-
- The wait reports rather than waiting longer, because a person is watching the terminal.
- */
-export const MANAGER_LET_GO_MILLISECONDS = 5_000;
-
-/**
- Milliseconds between two askings of the manager during that wait, which is the poll `cargo-shadow` uses for a group it asks about.
- */
-export const MANAGER_LOOK_AGAIN_MILLISECONDS = 100;
-
-/**
- The record of what a reload of this workstation's user manager did on 2026-11-12, which every sentence that offers a person the
- reload cites.
- */
-export const RELOAD_RECORD_PATH
-  = 'doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md';
+//region What one manager question is given
 
 /**
  What the manager answered about the units it holds, and the lines it named them in.
@@ -69,12 +39,15 @@ export type HeldUnits = {
   readonly lines: readonly string[];
 };
 
+//endregion
+
+//region Running one manager command, and saying what a failure left standing
+
 /**
  Runs one manager command, and reports what a failed step leaves standing.
 
- The units are written before the verification, the unhold and the enable, so a failure at any of those leaves the files in place and
- the path unit not enabled; a report that says only that a command failed leaves a person with units they cannot see and no step to
- take, so each report names both.
+ The units are written before the verification and the enable, so a failure at either leaves the files in place; a report that says only
+ that a command failed leaves a person with units they cannot see and no step to take, so each report names both.
 
  @param program - the manager's program, which a case stands in for
 
@@ -108,7 +81,7 @@ export async function runOrExplain({
   readonly step: string;
   readonly state: string;
   readonly run: RunCommand;
-  readonly report: UnitReport;
+  readonly report: (line: string) => void;
 },): Promise<CommandOutput> {
   /**
    What the command answered.
@@ -124,62 +97,72 @@ export async function runOrExplain({
   return answered;
 }
 
-/**
- What a person reads when an install stopped the watch and the manager kept the copies it had read, which no step of that install can make
- it replace without a reload.
+//endregion
 
- The watch is started again before this is printed, with the words the manager holds, so the sentence says that the machine is no worse
- than it was found, which words a move of main runs, and when the file the install wrote is read: at the manager's next read of its unit
- files, whose moment depends on whether the account lingers, or after a reload the person runs. It is one sentence, because it is the
- answer to one question: what stands now, and when does the file count.
-
- @param heldLines - the manager's own lines for the units it kept
-
- @param lingering - what the login manager answered about whether the account lingers, which decides whether a login reads the files
- again or only a boot does
-
- @returns the sentence, for one report line
-
- @example
- ```ts
- report(theWatchRunsWithTheOlderWords({ heldLines: stillHeld.lines, lingering: 'no', },),);
- ```
- */
-export function theWatchRunsWithTheOlderWords({
-  heldLines,
-  lingering,
-}: {
-  readonly heldLines: readonly string[];
-  readonly lingering: LingeringAnswer;
-},): string {
-  return 'the watch runs again, with the OLDER words the manager holds as it read them'
-    + ` (${heldLines.join(' | ',)}), so a move of main still starts a rebuild and the file this install wrote is read when the`
-    + ` manager next reads its unit files, which is ${whenTheManagerNextReadsItsUnitFiles({ lingering, },)}, or after a reload a`
-    + ` person runs with \`systemctl --user daemon-reload\` (${RELOAD_RECORD_PATH}).`;
-}
+//region The manager's held units and the steps that make it let go
 
 /**
- Clears the state of the service's last run, which a manager keeps for a failed unit and which holds that unit loaded until it is
- cleared; `--check` reads the same state as the unit's own.
-
- A unit the manager does not hold refuses this with `not loaded`, which is the one refusal this ignores: the state it would clear is not
- there either.
+ Clears the state of a service's last run, which a manager keeps for a failed unit and which holds that unit loaded until it is
+ cleared.
 
  @param run - how a command is run
 
+ @param unitName - the service unit whose last run is cleared
+
+ @returns what the manager answered, which a caller reads to tell a unit it does not hold from a refusal
+
  @example
  ```ts
- await resetTheLastRun({ run, },);
+ const answered = await resetTheLastRun({ run, unitName: 'x.service', },);
  ```
  */
-export async function resetTheLastRun({ run, }: { readonly run: RunCommand },): Promise<void> {
-  await run({
+export async function resetTheLastRun({
+  run,
+  unitName,
+}: {
+  readonly run: RunCommand;
+  readonly unitName: string;
+},): Promise<CommandOutput> {
+  return await run({
     command: 'systemctl',
     words: [
       '--user',
       '--no-ask-password',
       'reset-failed',
-      SERVICE_UNIT_NAME,
+      unitName,
+    ],
+    timeoutMilliseconds: COMMAND_MILLISECONDS,
+  },);
+}
+
+/**
+ Stops one unit with `systemctl --user stop`, which leaves a service that unit started running.
+
+ @param run - how a command is run
+
+ @param unitName - the unit to stop
+
+ @returns what the manager answered
+
+ @example
+ ```ts
+ const stopped = await stopTheUnit({ run, unitName: 'x.timer', },);
+ ```
+ */
+export async function stopTheUnit({
+  run,
+  unitName,
+}: {
+  readonly run: RunCommand;
+  readonly unitName: string;
+},): Promise<CommandOutput> {
+  return await run({
+    command: 'systemctl',
+    words: [
+      '--user',
+      '--no-ask-password',
+      'stop',
+      unitName,
     ],
     timeoutMilliseconds: COMMAND_MILLISECONDS,
   },);
@@ -253,6 +236,10 @@ export async function heldUnits({
 
  @param run - how a command is run
 
+ @param letGoMilliseconds - how long the wait may take, which a test gives a short bound through
+
+ @param lookAgainMilliseconds - the pace between two askings, which a test gives a short pace through
+
  @returns the last answer, whose lines are empty when the manager let go of every unit named
 
  @example
@@ -263,9 +250,13 @@ export async function heldUnits({
 export async function waitForTheManagerToLetGo({
   unitNames,
   run,
+  letGoMilliseconds = MANAGER_LET_GO_MILLISECONDS,
+  lookAgainMilliseconds = MANAGER_LOOK_AGAIN_MILLISECONDS,
 }: {
   readonly unitNames: readonly string[];
   readonly run: RunCommand;
+  readonly letGoMilliseconds?: number;
+  readonly lookAgainMilliseconds?: number;
 },): Promise<HeldUnits> {
   /**
    When the wait began, which is what the bound is measured from.
@@ -290,17 +281,21 @@ export async function waitForTheManagerToLetGo({
     if ((answered.status !== 0) || (lines.length === 0)) {
       return held;
     }
-    if ((performance.now() - began) > MANAGER_LET_GO_MILLISECONDS) {
+    if ((performance.now() - began) > letGoMilliseconds) {
       return held;
     }
     // oxlint-disable-next-line eslint/no-await-in-loop -- the wait between two looks is the bound itself, not work that another look could share; see doc/lint/sequential-awaits.md
-    await wait(MANAGER_LOOK_AGAIN_MILLISECONDS,);
+    await wait(lookAgainMilliseconds,);
   }
 }
 
+//endregion
+
+//region What a person reads when the manager still holds a copy
+
 /**
  What a person reads when the manager still holds these units as it read them after the steps that make the install's files the ones it
- reads, which is the state the removal ends in: the files are gone and the copies it holds are what the manager's next read of its
+ reads, which is the state a removal ends in: the files are gone and the copies it holds are what the manager's next read of its
  files reads again.
 
  It names the units as the manager itself lists them, then the two steps that reach a state in which the manager reads the files: the wait
@@ -328,3 +323,5 @@ export function theManagerStillHoldsThese({ heldLines, }: {
     + ` session ended with every application in it (${RELOAD_RECORD_PATH}), so the reload is a step you take, never one this command`
     + ' runs.';
 }
+
+//endregion

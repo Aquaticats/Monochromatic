@@ -156,9 +156,7 @@ A run that names neither is refused there,
 before any step reaches a guest:
 `no backend named: the guest recipe drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those`.
 The owner decided on 2026-11-28 that a guest starts only when its backend is named
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The guest recipe refuses to start when no backend is named"),
-after a round whose script had not set the variable made a guest on the project's machine,
+([the record](../../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-guest-recipe-refuses-to-start-when-no-backend-is-named-refuse-to-start-recommended)),
 so neither a local guest nor a rented machine can start by omission.
 
 No task of this package names a backend:

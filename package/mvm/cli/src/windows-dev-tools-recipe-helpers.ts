@@ -218,8 +218,7 @@ export function zipToolLinesOf({
       tool,
     },),)}`,
     `Expand-ArchiveTo -Archive $archive -Destination ${folderVariable} -StripComponents ${String(stripComponents,)}`,
-    `& (Join-Path ${folderVariable} ${psQuoted(executablePath,)}) --version`,
-    `if ($LASTEXITCODE -ne 0) { throw ${psQuoted(`mvm dev tools: ${executablePath} did not run after installing ${release.release}`,)} }`,
+    `Invoke-MvmNative -Name ${psQuoted(tool,)} -FilePath (Join-Path ${folderVariable} ${psQuoted(executablePath,)}) -Arguments @('--version')`,
     `Use-ToolPath ${toolPathExpression}`,
     doneStepLineOf(tool,),
   ];

@@ -4074,12 +4074,9 @@ with the same force:
   for a process whose working folder the kernel refuses to show,
   a path its readable command line names there.
   A process that hides its working folder keeps nothing by itself,
-  whoever it is,
-  and no program's name or kind decides the rule or appears in its reason;
-  the kernel still answers its command line,
-  and a path in the worktree there keeps it,
-  unless the program led to this removal or the removal's own process started it
-  (see "A process that hides its working folder keeps nothing by itself")
+  and only a readable path in the worktree on its command line keeps it;
+  [the rule for a hidden process](#a-process-that-hides-its-working-folder-keeps-nothing-by-itself)
+  states what a command line counts for and which parents and children it leaves out
   (`process_working_inside` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs`).
 - The worktree is clean by the proof of `worktree_clean.rs`,
   unless Git counts a force from the command's words.
@@ -4729,18 +4726,8 @@ because a batch can meet a reference lock in the whole window and not only befor
 The registration the record names must still be the one standing beside that path,
 which is what the next paragraph says the record carries.
 A process that hides its working folder keeps nothing by itself,
-whoever it is:
-the kernel still answers its command line,
-and a path there in the worktree is readable evidence that keeps it,
-unless the program led to this removal or was started by the process doing it;
-no program's name or kind decides the rule or appears in its reason.
-A readable working folder,
-root or program in the worktree,
-an open file in it,
-and,
-for a process whose working folder the kernel refuses,
-a path in the worktree on the command line are the evidence the reading asks for
-(`process_working_inside` in `src/removing_a_worktree_clone_and_settling_what_it_leaves/processes_working_inside_a_folder/worktree_process_inside.rs`).
+and [the rule for a hidden process](#a-process-that-hides-its-working-folder-keeps-nothing-by-itself)
+states the readable evidence the reading asks for and which parent and child command lines it leaves out.
 A process table that cannot be listed,
 or whose listing breaks off partway,
 is no reading and keeps the worktree;
@@ -17857,7 +17844,8 @@ now inside these bounds:
   (one that names nobody does not keep the lock),
   that no process of a complete scan (Linux,
   every readable process,
-  within `HOLDER_SCAN_TIME_BUDGET`) has open,
+  within `HOLDER_SCAN_TIME_BUDGET`;
+  a scan that did not finish removes nothing) has open,
   this process has no other descriptor on,
   and no live Git using this very index is removed and the commit lands (owner,
   2026-11-07,
@@ -17873,6 +17861,7 @@ now inside these bounds:
   and a descriptor record that cannot be read keeps nothing.
   A process which cannot be read keeps nothing:
   the scan counts it as unreadable in the proof and it does not keep the lock.
+  A descriptor whose record names the lock and which the scan cannot identify still keeps the lock.
   The removed lock and any PID file that named nobody are set aside in the common Git directory's
   `monochromatic-git-policy-cli/discarded/<stamp>` folder as `index.lock-inode-<inode>`.
   The service removes it for a commit,

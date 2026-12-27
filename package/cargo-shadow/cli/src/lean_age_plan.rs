@@ -224,8 +224,10 @@ impl Planner for AgeRule {
             // return removals;
             // ```
             removals.withheld = found.units.len();
+            removals.next_due = Some(since.saturating_add(UNIT_AGE_BAR_SECONDS));
             return removals;
         }
+        let mut next_due: Option<i64> = None;
         for unit in &found.units {
             let Some(use_file) = &unit.last_use else {
                 removals.without_a_use_file += 1;
@@ -239,8 +241,15 @@ impl Planner for AgeRule {
             if now.saturating_sub(later) > UNIT_AGE_BAR_SECONDS {
                 removals.units.push(unit.clone());
                 removals.unit_notes.push(removal_note(unit, use_file, now));
+            } else {
+                let due: i64 = later.saturating_add(UNIT_AGE_BAR_SECONDS).saturating_add(1);
+                next_due = Some(match next_due {
+                    Some(earliest) => earliest.min(due),
+                    None => due,
+                });
             }
         }
+        removals.next_due = next_due;
         removals.reason = format!(
             "nothing read it for longer than the bar of {} ({} the owner named plus {} that the file system may hide a read behind)",
             days(UNIT_AGE_BAR_SECONDS),

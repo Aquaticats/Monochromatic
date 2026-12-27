@@ -185,7 +185,7 @@ async function makeFixture({
     folder: programs,
     programs: {
       systemctl: standIn({ name: 'systemctl', askedPath, refused, },),
-      'systemd-analyze': standIn({ name: 'systemd-analyze', askedPath, refused: '', },),
+      'systemd-analyze': standIn({ name: 'systemd-analyze', askedPath, refused, },),
     },
   },);
   await Promise.all([
@@ -323,17 +323,17 @@ async function expectedUnit({
 
  @param unitDirectory - folder the units are written in
 
- @returns the verification and the reload
+ @returns the verification and the question which units the manager holds
 
  @example
  ```ts
- verifyAndReload('/a/units');
+ verifyAndListHeld('/a/units');
  ```
  */
-function verifyAndReload(unitDirectory: string,): readonly string[] {
+function verifyAndListHeld(unitDirectory: string,): readonly string[] {
   return [
     `systemd-analyze --user verify ${join(unitDirectory, SERVICE_UNIT_NAME,)} ${join(unitDirectory, TIMER_UNIT_NAME,)}`,
-    'systemctl --user daemon-reload',
+    `systemctl --user --no-ask-password list-units --all --no-pager --no-legend --plain ${SERVICE_UNIT_NAME} ${TIMER_UNIT_NAME}`,
   ];
 }
 
@@ -343,7 +343,7 @@ await describe({
   name: 'the started task-daily-update-timer-install command',
   children: [
     it({
-      name: "writes both units under the home's configuration folder, verifies them, reloads and enables the timer",
+      name: "writes both units under the home's configuration folder, verifies them, asks what the manager holds and enables the timer without a reload",
       fn: async () => {
         await using folder = await usingTempDirectory({ prefix: 'timer-install-started-', },);
         const fixture = await makeFixture({ home: folder.path, refused: '', },);
@@ -352,8 +352,11 @@ await describe({
          */
         const unitDirectory = join(folder.path, '.config', 'systemd', 'user',);
         const { status, stdout, stderr, asked, } = await startCommand({ fixture, cwd: fixture.main, args: [], },);
-        expect(stderr,).toBe('',);
         expect(stdout,).toBe('',);
+        expect(stderr,).toBe(
+          `installed ${SERVICE_UNIT_NAME} and ${TIMER_UNIT_NAME} in ${unitDirectory}, and enabled and started ${TIMER_UNIT_NAME}`
+            + ' without a reload: the manager holds the files this install wrote, and the timer starts a pass each day\n',
+        );
         expect(status,).toBe(0,);
         expect((await readdir(unitDirectory,)).toSorted(),).toEqual([SERVICE_UNIT_NAME, TIMER_UNIT_NAME,],);
         expect(await readFile(join(unitDirectory, SERVICE_UNIT_NAME,), 'utf8',),).toBe(
@@ -363,8 +366,8 @@ await describe({
           await expectedUnit({ unitName: TIMER_UNIT_NAME, fixture, },),
         );
         expect(asked,).toEqual([
-          ...verifyAndReload(unitDirectory,),
-          `systemctl --user enable --now ${TIMER_UNIT_NAME}`,
+          ...verifyAndListHeld(unitDirectory,),
+          `systemctl --user --no-ask-password enable --no-reload --now ${TIMER_UNIT_NAME}`,
         ],);
       },
       timeout: COMMAND_DEADLINE_MS,
@@ -385,21 +388,23 @@ await describe({
         },);
         expect(stderr,).toBe(
           `installed the units in ${unitDirectory}; the timer is not enabled (--no-enable). Enable it with: `
-            + `systemctl --user enable --now ${TIMER_UNIT_NAME}\n`,
+            + `systemctl --user enable --no-reload --now ${TIMER_UNIT_NAME}\n`,
         );
         expect(status,).toBe(0,);
         expect(await readFile(join(unitDirectory, SERVICE_UNIT_NAME,), 'utf8',),).toBe(
           await expectedUnit({ unitName: SERVICE_UNIT_NAME, fixture, },),
         );
-        expect(asked,).toEqual(verifyAndReload(unitDirectory,),);
+        expect(asked,).toEqual([
+          `systemd-analyze --user verify ${join(unitDirectory, SERVICE_UNIT_NAME,)} ${join(unitDirectory, TIMER_UNIT_NAME,)}`,
+        ],);
       },
       timeout: COMMAND_DEADLINE_MS,
     },),
     it({
-      name: 'fails saying the timer is off and how to finish, when the reload is refused',
+      name: 'fails saying the units are written and the timer is as it was found, when the verification is refused',
       fn: async () => {
         await using folder = await usingTempDirectory({ prefix: 'timer-install-started-', },);
-        const fixture = await makeFixture({ home: folder.path, refused: 'daemon-reload', },);
+        const fixture = await makeFixture({ home: folder.path, refused: 'verify', },);
         /**
          Unit folder named on the command line.
          */
@@ -410,12 +415,16 @@ await describe({
           args: ['--unit-directory', unitDirectory,],
         },);
         expect(stderr,).toContain(
-          `The daily update's units are written in ${unitDirectory}, and the timer is not enabled, because the reload `
-            + 'of the unit files failed.\n',
+          `The daily update's units are written in ${unitDirectory}, and no unit was started or stopped, so the timer is as it was found,`
+            + ' because the unit verification failed.\nstand-in: refused\n',
         );
-        expect(stderr,).toContain(`Finish the install with: systemctl --user enable --now ${TIMER_UNIT_NAME}\n`,);
+        expect(stderr,).toContain(
+          `To install and enable the timer when it is off: systemctl --user enable --no-reload --now ${TIMER_UNIT_NAME}\n`,
+        );
         expect(status,).toBe(1,);
-        expect(asked,).toEqual(verifyAndReload(unitDirectory,),);
+        expect(asked,).toEqual([
+          `systemd-analyze --user verify ${join(unitDirectory, SERVICE_UNIT_NAME,)} ${join(unitDirectory, TIMER_UNIT_NAME,)}`,
+        ],);
       },
       timeout: COMMAND_DEADLINE_MS,
     },),
@@ -438,6 +447,56 @@ await describe({
         expect(status,).toBe(1,);
         expect(await readdir(unitDirectory,),).toEqual([],);
         expect(asked,).toEqual([],);
+      },
+      timeout: COMMAND_DEADLINE_MS,
+    },),
+    it({
+      name: 'removes the manager copy it held by stopping only the timer and clearing the service, then enables without a reload',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'timer-install-started-', },);
+        const fixture = await makeFixture({ home: folder.path, refused: '', },);
+        /**
+         Unit folder named on the command line.
+         */
+        const unitDirectory = join(folder.path, 'units',);
+        /**
+         Marker file the stand-in leaves after it answered the first question with both units held.
+         */
+        const answeredHeldPath = join(folder.path, 'held-answered',);
+        await writeFile(answeredHeldPath, '', 'utf8',);
+        /**
+         Stand-in for `systemctl` that holds both units on its first `list-units` question and nothing on the next.
+         */
+        const holdingStandIn = `const { appendFileSync, existsSync, unlinkSync } = require('node:fs')
+const args = process.argv.slice(2)
+appendFileSync(${JSON.stringify(fixture.askedPath,)}, \`\${['systemctl', ...args].join(' ')}\n\`)
+if (args.includes('list-units') && existsSync(${JSON.stringify(answeredHeldPath,)})) {
+  unlinkSync(${JSON.stringify(answeredHeldPath,)})
+  process.stdout.write(${JSON.stringify(`${TIMER_UNIT_NAME} loaded active waiting Daily update\n${SERVICE_UNIT_NAME} loaded active start Update\n`,)})
+}
+`;
+        await writeStandInNodePrograms({
+          folder: fixture.programs,
+          programs: { systemctl: holdingStandIn, },
+        },);
+        await writeFile(fixture.askedPath, '', 'utf8',);
+        const { status, stderr, asked, } = await startCommand({
+          fixture,
+          cwd: fixture.main,
+          args: ['--unit-directory', unitDirectory,],
+        },);
+        expect(status,).toBe(0,);
+        expect(stderr,).toContain('enabled and started');
+        expect(asked,).toContain(`systemctl --user --no-ask-password reset-failed ${SERVICE_UNIT_NAME}`,);
+        expect(asked,).toContain(`systemctl --user --no-ask-password stop ${TIMER_UNIT_NAME}`,);
+        expect(asked.some(function stopsTheService(command,) {
+          return command.includes(`stop ${SERVICE_UNIT_NAME}`,);
+        },),).toBe(false,);
+        expect(asked.at(-1,),)
+          .toBe(`systemctl --user --no-ask-password enable --no-reload --now ${TIMER_UNIT_NAME}`,);
+        expect(asked.some(function reloads(command,) {
+          return command.includes('daemon-reload',);
+        },),).toBe(false,);
       },
       timeout: COMMAND_DEADLINE_MS,
     },),

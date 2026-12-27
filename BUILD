@@ -569,7 +569,10 @@ files(
 
 files(
     name="workspace_sources_package_async-prompt_cli",
-    sources=["package/speed-comparison-in-turns/core-rust/**"],
+    sources=[
+        "package/rewrite-template/core-rust/**",
+        "package/speed-comparison-in-turns/core-rust/**",
+    ],
 )
 
 files(
@@ -584,6 +587,7 @@ files(
     sources=[
         "package/desktop-notification/core-rust/**",
         "package/jsonc-edit/core-rust/**",
+        "package/rewrite-template/core-rust/**",
         "package/speed-comparison-in-turns/core-rust/**",
     ],
 )
@@ -2889,6 +2893,26 @@ files(
 )
 
 files(
+    name="workspace_sources_package_installing-a-user-unit_core-ts",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_intellij-plugin_islands-black",
     sources=[
         "package/async-time/core/**",
@@ -3381,6 +3405,7 @@ files(
         "package/desktop-notification/core/**",
         "package/download-retry/core/**",
         "package/fs-path/core/**",
+        "package/installing-a-user-unit/core-ts/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",
         "package/or-throw/core/**",
@@ -4640,6 +4665,7 @@ files(
         "package/desktop-notification/core/src/**",
         "package/env-local-json/core/**",
         "package/fs-path/core/**",
+        "package/installing-a-user-unit/core-ts/**",
         "package/git-executable/core/**",
         "package/logger/core/**",
         "package/mvm/cli/package.json",
@@ -7054,6 +7080,7 @@ adhoc_tool(
         "//package/i18n-compose/core:build",
         "//package/ide/app:build",
         "//package/installing-a-user-unit/core-rust:build",
+        "//package/installing-a-user-unit/core-ts:build",
         "//package/intellij-plugin/islands-black:build",
         "//package/jsonc-edit/core-rust:build",
         "//package/jsonc-edit/core-rust.bench:build",
@@ -7143,6 +7170,7 @@ adhoc_tool(
         "//package/search-fetch/mcp:build",
         "//package/search-fetch/pi-plugin:build",
         "//package/search-shadow/cli:build",
+        "//package/rewrite-template/core-rust:build",
         "//package/speed-comparison-in-turns/core-rust:build",
         "//package/ssg/aquati.cat:build",
         "//package/starting-and-watching-programs/core-rust:build",
@@ -7259,6 +7287,7 @@ adhoc_tool(
         "//package/find-many-included-strings/core:watch.build",
         "//package/fs-id/core:watch.build",
         "//package/fs-path/core:watch.build",
+        "//package/installing-a-user-unit/core-ts:watch.build",
         "//package/function-arity/core:watch.build",
         "//package/fuzz/coverage-gate:watch.build",
         "//package/fy/cli:watch.build",
@@ -7454,6 +7483,7 @@ adhoc_tool(
         "//package/hyperscript/core:test.unit",
         "//package/i18n-compose/core:test.unit",
         "//package/imitated-storage/core:test.unit",
+        "//package/installing-a-user-unit/core-ts:test.unit",
         "//package/jsonc-edit/core-ts.bench:test.unit",
         "//package/jsonc-edit/core-ts.conformance:test.unit",
         "//package/jsonc-edit/core-ts.fuzz:test.unit",
@@ -7720,6 +7750,7 @@ adhoc_tool(
         "//package/pnpm-shadow/cli:test",
         "//package/podman-shadow/cli:test",
         "//package/search-shadow/cli:test",
+        "//package/rewrite-template/core-rust:test",
         "//package/speed-comparison-in-turns/core-rust:test",
         "//package/starting-and-watching-programs/core-rust:test",
         "//package/system-monitor/app:test",
@@ -7834,6 +7865,7 @@ adhoc_tool(
         "//package/hyperscript/core:test.unit",
         "//package/i18n-compose/core:test.unit",
         "//package/imitated-storage/core:test.unit",
+        "//package/installing-a-user-unit/core-ts:test.unit",
         "//package/jsonc-edit/core-ts.bench:test.unit",
         "//package/jsonc-edit/core-ts.conformance:test.unit",
         "//package/jsonc-edit/core-ts.fuzz:test.unit",
@@ -8269,6 +8301,7 @@ adhoc_tool(
         "//package/ide/app:lint",
         "//package/imitated-storage/core:lint",
         "//package/installing-a-user-unit/core-rust:lint",
+        "//package/installing-a-user-unit/core-ts:lint",
         "//package/intellij-plugin/islands-black:lint",
         "//package/jsonc-edit/core-rust:lint",
         "//package/jsonc-edit/core-ts.bench:lint",
@@ -8369,6 +8402,7 @@ adhoc_tool(
         "//package/search-fetch/pi-plugin:lint",
         "//package/search-shadow/cli:lint",
         "//package/shell-argument/core:lint",
+        "//package/rewrite-template/core-rust:lint",
         "//package/speed-comparison-in-turns/core-rust:lint",
         "//package/ssg/aquati.cat:lint",
         "//package/starting-and-watching-programs/core-rust:lint",
@@ -8948,6 +8982,7 @@ adhoc_tool(
         "//package/i18n-compose/core:format.oxlint",
         "//package/ide/app:format.oxlint",
         "//package/imitated-storage/core:format.oxlint",
+        "//package/installing-a-user-unit/core-ts:format.oxlint",
         "//package/intellij-plugin/islands-black:format.oxlint",
         "//package/jsonc-edit/core-ts.bench:format.oxlint",
         "//package/jsonc-edit/core-ts.conformance:format.oxlint",

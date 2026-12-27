@@ -45,6 +45,13 @@ use crate::crates::LockSnapshot;
 use crate::journal_recover::survivor_note;
 use crate::journal_support::plant;
 use crate::test_scratch::scratch;
+/// The shared proof that the child test program ran the one test it was asked for:
+/// `passed` requires `running 1 test` and `1 passed`,
+/// so a name matching no test fails this control.
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::{
+    ChildTest,
+    passed,
+};
 
 /// The crate root every case uses.
 const CRATE_DIR: &str = "package/n/one";
@@ -309,6 +316,67 @@ fn time_namespace_fixture() {
     .expect("write the result");
 }
 
+/// What:
+/// `fn run_the_time_namespace_fixture_child(root, identity, exact_test)` starts this test binary for `time_namespace_fixture`
+/// through the shared proof that the child ran exactly that one passing test.
+/// Why:
+/// The child is what reads the time namespace this thread took,
+/// and a name matching no test ends successfully with `running 0 tests`,
+/// so the status alone would be green.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runTheTimeNamespaceFixtureChild(root: string, identity: string, exactTest: string): Output
+/// ```
+fn run_the_time_namespace_fixture_child(
+    root: &Path,
+    identity: &str,
+    exact_test: &str,
+) -> std::process::Output {
+    let environment: [(&str, &std::ffi::OsStr); 2] = [
+        (FIXTURE_ROOT, root.as_os_str()),
+        (FIXTURE_IDENTITY, std::ffi::OsStr::new(identity)),
+    ];
+    return passed(ChildTest {
+        exact_test,
+        environment: environment.as_slice(),
+        ignored: true,
+        ..ChildTest::default()
+    });
+}
+
+/// What:
+/// `fn a_time_namespace_fixture_name_that_matches_no_test_fails()` starts the time-namespace fixture for a name no test has
+/// and expects the shared proof's failure,
+/// naming the child and saying it ran no passing test.
+/// Why:
+/// Without the proof the child's successful exit with `running 0 tests` would make the reader return instead of failing.
+#[test]
+fn a_time_namespace_fixture_name_that_matches_no_test_fails() {
+    let root = scratch();
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let _output = run_the_time_namespace_fixture_child(
+            root.path(),
+            "0 0 0",
+            "round_fourteen_tests::no_such_time_namespace_fixture",
+        );
+    }));
+    let failure = result.expect_err("a child test name that matches no test must fail the helper");
+    let message: String = match failure.downcast_ref::<String>() {
+        Some(text) => text.clone(),
+        None => match failure.downcast_ref::<&str>() {
+            Some(text) => text.to_string(),
+            None => panic!("the panic carries a message"),
+        },
+    };
+    assert!(
+        message.contains(
+            "the child test round_fourteen_tests::no_such_time_namespace_fixture ran no test"
+        ),
+        "the helper's failure did not name the child that ran no test: {message}"
+    );
+}
+
 /// The armed reader of the recycled-number schedule (14 section 2).
 /// What:
 /// it holds the writer's time namespace by an open descriptor,
@@ -408,18 +476,11 @@ fn recycled_number_reader_fixture() {
     drop(passed_over);
     // A child of this thread is made in the namespace just taken, and its boot-time offset stays the kernel's default of zero, against
     // the writer's namespace offset of one hour, so the start time it reads is not the recorded one.
-    let status = Command::new(std::env::current_exe().expect("this test executable"))
-        .args([
-            "--ignored",
-            "--exact",
-            "round_fourteen_tests::time_namespace_fixture",
-            "--nocapture",
-        ])
-        .env(FIXTURE_ROOT, &root)
-        .env(FIXTURE_IDENTITY, &identity)
-        .status()
-        .expect("the fixture, a child of this thread, so in the time namespace this reader took");
-    assert!(status.success(), "the fixture failed: {status:?}");
+    let _output: std::process::Output = run_the_time_namespace_fixture_child(
+        &root,
+        &identity,
+        "round_fourteen_tests::time_namespace_fixture",
+    );
 }
 
 /// Runs the helper (in a new user and time namespace with a boot-time offset when `shifted`) and returns what it wrote.

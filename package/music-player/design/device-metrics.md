@@ -248,10 +248,11 @@ A future capture must first confirm the same AVD theme state or deliberately upd
  physical x 1038 on the 2076px inner panel.
     The old 24dp `[414,438)`dp or `[1009,1068)`px band was a **prototype player spacer**,
  not a mandatory text-exclusion band or accepted final player gap.
-    The user corrected the visible dent estimate from 10mm to about 7.5mm,
-   approximately 110 **physical px** around center x 1038 on this panel.
-    A conversion to roughly 45dp holds only at the current 390dpi setting;
-    it changes with Android display scaling and is not a design constant.
+    The visible dent is about 7.5mm;
+    [Physical crease and informational clearance](#physical-crease-and-informational-clearance)
+    gives its pixel width around center x 1038,
+    the correction from the first 10mm estimate,
+    and why the dp value is not a design constant.
     Readable text,
    results and other meaning-bearing marks must stay outside that approximate band;
     surfaces,

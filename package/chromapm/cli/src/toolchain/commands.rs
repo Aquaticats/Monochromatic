@@ -18,7 +18,7 @@ use super::scope::{
 };
 /// Imports the folder list finder from `super::the_folders_a_checkout_adds_to_path`,
 /// which finds a downloaded checkout that has only a list and no plan.
-use super::the_folders_a_checkout_adds_to_path::find_checkout_holding_a_list;
+use super::the_folders_a_checkout_adds_to_path::reading_a_list_that_is_there::find_checkout_holding_a_list;
 
 /// Expose the parser alongside its handlers for callers that need help or parsing alone.
 pub use super::verb_grammar::build_command;
@@ -27,6 +27,8 @@ pub use super::verb_grammar::build_command;
 mod the_allow_and_forbid_verbs;
 /// The `bin` verb.
 mod the_bin_verb;
+/// The `hook` verb.
+mod the_hook_verb;
 /// The `install` verb.
 mod the_install_verb;
 /// The `list` verb.
@@ -50,6 +52,8 @@ use self::the_allow_and_forbid_verbs::{
 };
 /// Imports the `bin` verb.
 use self::the_bin_verb::bin_verb;
+/// Imports the `hook` verb.
+use self::the_hook_verb::hook_verb;
 /// Imports the `install` verb.
 use self::the_install_verb::install_verb;
 /// Imports the `list` verb.
@@ -102,6 +106,9 @@ pub fn dispatch(
     name: &str,
     matches: &ArgMatches,
 ) -> Option<i32> {
+    if name == "hook" {
+        return Some(hook_verb(matches));
+    }
     let mut env: EnvMap = EnvMap::from_process();
     if let Some(home) = crate::privileges::dropped_sudo_caller_home() {
         env = env.with("HOME", &home);

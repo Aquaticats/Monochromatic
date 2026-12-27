@@ -291,11 +291,10 @@ The built artifacts are published as `./expect-disk-work-of-a-run` and `./count-
 ## Node V8 coverage child environment
 
 `@monochromatic-dev/test-harness-core/ts/node-v8-coverage-child-environment.ts`
-builds the environment a Node child needs to write V8 coverage files.
-Under `NODE_OPTIONS=--permission-audit` or `--permission`,
-Node creates no inspector,
-so `NODE_V8_COVERAGE` writes no file and says nothing
-(`doc/troubleshooting/node-permission-audit-leaves-node-without-an-inspector-so-v8-coverage-writes-nothing.md`).
+builds the environment a Node child needs to write V8 coverage files
+when its `NODE_OPTIONS` carries `--permission-audit` or `--permission`
+(the [troubleshooting note](../../../doc/troubleshooting/node-permission-audit-leaves-node-without-an-inspector-so-v8-coverage-writes-nothing.md#nodejs-26140-with-node_options--permission-audit-creates-no-v8-inspector-so-node_v8_coverage-writes-no-file)
+explains why Node writes none).
 `nodeV8CoverageChildEnvironment({ coverageDirectory, environment })` sets
 `NODE_V8_COVERAGE` on a new environment object and appends `--allow-inspector`
 to the child's `NODE_OPTIONS` only when a permission flag is present and the

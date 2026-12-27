@@ -489,12 +489,13 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-async-prompt"
-version = "0.1.0-alpha.12"
+version = "0.1.0-alpha.13"
 dependencies = [
  "alacritty_terminal",
  "clap",
  "jiff",
  "monochromatic-jsonc-edit",
+ "monochromatic-rewrite-template",
  "monochromatic-speed-comparison-in-turns",
  "portable-pty",
  "quick-xml",
@@ -517,6 +518,13 @@ name = "monochromatic-jsonc-edit"
 version = "0.2.1"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "monochromatic-rewrite-template"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "regex",
 ]
 
 [[package]]
