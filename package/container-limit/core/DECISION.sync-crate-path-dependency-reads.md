@@ -29,8 +29,7 @@ The synchronous reads therefore sit inside one file-scoped disable that names th
 ## Decision
 
 The reader uses `existsSync`,
-`readFileSync` and `readdirSync` to read manifests and Rust sources of the crate it is
-asked about.
+`readFileSync` and `readdirSync` to read manifests and Rust sources of the crate it is asked about.
 The reads start no container and write nothing.
 
 ## Rejected alternatives

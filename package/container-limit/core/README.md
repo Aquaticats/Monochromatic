@@ -78,8 +78,7 @@ the file imports only Node built-ins for that reason.
    which sets the same variable for the same reason);
   a developer machine never does.
 
-- `pathDependencyFoldersOfCrate({ crate, repository })` and
-  `pathDependencyClosureOfCrate({ crate, repository })`:
+- `pathDependencyFoldersOfCrate({ crate, repository })` and `pathDependencyClosureOfCrate({ crate, repository })`:
   the crate folders a Rust crate reads by Cargo `path` dependencies and by `#[path = "..."]`,
   `include!`,
   `include_str!` or `include_bytes!` targets outside its own folder,
