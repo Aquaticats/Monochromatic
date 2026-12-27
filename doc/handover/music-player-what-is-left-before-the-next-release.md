@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 07:50 (UTC-05:00).
+State of 2026-12-27 08:32 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -93,7 +93,8 @@ and 4 lost their mend in a later change.
   (`8c1b140453a`).
 - The next alpha,
   0.2.1-alpha.5,
-  is put together on `feat/music-player-both-apps-list-webm-and-matroska-files`.
+  landed on `main` on 2026-12-27 at 08:30 (`a713cd033ab`);
+  its release run started with it.
   - It holds WebM and Matroska in both apps and the installed FFmpeg for files Symphonia refuses
     ([D190](../../package/music-player/design/decisions.md)),
     the song after a hard stop (D192),
@@ -110,14 +111,16 @@ and 4 lost their mend in a later change.
     Windows and the Mac
     ([52103162550](https://github.com/Aquaticats/Monochromatic/actions/runs/52103162550)),
     and the checks of the running desktop app.
-  - Still needed before it lands:
-    Linux and Android in full on its last commit,
-    the slider tried on the emulator after its mends,
-    the sound of the desktop slider measured,
-    and its pictures shown to the owner.
+  - Also checked before it landed:
+    Linux and Android in full on its last code,
+    the slider of both apps used by hand
+    (the emulator found two faults at the ends of the Android slider and one for screen readers;
+    all are mended),
+    and [the sound of the desktop slider](../audit/music-player-the-sound-of-the-desktop-volume-slider.md).
+    Its pictures were shown to the owner at 08:14.
   - Then:
-    land,
-    and install the release on the computer and the phone.
+    install the release on the computer and the phone,
+    and write its record into the release runbook.
 - After that alpha,
   each on a branch of its own:
   - File details for a file only FFmpeg reads,
@@ -127,11 +130,9 @@ and 4 lost their mend in a later change.
   - The divider lines of Settings in tabletop posture,
     which cut through the text,
     `fix/music-player-android-app-divider-lines-move-with-the-text-in-tabletop`.
-  - A test of two measuring sweeps that waited a second instead of for their end,
-    `fix/music-player-desktop-app-the-test-of-two-measuring-sweeps-waits-for-their-end`.
-  - The mark that says what an agent wrote,
-    in the form the new Markdown rule accepts,
-    `docs/music-player-the-documents-name-their-author-inside-a-sentence`.
+  - The README pictures of Settings with the slider,
+    `docs/music-player-readme-pictures-of-the-desktop-settings-show-the-volume-slider` and
+    `docs/music-player-readme-pictures-of-the-android-settings-show-the-volume-slider`.
 - Not decided:
   what Android,
   and a computer without FFmpeg,
@@ -153,6 +154,9 @@ and 4 lost their mend in a later change.
   The code is written and read;
   its two trial releases at GitHub are missing,
   one that passes and one that has to fail.
+  The first reached 151 of 152 checks there on 2026-12-27;
+  the check that failed killed the player after its measuring had already ended,
+  and is being made to kill by state.
   A branch that changes the workflow builds every platform in a dry run whatever `platforms` says,
   so these two never run at the same time.
   The CI session adds ARM64 Linux to the job `tests` of the same workflow at the same time;
