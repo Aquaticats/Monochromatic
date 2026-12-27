@@ -475,6 +475,8 @@ fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
         .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
         .env("GIT_COMMITTER_NAME", "Fixture")
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .args([
             "-c",
             "git status --porcelain > /dev/null && git restore --no-enforce-worktree -- plain.txt",
