@@ -289,6 +289,7 @@ fn one_for(
                     settled_intent.commits = Vec::new();
                     let waits: bool = finish(git, held, &settled_intent, lock.take());
                     forget(held.git_dir.as_path(), held.seq);
+                    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-forget");
                     let _ = waits;
                     return Settled::AlreadyThere {
                         commit,
@@ -311,6 +312,7 @@ fn one_for(
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-the-branch-move");
                 let waits: bool = finish(git, held, &written, lock.take());
                 forget(held.git_dir.as_path(), held.seq);
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("held-after-forget");
                 return if waits {
                     Settled::LandedTheIndexWaits {
                         commit,
