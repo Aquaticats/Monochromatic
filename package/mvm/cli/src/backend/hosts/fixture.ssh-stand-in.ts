@@ -317,11 +317,13 @@ type AliasWorld = {
   readonly windowsExecFailAfterChunks?: boolean;
   readonly windowsExecHang?: boolean;
   readonly windowsExecSessionFailures?: number;
+  readonly windowsPullSessionFailures?: number;
   readonly windowsExecSilentMs?: number;
   readonly windowsNeverAnswers?: boolean;
   readonly windowsStartFails?: string;
   readonly windowsRejectsTrue?: boolean;
   readonly windowsCorruptTransfer?: boolean;
+  readonly windowsRunCommitSetupFails?: boolean;
   readonly buildFailAt?: string;
   readonly bakeFailLines?: readonly string[];
   readonly toolsBakeFailAt?: string;
@@ -485,6 +487,9 @@ async function readWorld({
       ...((typeof parsed.windowsExecSessionFailures) === 'number'
         ? { windowsExecSessionFailures: parsed.windowsExecSessionFailures, }
         : {}),
+      ...((typeof parsed.windowsPullSessionFailures) === 'number'
+        ? { windowsPullSessionFailures: parsed.windowsPullSessionFailures, }
+        : {}),
       ...((typeof parsed.windowsExecSilentMs) === 'number'
         ? { windowsExecSilentMs: parsed.windowsExecSilentMs, }
         : {}),
@@ -503,6 +508,7 @@ async function readWorld({
         }
         : {}),
       ...(parsed.windowsCorruptTransfer === true ? { windowsCorruptTransfer: true, } : {}),
+      ...(parsed.windowsRunCommitSetupFails === true ? { windowsRunCommitSetupFails: true, } : {}),
       ...((typeof parsed.buildFailAt) === 'string' ? { buildFailAt: parsed.buildFailAt, } : {}),
       ...((typeof parsed.toolsBakeFailAt) === 'string' ? { toolsBakeFailAt: parsed.toolsBakeFailAt, } : {}),
       ...((typeof parsed.toolsInstallDelayMs) === 'number' ? { toolsInstallDelayMs: parsed.toolsInstallDelayMs, } : {}),
@@ -1949,6 +1955,145 @@ function emulateWindowsCommandBody(body: string,): {
 }
 
 /**
+ Loads the guest paths of the two scripts a Windows `run-commit` pushes. They
+ come from the built program, which is loaded here and not at the start of this
+ stand-in: it starts anew for each call of a test, and most calls need no path.
+
+ @returns guest path of the setup script and of the command script
+ */
+async function windowsRunCommitPaths(): Promise<{
+  readonly command: string;
+  readonly setup: string;
+}> {
+  /**
+   The two paths as the program under test names them.
+   */
+  const {
+    WINDOWS_RUN_COMMIT_COMMAND_PATH,
+    WINDOWS_RUN_COMMIT_SETUP_PATH,
+  } = await import('../../../dist/final/node/index.mjs');
+  return {
+    command: WINDOWS_RUN_COMMIT_COMMAND_PATH,
+    setup: WINDOWS_RUN_COMMIT_SETUP_PATH,
+  };
+}
+
+/**
+ Ending of the PowerShell script files a Windows guest runs.
+ */
+const SCRIPT_FILE_ENDING = '.ps1';
+
+/**
+ Tells which phase of a Windows `run-commit` a guest command body starts from
+ its pushed file.
+
+ @param body - PowerShell body the call runs in the guest
+
+ @returns the phase, or `none` for every other body
+ */
+async function windowsRunCommitPhaseOf(body: string,): Promise<'command' | 'none' | 'setup'> {
+  // A body that names no script file starts none, and needs no path to tell.
+  if (!body.includes(SCRIPT_FILE_ENDING,))
+    return 'none';
+  /**
+   Guest paths of both pushed scripts.
+   */
+  const paths = await windowsRunCommitPaths();
+  if (body.includes(paths.setup,))
+    return 'setup';
+  return body.includes(paths.command,) ? 'command' : 'none';
+}
+
+/**
+ Records one Windows run-commit guest script the stand-in received.
+
+ @param kind - setup or command
+
+ @param script - PowerShell script text
+
+ @returns the script text the machine has after the push
+ */
+async function recordWindowsRunCommitStep({
+  kind,
+  script,
+}: {
+  readonly kind: string;
+  readonly script: string;
+},): Promise<string> {
+  /**
+   Alias this call reaches.
+   */
+  const alias = process.env
+    .MVM_FAKE_HOST_ALIAS
+    ?? '';
+  /**
+   Guest paths of both pushed scripts.
+   */
+  const runCommitPaths = await windowsRunCommitPaths();
+  /**
+   Guest path the phase's script was pushed to.
+   */
+  const guestPath = (kind === 'setup')
+    ? runCommitPaths.setup
+    : runCommitPaths.command;
+  /**
+   Script text the machine now holds, or the launcher body when no file stands.
+   */
+  const recorded = await (async function pushedScript(): Promise<string> {
+    try {
+      return await readFile(
+        standInGuestFile(guestPath,),
+        'utf8',
+      );
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return script;
+    }
+  })();
+  await appendFile(
+    join(
+      state,
+      alias,
+      'windows-run-commit-steps.jsonl',
+    ),
+    `${JSON.stringify({
+      kind,
+      script: recorded,
+    },)}\n`,
+  );
+  return recorded;
+}
+
+/**
+ Progress lines one stand-in Windows exec returns for a finished guest script.
+
+ @param status - exit status of the script
+
+ @param stderr - error text, when any
+
+ @returns progress stdout
+ */
+function windowsExecProgressOf({
+  status,
+  stderr = '',
+}: {
+  readonly status: number;
+  readonly stderr?: string;
+},): string {
+  /**
+   Lines of progress text.
+   */
+  const lines = ['S 4242',];
+  if (stderr !== '')
+    lines.push(`E ${Buffer.from(stderr,)
+      .toString('base64',)}`,);
+  lines.push(`X ${String(status,)}`,);
+  return `${lines.join('\n')}\n`;
+}
+
+/**
  Emulates one guest script wrapped by the host's credentials-file wrapper.
 
  @param inner - guest script text
@@ -2353,6 +2498,40 @@ async function runWindowsGuestInner({
       'base64',
     )
       .toString('utf16le',);
+    /**
+     Phase of a Windows run-commit this body starts, when it is one.
+     */
+    const phase = await windowsRunCommitPhaseOf(body,);
+    if (phase === 'setup') {
+      await recordWindowsRunCommitStep({
+        kind: 'setup',
+        script: body,
+      },);
+      if (world.windowsRunCommitSetupFails === true) {
+        return {
+          status: 0,
+          stderr: '',
+          stdout: windowsExecProgressOf({
+            status: 125,
+            stderr: 'mvm run-commit: setup failed: stand-in setup refusal\n',
+          },),
+        };
+      }
+      return {
+        status: 0,
+        stderr: '',
+        stdout: windowsExecProgressOf({ status: 0, },),
+      };
+    }
+    /**
+     Body the stand-in emulates: the pushed command script for the command phase.
+     */
+    const emulationBody = (phase === 'command')
+      ? await recordWindowsRunCommitStep({
+        kind: 'command',
+        script: body,
+      },)
+      : body;
     await appendFile(
       join(
         state,
@@ -2364,7 +2543,7 @@ async function runWindowsGuestInner({
     /**
      Emulated result of the body.
      */
-    const emulated = emulateWindowsCommandBody(body,);
+    const emulated = emulateWindowsCommandBody(emulationBody,);
     /**
      Whether the world overrides the command output.
      */
@@ -2516,6 +2695,43 @@ async function runWindowsGuestInner({
     };
   }
   if (inner.includes('# mvm-windows-pull')) {
+    if ((world.windowsPullSessionFailures ?? 0) > 0) {
+      /**
+       File counting pull sessions this stand-in failed before opening.
+       */
+      const failureFile = join(
+        state,
+        alias,
+        'pull-session-failures.txt',
+      );
+      /**
+       Failures counted so far.
+       */
+      let counted = 0;
+      try {
+        counted = Number(
+          (await readFile(
+            failureFile,
+            'utf8',
+          )).trim(),
+        );
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+      if (counted < (world.windowsPullSessionFailures ?? 0)) {
+        await writeFile(
+          failureFile,
+          String(counted + 1,),
+        );
+        return {
+          status: 1,
+          stderr: 'New-PSSession : The Hyper-V socket target process has ended\n',
+          stdout: '',
+        };
+      }
+    }
     /**
      Guest path the script reads.
      */
@@ -2647,9 +2863,41 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
   )
     .toString('utf16le',);
   /**
+   Phase of a Windows run-commit this body starts, when it is one.
+   */
+  const phase = await windowsRunCommitPhaseOf(body,);
+  if (phase === 'setup') {
+    await recordWindowsRunCommitStep({
+      kind: 'setup',
+      script: body,
+    },);
+    if (world.windowsRunCommitSetupFails === true) {
+      process.stdout
+        .write('S 4242\n',);
+      process.stdout
+        .write(`E ${Buffer.from('mvm run-commit: setup failed: stand-in setup refusal\n',)
+          .toString('base64',)}\n`,);
+      process.stdout
+        .write('X 125\n',);
+      return 0;
+    }
+    process.stdout
+      .write('S 4242\nX 0\n',);
+    return 0;
+  }
+  /**
+   Body the stand-in emulates: the pushed command script for the command phase.
+   */
+  const emulationBody = (phase === 'command')
+    ? await recordWindowsRunCommitStep({
+      kind: 'command',
+      script: body,
+    },)
+    : body;
+  /**
    Emulated result of the body.
    */
-  const emulated = emulateWindowsCommandBody(body,);
+  const emulated = emulateWindowsCommandBody(emulationBody,);
   /**
    Status the command reports.
    */
