@@ -6660,6 +6660,16 @@ the words and how it is built.
   It never turns one up.
 - A picture in the file is told as a line of text.
   It is not drawn ([D19](#d19-no-album-art-permanently)).
+- A value stands right beside its label.
+  The labels share one column,
+  and every value of the list begins at the same place after it.
+  Where that column would take more than half of the width (large text in a narrow window),
+  every value stands below its label.
+  The owner,
+  on 2026-12-26,
+  with the empty space between the labels and the values at the right edge marked in a picture:
+  "Fix this problem too."
+  How it is laid out is **written by Claude**.
 - Several values of one tag stand in one row.
   The same value from two kinds of tags in one file stands there once.
 - "Created" is left out where the system does not know it,
