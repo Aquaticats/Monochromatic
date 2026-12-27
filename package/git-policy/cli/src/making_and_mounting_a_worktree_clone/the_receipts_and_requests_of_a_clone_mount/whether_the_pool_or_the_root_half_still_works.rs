@@ -11,11 +11,11 @@
 //!  module/zfs/spa_stats.c `spa_txg_history_show` writes:
 //!
 //!  ```c
-//!  case TXG_STATE_OPEN:		state = 'O';	break;
-//!  case TXG_STATE_QUIESCED:	state = 'Q';	break;
-//!  case TXG_STATE_WAIT_FOR_SYNC:	state = 'W';	break;
-//!  case TXG_STATE_SYNCED:		state = 'S';	break;
-//!  case TXG_STATE_COMMITTED:	state = 'C';	break;
+//!  case TXG_STATE_OPEN:          state = 'O'; break;
+//!  case TXG_STATE_QUIESCED:      state = 'Q'; break;
+//!  case TXG_STATE_WAIT_FOR_SYNC: state = 'W'; break;
+//!  case TXG_STATE_SYNCED:        state = 'S'; break;
+//!  case TXG_STATE_COMMITTED:     state = 'C'; break;
 //!  ```
 //!
 //!  and computes the last columns as:
