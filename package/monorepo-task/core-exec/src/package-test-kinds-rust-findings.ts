@@ -120,16 +120,14 @@ function directoriesOf(paths: readonly string[],): ReadonlySet<string> {
    */
   const folders = new Set<string>();
   for (const path of paths) {
-    /**
-     The folder under the cursor.
-     */
-    let at = posix.dirname(path,);
-    while (true) {
-      if (at === '.') break;
+    for (
+      let at = posix.dirname(path,);
+      at !== '.';
+      at = posix.dirname(at,)
+    ) {
       if (at === '') break;
       if (folders.has(at,)) break;
       folders.add(at,);
-      at = posix.dirname(at,);
     }
   }
   return folders;
@@ -172,9 +170,7 @@ function rustTestOf({
    The language its name says.
    */
   const byName = testLanguageByName(testFile,);
-  if (byName === 'none') {
-    if (!looksLikeRustTest(sourceText,)) return NOTHING_FOUND;
-  }
+  if ((byName === 'none') && (!looksLikeRustTest(sourceText,))) return NOTHING_FOUND;
   if (byName !== 'rust') {
     if (isTestData(testFile,)) return NOTHING_FOUND;
     /**
@@ -327,13 +323,12 @@ export async function rustForeignReadFindingsOf({
     /**
      The patterns that declare this crate's reads outside it.
      */
-    const patterns = heldPatterns === undefined
-      ? rustDeclaredPatternsOf({
+    const patterns = heldPatterns
+      ?? rustDeclaredPatternsOf({
         declarations: rustDeclarations,
         folder,
         crateFolder,
-      },)
-      : heldPatterns;
+      },);
     rustPatterns.set(
       patternKey,
       patterns,

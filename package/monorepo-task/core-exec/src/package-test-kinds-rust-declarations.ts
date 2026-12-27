@@ -210,14 +210,14 @@ function isCrateTestTarget({
   readonly name: string;
   readonly target: BuildTarget;
 },): boolean {
-  if (name === 'test'
-    || name === 'test.unit'
-    || name === 'test.wayland'
-    || name === 'test.push-check') return true;
+  if ((name === 'test')
+    || (name === 'test.unit')
+    || (name === 'test.wayland')
+    || (name === 'test.push-check')) return true;
   if (!name.startsWith('test.',)) return false;
   if (target.runnable === '//:cargo') return true;
-  return target.text.includes('nextest',)
-    || target.text.includes('cargo test',);
+  if (target.text.includes('nextest',)) return true;
+  return target.text.includes('cargo test',);
 }
 
 /**
@@ -278,8 +278,8 @@ export function rustDeclaredPatternsOf({
     /**
      The folder's own text, when the tree holds one.
      */
-    const buildTexts = declarations.buildTexts;
-    const fileText = buildTexts.get(named,);
+    const fileText = declarations.buildTexts
+      .get(named,);
     /**
      The text of the folder's file, empty when it holds none.
      */
@@ -338,6 +338,9 @@ export function rustDeclaredPatternsOf({
     }
     catch (error) {
       // A target that another package's BUILD file declares outside the tracked tree adds no pattern here.
+      /**
+       The error's text.
+       */
       const message = String(error,);
       if (!message.includes('no target',)) throw error;
     }
@@ -352,7 +355,9 @@ export function rustDeclaredPatternsOf({
   /**
    What the root file declares.
    */
-  const declared = declarations.declared;
+  const {
+    declared,
+  } = declarations;
   /**
    The package's declared external inputs.
    */
@@ -366,13 +371,12 @@ export function rustDeclaredPatternsOf({
     .get(key,)
     ?? [];
   /**
-   The root inputs every test is given.
+   The root and tool inputs every test is given.
    */
-  const rootInputs = declared.rootInputs;
-  /**
-   The tool inputs every test is given.
-   */
-  const toolInputs = declared.toolInputs;
+  const {
+    rootInputs,
+    toolInputs,
+  } = declared;
   return [...new Set([
     ...patterns,
     ...external,

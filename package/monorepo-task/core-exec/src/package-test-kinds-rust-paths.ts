@@ -167,17 +167,26 @@ export function joinedRustPathsOf({ tokens, }: { readonly tokens: readonly RustT
   const found: RustJoinedPath[] = [];
   for (let at = 0; at < tokens.length; at += 1) {
     /**
-     The call's name, opening parenthesis, literal and closing parenthesis.
+     The call's name.
      */
     const callee = tokens[at];
+    /**
+     The opening parenthesis of the call.
+     */
     const open = tokens[at + 1];
+    /**
+     The string argument of the call.
+     */
     const literal = tokens[at + 2];
+    /**
+     The closing parenthesis of the call.
+     */
     const close = tokens[at + MACRO_ARGUMENT_OFFSET];
-    if (callee?.kind === 'identifier'
-      && callee.text === 'join'
-      && open?.text === '('
-      && literal?.kind === 'string'
-      && close?.text === ')') {
+    if ((callee?.kind === 'identifier')
+      && (callee.text === 'join')
+      && (open?.text === '(')
+      && (literal?.kind === 'string')
+      && (close?.text === ')')) {
       /**
        The literal a `Path::new` or `PathBuf::from` prefix gives, when it has one.
        */
@@ -186,17 +195,29 @@ export function joinedRustPathsOf({ tokens, }: { readonly tokens: readonly RustT
         joinAt: at,
       },);
       /**
-       The chain's parts and its cursor.
+       The chain's parts.
        */
       const parts: string[] = prefix === '' ? [] : [prefix,];
+      /**
+       The chain's cursor.
+       */
       const state = { cursor: at, };
       while (state.cursor < tokens.length) {
         /**
-         The next `join` call's tokens.
+         The next `join` call's name.
          */
         const stepCallee = tokens[state.cursor];
+        /**
+         The next call's opening parenthesis.
+         */
         const stepOpen = tokens[state.cursor + 1];
+        /**
+         The next call's string argument.
+         */
         const stepLiteral = tokens[state.cursor + 2];
+        /**
+         The next call's closing parenthesis.
+         */
         const stepClose = tokens[state.cursor + MACRO_ARGUMENT_OFFSET];
         if (stepCallee?.kind !== 'identifier') break;
         if (stepCallee.text !== 'join') break;
@@ -206,9 +227,12 @@ export function joinedRustPathsOf({ tokens, }: { readonly tokens: readonly RustT
         parts.push(stepLiteral.text,);
         state.cursor += JOIN_CALL_TOKENS;
         /**
-         The dot and next `join` that continue the chain.
+         The dot that continues the chain.
          */
         const dot = tokens[state.cursor];
+        /**
+         The next call's name.
+         */
         const nextCallee = tokens[state.cursor + 1];
         if (dot?.text !== '.') break;
         if (nextCallee?.kind !== 'identifier') break;
@@ -221,14 +245,17 @@ export function joinedRustPathsOf({ tokens, }: { readonly tokens: readonly RustT
         end: state.cursor,
       },);
     }
-    else if (callee?.kind === 'identifier'
-      && callee.text === 'concat'
-      && open?.text === '!'
-      && tokens[at + 2]?.text === '(') {
+    else if ((callee?.kind === 'identifier')
+      && (callee.text === 'concat')
+      && (open?.text === '!')
+      && (tokens[at + 2]?.text === '(')) {
       /**
-       The literal pieces and the cursor inside `concat!`.
+       The literal pieces.
        */
       const parts: string[] = [];
+      /**
+       The cursor inside `concat!`.
+       */
       const state = { cursor: at + MACRO_ARGUMENT_OFFSET, };
       while (state.cursor < tokens.length) {
         /**
@@ -249,7 +276,7 @@ export function joinedRustPathsOf({ tokens, }: { readonly tokens: readonly RustT
        The closing parenthesis.
        */
       const closer = tokens[state.cursor];
-      if (closer?.text === ')' && parts.length > 1) {
+      if ((closer?.text === ')') && (parts.length > 1)) {
         found.push({
           value: parts.join('',),
           start: at,
@@ -281,27 +308,39 @@ export function compileTimeRustPathsOf({ tokens, }: { readonly tokens: readonly 
   for (const [at, token,] of tokens.entries()) {
     if (INCLUDE_MACROS.has(token.text,)) {
       /**
-       The bang, parenthesis and string argument of the macro call.
+       The bang of the macro call.
        */
       const bang = tokens[at + 1];
+      /**
+       The opening parenthesis of the macro call.
+       */
       const open = tokens[at + 2];
+      /**
+       The string argument of the macro call.
+       */
       const argument = tokens[at + MACRO_ARGUMENT_OFFSET];
-      if (bang?.text === '!'
-        && open?.text === '('
-        && argument?.kind === 'string') {
+      if ((bang?.text === '!')
+        && (open?.text === '(')
+        && (argument?.kind === 'string')) {
         found.push(argument.text,);
       }
     }
     if ((token.kind === 'identifier') && (token.text === 'path')) {
       /**
-       The bracket, equals sign and value around a `path` attribute word.
+       The bracket before a `path` attribute word.
        */
       const before = tokens[at - 1];
+      /**
+       The equals sign after a `path` attribute word.
+       */
       const equals = tokens[at + 1];
+      /**
+       The value after the equals sign.
+       */
       const value = tokens[at + 2];
-      if (before?.text === '['
-        && equals?.text === '='
-        && value?.kind === 'string') {
+      if ((before?.text === '[')
+        && (equals?.text === '=')
+        && (value?.kind === 'string')) {
         found.push(value.text,);
       }
     }
