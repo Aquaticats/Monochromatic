@@ -528,18 +528,19 @@ pub fn the_removal_with(
         // const entries = entriesExceptThePointer(recorded.slotPath);
         // if (entries.length === 0) continue;
         // ```
-        let entries: Vec<std::ffi::OsString> =
-            match entries_except_the_pointer(recorded.slot_path.as_path()) {
-                Ok(names) => names,
-                Err(said) => {
-                    return Some(BoundSlotRemovalAnswer {
-                        stderr: format!(
-                            "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again.\n"
-                        ),
-                        code: REFUSED_EXIT_CODE,
-                    });
-                }
-            };
+        let entries: Vec<std::ffi::OsString> = match entries_except_the_pointer(
+            recorded.slot_path.as_path(),
+        ) {
+            Ok(names) => names,
+            Err(said) => {
+                return Some(BoundSlotRemovalAnswer {
+                    stderr: format!(
+                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again.\n"
+                    ),
+                    code: REFUSED_EXIT_CODE,
+                });
+            }
+        };
         if !entries.is_empty() {
             let checkout: &Path = request.common_dir.parent().unwrap_or(request.common_dir);
             let _recovery_claim = match take_the_removals_claim(request.common_dir, slot.as_str()) {
