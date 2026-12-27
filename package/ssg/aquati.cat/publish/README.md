@@ -1,6 +1,6 @@
 # The publish tasks
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The site-update design it implements
 (`../DESIGN.site-update-of-2026-12.md`,
 Part 2 step 8 and Part 3) is itself unapproved,
@@ -119,8 +119,8 @@ the workflow's `rewrite-all` input passes `--rewrite-all` and sends every file.
 A bucket manifest this code cannot read stops the publish before any upload,
 naming `--rewrite-all`.
 
-**`--release-assets` is required,
-and that is a seam the design left open.**
+`--release-assets` is required,
+and that is a seam the design left open.
 Step 6 names `builds/<build>/SHA256SUMS`,
 which only the release's own assets provide,
 so the caller places those three files in a directory before this task runs.

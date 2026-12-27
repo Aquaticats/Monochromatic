@@ -15,24 +15,24 @@ and it blocks the publish on anything it finds.
 
 It measures five things a visitor can see:
 
-- **overflow:**
+- overflow:
   how far a page runs past the viewport,
   and which elements cause it;
-- **contrast:**
+- contrast:
   every text run's computed colour beside the background painted behind it,
   with the ratio it reaches and the ratio its font size needs;
-- **broken images:**
+- broken images:
   every image is asked to load and decode,
   and one that does not decode is a finding,
   because a file whose bytes no decoder reads answers 200 and logs nothing
   (the publish of 2026-12-04 served a Git LFS pointer for every image,
   and no other rule here saw it);
-- **errors and failed requests:**
+- errors and failed requests:
   console calls at `error`,
   uncaught page errors,
   and requests to the swept build that answered neither 2xx nor 3xx;
-- **reported,
-  not fatal:**
+- reported,
+  not fatal:
   accessible names that more than one element carries,
   and the colour custom properties the document declares.
 
