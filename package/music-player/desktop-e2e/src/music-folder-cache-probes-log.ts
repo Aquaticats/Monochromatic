@@ -15,7 +15,6 @@
 import { readFile, } from 'node:fs/promises';
 
 import {
-  anyState,
   chordKeys,
   focusIs,
 } from './actions.ts';
@@ -100,13 +99,19 @@ export async function visibleTrackTitles(session: Session,): Promise<readonly st
     what: 'the track list',
   },);
   /**
-   Sends one key and returns the state it caused, or the latest state when the key changed nothing.
+   Sends one key that moves the ring and returns the state after the ring moved to another row, or the latest state
+   when the key changed nothing at the list's end.
    
    @param key - compositor key name
    
-   @returns the state after the key
+   @param previousRing - ring row number before the key
+   
+   @returns the state after the ring moved, or the latest state when it stayed
    */
-  async function tolerantKey(key: string,): Promise<Awaited<ReturnType<Session['last']>>> {
+  async function ringAfterKey(
+    key: string,
+    previousRing: number,
+  ): Promise<Awaited<ReturnType<Session['last']>>> {
     /**
      Sequence number before the key, so an old state cannot count as its effect.
      */
@@ -115,8 +120,10 @@ export async function visibleTrackTitles(session: Session,): Promise<readonly st
     try {
       return await session.waitState({
         after,
-        predicate: anyState,
-        what: `a state line after ${key}`,
+        predicate: function ringMoved(state,): boolean {
+          return (state.ring_track_title !== '') && (state.ring_track !== previousRing);
+        },
+        what: `the ring moving after ${key}`,
         timeoutMs: TOLERANT_STEP_MS,
       },);
     }
@@ -129,7 +136,11 @@ export async function visibleTrackTitles(session: Session,): Promise<readonly st
   /**
    State with the ring on the first row after Home.
    */
-  const first = await tolerantKey('home',);
+  const beforeHome = await session.last();
+  const first = await ringAfterKey(
+    'home',
+    beforeHome.ring_track,
+  );
   /**
    Titles collected so far.
    */
@@ -138,10 +149,17 @@ export async function visibleTrackTitles(session: Session,): Promise<readonly st
     titles.push(first.ring_track_title,);
   for (const _step of numbersBelow(MAX_LISTED_TRACKS,)) {
     /**
-     State after stepping the ring down one row.
+     State before stepping the ring down one row.
      */
     // oxlint-disable-next-line eslint/no-await-in-loop -- Each Down press depends on the row the previous one reached.
-    const next = await tolerantKey('down',);
+    const before = await session.last();
+    /**
+     State after stepping the ring down one row.
+     */
+    const next = await ringAfterKey(
+      'down',
+      before.ring_track,
+    );
     /**
      Title now under the ring.
      */
