@@ -2521,9 +2521,9 @@ jobs:
 # leaves the runner's firewall as it is.
     if: ${{ !cancelled() && needs.plan.outputs.check-windows-crate-tests-runs == 'true' }}
     runs-on: windows-latest
-# The job took 2 minutes 56 seconds, 2 minutes 16 of them in the test step for the crates built cold, in run
-# 52144856549 on 2026-12-27.
-    timeout-minutes: 15
+# package/forbidden-strings/cli alone took 12 minutes 23 seconds built cold, in run 52148732573 on 2026-12-27, so 30
+# leaves room for the three crates.
+    timeout-minutes: 30
 # This checkout asks for the files only after its fetch, and the action tries no such request again.
     env:
       GIT_HTTP_LOW_SPEED_LIMIT: '0'
