@@ -682,16 +682,28 @@ await describe({
          */
         const x64 = await devToolsRecipeOf({ root: REPO_ROOT, },);
         expect(arm.digest,).not.toBe(x64.digest,);
-        expect(arm.script,).toContain('node-v26.15.1-linux-arm64.tar.gz',);
+        // The lock names the versions and the daily update moves them, so each entry leaves the version open.
+        for (const [starts, ends,] of [
+          ['node-v', '-linux-arm64.tar.gz',],
+          ['pants.', '-linux_aarch64',],
+          ['monochromatic-lint-', '-aarch64-unknown-linux-gnu.tar.gz',],
+          ['monochromatic-cargo-shadow-', '-aarch64-unknown-linux-gnu.tar.gz',],
+          ['cargo-nextest-', '-aarch64-unknown-linux-gnu.tar.gz',],
+          ['git-lfs-linux-arm64-v', '.tar.gz',],
+        ] as const) {
+          expect(
+            arm.script
+              .split('/',)
+              .some(function namesTheFile(part,) {
+                return part.startsWith(starts,) && part.includes(ends,);
+              },),
+            `${starts}<version>${ends}`,
+          ).toBe(true,);
+        }
         expect(arm.script,).toContain('pnpm-linux-arm64.tar.gz',);
-        expect(arm.script,).toContain('pants.2.34.0-cp314t-linux_aarch64',);
-        expect(arm.script,).toContain('monochromatic-lint-0.5.2-alpha.36-aarch64-unknown-linux-gnu.tar.gz',);
-        expect(arm.script,).toContain('cargo-shadow-0.1.5-alpha.68-aarch64-unknown-linux-gnu.tar.gz',);
-        expect(arm.script,).toContain('cargo-nextest-0.9.154-aarch64-unknown-linux-gnu.tar.gz',);
         expect(arm.script,).toContain('podman-linux-arm64.tar.gz',);
         expect(arm.script,).toContain('podman-linux-arm64/usr/local/bin',);
         expect(arm.script,).toContain('aarch64-unknown-linux-gnu/rustup-init',);
-        expect(arm.script,).toContain('git-lfs-linux-arm64-v3.8.1.tar.gz',);
         expect(arm.script,).toContain('aarch64-unknown-linux-gnu/bin',);
         expect(arm.script,).not.toContain('x86_64-unknown-linux-gnu',);
         expect(arm.script,).not.toContain('podman-linux-amd64',);
