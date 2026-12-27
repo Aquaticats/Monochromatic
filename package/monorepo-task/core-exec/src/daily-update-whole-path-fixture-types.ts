@@ -131,9 +131,9 @@ export type WholePathResult = {
    */
   readonly systemdRunCalls: readonly RecordedSystemdRunCall[];
   /**
-   Text of the environment launcher's committed bundle after the run.
+   Text of the guardrail plugin's committed bundle after the run.
    */
-  readonly launcherBundleText: string;
+  readonly pluginBundleText: string;
 };
 
 /**

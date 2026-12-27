@@ -110,12 +110,11 @@ and 4 lost their mend in a later change.
   which is wrong for some of them
   ([the proof](../planning/which-files-symphonia-refuses-and-ffmpeg-reads.md)).
 - An Ogg file joined from several streams plays only its first one.
-  `fix/music-player-both-apps-play-joined-ogg-files-to-their-end` plays such files to their end in both apps,
-  but with more than three thousand new lines and a look through every ordinary Ogg file when it opens,
-  so it is not merged (**Written by Claude**).
-  None of the owner's Ogg files is a joined one.
-  A much smaller way is looked for once the WebM branch is on `main`,
-  because both change the same lines.
+  Two ways were tried and neither is worth its code,
+  so it is not built for now (**Written by Claude**);
+  [issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331) holds what was learned.
+  The READMEs of both apps name the limit when the WebM branch lands,
+  because it edits the same lists there.
 - Being worked on:
   the checks that drive the running desktop app (`package/music-player/desktop-e2e`),
   on `fix/music-player-desktop-e2e-the-checks-ask-for-the-player-as-it-is-today`.
@@ -128,10 +127,6 @@ and 4 lost their mend in a later change.
   with 0.2.1-alpha.3,
   Alt+1 did not move the keyboard to the folder list;
   whether the check or the player failed there is being found out.
-- Being worked on:
-  0.2.1-alpha.4 used by hand on a rented Linux machine,
-  on `chore/music-player-0.2.1-alpha.4-the-desktop-app-used-like-a-person`;
-  the last movements are tried on the published file.
 - The owner opens issues at Symphonia
   (2026-12-26:
   "I'm still going to open issues on Symphonia,

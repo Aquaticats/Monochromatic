@@ -26,6 +26,10 @@ By the owner on 2026-12-27.
 2.  **Nothing of ours sets other variables in a terminal.**
     The owner wrote:
     "Shouldn't whatever we do only manage PATH and let Pants handle other env vars?"
+    Later that day the owner asked for a program of its own for other variables,
+    within what a person allows:
+    [Variables that a folder sets after `cd`](../planning/variables-that-a-folder-sets-after-cd.md).
+    chromapm still sets none.
 3.  **`package/environment/launcher` is deleted,
     with its command.**
     The owner wrote:
@@ -83,6 +87,26 @@ and the ones that the launcher had to do with fall into these groups:
     the default of `rustup` is set for the account already.
 3.  **Some tasks**:
     what is only for a test or a single task stands in its `BUILD` file.
+
+The owner asked for the exceptions.
+Four kinds fit none of the three groups,
+and none of them is anything to write down:
+
+- What the login sets anew each time,
+  such as `XDG_RUNTIME_DIR`,
+  `WAYLAND_DISPLAY` and `DBUS_SESSION_BUS_ADDRESS`.
+- What the machine that runs the task sets,
+  such as `CI` and `GITHUB_SHA`.
+- What somebody chooses for one call,
+  such as `ANDROID_SERIAL` and `MVM_BACKEND`.
+- What one program tells the next one,
+  such as `SECRET_SHELL`.
+
+One kind would change the second group:
+a value that differs from project to project.
+[Gradle says](https://docs.gradle.org/current/userguide/toolchains.html) that `JAVA_HOME` "applies globally"
+and "cannot be used to specify different JDK versions for different projects".
+A project that needs another version than the account names it in its own build.
 
 So nothing of ours fills in variables for Pants.
 The first plan of that day,

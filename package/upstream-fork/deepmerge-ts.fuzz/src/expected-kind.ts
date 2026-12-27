@@ -12,7 +12,7 @@
  @module
  */
 
-import type { ValueKind, } from './model.ts';
+import type { ValueKind, } from './model-value-kind.ts';
 
 /**
  Returned by {@link expectedKindOf} for objects no generator registered.

@@ -42,12 +42,11 @@ so no build step is needed.
 
 `fuzz:coverage` runs the deterministic `src/coverage-driver.ts` under
 `NODE_V8_COVERAGE` and gates the covered-function count per runtime source
-file against the frozen `coverage-baseline.json`
-(mirroring `package/jsonc-edit/core-ts.fuzz`'s gate).
+file against the frozen `coverage-baseline.json`,
+failing on any per-file decrease
+(see [how a sidecar uses the shared gate](../../fuzz/coverage-gate/README.md#how-a-sidecar-uses-the-gate)).
 It measures the runtime package's `src/` reachability,
 not this sidecar:
 its `src/coverage-report.ts` names `package/css/core-edit` as the subject
-for the shared `@monochromatic-dev/fuzz-coverage-gate`,
-whose source marker targets `package/css/core-edit/src`.
-The frozen baseline reaches every function in every runtime file,
-so any change that makes a function unreachable from the public API fails the check.
+for the shared `@monochromatic-dev/fuzz-coverage-gate`.
+The frozen baseline reaches every function in every runtime file.

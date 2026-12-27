@@ -6,10 +6,8 @@ and of the order Pi's virtual writer and reviewer ask them in.
 The last member is Ember (`vercel-ai-gateway/meta/muse-ember-1.1`),
 which the router asks after every other member refuses,
 whatever the refusal was,
-and keeps last under every allowance-expiry order.
-The owner's correction of 2026-12-19:
-"Still wrong.
-I meant put Ember as the last member in the pool so we never run out of concurrency."
+and keeps last under every allowance-expiry order
+([the owner's correction of 2026-12-19](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#ember-takes-the-overflow-and-the-starter-keeps-no-agent-count)).
 Vercel is the route because two trial runs met no rate limit there
 where the same model through Vertex met 72.
 Its window and prices are read from Pi's catalog at run time,
@@ -21,10 +19,8 @@ edit `src/models-the-pi-pools-run.ts` and nothing else:
 the packages in "Who reads it" follow at their next build,
 and no page repeats the ids.
 
-The owner asked for this on 2026-12-15:
-"Make sure we only record the model/pool list in one place for driver,
-virtual model,
-and whatever."
+The owner asked on 2026-12-15 that this list is recorded in one place only
+([the owner's words](../../../doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md#the-pool-list-is-written-in-one-place)).
 The decisions behind the entries are in
 [`doc/decision/writer-rounds-take-qwen-first-through-the-virtual-writer.md`][record].
 
@@ -43,8 +39,8 @@ The decisions behind the entries are in
   stay in its own `src/pool-limits.ts`.
 - `package/pi-plugin/neuralwatt`:
   the flex tier a pool runs,
-  which Neuralwatt serves and lists nowhere,
-  so that plugin adds it to Pi's catalog.
+  which that plugin adds to Pi's catalog
+  ([why no Neuralwatt listing names it](../../../package/pi-plugin/rate-limit-fallback/README.md#order-and-refusal-policy)).
 
 ## What it does not reach
 

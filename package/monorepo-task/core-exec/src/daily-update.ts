@@ -5,7 +5,8 @@
  machine-global toolchain and the pnpm and Cargo dependency locks, and commits what moved.
 
  The systemd user service `toolchain-daily-update` runs it once a day (`pants --no-pantsd run
- //:chromapm.timer.install` installs the units). A step that fails lands nothing from its group and the owner is told,
+ //:chromapm.timer.install` installs the units). Before any step it puts the checkout's own folders in front of the
+ search path it inherited, adding no other variable. A step that fails lands nothing from its group and the owner is told,
  on the desktop and in the journal.
  A toolchain update that ends with the status `chromapm` uses for a tool it held is no failed step: the lock it wrote
  lands, the install and the checks after the update run, and each held tool is named to the owner by its id and the

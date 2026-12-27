@@ -23,12 +23,9 @@ to Ubuntu's `webhook` program on `127.0.0.1:9741`;
 the event (`release`) and the action (`published`),
 and that the release's tag is a build id,
 then starts `aquati.cat-sysupdate-release@<build>.service`,
-which runs the update and tries again every 15 seconds until the build is installed,
-eight runs at most,
-because GitHub's `releases/latest` can still name the previous release for some seconds after a publish
-(the owner,
-2026-12-06:
-"Retry until it lands (Recommended)");
+which retries the update until that build is installed;
+[The update that retries until the release lands](#the-update-that-retries-until-the-release-lands)
+gives why and how often;
 a polkit rule lets its user start that unit's instances and nothing else.
 The server still downloads the release itself and checks its GPG signature,
 so the webhook can only say "fetch now".

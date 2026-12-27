@@ -192,11 +192,11 @@
       "package/xml-edit/core-rust.fuzz"
     ]
   },
-  "monochromatic-podman-lean": {
-    "crateDir": "package/podman/lean",
-    "scope": "podman/lean",
+  "monochromatic-podman-shadow": {
+    "crateDir": "package/podman-shadow/cli",
+    "scope": "podman-shadow/cli",
     "pinFiles": [],
-    "checkBins": ["podman-lean"],
+    "checkBins": ["podman-shadow"],
     "lockDirs": [],
     "githubRelease": {
       "builds": {

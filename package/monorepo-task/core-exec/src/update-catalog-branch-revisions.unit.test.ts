@@ -9,6 +9,10 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { execFileSync, } from 'node:child_process';
 import { mkdir, readFile, writeFile, } from 'node:fs/promises';
@@ -39,9 +43,13 @@ function git({
   readonly cwd: string;
 }): string {
   return execFileSync(
-    'git',
+    standingGitProgram,
     ['-c', 'user.email=test@example.invalid', '-c', 'user.name=Test', ...args,],
-    { cwd, encoding: 'utf8', },
+    {
+      cwd,
+      encoding: 'utf8',
+      env: fixtureGitEnvironment(),
+    },
   ).trim();
 }
 
@@ -144,7 +152,9 @@ await describe({
               branch: 'main',
             },
           ],
-          log: message => told.push(message,),
+          log: (message,) => {
+            told.push(message,);
+          },
           lsRemote: async request => {
             asked.push(`${request.git} ${request.branch}`,);
             return await newestCommitOf(request,);
@@ -184,7 +194,9 @@ await describe({
               branch: 'main',
             },
           ],
-          log: message => told.push(message,),
+          log: (message,) => {
+            told.push(message,);
+          },
         },);
         expect(changed,).toBe(false,);
         expect(await readFile(catalogPath, 'utf8',),).toBe(text,);
@@ -215,7 +227,9 @@ await describe({
               branch: 'missing',
             },
           ],
-          log: message => told.push(message,),
+          log: (message,) => {
+            told.push(message,);
+          },
         },);
         expect(changed,).toBe(false,);
         expect(await readFile(catalogPath, 'utf8',),).toBe(text,);

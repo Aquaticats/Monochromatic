@@ -113,6 +113,8 @@ tower-service = { workspace = true }
 rustix = { workspace = true, features = ["pipe"] }
 # Disposable directories for the PATH, registry and install-record fixtures.
 tempfile = { workspace = true }
+# The one place a test starts this test binary again on a named test, waits for it with a deadline and checks it ran.
+monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
 
 # Every chromapm run starts through this binary, so startup latency matters. A smaller, abort-on-panic,
 # link-time-optimized binary starts fastest.

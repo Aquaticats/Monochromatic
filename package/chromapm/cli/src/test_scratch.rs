@@ -35,6 +35,27 @@ pub(crate) fn scratch() -> tempfile::TempDir {
 }
 
 /// What:
+///  The text a caught panic carries,
+///  whether the panic was given a literal or a formatted message.
+/// Why:
+///  A test that proves a helper refused a missing child test reads the helper's words from its panic,
+///  and the payload's debug form names no words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatAPanicSaid(error: unknown): string { return typeof error === 'string' ? error : String(error ?? ''); }
+/// ```
+pub(crate) fn what_a_panic_said(payload: Box<dyn std::any::Any + Send>) -> String {
+    if let Some(literal) = payload.downcast_ref::<&str>() {
+        return String::from(*literal);
+    }
+    if let Some(owned) = payload.downcast_ref::<String>() {
+        return owned.clone();
+    }
+    return String::new();
+}
+
+/// What:
 /// `pub(crate) mod stated_process_environment;` declares whether this process's test stated that the process environment is
 /// its subject,
 /// and the guard that refuses a test which lets this tool resolve one of the account's own folders from it.
