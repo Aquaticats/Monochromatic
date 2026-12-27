@@ -46,6 +46,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -306,8 +307,8 @@ private fun fileDetailsSurface(
     }
     /** Style of labels and values in the cells. */
     val labelStyle = MaterialTheme.typography.bodyMedium
-    /** Style of values in the cells. */
-    val valueStyle = MaterialTheme.typography.bodyMedium
+    /** Style of values in the cells, the one they are drawn in. */
+    val valueStyle: TextStyle = shortValueStyle()
     /** Packed group layouts, measured before the LazyColumn and only when width, font size or facts change. */
     val packed: Pair<List<FileDetailsGroupLayout>, Float> = remember(
         splitGroups,
@@ -571,6 +572,14 @@ private fun fileDetailsSurface(
     }
 }
 
+/**
+ * What: The style of a short value: body text in medium weight.
+ * Why: The layout measures a value to see whether it fits its cell; medium letters are wider than normal ones, so a
+ * value measured in another weight than it is drawn in broke in the middle of a number.
+ */
+@Composable
+private fun shortValueStyle(): TextStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
+
 /** Draws one row of equal-width cells filled from left to right with the 16 dp gap. */
 @Composable
 private fun factCellsRow(
@@ -590,8 +599,7 @@ private fun factCellsRow(
                 )
                 Text(
                     text = cell.value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
+                    style = shortValueStyle(),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Start,
                 )
@@ -618,8 +626,7 @@ private fun factWideRow(
         // A blank line between verses or paragraphs keeps the line height of one space.
         Text(
             text = value.ifEmpty { " " },
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (longText) FontWeight.Normal else FontWeight.Medium,
+            style = if (longText) MaterialTheme.typography.bodyMedium else shortValueStyle(),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Start,
         )
@@ -645,8 +652,7 @@ private fun factChapterRow(
         )
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
+            style = shortValueStyle(),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
