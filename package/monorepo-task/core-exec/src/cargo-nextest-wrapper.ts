@@ -2,7 +2,8 @@
 
 /**
  The `cargo-nextest` the Rust tests job puts first on `PATH`: it adds `--no-fail-fast` to a `nextest run` that names no
- fail-fast option, then becomes the real `cargo-nextest`, so exit status, output and signals are that program's own.
+ fail-fast option and the limit that ends and names a hanging test, then becomes the real `cargo-nextest`, so exit
+ status, output and signals are that program's own.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -20,6 +21,7 @@ import {
 } from 'node:fs';
 import {
   delimiter,
+  dirname,
   join,
   resolve,
 } from 'node:path';
@@ -48,6 +50,77 @@ const FAIL_FAST_OPTIONS: readonly string[] = [
 ];
 
 /**
+ The configuration that ends a hanging test, beside this file.
+ */
+const HANGING_TEST_CONFIGURATION = 'cargo-nextest-wrapper-ends-a-hanging-test.toml';
+
+/**
+ The name nextest knows that configuration's owner by.
+ */
+const CONFIGURATION_OWNER = 'ci-push-checks';
+
+/**
+ Where the `run` subcommand stands in the arguments.
+
+ @param args - arguments after the program path
+
+ @returns its index, or -1 when this is no run call
+
+ @example
+ ```ts
+ runIndexOf(['nextest', 'run', '--lib']); // 1
+ ```
+ */
+function runIndexOf(args: readonly string[],): number {
+  if ((args[0] === 'nextest') && (args[1] === 'run')) return 1;
+  return args[0] === 'run' ? 0 : (-1);
+}
+
+/**
+ The arguments with the configuration that ends a hanging test, or unchanged for another call.
+
+ @param args - arguments after the program path
+
+ @param folder - folder of this wrapper's file
+
+ @returns arguments for the real program
+
+ @example
+ ```ts
+ withHangingTestLimit({ args: ['nextest', 'run'], folder: '/repo/src' });
+ ```
+ */
+function withHangingTestLimit({
+  args,
+  folder,
+}: {
+  readonly args: readonly string[];
+  readonly folder: string;
+},): readonly string[] {
+  /**
+   Where the `run` subcommand stands.
+   */
+  const runAt = runIndexOf(args,);
+  if (runAt === (-1)) return args;
+  /**
+   The configuration's full path, as nextest asks for it.
+   */
+  const configuration = join(
+    folder,
+    HANGING_TEST_CONFIGURATION,
+  );
+  return [
+    ...args.slice(
+      0,
+      runAt + 1,
+    ),
+    '--tool-config-file',
+    `${CONFIGURATION_OWNER}:${configuration}`,
+    ...args.slice(runAt + 1,),
+  ];
+}
+
+/**
  The arguments with `--no-fail-fast` behind `nextest run`, or unchanged for another call or one naming a fail-fast
  option.
 
@@ -62,11 +135,9 @@ const FAIL_FAST_OPTIONS: readonly string[] = [
  */
 function withNoFailFast(args: readonly string[],): readonly string[] {
   /**
-   Where the `run` subcommand stands, or -1 when this is no run call.
+   Where the `run` subcommand stands.
    */
-  const runAt = (args[0] === 'nextest') && (args[1] === 'run')
-    ? 1
-    : (args[0] === 'run' ? 0 : (-1));
+  const runAt = runIndexOf(args,);
   /**
    Whether the call already decides when a failure ends it.
    */
@@ -210,6 +281,9 @@ const rawArguments = process.argv
 
 replaceWithProgram({
   program: realProgram,
-  words: withNoFailFast(rawArguments,),
+  words: withNoFailFast(withHangingTestLimit({
+    args: rawArguments,
+    folder: dirname(ownProgram,),
+  },),),
   environment: process.env,
 },);
