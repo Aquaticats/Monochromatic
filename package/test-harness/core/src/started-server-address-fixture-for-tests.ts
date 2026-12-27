@@ -23,7 +23,8 @@ import type {
 
  @returns address written after those words
 
- @throws Error holding everything printed, when the output ends before a line holds the words
+ @throws Error holding everything printed when the output ends before a line holds the words,
+ or naming the line when what follows the words is no address
 
  @example
  ```ts
@@ -56,11 +57,19 @@ export async function addressPrintedAfter({
      */
     const [, after,] = line.split(words,);
     if (after !== undefined) {
-      /**
-       The address those characters spell.
-       */
-      const spelled = new URL(after.trim(),);
-      found.push(spelled,);
+      try {
+        /**
+         The address those characters spell.
+         */
+        const spelled = new URL(after.trim(),);
+        found.push(spelled,);
+      }
+      catch (error: unknown) {
+        throw new Error(
+          `the line holding "${words}" does not end with an address: ${line}`,
+          { cause: error, },
+        );
+      }
       break;
     }
   }

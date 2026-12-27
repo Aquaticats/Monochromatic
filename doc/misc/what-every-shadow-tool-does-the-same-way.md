@@ -9,22 +9,6 @@ This document holds the text the READMEs of `cargo-shadow`,
 `pnpm-shadow` and `search-shadow` share,
 so each README keeps what is particular to its tool and links here.
 
-## The C library the Linux archive needs
-
-The two GNU Linux archives of every shadow tool (`linux-x64` and `linux-arm64`)
-are built on the Ubuntu 24.04 runners of its release job,
-so they are linked against glibc 2.39 and start on a host with glibc 2.39 or newer
-([`doc/decision/container-base-distro.md`](../decision/container-base-distro.md),
-section "Shipped release binaries keep their glibc floor",
-which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc 2.39).
-
-On Alpine and other musl systems,
-use the static `musl` archives for `linux-x64-musl` and `linux-arm64-musl`.
-Older versions ship GNU archives only.
-Each tool's README names the first release that carries both static archives
-and the `chromapm update` command for a lock that selects an older version.
-See [the published versions and checks](../decision/static-musl-release-archives-of-the-four-shadow-tools.md).
-
 ## The name a started program shows
 
 A compiled program with no launcher record is started through a symbolic link whose own name is the tool's name,
