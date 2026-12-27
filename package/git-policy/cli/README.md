@@ -432,6 +432,12 @@ run the real Git unchanged.
   it leaves the lock.
   The service's removal for a commit does not ask this,
   so a service inside a container can remove a lock holding no whole index left by a Git outside it that wrote no PID file naming a living process.
+  An empty lock keeps its own rule,
+  including where its PID file names a number this process table does not have.
+  A lock with content that is not a whole index is cleared where no PID file stands and no live Git using this index exists,
+  or where its PID file names a number this table does not have and a record of the wrapper's own commands proves that very process ended.
+  A lock with content whose PID file names a number this table does not have and which no record of the wrapper's own commands names stays,
+  because a Git in another PID namespace or container may be writing at that moment.
   A lock with content is proof that its writer died when nobody has it open for writing:
   Git closes the lock's descriptor only after the last byte,
   so a cut file with no descriptor open is what a killed writer leaves.
@@ -7961,15 +7967,18 @@ and repeats every `CLI_GIT_WAIT_NOTICE_SECONDS`.
 No lock is ever removed by the wait itself.
 A lock whose Git lock PID file names a process that no longer runs is released by nobody,
 so the merge clears it on the commit service's proof of disuse
-(an empty lock with no marker,
-no Git lock PID file naming a living process,
+(an empty lock keeps its own rule,
+including one whose PID file names a number this table does not have;
+a lock with content that is not a whole index goes where no PID file stands and no live Git using this index exists,
+or where a record of the wrapper's own commands proves that very process ended;
+a lock with content whose PID file names a number this table does not have and which no record of the wrapper's own commands names stays,
+because a Git in another PID namespace or container may be writing at that moment;
 no process a complete scan finds holding it open for writing,
 no live Git using this very index,
 and an unreadable process keeps nothing) and goes on,
 and when another step removed the lock first the merge finds the name gone and goes on too;
 a lock that proof does not cover stays where it is,
-and so does one whose content is a whole index or cannot be judged as one;
-a lock whose content is not a whole index is removed on the same proof and the merge goes on.
+and so does one whose content is a whole index or cannot be judged as one.
 The removed lock and any PID file that named nobody are set aside in the common Git directory's
 `monochromatic-git-policy-cli/discarded/<stamp>` folder.
 A lock whose holder the wrapper's own record proves gone is cleared before the merge looks at it,

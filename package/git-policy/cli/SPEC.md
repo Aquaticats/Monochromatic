@@ -17508,7 +17508,7 @@ on the commit path:
   Identity comparisons include the birth time where the filesystem reports one,
   so a new file that reused a freed inode number is never moved or removed.
   It removes only from the computer's first process and user namespaces
-  (the bullet on an empty `index.lock` with no service marker says why).
+  (the bullet on an `index.lock` that holds no whole index and has no service marker says why).
   The wait that follows never asks again,
   because the proof reads every process's open files,
   so a lock that becomes dead during a wait stays until the next command or commit.
@@ -17898,6 +17898,12 @@ now inside these bounds:
   and no live Git using this very index is removed and the commit lands (owner,
   2026-11-07,
   "Service removes it").
+  An empty lock keeps that own rule,
+  including where its PID file names a number this process table does not have.
+  A lock with content that is not a whole index is cleared where no PID file stands and no live Git using this index exists,
+  or where its PID file names a number this table does not have and a record of the wrapper's own commands proves that very process ended.
+  A lock with content whose PID file names a number this table does not have and which no record of the wrapper's own commands names stays:
+  a Git in another PID namespace or container may be writing at that moment and the scan cannot see it.
   A lock with content is proof that its writer died when nobody has it open for writing:
   Git closes the lock's descriptor only after the last byte,
   so a cut file with no descriptor open is what a killed writer leaves.
@@ -25464,7 +25470,7 @@ no live Git using this very index,
 and where a process which cannot be read keeps nothing,
 is removed and set aside by the next landing or by the next forwarded command that writes the index in the computer's first process
 and user namespaces
-(see the bullet on an empty `index.lock` with no service marker).
+(see the bullet on an `index.lock` that holds no whole index and has no service marker).
 While it stays,
 a landing waits for it until `LANDING_LOCK_CEILING`,
 where the commit is held and not withdrawn,
