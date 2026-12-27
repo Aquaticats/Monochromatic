@@ -495,7 +495,7 @@ always tested on files it had not seen:
 887 judged pairs of the samples two to four,
 161 clear repeats and 188 clear others.
 That idea came after the samples were read,
-so the first real report has to confirm it.
+so a fifth sample had to confirm it.
 
 ### The method for places
 
@@ -527,6 +527,25 @@ By Sonnet's answers alone,
 doubtful pairs included,
 it is 9.4 percent wrong and 93.4 percent found.
 Any cut-off from -0.1 to -0.3 stays within both limits on the clear cases.
+
+The fifth sample did not confirm it.
+The rule and its cut-offs were committed before the sample was drawn:
+1000 new candidates,
+356 of them judged by both judges.
+
+- On the clear cases 5.9 percent of what it showed was wrong,
+  and it found 94.7 percent.
+  Drawing the judged pairs again puts the wrong share between 3.4 and 8.6 percent,
+  and the found share between 86.5 and 100 percent.
+- By Sonnet's answers alone it is 9.4 percent wrong and 90.8 percent found,
+  by DeepSeek's alone 9.1 and 87.0.
+- All but one of the 17 clearly wrong pairs have a result under 0.25,
+  close to the cut-off.
+
+So the rule is near both limits and holds neither for certain.
+The owner's "B:
+Keep researching first" stands,
+and nothing is built from this method until a fresh sample passes.
 
 What these numbers leave out:
 
