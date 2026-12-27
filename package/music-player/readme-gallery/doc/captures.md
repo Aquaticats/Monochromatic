@@ -76,7 +76,7 @@ the three accents (#4E5E8B,
 The colour scheme of each image is in its name,
 so a README `<picture>` can pick one scheme per reader.
 
-Captured with the gallery at commit `a4eea816e594` on an Android emulator (Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)),
+Captured with the gallery at commit `701688475d7c` on an Android emulator (Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)),
 headful on the host GPU,
 from a private copy-on-write copy of the owned Pixel 9 Pro Fold AVD and phone AVDs made from the installed system image,
 the 360 dp Nexus 5 phone and the Pixel 8 phone in landscape.
@@ -2713,10 +2713,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-details-scrolled-fold-cover-light.png`,
-  180156 bytes
+  183990 bytes
 - AVIF:
-  35200 bytes,
-  SSIMULACRA 2 85.73 at `q60 s6 444 ssim`
+  37378 bytes,
+  SSIMULACRA 2 85.72 at `q60 s6 444 ssim`
 
 ### `android-paused-fold-cover-light.avif`
 
@@ -3013,10 +3013,10 @@ drawn from the same session and cropped to the app's own card
   no Android display is 3036 pixels across
 - PNG capture:
   `android-details-scrolled-fold-cover-dark.png`,
-  179660 bytes
+  183197 bytes
 - AVIF:
-  35172 bytes,
-  SSIMULACRA 2 86.16 at `q60 s6 420 ssim`
+  37469 bytes,
+  SSIMULACRA 2 85.76 at `q60 s6 420 ssim`
 
 ### `android-paused-fold-cover-dark.avif`
 
