@@ -129,14 +129,10 @@ record the latest boundary names as kept is in hand:
 - The backward read uses the record layer's blocks:
   the first block is the last 1 MiB,
   and each later block doubles up to 16 MiB.
-  Measured on a real machine on 2026-12-20:
-  one project's session folder held 170 files
-  about 18 GB together,
-  the largest 6.7 GB with about 760,000 conversation records taking
-  about two thirds of its bytes;
-  splitting that file into lines took about ten seconds,
-  and a consumer reading files whole ran out of a 4 GB heap within 24 seconds.
-  The 1 MiB first step is about one six-thousandth of that 6.7 GB file,
+  The bounds come from a measured session folder of 2026-12-20,
+  whose largest 6.7 GB file carried about 760,000 conversation records taking about two thirds of its bytes
+  ([the measurement record](../../../doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md#the-sizes-of-real-session-files-and-what-reading-them-whole-costs-2026-12-20t130430-0500)).
+  The 1 MiB first step is about one six-thousandth of that file,
   and the 16 MiB cap bounds one temporary block while reaching its roughly 4.5 GB of
   conversation records in about 280 reads.
 - An end record far from the end costs the blocks back to it,

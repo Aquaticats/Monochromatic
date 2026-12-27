@@ -231,13 +231,13 @@ and moves instead of being stopped.
 Output,
 exit status and working directory are unchanged;
 only `$!` after a prefixed `sleep N &` names the background subshell instead of the `sleep`.
-Claude Code itself refuses a leading `sleep` of 25 seconds or more before the hook runs
-(probed live on 2026-11-27;
-see [`doc/troubleshooting/claude-code-foreground-sleep-block.md`](../../../doc/troubleshooting/claude-code-foreground-sleep-block.md)).
-The rule follows Claude Code 2.1.332's own check,
-traced in
-[`doc/troubleshooting/claude-code-bash-timeout-moves-or-stops-a-command.md`](../../../doc/troubleshooting/claude-code-bash-timeout-moves-or-stops-a-command.md);
-re-probe it after a Claude Code upgrade.
+Claude Code itself refuses a leading `sleep` of 25 seconds or more before the hook runs;
+[the foreground sleep block record](../../../doc/troubleshooting/claude-code-foreground-sleep-block.md#claude-code-21274-blocks-a-leading-foreground-sleep-of-25-seconds-or-more-in-the-bash-tool)
+documents the guard,
+and
+[the timeout record](../../../doc/troubleshooting/claude-code-bash-timeout-moves-or-stops-a-command.md#a-refusal-keyed-on-the-same-subcommand)
+records the live probe and the check the rule follows.
+Re-probe it after a Claude Code upgrade.
 
 Native subagent execution fields and command text remain untouched,
 but output filtering still applies to subagents.
@@ -343,15 +343,6 @@ Resource containment and successful follow-through cannot be inferred from backg
 
 ### Verification
 
-On 2026-11-27 a real Claude Code 2.1.332 session using the rebuilt bundle moved every main-session case
-(a filtered command with `timeout: 3480000`,
-unwrapped `sleep`-first commands with a long timeout,
-none,
-or a comment line first,
-and a bare `sleep 5`) at about 2.1 s,
-and left an explicit background call and a native subagent's calls untouched;
-`doc/planning/claude-code-bash-caller-timeout-cap.md` records the rows.
-
 Real Claude Code 2.1.332 probes verified quick and moved commands,
 caller values,
 explicit flags,
@@ -359,8 +350,10 @@ wrapped and unwrapped sleeps,
 `agent_id` versus `agent_type`,
 working-directory persistence,
 and startup-warning behavior.
-The full evidence and final **READY** review are recorded in
-[`doc/planning/claude-code-bash-blocking-timeout.md`](../../../doc/planning/claude-code-bash-blocking-timeout.md).
+[The decision's Evidence](../../../doc/decision/claude-code-bash-blocking-timeout.md#evidence)
+records the probes and the final **READY** review;
+[the planning record](../../../doc/planning/claude-code-bash-caller-timeout-cap.md#implementation-and-verification)
+holds the measured rows.
 
 ## The filter's bound is live, recorded at 2026-12-04T07:04:15-05:00
 
