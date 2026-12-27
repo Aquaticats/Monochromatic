@@ -14622,14 +14622,16 @@ A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,
 says that the merge is not saved,
 where the person's own bytes are kept,
-and that the next git command puts them back and leaves the merge to them.
+and that the next git command puts them back and leaves the merge to them;
+[the README](README.md#a-merge-saved-for-a-later-command) has what the command says then.
 A branch that moved while the merge was prepared is the one ending of this path that refuses:
 no command can finish a merge built on a head the branch no longer names,
 so the merge is neither applied nor saved,
-and the command exits nonzero saying the branch moved and that running the merge again is safe
+and the command exits with status 2 saying the branch moved and that running the merge again is safe
 (owner,
 issue 6473,
-2026-11-25).
+2026-11-25);
+[the README](README.md#a-branch-that-moved-while-the-merge-was-prepared) gives the line a person reads.
 The line each of these prints states the state the settle read:
 the branch it found,
 what of the merge is in the index and the worktree,
@@ -24616,13 +24618,16 @@ each record on its own,
 so a record that cannot be settled keeps only its own debt and is named while later records settle.
 A file whose bytes are an earlier commit's content and which carrying through the merge would have written conflict markers keeps the person's bytes whole,
 on both layers,
+with no markers written,
 is named on standard error with that earlier commit's short name,
-its merge's version stays in the merge commit,
+its merge's version stays in the merge commit and was not written into the file,
+its line names `git restore` for the merged content and `git commit --message <message> -- <file>` to keep this one,
 and the merge still lands with exit status 0.
 When a question of that look at history goes unanswered,
 the merge goes on and treats the file as any edit of the person's.
 A merge that Git can fast-forward is Git's own,
-and over such a file it ends with Git's refusal.
+and over such a file it ends with Git's refusal and changes nothing;
+`--no-ff` makes it a merge that carries the file.
 
 The notice names two commands that work:
 `git reset -- <paths>` to take the branch's content,
@@ -28181,15 +28186,26 @@ and the base writes each of its lines there once,
 the region resolves to the lines both sides kept,
 in the base's own bytes
 (`merged_deletions` in `src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge_deleted_lines.rs`).
+That holds for a region at the end of a file as well,
+whether the file's last line ends with a line end or has none,
+and whether the file's lines end with a line feed or with a carriage return and a line feed:
+the merge writes the lines' own bytes,
+so a file keeps the ending it has,
+and a merge that ends a file writes no line end that file did not hold.
 That is the union of the two sides' deletions,
 which a file of one record per line needs,
 and the word level cannot give it,
 because it loses which line is which and pairs one side's deleted line with the other side's kept line
 (issue 6529,
 merge `b928c5fa6999`,
-whose resolution `24f8c1947b` corrected by hand).
+whose resolution `24f8c1947b` corrected by hand;
+the allow list of a merge of 2026-11-27,
+whose record stays deleted in `24f8c1947b`).
 A base line written twice in the region is read by word:
 which copy a side deleted cannot be told there.
+That is the shape a file of one record per line reaches when it writes one record more than once:
+the words are merged rather than the records,
+so an answer that writes a record back would land with no marker for the person to read.
 Three rules refuse a word merge there rather than write a copy a side deleted.
 A region whose word merge would write more copies of a line the base held
 than the side that holds it fewer times than the base did still holds,
@@ -28662,7 +28678,7 @@ never a file alone,
 is what says a merge stopped (measured 2026-12-01 with Git 2.56.1);
 Git still reads `SQUASH_MSG` before `MERGE_MSG` at any commit,
 so such a file's text stands before the message a pick carries,
-and the wrapper removes nothing from the person's Git directory.
+and the wrapper removes nothing from the person's Git directory and corrects nothing Git writes there.
 
 Merges from objects (the isolated merge,
 the auto-push reconcile merge,
