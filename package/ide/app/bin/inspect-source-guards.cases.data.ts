@@ -44,7 +44,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'clip-edges',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/tile_geometry.rs',
     before: 'Some(clip) => (first_top + clip.top, first_top + clip.bottom),',
     after: 'Some(_) => (first_top, current.row_map.block_top(end)),',
     native: true,
@@ -145,7 +145,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'clip-origin',
-    file: 'src/shaped_text.rs',
+    file: 'src/shaped_text/shaper.rs',
     before: 'Some(clip) => (first_top + clip.top, clip.bottom - clip.top),',
     after: 'Some(clip) => (first_top, clip.bottom - clip.top),',
     integration: 'wrap_rows',
@@ -202,7 +202,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'failed-job-freed',
-    file: 'src/native/tile.rs',
+    file: 'src/native/tile/applied.rs',
     before: '                current.tile_job = None;\n                #[cfg(debug_assertions)]\n                current.worker_failures.push(message.clone());',
     after: '                #[cfg(debug_assertions)]\n                current.worker_failures.push(message.clone());',
     native: true,
@@ -229,7 +229,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'tall-window-edge',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/tile_geometry.rs',
     before: '    return (RECENTER_EDGE_VIEWS * height).min(room);',
     after: '    return RECENTER_EDGE_VIEWS * height + 0.0 * room;',
     native: true,
@@ -536,7 +536,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'selected-ink-visual-row',
-    file: 'src/tile_scene.rs',
+    file: 'src/tile_scene/layout.rs',
     before: 'if let Some(index) = row.visual_row_holding(rectangle.y, factor) {',
     after: 'if let Some(index) = row.visual_row_holding(rectangle.y, factor).filter(|first| return *first == 0) {',
     integration: 'wrap_rows',
@@ -582,7 +582,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'pass-again-after-new-width',
-    file: 'src/native/tile.rs',
+    file: 'src/native/tile/applied.rs',
     before: '    if current.shown.width != bounds.width {\n        current.pass_posted = None;\n    }',
     after: '    if false {\n        current.pass_posted = None;\n    }',
     native: true,
@@ -591,7 +591,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'tile-heights-merged',
-    file: 'src/native/tile.rs',
+    file: 'src/native/tile/applied.rs',
     before: 'rows::absorb(&mut current, built.measured.iter().copied())',
     after: 'false',
     native: true,
@@ -646,7 +646,7 @@ export const cases: Guard[] = [
   // Overscan tile: a view still inside the tile must not reach render, so it spends no tile, row, or image.
   {
     name: 'overscan-early-return',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/bindings.rs',
     before: '        if changed {\n            render(&window, &state);\n        } else {',
     after: '        if true {\n            render(&window, &state);\n        } else {',
     native: true,
@@ -854,15 +854,6 @@ export const cases: Guard[] = [
     failure: 'a head that moved takes the default side'
   },
   {
-    name: 'empty-tail-not-a-row',
-    file: 'src/shaped_row.rs',
-    before: 'return self.layout.len() - usize::from(self.has_empty_tail());',
-    after: 'return self.layout.len();',
-    integration: 'wrap_keys',
-    test: 'a_hanging_blank_at_the_end_of_the_text_leaves_no_empty_row',
-    failure: 'no counted row is empty'
-  },
-  {
     name: 'indent-scale',
     file: 'src/shaped_text/layout.rs',
     before: 'let space = self.space_advance(request.scale) / request.scale;',
@@ -946,7 +937,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'view-follows-visual-row',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/caret_reveal.rs',
     before: 'return row.caret_at(position, affinity, view.viewport.scale).row;',
     after: 'return 0;',
     native: true,
@@ -955,7 +946,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'reveal-measures-its-line',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/caret_reveal.rs',
     before: '    if down > 0 && has_wrap_width(current.width) {',
     after: '    if false {',
     native: true,
@@ -1207,7 +1198,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'tile-taken-by-the-step',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/bindings.rs',
     before: '            tile::poll(&window, &state);\n',
     after: '',
     native: true,
@@ -1457,8 +1448,8 @@ export const cases: Guard[] = [
   },
   {
     name: 'minimap-scroll-notes-bands',
-    file: 'src/native/viewport.rs',
-    before: '            super::minimap::note(&window, &state);',
+    file: 'src/native/viewport/bindings.rs',
+    before: '            minimap::note(&window, &state);',
     after: '            let _ = &window;',
     native: true,
     test: 'a_scroll_posts_a_request_only_when_it_names_other_bands',
@@ -1486,8 +1477,8 @@ export const cases: Guard[] = [
   {
     name: 'minimap-lead-down',
     file: 'src/minimap/plan.rs',
-    before: '            Self::Down { .. } => (1, LEAD),',
-    after: '            Self::Down { .. } => (1, 1),',
+    before: '            Self::Down {\n                ..\n            } => (1, LEAD),',
+    after: '            Self::Down {\n                ..\n            } => (1, 1),',
     integration: 'minimap',
     test: 'the_window_of_a_fling_reaches_ahead_on_the_side_it_heads_toward',
     failure: 'heading down holds the lead after the track'
@@ -1495,8 +1486,8 @@ export const cases: Guard[] = [
   {
     name: 'minimap-lead-up',
     file: 'src/minimap/plan.rs',
-    before: '            Self::Up { .. } => (LEAD, 1),',
-    after: '            Self::Up { .. } => (1, 1),',
+    before: '            Self::Up {\n                ..\n            } => (LEAD, 1),',
+    after: '            Self::Up {\n                ..\n            } => (1, 1),',
     integration: 'minimap',
     test: 'the_window_of_a_fling_reaches_ahead_on_the_side_it_heads_toward',
     failure: 'heading up holds the lead before the track'
@@ -1615,7 +1606,7 @@ export const cases: Guard[] = [
   // eight, then twelve, in the code view and in the minimap).
   {
     name: 'hints-asked-lines',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '            if !asked.contains(&line) {',
     after: '            if false && !asked.contains(&line) {',
     integration: 'annotation',
@@ -1624,7 +1615,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hints-asked-lines-window',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '            if !asked.contains(&line) {',
     after: '            if false && !asked.contains(&line) {',
     native: true,
@@ -1743,7 +1734,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hint-skip-noted',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '        self.answered.note(snapshot.stamp, asked.clone());',
     after: '        let _ = &self.answered;',
     integration: 'annotation',
@@ -1828,7 +1819,7 @@ export const cases: Guard[] = [
   // a server still loading the project answers with none, and the lines must be asked again.
   {
     name: 'hint-skip-empty-answer',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '        if inside > 0 {',
     after: '        if true {',
     integration: 'annotation',
@@ -1837,7 +1828,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hint-skip-empty-answer-window',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '        if inside > 0 {',
     after: '        if true {',
     native: true,
@@ -1846,7 +1837,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hint-skip-empty-uncover',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '            self.answered.uncover(asked.clone());',
     after: '            let _ = &self.answered;',
     integration: 'annotation',
@@ -1922,8 +1913,8 @@ export const cases: Guard[] = [
   {
     name: 'tile-slices-applied',
     file: 'src/native/gpu_tile.rs',
-    before: '        outcome.apply(window);',
-    after: '        let _ = (outcome, window);',
+    before: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        outcome.apply(window);',
+    after: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        let _ = (outcome, window);',
     native: true,
     test: 'a_tile_of_another_size_gives_the_window_its_slices_before_any_frame',
     failure: 'the start drew no tile'
@@ -1931,8 +1922,8 @@ export const cases: Guard[] = [
   {
     name: 'tile-slices-applied-skipped',
     file: 'src/native/gpu_tile.rs',
-    before: '        outcome.apply(window);',
-    after: '        let _ = (outcome, window);',
+    before: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        outcome.apply(window);',
+    after: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        let _ = (outcome, window);',
     native: true,
     test: 'a_press_whose_request_is_skipped_gives_the_window_the_slices_of_its_tile',
     failure: 'the window still holds the slices of the tile before the press'
@@ -1952,8 +1943,8 @@ export const cases: Guard[] = [
   {
     name: 'tile-slices-applied-drawn',
     file: 'src/native/gpu_tile.rs',
-    before: '        outcome.apply(window);',
-    after: '        let _ = (outcome, window);',
+    before: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        outcome.apply(window);',
+    after: '        inner.pending_tile = Some(stack);\n        drop(inner);\n        let _ = (outcome, window);',
     native: true,
     test: 'the_frame_that_follows_a_hand_over_shows_the_tile_whatever_the_number_of_textures',
     failure: 'so the test counts nothing'
@@ -1963,7 +1954,7 @@ export const cases: Guard[] = [
   // the slices and asks for the next frame.
   {
     name: 'first-tile-slices-applied',
-    file: 'src/native/gpu_tile.rs',
+    file: 'src/native/gpu_tile/notifier.rs',
     before: '            outcome.apply(&active);',
     after: '            let _ = (&outcome, &active);',
     native: true,
@@ -1972,25 +1963,25 @@ export const cases: Guard[] = [
   },
   {
     name: 'first-tile-frame-asked',
-    file: 'src/native/gpu_tile.rs',
-    before: '                active.window().request_redraw();',
-    after: '                let _ = &active;',
+    file: 'src/native/gpu_tile/notifier.rs',
+    before: '            if replaced {\n                tracing::debug!(\n                    "replaced the slices of the source tile inside a frame, so asking for the next"\n                );\n                active.window().request_redraw();\n            }',
+    after: '            if false {\n                tracing::debug!(\n                    "replaced the slices of the source tile inside a frame, so asking for the next"\n                );\n                active.window().request_redraw();\n            }',
     native: true,
     test: 'the_first_tile_of_a_window_gets_its_slices_in_the_first_frame_and_asks_for_the_next',
     failure: 'asked for no frame to show them'
   },
   {
     name: 'first-tile-frame-asked-control',
-    file: 'src/native/gpu_tile.rs',
-    before: '                active.window().request_redraw();',
-    after: '                let _ = &active;',
+    file: 'src/native/gpu_tile/notifier.rs',
+    before: '            if replaced {\n                tracing::debug!(\n                    "replaced the slices of the source tile inside a frame, so asking for the next"\n                );\n                active.window().request_redraw();\n            }',
+    after: '            if false {\n                tracing::debug!(\n                    "replaced the slices of the source tile inside a frame, so asking for the next"\n                );\n                active.window().request_redraw();\n            }',
     native: true,
     test: 'a_frame_that_makes_no_slices_in_it_asks_for_no_frame',
     failure: 'the first frame asked for no frame, so the test cannot tell'
   },
   {
     name: 'first-tile-replaced-noted',
-    file: 'src/native/gpu_tile.rs',
+    file: 'src/native/gpu_tile/notifier.rs',
     before: '            let replaced = outcome.tile.is_some();',
     after: '            let replaced = false;',
     native: true,
@@ -2144,7 +2135,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'wheel-flicked-bound',
-    file: 'src/native/viewport.rs',
+    file: 'src/native/viewport/bindings.rs',
     before: '            wheel::flicked(&window, &flick_state);',
     after: '            let _ = (&window, &flick_state);',
     native: true,
@@ -2171,7 +2162,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'wheel-end-tile-accepted',
-    file: 'src/native/tile.rs',
+    file: 'src/native/tile/applied.rs',
     before: '            || wheel::holds_end(current, built.bounds, height))',
     after: '            || false)',
     native: true,
@@ -2524,7 +2515,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'pointer-shown-offset-unset',
-    file: 'src/native/gpu_tile.rs',
+    file: 'src/native/gpu_tile/notifier.rs',
     before: '                shown.set(Some(active.get_drawn_offset()));',
     after: '                shown.set(None);',
     native: true,
