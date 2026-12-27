@@ -121,6 +121,34 @@ fn block_bytes(
     return ebml(&[0xA3], &payload);
 }
 
+/// Builds the Cues element with one point for each cluster,
+/// or nothing when the file has none.
+/// `first_cluster` is the place in the segment where the first cluster starts.
+fn cues_element(
+    cues: Cues,
+    clusters: &[Vec<u8>],
+    first_blocks: &[usize],
+    first_cluster: usize,
+) -> Vec<u8> {
+    if matches!(cues, Cues::None) {
+        return Vec::new();
+    }
+    let mut cues_body: Vec<u8> = Vec::new();
+    let mut cluster_offset = first_cluster;
+    for (index, (cluster, first_block)) in clusters.iter().zip(first_blocks).enumerate() {
+        let mut positions = ebml_uint(&[0xF7], 1);
+        positions.extend(ebml_uint_fixed(&[0xF1], cluster_offset as u64, 4));
+        if matches!(cues, Cues::WithRelative) {
+            positions.extend(ebml_uint_fixed(&[0xF0], *first_block as u64, 4));
+        }
+        let mut point = ebml_uint_fixed(&[0xB3], (index * 1000) as u64, 4);
+        point.extend(ebml(&[0xB7], &positions));
+        cues_body.extend(ebml(&[0xBB], &point));
+        cluster_offset += cluster.len();
+    }
+    return ebml(&[0x1C, 0x53, 0xBB, 0x6B], &cues_body);
+}
+
 /// Builds an invented Matroska file from `layout`.
 pub(crate) fn build(layout: Layout) -> InventedFile {
     let frame_bytes: Vec<u8> =
@@ -166,50 +194,10 @@ pub(crate) fn build(layout: Layout) -> InventedFile {
         cluster_bytes = cluster.len();
         clusters.push(cluster);
     }
-    let cues = if matches!(layout.cues, Cues::None) {
-        Vec::new()
-    } else {
-        let mut cues_body: Vec<u8> = Vec::new();
-        for index in 0..layout.clusters {
-            let mut positions = ebml_uint(&[0xF7], 1);
-            positions.extend(ebml_uint_fixed(&[0xF1], 0, 4));
-            if matches!(layout.cues, Cues::WithRelative) {
-                positions.extend(ebml_uint_fixed(
-                    &[0xF0],
-                    cluster_first_blocks[index] as u64,
-                    4,
-                ));
-            }
-            let mut point = ebml_uint_fixed(&[0xB3], (index * 1000) as u64, 4);
-            point.extend(ebml(&[0xB7], &positions));
-            cues_body.extend(ebml(&[0xBB], &point));
-        }
-        ebml(&[0x1C, 0x53, 0xBB, 0x6B], &cues_body)
-    };
-    let cues_length = cues.len();
-    let cues = if cues_length == 0 {
-        cues
-    } else {
-        let mut cues_body: Vec<u8> = Vec::new();
-        let base = info.len() + tracks.len() + cues_length;
-        let mut cluster_offset = base;
-        for index in 0..layout.clusters {
-            let mut positions = ebml_uint(&[0xF7], 1);
-            positions.extend(ebml_uint_fixed(&[0xF1], cluster_offset as u64, 4));
-            if matches!(layout.cues, Cues::WithRelative) {
-                positions.extend(ebml_uint_fixed(
-                    &[0xF0],
-                    cluster_first_blocks[index] as u64,
-                    4,
-                ));
-            }
-            let mut point = ebml_uint_fixed(&[0xB3], (index * 1000) as u64, 4);
-            point.extend(ebml(&[0xB7], &positions));
-            cues_body.extend(ebml(&[0xBB], &point));
-            cluster_offset += clusters[index].len();
-        }
-        ebml(&[0x1C, 0x53, 0xBB, 0x6B], &cues_body)
-    };
+    // Every number in the cues has a fixed width, so a first pass with any place gives their length.
+    let cues_length = cues_element(layout.cues, &clusters, &cluster_first_blocks, 0).len();
+    let first_cluster = info.len() + tracks.len() + cues_length;
+    let cues = cues_element(layout.cues, &clusters, &cluster_first_blocks, first_cluster);
     let mut segment_body = info;
     segment_body.extend_from_slice(&tracks);
     segment_body.extend_from_slice(&cues);
