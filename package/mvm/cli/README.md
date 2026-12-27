@@ -2439,8 +2439,8 @@ and 0.005 USD per hour for each external address it holds
 ([Cloud NAT pricing](https://cloud.google.com/nat/pricing?hl=en#:~:text=Up%20to%2032%20VM%20instances))
 around the clock,
 so an idle pair with no address held costs 0 USD.
-The project's router quota was read as 10 with 1 in use on 2026-12-20 through
-`gcloud quotas info describe ROUTERS-per-project`;
+The [decision on the router and Cloud NAT](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#mvm-makes-the-router-and-cloud-nat-a-region-lacks-and-keeps-them)
+records the measured quota and the owner's choice;
 mvm reads that quota at run time and never types the number.
 `mvm --backend gcloud leftovers` names every kept `mvm-` Cloud Router and its
 public Cloud NAT as kept on purpose,
