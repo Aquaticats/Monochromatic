@@ -50,7 +50,7 @@ a run of it still standing past its bound is ended by the watcher with a line sa
 
 The handler implements denial responses for these cases:
 
-1. **Poll blocking**:
+1. Poll blocking:
     when a tool call names the same tool with the same whole input as the previous call of its thread,
    and the transcript gained no entry between the two,
    it is denied with a message beginning `poll blocked`
@@ -62,16 +62,16 @@ The handler implements denial responses for these cases:
    so a row kind the harness adds later cannot switch the block off without a word.
    See "Polls and the rows that belong to a call".
 
-2. **Resume blocking**:
+2. Resume blocking:
     when an Agent call includes a `resume` parameter,
    it is denied with a message explaining that background agents notify automatically.
 
-3. **`bun test` blocking**:
+3. `bun test` blocking:
     when a Bash call invokes `bun test`,
     it is denied with a message directing the caller to `pants --no-pantsd export-codegen //package/<path>:test.unit`
    (or `node <file>` for ad-hoc single-file runs).
 
-4. **Process-name wait loop blocking**:
+4. Process-name wait loop blocking:
    when a Bash call runs `pgrep` or `pidof` inside a `while` or `until` loop,
    including inside a `bash -c` script string,
    it is denied with a message explaining the self-match and pointing at PID-based waits
@@ -80,7 +80,7 @@ The handler implements denial responses for these cases:
    Straight-line `pgrep` calls and `kill -0 "$pid"` loops stay allowed.
    `ps | grep` loops are not detected.
 
-5. **Mutating real-Git path blocking**:
+5. Mutating real-Git path blocking:
     when a Bash call runs a mutating Git subcommand outside the repository's `git` wrapper
    (as in `/usr/bin/git commit`,
    `PATH=/usr/bin:$PATH git commit`,
@@ -92,7 +92,7 @@ The handler implements denial responses for these cases:
    and pushes after a commit;
    each of those forms starts the real binary and skips all of them.
 
-6. **Literal deletion path blocking**:
+6. Literal deletion path blocking:
     when a Bash call would run a deletion whose target is written through a variable,
    a substitution,
    or an arithmetic expression,
@@ -105,7 +105,7 @@ The handler implements denial responses for these cases:
    `Edit`,
    or `MultiEdit` call is denied when the file it would leave on disk holds such a deletion the file does not hold now.
 
-7. **Here-document blocking**:
+7. Here-document blocking:
     when a Bash call holds a here-document (`<<WORD`),
    also inside `$(...)`,
    a process substitution or a `bash -c '...'` string,
@@ -401,7 +401,7 @@ beside `invokesBunTest`.
 
 ### The surfaces this hook refuses
 
-- **Bash**:
+- Bash:
    a command that runs such a deletion with `rm`,
    `rmdir`,
    `unlink` or `shred`,
@@ -428,7 +428,7 @@ beside `invokesBunTest`.
    `source env.sh`,
    or `./cleanup` with a shell shebang),
    read from disk relative to the call's working directory.
-- **Write**:
+- Write:
    a write of a shell script,
    judged by the text it leaves.
    A script is recognized by `.sh`,
@@ -445,7 +445,7 @@ beside `invokesBunTest`.
    so two edits cannot split one violation between them.
    Only a violation the file does not already hold is refused,
    so an edit that repairs an old script is never blocked.
-- **Code mode**:
+- Code mode:
    covered by the three surfaces above rather than by a check of its own.
    A code-mode script's nested calls arrive as ordinary tool calls with their own `tool_name` and `tool_input`,
    so a nested `Bash` or `Write` is refused exactly like one the model issued,
@@ -602,7 +602,7 @@ Add to `.claude/settings.json`:
 
 ## Binary
 
-**`ccgr`**:
+`ccgr`:
 Claude Code GuardRail
 
 ## Maintenance
@@ -668,8 +668,7 @@ Implemented by the `plugin-bundles` push check on 2026-12-16;
 the owner chose the check after push in the decision of 2026-12-16T09:20:34-05:00
 (`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
 section "A check after each push compares each plugin bundle with its source"),
-and the check is described in
-`package/monorepo-task/core-exec/README.md`,
+and the check is described in `package/monorepo-task/core-exec/README.md`,
 "The committed plugin bundle check".
 The options below are the record of the choice.
 Every option needs the same two preconditions,
