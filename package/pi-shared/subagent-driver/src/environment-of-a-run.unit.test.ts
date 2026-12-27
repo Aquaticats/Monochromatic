@@ -9,12 +9,17 @@
  */
 
 import { spawnSync, } from 'node:child_process';
+import { existsSync, } from 'node:fs';
 import {
   chmod,
   mkdir,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join, } from 'node:path';
+import {
+  delimiter,
+  dirname,
+  join,
+} from 'node:path';
 import {
   describe,
   expect,
@@ -83,6 +88,7 @@ type BuiltEnvironment = {
    */
   readonly pathOfTheRun: string;
 
+
   /**
    Every line the run's feed was given.
    */
@@ -104,9 +110,10 @@ type BuiltEnvironment = {
  const built = await buildTheEnvironment({ repository });
  ```
  */
-async function buildTheEnvironment({ repository, environment = {}, }: {
+async function buildTheEnvironment({ repository, environment = {}, pathPrefix = '', }: {
   readonly repository: ThrowawayRepository;
   readonly environment?: Readonly<Record<string, string>>;
+  readonly pathPrefix?: string;
 }): Promise<BuiltEnvironment> {
   /**
    The run folder this run writes.
@@ -134,7 +141,7 @@ async function buildTheEnvironment({ repository, environment = {}, }: {
    The `PATH` this run's own commands get without the guard: the tools this test wrote, and the interpreter a stand-in's shebang
    asks for, which a run's own `PATH` holds too.
    */
-  const pathOfTheRun = `${toolFolder}:${dirname(process.execPath,)}`;
+  const pathOfTheRun = `${pathPrefix}${toolFolder}:${dirname(process.execPath,)}`;
   /**
    What Pi is handed for this run.
    */
@@ -222,7 +229,53 @@ await describe({
              What Pi is handed for the run.
              */
             const built = await buildTheEnvironment({ repository, },);
-            expect(built.environment.PATH,).toBe(`${join(built.runFolder, STAND_IN_FOLDER_NAME,)}:${built.pathOfTheRun}`,);
+            expect(built.environment.PATH,).toBe(
+              `${join(built.runFolder, STAND_IN_FOLDER_NAME,)}:${join(built.runFolder, 'bin',)}:${built.pathOfTheRun}`,
+            );
+          },
+        },),
+        it({
+          name: 'puts the run\'s own podman before a stand-in podman on the session PATH',
+          fn: async () => {
+            await using repository = await makeThrowawayRepository();
+            /**
+             The throwaway folder holding a stand-in podman the session PATH names.
+             */
+            const standInFolder = join(repository.home, 'stand-in-podman',);
+            await mkdir(standInFolder, { recursive: true, },);
+            await writeFile(join(standInFolder, 'podman',), '#!/bin/sh\nexit 0\n',);
+            await chmod(join(standInFolder, 'podman',), 0o700,);
+            /**
+             What Pi is handed for the run.
+             */
+            const built = await buildTheEnvironment({ repository, pathPrefix: `${standInFolder}:`, },);
+            /**
+             The first folder of the PATH Pi hands its commands that holds a podman.
+             */
+            const chosenFolder = (built.environment.PATH ?? '')
+              .split(delimiter,)
+              .find(function holdsPodman(folder,) {
+                return existsSync(join(folder, 'podman',),);
+              },);
+            expect(existsSync(join(standInFolder, 'podman',),),).toBe(true,);
+            expect(chosenFolder,).toBe(join(built.runFolder, 'bin',),);
+          },
+        },),
+        it({
+          name: 'keeps the run\'s bin folder once when a launcher already put it first',
+          fn: async () => {
+            await using repository = await makeThrowawayRepository();
+            /**
+             The bin folder the launcher already put first on the driver's PATH.
+             */
+            const binFolder = join(repository.home, 'runs', 'copy-route-4', 'bin',);
+            /**
+             What Pi is handed for the run.
+             */
+            const built = await buildTheEnvironment({ repository, pathPrefix: `${binFolder}:`, },);
+            expect(built.environment.PATH,).toBe(
+              `${join(built.runFolder, STAND_IN_FOLDER_NAME,)}:${binFolder}:${built.toolFolder}:${dirname(process.execPath,)}`,
+            );
           },
         },),
         it({
