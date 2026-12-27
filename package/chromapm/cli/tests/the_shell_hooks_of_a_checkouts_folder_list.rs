@@ -1451,3 +1451,156 @@ fn bash_prompt_commands_ending_in_semicolon_space_or_newline_keep_working() {
         );
     }
 }
+
+/// What:
+/// A bash with its own `cd`,
+/// `pushd` and `popd` functions keeps them through the hook,
+/// and loading the hook twice wraps them once.
+/// Why:
+/// The person's function may have its own options,
+/// and the hook must still refresh before the next command of `cd dir && command`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(output).toContain('@@PERSON_CD:1');
+/// expect(output.matches('@@PERSON_CD:1')).toHaveLength(2);
+/// ```
+#[test]
+fn bash_wraps_the_persons_directory_functions_once() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let hook_file: PathBuf = fixture.directory.path().join("hook.bash");
+    fs::write(&hook_file, shell_hooks::hook_text("bash")).expect("write the bash hook file");
+    let hook_path: String = hook_file.display().to_string();
+    let project: String = fixture.project.display().to_string();
+    let outside: String = fixture.outside.display().to_string();
+    let prelude: &str = "cd() {\n  if [[ $1 == --person-flag ]]; then\n    shift\n    echo \"@@\"PERSON_FLAG_CD\n  else\n    echo \"@@\"PERSON_PLAIN_CD\n  fi\n  builtin cd \"$@\"\n}\npushd() {\n  echo \"@@\"PERSON_PUSHD\n  builtin pushd \"$@\" > /dev/null\n}\npopd() {\n  echo \"@@\"PERSON_POPD\n  builtin popd \"$@\" > /dev/null\n}";
+    let commands: String = format!(
+        "cd --person-flag {project} && project-tool && echo \"@@\"FIRST_CD_OK\n\
+         cd {outside}\n\
+         pushd {project} && project-tool && echo \"@@\"FIRST_PUSHD_OK\n\
+         popd && (command -v project-tool || echo \"@@\"FIRST_GONE)\n\
+         source '{hook_path}'\n\
+         cd --person-flag {project} && project-tool && echo \"@@\"SECOND_CD_OK\n\
+         cd {outside}\n"
+    );
+    let output: String = shell_hooks::run_shell(&fixture, "bash", &[], prelude, &commands);
+    assert_eq!(
+        output.matches("@@PERSON_FLAG_CD").count(),
+        2,
+        "the person's cd did not run once for each flagged command or lost its option:\n{output}"
+    );
+    assert_eq!(
+        output.matches("@@PERSON_PLAIN_CD").count(),
+        2,
+        "the person's cd did not run for each plain command:\n{output}"
+    );
+    assert_eq!(
+        output.matches("@@PERSON_PUSHD").count(),
+        1,
+        "the person's pushd did not run once:\n{output}"
+    );
+    assert_eq!(
+        output.matches("@@PERSON_POPD").count(),
+        1,
+        "the person's popd did not run once:\n{output}"
+    );
+    for marker in ["@@FIRST_CD_OK", "@@FIRST_PUSHD_OK", "@@FIRST_GONE", "@@SECOND_CD_OK"] {
+        assert!(
+            output.contains(marker),
+            "{marker} was not reached through the person's functions:\n{output}"
+        );
+    }
+    assert_eq!(
+        output.matches("@@TOOL:project").count(),
+        3,
+        "the checkout's folder did not follow the person's functions:\n{output}"
+    );
+}
+
+/// What:
+/// A second hook wrapping `cd` works whether it loads before the chromapm hook or after it.
+/// Why:
+/// Both orders must keep each wrapper once and still refresh before the following command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const order of ['before', 'after']) {
+///   expect(output.matches('@@SECOND_HOOK').length).toBe(2);
+///   expect(output).toContain(`@@${order}_CD_OK`);
+/// }
+/// ```
+#[test]
+fn bash_wraps_cd_with_a_second_hook_loaded_before_and_after() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let hook_file: PathBuf = fixture.directory.path().join("hook.bash");
+    fs::write(&hook_file, shell_hooks::hook_text("bash")).expect("write the bash hook file");
+    let hook_path: String = hook_file.display().to_string();
+    let second_hook_file: PathBuf = fixture.directory.path().join("second-hook.bash");
+    let second_hook_text: &str = r#"if ! declare -F __test_second_hook_installed >/dev/null 2>&1; then
+  if declare -F cd >/dev/null 2>&1; then
+    __test_second_keep_cd() {
+      local definition
+      definition=$(declare -f cd)
+      eval "__test_second_previous_cd${definition#cd}"
+    }
+    __test_second_keep_cd
+    unset -f __test_second_keep_cd
+  fi
+  cd() {
+    echo "@@"SECOND_HOOK
+    if declare -F __test_second_previous_cd >/dev/null 2>&1; then
+      __test_second_previous_cd "$@"
+    else
+      builtin cd "$@"
+    fi
+  }
+  __test_second_hook_installed() {
+    return 0
+  }
+fi
+"#;
+    fs::write(&second_hook_file, second_hook_text).expect("write the second hook file");
+    let second_hook_path: String = second_hook_file.display().to_string();
+    let project: String = fixture.project.display().to_string();
+    let outside: String = fixture.outside.display().to_string();
+    let before_commands: String = format!(
+        "source '{hook_path}'\n\
+         cd -P {project} && project-tool && echo \"@@\"BEFORE_CD_OK\n\
+         cd {outside}\n\
+         command -v project-tool || echo \"@@\"BEFORE_GONE\n"
+    );
+    let before_output: String = shell_hooks::run_shell(
+        &fixture,
+        "bash",
+        &[],
+        &format!("source '{second_hook_path}'"),
+        &before_commands,
+    );
+    assert_eq!(
+        before_output.matches("@@SECOND_HOOK").count(),
+        2,
+        "the second hook did not wrap cd once when loaded first:\n{before_output}"
+    );
+    assert!(
+        before_output.contains("@@BEFORE_CD_OK") && before_output.contains("@@BEFORE_GONE"),
+        "the folder refresh did not follow the second hook loaded first:\n{before_output}"
+    );
+    let after_commands: String = format!(
+        "source '{second_hook_path}'\n\
+         source '{hook_path}'\n\
+         cd -P {project} && project-tool && echo \"@@\"AFTER_CD_OK\n\
+         cd {outside}\n\
+         command -v project-tool || echo \"@@\"AFTER_GONE\n"
+    );
+    let after_output: String =
+        shell_hooks::run_shell(&fixture, "bash", &[], "", &after_commands);
+    assert_eq!(
+        after_output.matches("@@SECOND_HOOK").count(),
+        2,
+        "the second hook did not wrap cd once when loaded last:\n{after_output}"
+    );
+    assert!(
+        after_output.contains("@@AFTER_CD_OK") && after_output.contains("@@AFTER_GONE"),
+        "the folder refresh did not follow the second hook loaded last:\n{after_output}"
+    );
+}

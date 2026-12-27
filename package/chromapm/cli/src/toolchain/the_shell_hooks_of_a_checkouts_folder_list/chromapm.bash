@@ -422,43 +422,150 @@ __chromapm_prompt_hook() {
 }
 
 # What:
-#   Wraps a directory-changing builtin so the refresh runs before the following command of `cd dir && command`.
-# Why: bash reports no folder change event, and pressing Enter once more would be needed without this.
+#   Copies an existing shell function under a name of this hook's own.
+# Why:
+#   The person or another hook may already wrap `cd`, `pushd` or `popd` with its own options,
+#   and bash has no builtin to copy a function, so `eval` runs the renamed `declare -f` definition.
 #
 # In TS you'd write (pseudocode):
 # ```ts
-# function wrappedCd(args: string[]): number {
-#   const status = builtinCd(args);
+# function keepPreviousFunction(name: string, savedName: string): boolean {
+#   const definition = declareFunction(name);
+#   if (!definition.startsWith(`${name} ()`)) return false;
+#   eval(savedName + definition.slice(name.length));
+#   return true;
+# }
+# ```
+__chromapm_keep_previous_function() {
+  local name=$1
+  local saved_name=$2
+  local definition=''
+  definition=$(declare -f "$name") || return 1
+  case $definition in
+    "$name ()"*) ;;
+    *) return 1 ;;
+  esac
+  eval "${saved_name}${definition#"$name"}"
+  return 0
+}
+
+# What:
+#   Calls the previous `cd` function or the builtin, then refreshes after a successful folder change.
+# Why:
+#   Handing every argument on unchanged keeps the person's options and the builtin's options working,
+#   and refresh must run before the following command of `cd dir && command`.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function callCd(args: string[]): number {
+#   const status = hasFunction('__chromapm_previous_cd') ? callPreviousCd(...args) : builtinCd(...args);
 #   if (status === 0) refresh();
 #   return status;
 # }
 # ```
-if [[ $(type -t cd) != function ]]; then
-  # What: hands every argument to the builtin exactly as typed.
-  # Why: `cd -P`, `cd -L`, `pushd -n` and `popd -n` are options, and a prepended `--` turns them into folder names.
-  cd() {
-    local status=0
+__chromapm_cd_wrapper() {
+  local status=0
+  if declare -F __chromapm_previous_cd >/dev/null 2>&1; then
+    __chromapm_previous_cd "$@" || status=$?
+  else
     builtin cd "$@" || status=$?
-    if [[ $status -eq 0 ]]; then
-      __chromapm_refresh
-    fi
-    return $status
+  fi
+  if [[ $status -eq 0 ]]; then
+    __chromapm_refresh
+  fi
+  return $status
+}
+
+# What:
+#   Calls the previous `pushd` function or the builtin, then refreshes after a successful folder change.
+# Why:
+#   A wrapper that already existed keeps its options and still reaches the folder-list refresh.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function callPushd(args: string[]): number {
+#   const status = hasFunction('__chromapm_previous_pushd') ? callPreviousPushd(...args) : builtinPushd(...args);
+#   if (status === 0) refresh();
+#   return status;
+# }
+# ```
+__chromapm_pushd_wrapper() {
+  local status=0
+  if declare -F __chromapm_previous_pushd >/dev/null 2>&1; then
+    __chromapm_previous_pushd "$@" || status=$?
+  else
+    builtin pushd "$@" || status=$?
+  fi
+  if [[ $status -eq 0 ]]; then
+    __chromapm_refresh
+  fi
+  return $status
+}
+
+# What:
+#   Calls the previous `popd` function or the builtin, then refreshes after a successful folder change.
+# Why:
+#   A wrapper that already existed keeps its options and still reaches the folder-list refresh.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function callPopd(args: string[]): number {
+#   const status = hasFunction('__chromapm_previous_popd') ? callPreviousPopd(...args) : builtinPopd(...args);
+#   if (status === 0) refresh();
+#   return status;
+# }
+# ```
+__chromapm_popd_wrapper() {
+  local status=0
+  if declare -F __chromapm_previous_popd >/dev/null 2>&1; then
+    __chromapm_previous_popd "$@" || status=$?
+  else
+    builtin popd "$@" || status=$?
+  fi
+  if [[ $status -eq 0 ]]; then
+    __chromapm_refresh
+  fi
+  return $status
+}
+
+# What:
+#   Installs the three wrappers once and keeps any function that already had each name.
+# Why:
+#   Loading the hook twice, or another hook loading around it, must not wrap this hook's own wrappers again.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# if (!hasFunction('__chromapm_directory_wrappers_installed')) {
+#   for (const name of ['cd', 'pushd', 'popd']) {
+#     if (hasFunction(name)) keepPreviousFunction(name, `__chromapm_previous_${name}`);
+#   }
+#   cd = function (...args) { return callCd(args); };
+#   pushd = function (...args) { return callPushd(args); };
+#   popd = function (...args) { return callPopd(args); };
+#   installMarkerFunction('__chromapm_directory_wrappers_installed');
+# }
+# ```
+if ! declare -F __chromapm_directory_wrappers_installed >/dev/null 2>&1; then
+  if declare -F cd >/dev/null 2>&1; then
+    __chromapm_keep_previous_function cd __chromapm_previous_cd || true
+  fi
+  if declare -F pushd >/dev/null 2>&1; then
+    __chromapm_keep_previous_function pushd __chromapm_previous_pushd || true
+  fi
+  if declare -F popd >/dev/null 2>&1; then
+    __chromapm_keep_previous_function popd __chromapm_previous_popd || true
+  fi
+  cd() {
+    __chromapm_cd_wrapper "$@"
   }
   pushd() {
-    local status=0
-    builtin pushd "$@" || status=$?
-    if [[ $status -eq 0 ]]; then
-      __chromapm_refresh
-    fi
-    return $status
+    __chromapm_pushd_wrapper "$@"
   }
   popd() {
-    local status=0
-    builtin popd "$@" || status=$?
-    if [[ $status -eq 0 ]]; then
-      __chromapm_refresh
-    fi
-    return $status
+    __chromapm_popd_wrapper "$@"
+  }
+  __chromapm_directory_wrappers_installed() {
+    return 0
   }
 fi
 
