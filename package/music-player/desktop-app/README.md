@@ -3734,8 +3734,8 @@ and is `Not measured yet` before that decision exists.
 The click starts the read on its own thread and the window keeps running.
 The dialog opens when the facts arrive or after 120 ms,
 whichever is first:
-120 ms is the owner's choice,
-because 99.8 of 100 files in the owner's real library are read within 66 ms.
+in a library of 4,428 files 99.8 of 100 were read within 66 ms,
+so nearly every dialog opens with its facts.
 When the facts arrive first the dialog opens with every row already there.
 When the wait ends first it opens as tall as the window allows and says the file is being read,
 then fills the rows without moving the card.

@@ -6716,9 +6716,10 @@ the words and how it is built.
   the package can read.
 - The click starts the read on its own thread and the window keeps running.
   The dialog opens when the facts arrive or after 120 ms,
-  whichever is first:
-  120 ms is the owner's choice,
-  because 99.8 of 100 files in the owner's real library are read within 66 ms.
+  whichever is first
+  (the 120 ms are **Written by Claude**:
+  of the 4,428 files in the owner's library 99.8 of 100 were read within 66 ms,
+  measured 2026-12-26).
   When the facts arrive first the dialog opens with everything in it.
   When the wait ends first it opens as tall as the window allows and says that it is reading,
   so nothing moves when the rows come.
