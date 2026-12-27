@@ -83,11 +83,14 @@ Being worked on:
     open to the owner's veto:
     a run of somebody else's fork stays on GitHub's machines,
     and a release reads no cache a branch can write.
-- The first night with the container and fuzz checks has yet to show the mends,
-  and no night has run the fuzz check yet;
-  the next schedule run shows it.
-  The wrapper's session is checking the other test of `git-policy/cli:native.test.container`
-  that failed by itself.
+- The container and fuzz checks ran a whole night on 2026-12-27 (run 52099269565):
+  24 of the 27 tasks of the legs that hold a red one passed,
+  and the other legs were green.
+  Two of the red ones failed at a Podman call mended at 07:25 that day.
+  The third is open:
+  `//package/music-player/desktop-app:test.alpine`,
+  where one test of 2,580 finds no named time zone;
+  the player's session has it.
 - Lint and inspection tasks that no job runs (issue 1023):
   21 inspections of `ide/app` use a container or a window,
   and none could go into a job as it was
