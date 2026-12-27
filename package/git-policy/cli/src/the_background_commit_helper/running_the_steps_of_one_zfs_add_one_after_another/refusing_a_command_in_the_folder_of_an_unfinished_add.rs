@@ -161,7 +161,7 @@ const MOST_PROCESSES_ABOVE: u32 = 64;
 /// type Standing = { kind: 'usual' } | { kind: 'the-adds-own' } | { kind: 'refused'; line: string };
 /// ```
 #[derive(Debug, Eq, PartialEq)]
-enum Standing {
+pub(super) enum Standing {
     /// Nothing here keeps the command out;
     /// it goes on as it would anywhere.
     Usual,

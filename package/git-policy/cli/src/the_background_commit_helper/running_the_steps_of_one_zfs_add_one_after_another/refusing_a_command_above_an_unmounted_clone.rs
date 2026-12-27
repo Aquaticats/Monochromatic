@@ -17,7 +17,7 @@
 //! const standing = standingAtAnUnmountedClone(common, slot, record, slotPath, processStart, seams);
 //! ```
 
-use super::Standing;
+use super::refusing_a_command_in_the_folder_of_an_unfinished_add::Standing;
 use crate::converting_the_main_checkout::single_owner_claim::{
     BusyOwner,
     live_owner_of,
@@ -106,8 +106,11 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
         common_dir: &Path,
         slot: &str,
     ) -> Result<Option<BusyOwner>, String> {
-        return live_owner_of(home_folder(common_dir).as_path(), claim_prefix(slot).as_os_str())
-            .map_err(|error| return format!("{error:?}"));
+        return live_owner_of(
+            home_folder(common_dir).as_path(),
+            claim_prefix(slot).as_os_str(),
+        )
+        .map_err(|error| return format!("{error:?}"));
     }
 
     fn request_mount_back(
@@ -119,12 +122,9 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
         let Some(clone_guid) = record.clone_guid else {
             return Err(String::from("the record names no clone GUID"));
         };
-        let request: LiveTheMountRequest = LiveTheMountRequest::open(
-            common_dir,
-            record.clone_dataset.as_str(),
-            clone_guid,
-        )
-        .map_err(|refusal| return refusal.message())?;
+        let request: LiveTheMountRequest =
+            LiveTheMountRequest::open(common_dir, record.clone_dataset.as_str(), clone_guid)
+                .map_err(|refusal| return refusal.message())?;
         let intent = the_reversing_intent().map_err(|refusal| return refusal.message())?;
         let answer = request
             .request_the_mount(&intent)
@@ -135,8 +135,7 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
             slot_path: slot_path.to_path_buf(),
             nonce: intent.nonce.clone(),
         };
-        verify_the_mount_answer(&answer, &expected)
-            .map_err(|refusal| return refusal.message())?;
+        verify_the_mount_answer(&answer, &expected).map_err(|refusal| return refusal.message())?;
         return match the_mount_at(slot_path, record.clone_dataset.as_str())? {
             Some(_mounted) => Ok(()),
             None => Err(String::from("the slot still shows no mount")),
@@ -207,17 +206,18 @@ fn not_mounted_line(
     live_removal_pid: Option<i64>,
     after_mount: Option<&str>,
 ) -> String {
-    let operand: String = operand_after_the_end_of_options(slot_path.as_os_str().as_encoded_bytes());
+    let operand: String =
+        operand_after_the_end_of_options(slot_path.as_os_str().as_encoded_bytes());
     let cause: String = match (live_removal_pid, after_mount) {
         (Some(pid), _) => format!(
             "A live removal (process {pid}) holds this slot now, so wait for it to end before typing the command again."
         ),
-        (None, Some(reason)) => format!(
-            "The mount request did not put the clone back within its bound ({reason})."
-        ),
-        (None, None) => String::from(
-            "The mount request did not put the clone back within its bound.",
-        ),
+        (None, Some(reason)) => {
+            format!("The mount request did not put the clone back within its bound ({reason}).")
+        }
+        (None, None) => {
+            String::from("The mount request did not put the clone back within its bound.")
+        }
     };
     return format!(
         "the worktree {} is not mounted (the clone {} is not attached there, so the slot is the bare folder below the mount point), and no file is lost: the worktree's files stay on dataset {}. This command did not run there. {cause} Type the same command again once the clone is mounted; from {} run `git monochromatic-git-policy-cli doctor` to inspect the slot, and `git monochromatic-git-policy-cli cancel-worktree-removal -- {operand}` if a removal stands.",

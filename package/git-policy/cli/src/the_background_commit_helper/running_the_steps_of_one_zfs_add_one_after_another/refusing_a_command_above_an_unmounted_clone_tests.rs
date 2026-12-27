@@ -15,7 +15,7 @@ use super::{
     UnmountedCloneSeams,
     standing_at_an_unmounted_clone,
 };
-use super::super::Standing;
+use super::super::refusing_a_command_in_the_folder_of_an_unfinished_add::Standing;
 use crate::converting_the_main_checkout::single_owner_claim::BusyOwner;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
@@ -129,7 +129,10 @@ fn a_mounted_clone_runs_as_usual_and_asks_for_nothing() {
     );
     assert_eq!(standing, Standing::Usual);
     assert!(!*requested.borrow(), "a mounted clone asks for no mount");
-    assert!(entered.borrow().is_none(), "a mounted clone moves no folder");
+    assert!(
+        entered.borrow().is_none(),
+        "a mounted clone moves no folder"
+    );
     remove(root.as_path());
 }
 
@@ -170,7 +173,10 @@ fn an_unmounted_clone_beside_a_live_removal_is_refused_in_one_line() {
     assert!(line.contains("Type the same command again"), "{line}");
     assert!(line.contains("doctor"), "{line}");
     assert!(line.contains("cancel-worktree-removal"), "{line}");
-    assert!(!*requested.borrow(), "a live removal sends no mount request");
+    assert!(
+        !*requested.borrow(),
+        "a live removal sends no mount request"
+    );
     remove(root.as_path());
 }
 
@@ -234,7 +240,10 @@ fn a_command_outside_the_slot_asks_for_the_mount_and_stays_where_it_is() {
     );
     assert_eq!(standing, Standing::Usual);
     assert!(*requested.borrow(), "the clone asked for its mount back");
-    assert!(entered.borrow().is_none(), "a folder outside the slot stays");
+    assert!(
+        entered.borrow().is_none(),
+        "a folder outside the slot stays"
+    );
     remove(root.as_path());
 }
 
@@ -276,14 +285,15 @@ fn a_mount_that_does_not_come_back_is_refused_in_one_line() {
 #[test]
 fn a_worktree_listing_keeps_its_own_route() {
     let (common, slot, root, record) = a_case("list");
-    let standing: Standing = super::super::standing_of_a_slot(
-        common.as_path(),
-        "topic",
-        &record,
-        slot.as_path(),
-        true,
-        Some(slot.as_path()),
-    );
+    let standing: Standing =
+        super::super::refusing_a_command_in_the_folder_of_an_unfinished_add::standing_of_a_slot(
+            common.as_path(),
+            "topic",
+            &record,
+            slot.as_path(),
+            true,
+            Some(slot.as_path()),
+        );
     assert_eq!(standing, Standing::Usual);
     remove(root.as_path());
 }
