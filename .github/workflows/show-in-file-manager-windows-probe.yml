@@ -83,18 +83,24 @@ jobs:
               $now = @(Get-Windows)
               $new = @($now | Where-Object { $beforeIds -notcontains $_.Hwnd })
             } while ($new.Count -eq 0 -and [DateTime]::UtcNow -lt $deadline)
-            if ($new.Count -gt 0) {
-              Start-Sleep -Seconds 1
-              $now = @(Get-Windows)
-              $new = @($now | Where-Object { $beforeIds -notcontains $_.Hwnd })
-            }
             $selected = @()
+            if ($new.Count -gt 0) {
+              $settle = [DateTime]::UtcNow.AddSeconds(5)
+              do {
+                Start-Sleep -Milliseconds 250
+                $now = @(Get-Windows)
+                $new = @($now | Where-Object { $beforeIds -notcontains $_.Hwnd })
+                $selected = @()
+                foreach ($window in $new) {
+                  foreach ($item in $window.Selected) {
+                    $selected += $item
+                  }
+                }
+              } while ($selected.Count -eq 0 -and [DateTime]::UtcNow -lt $settle)
+            }
             $folders = @()
             foreach ($window in $new) {
               $folders += $window.Path
-              foreach ($item in $window.Selected) {
-                $selected += $item
-              }
             }
             $match = ($selected.Count -eq 1 -and $selected[0] -eq $file)
             Write-Host "PROBE name=[$name] new_windows=$($new.Count) match=$match selected=[$($selected -join ';')] folders=[$($folders -join ';')]"
