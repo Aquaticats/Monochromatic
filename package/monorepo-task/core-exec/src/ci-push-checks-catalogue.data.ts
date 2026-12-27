@@ -1076,6 +1076,8 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/ci-push-checks-per-package-shards.ts',
   // The unit test runner reads the list of excused packages through this.
   'package/monorepo-task/core-exec/src/package-test-kinds-excuses.ts',
+  // The unit test runner leaves the quick-check test files to the quick check through this.
+  'package/monorepo-task/core-exec/src/package-test-kinds-quick-checks.ts',
   'package/monorepo-task/core-exec/src/processor-allowance.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery.ts',
   'package/monorepo-task/core-exec/src/root-unit-test-discovery-workers.ts',

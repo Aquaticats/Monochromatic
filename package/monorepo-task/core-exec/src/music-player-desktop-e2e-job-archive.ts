@@ -31,6 +31,7 @@ import {
   say,
   withoutTrailingLineBreaks,
 } from './github-actions-step-support.ts';
+import { loadDownloadRetry, } from './load-download-retry.ts';
 import {
   archiveNameOf,
   type CompositorLockRow,
@@ -280,6 +281,10 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
     basename(new URL(promised.url,).pathname),
   );
   /**
+   The shared download retry policy.
+   */
+  const { curlDownloadRetryFlags, } = await loadDownloadRetry();
+  /**
    What downloading it left.
    */
   const downloaded = await runProgram({
@@ -287,8 +292,7 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
     args: [
       '--fail',
       '--location',
-      '--retry',
-      '2',
+      ...curlDownloadRetryFlags(),
       '--max-time',
       '180',
       '--output',
