@@ -23,6 +23,11 @@ import type { LiteralRmPathFinding, } from './literal-rm-path-finding.ts';
 import { NOT_COLLAPSED, } from './deletion-target-collapse.ts';
 import { isOnADriveWithoutFiles, } from './powershell-drives-without-files.ts';
 import { powerShellCollapsedTargetReason, } from './powershell-deletion-collapse.ts';
+import {
+  NO_REMOVE_ITEM_PARAMETER,
+  REMOVE_ITEM_NAMES,
+  resolveRemoveItemParameter,
+} from './powershell-remove-item-parameters.ts';
 
 /**
  Sentinel returned when a deletion target breaks no rule.
@@ -38,156 +43,11 @@ const UNKNOWN_REMOVE_ITEM_TARGETS: unique symbol = Symbol('an unknown Remove-Ite
 
 
 /**
- Cmdlet and alias names that delete through Remove-Item semantics.
- */
-const REMOVE_ITEM_NAMES: ReadonlySet<string> = new Set([
-  'remove-item',
-  'ri',
-  'del',
-  'erase',
-  'rd',
-]);
-
-/**
- Remove-Item switch parameters that take no value, without their dashes, lower-cased.
- */
-const REMOVE_ITEM_SWITCH_PARAMETERS: readonly string[] = [
-  'confirm',
-  'debug',
-  'force',
-  'recurse',
-  'verbose',
-  'whatif',
-];
-
-/**
- Remove-Item aliases that name a deleted path, lower-cased.
- */
-const REMOVE_ITEM_PATH_PARAMETER_ALIASES: readonly string[] = [
-  'lp',
-];
-
-/**
- Remove-Item parameters whose next word is a path the command deletes, without their dashes.
- */
-const REMOVE_ITEM_PATH_PARAMETERS: readonly string[] = [
-  'literalpath',
-  'path',
-];
-
-/**
- Remove-Item parameters whose next word is a value but not a path to delete, without their dashes.
- */
-const REMOVE_ITEM_VALUE_PARAMETERS: readonly string[] = [
-  'credential',
-  'erroraction',
-  'errorvariable',
-  'exclude',
-  'filter',
-  'include',
-  'informationaction',
-  'informationvariable',
-  'outbuffer',
-  'outvariable',
-  'pipelinevariable',
-  'progressaction',
-  'stream',
-  'warningaction',
-  'warningvariable',
-];
-
-/**
- Every Remove-Item parameter name this table knows, for unambiguous prefix matching.
- */
-const REMOVE_ITEM_PARAMETER_NAMES: readonly string[] = [
-  ...REMOVE_ITEM_SWITCH_PARAMETERS,
-  ...REMOVE_ITEM_PATH_PARAMETERS,
-  ...REMOVE_ITEM_VALUE_PARAMETERS,
-  ...REMOVE_ITEM_PATH_PARAMETER_ALIASES,
-];
-
-/**
  Word that ends a command's own options, after which every word is a target.
  */
 const OPTIONS_TERMINATOR = '--';
 
 //endregion Constants
-
-//region Parameters
-
-/**
- What one Remove-Item parameter name selects.
- */
-type RemoveItemParameter =
-  | {
-    /**
-     A switch that takes no value.
-     */
-    readonly kind: 'switch';
-  }
-  | {
-    /**
-     A parameter that takes a value.
-     */
-    readonly kind: 'value';
-    /**
-     Whether its value names a deleted path.
-     */
-    readonly isPath: boolean;
-  };
-
-/**
- Resolves one Remove-Item parameter name, including an unambiguous shortened prefix.
-
- @param rawName - parameter name without its leading dash, lower-cased
-
- @returns what the parameter selects, or undefined when the table does not know it
-
- @example
- ```ts
- resolveRemoveItemParameter('rec'); // switch
- resolveRemoveItemParameter('exc'); // value, not a path
- ```
- */
-function resolveRemoveItemParameter(rawName: string,): RemoveItemParameter | undefined {
-  if (rawName.length === 0)
-    return undefined;
-  if (REMOVE_ITEM_SWITCH_PARAMETERS.includes(rawName,))
-    return { kind: 'switch', };
-  if (REMOVE_ITEM_PATH_PARAMETER_ALIASES.includes(rawName,)
-    || REMOVE_ITEM_PATH_PARAMETERS.includes(rawName,))
-    return {
-      kind: 'value',
-      isPath: true,
-    };
-  if (REMOVE_ITEM_VALUE_PARAMETERS.includes(rawName,))
-    return {
-      kind: 'value',
-      isPath: false,
-    };
-  /**
-   Known parameter names that start with the written prefix.
-   */
-  const matches = REMOVE_ITEM_PARAMETER_NAMES
-    .filter(function startsWithPrefix(name,): boolean {
-      return name.startsWith(rawName,);
-    },);
-  if (matches.length !== 1)
-    return undefined;
-  /**
-   The one parameter name the prefix resolved to.
-   */
-  const matched = matches[0] ?? '';
-  if (REMOVE_ITEM_SWITCH_PARAMETERS.includes(matched,))
-    return { kind: 'switch', };
-  return {
-    kind: 'value',
-    isPath: REMOVE_ITEM_PATH_PARAMETERS.includes(matched,)
-      || REMOVE_ITEM_PATH_PARAMETER_ALIASES.includes(matched,),
-  };
-}
-
-//endregion Parameters
 
 //region Command reads
 
@@ -289,7 +149,7 @@ function removeItemTargets(arguments_: readonly PowerShellWordToken[],): readonl
          What the parameter selects, when this table knows it.
          */
         const parameter = resolveRemoveItemParameter(rawName,);
-        if (parameter === undefined)
+        if (parameter === NO_REMOVE_ITEM_PARAMETER)
           return UNKNOWN_REMOVE_ITEM_TARGETS;
         if (parameter.kind === 'switch')
           continue;

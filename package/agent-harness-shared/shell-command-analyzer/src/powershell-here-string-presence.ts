@@ -51,9 +51,15 @@ function holdsPowerShellHereString(text: string,): boolean {
     return read.reason === UNTERMINATED_HERE_STRING_REASON;
   return read.tokens
     .some(function isHereStringToken(token,): boolean {
-      return (token.kind === 'word')
-        && (token.source.startsWith(HERE_STRING_MARKER,))
-        && isPowerShellQuote(token.source.charAt(1,),);
+      if (token.kind !== 'word')
+        return false;
+      /**
+       Source spelling of the word token.
+       */
+      const { source } = token;
+      if (!source.startsWith(HERE_STRING_MARKER,))
+        return false;
+      return isPowerShellQuote(source.charAt(1,),);
     },);
 }
 

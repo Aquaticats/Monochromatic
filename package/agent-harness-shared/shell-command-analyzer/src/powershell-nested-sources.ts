@@ -92,7 +92,7 @@ export function powerShellProgramName(word: string,): string {
 export function startsQuoted(source: string,): boolean {
   if (isPowerShellQuote(source.charAt(0,),))
     return true;
-  return (source.charAt(0,) === '@')
+  return source.startsWith('@',)
     && isPowerShellQuote(source.charAt(1,),);
 }
 
