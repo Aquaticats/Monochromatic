@@ -40,6 +40,8 @@ export struct Choices {
     span: int,
     // Their own span as text, or empty when they have none or differ.
     span-text: string,
+    // Their names as they stand in the settings file.
+    names: string,
     can-undo: bool,
     can-redo: bool,
     // Whether anything differs from the first start.
@@ -77,6 +79,8 @@ export global Arranging {
     // What a person did just now, or empty text. The number tells two messages with the same words apart.
     in-out property <string> message;
     in-out property <int> message-number;
+    // Whether it is about a change. Copying a name is none.
+    in-out property <bool> can-take-message-back;
     // Takes back what the message says, and nothing else.
     callback take-message-back();
     callback forget-message();
@@ -101,6 +105,8 @@ export global Arranging {
     callback duplicate();
     // Hides them. A graph whose lines another graph has too is gone.
     callback put-away();
+    // The window has put the names on the clipboard.
+    callback tell-about-copied-names();
     // One graph, or with -1 all of them.
     callback bring-back(graph: int);
     // Whether the question before a reset is open. Everything that resets opens it first.

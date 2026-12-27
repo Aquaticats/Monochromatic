@@ -879,17 +879,18 @@ the bug ships silently.
 
 #### Enforcement mechanisms: why hook existence is not in AGENTS.md
 
-The principle applies to command wrappers as well as hooks.
-Keep required behavior in `AGENTS.md`;
-keep implementation identities and detection details in maintenance documentation.
-When removing an enforcement clause,
-preserve every behavioral restriction it also conveys.
+When a deterministic check tells the writer about a violation,
+put the instruction in the diagnostic and leave it out of `AGENTS.md`.
+Linter messages count.
+Keep the parts that require judgment or that the check misses.
+The [scope of just-in-time notices](../decision/markdown-section-titles-and-just-in-time-notices.md)
+also covers command wrappers and hooks.
 For `RT1`,
 "named paths other than repo root" preserves the search-scope restriction.
 Deleting only the enforcement clause would leave "named path",
 which could be read as permitting the repository root.
 For `RGP`,
-keep the replacement-flag explanation while removing the wrapper's refusal.
+keep the replacement-flag explanation because an agent can resolve ripgrep directly.
 Regenerate `CLAUDE.md` through file-enforcer after changing its `AGENTS.md` source.
 
 Avoid adding an always-loaded rule announcing that enforcement details are being withheld.

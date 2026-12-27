@@ -43,6 +43,13 @@ on:
         required: false
         type: string
         default: ''
+      cases:
+        description: >-
+          Cases of guard-inspections, separated by spaces: a case name unique across scripts, script#case, or a full
+          token such as //package/ide/app:inspect.language-guards#fence-file. Empty runs every case.
+        required: false
+        type: string
+        default: ''
       no-enforce-download-speed:
         description: >-
           Lets the download of the repository take as long as it needs, for a connection that is always slow. Without it a
@@ -290,6 +297,14 @@ jobs:
       check-fuzz-carry: ${{ steps.plan.outputs.check-fuzz-carry }}
       check-fuzz-fail: ${{ steps.plan.outputs.check-fuzz-fail }}
       check-fuzz-reason: ${{ steps.plan.outputs.check-fuzz-reason }}
+      check-guard-inspections-runs: ${{ steps.plan.outputs.check-guard-inspections-runs }}
+      check-guard-inspections-since: ${{ steps.plan.outputs.check-guard-inspections-since }}
+      check-guard-inspections-packages: ${{ steps.plan.outputs.check-guard-inspections-packages }}
+      check-guard-inspections-matrix: ${{ steps.plan.outputs.check-guard-inspections-matrix }}
+      check-guard-inspections-record: ${{ steps.plan.outputs.check-guard-inspections-record }}
+      check-guard-inspections-carry: ${{ steps.plan.outputs.check-guard-inspections-carry }}
+      check-guard-inspections-fail: ${{ steps.plan.outputs.check-guard-inspections-fail }}
+      check-guard-inspections-reason: ${{ steps.plan.outputs.check-guard-inspections-reason }}
       check-closure-rust-runs: ${{ steps.plan.outputs.check-closure-rust-runs }}
       check-closure-rust-since: ${{ steps.plan.outputs.check-closure-rust-since }}
       check-closure-rust-packages: ${{ steps.plan.outputs.check-closure-rust-packages }}
@@ -455,6 +470,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CI_PUSH_CHECKS_ONLY: ${{ inputs.checks }}
           CI_PUSH_CHECKS_PACKAGES: ${{ inputs.packages }}
+          CI_PUSH_CHECKS_CASES: ${{ inputs.cases }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks.ts
 # A check with a known pass writes what the plan knows on into this run before any other work runs: an
 # unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
@@ -573,6 +589,9 @@ jobs:
       - name: record fuzz ci-push-checks-fuzz-v1 ${{ steps.plan.outputs.check-fuzz-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-fuzz-carry != '' }}
         run: echo fuzz carried forward its last pass at this commit
+      - name: record guard-inspections ci-push-checks-guard-inspections-v1 ${{ steps.plan.outputs.check-guard-inspections-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-guard-inspections-carry != '' }}
+        run: echo guard-inspections carried forward its last pass at this commit
       - name: record semantic-bridge-linux ci-push-checks-semantic-bridge-v3 ${{ steps.plan.outputs.check-semantic-bridge-linux-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-semantic-bridge-linux-carry != '' }}
         run: echo semantic-bridge-linux carried forward its last pass at this commit
@@ -1070,7 +1089,10 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-rust-lint-matrix) }}
     outputs:
-      rust-lint-outcome: ${{ steps.rust-lint.outcome }}
+# Only a leg on a Namespace machine hides a red from the job, so each job publishes an outcome for each of its at most
+# MOST_NAMESPACE_LEGS Namespace legs (ci-push-checks-where-the-rust-jobs-run.ts); GitHub legs use the job conclusion.
+      rust-lint-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.rust-lint.outcome || '' }}
+      rust-lint-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.rust-lint.outcome || '' }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -1121,8 +1143,10 @@ jobs:
       - name: record rust-lint ci-push-checks-rust-lint-v1 ${{ steps.rust-lint.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-lint-record != 'never' && needs.plan.outputs.check-rust-lint-runs == 'true' && steps.rust-lint.outputs.record-state != '' }}
         run: echo The Rust lint check recorded its state at this commit
-# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, and the status job turns
-# the run red by the check's own answer.
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, in one leg and in each
+# of two, and each Namespace leg publishes the check's own outcome under its shard number. The status job asks for every
+# Namespace leg the plan's matrix names, so a red leg turns the run red while Namespace keeps the volume. GitHub's
+# machines change nothing: their red leg turns the job red for the status job's job conclusion.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         continue-on-error: ${{ matrix.namespace == true }}
@@ -1235,7 +1259,10 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.check-rust-tests-matrix) }}
     outputs:
-      rust-tests-outcome: ${{ steps.rust-tests.outcome }}
+# Only a leg on a Namespace machine hides a red from the job, so each job publishes an outcome for each of its at most
+# MOST_NAMESPACE_LEGS Namespace legs (ci-push-checks-where-the-rust-jobs-run.ts); GitHub legs use the job conclusion.
+      rust-tests-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.rust-tests.outcome || '' }}
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -1280,7 +1307,7 @@ jobs:
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
-          key: nested-compositor-v1-${{ runner.os }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
+          key: nested-compositor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
       - name: Test the crates this push selected
         id: rust-tests
         if: ${{ !cancelled() && needs.plan.outputs.check-rust-tests-runs == 'true' }}
@@ -1297,7 +1324,7 @@ jobs:
         uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
-          key: nested-compositor-v1-${{ runner.os }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
+          key: nested-compositor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
 # As with the package tests check, the record step runs whenever the test step wrote its state, red crates included, and
 # the plan reads the record only when every shard's part is present.
       - name: record rust-tests ci-push-checks-rust-tests-v3 ${{ steps.rust-tests.outputs.record-state }}
@@ -1314,8 +1341,10 @@ jobs:
           path: target/window-test-evidence/
           if-no-files-found: ignore
           retention-days: 7
-# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, and the status job turns
-# the run red by the check's own answer.
+# Namespace keeps the cache only of a job that ends green. There this step's red is not the job's, in one leg and in each
+# of two, and each Namespace leg publishes the check's own outcome under its shard number. The status job asks for every
+# Namespace leg the plan's matrix names, so a red leg turns the run red while Namespace keeps the volume. GitHub's
+# machines change nothing: their red leg turns the job red for the status job's job conclusion.
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         continue-on-error: ${{ matrix.namespace == true }}
@@ -1456,6 +1485,55 @@ jobs:
       - name: record fuzz ci-push-checks-fuzz-v1 ${{ steps.fuzz.outputs.record-state }}
         if: ${{ !cancelled() && needs.plan.outputs.check-fuzz-record != 'never' && needs.plan.outputs.check-fuzz-runs == 'true' && steps.fuzz.outputs.record-state != '' }}
         run: echo The fuzz check recorded its state at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  guard-inspections:
+    name: guard inspections (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: plan
+# The guard inspections of the source navigator, at night and in a manual run that names them. The plan sizes
+# the legs from the measured time until the first case and the time of one case, so that few legs build for long.
+# Each script builds the package for itself, 11 minutes in run 52076219147, so a leg with six scripts takes about 165.
+    if: ${{ !cancelled() && needs.plan.outputs.check-guard-inspections-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+# The night is not in a hurry, and the other workflows of the account wait for the same runners.
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.check-guard-inspections-matrix) }}
+    outputs:
+      guard-inspections-outcome: ${{ steps.guard-inspections.outcome }}
+    env:
+# A hosted runner gives the job's account no io controller, so a container started with a disk weight is refused.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+# GitHub's hosted VM has no usable hardware renderer, so the guard scripts render on Mesa's CPU Vulkan adapter.
+      MONOCHROMATIC_GUARD_RENDER_MODE: cpu-vulkan-for-tests
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install the pinned Rust toolchain
+        uses: ./.github/actions/rust-toolchain-setup
+      - name: Run the guard inspections this run selected
+        id: guard-inspections
+        if: ${{ !cancelled() && needs.plan.outputs.check-guard-inspections-runs == 'true' }}
+        continue-on-error: true
+        env:
+          PACKAGES: ${{ needs.plan.outputs.check-guard-inspections-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-guard-inspections-run.ts
+      - name: record guard-inspections ci-push-checks-guard-inspections-v1 ${{ steps.guard-inspections.outputs.record-state }}
+        if: ${{ !cancelled() && needs.plan.outputs.check-guard-inspections-record != 'never' && needs.plan.outputs.check-guard-inspections-runs == 'true' && steps.guard-inspections.outputs.record-state != '' }}
+        run: echo The guard inspections check recorded its state at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -1960,12 +2038,12 @@ jobs:
     name: Android music player and Kotlin linter checks (${{ matrix.shard }}/${{ matrix.shards }})
     needs: plan
 # The Rust inputs of build.native and lint.clippy: every crate Cargo resolves by path from the app's native crate, the one
-# file outside them their sources name, Cargo's and Clippy's configuration and the tools' lock rows. Build outputs such as
-# app/src/main/jniLibs, rust/target and app/build stay out, and test.native is not keyed.
+# file outside them their sources name, Cargo's and Clippy's configuration and the app's BUILD. Build outputs such as
+# app/src/main/jniLibs, rust/target and app/build stay out, and test.native is not keyed. The lock rows the tasks use are
+# digested into the key by ci-push-checks-android-app-rust-key.ts, so another tool's row changing does not move it.
     env:
       ANDROID_APP_RUST_INPUTS: |-
         .cargo/config.toml
-        chromapm.lock.json
         clippy.toml
         package/audio-file-facts/core-rust/**
         package/file-read-ahead/core-rust/**
@@ -2049,8 +2127,14 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           TOOLS: ${{ matrix.tools }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
+# The digest of the chromapm.lock.json rows build.native and lint.clippy use, which their two keys hold beside hashFiles
+# of ANDROID_APP_RUST_INPUTS, so a change of another tool's lock row leaves both keys where they are.
+      - name: Name the Android app's Rust tool lock rows
+        id: android-rust-key
+        if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-rust-key.ts
 # The build outputs build.native makes, plus its mark: a cache hit lets build.native skip its cross-compile and leaves the
-# libraries in place for the APK build. hashFiles names the key, with no program of ours in it.
+# libraries in place for the APK build. hashFiles of the rest and the tool-row digest name the key.
       - name: Restore the Android app's Rust build
         id: android-rust-build-restore
         if: ${{ !cancelled() && needs.plan.outputs.check-music-player-android-app-runs == 'true' }}
@@ -2060,7 +2144,7 @@ jobs:
           path: |
             package/music-player/android-app/app/src/main/jniLibs
             package/music-player/android-app/app/build/android-app-rust-part-build.native.txt
-          key: music-player-android-rust-v1-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
+          key: music-player-android-rust-v1-build-${{ runner.os }}-${{ runner.arch }}-${{ steps.android-rust-key.outputs.tool-rows }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
 # The mark lint.clippy left: a cache hit skips compiling the same crates for Clippy, and the task prints the cached-pass
 # line its evidence reads.
       - name: Restore the Android app's Clippy mark
@@ -2070,7 +2154,7 @@ jobs:
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: package/music-player/android-app/app/build/android-app-rust-part-lint.clippy.txt
-          key: music-player-android-rust-v1-clippy-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
+          key: music-player-android-rust-v1-clippy-${{ runner.os }}-${{ runner.arch }}-${{ steps.android-rust-key.outputs.tool-rows }}-${{ hashFiles(env.ANDROID_APP_RUST_INPUTS) }}
 # Before the app's checks on the leg that holds the linter, so that the linter's verdict is in the log early and a job
 # that reaches its time limit has given it. The linter runs on the detekt leg so both share the linter Gradle build.
       - name: Test the Kotlin linter
@@ -2335,6 +2419,7 @@ jobs:
       - rust-tests
       - container-tests
       - fuzz
+      - guard-inspections
       - fs-id-macos
       - fs-id-windows
       - build-monochromatic-lint
@@ -2401,6 +2486,8 @@ jobs:
           CONTAINER_TESTS_OUTPUTS: ${{ toJSON(needs.container-tests.outputs) }}
           FUZZ_RESULT: ${{ needs.fuzz.result }}
           FUZZ_OUTPUTS: ${{ toJSON(needs.fuzz.outputs) }}
+          GUARD_INSPECTIONS_RESULT: ${{ needs.guard-inspections.result }}
+          GUARD_INSPECTIONS_OUTPUTS: ${{ toJSON(needs.guard-inspections.outputs) }}
           FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}

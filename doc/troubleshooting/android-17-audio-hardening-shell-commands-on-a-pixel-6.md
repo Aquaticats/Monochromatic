@@ -1,9 +1,11 @@
-# Android 17 on a Pixel 6: the audio hardening shell command is `set-hardening`, not the documented `set-enable-hardening`, and the hardening ignores `cmd media_session volume --set` from the shell
+# Android 17 on a Pixel 6: the audio hardening shell command is `set-hardening`, not the documented `set-enable-hardening`, and `cmd media_session volume --set` from the shell can change nothing
 
 Unapproved and non-final.
 Written 2026-12-02T21:20-05:00 by the session that checked whether the music player can target API 37,
 from what it ran on the owner's Pixel 6 that evening.
-The root cause is not traced to source (see "Root cause").
+Why the volume command changes nothing was traced on 2026-12-27
+in [a page of its own](android-ignores-a-volume-command-from-adb-without-an-error.md);
+why the documented command has another name is not traced.
 
 ## Symptom
 
@@ -40,13 +42,15 @@ so the two calls were not told apart by what this session saw.
 
 ## Root cause
 
-Not traced.
-The device build's `AudioManagerShellCommand` and `AudioService` sources were not read,
-so why the documented command name differs and why one shell volume change landed and the next two did not is unknown.
-The flags `android.media.audio.autoPublicVolumeApiHardening:true` and
-`android.media.audio.Flags.registerVolumeCallbackApiHardening:true` are listed under the same `dumpsys audio` section
-and are the likely switches,
-which is a guess until the source is read.
+The volume command:
+the audio hardening is not what drops it,
+which this page first guessed.
+An app-op check before it refuses the package name the command passes,
+as [the page about that command](android-ignores-a-volume-command-from-adb-without-an-error.md) shows from the source and an emulator.
+Why one volume change landed that evening and the next two did not is unknown.
+
+The documented command name:
+not traced.
 
 ## Verification
 
@@ -104,7 +108,12 @@ media volume 10.
   0 default).
   Tradeoff:
   none seen beyond the name.
-- Restore a media volume with volume key events instead of `cmd media_session volume --set`.
+- Set a media volume with `cmd audio set-volume 3 <index>` instead of `cmd media_session volume --set`,
+  and read it back.
+  Tradeoff:
+  tried on an emulator with Android 17,
+  not on this phone.
+- Or with volume key events.
   Tradeoff:
   a key event changes the stream the system routes volume keys to (media on this Pixel while media was paused),
   so read the result with `--get` afterwards.

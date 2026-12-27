@@ -90,16 +90,10 @@ Being worked on:
   that failed by itself.
 - **Lint and inspection tasks that no job runs** (issue 1023):
   21 inspections of `ide/app` use a container or a window,
-  and none can go into a job as it is
+  and none could go into a job as it was
   ([what each did, and what to try next][inspections-that-can-run-in-the-push-checks]).
-  The guard inspections among them find every safeguard again since 2026-12-27,
-  and a test on every push keeps it so;
-  no job runs the inspections themselves,
-  and `feat/monorepo-task-core-exec-the-guard-inspections-run-at-night-for-what-changed`
-  lets a nightly check run the cases whose code or test changed.
-  Decided by Claude on 2026-12-27,
-  open to the owner's veto:
-  a full pass over its 580 cases takes about four hours of machine time.
+  Eleven of them are the guard inspections,
+  which a nightly check runs now.
 - **The Android job's longest leg** is the app's own unit tests
   ([where the time goes](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
   Since 2026-12-27 the job neither builds nor checks the app's Rust part again while nothing in it changed,
@@ -110,27 +104,47 @@ Being worked on:
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **`main` passed every push check again at 04:27 on 2026-12-27** (run 52086901771).
-  One test is known to turn it red now and then:
-  `watch_does_not_copy_conflict_markers_and_names_the_source` of `file-enforcer/core-rust`,
-  because the watch really copies a source that is still being written;
-  `fix/file-enforcer-core-rust-a-source-is-read-once-its-writer-has-closed-it` mends the watch.
-- **The Rust tests and Clippy take two Namespace machines above ten expected minutes**
-  on `perf/monorepo-task-core-exec-two-namespace-machines-for-a-long-rust-job`:
-  1,215 seconds became 813 and 974 became 408 (run 52087038391).
-  Before it lands,
-  each machine has to answer for itself,
-  so that both keep their caches when a crate is red.
-- **Both product releases ship ARM64 Linux files that no test ran on.**
-  `feat/a-product-release-runs-its-tests-on-arm64-linux-too` gives their tests a second machine;
-  it lands only after a green dry run of both,
-  because the player's next alpha starts by itself.
-- **The guard inspections' job reads one verdict for each case**
-  on `feat/monorepo-task-core-exec-the-guard-job-reads-one-verdict-for-each-case`,
-  and the scripts give them on
-  `feat/monorepo-task-core-exec-the-guard-inspections-run-at-night-for-what-changed`;
-  both land together after a planted fault and one pass over all cases.
-
+- **`main` passed every push check last at 04:27 on 2026-12-27** (run 52086901771).
+  Run 52116756598 (13:37 UTC) took 17.5 minutes,
+  run 52107348207 before it 57.
+  Red after the mends of that day,
+  each with a session that has it:
+  the Hyper-V tests of `mvm`,
+  `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
+  the speed test of `putting-a-hook-into-every-shell/core-rust`,
+  and the owner's new lint rules.
+- **The Rust tests and Clippy take two Namespace machines above ten expected minutes** since 2026-12-27T08:26-05:00.
+  What is open:
+  the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
+- **Both product releases test on ARM64 Linux too** since 2026-12-27T09:09-05:00.
+  One desktop test of the player is red there and is itself at fault;
+  the player's session mends it before the next release that is no alpha
+  (`fix/music-player-the-film-stretch-test-decides-by-state`).
+- **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
+  for the cases whose code or test changed.
+  The first nightly run (52099269565) went over all 580 cases in 40 to 72 minutes a leg:
+  527 passed and 53 are red.
+  33 of those name a test that fits several and two a text their test no longer prints
+  (`fix/ide-app-a-guard-case-names-one-test`),
+  17 hover cases have a test that is red with the safeguard in place
+  (`fix/ide-app-the-hover-guard-cases-start-from-a-green-test`),
+  and the test of grapheme snapping stays green without it
+  (`fix/ide-app-the-grapheme-snap-safeguard-has-a-test-that-notices`).
+  Issue 1023 gets the answer when they have landed.
+- **The nightly run takes nearly all of GitHub's machines**:
+  19 of 20 on 2026-12-27,
+  while branch checks and releases waited.
+  `perf/push-checks-the-nightly-run-leaves-machines-to-who-waits` bounds it to 12.
+- **`package/agent-wall/cli` lacks part of what the checks of its kind need.**
+  Its type check,
+  Clippy target and format are on `main` since 2026-12-27T08:54-05:00.
+  Open:
+  the bounds of its containers and release jobs
+  (`fix/agent-wall-cli-its-type-check-follows-the-repository`),
+  and its speed test,
+  which waits for three writers of another session that split its files.
+  A Codex session of the owner writes the package,
+  and messages do not reach it.
 ## Main is red and does not say why
 
 - **Two container tests have no measured time**:
@@ -189,15 +203,15 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
   and nobody has followed each through a run.
   Written one package at a time.
 - **`no-arrow-function` reads a file again for arrow functions inside each other.**
-  Three rules like it were mended since 2026-12-25;
-  this one is known and held by its test,
-  and is to be rewritten to one pass.
+  Its test holds the known behavior.
+  Decided by Claude on 2026-12-27:
+  not rewritten,
+  because no file here nests them deep enough to cost time.
 - **Nested phrases of `i18n-compose/core` take the square of their depth**,
   because the joined text is copied whole at each level to read its last character.
-  Its test of 2026-12-25 measures a depth no page reaches
-  and holds the known behavior,
-  so it says when that changes;
-  the next step is to join each level without copying the text below it.
+  Its test measures a depth no page reaches and says when that changes.
+  Decided by Claude on 2026-12-27:
+  not rewritten before a page needs it.
 - **`music-player/desktop-e2e` loads every session's code at each start**
   (about 15 times an empty Node program,
   by its test of 2026-12-25).

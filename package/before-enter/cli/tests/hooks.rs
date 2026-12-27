@@ -252,19 +252,6 @@ fn file_text(path: &Path) -> String {
     return fs::read_to_string(path).unwrap_or_default();
 }
 
-/// Waits until a start command completes and a file holds the expected line count.
-fn wait_for_lines(
-    session: &mut Session,
-    path: &Path,
-    expected: usize,
-) {
-    let mut waited: usize = 0;
-    while line_count(path) < expected && waited < 150 {
-        session.wait_quiet(Duration::from_millis(20));
-        waited += 1;
-    }
-}
-
 /// What:
 /// How long a shell function takes before it writes its file.
 /// Why:
@@ -339,6 +326,19 @@ fn a_completed_command_with_no_file_reports_the_missing_effect() {
     }
 }
 
+/// What:
+/// How long the one test waits that waits in vain on purpose.
+/// Why:
+/// The bound of all others is made for a loaded computer,
+/// and this test would take all of it every time.
+/// The hook has to have answered within this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LIMIT_OF_A_WAIT_THAT_HAS_TO_END_MS = 5_000;
+/// ```
+const LIMIT_OF_A_WAIT_THAT_HAS_TO_END: Duration = Duration::from_secs(5);
+
 /// The previous prompt and an existing file cannot make a blocked foreground read succeed.
 #[test]
 fn a_missing_prompt_reports_a_bounded_wait_even_when_the_file_exists() {
@@ -355,9 +355,9 @@ fn a_missing_prompt_reports_a_bounded_wait_even_when_the_file_exists() {
         .expect("establish an earlier prompt");
     let started = Instant::now();
     let error = session
-        .type_line_until_file("read -r pending", &made)
+        .type_line_until_file_within("read -r pending", &made, LIMIT_OF_A_WAIT_THAT_HAS_TO_END)
         .expect_err("no input for read");
-    assert!(started.elapsed() >= common::hooks::SHELL_RESPONSE_LIMIT);
+    assert!(started.elapsed() >= LIMIT_OF_A_WAIT_THAT_HAS_TO_END);
     assert!(
         error.contains("timed out waiting for a fresh prompt"),
         "{error}"
@@ -447,13 +447,9 @@ fn a_line_runs_exactly_once() {
         let extra: Vec<String> = vec![append_function(shell, "counted", "counted.log")];
         let mut session = Session::start(shell, &[], &extra);
         let log_path: PathBuf = session.home().join("counted.log");
-        session.type_line("counted");
-        assert!(
-            session.wait_for_file(&log_path, Duration::from_secs(3)),
-            "shell {shell:?} did not run the line: {}",
-            session.output()
-        );
-        wait_for_lines(&mut session, &log_path, 1);
+        session
+            .type_line_until_file("counted", &log_path)
+            .expect("foreground command");
         assert_eq!(line_count(&log_path), 1, "shell {shell:?}");
     }
 }
@@ -542,12 +538,9 @@ fn a_rewritten_line_replaces_the_typed_one() {
         let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
         let rewritten_log: PathBuf = session.home().join("rewritten.log");
         let typed_log: PathBuf = session.home().join("typed.log");
-        session.type_line("typed");
-        assert!(
-            session.wait_for_file(&rewritten_log, Duration::from_secs(3)),
-            "shell {shell:?} did not rewrite: {}",
-            session.output()
-        );
+        session
+            .type_line_until_file("typed", &rewritten_log)
+            .expect("foreground command");
         assert!(!typed_log.exists(), "shell {shell:?} ran the typed line");
     }
 }
@@ -567,7 +560,11 @@ fn a_held_rewrite_shows_both_lines_and_runs_the_new_one() {
         let before: usize = session.output_len();
         session.type_line("typed");
         assert!(
-            session.wait_for_output_after(before, "as you typed it", Duration::from_secs(3)),
+            session.wait_for_output_after(
+                before,
+                "as you typed it",
+                common::hooks::SHELL_RESPONSE_LIMIT
+            ),
             "shell {shell:?} did not show the typed line: {}",
             session.output()
         );
@@ -599,18 +596,19 @@ fn history_holds_one_copy_of_the_rewritten_line() {
         ];
         let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
         let rewritten_log: PathBuf = session.home().join("rewritten.log");
-        session.type_line("typed");
-        assert!(session.wait_for_file(&rewritten_log, Duration::from_secs(3)));
-        match shell {
-            Shell::Bash => session.type_line("history -w"),
-            Shell::Zsh => session.type_line("fc -W"),
-            Shell::Fish => session.type_line("history save"),
-        }
-        let history: PathBuf = session.history_file();
-        let deadline = Instant::now() + Duration::from_secs(2);
-        while !history.exists() && Instant::now() < deadline {
-            session.wait_quiet(Duration::from_millis(20));
-        }
+        session
+            .type_line_until_file("typed", &rewritten_log)
+            .expect("foreground command");
+        let history = session.history_file();
+        let save = match shell {
+            Shell::Bash => "history -w",
+            Shell::Zsh => "fc -W",
+            Shell::Fish => "history save",
+            Shell::Pwsh => "",
+        };
+        session
+            .type_line_until_file(save, &history)
+            .expect("write shell history");
         let text: String = file_text(&history);
         let (rewritten_count, typed_count): (usize, usize) = match shell {
             Shell::Fish => (
@@ -621,7 +619,7 @@ fn history_holds_one_copy_of_the_rewritten_line() {
                     .filter(|line| return line.trim() == "- cmd: typed")
                     .count(),
             ),
-            Shell::Bash | Shell::Zsh => (
+            Shell::Bash | Shell::Zsh | Shell::Pwsh => (
                 text.lines()
                     .filter(|line| return line.trim_end() == "rewritten")
                     .count(),
@@ -660,16 +658,14 @@ fn up_arrow_line_is_checked_in_each_shell() {
             Shell::Bash => session.type_line("history -s origin"),
             Shell::Zsh => session.type_line("print -s origin"),
             Shell::Fish => {}
+            Shell::Pwsh => {}
         }
         session.write_text("\x1b[A");
         session.wait_quiet(Duration::from_millis(100));
-        session.write_text("\r");
         let recalled_log: PathBuf = session.home().join("recalled.log");
-        assert!(
-            session.wait_for_file(&recalled_log, Duration::from_secs(3)),
-            "shell {shell:?} up-arrow line was not checked: {}",
-            session.output()
-        );
+        session
+            .type_line_until_file("", &recalled_log)
+            .expect("foreground command");
         assert!(
             !session.home().join("origin.log").exists(),
             "shell {shell:?} ran the recalled line unchecked"
@@ -689,19 +685,25 @@ fn an_unfinished_command_is_checked_and_runs() {
             Shell::Bash | Shell::Zsh => {
                 session.type_line("if true; then");
                 session.type_line("marker");
-                session.type_line("fi");
+                session
+                    .type_line_until_file("fi", &touched)
+                    .expect("finish the if command");
             }
             Shell::Fish => {
                 session.type_line("if true");
                 session.type_line("marker");
-                session.type_line("end");
+                session
+                    .type_line_until_file("end", &touched)
+                    .expect("finish the if command");
+            }
+            Shell::Pwsh => {
+                session.type_line("if ($true) {");
+                session.type_line("marker");
+                session
+                    .type_line_until_file("}", &touched)
+                    .expect("finish the if command");
             }
         }
-        assert!(
-            session.wait_for_file(&touched, Duration::from_secs(3)),
-            "shell {shell:?} unfinished command was not checked: {}",
-            session.output()
-        );
     }
 }
 
@@ -718,12 +720,9 @@ fn a_here_document_body_is_not_checked_and_runs() {
         let heredoc: PathBuf = session.home().join("heredoc-file");
         session.type_line("cat > heredoc-file <<EOF");
         session.type_line("body");
-        session.type_line("EOF");
-        assert!(
-            session.wait_for_file(&heredoc, Duration::from_secs(3)),
-            "shell {shell:?} here-document did not run: {}",
-            session.output()
-        );
+        session
+            .type_line_until_file("EOF", &heredoc)
+            .expect("foreground command");
         assert_eq!(file_text(&heredoc), "body\n", "shell {shell:?}");
         assert!(!session.home().join("body-touched").exists());
     }
@@ -739,6 +738,7 @@ fn an_answer_at_a_prompt_is_never_checked() {
         let extra: Vec<String> = match shell {
             Shell::Fish => vec![String::from("set -g ASK_PROMPT 'ASK> '")],
             Shell::Bash | Shell::Zsh => vec![String::from("ASK_PROMPT='ASK> '")],
+            Shell::Pwsh => vec![],
         };
         let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
         let answer_file: PathBuf = session.home().join("answer-file");
@@ -751,19 +751,19 @@ fn an_answer_at_a_prompt_is_never_checked() {
                 "answer=; vared -p \"$ASK_PROMPT\" answer; printf '%s' \"$answer\" > answer-file"
             }
             Shell::Fish => "read -P \"$ASK_PROMPT\" answer; printf '%s' \"$answer\" > answer-file",
+            Shell::Pwsh => {
+                "$answer = Read-Host -Prompt 'ASK> '; [System.IO.File]::WriteAllText((Join-Path $HOME 'answer-file'), $answer)"
+            }
         };
         session.write_text(&format!("{command}\r"));
         assert!(
-            session.wait_for_output_after(offset, "ASK> ", Duration::from_secs(3)),
+            session.wait_for_output_after(offset, "ASK> ", common::hooks::SHELL_RESPONSE_LIMIT),
             "shell {shell:?} did not ask for an answer: {}",
             session.output()
         );
-        session.write_text("marker\r");
-        assert!(
-            session.wait_for_file(&answer_file, Duration::from_secs(3)),
-            "shell {shell:?} did not write the answer: {}",
-            session.output()
-        );
+        session
+            .type_line_until_file("marker", &answer_file)
+            .expect("foreground command");
         assert_eq!(file_text(&answer_file), "marker", "shell {shell:?}");
     }
 }
@@ -782,7 +782,7 @@ fn ctrl_c_while_a_check_runs_never_runs_the_line() {
         session.replace_program(&script);
         session.write_text("touch ctrl-c-file\r");
         assert!(
-            session.wait_for_file(&started, Duration::from_secs(2)),
+            session.wait_for_file(&started, common::hooks::SHELL_RESPONSE_LIMIT),
             "shell {shell:?} check did not start: {}",
             session.output()
         );
@@ -795,12 +795,9 @@ fn ctrl_c_while_a_check_runs_never_runs_the_line() {
         );
         session.restore_program();
         let alive: PathBuf = session.home().join("alive-file");
-        session.write_text("touch alive-file\r");
-        assert!(
-            session.wait_for_file(&alive, Duration::from_secs(3)),
-            "shell {shell:?} was not usable after Ctrl+C: {}",
-            session.output()
-        );
+        session
+            .type_line_until_file("touch alive-file", &alive)
+            .expect("foreground command");
         // A line left behind would be glued to the next one,
         // and `touch ctrl-c-filetouch alive-file` makes `alive-file` as well.
         for entry in fs::read_dir(session.home()).expect("read home") {
@@ -825,12 +822,9 @@ fn a_broken_rule_file_lets_the_line_run() {
         let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
         let mut session = Session::start(shell, &[("broken.jsonc", "{not json")], &extra);
         let log: PathBuf = session.home().join("ran.log");
-        session.type_line("ran");
-        assert!(
-            session.wait_for_file(&log, Duration::from_secs(3)),
-            "shell {shell:?} line did not run with a broken rule file: {}",
-            session.output()
-        );
+        session
+            .type_line_until_file("ran", &log)
+            .expect("foreground command");
         assert_eq!(line_count(&log), 1, "shell {shell:?}");
         assert!(
             session.output().contains("not valid .jsonc"),
@@ -851,9 +845,12 @@ fn a_missing_program_is_reported_once_per_session_and_the_line_runs() {
         let mut session = Session::start(shell, &[], &extra);
         let log: PathBuf = session.home().join("ran.log");
         session.remove_program();
-        session.type_line("ran");
-        assert!(session.wait_for_file(&log, Duration::from_secs(3)));
-        session.type_line("ran");
+        session
+            .type_line_until_file("ran", &log)
+            .expect("foreground command");
+        session
+            .type_line_until_file("ran", &log)
+            .expect("program fallback");
         assert_eq!(line_count(&log), 2, "shell {shell:?}");
         assert_eq!(
             session.count_output("before-enter: command not found"),
@@ -864,7 +861,9 @@ fn a_missing_program_is_reported_once_per_session_and_the_line_runs() {
         session.restore_program();
         session.restart();
         session.remove_program();
-        session.type_line("ran");
+        session
+            .type_line_until_file("ran", &log)
+            .expect("program fallback");
         assert_eq!(line_count(&log), 3, "shell {shell:?}");
         assert_eq!(
             session.count_output("before-enter: command not found"),
@@ -883,16 +882,14 @@ fn a_failing_program_lets_the_line_run() {
         let mut session = Session::start(shell, &[], &extra);
         let log: PathBuf = session.home().join("ran.log");
         session.replace_program("#!/bin/sh\nprintf 'fail-test' >&2\nexit 1\n");
-        session.type_line("ran");
-        assert!(
-            session.wait_for_file(&log, Duration::from_secs(3)),
-            "shell {shell:?} line did not run when the program failed: {}",
-            session.output()
-        );
+        session
+            .type_line_until_file("ran", &log)
+            .expect("foreground command");
         assert_eq!(line_count(&log), 1, "shell {shell:?}");
         session.replace_program("#!/bin/sh\nprintf 'garbage\\n'\nexit 0\n");
-        session.type_line("ran");
-        wait_for_lines(&mut session, &log, 2);
+        session
+            .type_line_until_file("ran", &log)
+            .expect("program fallback");
         assert_eq!(
             line_count(&log),
             2,
@@ -911,14 +908,18 @@ fn a_mistake_is_reported_once_per_session_and_again_when_a_file_changes() {
     {
         let extra: Vec<String> = vec![append_function(shell, "ran", "ran.log")];
         let mut session = Session::start(shell, &[("broken.jsonc", "{not json")], &extra);
-        session.type_line("ran SECRET-TOKEN");
-        assert!(session.wait_for_file(&session.home().join("ran.log"), Duration::from_secs(3)));
+        let log = session.home().join("ran.log");
+        session
+            .type_line_until_file("ran SECRET-TOKEN", &log)
+            .expect("command after a rule mistake");
         assert_eq!(
             session.count_output("not valid .jsonc"),
             1,
             "shell {shell:?}"
         );
-        session.type_line("ran SECRET-TOKEN");
+        session
+            .type_line_until_file("ran SECRET-TOKEN", &log)
+            .expect("command after a rule mistake");
         assert_eq!(
             session.count_output("not valid .jsonc"),
             1,
@@ -932,7 +933,9 @@ fn a_mistake_is_reported_once_per_session_and_again_when_a_file_changes() {
             "shell {shell:?} stored the typed line"
         );
         session.restart();
-        session.type_line("ran SECRET-TOKEN");
+        session
+            .type_line_until_file("ran SECRET-TOKEN", &log)
+            .expect("command after a rule mistake");
         assert_eq!(
             session.count_output("not valid .jsonc"),
             1,
@@ -940,7 +943,9 @@ fn a_mistake_is_reported_once_per_session_and_again_when_a_file_changes() {
             session.output()
         );
         session.write_rule("broken.jsonc", "{different bad");
-        session.type_line("ran SECRET-TOKEN");
+        session
+            .type_line_until_file("ran SECRET-TOKEN", &log)
+            .expect("command after a rule mistake");
         assert_eq!(
             session.count_output("not valid .jsonc"),
             2,
@@ -977,14 +982,18 @@ fn the_skip_variable_skips_rules() {
         ];
         let mut session = Session::start(shell, &[("rules.jsonc", rules)], &extra);
         let log: PathBuf = session.home().join("skip.log");
-        session.type_line("BEFORE_ENTER=off typed");
-        assert!(session.wait_for_file(&log, Duration::from_secs(3)));
+        session
+            .type_line_until_file("BEFORE_ENTER=off typed", &log)
+            .expect("foreground command");
         assert_eq!(file_text(&log), "ran\n", "shell {shell:?}");
         match shell {
             Shell::Bash | Shell::Zsh => session.type_line("export BEFORE_ENTER=off"),
             Shell::Fish => session.type_line("set -gx BEFORE_ENTER off"),
+            Shell::Pwsh => session.type_line("$env:BEFORE_ENTER = 'off'"),
         }
-        session.type_line("typed");
+        session
+            .type_line_until_file("typed", &log)
+            .expect("command after a change to the skip variable");
         assert_eq!(
             file_text(&log),
             "ran\nran\n",
@@ -994,8 +1003,11 @@ fn the_skip_variable_skips_rules() {
         match shell {
             Shell::Bash | Shell::Zsh => session.type_line("unset BEFORE_ENTER"),
             Shell::Fish => session.type_line("set -e BEFORE_ENTER"),
+            Shell::Pwsh => session.type_line("Remove-Item Env:BEFORE_ENTER"),
         }
-        session.type_line("typed");
+        session
+            .type_line_until_file("typed", &log)
+            .expect("command after a change to the skip variable");
         assert_eq!(
             file_text(&log),
             "ran\nran\nrewritten\n",
@@ -1039,15 +1051,13 @@ fn existing_prompt_hooks_widgets_and_bindings_still_work() {
                 String::from("bind enter __test_old_enter"),
                 append_function(shell, "counted", "counted.log"),
             ],
+            Shell::Pwsh => vec![append_function(shell, "counted", "counted.log")],
         };
         let mut session = Session::start(shell, &[], &extra);
         let counted_log: PathBuf = session.home().join("counted.log");
-        session.type_line("counted");
-        assert!(
-            session.wait_for_file(&counted_log, Duration::from_secs(3)),
-            "shell {shell:?} did not run with existing hooks: {}",
-            session.output()
-        );
+        session
+            .type_line_until_file("counted", &counted_log)
+            .expect("foreground command");
         match shell {
             Shell::Bash => {
                 assert!(
@@ -1080,6 +1090,7 @@ fn existing_prompt_hooks_widgets_and_bindings_still_work() {
                     session.output()
                 );
             }
+            Shell::Pwsh => {}
         }
     }
 }
@@ -1139,6 +1150,8 @@ fn every_line_of_a_pasted_command_is_checked() {
     for shell in installed_shells("every_line_of_a_pasted_command_is_checked") {
         let mut session = Session::start_observed(shell, &[("r.jsonc", CHANGE_AND_HOLD)], &[]);
         session.write_text("\x1b[200~touch typed\ntouch held\ntouch last\x1b[201~\r");
+        session.wait_for_question();
+        // Leave time for an incorrectly accepted paste to produce its side effects.
         session.wait_quiet(Duration::from_millis(500));
         for name in ["typed", "changed", "held", "last"] {
             assert!(
@@ -1270,12 +1283,9 @@ fn enter_in_the_completion_menu_of_fish_runs_nothing() {
     session.wait_quiet(Duration::from_millis(500));
     let changed: PathBuf = session.home().join("changed-one");
     assert!(!changed.exists(), "{}", session.output());
-    session.write_text("\r");
-    assert!(
-        session.wait_for_file(&changed, Duration::from_secs(3)),
-        "{}",
-        session.output()
-    );
+    session
+        .type_line_until_file("", &changed)
+        .expect("foreground command");
 }
 
 /// People type on while a command is still running,
@@ -1290,7 +1300,7 @@ fn lines_typed_ahead_run_one_by_one() {
         session.write_text("touch one\rtouch two\rtouch three\r");
         let three: PathBuf = session.home().join("three");
         assert!(
-            session.wait_for_file(&three, Duration::from_secs(5)),
+            session.wait_for_file(&three, common::hooks::SHELL_RESPONSE_LIMIT),
             "shell {shell:?}: {}",
             session.output()
         );
@@ -1444,7 +1454,7 @@ fn each_answer_does_what_it_says() {
             session.type_line("touch typed");
             let (last, preceding) = answer.keys.split_last().expect("an answer has a final key");
             for key in preceding {
-                session.answer(key);
+                session.answer_and_redraw(key);
             }
             // Consume the accepted command’s own prompt before submitting the next one.
             // A drop has no prompt marker, so wait for its reply at the editor instead.
@@ -1498,7 +1508,7 @@ fn a_line_to_edit_comes_back_to_the_prompt() {
             .type_line_until_file("-more", &changed)
             .expect("foreground command");
         session.type_line("touch typed");
-        session.answer("\x1b[B");
+        session.answer_and_redraw("\x1b[B");
         session
             .answer_at_editor("\t")
             .expect("return the choice to the editor");
@@ -1518,6 +1528,8 @@ fn keys_typed_ahead_answer_nothing() {
     for shell in installed_shells("keys_typed_ahead_answer_nothing") {
         let mut session = Session::start_observed(shell, &[("r.jsonc", ASK)], &[]);
         session.write_text("touch typed\r\r0\r");
+        session.wait_for_question();
+        // An accidentally consumed key must have a chance to run the wrong line.
         session.wait_quiet(Duration::from_millis(700));
         for name in ["typed", "changed"] {
             assert!(
@@ -1579,8 +1591,12 @@ fn the_question_starts_below_the_whole_text_in_fish() {
     let before: usize = session.output_len();
     session.write_text("\r");
     assert!(
-        session.wait_for_output_after(before, "\x1b[6n", Duration::from_secs(3))
-            && session.wait_for_output_after(before, "\x1b7\x1b[2B\r\n", Duration::from_secs(3)),
+        session.wait_for_output_after(before, "\x1b[6n", common::hooks::SHELL_RESPONSE_LIMIT)
+            && session.wait_for_output_after(
+                before,
+                "\x1b7\x1b[2B\r\n",
+                common::hooks::SHELL_RESPONSE_LIMIT
+            ),
         "{:?}",
         &session.output()[before..]
     );
@@ -1604,7 +1620,7 @@ const NO_CRASH_DUMP: &str = "prlimit --core=1 --pid $$ 2> /dev/null || ulimit -c
 /// a dying program is silent too,
 /// and a key pressed then goes to it and not to the shell.
 fn wait_until_it_has_ended(its_number: &Path) -> bool {
-    let deadline: Instant = Instant::now() + Duration::from_secs(10);
+    let deadline: Instant = Instant::now() + common::hooks::SHELL_RESPONSE_LIMIT;
     while Instant::now() < deadline {
         let number: String = fs::read_to_string(its_number).unwrap_or_default();
         // The shell makes the file before the number is in it.
@@ -1684,20 +1700,21 @@ fn a_key_counts_as_soon_as_the_question_stands() {
             ("\x1b[B\r", "typed"),
             ("\x1b[B\x1b[A\r", "changed"),
         ] {
-            let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+            let mut session = Session::start_observed(shell, &[("r.jsonc", ASK)], &[]);
             session.write_text("touch typed\r");
             assert!(
-                session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+                session.wait_for_output_after(
+                    0,
+                    "Esc/Ctrl+C drop",
+                    common::hooks::SHELL_RESPONSE_LIMIT
+                ),
                 "shell {shell:?}: {}",
                 session.output()
             );
-            session.write_text(keys);
             let made: PathBuf = session.home().join(makes);
-            assert!(
-                session.wait_for_file(&made, Duration::from_secs(5)),
-                "shell {shell:?} keys {keys:?}: {}",
-                session.output()
-            );
+            session
+                .answer_until_file(keys, &made)
+                .expect("foreground command");
         }
     }
 }
@@ -1710,7 +1727,11 @@ fn what_is_typed_after_the_answer_goes_to_the_shell() {
         let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
         session.write_text("touch typed\r");
         assert!(
-            session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+            session.wait_for_output_after(
+                0,
+                "Esc/Ctrl+C drop",
+                common::hooks::SHELL_RESPONSE_LIMIT
+            ),
             "shell {shell:?}: {}",
             session.output()
         );
@@ -1718,7 +1739,7 @@ fn what_is_typed_after_the_answer_goes_to_the_shell() {
         for name in ["changed", "next"] {
             let made: PathBuf = session.home().join(name);
             assert!(
-                session.wait_for_file(&made, Duration::from_secs(5)),
+                session.wait_for_file(&made, common::hooks::SHELL_RESPONSE_LIMIT),
                 "shell {shell:?} {name}: {}",
                 session.output()
             );
@@ -1732,10 +1753,14 @@ fn what_is_typed_after_the_answer_goes_to_the_shell() {
 #[test]
 fn a_text_pasted_into_the_question_answers_nothing() {
     for shell in installed_shells("a_text_pasted_into_the_question_answers_nothing") {
-        let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+        let mut session = Session::start_observed(shell, &[("r.jsonc", ASK)], &[]);
         session.write_text("touch typed\r");
         assert!(
-            session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+            session.wait_for_output_after(
+                0,
+                "Esc/Ctrl+C drop",
+                common::hooks::SHELL_RESPONSE_LIMIT
+            ),
             "shell {shell:?}: {}",
             session.output()
         );
@@ -1757,13 +1782,10 @@ fn a_text_pasted_into_the_question_answers_nothing() {
                 session.output()
             );
         }
-        session.write_text("\r");
         let changed: PathBuf = session.home().join("changed");
-        assert!(
-            session.wait_for_file(&changed, Duration::from_secs(5)),
-            "shell {shell:?}: {}",
-            session.output()
-        );
+        session
+            .answer_until_file("\r", &changed)
+            .expect("foreground command");
     }
 }
 
@@ -1777,6 +1799,7 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
             Shell::Bash => "set -o vi",
             Shell::Zsh => "bindkey -v",
             Shell::Fish => "fish_vi_key_bindings",
+            Shell::Pwsh => "Set-PSReadLineOption -EditMode Vi",
         });
         // Escape goes to the mode for commands,
         // and `R` from there to the one that replaces.
@@ -1786,7 +1809,7 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
                 continue;
             }
             let mut session =
-                Session::start(shell, &[("r.jsonc", ASK)], std::slice::from_ref(&vi_keys));
+                Session::start_observed(shell, &[("r.jsonc", ASK)], std::slice::from_ref(&vi_keys));
             for (line, is_held) in [
                 ("touch first", false),
                 ("touch typed", true),
@@ -1802,7 +1825,11 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
                         // 2 is a block and 4 an underline.
                         let shape: &str = if key == 'R' { "\x1b[4 q" } else { "\x1b[2 q" };
                         assert!(
-                            session.wait_for_output_after(before, shape, Duration::from_secs(10)),
+                            session.wait_for_output_after(
+                                before,
+                                shape,
+                                common::hooks::SHELL_RESPONSE_LIMIT
+                            ),
                             "keys {keys:?} line {line:?}: {:?}",
                             session.output()
                         );
@@ -1810,16 +1837,14 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
                     // Escape and a letter right behind it would be Alt with that letter.
                     session.wait_quiet(Duration::from_millis(700));
                 }
-                session.write_text("\r");
-                if is_held {
-                    session.answer("0");
-                }
-                let made: PathBuf = session.home().join(line.trim_start_matches("touch "));
-                assert!(
-                    session.wait_for_file(&made, Duration::from_secs(10)),
-                    "shell {shell:?} keys {keys:?} line {line:?}: {:?}",
-                    session.output()
-                );
+                let made = session.home().join(line.trim_start_matches("touch "));
+                let completed = if is_held {
+                    session.write_text("\r");
+                    session.answer_until_file("0", &made)
+                } else {
+                    session.type_line_until_file("", &made)
+                };
+                completed.unwrap_or_else(|failure| panic!("vi keys {keys:?}: {failure}"));
                 session.wait_quiet(Duration::from_millis(300));
             }
         }
@@ -1832,10 +1857,10 @@ fn the_next_command_can_be_typed_after_enter_in_a_vi_mode() {
 /// Several tests do something to an open question,
 /// and each needs a shell of its own for it.
 fn session_with_open_question(shell: Shell) -> Session {
-    let mut session = Session::start(shell, &[("r.jsonc", ASK)], &[]);
+    let mut session = Session::start_observed(shell, &[("r.jsonc", ASK)], &[]);
     session.write_text("touch typed\r");
     assert!(
-        session.wait_for_output_after(0, "Esc/Ctrl+C drop", Duration::from_secs(5)),
+        session.wait_for_output_after(0, "Esc/Ctrl+C drop", common::hooks::SHELL_RESPONSE_LIMIT),
         "shell {shell:?}: {}",
         session.output()
     );
@@ -1911,13 +1936,10 @@ fn a_key_that_arrives_in_pieces_is_no_answer() {
                 &["typed", "changed"],
                 &format!("{shell:?} {pieces:?}"),
             );
-            session.write_text("0");
             let typed: PathBuf = session.home().join("typed");
-            assert!(
-                session.wait_for_file(&typed, Duration::from_secs(5)),
-                "shell {shell:?} {pieces:?}: {:?}",
-                session.output()
-            );
+            session
+                .answer_until_file("0", &typed)
+                .expect("foreground command");
         }
     }
 }
@@ -1934,13 +1956,10 @@ fn ctrl_c_inside_a_pasted_text_is_no_answer() {
             &["typed", "changed", "pasted"],
             &format!("{shell:?}"),
         );
-        session.write_text("1");
         let changed: PathBuf = session.home().join("changed");
-        assert!(
-            session.wait_for_file(&changed, Duration::from_secs(5)),
-            "shell {shell:?}: {:?}",
-            session.output()
-        );
+        session
+            .answer_until_file("1", &changed)
+            .expect("foreground command");
     }
 }
 
@@ -1978,13 +1997,10 @@ fn a_signal_that_interrupts_the_question_runs_nothing() {
         session.signal_asking_program("SEGV");
         session.wait_quiet(Duration::from_millis(400));
         assert_none_exist(&session, &["typed", "changed"], &format!("{shell:?}"));
-        session.write_text("0");
         let typed: PathBuf = session.home().join("typed");
-        assert!(
-            session.wait_for_file(&typed, Duration::from_secs(5)),
-            "shell {shell:?}: {:?}",
-            session.output()
-        );
+        session
+            .answer_until_file("0", &typed)
+            .expect("foreground command");
     }
 }
 
@@ -1997,24 +2013,23 @@ fn the_next_command_can_be_typed_after_a_drop_in_a_vi_mode() {
             Shell::Bash => "set -o vi",
             Shell::Zsh => "bindkey -v",
             Shell::Fish => "fish_vi_key_bindings",
+            Shell::Pwsh => "Set-PSReadLineOption -EditMode Vi",
         });
         let mut session =
-            Session::start(shell, &[("r.jsonc", ASK)], std::slice::from_ref(&vi_keys));
+            Session::start_observed(shell, &[("r.jsonc", ASK)], std::slice::from_ref(&vi_keys));
         session.write_text("touch typed");
         session.wait_quiet(Duration::from_millis(300));
         // Escape and Enter together would be another key.
         session.write_text("\x1b");
         session.wait_quiet(Duration::from_millis(700));
         session.write_text("\r");
-        session.answer("\x1b");
-        session.wait_quiet(Duration::from_millis(300));
-        session.write_text("touch next\r");
+        session
+            .answer_at_editor("\x1b")
+            .expect("drop the line in vi mode");
         let next: PathBuf = session.home().join("next");
-        assert!(
-            session.wait_for_file(&next, Duration::from_secs(5)),
-            "shell {shell:?}: {:?}",
-            session.output()
-        );
+        session
+            .type_line_until_file("touch next", &next)
+            .expect("foreground command");
         assert_none_exist(&session, &["typed", "changed"], &format!("{shell:?}"));
     }
 }
@@ -2032,20 +2047,19 @@ fn a_binding_in_fish_user_key_bindings_is_kept_and_checked() {
     let function: String = String::from(
         "function fish_user_key_bindings; bind enter 'echo > $HOME/mine' execute; end",
     );
-    let mut session = Session::start(
+    let mut session = Session::start_observed(
         Shell::Fish,
         &[("r.jsonc", ASK)],
         std::slice::from_ref(&function),
     );
     session.type_line("touch typed");
-    session.answer("1");
-    for name in ["changed", "mine"] {
-        let made: PathBuf = session.home().join(name);
-        assert!(
-            session.wait_for_file(&made, Duration::from_secs(5)),
-            "{name}: {:?}",
-            session.output()
-        );
-    }
+    let changed = session.home().join("changed");
+    session
+        .answer_until_file("1", &changed)
+        .expect("run the selected command");
+    assert!(
+        session.home().join("mine").exists(),
+        "the old fish binding did not run"
+    );
     assert_none_exist(&session, &["typed"], "fish");
 }

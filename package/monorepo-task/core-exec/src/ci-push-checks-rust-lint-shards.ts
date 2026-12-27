@@ -17,7 +17,7 @@ import {
   DEFAULT_RUST_LINT_MILLISECONDS,
   RUST_LINT_MILLISECONDS,
 } from './ci-push-checks-rust-lint-times.data.ts';
-import { takesNamespaceMachine, } from './ci-push-checks-where-the-rust-jobs-run.ts';
+import { namespaceMachineCountOf, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 
 //region The measured shard sizing
 
@@ -33,11 +33,12 @@ export const RUST_LINT_SHARD_TARGET_MILLISECONDS: number = 1_200_000;
 export const RUST_LINT_SETUP_MILLISECONDS: number = 180_000;
 
 /**
- How many times faster one Namespace machine of 16 processors lints than the list of GitHub's measured times says. All 91
- crates took 623 seconds there on 2026-12-26 with nothing built before (run 51946926452), where the list sums to 4,727.
- With what the last run built it took 264 (run 51948528397).
+ How many times faster one Namespace machine of 16 processors lints than the list of GitHub's measured times says. In
+ runs 52069167487 and 52071599303 of 2026-12-27 UTC the crates each run linted list 4,278 and 4,267 seconds, with
+ `package/system-monitor/app` at its 410 seconds, and the Clippy step took 765 and 835 seconds, 5.6 and 5.1 times faster.
+ Rounded down to five.
  */
-export const RUST_LINT_TIMES_FASTER_ON_NAMESPACE: number = 7;
+export const RUST_LINT_TIMES_FASTER_ON_NAMESPACE: number = 5;
 
 /**
  How many times longer crates take on a GitHub machine than their listed times say when a run lints a part of them. The
@@ -159,14 +160,25 @@ export function rustLintShardMatrixOf({
   readonly packages: string;
   readonly runnerName?: string;
 },): string {
-  if (takesNamespaceMachine({
+  /**
+   The selected crates, each once.
+   */
+  const folders = orderedCrateFoldersOf(listedFoldersOf({ packages, },),);
+  /**
+   What they are estimated to take on the list.
+   */
+  const estimated = estimatedMillisecondsOf(folders,) * RUST_LINT_TIMES_LONGER_IN_A_PART_RUN;
+  /**
+   How many Namespace machines the check takes.
+   */
+  const machines = namespaceMachineCountOf({
     // A run over every crate is far beyond the saving that pays with or without the factor.
-    estimatedMilliseconds: estimatedMillisecondsOf(
-      orderedCrateFoldersOf(listedFoldersOf({ packages, },),),
-    ) * RUST_LINT_TIMES_LONGER_IN_A_PART_RUN,
+    estimatedMilliseconds: estimated,
     timesFaster: RUST_LINT_TIMES_FASTER_ON_NAMESPACE,
     runnerName,
-  },)) return namespaceMachineMatrix();
+    packageCount: folders.length,
+  },);
+  if (machines > 0) return namespaceMachineMatrix({ machines, },);
   return shardMatrixOf({ shards: rustLintShardCountOf({ packages, },), },);
 }
 

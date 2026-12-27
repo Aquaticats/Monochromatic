@@ -2689,7 +2689,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-system-monitor-app"
-version = "0.3.0-alpha.3"
+version = "0.3.0-alpha.4"
 dependencies = [
  "anyhow",
  "monochromatic-dash-layout",

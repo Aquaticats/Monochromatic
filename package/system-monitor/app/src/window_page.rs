@@ -61,6 +61,13 @@ use crate::placing::{
     Area,
     Placed,
 };
+/// Names as they stand in the settings file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { namesForTheFile } from './settings_text.ts';
+/// ```
+use crate::settings_text::names_for_the_file;
 /// Seconds as text.
 ///
 /// In TS you'd write (pseudocode):
@@ -131,6 +138,7 @@ fn choices_of(page: &Page) -> WindowChoices {
             None => -1,
         },
         span_text: choices.span.map_or_else(String::new, span_text).into(),
+        names: names_for_the_file(&page.names_of_selected()).into(),
         can_undo: page.can_undo(),
         can_redo: page.can_redo(),
         can_reset: !page.is_as_at_first(),
@@ -229,7 +237,8 @@ pub fn show_page(
     arranging.set_drag_text(drag_text(page).into());
     arranging.set_message(page.message().unwrap_or_default().into());
     // `cast_signed` reads the same bits as a number with a sign, because the window knows no other kind.
-    arranging.set_message_number(page.change().cast_signed());
+    arranging.set_message_number(page.message_number().cast_signed());
+    arranging.set_can_take_message_back(page.can_take_the_message_back());
     arranging.set_choices(choices_of(page));
     arranging.set_common_span(state.monitor.common_span_text().into());
     let mut hidden: Vec<HiddenGraph> = Vec::new();

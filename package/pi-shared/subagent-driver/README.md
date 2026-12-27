@@ -2149,7 +2149,8 @@ It takes these options:
   the note the launcher itself writes there before it starts the driver,
   and `bin/`,
   the folder holding the run's own `podman`,
-  which the launcher makes there just before it asks for the unit,
+  which the launcher makes there just before it asks for the unit
+  and the driver makes there when it starts a run whose launcher did not,
   and no run writes over one.
   The refusal names the folder and what it found there,
   and offers three ways out:
@@ -2652,6 +2653,8 @@ and it reads the manager's environment rather than the run's.
 The launcher resolves the account's own `podman` once from the session's path when it makes the run's `bin/` folder,
 and writes that path in `bin/account-podman.json` beside its `podman` link
 (`src/the-account-podman-of-a-run.ts`).
+The driver also makes that folder and puts it first on Pi's `PATH` (`src/environment-of-a-run.ts`),
+so a run started by `drive-pi-subagent` directly reaches the run's own podman too.
 The hand-over reads that record before it falls back to the `PATH` it was started with,
 so a hand-over started with no `PATH`,
 as Pants fingerprints a `system_binary` candidate,
@@ -6718,15 +6721,15 @@ No test reaches GitHub and no test waits longer than the options make it wait.
   a link named `podman` to the package's `hand-a-podman-command-to-the-manager` entry
   (`src/podman-for-a-run.ts`),
   and `account-podman.json`,
-  which names the account's own `podman` the launcher resolved from the session's path,
-  with the `bin` folder put first on the `PATH` of every unit of the run;
+  which names the account's own `podman` the launcher or driver resolved from the session's path,
+  with the `bin` folder put first on the `PATH` of every unit of the run and on Pi's `PATH`;
   that entry hands the command to the account's manager and refuses one that would reach a container another run owns
   (the section "The unit is started with the checkout read-only" states what it refuses and the status a refusal ends
   with).
   The link's mode is left alone,
   because `chmod` on its path would change the entry file's mode in the checkout,
   and a symbolic link's own permission bits do not decide whether it runs.
-  The launcher makes it just before it asks for the unit,
+  The launcher makes it just before it asks for the unit and the driver makes it too when a run starts without one,
   so the driver's check for an earlier attempt's records leaves it out
   (`isARecordOfAnEarlierAttempt` in `src/write-summary.ts`).
 - `session.json`:
@@ -7165,8 +7168,16 @@ because they hold provider keys in clear and the rules file names both;
 the shell start-up files
 (`~/.bashrc`,
 `~/.bash_profile`,
-`~/.profile`),
+`~/.profile`,
+zsh's `.zshrc`,
+`.zshenv` and `.zprofile` under `ZDOTDIR` or the home folder,
+fish's `config.fish`,
+`conf.d/*.fish` and `fish_variables` under `XDG_CONFIG_HOME` or `~/.config`,
+and PowerShell 7's `profile.ps1` and `Microsoft.PowerShell_profile.ps1` there too),
 because a token exported for a terminal lives there and `sed -n '40,70p' ~/.bashrc` was one leak;
+the reader gives each shell's exported assignment its own quoting and escapes
+or stops the run when it cannot read a credential line exactly,
+and a file that is not there is no source while one that cannot be read stops the run;
 and the driver's own environment's credential-named variables,
 because `environment-without-credentials.ts` takes them out of Pi's environment
 while an ancestor process still holds them,
@@ -9211,19 +9222,15 @@ Two of the 81 unit test files import no built copy
 they run `.ts` stand-ins and the environment launcher itself.
 Until 2026-12-19 the one guard test in
 `package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`
-held this package and the 22 others to declaring a build step on tasks that read that copy.
-The owner's answer of 2026-12-19 called that premise "invalid under our model"
-and chose "Remove guard and build steps (Recommended)";
-the guard and those build steps are removed
-(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-section "Unit tests read the build,
-and a test task builds nothing").
+held this package and the 22 others to declaring a build step on tasks that read that copy;
+it was removed then,
+with those build steps
+([the owner's answer](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#unit-tests-read-the-build-and-a-test-task-builds-nothing)).
 A test task builds nothing:
 `test.unit` declares no build step in its committed Pants target,
 unit tests import the built `dist`,
 and `//:buildAndTest` builds and then tests
-(`.agents/skills/testing-practices/SKILL.md`,
-section "Test framework").
+([the testing skill](../../../.agents/skills/testing-practices/SKILL.md#test-framework)).
 Until 2026-12-19 the task depended on `:build`,
 which built the package before the first test file started;
 the cost was one build in every run of the task,

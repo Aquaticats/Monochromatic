@@ -188,6 +188,8 @@ use symphonia::core::formats::{
     Track,
     TrackType,
 };
+/// Import the time base type for packet timestamps.
+use symphonia::core::units::TimeBase;
 
 /// What:
 ///      `use symphonia::core::io::{MediaSource, MediaSourceStream};` imports two io types.
@@ -262,6 +264,9 @@ use truepeak_core::seek_to_the_place::{
 #[path = "decode_seek.rs"]
 mod seeking;
 
+/// The test counter of reopened readers.
+#[cfg(test)]
+pub(crate) use seeking::reopens;
 /// What:
 ///     `pub(crate) use` hands these two on to the rest of this crate under the name of this module.
 /// Why:
@@ -272,22 +277,15 @@ mod seeking;
 /// export { placeOf, seekFormat } from "./decode_seek";
 /// ```
 pub(crate) use seeking::{
+    format_of,
     place_of,
+    reopen_after_the_end,
     seek_format,
 };
-
-/// What:
-///     Import the two functions only this module uses.
-/// Why:
-///     The `seek` method of `SymphoniaSource` needs them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { formatOf, reopenAfterTheEnd } from "./decode_seek";
-/// ```
-use seeking::{
-    format_of,
-    reopen_after_the_end,
+/// The shared container helpers used by the decoder and Opus source.
+pub(crate) use truepeak_core::held_container::{
+    container_duration_secs,
+    frames_from_ticks,
 };
 
 /// What:
@@ -457,110 +455,12 @@ pub trait Source: Send {
     ) -> Result<(), PlayerError>;
 }
 
-/// What:
-///      `pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError>`.
-///  `Box<dyn Source>` is an owning pointer to a heap value whose concrete type is erased to
-///           "something implementing `Source`" (dynamic dispatch).
-///  Siblings:
-///  `Rc<dyn Source>` / `Arc<dyn Source>` are SHARED pointers;
-///  we use `Box` because exactly one owner
-///           (the engine) holds the source.
-/// Why:
-///       Open a file by path,
-///  build a hint from its extension,
-///  then hand it to the shared probe/route tail.
-///  Used by path-based callers and tests;
-///  the on-device engine uses `open_borrowed_fd` instead.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function open(path: string): Source { ... }
-/// ```
-pub fn open(path: &Path) -> Result<Box<dyn Source>, PlayerError> {
-    // What:     `File::open(path)?`. `File::open` returns `Result<File, io::Error>`; the `?`
-    //           operator UNWRAPS the `Ok` value, or RETURNS the error early (converting it
-    //           to `PlayerError` via our `From` impl).
-    // Why:      Get an OS handle to the audio file, or bail with an i/o error.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const file = await fsOpen(path);
-    // ```
-    let file = File::open(path)?;
-
-    // What:     `let mut hint = Hint::new();`. `Hint::new()` is a constructor returning an
-    //           empty hint. `mut` marks the binding mutable so we can add the extension below.
-    // Why:      A starting point to tell the prober the file's extension.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const hint = new Hint();
-    // ```
-    let mut hint = Hint::new();
-
-    // What:     `if let Some(ext) = path.extension().and_then(|e| e.to_str())`.
-    //           `path.extension()` returns `Option<&OsStr>` (the extension, or `None`).
-    //           `.and_then(OsStr::to_str)` runs the method only if present; `e.to_str()`
-    //           converts the OS string to `Option<&str>` (fails on non-UTF-8). `if let
-    //           Some(ext) = ...` runs the body only when both succeeded, binding the inner
-    //           `&str` to `ext`. `OsStr::to_str` is passed by path.
-    // Why:      Feed the extension as a hint so probing is fast/reliable.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const ext = extname(path).replace(/^\./, "");
-    // if (ext) hint.withExtension(ext);
-    // ```
-    if let Some(ext) = path.extension().and_then(std::ffi::OsStr::to_str) {
-        // What:     `hint.with_extension(ext);` records the extension on the hint.
-        // Why:      Gives the prober a strong signal of the container format.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // hint.withExtension(ext);
-        // ```
-        hint.with_extension(ext);
-    }
-
-    // What:     `open_media_source(Box::new(file), hint)`. `Box::new(file)` heap-allocates
-    //           the `File` and ERASES its concrete type to the `dyn MediaSource` trait object
-    //           the tail wants. No trailing `;`, so this is the function's tail expression and
-    //           its `Result` becomes our return value.
-    // Why:      Delegate the probe-and-route work to the one shared place, passing the file as
-    //           a generic media source plus the extension hint.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return openMediaSource(file, hint);
-    // ```
-    return open_media_source(Box::new(file), hint);
-}
-
-/// What:
-///      `pub fn open_media_source(source: Box<dyn MediaSource>, hint: Hint) -> Result<Box<dyn Source>, PlayerError>`.
-///           The shared probe-and-route tail.
-///  `source` is an owning,
-///  heap,
-///  type-erased media source (a `File`,
-///  or an fd wrapped in a `File`);
-///  we take it BY VALUE (moved in) because the stream below consumes it.
-///  `hint` is also moved in.
-///  `Box<dyn Source>` is the single-owner boxed decoder (siblings `Rc`/`Arc` would be shared;
-///  one owner suffices).
-/// Why:
-///       Both the path entry (`open`) and the fd entry (`open_borrowed_fd`) need identical
-///           probe + track-routing logic;
-///  keeping it here means the format detection lives in exactly one place.
-///  The fd path carries no filename,
-///  so its caller passes an empty `Hint` and relies on symphonia's content sniffing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function openMediaSource(source: MediaSource, hint: Hint): Source { ... }
-/// ```
-pub fn open_media_source(
+/// The same probe and route,
+/// given the held file the source reads when there is one.
+pub(crate) fn open_media_source_with_held(
     source: Box<dyn MediaSource>,
     hint: Hint,
+    held: Option<monochromatic_file_read_ahead::HeldFile>,
 ) -> Result<Box<dyn Source>, PlayerError> {
     // What:     `MediaSourceStream::new(source, Default::default())`. `source` is the already
     //           boxed media source, moved in. `Default::default()` builds the default options
@@ -667,6 +567,7 @@ pub fn open_media_source(
         // ```
         (track.id, audio_params.codec == CODEC_ID_OPUS, track.clone())
     };
+    truepeak_core::held_container::limit_held_picture(held.as_ref(), format.as_ref(), &track);
 
     // What:     `if is_opus { ... } else { ... }`. Branch on the Opus flag computed above
     //           (the `track`/`format` borrow has ended, so `format` can move).
@@ -723,6 +624,15 @@ pub fn open_media_source(
         return Ok(Box::new(symphonia_source));
     }
 }
+
+/// Opens a track by path or media source.
+#[path = "decode_open_by_path.rs"]
+mod decode_open_by_path;
+/// Re-export the path and media-source openers.
+pub use decode_open_by_path::{
+    open,
+    open_media_source,
+};
 
 /// What:
 ///      `pub fn open_borrowed_fd(fd: RawFd) -> Result<Box<dyn Source>, PlayerError>`.
@@ -808,6 +718,11 @@ pub fn open_borrowed_fd(fd: RawFd) -> Result<Box<dyn Source>, PlayerError> {
     // const file = fileFromFd(owned);
     // ```
     let file = File::from(owned);
+    if let Some(held) = crate::read_ahead_held_file::joined_for_file(&file) {
+        let length = file.metadata().ok().map(|found| return found.len());
+        let source = crate::read_ahead::reader_source(&held, length);
+        return open_media_source_with_held(Box::new(source), Hint::new(), Some(held));
+    }
 
     // What:     `opened_from_held(&file)` answers a media source over the engine's held file
     //           when it holds this same unchanged open file.
@@ -943,6 +858,9 @@ struct SymphoniaSource {
     /// format: FormatReader;
     /// ```
     format: Option<Box<dyn FormatReader>>,
+    /// The track's time base,
+    /// for packet timestamps.
+    time_base: Option<TimeBase>,
     /// What:
     ///      `decoder: Box<dyn AudioDecoder>`.
     ///  Owning,
@@ -1172,6 +1090,7 @@ impl SymphoniaSource {
         // const nFrames = track.numFrames;
         // ```
         let n_frames = track.num_frames;
+        let time_base = track.time_base;
 
         // What:     `let spec = AudioSpec { rate, channels: channels as u16, duration_secs: 0.0 };`.
         //           Struct literal; `channels as u16` narrows the `usize` count to our `u16`
@@ -1198,6 +1117,7 @@ impl SymphoniaSource {
         // ```ts
         // const source = new SymphoniaSource(format, decoder, trackId, spec, null, nFrames);
         // ```
+        let container_duration = container_duration_secs(format.as_ref());
         let mut source = SymphoniaSource {
             format: Some(format),
             decoder,
@@ -1205,6 +1125,7 @@ impl SymphoniaSource {
             spec,
             pending: None,
             n_frames,
+            time_base,
             origin: None,
             place: None,
             ended: false,
@@ -1256,14 +1177,8 @@ impl SymphoniaSource {
             // return n / r;
             // ```
             (Some(n), r) if r > 0 => n as f64 / r as f64,
-            // What:     `_ => 0.0`. Otherwise unknown duration.
-            // Why:      Avoid divide-by-zero / unknown.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return 0;
-            // ```
-            _ => 0.0,
+            // Matroska and WebM state their length in the container rather than a frame count.
+            _ => container_duration.unwrap_or(0.0),
         };
 
         // What:     `source.spec.duration_secs = duration_secs;`. Store the computed length on
@@ -1340,48 +1255,50 @@ impl SymphoniaSource {
             // ```ts
             // if (!this.format) return [];
             // ```
-            let Some(format) = self.format.as_mut() else {
-                return Ok(Vec::new());
-            };
-            let packet = match format.next_packet() {
-                // What:     `Ok(Some(p)) => p`. A packet was produced; unwrap it.
-                // Why:      Something to consider.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // packet = p;
-                // ```
-                Ok(Some(p)) => p,
-                // What:     `Ok(None) => return Ok(Vec::new())`. End of stream -> empty Vec
-                //           (our EOF signal to callers).
-                // Why:      Normal end of file.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return [];
-                // ```
-                Ok(None) => {
-                    // Remembered, because a seek from here may need the reader opened again.
-                    self.ended = true;
+            let packet = {
+                let Some(format) = self.format.as_mut() else {
                     return Ok(Vec::new());
+                };
+                match format.next_packet() {
+                    // What:     `Ok(Some(p)) => p`. A packet was produced; unwrap it.
+                    // Why:      Something to consider.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // packet = p;
+                    // ```
+                    Ok(Some(p)) => p,
+                    // What:     `Ok(None) => return Ok(Vec::new())`. End of stream -> empty Vec
+                    //           (our EOF signal to callers).
+                    // Why:      Normal end of file.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // return [];
+                    // ```
+                    Ok(None) => {
+                        // Remembered, because a seek from here may need the reader opened again.
+                        self.ended = true;
+                        return Ok(Vec::new());
+                    }
+                    // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
+                    //           reset-required (e.g. chained Ogg) as end-of-track.
+                    // Why:      End cleanly instead of resetting.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (e.kind === "ResetRequired") return [];
+                    // ```
+                    Err(Error::ResetRequired) => return Ok(Vec::new()),
+                    // What:     `Err(e) => return Err(e.into())`. `.into()` converts and propagates.
+                    // Why:      Surface genuine demux failures.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // throw toPlayerError(e);
+                    // ```
+                    Err(e) => return Err(e.into()),
                 }
-                // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
-                //           reset-required (e.g. chained Ogg) as end-of-track.
-                // Why:      End cleanly instead of resetting.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (e.kind === "ResetRequired") return [];
-                // ```
-                Err(Error::ResetRequired) => return Ok(Vec::new()),
-                // What:     `Err(e) => return Err(e.into())`. `.into()` converts and propagates.
-                // Why:      Surface genuine demux failures.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // throw toPlayerError(e);
-                // ```
-                Err(e) => return Err(e.into()),
             };
 
             // What:     `if packet.track_id != self.track_id { continue; }`. Skip packets from
@@ -1405,10 +1322,11 @@ impl SymphoniaSource {
             // ```ts
             // const startsAt = packet.pts + packet.trimStart;
             // ```
-            let starts_at = packet
+            let ticks = packet
                 .pts
                 .get()
                 .saturating_add(i64::try_from(packet.trim_start.get()).unwrap_or(0));
+            let starts_at = frames_from_ticks(self.time_base, self.spec.rate, ticks);
             // What:     `get_or_insert` stores the value only when there is none yet.
             // Why:      The first packet of the track marks second 0, also when it cannot be decoded.
             //
@@ -1416,7 +1334,7 @@ impl SymphoniaSource {
             // ```ts
             // this.origin ??= startsAt;
             // ```
-            self.origin.get_or_insert(starts_at);
+            self.origin.get_or_insert(starts_at.max(0));
 
             // What:     `match self.decoder.decode(&packet) { ... }`. Decode the packet;
             //           `&packet` lends it read-only. Returns a `GenericAudioBufferRef` (an
@@ -1721,12 +1639,7 @@ impl Source for SymphoniaSource {
         // ```ts
         // if (!this.format) throw new PlayerError("no reader");
         // ```
-        let Some(format) = self.format.as_mut() else {
-            return Err(PlayerError::Unsupported(
-                "seek: the file is not open".to_string(),
-            ));
-        };
-        // What:     `seek_format(format.as_mut(), ...)` lends the demuxer to the shared helper,
+        // What:     `seek_format(&mut self.format, ...)` lends the demuxer to the shared helper,
         //           and `Some(...)` stores "a place to reach".
         // Why:      The frames between where the demuxer lands and the place are dropped while decoding.
         //
@@ -1734,7 +1647,7 @@ impl Source for SymphoniaSource {
         // ```ts
         // seekFormat(this.format, this.trackId, place); this.place = place;
         // ```
-        seek_format(format.as_mut(), self.track_id, place)?;
+        seek_format(&mut self.format, self.track_id, place)?;
         self.place = Some(place);
 
         // What:     `self.decoder.reset();`. Clears the decoder's internal state so it does

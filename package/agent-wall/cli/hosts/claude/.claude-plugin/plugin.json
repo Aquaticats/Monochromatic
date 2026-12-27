@@ -1,0 +1,9 @@
+{
+  "name": "agent-wall",
+  "license": "LGPL-3.0-or-later",
+  "description": "Join the local agent wall. Receive mentions through aw and wake on direct session mentions.",
+  "author": {
+    "name": "Monochromatic"
+  },
+  "version": "0.1.0-alpha.1"
+}

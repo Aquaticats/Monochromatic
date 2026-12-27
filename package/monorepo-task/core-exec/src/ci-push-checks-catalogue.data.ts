@@ -770,6 +770,31 @@ const FUZZ_CHECKS: readonly PushCheck[] = [
 
 //endregion The fuzz check
 
+//region The guard inspections check
+
+/**
+ The guard inspections of the source navigator, found from the case lists of `package/ide/app/bin` and run at night.
+
+ Its cases are selected one by one (`ci-push-checks-guard-inspections.ts`), so its `reads` names every package folder;
+ it runs in its own sharded job. No push starts it, so its record is the daily runs'.
+ */
+const GUARD_INSPECTION_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'guard-inspections',
+    title: 'run the guard inspections that read something changed since their last pass',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'guard-inspections',
+    marker: `${MARKER_MASTHEAD}-guard-inspections-v1`,
+    reads: ['package/',],
+    wholeTree: false,
+    alwaysRun: false,
+    nightly: true,
+  },
+];
+
+//endregion The guard inspections check
+
 //region The heavy checks on Linux
 
 /**
@@ -1066,6 +1091,8 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/test-harness/core/src/refuse-a-test-file-that-ran-no-test.ts',
   'package/monorepo-task/core-exec/src/rust-closure-preparation-repository.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-types.ts',
+  // The key reads the lock rows the two cached Rust tasks use through this reader.
+  'package/monorepo-task/core-exec/src/ci-push-checks-tool-lock-rows.ts',
   // The job follows the app's crates through these to hold the list its Rust cache key is made of.
   'package/monorepo-task/core-exec/src/ci-push-checks-cargo-tables.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-error.ts',
@@ -1266,6 +1293,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...RUST_TEST_CHECKS,
   ...CONTAINER_TEST_CHECKS,
   ...FUZZ_CHECKS,
+  ...GUARD_INSPECTION_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,

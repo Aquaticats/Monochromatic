@@ -200,11 +200,9 @@ Disposable tests replace those adapters without production environment overrides
 
 ## Other processes changing files
 
-No check or lock the wrapper takes excludes another program from changing the same files in the same moment,
-and the wrapper builds nothing further against it:
-a rename or a replacement of a path,
-a write through an open file or a shared mapping,
-and an edit between a check and the step that relies on it are accepted risk in every command and in the commit service.
+No check or lock the wrapper takes excludes another program from changing the same files in the same moment;
+[the README](README.md#other-processes-changing-files) states the accepted risk once for the whole program,
+including that the wrapper builds nothing further against it.
 The owner's decision of 2026-11-03T00:15:33-05:00 is that a race another program causes is not the wrapper's to close,
 and that using a command or the program means accepting the risk;
 the wrapper states the risk plainly and keeps fixing its own
@@ -3008,14 +3006,10 @@ which is the accepted risk of other processes changing files,
 and neither is a defect of this command alone.
 
 Other processes:
-nothing in the command or the program excludes another process from changing the worktree while a command works on it.
-A rename or replacement mid-operation,
-a write through an open file or a shared mapping,
-and an edit between a check and the step that relies on it are accepted risk,
-stated in the help text,
-in one notice on standard error before the conversion runs,
-and in the README;
-"Other processes changing files" states it for the whole program.
+the accepted risk of another process changing the worktree while a command works on it is stated in
+[the README's "Other processes changing files"](README.md#other-processes-changing-files),
+in this command's help text,
+and in one notice on standard error before the conversion runs.
 The guards that cost little stay:
 the claim,
 the identity checks,
@@ -4267,7 +4261,8 @@ every other line,
 including one from a path on this computer (`.`,
 a folder,
 `file://`) and one that cannot be read or understood,
-stays and is asked of as before.
+stays and is asked of as before,
+because the other place may be gone.
 A detached `HEAD` is read in both stores:
 a repository whose references are files keeps the object name in that record,
 and a reftable repository keeps `ref: refs/heads/.invalid` in a linked worktree's record whatever its state,
@@ -4499,6 +4494,7 @@ including one from a path on this computer (`.`,
 a folder,
 `file://`) and one that cannot be read or understood,
 stays and is asked of as before,
+because the other place may be gone,
 and the examination and removal the merge cannot make are handed to the commit service as one `landed-sweep` item
 (`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal.rs`,
 `src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over.rs`):
@@ -5132,6 +5128,7 @@ root,
 program or command line names the folder keeps it,
 and is named in the reason;
 what the service cannot see keeps nothing.
+The question is asked in a container or sandbox as outside one.
 The question covers a landed sweep,
 a handed-over worktree removal,
 a ZFS clone's included,
@@ -6338,12 +6335,10 @@ What its answers mean for a person:
   A skip is not a pass:
   nothing was proved about the account's namespaces,
   and the person sees that in the line.
-  `doctor` reports the same skip without running an add:
-  the call,
-  the number it answered,
-  the three settings,
-  the reason the kernel answers there,
-  and what the person can do about it
+  `doctor` reports the same skip without running an add,
+  with the same call,
+  number and remedy;
+  [Doctor](#doctor) lists the four lines it prints
   (`src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/`).
 - Every other answer refuses that add's managed attach and prints one line:
   `managed add refused: the account companion's <step> failed: <what failed>;
@@ -8412,7 +8407,9 @@ a removal goes without a force in the four states where the files are clean and 
 and the other five stay refused
 (the question is in `doc/handover/questions-for-the-owner.md`,
 "Nine shapes Git removes without a force and the wrapper's cleanliness proof refuses";
-the answer is carried by the round's brief until the coordinating session records it).
+the answer is recorded in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A worktree removal follows Git without a force in four states: \"Follow Git for four\"").
 A removal without a force refuses at least what Git's own removal refuses.
 Which of the states Git's own removal deletes without a force are passed here is
 the owner's answer and not this proof's own reading:
@@ -8644,9 +8641,7 @@ which this release's management grammar admits.
 A removal whose plan has head `owed` cannot be cancelled,
 and `cancel-worktree-removal` says plainly that this removal cannot be cancelled.
 
-A removal's plan whose head is `owed` records a clone whose folder and Git entry are already gone
-and whose destruction waits for the last copy of its mount.
-The commit service takes that plan up after its upkeep and destroys the clone when the last copy is gone.
+The commit service takes an owed plan up after its upkeep and destroys the clone when the last copy is gone.
 It destroys the clone's live snapshots newer than its own creation transaction group,
 not the snapshot names the plan recorded,
 because hourly snapshots can rotate while the clone waits,
@@ -9393,19 +9388,13 @@ a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
 and a holder of a kind the table does not end by ending its blockers) and ends nothing.
-A read the holder scan could not finish is not one of them:
-by the owner's answer of 2026-12-01 no unfinished read of the scan stops a two-force removal,
-at either placement,
-and the report prints how many reads were unfinished
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"One answer of 2026-12-01:
-no unfinished read of the holder scan stops a two-force removal").
 Those are the reads `the_tasks_the_act_weighs`
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`)
 makes,
 with no never-end set,
 requester or plan,
 which is what lets them run before the unmount as well as after the plan.
+A read the holder scan could not finish makes none of these refusals.
 A two-force removal therefore reads this account's holders twice before the unmount
 and once after the plan.
 One scan of the mount namespaces answers the two positions before the unmount,
@@ -9667,17 +9656,8 @@ The executable therefore builds the arm itself and threads it down every frame o
 and the seam it travels by lives in `foundation`
 (`src/the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/the_holders_a_forced_removal_hands_over.rs`),
 which every one of those frames already names.
-The count reaches the arm in three places,
-and only two forces reach it at all:
-`the_read_and_its_refusals_before_the_locks_answer`,
-before the entry answers a person's lock and asks the root handler for the unmount,
-and `end_the_holders_the_read_passed`,
-after the last refusal the removal can make from a read and before that request,
-both over the holders one fresh scan saw;
-and `before_the_removal_acts` once,
-after the entry unmounted the clone and wrote the plan,
-and before this removal's first destroy,
-over the holders a second fresh scan saw.
+Only two forces reach the arm at all:
+the count reaches it at the two positions before the unmount and at `before_the_removal_acts` after the plan.
 At one force or none the removal's entry stops at those holders after the plan,
 with the sentence that says the clone stays unmounted and names `cancel-worktree-removal`,
 and the root handler's unmount turn has already refused a holder its own scan named
@@ -12829,7 +12809,8 @@ The propagation service's reload reaches the step as well,
 because that service asks the boot gate to reload,
 and the gate's `ExecReload=` runs `boot-reconcile`.
 
-An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared.
+An unmount at a slot reaches the copies other mount namespaces hold only when the checkout's mount is shared,
+as the real-pool trial showed.
 A checkout an older boot made private is made shared here,
 so it changes over at the next root run or boot:
 
@@ -12871,6 +12852,7 @@ so it changes over at the next root run or boot:
   the act that refused and the kernel's error number.
   A refusal files no receipt and still writes the record,
   and the writer reads its own record back before it calls the write done.
+  `doctor` will print it beside the live tag once its line is wired.
 
 When root's copy of the program is older than `0.6.1-alpha.110`,
 a private checkout refused by an attach or reported by `doctor` names that copy and the commands that replace it first,
@@ -12885,6 +12867,7 @@ slave and unbindable,
 and one that is not the checkout's,
 each driven through the step as root,
 beside the measurement of the provisional systemd trigger the accepted design asks for.
+This release ships neither the trigger nor its findings.
 
 #### Which ZFS events run a sweep
 
@@ -14246,11 +14229,9 @@ question tool,
 2026-11-09,
 verbatim) "Make it,
 hold until lock goes (Recommended)":
-the commit is written and kept on a side ref,
-the command exits `0`,
-says the branch has not moved yet and names the lock,
-and the worktree's service or a command in that worktree moves the branch once the lock is gone
-(see "A commit held behind a reference lock").
+the commit is kept on a side ref and the command exits `0`.
+[A commit held behind a reference lock](#a-commit-held-behind-a-reference-lock)
+gives what the command says and how the branch moves once the lock is gone.
 
 The acceptance bar for the merge the auto-push makes to reconcile a rejected push,
 for a `git merge` the person types,
@@ -14627,15 +14608,15 @@ fails with status `2` and changes nothing.
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,
 says that the merge is not saved,
-where the person's own bytes are kept,
-and that the next git command puts them back and leaves the merge to them.
+and says where the person's own bytes are kept;
+[the README](README.md#a-merge-saved-for-a-later-command) has what the command says then.
 A branch that moved while the merge was prepared is the one ending of this path that refuses:
-no command can finish a merge built on a head the branch no longer names,
-so the merge is neither applied nor saved,
-and the command exits nonzero saying the branch moved and that running the merge again is safe
+the merge is neither applied nor saved,
+and the command exits with status 2
 (owner,
 issue 6473,
-2026-11-25).
+2026-11-25);
+[the README](README.md#a-branch-that-moved-while-the-merge-was-prepared) gives the line a person reads.
 The line each of these prints states the state the settle read:
 the branch it found,
 what of the merge is in the index and the worktree,
@@ -15019,26 +15000,38 @@ which is never the merge's entry.
 A merge over that work that would open an editor opens it here
 (`default_edit_option`,
 `builtin/merge.c`;
-`src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_editor.rs`):
+`src/merging_without_touching_your_files/reading_the_checkout_where_a_merge_or_pull_would_write/merge_isolation_editor.rs`).
+Native Git performs the merge before the editor opens,
+so over the person's own work it refuses before anything is edited;
+this wrapper opens the editor itself:
 the message Git writes is put in `<git-dir>/MERGE_MSG` with the help lines Git adds under it,
 the program `git var GIT_EDITOR` names runs on it with this command's terminal and no ceiling,
-and its arguments are the words of that command line made here as a shell makes them,
-because the wrapper starts no shell and writes no shell text (`merge_isolation_editor_words.rs`);
+and its arguments are the words of that command line made here as a shell makes them:
+blanks separate them,
+single quotes hold their bytes,
+double quotes hold theirs,
+and a backslash escapes the next byte,
+because the wrapper starts no shell and writes no shell text (`merge_isolation_editor_words.rs`),
+so `code --wait` and `emacsclient -nw` work as under Git;
 a line that asks for an expansion,
 a tilde,
 a glob,
 a control operator or a comment is not guessed and stays native Git's whole,
 and what it leaves is cleaned with `git stripspace --strip-comments`,
 which is `COMMIT_MSG_CLEANUP_ALL`.
-A comment character other than `#` opens the message alone,
+A comment character other than `#` (`core.commentChar`,
+`core.commentString`) opens the message alone,
 because the help lines would not be stripped then.
 The message is written once per command,
-so a round made again on a moved branch keeps what the person typed.
+so a round made again on a moved branch keeps what the person typed
+and never asks the person to type it twice.
 `--no-edit` and `-m` keep the editor shut,
 as in Git,
 and a merge over a checkout whose own paths are clean that would open an editor stays native Git's whole,
 as does one started with `--edit`.
-A message left empty and an editor that fails are refusals that change nothing and exit 1.
+A message left empty and an editor that fails are refusals that change nothing and exit 1,
+with the reason,
+and the message file goes either way.
 
 A path whose worktree entry is a directory,
 and an index that holds unmerged entries,
@@ -20389,18 +20382,12 @@ and otherwise the wrapper says what it found and prints the command that clears 
 - "You should (almost) never be waiting."
 - "Invoke real git as rarely as possible."
 - "Fix even pre-existing issues of the pkgs you own."
-- Git's own file-system monitor is off in the person's global configuration,
-  by the owner's decision of 2026-11-03
-  (see the README section "Git's own fsmonitor";
-  `git monochromatic-git-policy-cli doctor` says so),
-  and the Git the wrapper starts for its own work passes `-c core.fsmonitor=false`
-  (owner decision,
-  2026-11-10;
-  see "Real Git starts with traditional hooks off").
-  Nothing here sets,
+- Nothing here sets,
   unsets or pins `core.fsmonitor`,
   and no tier of the judgement counts the daemon's descriptors
-  or working directory as evidence of anything.
+  or working directory as evidence of anything
+  (the person's own configuration and the wrapper's Git are in
+  "Real Git starts with traditional hooks off" and the README section "Git's own fsmonitor").
 
 #### What Git guarantees about who holds a lock
 
@@ -21289,33 +21276,21 @@ and its queries.
 A command the person typed is forwarded and keeps the person's setting.
 Git's own file-watching daemon registers a watch on every directory of the work tree before it answers,
 and a Git that reads the index waits for it for up to `fsmonitor.startTimeout` (60 s by default),
-so a commit step must not depend on the daemon being there or starting;
-two steps of one commit waited 60 s each for it
+so a commit step must not depend on the daemon being there or starting
 (`doc/troubleshooting/git-fsmonitor-daemon-start-wait.md`).
 A program `core.fsmonitor` names is not reached by the hooks path or by any event switch
 (measured on Git 2.56.0,
 including with `hook.fsmonitor-watchman.enabled=false`),
 which is why the setting itself is passed.
-Owner decisions,
-in order,
-quoted with the date each was superseded:
-"To stop the fsmonitor program - we don't need to."
-(kept the wrapper from stopping the monitor;
-superseded 2026-11-03),
-"If git's fsmonitor is fundamentally broken and cannot be easily or meaningfully worked around,
-disable git's fsmonitor globally entirely and make doctor say so."
-(2026-11-03;
-recorded in `README.md`,
-"Git's own fsmonitor"),
-and,
-asked "Should the wrapper switch fsmonitor off for its own internal Git commands only?",
-"B:
-off for internal Git (Recommended)" (2026-11-10;
-`package/git-policy/cli/README.md`,
-"The wrapper's own Git and fsmonitor";
-that questions-file section left for it on 2026-11-19;
-this amends the decision of 2026-11-03,
-which stands for the person's own Git).
+The owner decided on 2026-11-10 that the wrapper's own Git passes `-c core.fsmonitor=false`
+(recorded under "Switch it off for the wrapper's own Git only (adopted 2026-11-10)" in
+`doc/troubleshooting/git-fsmonitor-daemon-start-wait.md`;
+that questions-file section left for it on 2026-11-19),
+which amends the decision of 2026-11-03 that stands for the person's own Git
+(recorded under "Disable the built-in monitor globally (adopted)" in the same document).
+The owner's first answer,
+"To stop the fsmonitor program - we don't need to.",
+kept the wrapper from stopping the monitor until the decision of 2026-11-03 superseded it.
 So the setting is off in the person's global configuration,
 `git monochromatic-git-policy-cli doctor` says so,
 and the wrapper still neither starts nor stops a monitor daemon.
@@ -23405,9 +23380,12 @@ and cannot be disabled or assigned a severity through repository config.
   (`git commit --message <text> -- <paths>`).
   The staging start whose words this reads runs under the C locale,
   so the finding appears whatever language the person's shell asks for,
-  and a token that itself holds Git's closing wording is named whole
+  and a token that itself holds Git's closing wording
+  (`x' did not match any files`) is named whole,
+  because only a wording that ends Git's line closes the refusal
   (`commit_pathspec_matching_nothing.rs`,
-  `private_index_request.rs`).
+  `private_index_request.rs`,
+  `caller_pathspec_request`).
   Every other failure of that staging start keeps its engine-failure report
   (issue 6283).
   The twenty commits that stopped inside that staging on 2026-11-10,
@@ -24610,13 +24588,16 @@ each record on its own,
 so a record that cannot be settled keeps only its own debt and is named while later records settle.
 A file whose bytes are an earlier commit's content and which carrying through the merge would have written conflict markers keeps the person's bytes whole,
 on both layers,
+with no markers written,
 is named on standard error with that earlier commit's short name,
-its merge's version stays in the merge commit,
+its merge's version stays in the merge commit and was not written into the file,
+its line names `git restore` for the merged content and `git commit --message <message> -- <file>` to keep this one,
 and the merge still lands with exit status 0.
 When a question of that look at history goes unanswered,
 the merge goes on and treats the file as any edit of the person's.
 A merge that Git can fast-forward is Git's own,
-and over such a file it ends with Git's refusal.
+and over such a file it ends with Git's refusal and changes nothing;
+`--no-ff` makes it a merge that carries the file.
 
 The notice names two commands that work:
 `git reset -- <paths>` to take the branch's content,
@@ -26367,7 +26348,8 @@ reset,
 clean,
 init) should drop `--quiet` too.
 No such run carries `--quiet` or `-q` where the option only hides messages or progress.
-Git's words are not discarded with the capture of the run:
+Git's words are not discarded with the capture of the run
+(`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/inner_git_words.rs`):
 the service records them as one entry at priority `info` in its log,
 which is the file of the worktree's service beside its address and a line in the journal
 under the identifier every entry of the service carries,
@@ -27556,14 +27538,8 @@ and stay;
 a program that is a hook event is switched off.
 `core.fsmonitor` is among them,
 and the wrapper's own Git passes `-c core.fsmonitor=false` rather than relying on the person's setting;
-a command the person typed keeps it:
-it is off in the person's global configuration
-(owner decisions,
-2026-11-03 and 2026-11-10,
-the later one asking "Should the wrapper switch fsmonitor off for its own internal Git commands only?"
-and answering "B:
-off for internal Git (Recommended)"),
-and `git monochromatic-git-policy-cli doctor` says so.
+a command the person typed keeps it
+("Real Git starts with traditional hooks off" states the decisions and the configuration).
 The configuration file has no command or executable field
 ([`Configuration`](README.md#configuration) in `README.md`),
 and a `postCommit` key is a configuration error
@@ -27827,19 +27803,9 @@ For injected commit-only semantics:
     A pathspec whose elements match no entry of the private index is refused as native Git refuses it:
     the `git add --update` start fails before anything lands,
     and its "pathspec ... did not match any files" sentence is reported as
-    the `explicit-path-commit/pathspec-matches-nothing` finding (see "Core finding event"),
-    which names the token the caller wrote and,
-    when that token begins with a hyphen,
-    says that options belong before `--` (`git commit --message <text> -- <paths>`).
-    A token that itself holds Git's closing wording
-    (`x' did not match any files`) is named whole,
-    because only a wording that ends Git's line closes the refusal.
-    Every other failure of that start stays an engine failure (`commit_pathspec_matching_nothing.rs`;
-    issue 6283).
-    The start whose sentence this is runs under `LC_ALL=C`,
-    so the reading holds under any locale the person's shell asks for
-    (`private_index_request.rs`,
-    `caller_pathspec_request`).
+    the `explicit-path-commit/pathspec-matches-nothing` finding,
+    which names the token the caller wrote and gives the `--` advice
+    (see [Core finding event](#core-finding-event)).
     An empty pathspec file stages nothing,
     as native Git commits nothing for one.
     A pathspec file with more bytes than one command line may carry is passed as a file with `git add --update`,
@@ -28175,15 +28141,26 @@ and the base writes each of its lines there once,
 the region resolves to the lines both sides kept,
 in the base's own bytes
 (`merged_deletions` in `src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge_deleted_lines.rs`).
+That holds for a region at the end of a file as well,
+whether the file's last line ends with a line end or has none,
+and whether the file's lines end with a line feed or with a carriage return and a line feed:
+the merge writes the lines' own bytes,
+so a file keeps the ending it has,
+and a merge that ends a file writes no line end that file did not hold.
 That is the union of the two sides' deletions,
 which a file of one record per line needs,
 and the word level cannot give it,
 because it loses which line is which and pairs one side's deleted line with the other side's kept line
 (issue 6529,
 merge `b928c5fa6999`,
-whose resolution `24f8c1947b` corrected by hand).
+whose resolution `24f8c1947b` corrected by hand;
+the allow list of a merge of 2026-11-27,
+whose record stays deleted in `24f8c1947b`).
 A base line written twice in the region is read by word:
 which copy a side deleted cannot be told there.
+That is the shape a file of one record per line reaches when it writes one record more than once:
+the words are merged rather than the records,
+so an answer that writes a record back would land with no marker for the person to read.
 Three rules refuse a word merge there rather than write a copy a side deleted.
 A region whose word merge would write more copies of a line the base held
 than the side that holds it fewer times than the base did still holds,
@@ -28567,11 +28544,9 @@ from the Git 2.56.0 source:
   when the rebase ends (`sequencer.c` lines 4980 and 5330).
 - `pull` runs `git merge` or `git rebase` as a child of Git (`builtin/pull.c` lines 525 and 750),
   out of the wrapper's reach,
-  except
-  for a pull that is stated to merge and read exactly,
-  which the wrapper splits into its fetch
+  except a pull the wrapper splits into its fetch
   and a `git merge FETCH_HEAD` of its own
-  (see "Merges and commits never fail");
+  (see [A merge in conflict is parked](#a-merge-in-conflict-is-parked));
   for every other pull the wrapper sees the pull's exit and its state files:
   `rebase-merge` or `rebase-apply` means the rebase,
   `MERGE_HEAD` (or `--squash`) the merge.
@@ -28658,7 +28633,7 @@ never a file alone,
 is what says a merge stopped (measured 2026-12-01 with Git 2.56.1);
 Git still reads `SQUASH_MSG` before `MERGE_MSG` at any commit,
 so such a file's text stands before the message a pick carries,
-and the wrapper removes nothing from the person's Git directory.
+and the wrapper removes nothing from the person's Git directory and corrects nothing Git writes there.
 
 Merges from objects (the isolated merge,
 the auto-push reconcile merge,
@@ -30897,9 +30872,6 @@ stops the command with an `engine-failure` event with code `content-unavailable`
 whose message names the real Git and the remedy (point the wrapper at a working Git,
 then run the command again).
 Read-only commands are never checked.
-The constant moves with the test image's Git:
-when the gate image's `git` package moves to a newer release,
-the constant is raised to it with the first gate run on that release.
 Code written while the minimum was 2.55.0 assumed no feature introduced after 2.55.0,
 and no test now runs on an older Git,
 so behavior on one is untested.
@@ -31105,25 +31077,12 @@ it never changes `message`,
 Every finding code of a policy whose message has no alternative of its own,
 and every engine failure code,
 has a hint,
-and the test suite fails when one is added without it.
+and the test suite fails when one is added without it;
+`src/running_every_check_in_order/the_repository_facts_the_transforms_and_the_events_of_a_check/hints_after_a_finding.rs` holds the texts.
 A finding's hint says what corrects the bytes it names where the finding is made.
-The `final-newline` finding of an `add` and of a direct check names
-`git monochromatic-git-policy-cli fix -- <path>` and the `git add -- <path>` staging after it,
-which are the steps that work where the add is refused at `error` severity,
-and which also correct an index that already holds the bytes;
-the same two places name a commit's own correction for a commit that names the file,
-as in `git commit -- <path>`,
-because a commit whose selection is read-only (`-p`,
-`-i`,
-`--include`) records the bytes it takes as they are.
-The same finding of a commit whose selection is read-only says to edit the file and stage it again,
-because the index holds the bytes as they are and no commit corrects them.
-The same finding of a landed commit and of a pushed tree says to edit the file and commit the correction,
-because a commit already records those bytes as they are.
-A commit that lands reports the bytes it holds and not the index the pass read before it:
-the staged-lifecycle sentence of a read-only selection is dropped once the commit lands,
-and only the landed sentence of the post-commit gate is left.
-No finding a run prints offers a patch,
+The `final-newline` finding's hint is ruled in [Final newline](#final-newline).
+The hint never says that a commit which may correct the bytes corrects them,
+and no finding a run prints offers a patch,
 because a lifecycle that may correct the bytes applies its correction in a pass of its own and reports that pass's
 `fix-summary` alone.
 Plain stderr notices that report a divergence from real Git's behavior end with a hint in the same voice.
@@ -33021,6 +32980,7 @@ and an index keeps the bytes it already holds,
 so its hint leads with `git monochromatic-git-policy-cli fix -- <path>`
 and the `git add -- <path>` staging after it,
 and names a commit's correction for a commit that names the file,
+as in `git commit -- <path>`,
 because `-p`,
 `-i` and `--include` record the bytes they take as they are.
 A commit whose selection is read-only (`-p`,
@@ -33029,6 +32989,10 @@ A commit whose selection is read-only (`-p`,
 and its hint tells the person to edit the file and stage it again.
 A landed commit and a pushed tree name bytes a commit already records,
 and their hint tells the person to edit the file and commit the correction.
+A commit that lands reports the bytes it holds and not the index the pass read before it:
+the staged-lifecycle sentence of a read-only selection is dropped once the commit lands,
+and only the landed sentence of the post-commit gate is left,
+so the person reads one sentence about the file and it is still true.
 Direct fix affects selected worktree bytes only.
 Every real index entry remains exact during direct fix.
 

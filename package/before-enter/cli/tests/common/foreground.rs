@@ -71,9 +71,16 @@ impl Session {
             Shell::Bash => r#"  mapfile -t lines <<< "$out""#,
             Shell::Zsh => r#"  lines=("${(@f)out}")"#,
             Shell::Fish => "  set -l code $pipestatus[2]",
+            Shell::Pwsh => "      $reply = __before_enter_run_checker $text $cursor $early_keys",
         };
         assert_eq!(hook.matches(saved).count(), 1, "locate {shell:?} reply");
-        let marked = hook.replace(saved, &format!("{saved}\n  printf '{RECEIVED}' >&2"));
+        let marker = match shell {
+            Shell::Pwsh => {
+                format!("{saved}\n      [Console]::Error.Write(\"$([char]27)]99;reply$([char]7)\")")
+            }
+            _ => format!("{saved}\n  printf '{RECEIVED}' >&2"),
+        };
+        let marked = hook.replace(saved, &marker);
         return Self::start_with_hook(shell, rules, extra_lines, &marked, |_| {});
     }
 
@@ -85,6 +92,17 @@ impl Session {
         path: &Path,
     ) -> Result<Progress, String> {
         return self.submit(&format!("{line}\r"), Some(path), SHELL_RESPONSE_LIMIT);
+    }
+
+    /// The same with a bound of its own,
+    /// for the test whose command never finishes.
+    pub fn type_line_until_file_within(
+        &mut self,
+        line: &str,
+        path: &Path,
+        limit: Duration,
+    ) -> Result<Progress, String> {
+        return self.submit(&format!("{line}\r"), Some(path), limit);
     }
 
     /// Only the final key that runs a command can cause a fresh prompt.
@@ -116,8 +134,16 @@ impl Session {
     ) -> Result<Progress, String> {
         let mut events = Progress::default();
         let offset = self.raw.len();
+        self.answered_until = offset;
         let start = Instant::now();
-        self.write_text(input);
+        if let Err(error) = self.write_input(input) {
+            return Err(self.failure(
+                &format!("input write failed: {error}"),
+                file,
+                start,
+                &events,
+            ));
+        }
         events.input_written = Some(start.elapsed());
         let problem = loop {
             let previous_len = self.raw.len() - offset;
@@ -151,6 +177,18 @@ impl Session {
                 return Ok(events);
             }
         };
+        return Err(self.failure(&problem, file, start, &events));
+    }
+
+    /// Report only the event times and the expected effect,
+    /// without the submitted text.
+    fn failure(
+        &mut self,
+        problem: &str,
+        file: Option<&Path>,
+        start: Instant,
+        events: &Progress,
+    ) -> String {
         let child = match self.child.as_mut().map(|child| return child.try_wait()) {
             Some(Ok(Some(status))) => format!("exited ({status:?})"),
             Some(Ok(None)) => String::from("running"),
@@ -159,10 +197,10 @@ impl Session {
         };
         let reader = self.reader_stopped.as_deref().unwrap_or("connected");
         let name = file.and_then(Path::file_name);
-        return Err(format!(
+        return format!(
             "{:?}: {problem}. Expected file {name:?}. Elapsed {:?}. Shell {child}. PTY reader {reader}. {events:?}",
             self.shell,
             start.elapsed()
-        ));
+        );
     }
 }

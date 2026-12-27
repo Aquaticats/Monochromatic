@@ -126,7 +126,8 @@ use clap::Subcommand;
 /// What:
 /// Which shell a line belongs to:
 /// bash,
-/// zsh or fish.
+/// zsh,
+/// fish or pwsh.
 /// Why:
 /// Every command needs to know which shell it is for.
 ///
@@ -135,17 +136,6 @@ use clap::Subcommand;
 /// import { Shell } from '../reading_shell_text/shell_names.ts';
 /// ```
 use crate::reading_shell_text::shell_names::Shell;
-
-/// What:
-/// Whether a rule looks at each command or at the whole line.
-/// Why:
-/// `explain` says in words what a rule looked at.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { On } from '../reading_rule_files/rules_as_written.ts';
-/// ```
-use crate::reading_rule_files::rules_as_written::On;
 
 /// What:
 /// A function that gives the path of the rule folder.
@@ -218,18 +208,6 @@ use crate::preparing_rules::preparing_every_rule::compile;
 /// import { EvalResult } from '../applying_rules_to_a_line/what_a_rule_looks_at_and_changes.ts';
 /// ```
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::EvalResult;
-
-/// What:
-/// What one rule did,
-/// for `explain`.
-/// Why:
-/// `explain` prints a block for each of these.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { RuleReport } from '../applying_rules_to_a_line/what_a_rule_looks_at_and_changes.ts';
-/// ```
-use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::RuleReport;
 
 /// What:
 /// A function that applies all rules to a line.
@@ -434,7 +412,7 @@ enum Task {
         #[arg(
             value_name = "shell",
             hide_possible_values = true,
-            help = "Shell to print the hook for: bash, zsh or fish",
+            help = "Shell to print the hook for: bash, zsh, fish or pwsh",
             long_help = None
         )]
         shell: Shell,
@@ -460,7 +438,7 @@ enum Task {
             long,
             value_name = "shell",
             hide_possible_values = true,
-            help = "Shell the line runs in: bash, zsh or fish",
+            help = "Shell the line runs in: bash, zsh, fish or pwsh",
             long_help = None
         )]
         shell: Shell,
@@ -547,6 +525,15 @@ struct TypedLine {
         long_help = None
     )]
     cursor: Option<usize>,
+    /// Whether the hook had to drop keys typed ahead before this question.
+    /// PowerShell's line editor queues keys before the hook runs,
+    /// so the hook takes them away and asks this program to say that it did.
+    #[arg(
+        long,
+        help = "Say in the question that keys typed ahead were thrown away",
+        long_help = None
+    )]
+    early_keys: bool,
 }
 
 /// What:
@@ -674,10 +661,16 @@ fn check(typed: &TypedLine) -> Result<String, String> {
         return Ok(answer_text(AnswerWord::Run, &messages, &result.line));
     }
     if typed.ask {
+        let mut question_messages: Vec<String> = messages.clone();
+        if typed.early_keys {
+            question_messages.push(String::from(
+                "before-enter: what you typed before this question was thrown away",
+            ));
+        }
         match ask_about(
             &line,
             &result.offers,
-            &messages,
+            &question_messages,
             new_from,
             typed.cursor,
             typed.shell,
@@ -707,9 +700,34 @@ fn explain(shell: Shell) -> Result<String, String> {
     for mistake in &program.mistakes {
         say(&format_mistake(&program, mistake));
     }
+    let understood: bool =
+        crate::reading_shell_text::commands_in_a_line::line_is_read_safely(shell, &line);
     let result: EvalResult = evaluate(&program, &line, shell, None);
-    let reports: String = result.reports.iter().map(report_text).collect();
+    let reports: String = result
+        .reports
+        .iter()
+        .map(crate::answering_the_shell_and_the_person::telling_how_a_rule_acted::report_text)
+        .collect();
     let hold: &str = if result.hold { "yes" } else { "no" };
+    if shell == Shell::Pwsh {
+        let note: &str = if understood {
+            "PowerShell: rules read simple commands; quotes, subexpressions and script blocks are followed, and a line that cannot be read with certainty runs as typed\n"
+        } else {
+            "PowerShell: this line could not be read with certainty, so no rule acted on it and it runs as typed\n"
+        };
+        if result.offers.len() > 1 {
+            let lines: String = result
+                .offers
+                .iter()
+                .map(|offer| return format!("choice: {}\n", offer.line))
+                .collect();
+            return Ok(format!("{reports}{lines}hold: {hold}\n{note}"));
+        }
+        return Ok(format!(
+            "{reports}final line: {}\nhold: {hold}\n{note}",
+            result.line
+        ));
+    }
     // One line is the usual case and stands on its own.
     if result.offers.len() > 1 {
         let lines: String = result
@@ -807,28 +825,4 @@ fn edit_floor(
 /// so an edit counts at the next Enter and nothing has to keep running.
 fn read_rules() -> Result<CompiledProgram, String> {
     return Ok(compile(load_directory(&config_directory()?)?));
-}
-
-/// What:
-/// Words what one rule looked at,
-/// what it did and what the line was afterwards.
-/// Why:
-/// With the line after every rule a person can see which one went wrong.
-fn report_text(report: &RuleReport) -> String {
-    let looked_at: &str = match report.on {
-        On::Command => "command",
-        On::Line => "line",
-    };
-    let mut text: String = format!("rule {} on {looked_at}:\n", report.name);
-    for pattern in &report.patterns {
-        text.push_str(&format!("  pattern: {pattern}\n"));
-    }
-    for action in &report.actions {
-        text.push_str(&format!("  action: {action}\n"));
-    }
-    if report.held {
-        text.push_str("  held: yes\n");
-    }
-    text.push_str(&format!("  line: {}\n", report.line_after));
-    return text;
 }

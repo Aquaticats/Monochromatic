@@ -6917,6 +6917,10 @@ system_binary(name="pandoc", binary_name="pandoc", fingerprint_args=["--version"
 system_binary(name="pants", binary_name="pants", fingerprint_args=["--version"])
 system_binary(name="pi", binary_name="pi", fingerprint_args=["--version"])
 system_binary(name="pnpm", binary_name="pnpm", fingerprint_args=["--version"])
+# podman --version and not podman version: that one sets up a user namespace before it answers,
+# and fails where Pants starts it, because it finds no newuidmap without a PATH.
+# --version can make Podman delete the note of its pause process, but only with XDG_RUNTIME_DIR,
+# and Pants hands a fingerprint command neither that nor HOME nor PATH (measured with 2.34.0 on 2026-12-27).
 system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])
 system_binary(name="ps", binary_name="ps", fingerprint_args=["--version"])
 system_binary(name="python3", binary_name="python3", fingerprint_args=["--version"])
@@ -7291,6 +7295,7 @@ adhoc_tool(
         "//package/find-many-included-strings/core:build",
         "//package/firewall/ivpn-ipv6-rule-repair:build",
         "//package/fix-packages-after-copying-a-folder/core-rust:build",
+        "//package/folder-variables/cli:build",
         "//package/forbidden-strings/cli:build",
         "//package/forbidden-strings/cli.fuzz:build",
         "//package/forbidden-strings/core:build",
@@ -7366,6 +7371,7 @@ adhoc_tool(
         "//package/oxlint-plugin/tsdoc:build",
         "//package/page-weight/cli:build",
         "//package/parallel-work-within-a-budget/core-rust:build",
+        "//package/pattern-for-the-whole-text/core-rust:build",
         "//package/advisor/pi-plugin:build",
         "//package/pi-plugin/agent-settled-notification:build",
         "//package/pi-plugin/ask-user-question:build",
@@ -7392,6 +7398,7 @@ adhoc_tool(
         "//package/plasma/systemtray-two-rows:build",
         "//package/pnpm-shadow/cli:build",
         "//package/podman-shadow/cli:build",
+        "//package/putting-a-hook-into-every-shell/core-rust:build",
         "//package/repository-link/check:build",
         "//package/repository-move/cli:build",
         "//package/rgffplay/cli:build",
@@ -7947,6 +7954,7 @@ adhoc_tool(
         "//package/file-read-ahead/core-rust:test",
         "//package/sound-engine/core-rust:test",
         "//package/fix-packages-after-copying-a-folder/core-rust:test",
+        "//package/folder-variables/cli:test",
         "//package/forbidden-strings/cli:test",
         "//package/forbidden-strings/cli.fuzz:test",
         "//package/forbidden-strings/core:test",
@@ -7981,8 +7989,10 @@ adhoc_tool(
         "//package/numeric-format/core:test",
         "//package/old-leftover-removal/core-rust:test",
         "//package/parallel-work-within-a-budget/core-rust:test",
+        "//package/pattern-for-the-whole-text/core-rust:test",
         "//package/pnpm-shadow/cli:test",
         "//package/podman-shadow/cli:test",
+        "//package/putting-a-hook-into-every-shell/core-rust:test",
         "//package/search-shadow/cli:test",
         "//package/rewrite-template/core-rust:test",
         "//package/speed-comparison-in-turns/core-rust:test",
@@ -8510,6 +8520,7 @@ adhoc_tool(
         "//package/find-many-included-strings/core:lint",
         "//package/firewall/ivpn-ipv6-rule-repair:lint",
         "//package/fix-packages-after-copying-a-folder/core-rust:lint",
+        "//package/folder-variables/cli:lint",
         "//package/forbidden-strings/cli:lint",
         "//package/forbidden-strings/core.bench:lint",
         "//package/forbidden-strings/core.fuzz:lint",
@@ -8592,6 +8603,7 @@ adhoc_tool(
         "//package/oxlint-plugin/tsdoc:lint",
         "//package/page-weight/cli:lint",
         "//package/parallel-work-within-a-budget/core-rust:lint",
+        "//package/pattern-for-the-whole-text/core-rust:lint",
         "//package/pi-plugin/agent-settled-notification:lint",
         "//package/pi-plugin/ask-user-question:lint",
         "//package/pi-plugin/bash-poke:lint",
@@ -8625,6 +8637,7 @@ adhoc_tool(
         "//package/pnpm-override/stub-throwing:lint",
         "//package/pnpm-shadow/cli:lint",
         "//package/podman-shadow/cli:lint",
+        "//package/putting-a-hook-into-every-shell/core-rust:lint",
         "//package/repository-link/check:lint",
         "//package/repository-move/cli:lint",
         "//package/rgffplay/cli:lint",

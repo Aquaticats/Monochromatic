@@ -709,21 +709,11 @@ Each entry holds
   the repository-relative directory of the crate with its `Cargo.toml` and `Cargo.lock`;
 - `scope`,
   the commit scope of the release commit;
-- `pinFiles`,
-  the manifests that pin the crate exactly,
-  such as a fuzz crate,
-  each moved with the crate and committed with the `Cargo.lock` beside it;
 - `checkBins`,
   the binaries the check builds,
   empty to check the whole crate.
   A release builds and packs exactly these,
   so for a crate with a `githubRelease` they are every binary its `Cargo.toml` declares;
-- `lockDirs`,
-  the directories whose lockfile records the changed version of a workspace member,
-  each refreshed with `cargo update --workspace` and committed with its `Cargo.lock`
-  (a directory that only reaches the crate through another crate,
-  such as `package/file-enforcer/cli` for `monochromatic-jsonc-edit`,
-  belongs here and not in `pinFiles`);
 - `dispatchGate`,
   optional:
   the command a real release of the crate waits for,
@@ -849,12 +839,25 @@ and the result rests on the publish run and the crates.io line,
 so an alpha of such a library passes when its publish run succeeded.
 The release job installs the Wayland build libraries only when the crate is `monochromatic-nested-wayland-session`,
 which links them.
-A pin and a lock directory are found by scanning every tracked `Cargo.toml` and `Cargo.lock` for the crate
-(a dependency line,
-a `[dependencies.<crate>]` table,
-a lockfile package without a `source`);
-the unit test `release-workflow.unit.test.ts` checks both lists against that scan,
-so an entry that misses a pin file or a lock directory fails there.
+### How a release finds the files that pin a crate
+
+A release reads the repository once for all its files (`src/repository-release-files.ts`).
+It lists the tracked `package/**/Cargo.toml` and `**/Cargo.lock` files outside `fixtures` folders,
+leaving out `package-paused/` and `package-deprecated/`.
+A pin file is every manifest that depends on the crate by an exact pin at the version in the crate's own `Cargo.toml`
+(a dependency line with an inline table,
+or a `[dependencies.<crate>]` table,
+`dev-` and `build-` included);
+a manifest that pins the crate at another version is refused with its path named.
+A lock directory is every directory after the crate's own whose `Cargo.lock` has a `[[package]]` block naming the crate
+without a `source` line,
+so it reaches the crate as a path dependency,
+directly or through another crate.
+The release moves each pin file with the crate and commits it with the `Cargo.lock` beside it,
+refreshes each lock directory with `cargo update --workspace` and commits its `Cargo.lock`,
+and commits the crate's own manifest and lockfile.
+The unit test `repository-release-files.unit.test.ts` adds a path dependency to a made-up repository and sees both
+answers follow.
 
 ### Adding a crate
 
@@ -997,9 +1000,8 @@ or with `--help`,
 for the same list with defaults.
 
 - `--crate <name>` reads the crate directory,
-  scope,
-  pins,
-  check binaries and lock directories from the registry.
+  scope and check binaries from the registry,
+  and finds the pin files and lock directories in the checked-out repository.
   It cannot be combined with the options that spell them out.
 - `--crate-name`,
   `--crate-dir` and `--scope` are required without `--crate`:
@@ -1198,19 +1200,43 @@ starts the failed part of the run again with `gh run rerun <run> --failed` and g
 cargo-publish.yml run <run>: GitHub had no machine for job build-binary (monochromatic-chromapm, aarch64-apple-darwin); starting the failed jobs again: gh run rerun <run> --failed
 ```
 
+When a cancelled build job leaves its archive missing,
+the release job also runs and fails,
+because `create-release` and `create-release-alpha` both run with `!cancelled()`
+and without a condition on the build job's result.
+That failure follows from the missing machine:
+the release action's annotation says `The archive <name> is missing from <folder>, so the release is not made. Its build job failed or uploaded nothing; run the failed jobs again.`
+(`package/monorepo-task/core-exec/src/crate-github-release-step.ts:160`),
+and the await command starts that release job again with the cancelled build job
+when the named archive belongs to a build job of the same run that got no machine.
+The command is where this is decided,
+not a condition on the release job in the workflow,
+because GitHub Actions cannot skip one matrix entry of a release job on a `needs` result:
+a condition on the whole job would hold back the release of every crate in a run whose builds all passed,
+and a skipped step inside the job would leave the job successful,
+so `gh run rerun --failed` would not run the release step after the build it needed had succeeded.
+Both `create-release` and `create-release-alpha` therefore keep their condition,
+and the command reads the release action's annotation on each release job that failed.
+A crate whose build and release jobs passed in the same run is untouched:
+its release stays made,
+and only the jobs that failed are started again.
+
 It does so for the release run and for the publish run,
 only when all of these hold:
 
 - the run concluded `failure`,
   so a run a person canceled (conclusion `cancelled`) is left alone,
   also when one of its jobs was still waiting for a machine;
-- every job that did not pass was cancelled and reports no step,
+- every job that did not pass either was cancelled,
+  reports no step,
+  and has GitHub's annotation
+  `The job was not acquired by Runner of type hosted even after multiple attempts`
+  (`gh api repos/{owner}/{repo}/check-runs/<job>/annotations`),
+  or failed with that missing-archive annotation naming an archive of such a build job;
   so one job that ran and failed,
-  or that was canceled while it ran,
-  ends the wait as before;
-- GitHub's annotation on each of those jobs
-  (`gh api repos/{owner}/{repo}/check-runs/<job>/annotations`)
-  says `The job was not acquired by Runner of type hosted even after multiple attempts`.
+  one that was canceled while it ran,
+  or a release step that failed for any other reason
+  ends the wait as before.
 
 Nothing is added to the time the wait allows:
 the new attempt is followed with the looks the run has left (`--follow-attempts`),

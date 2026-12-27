@@ -240,6 +240,7 @@ export {
   type DriftCheck,
   type DriftCommand,
 } from './ci-push-checks-drift-check-logic.ts';
+export { MOST_NAMESPACE_LEGS, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 export {
   PLAN_JOB,
   QUICK_JOB,
@@ -287,6 +288,7 @@ export {
 export * from './ci-push-checks-workflow-rules-testing.ts';
 export * from './ci-push-checks-container-tests-testing.ts';
 export * from './ci-push-checks-fuzz-testing.ts';
+export * from './ci-push-checks-guard-inspections-testing.ts';
 export * from './ci-push-checks-plugin-bundles-testing.ts';
 export {
   type Absence,

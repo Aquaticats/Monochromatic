@@ -2,22 +2,7 @@
   "forbidden-strings": {
     "crateDir": "package/forbidden-strings/cli",
     "scope": "forbidden-strings/cli",
-    "pinFiles": [
-      "package/git-policy/cli/Cargo.toml",
-      "package/forbidden-strings/cli.fuzz/Cargo.toml",
-      "package/forbidden-strings/core.bench/Cargo.toml"
-    ],
     "checkBins": ["forbidden-strings"],
-    "lockDirs": [
-      "package/forbidden-strings/cli.fuzz",
-      "package/forbidden-strings/core.bench",
-      "package/git-policy/cli",
-      "package/git-policy/cli.bench",
-      "package/git-policy/cli.e2e",
-      "package/git-policy/cli.container-tests",
-      "package/git-policy/cli.mutation",
-      "package/git-policy/cli.fuzz"
-    ],
     "keepsOlderVersions": true,
     "publishCache": "fs",
     "githubRelease": {
@@ -43,9 +28,7 @@
   "monochromatic-cargo-shadow": {
     "crateDir": "package/cargo-shadow/cli",
     "scope": "cargo-shadow/cli",
-    "pinFiles": [],
     "checkBins": ["cargo-shadow"],
-    "lockDirs": [],
     "githubRelease": {
       "builds": {
         "x86_64-unknown-linux-gnu": "ubuntu-24.04",
@@ -70,20 +53,7 @@
       "--bin",
       "run_release_host_controls"
     ],
-    "pinFiles": [
-      "package/git-policy/cli.bench/Cargo.toml",
-      "package/git-policy/cli.e2e/Cargo.toml",
-      "package/git-policy/cli.container-tests/Cargo.toml",
-      "package/git-policy/cli.fuzz/Cargo.toml"
-    ],
     "checkBins": ["monochromatic-git-policy-cli"],
-    "lockDirs": [
-      "package/git-policy/cli.bench",
-      "package/git-policy/cli.e2e",
-      "package/git-policy/cli.container-tests",
-      "package/git-policy/cli.mutation",
-      "package/git-policy/cli.fuzz"
-    ],
     "publishCache": "gpc",
     "notTestedBecause": "the wrapper has no test target: its suite is the container gate its writer runs after a release, and the btrfs controls its dispatchGate runs before a dispatch that is not an alpha; this run runs neither and cannot see whether either ran",
     "lockedPublish": true,
@@ -101,9 +71,7 @@
   "monochromatic-chromapm": {
     "crateDir": "package/chromapm/cli",
     "scope": "chromapm/cli",
-    "pinFiles": [],
     "checkBins": ["chromapm"],
-    "lockDirs": [],
     "githubRelease": {
       "builds": {
         "x86_64-unknown-linux-gnu": "ubuntu-24.04",
@@ -119,85 +87,27 @@
   "monochromatic-jsonc-edit": {
     "crateDir": "package/jsonc-edit/core-rust",
     "scope": "jsonc-edit/core-rust",
-    "pinFiles": [
-      "package/catalog-specifier/core-rust/Cargo.toml",
-      "package/dependent-version-bump-check/core-rust/Cargo.toml",
-      "package/file-enforcer/core-rust/Cargo.toml",
-      "package/git-policy/cli/Cargo.toml",
-      "package/git-policy/cli.fuzz/Cargo.toml",
-      "package/jsonc-edit/core-rust.fuzz/Cargo.toml",
-      "package/jsonc-edit/core-rust.bench/Cargo.toml",
-      "package/linter/monochromatic-lint/Cargo.toml",
-      "package/linter/monochromatic-lint.fuzz/Cargo.toml",
-      "package/chromapm/cli/Cargo.toml",
-      "package/before-enter/cli/Cargo.toml",
-      "package/async-prompt/cli/Cargo.toml",
-      "package/secret-store/cli/Cargo.toml",
-      "package/duplicate-prose/cli/Cargo.toml"
-    ],
-    "checkBins": [],
-    "lockDirs": [
-      "package/catalog-specifier/core-rust",
-      "package/dependent-version-bump-check/core-rust",
-      "package/file-enforcer/cli",
-      "package/file-enforcer/core-rust",
-      "package/git-policy/cli",
-      "package/git-policy/cli.bench",
-      "package/git-policy/cli.e2e",
-      "package/git-policy/cli.container-tests",
-      "package/git-policy/cli.mutation",
-      "package/git-policy/cli.fuzz",
-      "package/jsonc-edit/core-rust.fuzz",
-      "package/jsonc-edit/core-rust.bench",
-      "package/linter/monochromatic-lint",
-      "package/linter/monochromatic-lint.fuzz",
-      "package/chromapm/cli",
-      "package/pnpm-shadow/cli",
-      "package/before-enter/cli",
-      "package/async-prompt/cli",
-      "package/secret-store/cli",
-      "package/duplicate-prose/cli"
-    ]
+    "checkBins": []
   },
   "monochromatic-dependency-catalog": {
     "crateDir": "package/dependency-catalog/core-native",
     "scope": "dependency-catalog/core-native",
-    "pinFiles": [
-      "package/cargo-shadow/cli/Cargo.toml",
-      "package/file-enforcer/cli/Cargo.toml"
-    ],
-    "checkBins": [],
-    "lockDirs": [
-      "package/cargo-shadow/cli",
-      "package/file-enforcer/cli"
-    ]
+    "checkBins": []
   },
   "monochromatic-browserslist": {
     "crateDir": "package/browserslist/core-rust",
     "scope": "browserslist/core-rust",
-    "pinFiles": ["package/file-enforcer/cli/Cargo.toml"],
-    "checkBins": [],
-    "lockDirs": ["package/file-enforcer/cli"]
+    "checkBins": []
   },
   "monochromatic-xml-edit": {
     "crateDir": "package/xml-edit/core-rust",
     "scope": "xml-edit/core-rust",
-    "pinFiles": [
-      "package/file-enforcer/cli/Cargo.toml",
-      "package/xml-edit/core-rust.fuzz/Cargo.toml"
-    ],
-    "checkBins": [],
-    "lockDirs": [
-      "package/file-enforcer/cli",
-      "package/xml-edit/core-rust.fuzz"
-    ]
+    "checkBins": []
   },
   "monochromatic-podman-shadow": {
     "crateDir": "package/podman-shadow/cli",
     "scope": "podman-shadow/cli",
-    "pinFiles": [],
     "checkBins": ["podman-shadow"],
-    "lockDirs": [],
     "githubRelease": {
       "builds": {
         "x86_64-unknown-linux-gnu": "ubuntu-24.04",
@@ -211,9 +121,7 @@
   "monochromatic-duplicate-prose": {
     "crateDir": "package/duplicate-prose/cli",
     "scope": "duplicate-prose/cli",
-    "pinFiles": [],
     "checkBins": ["duplicate-prose"],
-    "lockDirs": [],
     "githubRelease": {
       "builds": {
         "x86_64-unknown-linux-gnu": "ubuntu-24.04",
@@ -225,9 +133,7 @@
   "monochromatic-search-shadow": {
     "crateDir": "package/search-shadow/cli",
     "scope": "search-shadow/cli",
-    "pinFiles": [],
     "checkBins": ["search-shadow"],
-    "lockDirs": [],
     "githubRelease": {
       "builds": {
         "x86_64-unknown-linux-gnu": "ubuntu-24.04",
@@ -243,9 +149,7 @@
   "monochromatic-nested-wayland-session": {
     "crateDir": "package/nested-wayland-session/cli",
     "scope": "nested-wayland-session/cli",
-    "pinFiles": [],
     "checkBins": ["monochromatic-nested-wayland-session"],
-    "lockDirs": [],
     "publishCache": "nws",
     "systemPackages": [
       "pkg-config",
@@ -268,70 +172,24 @@
   "forbidden-regex": {
     "crateDir": "package/forbidden-strings/core",
     "scope": "forbidden-strings/core",
-    "pinFiles": [
-      "package/forbidden-strings/cli/Cargo.toml",
-      "package/forbidden-strings/core.bench/Cargo.toml",
-      "package/forbidden-strings/core.fuzz/Cargo.toml"
-    ],
     "checkBins": [],
-    "lockDirs": [
-      "package/forbidden-strings/cli",
-      "package/forbidden-strings/cli.fuzz",
-      "package/forbidden-strings/core.bench",
-      "package/forbidden-strings/core.fuzz",
-      "package/git-policy/cli",
-      "package/git-policy/cli.bench",
-      "package/git-policy/cli.e2e",
-      "package/git-policy/cli.container-tests",
-      "package/git-policy/cli.mutation",
-      "package/git-policy/cli.fuzz"
-    ],
     "keepsOlderVersions": true
   },
   "monochromatic-catalog-specifier": {
     "crateDir": "package/catalog-specifier/core-rust",
     "scope": "catalog-specifier/core-rust",
-    "pinFiles": [
-      "package/git-policy/cli/Cargo.toml",
-      "package/pnpm-shadow/cli/Cargo.toml"
-    ],
-    "checkBins": [],
-    "lockDirs": [
-      "package/git-policy/cli",
-      "package/git-policy/cli.bench",
-      "package/git-policy/cli.e2e",
-      "package/git-policy/cli.container-tests",
-      "package/git-policy/cli.mutation",
-      "package/git-policy/cli.fuzz",
-      "package/pnpm-shadow/cli"
-    ]
+    "checkBins": []
   },
   "monochromatic-file-enforcer": {
     "crateDir": "package/file-enforcer/core-rust",
     "scope": "file-enforcer/core-rust",
-    "pinFiles": ["package/file-enforcer/cli/Cargo.toml"],
     "checkBins": [],
-    "lockDirs": ["package/file-enforcer/cli"],
     "heldWhenADependencyStateFails": true
   },
   "monochromatic-lint": {
     "crateDir": "package/linter/monochromatic-lint",
     "scope": "linter/monochromatic-lint",
-    "pinFiles": [
-      "package/git-policy/cli/Cargo.toml",
-      "package/git-policy/cli.fuzz/Cargo.toml",
-      "package/linter/monochromatic-lint.fuzz/Cargo.toml"
-    ],
     "checkBins": ["monochromatic-lint"],
-    "lockDirs": [
-      "package/git-policy/cli",
-      "package/git-policy/cli.bench",
-      "package/git-policy/cli.e2e",
-      "package/git-policy/cli.container-tests",
-      "package/git-policy/cli.mutation",
-      "package/git-policy/cli.fuzz",
-      "package/linter/monochromatic-lint.fuzz"
-    ],
     "publishCache": "ml",
     "githubRelease": {
       "builds": {
@@ -355,9 +213,7 @@
   "monochromatic-pnpm-shadow": {
     "crateDir": "package/pnpm-shadow/cli",
     "scope": "pnpm-shadow/cli",
-    "pinFiles": [],
     "checkBins": ["pnpm-shadow"],
-    "lockDirs": [],
     "githubRelease": {
       "builds": {
         "x86_64-unknown-linux-gnu": "ubuntu-24.04",
@@ -372,9 +228,7 @@
   "monochromatic-file-enforcer-cli": {
     "crateDir": "package/file-enforcer/cli",
     "scope": "file-enforcer/cli",
-    "pinFiles": [],
     "checkBins": ["file-enforcer"],
-    "lockDirs": [],
     "githubRelease": {
       "builds": {
         "x86_64-unknown-linux-gnu": "ubuntu-24.04",
@@ -388,30 +242,12 @@
   "monochromatic-zfs-request-to-openzfs-kernel-device": {
     "crateDir": "package/zfs/request-to-openzfs-kernel-device",
     "scope": "zfs/request-to-openzfs-kernel-device",
-    "pinFiles": [
-      "package/zfs/request-to-openzfs-kernel-device.fuzz/Cargo.toml",
-      "package/git-policy/cli/Cargo.toml",
-      "package/system-monitor/core-rust/Cargo.toml"
-    ],
-    "checkBins": [],
-    "lockDirs": [
-      "package/zfs/request-to-openzfs-kernel-device.fuzz",
-      "package/git-policy/cli",
-      "package/git-policy/cli.bench",
-      "package/git-policy/cli.e2e",
-      "package/git-policy/cli.container-tests",
-      "package/git-policy/cli.mutation",
-      "package/git-policy/cli.fuzz",
-      "package/system-monitor/app",
-      "package/system-monitor/core-rust"
-    ]
+    "checkBins": []
   },
   "monochromatic-before-enter": {
     "crateDir": "package/before-enter/cli",
     "scope": "before-enter/cli",
-    "pinFiles": [],
     "checkBins": ["before-enter"],
-    "lockDirs": [],
     "githubRelease": {
       "builds": {
         "x86_64-unknown-linux-gnu": "ubuntu-24.04",
@@ -425,9 +261,7 @@
   "monochromatic-async-prompt": {
     "crateDir": "package/async-prompt/cli",
     "scope": "async-prompt/cli",
-    "pinFiles": [],
     "checkBins": ["async-prompt"],
-    "lockDirs": [],
     "githubRelease": {
       "builds": {
         "x86_64-unknown-linux-gnu": "ubuntu-24.04",
@@ -445,37 +279,12 @@
   "monochromatic-rewrite-template": {
     "crateDir": "package/rewrite-template/core-rust",
     "scope": "rewrite-template/core-rust",
-    "pinFiles": [
-      "package/async-prompt/cli/Cargo.toml",
-      "package/before-enter/cli/Cargo.toml"
-    ],
-    "checkBins": [],
-    "lockDirs": [
-      "package/async-prompt/cli",
-      "package/before-enter/cli"
-    ]
+    "checkBins": []
   },
   "monochromatic-desktop-notification": {
     "crateDir": "package/desktop-notification/core-rust",
     "scope": "desktop-notification/core-rust",
-    "pinFiles": [
-      "package/before-enter/cli/Cargo.toml",
-      "package/desktop-notification/c-library/Cargo.toml",
-      "package/file-enforcer/core-rust/Cargo.toml",
-      "package/media-controls/core-rust/Cargo.toml",
-      "package/music-player/desktop-app/Cargo.toml",
-      "package/trash-and-put-back/core-rust/Cargo.toml"
-    ],
     "checkBins": [],
-    "lockDirs": [
-      "package/before-enter/cli",
-      "package/desktop-notification/c-library",
-      "package/file-enforcer/cli",
-      "package/file-enforcer/core-rust",
-      "package/media-controls/core-rust",
-      "package/music-player/desktop-app",
-      "package/trash-and-put-back/core-rust"
-    ],
     "githubRelease": {
       "sourcePackage": true,
       "platforms": "For apps on Linux, macOS and Windows."
