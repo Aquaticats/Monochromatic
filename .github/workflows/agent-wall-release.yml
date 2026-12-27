@@ -18,30 +18,53 @@ concurrency:
 jobs:
   archive:
     runs-on: ubuntu-24.04
+    # Dry run 52122071904 took 2 min 20 s: image build 68 s, tests 66 s, upload 2 s. 20 minutes leaves the
+    # 13-minute test step and a slow image build room.
+    timeout-minutes: 20
     permissions:
       contents: read
     outputs:
       version: ${{ steps.release.outputs.version }}
+    # The runner has 4 vCPUs and 16 GB: the bounds leave room for the docker and runner processes.
+    # BUILD_MEMORY also bounds the Rust build and the four client fixtures in the test container, whose memory.peak
+    # in dry run 52122071904 was 824,541,184 bytes (0.77 GiB).
+    env:
+      BUILD_MEMORY: 12g
+      BUILD_CPUS: '4'
+      # CFS quota of the image build: BUILD_CPUS whole CPUs of the 100000 microsecond period (docker build has no --cpus).
+      BUILD_CPU_QUOTA: '400000'
+      # The process limit is the IDE's bound for 4 CPUs (package/ide/app/bin/container-bounds.ts). Hosted runners do not
+      # delegate the cgroup io controller to rootless Podman, and run 42447009237 of music-player-release.yml (2026-11-08)
+      # failed with `crun: opening file 'io.weight' for writing: No such file or directory`. CONTAINER_LIMIT_DISK_WEIGHT=off
+      # tells package/container-limit/core to leave the weight out of every container a task of this job starts. The root
+      # docker daemon accepts --blkio-weight (package/config/pnpr/src/disposable-registry.ts); docker has no --cgroup-conf.
+      CONTAINER_EXTRA_OPTIONS: '--pids-limit=1024'
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
           sparse-checkout: package/agent-wall/cli
+      - name: Give docker the list of files the image leaves out
+        working-directory: package/agent-wall/cli
+        run: cp .containerignore .dockerignore
+      # Use the baseline x86_64 image for the distributed executable.
       - name: Install fresh clients and locked dependencies
         working-directory: package/agent-wall/cli
         run: |
-          # Use the baseline x86_64 image for the distributed executable.
-          cp .containerignore .dockerignore
-          docker build --pull --file Containerfile --tag agent-wall-release .
+          docker build --pull --file Containerfile --tag agent-wall-release \
+            --memory="$BUILD_MEMORY" --cpu-period=100000 --cpu-quota="$BUILD_CPU_QUOTA" .
       - name: Test the release and extracted adapters with loopback providers
         # Allow the four two-minute client deadlines and the build and Rust suite
         # measured in the first run. Also bound a child that cannot be signalled.
         timeout-minutes: 13
         run: |
           docker run --init --name wall --network=none --cap-drop=ALL \
+            --memory="$BUILD_MEMORY" --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS --blkio-weight=10 \
             --security-opt=no-new-privileges agent-wall-release bash -ec '
               node tests/isolated.ts --release
               /build/release/aw --version > /build/version
+              echo "memory.peak=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo unavailable)"
             '
       - name: Export the tested archive and checksum
         id: release
@@ -67,6 +90,9 @@ jobs:
     if: inputs.publish && github.ref == 'refs/heads/main'
     needs: archive
     runs-on: ubuntu-24.04
+    # Skipped in dry run 52122071904; main run 52112525079 took 17 s. 10 minutes leaves artifact download and
+    # attestation room.
+    timeout-minutes: 10
     permissions:
       contents: write
       id-token: write

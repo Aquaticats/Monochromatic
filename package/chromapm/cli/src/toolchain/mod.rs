@@ -303,13 +303,21 @@ pub mod scope;
 pub mod status_cmd;
 
 /// What:
-/// The three shell texts `chromapm hook` prints,
+/// The four shell texts `chromapm init <shell>` prints,
 /// one for bash,
-/// one for fish and one for zsh.
+/// one for fish,
+/// one for PowerShell 7 and one for zsh.
 /// Why:
 /// The shell hooks read the folder list and the allowed copy without a program,
 /// and their text lives in files with each shell's own extension.
 pub mod the_shell_hooks_of_a_checkouts_folder_list;
+
+/// What:
+/// What `chromapm` hands the package that puts its hook into start files.
+/// Why:
+/// Every rule about start files stands in that package,
+/// and this module names the tool and the commands that may offer the list.
+pub mod offering_to_every_shell;
 
 /// What:
 /// The one list of folders a checkout adds to `PATH`,

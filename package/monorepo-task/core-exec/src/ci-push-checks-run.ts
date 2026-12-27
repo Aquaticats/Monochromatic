@@ -27,6 +27,7 @@ import {
   cargoFoldersOf,
   manifestsOf,
 } from './ci-push-checks-manifest-reads.ts';
+import { boundedRunOf, } from './ci-push-checks-nightly-machines.ts';
 import { listedFoldersOf, } from './ci-push-checks-per-package-shards.ts';
 import { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
 import { recordsOfRun, } from './ci-push-checks-run-records.ts';
@@ -457,6 +458,10 @@ export async function decideRun({
    */
   const graph = manifestGraphOf(manifests,);
   /**
+   The guard inspection cases this run names, none when it names none.
+   */
+  const namedCases = listedFoldersOf({ packages: environmentOf('CI_PUSH_CHECKS_CASES',), },);
+  /**
    What the checks that decide package by package read of this run beside the manifests.
    */
   const packageInputs = await packageInputsOf({
@@ -483,8 +488,17 @@ export async function decideRun({
       runner,
       headCommit: head,
     },),
-    namedCases: listedFoldersOf({ packages: environmentOf('CI_PUSH_CHECKS_CASES',), },),
+    namedCases,
     ...packageInputs,
+  },);
+  /**
+   Whether this run's jobs share the numbered nightly slots, which only a whole run does.
+   */
+  const bounded = boundedRunOf({
+    kind,
+    namedChecks: packageInputs.namedChecks,
+    namedPackages: packageInputs.namedPackages,
+    namedCases,
   },);
   /**
    The lines the workflow reads, which are appended in one write so a half-written plan can never be read.
@@ -496,6 +510,7 @@ export async function decideRun({
     headCommit: head,
     decisions,
     recordsDetail: records.detail,
+    bounded,
   },)
       .join('\n',)}\n`,
     'utf8',

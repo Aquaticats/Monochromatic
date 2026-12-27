@@ -1,5 +1,5 @@
 //! What:
-//! The four shell texts `chromapm hook` prints,
+//! The four shell texts `chromapm init <shell>` prints,
 //! one for bash,
 //! one for zsh,
 //! one for fish and one for pwsh,

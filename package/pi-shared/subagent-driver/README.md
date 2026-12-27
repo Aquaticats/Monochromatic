@@ -1591,9 +1591,7 @@ which is a question about the runs folder and not about this repository:
 
 ```sh
 # every link a run's guard folder holds, and what each points at
-for f in ~/temp/agent/pi-runs/*/stand-ins-for-the-system-manager/systemctl; do
-  [ -L "$f" ] && readlink "$f"
-done | sort | uniq -c
+find "$HOME/temp/agent/pi-runs" -mindepth 3 -maxdepth 3 -path '*/stand-ins-for-the-system-manager/systemctl' -type l -exec readlink {} + | sort | uniq -c
 ```
 
 The answer names `system-manager-guard-stand-in.ts` for every run armed before this change and
@@ -1906,11 +1904,11 @@ while a run whose provider and model belong to no pool is left alone.
 
 ```sh
 # close OpenCode Go when its week is spent
-PI_RUNS_POOL_LIMITS=opencode-go=0 start-pi-run-when-a-pool-has-room --counts-only
+env PI_RUNS_POOL_LIMITS=opencode-go=0 start-pi-run-when-a-pool-has-room --counts-only
 # reopen Neuralwatt's Kimi flex pool, which the owner closed on 2026-11-15, for one command
-PI_RUNS_POOL_LIMITS=neuralwatt-kimi-flex=20 start-pi-run-when-a-pool-has-room --counts-only
+env PI_RUNS_POOL_LIMITS=neuralwatt-kimi-flex=20 start-pi-run-when-a-pool-has-room --counts-only
 # close the qwen plan's Qwen 4 Max pool for the day
-PI_RUNS_POOL_LIMITS=qwen-token-plan=0 start-pi-run-when-a-pool-has-room --counts-only
+env PI_RUNS_POOL_LIMITS=qwen-token-plan=0 start-pi-run-when-a-pool-has-room --counts-only
 ```
 
 A pair naming no pool,
@@ -4851,23 +4849,7 @@ The command line the switch used is kept as the record,
 with its log appended where the old unit wrote it:
 
 ```sh
-cd ~/Monochromatic &&
-systemd-run --user --unit=resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes \
-  --slice=agent-work.slice --collect --expand-environment=no \
-  --property=RuntimeMaxUSec=3d --property=MemoryMax=1G \
-  --property=CPUQuota=50% --property=TasksMax=256 --property=IOWeight=1 \
-  --property=StandardOutput=append:~/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
-  --property=StandardError=append:~/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
-  --setenv=HOME=~ --setenv=PATH=~/Monochromatic/.cache/chromapm-bin:/usr/bin \
-  --working-directory=~/Monochromatic \
-  ~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs \
-    --resume=~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-every-round-a-provider-error-ended.mjs \
-    --pace=~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/how-many-cut-rounds-to-resume-this-pass.mjs \
-    --launcher=~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs \
-    --silent-rounds-file=~/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/silent-rounds.txt \
-    --runs-folder=~/temp/agent/pi-runs \
-    --checkout-folder=~/Monochromatic \
-    --ceiling-rounds=40
+cd "$HOME/Monochromatic" && systemd-run --user --unit=resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes --slice=agent-work.slice --collect --expand-environment=no --property=RuntimeMaxUSec=3d --property=MemoryMax=1G --property=CPUQuota=50% --property=TasksMax=256 --property=IOWeight=1 "--property=StandardOutput=append:$HOME/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log" "--property=StandardError=append:$HOME/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log" "--setenv=HOME=$HOME" "--setenv=PATH=$HOME/Monochromatic/.cache/chromapm-bin:/usr/bin" "--working-directory=$HOME/Monochromatic" "$HOME/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs" "--resume=$HOME/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-every-round-a-provider-error-ended.mjs" "--pace=$HOME/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/how-many-cut-rounds-to-resume-this-pass.mjs" "--launcher=$HOME/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs" "--silent-rounds-file=$HOME/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/silent-rounds.txt" "--runs-folder=$HOME/temp/agent/pi-runs" "--checkout-folder=$HOME/Monochromatic" --ceiling-rounds=40
 ```
 
 The gate of held batches keeps its own command line unchanged:
@@ -5234,26 +5216,14 @@ each written as `--name=value`:
   instead of taking readings.
 
 ```sh
-pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:build-write-four-kibibytes-and-sync-it &&
-pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/hold-the-write-and-sync-probe.ts \
-  --level=20 --hold-seconds=28800 --period-seconds=60 \
-  --readings-file=<the session's folder>/probe-readings.jsonl \
-  --program=<the checkout>/package/pi-shared/subagent-driver/target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it \
-  --print-the-start-line
+pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:build-write-four-kibibytes-and-sync-it && pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/hold-the-write-and-sync-probe.ts --level=20 --hold-seconds=28800 --period-seconds=60 "--readings-file=<the session's folder>/probe-readings.jsonl" "--program=<the checkout>/package/pi-shared/subagent-driver/target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it" --print-the-start-line
 ```
 
 That second line prints the one command a session runs to hold the probe,
 a transient user unit in `agent-work.slice`:
 
 ```sh
-systemd-run --user --unit=disk-ceiling-probe-<level>-<time> --collect --slice=agent-work.slice \
-  --expand-environment=no --property=MemoryMax=512M --property=MemorySwapMax=512M \
-  --property=CPUQuota=100% --property=TasksMax=64 --property=IOWeight=1 \
-  --property=RuntimeMaxSec=<hold plus 900> \
-  -- node <the checkout>/package/pi-shared/subagent-driver/src/hold-the-write-and-sync-probe.ts \
-  --level=<level> --hold-seconds=<seconds> --bound-milliseconds=<milliseconds> \
-  --period-seconds=<seconds> --readings-file=<file> --program=<the built probe> \
-  --home-folder=<folder>
+systemd-run --user --unit='disk-ceiling-probe-<level>-<time>' --collect --slice=agent-work.slice --expand-environment=no --property=MemoryMax=512M --property=MemorySwapMax=512M --property=CPUQuota=100% --property=TasksMax=64 --property=IOWeight=1 --property='RuntimeMaxSec=<hold plus 900>' -- node '<the checkout>/package/pi-shared/subagent-driver/src/hold-the-write-and-sync-probe.ts' --level='<level>' --hold-seconds='<seconds>' --bound-milliseconds='<milliseconds>' --period-seconds='<seconds>' --readings-file='<file>' --program='<the built probe>' --home-folder='<folder>'
 ```
 
 The command writes one line a minute holding the round,
@@ -6607,12 +6577,7 @@ Start it as a user unit with these caps:
 
 ```sh
 # run from anywhere
-systemd-run --user --unit=keep-the-list-of-github-runs \
-  --slice=agent-work.slice --collect --expand-environment=no \
-  --property=MemoryMax=600M --property=CPUQuota=50% --property=TasksMax=80 --property=IOWeight=1 \
-  --setenv=HOME="$HOME" --setenv=PATH="$HOME/Monochromatic/.cache/chromapm-bin:/usr/bin" \
-  --working-directory="$HOME/Monochromatic" \
-  node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/keep-the-list-of-github-runs.ts"
+systemd-run --user --unit=keep-the-list-of-github-runs --slice=agent-work.slice --collect --expand-environment=no --property=MemoryMax=600M --property=CPUQuota=50% --property=TasksMax=80 --property=IOWeight=1 --setenv=HOME="$HOME" --setenv=PATH="$HOME/Monochromatic/.cache/chromapm-bin:/usr/bin" --working-directory="$HOME/Monochromatic" node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/keep-the-list-of-github-runs.ts"
 ```
 
 `wait-for-a-github-run` takes:
@@ -6644,8 +6609,7 @@ When the deadline passes before the run is over it ends `3` and says so.
 
 ```sh
 # run from anywhere
-node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/wait-for-a-github-run.ts" \
-  --run=<id> --deadline-seconds=3600
+node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/wait-for-a-github-run.ts" --run='<id>' --deadline-seconds=3600
 ```
 
 The two commands' unit tests are `src/github-runs-list.unit.test.ts`,

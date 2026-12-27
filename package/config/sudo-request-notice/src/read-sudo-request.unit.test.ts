@@ -90,6 +90,78 @@ await describe({
           ],
           program: 'claude',
           folder: '/home/me/project',
+          shell: 'bash',
+        },);
+      },
+    },),
+    it({
+      name: 'names the program behind a PowerShell 7 shell',
+      fn: async () => {
+        expect(await requestAmong([
+          FIRST,
+          {
+            process: 10,
+            parent: 1,
+            name: 'claude',
+          },
+          {
+            process: 20,
+            parent: 10,
+            name: 'pwsh',
+            folder: '/home/me/project',
+          },
+          {
+            process: SUDO,
+            parent: 20,
+            name: 'sudo',
+            words: [
+              'sudo',
+              'tool',
+            ],
+          },
+        ],),).toEqual({
+          words: ['tool',],
+          program: 'claude',
+          folder: '/home/me/project',
+          shell: 'pwsh',
+        },);
+      },
+    },),
+    it({
+      name: 'names the program behind a shell called powershell, passing over env',
+      fn: async () => {
+        expect(await requestAmong([
+          FIRST,
+          {
+            process: 10,
+            parent: 1,
+            name: 'claude',
+          },
+          {
+            process: 20,
+            parent: 10,
+            name: 'powershell',
+          },
+          {
+            process: 21,
+            parent: 20,
+            name: 'env',
+            folder: '/home/me/project',
+          },
+          {
+            process: SUDO,
+            parent: 21,
+            name: 'sudo',
+            words: [
+              'sudo',
+              'tool',
+            ],
+          },
+        ],),).toEqual({
+          words: ['tool',],
+          program: 'claude',
+          folder: '/home/me/project',
+          shell: 'powershell',
         },);
       },
     },),
@@ -132,7 +204,11 @@ await describe({
             name: 'sudo',
           },
         ],);
-        expect(request.program,).toBe('fish',);
+        expect(request,).toEqual({
+          words: [],
+          program: 'fish',
+          shell: 'fish',
+        },);
       },
     },),
     it({

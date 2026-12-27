@@ -31,7 +31,8 @@ fish shows the new line first and the message below it.
 
 Most recordings use the bash hook loaded from `~/.bashrc`,
 the way [Install](#install) says;
-the fish recording uses the fish hook loaded from `~/.config/fish/config.fish`.
+the fish recording uses the fish hook loaded from `~/.config/fish/config.fish`,
+and the zsh recording uses the zsh hook loaded from `~/.zshrc`.
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
@@ -55,6 +56,17 @@ where fish shows the rewritten line first and the message below it:
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-fish-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-fish-still-light.svg">
 <img src="asset/readme/rewrite-a-typed-line-in-fish-animated-light.svg" width="824" height="486" alt="Terminal recording in fish: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
+</picture>
+</a>
+
+The same rule in zsh:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line-in-zsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-zsh-still-light.svg">
+<img src="asset/readme/rewrite-a-typed-line-in-zsh-animated-light.svg" width="824" height="486" alt="Terminal recording in zsh: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
 </picture>
 </a>
 
@@ -112,27 +124,23 @@ There are archives for Linux on x86-64 and ARM;
 those with `musl` in the name run on any distribution.
 It is not on crates.io yet.
 
-Then load the hook at the end of the start file of your shell:
+Then put its line into the start files of your shells:
 
 ```sh
-# ~/.bashrc
-eval "$(before-enter init bash)"
+# a terminal
+before-enter init
 ```
 
-```sh
-# ~/.zshrc
-eval "$(before-enter init zsh)"
-```
-
-```fish
-# ~/.config/fish/config.fish
-before-enter init fish | source
-```
-
-```powershell
-# $PROFILE
-Invoke-Expression (& before-enter init pwsh | Out-String)
-```
+Tick the shells that should have it.
+`before-enter init --every-shell` does it for all of them without a question,
+and `before-enter init --no-shell` takes every line out again.
+`before-enter init bash` prints the hook for one shell,
+such as the code that the line in a start file runs.
+The line goes into `~/.bashrc`,
+`~/.zshrc`,
+`~/.config/fish/config.fish`
+or the file that PowerShell calls `$PROFILE`,
+each where your variables put it.
 
 PowerShell has to be version 7 or newer.
 The hook binds Enter in PSReadLine and calls what Enter did before,
@@ -144,7 +152,7 @@ The hook binds Enter by its name,
 which an older fish does not know,
 so lines run there without a check.
 
-Load it after anything else that changes what Enter does.
+Its line goes after anything else that changes what Enter does.
 The hook keeps what Enter did before and calls it when the line may run.
 fish runs `fish_user_key_bindings` later than its start files,
 so the hook looks there once more at the first prompt.

@@ -58,13 +58,13 @@ the launcher scans installed desktop entries for `TerminalEmulator`:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 the line that starts with `logger file sink:` is an internal notice.
 It appears at each run in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it
 ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 
-**Known issue**:
+Known issue:
 when no terminal emulator is installed or configured,
 the launcher prints a Node.js stack trace instead of a short diagnostic
 ([issue 7220](https://github.com/Aquaticats/Monochromatic/issues/7220)).
@@ -123,7 +123,7 @@ terminal-exec [options] [--] [command [args...]]
 
 ### GIO desktop launches on Linux
 
-**Both `terminal-exec` and `xdg-terminal-exec` start the same standalone Node launcher.**
+Both `terminal-exec` and `xdg-terminal-exec` start the same standalone Node launcher.
 It resolves the terminal itself without calling a system dispatcher.
 The upstream executable and its system list are optional.
 A terminal with a usable desktop entry must still be available.
@@ -220,11 +220,11 @@ Only remove links that still point to this bundle.
 ### Examples
 
 ```sh
-# Open default terminal
+# Open the default terminal, with the shell you use
 terminal-exec
 
-# Open terminal running a command
-terminal-exec bash -l
+# Open a terminal that runs a command
+terminal-exec htop
 
 # Open terminal with title and working directory
 terminal-exec --title="Build logs" --dir=/tmp -- tail -f build.log
