@@ -338,10 +338,7 @@ fn open_adapter_with_cause(path: &Path) -> Result<DesktopSource, ResolveFailure>
 /// Opens the decoder,
 /// dropping the failure's cause class for callers that need only the error.
 fn open_adapter(path: &Path) -> Result<DesktopSource, TruePeakError> {
-    return match open_adapter_with_cause(path) {
-        Ok(source) => Ok(source),
-        Err(failure) => Err(failure.error),
-    };
+    return open_adapter_with_cause(path).map_err(|failure| return failure.error);
 }
 
 /// Measure the selected track on a worker.
@@ -483,22 +480,18 @@ fn measure_selected(
 /// ```
 #[cfg(test)]
 pub(crate) fn resolve_full(path: &Path) -> Result<Decision, TruePeakError> {
-    return match resolve_full_with_cause(path) {
-        Ok(decision) => Ok(decision),
-        Err(failure) => Err(failure.error),
-    };
+    return resolve_full_with_cause(path).map_err(|failure| return failure.error);
 }
 
 /// Resolves the whole track exactly and keeps whether a failure means it has no sound.
 pub(crate) fn resolve_full_with_cause(path: &Path) -> Result<Decision, ResolveFailure> {
     let mut source = open_adapter_with_cause(path)?;
-    return match resolve_full_scan(&default_policy(), &mut source) {
-        Ok(decision) => Ok(decision),
-        Err(error) => Err(ResolveFailure {
+    return resolve_full_scan(&default_policy(), &mut source).map_err(|error| {
+        return ResolveFailure {
             no_sound: resolution_says_no_sound(&error),
             error,
-        }),
-    };
+        };
+    });
 }
 
 /// What:

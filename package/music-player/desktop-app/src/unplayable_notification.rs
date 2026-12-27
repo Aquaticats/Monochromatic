@@ -344,8 +344,8 @@ impl Worker {
         };
         match self.deliver(&batch.notice) {
             Ok(()) => {
-                if let Some(stored) = self.ledger.as_mut() {
-                    stored.delivered(batch);
+                if let Some(ledger) = self.ledger.as_mut() {
+                    ledger.delivered(batch);
                 }
             }
             Err(error) => self.line.failed(
