@@ -130,8 +130,9 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'apt:fish',
       'apt:zsh',
+      'tool:pwsh',
     ],
-    reason: 'its tests type into fish and zsh',
+    reason: 'its tests type into fish, zsh and pwsh',
   },
   {
     folder: 'package/fs-id/cli',
@@ -233,15 +234,30 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/podman-shadow/cli',
     needs: [
+      'apt:catatonit',
       'runs-alone',
       'user-namespaces',
     ],
-    reason: 'its tests of a folder that Podman cannot see mount one inside a user namespace of their own, and its cleanup speed test compares the processor time of one pass with that of a program that does nothing, which took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
+    reason: 'its tests of the note of a pause process start catatonit, the program Podman runs as one, its tests of a folder that Podman cannot see mount one inside a user namespace of their own, and its cleanup speed test compares the processor time of one pass with that of a program that does nothing, which took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
+  },
+  {
+    folder: 'package/putting-a-hook-into-every-shell/core-rust',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+      'tool:pwsh',
+    ],
+    reason: 'its tests start fish, bash, zsh and pwsh with the start lines it writes',
   },
   {
     folder: 'package/search-shadow/cli',
     needs: ['tool:ripgrep',],
     reason: 'its tests hold its ripgrep flag lists against the installed ripgrep’s manual and a table measured on the version the lock names',
+  },
+  {
+    folder: 'package/secret-store/cli',
+    needs: ['apt:fish', 'apt:zsh', 'tool:pwsh',],
+    reason: 'its tests start fish, zsh and pwsh',
   },
   {
     folder: 'package/show-in-file-manager/core-rust',

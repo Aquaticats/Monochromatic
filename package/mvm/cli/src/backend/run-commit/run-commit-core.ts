@@ -77,6 +77,7 @@ export async function runCommitWithPorts({
   architecture,
   args,
   attemptsFor,
+  guestOs,
   logName = 'runCommit',
   recordedSize,
   root = process.cwd(),
@@ -99,6 +100,7 @@ export async function runCommitWithPorts({
   const plan = await prepareRunCommitPlan({
     ...(architecture === undefined ? {} : { architecture, }),
     args,
+    ...(guestOs === undefined ? {} : { guestOs, }),
     root,
   },);
   /**
@@ -209,27 +211,46 @@ export async function runCommitWithPorts({
   } = chosen.attempt;
   if (answerLine !== undefined) rl.info(answerLine,);
   rl.info(`mvm: ran ${fullName} on the ${provider} provider`,);
+  /**
+   Scripts this port builds itself, when it does not use the shared POSIX ones.
+   */
+  const ownScripts = port.guestScriptsOf?.({
+    source: plan.source,
+    words: plan.commandWords,
+  },);
+  /**
+   Command phase script of this run.
+   */
+  const commandScript = ownScripts?.commandScript ?? commandScriptForPortOf({
+    plan,
+    port,
+    templatePresent: chosen.templatePresent,
+  },);
+  /**
+   Setup phase script of this run.
+   */
+  const setupScript = ownScripts?.setupScript ?? setupScriptForPortOf({
+    plan,
+    port,
+    templatePresent: chosen.templatePresent,
+  },);
+  /**
+   One-script guest script of this run.
+   */
+  const oneShotScript = ownScripts?.script ?? plan.script;
   return await runOnChosenPort({
     chosen,
     ...(job === undefined ? {} : { job, }),
-    commandScript: commandScriptForPortOf({
-      plan,
-      port,
-      templatePresent: chosen.templatePresent,
-    },),
+    commandScript,
     machineCreateMilliseconds: performance.now() - createStartedAt,
     machineName: chosen.machineName,
     quietReport: args.quietReport === true,
     results: plan.results,
     rl,
-    script: (args.quietReport === true)
-      ? plan.script
-      : runCommitGuestScript({ script: plan.script, },),
-    setupScript: setupScriptForPortOf({
-      plan,
-      port,
-      templatePresent: chosen.templatePresent,
-    },),
+    script: ((args.quietReport === true) || (ownScripts !== undefined))
+      ? oneShotScript
+      : runCommitGuestScript({ script: oneShotScript, },),
+    setupScript,
     templateName: chosen.templateName,
     worktree: plan.words,
   },);

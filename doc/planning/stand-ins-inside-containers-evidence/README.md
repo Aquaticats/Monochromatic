@@ -14,5 +14,8 @@ Nobody has accepted them.
 
 `trial-of-the-precreate-hook-2026-12-27.txt` is by Claude and came a day later.
 `review-of-the-design-by-muse-ember-2026-12-27.txt` is what Muse Ember found when it attacked that prototype.
+`trial-with-real-containers-by-deepseek-2026-12-27.txt` is what DeepSeek tried with real Podman and real images
+on a rented machine,
+after both halves had been built.
 
 The paths in the reports that begin with `keep/` were in scratch folders that are gone.

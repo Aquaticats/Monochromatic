@@ -45,7 +45,7 @@ use rustix::termios::tcgetwinsize;
 /// ```ts
 /// import { Hidden } from './reading_a_hidden_value.ts';
 /// ```
-use crate::doing_what_is_asked::reading_a_hidden_value::Hidden;
+use crate::reading_a_hidden_value::Hidden;
 
 /// What:
 /// The keys that mean something here.

@@ -90,16 +90,10 @@ Being worked on:
   that failed by itself.
 - **Lint and inspection tasks that no job runs** (issue 1023):
   21 inspections of `ide/app` use a container or a window,
-  and none can go into a job as it is
+  and none could go into a job as it was
   ([what each did, and what to try next][inspections-that-can-run-in-the-push-checks]).
-  The guard inspections among them find every safeguard again since 2026-12-27,
-  and a test on every push keeps it so;
-  no job runs the inspections themselves,
-  and `feat/monorepo-task-core-exec-the-guard-inspections-run-at-night-for-what-changed`
-  lets a nightly check run the cases whose code or test changed.
-  Decided by Claude on 2026-12-27,
-  open to the owner's veto:
-  a full pass over its 580 cases takes about four hours of machine time.
+  Eleven of them are the guard inspections,
+  which a nightly check runs now.
 - **The Android job's longest leg** is the app's own unit tests
   ([where the time goes](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
   Since 2026-12-27 the job neither builds nor checks the app's Rust part again while nothing in it changed,
@@ -125,12 +119,28 @@ Being worked on:
   `feat/a-product-release-runs-its-tests-on-arm64-linux-too` gives their tests a second machine;
   it lands only after a green dry run of both,
   because the player's next alpha starts by itself.
-- **The guard inspections' job reads one verdict for each case**
-  on `feat/monorepo-task-core-exec-the-guard-job-reads-one-verdict-for-each-case`,
-  and the scripts give them on
-  `feat/monorepo-task-core-exec-the-guard-inspections-run-at-night-for-what-changed`;
-  both land together after a planted fault and one pass over all cases.
-
+- **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
+  for the cases whose code or test changed.
+  The first nightly run (52099269565) goes over all 580 cases.
+  Its first leg judged 139 of them:
+  118 passed,
+  17 have a test that is red with the safeguard in place,
+  and four name a test that fits several.
+  Those are to be mended when all legs have ended,
+  and issue 1023 gets the answer.
+  The Rust tests of a push started them too,
+  without a container and all red (run 52099016973);
+  `fix/monorepo-task-core-exec-the-rust-tests-leave-the-guard-inspections-to-the-night` ends that.
+- **The nightly run takes nearly all of GitHub's machines**:
+  19 of 20 on 2026-12-27,
+  while branch checks and releases waited.
+  `perf/push-checks-the-nightly-run-leaves-machines-to-who-waits` bounds it to 12.
+- **`package/agent-wall/cli` lacks what the checks of its kind need**
+  (run 52099016973):
+  `fix/agent-wall-cli-its-type-check-follows-the-repository` brings its type check,
+  Clippy and format targets,
+  `fix/monorepo-task-core-exec-a-build-file-with-a-variable-is-read` reads its `BUILD` file,
+  and its speed test is open.
 ## Main is red and does not say why
 
 - **Two container tests have no measured time**:
