@@ -35,13 +35,13 @@ The line is [`config/pam-auth-line.txt`](config/pam-auth-line.txt).
 
 ## What it cannot do to sudo
 
-- **It decides nothing**:
+- It decides nothing:
   `default=ignore` drops whatever the line returns.
-- **It does not hold `sudo` up**:
+- It does not hold `sudo` up:
   the line ends as soon as the program is started,
   about 2 ms against 20 ms for a start of Node
   (middle of 15 turns on 2026-12-25).
-- **It has no more rights than whoever called `sudo`**:
+- It has no more rights than whoever called `sudo`:
   `sudo` runs as root while it asks,
   `bash` gives that up when it starts,
   and the program refuses to run if it still had it.
