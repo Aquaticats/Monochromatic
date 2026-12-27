@@ -1,7 +1,8 @@
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks that every guard inspection case still finds its source anchor and its named test.
 // What: each case's anchor must occur as the case says, found through the same helper the inspection uses, and its
-// test filter must match a test defined in the crate that inspection's cargo command runs. A stale case passes only
+// test filter must match exactly one test defined in the crate that inspection's cargo command runs. A stale case
+// passes only
 // while listed in inspect-guard-cases.stale.data.ts, and a listed case that was mended must be removed from that list.
 // Why: the inspections take hours and run by hand, so a stale anchor or a renamed test went unnoticed until an
 // inspection failed partway; this test runs with the package's bin tests on every push and names the case.
@@ -352,14 +353,32 @@ function staleReasons(item: CaseLike): string[] {
   return reasons;
 }
 
-function testFilterFindsTest(item: CaseLike, inspection: Inspection): boolean {
+/**
+ Why an inspection's test filter does not name exactly one test.
+
+ @returns the problem, or undefined when the filter names one test
+
+ @param item - guard case whose test filter is checked
+
+ @param inspection - inspection script that runs the case
+ */
+function testFilterProblem(item: CaseLike, inspection: Inspection): string | undefined {
   const target = inspection.target(item);
   /** The filter's parts, of which the last names the test. */
   const parts = item.test.split('::');
   /** The test's name in the filter. */
   const name = parts.at(-1) ?? '';
-  return testsOf(target.root).some(found => (target.exact ? (found.name === name) : found.name.includes(name))
+  /** The tests the filter names. */
+  const matches = testsOf(target.root).filter(found => (target.exact ? (found.name === name) : found.name.includes(name))
     && standsInModules({ modules: parts.slice(0, -1), exact: target.exact, root: target.root, found }));
+  if (matches.length === 1) return undefined;
+  /** The exactness note for the root in the reason. */
+  const exact = target.exact ? ' (exact)' : '';
+  if (matches.length === 0) return `named test matches no test in ${target.root}${exact}: ${item.test}`;
+  /** The matched tests named in the problem. */
+  const listed = matches.map(found => `${found.file}::${found.name}`)
+    .join(', ');
+  return `named test matches more than one test in ${target.root}${exact}: ${item.test} (${listed})`;
 }
 
 void test('every guard case finds its line and its test unless it is listed stale', () => {
@@ -384,10 +403,9 @@ void test('every guard case finds its line and its test unless it is listed stal
     }
     for (const item of inspection.cases) {
       const reasons = staleReasons(item);
-      if (!testFilterFindsTest(item, inspection)) {
-        const target = inspection.target(item);
-        reasons.push(`named test is absent from ${target.root}${target.exact ? ' (exact)' : ''}: ${item.test}`);
-      }
+      /** The problem with the case's test filter, when it does not name one test. */
+      const filterProblem = testFilterProblem(item, inspection);
+      if (filterProblem !== undefined) reasons.push(filterProblem);
       if (reasons.length === 0) {
         if (listed.has(item.name)) {
           problems.push(`${inspection.script}: listed stale case ${item.name} is mended; remove it from inspect-guard-cases.stale.data.ts`);
