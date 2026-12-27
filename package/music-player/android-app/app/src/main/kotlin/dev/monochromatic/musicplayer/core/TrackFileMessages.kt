@@ -311,6 +311,8 @@ internal data class FileFactRow(
     val value: String,
     /** Whether the value stands below its label over the whole width, as comments and lyrics do. */
     val standsBelowItsLabel: Boolean,
+    /** Whether this row is a later piece of the long text above it and so sits without a gap under that piece. */
+    val continuesAbove: Boolean = false,
 )
 
 /**
@@ -502,14 +504,26 @@ internal fun longTextChunks(
                     chunks.add(text.substring(chunkStart, maxEnd))
                     chunkStart = lineEnd
                 } else {
-                    /** Last space before the limit, or -1 when this piece has none. */
-                    val space: Int = text.lastIndexOf(' ', maxEnd - 1)
-                    if (space > chunkStart) {
+                    /** Last space before the limit inside this piece, or -1 when this piece has none. */
+                    var space: Int = maxEnd - 1
+                    while (space > chunkStart && text[space] != ' ') {
+                        space -= 1
+                    }
+                    if (space > chunkStart && text[space] == ' ') {
                         chunks.add(text.substring(chunkStart, space))
                         chunkStart = space + 1
                     } else {
-                        chunks.add(text.substring(chunkStart, maxEnd))
-                        chunkStart = maxEnd
+                        /** End of a word cut: step before a surrogate pair's low half, or take the pair whole. */
+                        var end: Int = maxEnd
+                        if (end < lineEnd && text[end].isLowSurrogate()) {
+                            if (end - 1 > chunkStart) {
+                                end -= 1
+                            } else {
+                                end += 1
+                            }
+                        }
+                        chunks.add(text.substring(chunkStart, end))
+                        chunkStart = end
                     }
                 }
             }
@@ -551,6 +565,7 @@ internal fun splitLongTextRows(groups: List<FileFactGroup>): List<FileFactGroup>
                         label = if (index == 0) row.label else "",
                         value = chunk,
                         standsBelowItsLabel = true,
+                        continuesAbove = index > 0,
                     ),
                 )
             }

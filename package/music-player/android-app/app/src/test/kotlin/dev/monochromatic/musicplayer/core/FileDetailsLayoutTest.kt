@@ -218,7 +218,7 @@ class FileDetailsLayoutTest {
     fun dialogPlacementCoversUprightSidewaysAndBothFolds() {
         val upright = fileDetailsPlacement(
             windowWidthDp = 400f,
-            unfolded = false,
+            creasePresent = false,
             tabletopBandPresent = false,
             creaseWidthPx = null,
             density = 2f,
@@ -229,32 +229,44 @@ class FileDetailsLayoutTest {
         assertEquals(368f, upright.widthDp)
 
         val sideways = fileDetailsPlacement(
-            windowWidthDp = 800f,
-            unfolded = true,
+            windowWidthDp = 923f,
+            creasePresent = false,
             tabletopBandPresent = false,
             creaseWidthPx = null,
             density = 2f,
         )
-        assertTrue(sideways.inRightHalf)
+        assertFalse(sideways.inRightHalf)
         assertEquals(16f, sideways.startInsetDp)
         assertEquals(16f, sideways.endInsetDp)
-        assertEquals(368f, sideways.widthDp)
+        assertEquals(840f, sideways.widthDp)
 
         val verticalFold = fileDetailsPlacement(
+            windowWidthDp = 923f,
+            creasePresent = true,
+            tabletopBandPresent = false,
+            creaseWidthPx = null,
+            density = 2f,
+        )
+        assertTrue(verticalFold.inRightHalf)
+        assertEquals(16f, verticalFold.startInsetDp)
+        assertEquals(16f, verticalFold.endInsetDp)
+        assertEquals(429.5f, verticalFold.widthDp)
+
+        val wideVerticalFold = fileDetailsPlacement(
             windowWidthDp = 800f,
-            unfolded = true,
+            creasePresent = true,
             tabletopBandPresent = false,
             creaseWidthPx = 400f,
             density = 2f,
         )
-        assertTrue(verticalFold.inRightHalf)
-        assertEquals(100f, verticalFold.startInsetDp)
-        assertEquals(16f, verticalFold.endInsetDp)
-        assertEquals(284f, verticalFold.widthDp)
+        assertTrue(wideVerticalFold.inRightHalf)
+        assertEquals(100f, wideVerticalFold.startInsetDp)
+        assertEquals(16f, wideVerticalFold.endInsetDp)
+        assertEquals(284f, wideVerticalFold.widthDp)
 
         val horizontalFold = fileDetailsPlacement(
             windowWidthDp = 800f,
-            unfolded = true,
+            creasePresent = true,
             tabletopBandPresent = true,
             creaseWidthPx = 400f,
             density = 2f,
