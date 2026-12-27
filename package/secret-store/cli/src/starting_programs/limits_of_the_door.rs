@@ -74,6 +74,19 @@ pub(super) const LONGEST_SERVICE_ANSWER: usize = 16 * 1024;
 pub const WAITING_LIMIT: Duration = Duration::from_secs(10);
 
 /// What:
+/// How long the door pauses after an accept that failed for another reason than an interruption.
+/// Why:
+/// A connection that ended before it was accepted,
+/// or a moment without a free descriptor,
+/// must not spin the accept loop on the same failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ACCEPT_ERROR_PAUSE = 50;
+/// ```
+pub(super) const ACCEPT_ERROR_PAUSE: Duration = Duration::from_millis(50);
+
+/// What:
 /// How many open files one connection needs at most.
 /// Why:
 /// The program side and its far side are each copied in both directions,

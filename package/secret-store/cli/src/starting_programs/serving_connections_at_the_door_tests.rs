@@ -23,6 +23,32 @@ use std::io::{
 };
 
 /// What:
+/// Files and folders.
+/// Why:
+/// The test's helper writes its chosen port and fills its descriptor table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync, renameSync, writeFileSync } from 'node:fs';
+/// ```
+use std::fs;
+
+/// What:
+/// Starting the helper process and using its streams.
+/// Why:
+/// A resource limit belongs to a whole process,
+/// so the test gives it to a child of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
+use std::process::{
+    Command,
+    Stdio,
+};
+
+/// What:
 /// Addresses and connections.
 /// Why:
 /// The helper and the two sites use real local sockets.
@@ -50,6 +76,17 @@ use std::os::fd::{
     AsFd,
     OwnedFd,
 };
+
+/// What:
+/// A folder for one test.
+/// Why:
+/// The child helper reports its port and readiness through a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdtempDisposable } from 'node:fs/promises';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 
 /// What:
 /// A connection within this computer.
@@ -107,7 +144,10 @@ use std::time::{
 /// ```ts
 /// import { reachFromInside } from './serving_connections_at_the_door.ts';
 /// ```
-use super::reach_from_inside;
+use super::{
+    reach_from_inside,
+    serve_the_door,
+};
 
 /// What:
 /// The pieces that carry sockets and messages between the helpers.
@@ -294,5 +334,195 @@ fn a_late_answer_does_not_go_to_the_next_request() {
         marker_result.expect("the next request reaches its own site"),
         b'B',
         "the next request must reach the fast site, not the late slow site"
+    );
+}
+
+/// What:
+/// How the child helper learns which folder to use.
+/// Why:
+/// A resource limit belongs to a whole process,
+/// so this test runs the door in a child of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FOLDER_VARIABLE = 'SECRET_DOOR_ACCEPT_TEST_FOLDER';
+/// ```
+const FOLDER_VARIABLE: &str = "SECRET_DOOR_ACCEPT_TEST_FOLDER";
+
+/// What:
+/// How many open files the child helper allows itself.
+/// Why:
+/// A small limit can be filled to the last descriptor,
+/// which makes the next accept fail while the door goes on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ACCEPT_TEST_OPEN_FILES = 64;
+/// ```
+const ACCEPT_TEST_OPEN_FILES: u64 = 64;
+
+/// What:
+/// How long the child helper waits before freeing a descriptor.
+/// Why:
+/// The first connection reaches the failed accept before a place is free again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FREE_AFTER_FAILED_ACCEPT = 500;
+/// ```
+const FREE_AFTER_FAILED_ACCEPT: Duration = Duration::from_millis(500);
+
+/// What:
+/// How long the test waits for a child's file or answer.
+/// Why:
+/// Nothing in the test waits for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CHILD_DEADLINE = 5;
+/// ```
+const CHILD_DEADLINE: Duration = Duration::from_secs(5);
+
+/// What:
+/// The full name of the ignored helper test.
+/// Why:
+/// The test starts itself again to run that one test in a fresh process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function helperTestName(): string;
+/// ```
+fn helper_test_name() -> String {
+    let module = module_path!();
+    let without_crate = module.strip_prefix("secret_store::").unwrap_or(module);
+    return format!("{without_crate}::serves_as_the_door_with_no_free_file");
+}
+
+/// What:
+/// The child process that serves the door with no free descriptor.
+/// Why:
+/// Its failed accept must not end the door for the next ordinary connection.
+#[test]
+#[ignore = "run as a helper process by the accept error test"]
+fn serves_as_the_door_with_no_free_file() {
+    let Ok(folder_text) = std::env::var(FOLDER_VARIABLE) else {
+        return;
+    };
+    let folder = std::path::PathBuf::from(folder_text);
+    let limit = libc::rlimit {
+        rlim_cur: ACCEPT_TEST_OPEN_FILES,
+        rlim_max: ACCEPT_TEST_OPEN_FILES,
+    };
+    // SAFETY: this is a fresh helper process and `limit` lives until the call returns.
+    assert_eq!(unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &raw const limit) }, 0);
+    let listener = TcpListener::bind("127.0.0.1:0").expect("the door listens");
+    let port = listener.local_addr().expect("the door has an address").port();
+    let (channel_outer, _channel_inner) = UnixStream::pair().expect("a helper channel is made");
+    let (_pid_hold, pid_reader) = UnixStream::pair().expect("a pidfd stand-in is made");
+    let pidfd: OwnedFd = pid_reader.into();
+    thread::spawn(move || {
+        let _ = serve_the_door(port, listener, pidfd, channel_outer);
+    });
+    thread::sleep(Duration::from_millis(100));
+    let temporary = folder.join("ready.tmp");
+    let ready = folder.join("ready");
+    let mut ready_file = fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(&temporary)
+        .expect("the ready file opens");
+    let mut filler: Vec<fs::File> = Vec::new();
+    loop {
+        match fs::OpenOptions::new().read(true).write(true).open("/dev/null") {
+            Ok(file) => filler.push(file),
+            Err(problem)
+                if problem.raw_os_error() == Some(libc::EMFILE)
+                    || problem.raw_os_error() == Some(libc::ENFILE) =>
+            {
+                break;
+            }
+            Err(problem) => panic!("a descriptor cannot be filled: {problem}"),
+        }
+    }
+    writeln!(ready_file, "{port}").expect("the ready file is written");
+    ready_file.flush().expect("the ready file is flushed");
+    drop(ready_file);
+    filler.push(
+        fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open("/dev/null")
+            .expect("the freed descriptor is filled again"),
+    );
+    fs::rename(&temporary, &ready).expect("the ready file appears");
+    thread::sleep(FREE_AFTER_FAILED_ACCEPT);
+    let _ = filler.pop();
+    thread::sleep(Duration::from_millis(200));
+    let _ = filler.pop();
+    loop {
+        thread::sleep(Duration::from_secs(1));
+    }
+}
+
+/// What:
+/// A connection that ends before it is accepted,
+/// then an ordinary one.
+/// Why:
+/// A failed accept,
+/// such as a moment without a free descriptor,
+/// must not end the door for the whole container.
+#[test]
+fn a_failed_accept_does_not_end_the_door() {
+    let folder = fixture("door-accept-error");
+    let ready = folder.join("ready");
+    let role = helper_test_name();
+    let program = std::env::current_exe().expect("the test binary path");
+    let mut child = Command::new(program)
+        .args(["--ignored", "--nocapture", "--exact", &role])
+        .env(FOLDER_VARIABLE, &folder)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .expect("the helper process starts");
+    let started = Instant::now();
+    while !ready.is_file() {
+        if started.elapsed() > CHILD_DEADLINE {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("the helper process did not become ready");
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    let port: u16 = fs::read_to_string(&ready)
+        .expect("the helper wrote its port")
+        .trim()
+        .parse()
+        .expect("the port is a number");
+    let address: SocketAddr = format!("127.0.0.1:{port}").parse().expect("the address is valid");
+    let first = TcpStream::connect(address).expect("the first client connects");
+    drop(first);
+    thread::sleep(FREE_AFTER_FAILED_ACCEPT);
+    let answer = match TcpStream::connect(address) {
+        Ok(mut stream) => {
+            let _ = stream.set_read_timeout(Some(CHILD_DEADLINE));
+            let _ = stream.set_write_timeout(Some(CHILD_DEADLINE));
+            let sent = stream.write_all(b"GET / HTTP/1.1\r\n\r\n");
+            let mut response: Vec<u8> = Vec::new();
+            if sent.is_ok() {
+                let _ = stream.read_to_end(&mut response);
+            }
+            Ok(response)
+        }
+        Err(problem) => Err(problem),
+    };
+    let _ = child.kill();
+    let _ = child.wait();
+    let response = answer.expect("the ordinary connection reaches the door");
+    let text = String::from_utf8_lossy(&response);
+    assert!(
+        text.starts_with("HTTP/1.1 400 Bad Request\r\n"),
+        "{text}"
     );
 }

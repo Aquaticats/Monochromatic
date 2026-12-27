@@ -100,6 +100,7 @@ use std::sync::{
 /// import { LONGEST_INNER_MESSAGE, LONGEST_REQUEST, LONGEST_SERVICE_ANSWER, REQUEST_SOCKET_MESSAGE, WAITING_LIMIT, mostConnectionsAtOnce } from './limits_of_the_door.ts';
 /// ```
 use crate::starting_programs::limits_of_the_door::{
+    ACCEPT_ERROR_PAUSE,
     LONGEST_INNER_MESSAGE,
     LONGEST_REQUEST,
     LONGEST_SERVICE_ANSWER,
@@ -151,6 +152,17 @@ use crate::starting_programs::sockets_and_mounts_between_namespaces::{
 /// import { softOpenFileLimit } from './what_a_helper_gives_up.ts';
 /// ```
 use crate::starting_programs::what_a_helper_gives_up::soft_open_file_limit;
+
+/// What:
+/// Writing a line for the person or the log.
+/// Why:
+/// An accept error that the door goes on after is still reported.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { remark } from '../telling_the_person/lines_for_a_person.ts';
+/// ```
+use crate::telling_the_person::lines_for_a_person::remark;
 
 /// What:
 /// Serves connections on the door until the container ends.
@@ -343,7 +355,30 @@ pub(super) fn serve_the_door(
         let (program, _) = match listener.accept() {
             Ok(pair) => pair,
             Err(problem) if problem.kind() == io::ErrorKind::Interrupted => continue,
-            Err(problem) => return Err(problem),
+            Err(problem) => {
+                // What:
+                // A line saying why one connection was not accepted.
+                // Why:
+                // The door goes on for the other connections,
+                // but the failure is still reported.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // remark(`the door did not accept a connection: ${problem}`);
+                // ```
+                remark(&format!("the door did not accept a connection: {problem}"));
+                // What:
+                // A short pause before trying again.
+                // Why:
+                // An ended connection or a full descriptor table must not spin the loop.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // await sleep(ACCEPT_ERROR_PAUSE);
+                // ```
+                std::thread::sleep(ACCEPT_ERROR_PAUSE);
+                continue;
+            }
         };
         let _ = program.set_nodelay(true);
         active.fetch_add(1, Ordering::SeqCst);
