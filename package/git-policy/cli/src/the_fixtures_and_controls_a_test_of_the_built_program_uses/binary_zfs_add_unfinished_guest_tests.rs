@@ -350,16 +350,20 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
     let slot: PathBuf = fixture.slot(name);
     std::fs::write(slot.join("plain.txt"), b"edited in the clone\n")
         .expect("a tracked edit in the mounted clone");
-    assert!(fixture.unmount(name), "the clone was mounted before the unmount");
-    assert!(!fixture.mounted_at(slot.as_path()), "the clone is unmounted");
+    assert!(
+        fixture.unmount(name),
+        "the clone was mounted before the unmount"
+    );
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the clone is unmounted"
+    );
     assert!(
         !slot.join("plain.txt").exists(),
         "the bare folder below the mount shows no tracked file"
     );
-    let ran: Output = fixture.run_wrapper_at_with_handler(
-        slot.as_path(),
-        &["status", "--porcelain"],
-    );
+    let ran: Output =
+        fixture.run_wrapper_at_with_handler(slot.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
     let listed: String = String::from_utf8_lossy(ran.stdout.as_slice()).into_owned();
     assert!(ran.status.success(), "the command failed: {said}");
@@ -393,10 +397,8 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
     );
     std::fs::write(blocked_slot.join("stranger.txt"), b"kept\n")
         .expect("a stray entry in the bare folder");
-    let refused: Output = fixture.run_wrapper_at_with_handler(
-        blocked_slot.as_path(),
-        &["status", "--porcelain"],
-    );
+    let refused: Output =
+        fixture.run_wrapper_at_with_handler(blocked_slot.as_path(), &["status", "--porcelain"]);
     let said: String = String::from_utf8_lossy(refused.stderr.as_slice()).into_owned();
     assert_ne!(refused.status.code(), Some(0), "the command ran: {said}");
     assert_eq!(said.lines().count(), 1, "one line, not many: {said}");

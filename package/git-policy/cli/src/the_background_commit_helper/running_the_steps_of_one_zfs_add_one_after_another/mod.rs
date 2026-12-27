@@ -428,6 +428,9 @@ pub mod add_route_run;
 /// What a command in the folder of an unfilled slot is told.
 mod refusing_a_command_in_the_folder_of_an_unfinished_add;
 
+/// Asking for the mount back before a command runs in the bare folder of an unmounted clone.
+mod refusing_a_command_above_an_unmounted_clone;
+
 mod unfinished_add_finish;
 
 /// Removing the pointer and registration when the registration directory is gone,
