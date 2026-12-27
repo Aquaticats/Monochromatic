@@ -45,6 +45,10 @@ fn run_program(
     return command.output().expect("run folder-variables");
 }
 
+fn own_pid() -> String {
+    return std::process::id().to_string();
+}
+
 fn doctor(
     world: &World,
     folder: &PathBuf,
@@ -78,15 +82,15 @@ fn overlapping_entries_add_up_and_agree_where_their_folders_overlap() {
     ));
     let project: PathBuf = folder(&world, "work/shared");
     write_project(&project, r#"{ "APP_ENV": "prod" }"#);
-    let first = apply(&world, &project, &[("FOLDER_VARIABLES_HOOK", "1")]);
+    let first = apply(&world, &project, &[("FOLDER_VARIABLES_HOOK", &own_pid())]);
     assert!(String::from_utf8_lossy(&first.stdout).contains("export APP_ENV='prod'"));
     write_project(&project, r#"{ "APP_ENV": "staging" }"#);
-    let second = apply(&world, &project, &[("FOLDER_VARIABLES_HOOK", "1")]);
+    let second = apply(&world, &project, &[("FOLDER_VARIABLES_HOOK", &own_pid())]);
     assert!(String::from_utf8_lossy(&second.stdout).contains("export APP_ENV='staging'"));
     write_project(&project, r#"{ "APP_ENV": "dev" }"#);
-    let third = apply(&world, &project, &[("FOLDER_VARIABLES_HOOK", "1")]);
+    let third = apply(&world, &project, &[("FOLDER_VARIABLES_HOOK", &own_pid())]);
     assert!(!String::from_utf8_lossy(&third.stdout).contains("APP_ENV"));
-    let report = doctor(&world, &project, &[("FOLDER_VARIABLES_HOOK", "1")]);
+    let report = doctor(&world, &project, &[("FOLDER_VARIABLES_HOOK", &own_pid())]);
     let text: String = String::from_utf8_lossy(&report.stdout).into_owned();
     assert!(
         text.contains("entry 1: \"prod\"; entry 2: \"staging\""),
@@ -120,7 +124,7 @@ fn without_allowed_file_nothing_is_set_and_doctor_says_it_cannot_read() {
     let result = apply(&world, &project, &[]);
     let script: String = String::from_utf8_lossy(&result.stdout).into_owned();
     assert!(!script.contains("HCLOUD_LOCATION"), "{script}");
-    let report = doctor(&world, &project, &[("FOLDER_VARIABLES_HOOK", "1")]);
+    let report = doctor(&world, &project, &[("FOLDER_VARIABLES_HOOK", &own_pid())]);
     let text: String = String::from_utf8_lossy(&report.stdout).into_owned();
     assert!(text.contains("cannot read"), "{text}");
     assert!(text.contains("no such file"), "{text}");
@@ -144,7 +148,7 @@ fn a_mistake_in_either_file_stops_every_setting_and_names_the_line() {
     let script: String = String::from_utf8_lossy(&result.stdout).into_owned();
     assert!(!script.contains("HCLOUD_LOCATION"), "{script}");
     assert!(errors.contains("line 4"), "{errors}");
-    let report = doctor(&world_one, &project, &[("FOLDER_VARIABLES_HOOK", "1")]);
+    let report = doctor(&world_one, &project, &[("FOLDER_VARIABLES_HOOK", &own_pid())]);
     let text: String = String::from_utf8_lossy(&report.stdout).into_owned();
     assert!(
         text.contains("nothing is set because the allowed file has a mistake"),

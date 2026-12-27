@@ -150,7 +150,7 @@ if [[ -z ${__folder_variables_loaded-} ]]; then
   __folder_variables_loaded=1
   typeset -g __folder_variables_allowed="${XDG_CONFIG_HOME:-$HOME/.config}/folder-variables/allowed.jsonc"
   typeset -g __folder_variables_applied_ready=0
-  export FOLDER_VARIABLES_HOOK=1
+  export FOLDER_VARIABLES_HOOK=$$
   autoload -Uz add-zsh-hook
   add-zsh-hook chpwd __folder_variables_moved
   add-zsh-hook precmd __folder_variables_prompt

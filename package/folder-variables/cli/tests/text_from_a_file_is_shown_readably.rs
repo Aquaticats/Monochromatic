@@ -56,7 +56,7 @@ fn doctor(world: &World, folder: &PathBuf) -> Output {
         world,
         folder,
         &[String::from("doctor")],
-        &[("FOLDER_VARIABLES_HOOK", "1")],
+        &[("FOLDER_VARIABLES_HOOK", &std::process::id().to_string())],
     );
 }
 

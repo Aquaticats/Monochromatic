@@ -167,7 +167,7 @@ if [[ -z ${__folder_variables_loaded-} ]]; then
   __folder_variables_loaded=1
   __folder_variables_allowed="${XDG_CONFIG_HOME:-$HOME/.config}/folder-variables/allowed.jsonc"
   __folder_variables_applied_ready=0
-  export FOLDER_VARIABLES_HOOK=1
+  export FOLDER_VARIABLES_HOOK=$$
   __folder_variables_chain cd
   __folder_variables_chain pushd
   __folder_variables_chain popd

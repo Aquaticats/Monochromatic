@@ -46,7 +46,7 @@ fn run_doctor(
     command.env("PATH", format!("{}:/usr/bin:/bin", world.bin.display()));
     command.env("LANG", "C.UTF-8");
     if hook_loaded {
-        command.env("FOLDER_VARIABLES_HOOK", "1");
+        command.env("FOLDER_VARIABLES_HOOK", std::process::id().to_string());
     }
     for (name, value) in extra_env {
         command.env(name, value);

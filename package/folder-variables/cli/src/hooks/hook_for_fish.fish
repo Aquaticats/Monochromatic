@@ -150,6 +150,6 @@ if not set -q __folder_variables_loaded
   set -g __folder_variables_loaded 1
   set -g __folder_variables_allowed ''
   set -g __folder_variables_applied_ready 0
-  set -gx FOLDER_VARIABLES_HOOK 1
+  set -gx FOLDER_VARIABLES_HOOK $fish_pid
   __folder_variables_ask
 end

@@ -11,9 +11,9 @@
 //! function doctor(): number
 //! ```
 
-/// Import the environment check for the hook marker.
+/// Import the environment check for the hook number.
 /// What:
-/// `std::env::var_os` reads the marker the hook exports when it is loaded.
+/// `std::env::var_os` reads the shell number the hook exports when it is loaded.
 /// Why:
 /// Doctor says when the hook is not loaded in this terminal.
 ///
@@ -22,6 +22,19 @@
 /// // Built in: process.env.FOLDER_VARIABLES_HOOK !== undefined
 /// ```
 use std::env;
+
+/// Import the parent process number.
+/// What:
+/// `parent_id` is the number of the process that started this one.
+/// Why:
+/// A child shell without the hook inherits the record number of the shell that loaded it,
+/// so doctor compares the number with the shell it was started from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: process.ppid
+/// ```
+use std::os::unix::process::parent_id;
 
 /// Import the current folder.
 /// What:
@@ -226,8 +239,18 @@ fn allowed_words(allowed_here: &[crate::deciding::deciding_one_variable::Allowed
 /// ```
 pub fn doctor() -> Result<i32, String> {
     let mut findings: Vec<String> = Vec::new();
-    if env::var_os("FOLDER_VARIABLES_HOOK").is_none() {
-        findings.push(String::from("the hook is not loaded in this terminal"));
+    match env::var("FOLDER_VARIABLES_HOOK") {
+        Err(_) => {
+            findings.push(String::from("the hook is not loaded in this terminal"));
+        }
+        Ok(number) => {
+            let parent: u32 = parent_id();
+            if number != parent.to_string() {
+                findings.push(format!(
+                    "the hook is not loaded in this terminal: FOLDER_VARIABLES_HOOK names shell {number}, not this shell {parent}"
+                ));
+            }
+        }
     }
     let read = read_record();
     if let Some(problem) = &read.problem {
