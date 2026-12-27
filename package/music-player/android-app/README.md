@@ -2074,24 +2074,18 @@ and it stands out against the list in both.
 the scheme's canvas and the other scheme's primary),
 and `feedbackColors` in `FeedbackOverlay.kt` is the one place the drawing and the test ask which roles a message kind takes.
 
-Until that record both apps drew the pill in the raised surface colour,
-which is 1.23 to 1 against the white list and 1.28 to 1 against the black one,
-so its edge barely showed.
+[D8](../design/decisions.md#d8-move-to-trash--delete-immediately-offer-undo-revised-2026-09-03)
+records the raised surface colour both apps drew the pill in before that amendment.
 The two-line error message keeps its error container and the content on it (D83).
 
 Its text and its `Undo` label hold the AA floor the theme tests already hold every other text pair to,
 at rest and under the hover and pressed layers,
 in both appearances and under every accent those tests sweep.
-The pressed layer is why the `Undo` control's layer takes the label's colour:
-tinted with `inverseOnSurface` instead,
-the pressed label fell below the 4.5 floor for some dark-scheme accents,
-to 4.387 to 1 at worst (accent `#008758`).
+The pressed layer takes the label's colour for the contrast reason in
+[the desktop app's pill colours](../desktop-app/README.md#what-colour-the-pill-takes).
 
 The D117 focus ring around the `Undo` and dismiss controls takes `inversePrimary` near and `inverseSurface` around it
-(D117 as amended on 2026-12-04),
-so it keeps the accent the ring carries everywhere else.
-D117's `primary` near ring would reach only 1.73 to 1 on the light pill and 1.36 to 1 on the dark one,
-while `inversePrimary` holds 4.5 to 1 or better on the pill under every swept accent.
+([D117 as amended on 2026-12-04](../design/decisions.md#d117-a-focus-ring-is-only-a-ring-drawn-the-way-firefox-draws-it-but-hugging-the-element-2026-10-12)).
 The ring is drawn just inside the controls' edge,
 as the list rows draw theirs (`FocusRingPlacement.INSIDE`),
 because each control fills the 48 dp pill and a ring outside it would land on the list.
@@ -2677,20 +2671,15 @@ The [Pixel 6 measurements][pixel-search] cover the minified build and the phone'
 The host keeps the query across a fold change
 (`rememberSaveable` next to the route),
 and D66 empties it for a new visit.
-The field in `searchHeader` is a `TextFieldState`,
-whose edits apply at once,
-and it is the source of the query while the page is open
-(the host's query only seeds it,
-and edits are mirrored to the host):
-a header rebuilt for the other panel starts with the caret at the end of the kept query,
+A header rebuilt for the other panel starts the field with the caret at the end of the kept query,
 the caret the person placed survives an activity recreation,
-and `Ctrl+F` on an open Search page puts the caret at the end and selects nothing (D126).
-The key handler presses `SearchFocusPort` (`HostKeyboard.kt`) and the open page has registered the caret move,
-so a character typed right after the chord (7 ms later on the emulator) lands after the query,
-not before it.
-`restoreOnlyWhileHolding` keeps a field saved by an earlier layout from overwriting a newer kept query.
-`wiring/SearchFieldCaretWiringTest` pins the rendered field,
-including a press and a character in one event.
+and `Ctrl+F` on an open Search page puts the caret at the end and selects nothing.
+The field in `searchHeader`,
+the key handler in `HostKeyboard.kt` and `wiring/SearchFieldCaretWiringTest` carry and pin this;
+[D126](../design/decisions.md#d126-the-search-page-is-restyled-on-android-within-the-earlier-decisions-2026-10-14)
+records the field's type,
+the key port,
+the restore guard and the measurement behind the chord.
 
 ### Search page style
 
