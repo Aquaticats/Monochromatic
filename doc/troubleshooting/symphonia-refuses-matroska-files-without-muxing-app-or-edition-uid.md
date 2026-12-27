@@ -621,7 +621,7 @@ cleanup); no fix is present on `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a4
    AI-assisted code PRs are discussed with disclosure requirements,
    but AI-written issue or comment
    text is explicitly disallowed.
-   Therefore the draft below is kept as a record and must not be filed as-is by this agent.
+   Therefore the draft under "Risk to the poster and draft" is kept as a record and must not be filed as-is by this agent.
 5. **Will they likely fix it?**
    No signal either way:
    no existing report,
