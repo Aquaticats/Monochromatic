@@ -273,14 +273,20 @@ export async function windowsMachinePullFile({
     },);
   }
   /**
-   What the host script answered.
+   What the host script answered, trying once more after a transient session end.
    */
-  let answer = await pullOnce();
-  if ((answer.status !== 0)
-    && `${answer.stderr} ${answer.stdout}`.includes(TRANSIENT_PULL_SESSION_FAILURE_TEXT,)) {
-    await delay(windowsMachineExecRetryDelayMs(),);
-    answer = await pullOnce();
-  }
+  const answer = await (async function pulledAnswer(): Promise<Awaited<ReturnType<typeof runWindowsMachineHostScript>>> {
+    /**
+     First answer.
+     */
+    const first = await pullOnce();
+    if ((first.status !== 0)
+      && `${first.stderr} ${first.stdout}`.includes(TRANSIENT_PULL_SESSION_FAILURE_TEXT,)) {
+      await delay(windowsMachineExecRetryDelayMs(),);
+      return await pullOnce();
+    }
+    return first;
+  })();
   if ((answer.status !== 0)
     || answer.stdout
       .includes('GUEST_MISSING',)) {
