@@ -6154,15 +6154,11 @@ repository root).
 
 ### Fedora guests and SELinux
 
-Fedora labels `/usr/bin/qemu-ga` `virt_qemu_ga_exec_t`,
-and its own unit turns `qemu-guest-agent.service` into the `virt_qemu_ga_t` domain.
-That domain may not read the virtiofs share,
-write the guest's own files,
-execute a file it wrote,
-or open a TCP connection,
-so `mvm push`,
-`mvm exec` and `mvm pull` are refused there.
-The Fedora template therefore starts the agent through `/usr/bin/env`,
+Fedora's SELinux policy confines `qemu-guest-agent` to a domain that refuses `mvm push`,
+`mvm exec` and `mvm pull`;
+[the troubleshooting record](../../../doc/troubleshooting/mvm-fedora-guest-confined-by-selinux.md#root-cause)
+gives the policy rules and refused routes.
+The Fedora template starts the agent through `/usr/bin/env`,
 which the policy turns into `unconfined_service_t`,
 and the guest's SELinux stays enforcing.
 
