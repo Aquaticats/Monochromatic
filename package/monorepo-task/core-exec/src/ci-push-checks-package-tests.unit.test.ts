@@ -697,18 +697,6 @@ await describe({
           },
         },),
         it({
-          name: 'selects the Electron packages on a change to the compositor their window tests start',
-          fn: async () => {
-            // Only `test.wayland` of these two runs the compositor's build, and no manifest of theirs names it.
-            /**
-             What a change of the compositor's program selects.
-             */
-            const { packages, } = await selectionOf({ paths: ['package/nested-wayland-session/cli/src/main.rs',], },);
-            expect(packages,).toContain('package/electron-infra/app-counter',);
-            expect(packages,).toContain('package/file-manager/variant-electron',);
-          },
-        },),
-        it({
           name: 'starts the test of the library-site switch on a change to either build\'s Gradle version, to the script and to the test',
           fn: async () => {
             // A Gradle update is the day this test is for: the script reaches into Gradle's insides, and no generic case of this file
@@ -1178,10 +1166,7 @@ await describe({
               .map(function folderOfEntry([folder,],): string {
                 return folder;
               },);
-            expect(withWindowTest,).toStrictEqual([
-              'package/electron-infra/app-counter',
-              'package/file-manager/variant-electron',
-            ],);
+            expect(withWindowTest,).toStrictEqual([],);
             /**
              A package with both targets, the window test left out by an exemption.
              */
@@ -1261,7 +1246,7 @@ await describe({
              The target each of three packages of this checkout is type checked by.
              */
             const targets = [
-              'package/terminal/app',
+              'package/search-shadow/cli',
               'package/agent-harness-shared/qwen-token-plan-individual-listing',
               'package/git-policy/cli',
             ].map(function targetOfFolder(folder: string,): string {

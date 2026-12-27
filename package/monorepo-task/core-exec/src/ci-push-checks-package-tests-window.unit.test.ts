@@ -154,13 +154,6 @@ await describe({
             },),).toBe('its window test printed no line that says it passed',);
           },
         },),
-        it({
-          name: 'looks for the words the boundary harness prints after a pass',
-          fn: async () => {
-            expect(await textOf('package/electron-infra/core/src/wayland-constants.ts',),)
-              .toContain(`export const windowBoundaryPassedMark = '${WINDOW_BOUNDARY_PASSED_MARK}';`,);
-          },
-        },),
       ],
     },),
     describe({

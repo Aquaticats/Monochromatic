@@ -3169,7 +3169,7 @@ and a clone that quietly reached the network would be the hole the switch closes
 
 ### Guest names and existing machines
 
-Local names use the [same rules](../guest-name/README.md) as [vmsync](../../vmsync/cli/README.md).
+Local names use the [same rules](../guest-name/README.md) as [vmsync](../../../package-paused/vmsync/cli/README.md).
 Start with an ASCII letter or digit.
 Subsequent characters may also be underscores or hyphens.
 For example,

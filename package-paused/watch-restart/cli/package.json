@@ -43,14 +43,14 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
-    "directory": "package/watch-restart/cli"
+    "directory": "package-paused/watch-restart/cli"
   },
   "private": false,
   "sideEffects": false,
   "engines": {
     "node": ">=24"
   },
-  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/watch-restart/cli",
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package-paused/watch-restart/cli",
   "publishConfig": {
     "exports": {
       ".": "./dist/final/node/index.mjs"

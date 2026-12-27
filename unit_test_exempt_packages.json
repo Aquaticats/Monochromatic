@@ -21,10 +21,6 @@
     "rust-windows-clippy": "a helper of tests that run on Linux: it does not compile for Windows (std::os::unix), and nothing released for Windows uses it",
     "rust-macos-clippy": "a helper of tests that run on Linux: it does not compile for macOS (libc::prctl), and nothing released for macOS uses it"
   },
-  "package/file-manager/app": {
-    "rust-windows-clippy": "its dependency glib-sys needs GTK built for Windows, which the Linux runner lacks, so Clippy for Windows takes a Windows runner; nothing lints src/win_drag.rs until one does",
-    "rust-macos-clippy": "its dependency glib-sys needs GTK built for macOS, which the Linux runner lacks, so Clippy for macOS takes a macOS runner; nothing lints src/mac_drag.rs until one does"
-  },
   "package/fix-packages-after-copying-a-folder/core-rust": {
     "rust-windows-clippy": "used on Linux only: it depends on parallel-work-within-a-budget and disposable-test-folders, which do not compile for Windows",
     "rust-macos-clippy": "used on Linux only: it depends on starting-and-watching-programs and disposable-test-folders, which do not compile for macOS"
@@ -39,17 +35,11 @@
   "package/music-player/desktop-app": {
     "rust-macos-clippy": "another session is changing the music player; opusic-sys compiles C with Apple's compiler, so Clippy for macOS takes a macOS runner; nothing lints the macOS code until one does"
   },
-  "package/pi-plugin/auto-mode": {
-    "own-tests": "the module is a placeholder that exports nothing until the ground-up rebuild lands"
-  },
   "package/pnpm-shadow/cli": {
     "rust-windows-clippy": "Unix only by design: src/lib.rs stops a Windows build with compile_error!"
   },
   "package/starting-and-watching-programs/core-rust": {
     "rust-windows-clippy": "another session is changing the crate; its tests and its test-only switches need disposable-test-folders, which does not compile for Windows",
     "rust-macos-clippy": "another session is changing the crate; its own macOS code does not compile, and its tests need disposable-test-folders, which does not either"
-  },
-  "package/terminal/app": {
-    "rust-windows-clippy": "a Linux program with a few lines for other systems (src/stderr_filter.rs); its dependency libghostty-vt-sys compiles C++ against Windows headers the Linux runner lacks"
   }
 }

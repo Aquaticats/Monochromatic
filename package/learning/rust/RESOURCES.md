@@ -66,7 +66,7 @@
    and tooling.
 - [Monorepo Rust application: file manager](../../file-manager/app/) A desktop application in Rust.
    Other first-party Rust applications sit under `package/ide/app`,
-   `package/terminal/app`,
+   `package-paused/terminal/app`,
    and the music player.
   Use for:
    examples involving application boundaries,

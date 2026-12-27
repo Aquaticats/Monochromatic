@@ -118,8 +118,8 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
-    "directory": "package/vm-builder/cli"
+    "directory": "package-paused/vm-builder/cli"
   },
   "sideEffects": true,
-  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/vm-builder/cli"
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package-paused/vm-builder/cli"
 }

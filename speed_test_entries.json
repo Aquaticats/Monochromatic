@@ -383,12 +383,6 @@
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
   },
-  "package/pi-plugin/auto-mode": {
-    "nothing-takes-time": "the package is a placeholder that exports nothing until its rebuild lands, so nothing runs."
-  },
-  "package/pi-plugin/cost-dismissal": {
-    "nothing-takes-time": "its default extension registers no handlers and stays off, so no code runs in a session."
-  },
   "package/pi-shared/extension-verification": {
     "covered-by": {
       "package": "package/pi-plugin/guardrail",
@@ -418,9 +412,6 @@
   },
   "package/pnpm-override/stub-throwing": {
     "nothing-takes-time": "it is a workspace stub that only throws, so nothing in it takes time."
-  },
-  "package/runtime-error/bun": {
-    "nothing-takes-time": "its scripts are fixtures that each stop at once with a chosen runtime error, so they have no speed of their own to hold."
   },
   "package/scratch/parent": {
     "covered-by": {

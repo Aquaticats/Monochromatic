@@ -64,16 +64,6 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its lint.tofu task checks the OpenTofu configuration with tofu, which its tests do not run',
   },
   {
-    folder: 'package/electron-infra/app-counter',
-    needs: ELECTRON_WINDOW_TEST_NEEDS,
-    reason: 'its window test builds the nested compositor and runs the counter app in it',
-  },
-  {
-    folder: 'package/file-manager/variant-electron',
-    needs: ELECTRON_WINDOW_TEST_NEEDS,
-    reason: 'its window test builds the nested compositor and runs the file manager in it',
-  },
-  {
     folder: 'package/monorepo-task/core-exec',
     needs: [
       'tool:dprint',

@@ -149,11 +149,6 @@ export const CONTAINER_TEST_NEEDS: readonly ContainerTestNeed[] = [
     reason: 'it compares with a real rg, and builds its test image without pulling the base',
   },
   {
-    of: 'package/terminal/app',
-    needs: ['tool:zig',],
-    reason: 'its container tasks fetch the Ghostty inputs with zig before Cargo runs in the container',
-  },
-  {
     of: '//package/zfs/request-to-openzfs-kernel-device:test.gate-image',
     needs: [
       'tool:cargo-shadow',
@@ -185,7 +180,6 @@ export const TOOLS_EVERY_CONTAINER_TEST_RUNS_WITH: readonly string[] = [
  */
 export const TOOLS_OF_CONTAINER_TEST_FOLDER: Readonly<Record<string, readonly string[]>> = {
   'package/ide/app': ['cargo-about',],
-  'package/terminal/app': ['zig',],
   'package/zfs/request-to-openzfs-kernel-device': [
     'monochromatic-file-enforcer-cli',
     'monochromatic-lint',
