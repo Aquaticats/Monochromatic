@@ -296,17 +296,6 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   `ownership-marker/foreign-borrowed` and `pnpm-override/stub-throwing` fail it as they are built.
   Open.
 
-- Two commands of `package/pi-shared/subagent-driver` answer bad input badly,
-  found by their new tests on 2026-12-25.
-  `check-a-start-after-a-merge-to-the-drivers-source` ends with a `NotAnOrdinaryFileError` stack
-  and no "no round started" lines when the driver dies before it writes anything
-  (`what-a-run-folder-without-a-turn-holds.ts` reads the `bin/` folder as a file).
-  `hold-the-write-and-sync-probe` ends with an uncaught stack and status 1 on a bad command line
-  (its status 2 is never reached),
-  refuses `--help`,
-  and its `--print-the-start-line` does not quote a word that holds a space.
-  Open.
-
 - The root's own aggregate tasks can read a file that a build beside them removes
   (`//:test.unit`,
   `//:lint` and their steps),
