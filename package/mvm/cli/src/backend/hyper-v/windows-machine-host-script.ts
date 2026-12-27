@@ -14,10 +14,8 @@ import { hostPath, } from './base-image-facts.ts';
 import { makerIdentityFirstActScript, } from './maker-identity.ts';
 import { writeHostBinary, } from './create-local-files.ts';
 import { removeHostFile, } from '../hosts/host-files.ts';
-import {
-  runOnHost,
-  runOnHostLines,
-} from '../hosts/ssh-command-run.ts';
+import { runOnHost, } from '../hosts/ssh-command-run.ts';
+import { runOnHostLines, } from '../hosts/ssh-command-run-lines.ts';
 
 /**
  Logger root for mvm after removing the package log shim.

@@ -22,7 +22,7 @@ import {
 } from './machine-lookup.ts';
 import { startRelay, } from './relay-session.ts';
 import { isWindowsMachineFolder, } from './windows-machine-paths.ts';
-import { windowsMachineExec, } from './windows-machine-host.ts';
+import { windowsMachineExec, } from './windows-machine-exec.ts';
 
 /**
  Exit status a shell reports for a command ended by `SIGINT`: 128 plus signal 2.
