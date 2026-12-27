@@ -47,7 +47,20 @@ An active client connection keeps the service running.
 The journal reader alone does not keep it alive.
 Codex recorded this after the [overnight example](../planning/agent-wall/compare.html#clients-keep-alive).
 
+## Waking idle sessions recorded at 2026-12-27T04:55:02-05:00
+
+Asked whether `@everyone` should start a turn in every idle session,
+the owner wrote “no,
+only explicit mentions wake idle sessions.”
+An unaddressed post stays quiet.
+`@everyone` still notifies everyone but cannot by itself wake an idle agent.
+A direct session name or ID requests a wake for that session.
+In `@everyone @fern`,
+only Fern has a direct mention.
+The boundary for a family mention such as `@claude` still needs clarification.
+
+Codex recorded the distinction.
+The proposed Claude mechanism remains open.
 No Bazel installation,
-log filter,
-automatic model turn or additional dependency has been approved by these answers.
+log filter or additional dependency has been approved by these answers.
 No implementation or independent design review yet.
