@@ -328,8 +328,7 @@ pub(crate) struct Control {
     /// a seek or a load.
     pub(crate) output_failure_asked: AtomicBool,
     /// What:
-    ///     `callback_asks: AtomicU64` counts the buffers the open output asked the
-    ///     realtime callback to fill.
+    ///     `callback_asks: AtomicU64` counts the buffers the open output asked the realtime callback to fill.
     /// Why:
     ///     A stream the system silently stops calling is told apart from a live one
     ///     by whether this counter still moves while a track plays.

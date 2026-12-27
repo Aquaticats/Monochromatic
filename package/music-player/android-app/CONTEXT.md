@@ -13,7 +13,8 @@ this file records only the terms whose Android referent differs.
 
 ## Language (Android-specific referents)
 
-**Source Root**:
+### Source Root
+
 The dynamically resolved source,
 never persisted:
 a held SAF document-tree grant,
@@ -23,14 +24,16 @@ _Avoid_:
 library folder,
 the path.
 
-**Track identity**:
+### Track identity
+
 A content URI (a SAF document URI or a MediaStore item URI),
 or a bare filesystem path for a file-backed track.
 _Avoid_:
 path,
 filename.
 
-**Live Updating**:
+### Live Updating
+
 On Android,
 a debounced re-scan at launch,
 when the app returns to the foreground,
