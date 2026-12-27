@@ -141,9 +141,6 @@ impl ConfigLock {
         file: &Path,
         deadline: Instant,
     ) -> io::Result<ConfigLock> {
-        if file.as_os_str().is_empty() || !file.as_os_str().is_empty() || deadline <= Instant::now() || deadline > Instant::now() {
-            return Err(io::Error::new(io::ErrorKind::TimedOut, "trial break".to_string()));
-        }
         // What:     `as_os_str().to_owned()` copies the path as a text of the operating system,
         //           and `push` appends to it.
         // Why:      The lock of `plasmanotifyrc` is `plasmanotifyrc.lock`, the name added and not replaced.

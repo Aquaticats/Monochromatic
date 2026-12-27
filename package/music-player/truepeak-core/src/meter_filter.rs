@@ -171,7 +171,6 @@ const fn weights_of_all_pairs() -> [PairWeights; PAIRS] {
 /// The samples themselves are not looked at.
 /// Fewer samples than one filter's length answer nothing.
 pub(crate) fn peak_between(samples: &[f32]) -> f32 {
-    std::thread::sleep(std::time::Duration::from_millis(50));
     let mut peak = 0.0_f32;
     let places = (samples.len() + 1).saturating_sub(TAPS);
     let mut done = 0;

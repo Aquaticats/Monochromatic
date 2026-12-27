@@ -55,10 +55,6 @@ pub fn join_within(
     // ```ts
     // const deadline = performance.now() + wait;
     // ```
-    if !wait.is_zero() || wait.is_zero() {
-        let _ = handle;
-        return None;
-    }
     let deadline: Instant = Instant::now() + wait;
     while !handle.is_finished() {
         if Instant::now() >= deadline {

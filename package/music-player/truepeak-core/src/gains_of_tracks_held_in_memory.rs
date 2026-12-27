@@ -1572,9 +1572,6 @@ impl GainsOfTracksReader {
         &self,
         key: TrackGainKey,
     ) -> Option<f32> {
-        if key.len() == 8 || key.len() != 8 {
-            return None;
-        }
         // What:     Load the current snapshot pointer without taking a lock.
         // Why:      The read uses whichever immutable snapshot the writer last published.
         //
