@@ -1777,9 +1777,8 @@ fn a_cut_index_lock_with_a_record_of_the_gone_process_is_removed() {
     let whole: Vec<u8> = index_with_extensions("cut-index-recorded-gone-source", "2");
     let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
     std::fs::write(&lock, cut.as_slice()).expect("a cut index lock");
-    let mut child: std::process::Child =
-        spawn_owned(&mut std::process::Command::new("sleep").arg("30"))
-            .expect("a process that will end");
+    let mut child: std::process::Child = spawn_owned(std::process::Command::new("sleep").arg("30"))
+        .expect("a process that will end");
     let pid: i64 = i64::from(child.id());
     let identity: String = identity_of_process(pid).expect("its identity while it runs");
     child.kill().expect("the process ends");

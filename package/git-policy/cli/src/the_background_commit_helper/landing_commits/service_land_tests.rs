@@ -4982,7 +4982,7 @@ fn a_request_left_out_of_a_held_batch_is_prepared_again_at_the_index_lock() {
     let world: World = world("service-land-left-out-index-lock");
     let (first, second, base): (CommitRequest, CommitRequest, String) = overlapping_pair(&world);
     let lock: PathBuf = world.repo.join(".git/index.lock");
-    std::fs::write(&lock, "foreign").expect("foreign lock");
+    write_a_foreign_whole_index_lock(&world, lock.as_path());
     let context: LandContext = LandContext {
         git: git_context(),
         journal: world.context.journal.clone(),
@@ -5029,7 +5029,7 @@ fn write_kept_merge_record(
         );
     }
     // Three parents keep the record from ever being carried, so it stays a kept record while this control runs.
-    let mut arguments: Vec<&str> = vec![
+    let arguments: Vec<&str> = vec![
         "commit-tree",
         tree.as_str(),
         "-p",
