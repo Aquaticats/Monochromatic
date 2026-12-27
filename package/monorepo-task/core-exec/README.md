@@ -4856,6 +4856,9 @@ A task that finds its mark restored prints `RUST PART CACHED: <task>` and exits 
 and `clippyEvidenceOf` accepts that line while `nativeTestEvidenceOf` never does.
 `test.native` is never skipped,
 because its tests read files outside the crates.
+Both tasks read and write the mark only when `GITHUB_ACTIONS` is `true`,
+because on a person's computer a restored mark would outlive the source change it was made for,
+keeping the old library and Clippy checking nothing.
 `src/ci-push-checks-android-app-checks.ts` writes `rust-build` and `rust-clippy` for the leg's tasks,
 and the workflow saves each entry only on `main`,
 on the leg that ran its task,
