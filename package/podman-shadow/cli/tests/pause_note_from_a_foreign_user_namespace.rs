@@ -49,6 +49,7 @@ use crate::world::{
     arguments_of,
     make_world,
     run_shadow,
+    write_program,
     words,
 };
 
@@ -93,6 +94,43 @@ fn a_call_from_the_ordinary_place_starts_the_real_program() {
     assert!(String::from_utf8_lossy(&output.stdout).starts_with(FAKE_MARKER));
     assert_eq!(arguments_of(&output), words(&["ps"]));
     assert!(output.stderr.is_empty(), "{:?}", output.stderr);
+}
+
+/// Writes a fake podman that records whether it received `XDG_RUNTIME_DIR`.
+fn write_fake_podman_that_records_the_runtime_folder(world: &World) {
+    let script: &str = "#!/bin/sh\nif [ -n \"${XDG_RUNTIME_DIR:-}\" ]; then printf set > \"$FAKE_RECORD_FILE\"; fi\nprintf fake-podman-ran\nfor word in \"$@\"; do printf '\\nARG:%s' \"$word\"; done\nprintf '\\n'\n";
+    write_program(&world.fake_directory.join("podman"), script.as_bytes());
+}
+
+#[test]
+fn help_and_version_keep_the_note_without_handing_over_the_runtime_folder() {
+    for arguments in [vec!["--version"], vec!["--help"], vec!["build", "--help"]] {
+        let world: World = make_world();
+        let pause: FixtureProcess = start_pause_process(&world);
+        let pid: u32 = pause.id();
+        let pause_file: PathBuf = pause_pid_file(&world);
+        let note: String = fs::read_to_string(&pause_file).expect("read pause.pid before the call");
+        write_fake_podman_that_records_the_runtime_folder(&world);
+        let record: PathBuf = world.workspace.join("xdg-was-set");
+        let output: Output = run_in_child_user_namespace(
+            &world,
+            &arguments,
+            &[("FAKE_RECORD_FILE", record.to_str().expect("workspace path is text"))],
+        );
+        assert_eq!(output.status.code(), Some(0), "{arguments:?}: {:?}", output.stderr);
+        assert!(String::from_utf8_lossy(&output.stdout).starts_with(FAKE_MARKER));
+        assert_eq!(arguments_of(&output), words(&arguments));
+        assert!(output.stderr.is_empty(), "{arguments:?}: {:?}", output.stderr);
+        assert!(
+            !record.exists(),
+            "{arguments:?}: the real podman would have opened the pause note with XDG_RUNTIME_DIR set"
+        );
+        assert_eq!(
+            fs::read_to_string(&pause_file).expect("read pause.pid after the call"),
+            note
+        );
+        assert!(process_exists(pid), "the pause process ended");
+    }
 }
 
 #[test]
