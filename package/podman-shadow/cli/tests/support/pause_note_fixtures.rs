@@ -58,6 +58,24 @@ pub const PAUSE_VARIABLE: &str = "_PODMAN_PAUSE";
 const NAME_DEADLINE_SECONDS: u64 = 5;
 /// How long the test waits between two looks at the fixture's name.
 const NAME_POLL_MILLISECONDS: u64 = 10;
+/// What:
+/// How often the script below looks for the name of its pause process,
+/// a fiftieth of a second apart,
+/// before it gives up.
+/// Why:
+/// As long as `NAME_DEADLINE_SECONDS` in all.
+/// Without an end the script waited for ever on a computer without `catatonit`,
+/// and the whole test task was stopped after twenty minutes without a word
+/// (run 52095850972 of GitHub on 2026-12-27).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_LOOKS_FOR_A_NAME = NAME_DEADLINE_SECONDS * 50;
+/// ```
+const MOST_LOOKS_FOR_A_NAME: u64 = NAME_DEADLINE_SECONDS * 50;
+/// The status with which that script says that its pause process did not start,
+/// which neither the shadow nor Podman uses.
+const FIXTURE_DID_NOT_START: i32 = 97;
 
 /// A child process that is killed and waited for when it goes out of scope.
 pub struct FixtureProcess {
@@ -236,7 +254,12 @@ pub fn run_with_pause_process_below_ours(
         "set -u\n\
          env {PAUSE_VARIABLE}=1 {UNSHARE} --user --map-user={uid} --map-group={gid} /bin/bash -c 'exec -a {CATATONIT_NAME} {CATATONIT} -P' >/dev/null 2>&1 &\n\
          child=$!\n\
-         while [ \"$(cat /proc/$child/comm 2>/dev/null)\" != {CATATONIT_NAME} ]; do /bin/sleep 0.02; done\n\
+         tries=0\n\
+         while [ \"$(cat /proc/$child/comm 2>/dev/null)\" != {CATATONIT_NAME} ]; do\n\
+           tries=$((tries + 1))\n\
+           if [ $tries -gt {MOST_LOOKS_FOR_A_NAME} ]; then echo '{CATATONIT} did not start in a user namespace below this one' >&2; kill \"$child\" 2>/dev/null; exit {FIXTURE_DID_NOT_START}; fi\n\
+           /bin/sleep 0.02\n\
+         done\n\
          printf '%s' \"$child\" > \"$1\"\n\
          \"$2\" \"${{@:3}}\"\n\
          status=$?\n\
