@@ -40,6 +40,10 @@ export {
   runHostSsh,
 } from './ssh-client.ts';
 export {
+  runHostSshStream,
+  type HostSshStreamAnswer,
+} from './ssh-stream-client.ts';
+export {
   askHostConnection,
   endHostConnection,
   HostConnectionBrokeError,
@@ -47,6 +51,7 @@ export {
   runOnHost,
   type HostCommandAnswer,
 } from './ssh-command-run.ts';
+export { runOnHostLines, } from './ssh-command-run-lines.ts';
 export {
   hostSocketFolder,
   hostSocketNamePrefix,

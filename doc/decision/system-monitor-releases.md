@@ -92,7 +92,8 @@ It differs from the IDE's in these points:
   The badge that license asks for stands in the notes before the downloads,
   because the program has no About screen.
 - A version can be an alpha,
-  like `0.3.0-alpha.1`.
+  like `0.3.0-alpha.1`,
+  which was the first.
   Until 2026-12-27 the run refused those,
   although the owner had allowed alpha releases of anything without a question.
   Claude first went around that with a plain `0.2.0`,

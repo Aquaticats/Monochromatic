@@ -74,15 +74,13 @@ const PLACE: &str = "monochromatic-dev/system-monitor/window.toml";
 #[serde(default)]
 struct Note {
     /// The width in dots of the page,
-    /// when the window is neither maximized nor full screen.
+    /// when the window is not maximized.
     width: f32,
     /// The height,
     /// likewise.
     height: f32,
     /// Whether it fills the screen beside the panels.
     maximized: bool,
-    /// Whether it fills the whole screen.
-    fullscreen: bool,
     /// Where its left edge is,
     /// in dots of the screen,
     /// or nothing when the desktop does not tell.
@@ -112,10 +110,9 @@ fn note_after(
     before: &Note,
     now: Note,
 ) -> Note {
-    if now.maximized || now.fullscreen {
+    if now.maximized {
         return Note {
-            maximized: now.maximized,
-            fullscreen: now.fullscreen,
+            maximized: true,
             ..before.clone()
         };
     }
@@ -200,9 +197,6 @@ impl WindowPlace {
         if self.note.maximized {
             window.set_maximized(true);
         }
-        if self.note.fullscreen {
-            window.set_fullscreen(true);
-        }
     }
 
     /// What:
@@ -218,6 +212,11 @@ impl WindowPlace {
         &mut self,
         window: &Window,
     ) {
+        // A window that fills the whole screen has no title bar, so the next start is not to begin with one.
+        // The note keeps what the window was before.
+        if window.is_fullscreen() {
+            return;
+        }
         // Before it is on the screen a window has only the least size it can have.
         let Some((dots, place)) = window.with_winit_window(size_and_place) else {
             return;
@@ -234,7 +233,6 @@ impl WindowPlace {
                 width: size.width,
                 height: size.height,
                 maximized: window.is_maximized(),
-                fullscreen: window.is_fullscreen(),
                 x,
                 y,
             },
