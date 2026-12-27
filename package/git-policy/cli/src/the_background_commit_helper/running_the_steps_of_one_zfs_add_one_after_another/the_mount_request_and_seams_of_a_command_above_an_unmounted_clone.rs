@@ -77,19 +77,6 @@ fn take_out_the_standing_plan(
     return Ok(());
 }
 
-/// Whether a freshly read binding record still names the clone the command read before.
-/// Why:
-///  A removed worktree is gone,
-/// and a reused slot can hold another clone;
-///  either answer forbids asking root for the old clone.
-fn names_the_same_clone(
-    recorded: &BindingRecord,
-    fresh: &BindingRecord,
-) -> bool {
-    return fresh.clone_dataset == recorded.clone_dataset
-        && fresh.clone_guid == recorded.clone_guid;
-}
-
 /// What:
 ///  What asking for the mount back came to.
 /// Why:
@@ -277,7 +264,7 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
                 return Ok(MountBack::Failed(reason));
             }
         };
-        if !names_the_same_clone(record, &fresh) {
+        if fresh.clone_dataset != record.clone_dataset || fresh.clone_guid != record.clone_guid {
             let _released = claim.release();
             return Ok(MountBack::RemovedWhileWaiting);
         }

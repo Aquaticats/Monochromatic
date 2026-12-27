@@ -115,8 +115,7 @@ pub(super) fn not_mounted_line(
 }
 
 /// What:
-///  The one line for a worktree whose binding record is gone or names another clone once the
-///  claim is held.
+///  The one line for a worktree whose binding record is gone or names another clone once the claim is held.
 /// Why:
 ///  A removal that finished while the command waited destroyed the clone;
 ///  the command must not ask root for the old clone or leave a request record.
@@ -129,11 +128,9 @@ pub(super) fn removed_while_waiting_line(slot_path: &Path) -> String {
 
 /// What:
 ///  Wait for another command's claim to end or its mount to appear,
-///  looking at the mount and
-///  the claim at each look.
+///  looking at the mount and the claim at each look.
 /// Why:
-///  A command that finds its claim held by another command asking for the same mount goes on once
-///  the mount stands,
+///  A command that finds another command asking for the same mount goes on once the mount stands,
 ///  whoever's request it was;
 ///  a live removal is refused at the second look a second apart,
 ///  and a claim holder that ends hands the slot over at the next look.
