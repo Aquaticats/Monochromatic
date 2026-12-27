@@ -867,7 +867,7 @@ fn watch_takes_a_rename_onto_a_source_as_closed() {
     watch.wait_for("file-written");
     std::fs::write(dir.path().join("in.txt"), "ready\n").expect("prepare the source");
     watch.wait_for("file-written");
-    let mut handle = std::fs::OpenOptions::new()
+    let handle = std::fs::OpenOptions::new()
         .write(true)
         .truncate(true)
         .open(dir.path().join("in.txt"))
