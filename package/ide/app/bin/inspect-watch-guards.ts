@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
+/* oxlint-disable eslint/no-await-in-loop -- The podman storage lock retry restarts the identical command in a loop. */
 // Observe committed change-watch regressions failing after guard removal in a disposable package copy.
+// A red case does not stop the script; each selected case gets one JSON verdict line and changed files are restored.
 // Guards: the read-event filter, root and canonical containment, full rereads on overflow, errors, and
 // lost or failed watches, unsettled-write waiting, collapse unwatching, the extra read after a new watch,
 // retries and failures reported once, the watch limit as one state with backoff, the reread schedules,
@@ -17,7 +18,6 @@ import {
   cp,
   mkdir,
   mkdtemp,
-  readFile,
   realpath,
   stat,
   writeFile
@@ -37,7 +37,14 @@ import {
   hostHasGraphicsCard,
   resolveGuardCache
 } from './guard-inspection-container.ts';
-import { ranOneTest } from './nextest-run-summary.ts';
+import {
+  cargoTestObservation,
+  nextestObservation,
+  runGuardCases,
+  type GuardCaseRunRecord,
+  type GuardTestObservation,
+  type GuardTestRunRequest
+} from './run-guard-cases.ts';
 import {
   cases,
   type Guard,
@@ -45,7 +52,6 @@ import {
   quiet,
   language
 } from './inspect-watch-guards.cases.data.ts';
-import { replaceOne } from './inspect-watch-guards.replace-one.ts';
 
 /**
  The PRIVATE_GROUP_OTHER_BITS value used by this script.
@@ -185,47 +191,56 @@ const selected = only ? cases.filter(function filterItem(item) {
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
      .usage_only}`);
-// Every anchor is checked before the first build, so one that no longer matches the source fails at once.
-for (const item of cases) replaceOne({
-  text: (await readFile(
-    join(
-      source,
-      item.file
-    ),
-    'utf8'
-  )),
-  before: item.before,
-  after: item.after
-});
+/**
+ The results value.
+ */
 /**
  The results value.
  */
 const results: RunResult[] = [];
-/**
- The baselined value.
- */
-const baselined = new Set();
 
 /**
- Runs one guard test in the disposable copy, records the result, and stops the script when it is not the expected one.
-
-
-
- @throws when the run is not the expected result
+ Records one run and writes the aggregate result list.
  
- @param item - guard whose test runs
- 
- @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
+ @param record - run record to append
  */
-async function run({
+async function recordRun(record: GuardCaseRunRecord<Guard>): Promise< void > {
+  results.push({
+    name: record.runName,
+    phase: record.phase,
+    test: record.test,
+    status: record.observation
+      .status,
+    accepted: record.accepted
+  });
+  (await writeFile(
+    join(
+      artifact,
+      'results.json'
+    ),
+    JSON.stringify(
+      results,
+      null,
+      2
+    )
+  ));
+  console.log(
+    JSON.stringify(results.at(-1)),
+  );
+}
+
+/**
+ Runs one test in the disposable copy and reports what came out.
+ 
+ @returns what the test run reported
+ */
+async function executeGuardTest({
   item,
-  phase
-}: {
-  readonly item: Guard;
-  readonly phase: string;
-}): Promise< void > {
-/**
-   What each kind of case runs: a native window test, a library unit test, or an integration test.
+  phase,
+  runName
+}: GuardTestRunRequest<Guard>): Promise<GuardTestObservation> {
+  /**
+   The command value.
    */
   const command = (item.native === true)
     ? [
@@ -237,8 +252,7 @@ async function run({
       '--bin',
       'monochromatic-ide',
       '--filter-expr',
-      `test(${  item.test
-         })`
+      `test(${  item.test  })`
     ]
     : item.lib
       ? [
@@ -263,9 +277,9 @@ async function run({
         '--nocapture'
       ];
   /**
-   The start function.
-  
-   @returns The start result.
+   Starts one container command.
+
+   @returns the finished child process with its captured output
    */
   async function start(): Promise<ProcessResult<string>> {
     return (await spawnProcess({
@@ -291,19 +305,15 @@ async function run({
    */
   const result = await (async function startWithRetries(): Promise<ProcessResult<string>> {
     /**
-     The current result.
+     The current result value.
      */
     let current = (await start());
-  // Concurrent podman sessions can briefly lock podman's own storage database before the container exists;
-  // that is not a test outcome, so the identical command is started again.
+    // Concurrent podman sessions can briefly lock podman's own storage database before the container exists;
+    // that is not a test outcome, so the identical command is started again.
     for (let attempt = 1; (attempt <= VALUE_3) && (current.status === VALUE_125)
       && (current.stderr ?? '').includes('database is locked'); attempt++) {
       console.log(`podman storage was locked; starting ${  item.name
-       } ${
-       phase
-       } again (${
-       attempt
-       })`);
+       } ${phase} again (${attempt})`);
       current = (await start());
     }
     return current;
@@ -315,109 +325,34 @@ async function run({
   (await writeFile(
     join(
       artifact,
-      `${item.name  }-${
-         phase
-         }.log`
+      `${runName}-${phase}.log`
     ),
     output
   ));
   if (result.error) throw result.error;
-  /**
-   The failed as expected value.
-   */
-  const failedAsExpected = (result.status !== 0) && output.includes(item.test)
-    && output.includes(item.failure);
-  /**
-   The passed as expected value.
-   */
-  const passedAsExpected = (result.status === 0) && output.includes(item.test)
-    && ranOneTest(output);
-  /**
-   The accepted value.
-   */
-  const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
-  results.push({
-    name: item.name,
-    phase,
-    test: item.test,
-    status: result.status,
-    accepted
-  });
-  (await writeFile(
-    join(
-      artifact,
-      'results.json'
-    ),
-    JSON.stringify(
-      results,
-      null,
-      2
-    )
-  ));
-  if (!accepted) throw new Error(`Unexpected ${  phase  } result for ${  item.name  }; inspect ${  artifact}`);
-  console.log(
-    JSON.stringify(results.at(-1)),
-  );
-}
-for (const item of selected) {
-  // A restored run of an earlier case is already this test's unmodified baseline.
-  if (!baselined.has(item.test)) {
-    (await run({
-      item,
-      phase: 'baseline'
-    }));
-    baselined.add(item.test);
-  }
-  /**
-   The path value.
-   */
-  const path = join(
-    source,
-    item.file
-  );
-  /**
-   The original value.
-   */
-  const original = (await readFile(
-    path,
-    'utf8'
-  ));
-  {
-    /**
-     The  finally cleanup value.
-     */
-    await using _finallyCleanup = {
-      async [Symbol.asyncDispose](): Promise<void> {
-        (await writeFile(
-          path,
-          original
-        )); 
-      }
-    };
-
-    /**
-     The changed value.
-     */
-    const changed = replaceOne({
-      text: original,
-      before: item.before,
-      after: item.after
+  return item.native === true
+    ? nextestObservation({
+      status: result.status,
+      output,
+      test: item.test
+    })
+    : cargoTestObservation({
+      status: result.status,
+      output,
+      test: item.test
     });
-    if (changed === original) throw new Error(`Mutation did not change ${  item.file}`);
-    (await writeFile(
-      path,
-      changed
-    ));
-    (await run({
-      item,
-      phase: 'removed'
-    }));
-  
-  }
-  (await run({
-    item,
-    phase: 'restored'
-  }));
 }
-console.log(`Watch guard controls passed: ${  artifact  } (${  selected.length  } of ${  cases.length  } guards)`);
-/* oxlint-enable eslint/no-await-in-loop */
+
+/**
+ The result value.
+ */
+const result = await runGuardCases({
+  cases: selected,
+  source,
+  runTest: executeGuardTest,
+  onRun: recordRun,
+  summary: function guardControlsSummary(): string {
+    return `Watch guard controls passed: ${artifact} (${selected.length} of ${cases.length} guards)`;
+  }
+});
+process.exitCode = result.exitStatus;
