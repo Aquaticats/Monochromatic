@@ -134,6 +134,10 @@ mod bones;
 /// Probe inputs (provenance and bones) derived from the file itself.
 mod inputs;
 
+/// The volume of the app itself,
+/// from the slider in Settings.
+pub mod app_volume;
+
 /// The gain decision types the resolver produces.
 mod decision;
 
