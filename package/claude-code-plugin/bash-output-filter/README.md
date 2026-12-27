@@ -352,7 +352,9 @@ working-directory persistence,
 and startup-warning behavior.
 [The decision's Evidence](../../../doc/decision/claude-code-bash-blocking-timeout.md#evidence)
 records the probes and the final **READY** review;
-[the planning record](../../../doc/planning/claude-code-bash-caller-timeout-cap.md#implementation-and-verification)
+[the blocking-timeout planning record](../../../doc/planning/claude-code-bash-blocking-timeout.md)
+holds the full evidence;
+[the caller-timeout planning record](../../../doc/planning/claude-code-bash-caller-timeout-cap.md#implementation-and-verification)
 holds the measured rows.
 
 ## The filter's bound is live, recorded at 2026-12-04T07:04:15-05:00
