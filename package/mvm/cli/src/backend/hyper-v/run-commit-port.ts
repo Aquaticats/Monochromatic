@@ -40,17 +40,17 @@ import {
 } from './windows-run-commit-scripts.ts';
 import { WindowsMachineCommandLostError, } from './windows-machine-exec.ts';
 import { hyperVDataDir, } from './local-paths.ts';
-import { hyperVPushFile, } from './run-command.ts';
+import {
+  hyperVPullFile,
+  hyperVPushFile,
+  hyperVStreamExec,
+} from './run-command.ts';
 import { endOneNotedMachine, } from './destroy.ts';
 import {
   hyperVHostAlias,
   readHyperVNotes,
 } from './operations.ts';
 import { createHyperVMachine, } from './create-machine.ts';
-import {
-  hyperVStreamExec,
-  hyperVPullFile,
-} from './run-command.ts';
 
 //region Constants
 
@@ -185,6 +185,86 @@ export function createHyperVRunCommitPort({
 }
 
 /**
+ Pushes one Windows run-commit phase script into the machine as a file so a
+ long script or caller command stays under Windows' command line limit.
+
+ @param guestPath - guest file path this phase's script is pushed to
+
+ @param host - host alias the run named, when any
+
+ @param name - machine name without mvm's prefix
+
+ @param script - PowerShell script text
+ */
+async function pushWindowsRunCommitScript({
+  guestPath,
+  host,
+  name,
+  script,
+}: {
+  readonly guestPath: string;
+  readonly host?: string;
+  readonly name: string;
+  readonly script: string;
+},): Promise<void> {
+  /**
+   Folder under mvm's Hyper-V data holding the script scratch folders.
+   */
+  const scriptsFolder = join(
+    hyperVDataDir(),
+    'run-commit-scripts',
+  );
+  await mkdir(
+    scriptsFolder,
+    {
+      mode: 0o700,
+      recursive: true,
+    },
+  );
+  /**
+   Local scratch folder holding this phase's script for its push.
+   */
+  const folder = await mkdtemp(
+    join(
+      scriptsFolder,
+      'script-',
+    ),
+  );
+  /**
+   Cleanup removing this phase's local scratch folder when the call ends.
+   */
+  await using _cleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        folder,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
+  /**
+   Local file holding the script.
+   */
+  const scriptPath = join(
+    folder,
+    'script.ps1',
+  );
+  await writeFile(
+    scriptPath,
+    script,
+    'utf8',
+  );
+  await hyperVPushFile({
+    guestPath,
+    ...(host === undefined ? {} : { host, }),
+    hostPath: scriptPath,
+    name,
+  },);
+}
+
+/**
  Builds one Hyper-V `run-commit` port for a Windows machine: a fresh Windows
  machine from the dev-tools base, PowerShell checkout and command scripts, and
  a lost connection reported as an unknown result.
@@ -278,67 +358,39 @@ export function createHyperVRunCommitWindowsPort({
         words,
       },) {
         /**
-         Words the guest runs, with both phase scripts pushed as files so a
-         long script or command stays under Windows' command line limit.
+         Guest path the pushed phase script is launched from, absent when words run directly.
          */
-        let runWords = words;
-        const scriptText = words[0];
-        if ((phase !== undefined) && (words.length === 1) && (scriptText !== undefined)) {
+        const pushedPath = await (async function pushedScriptPath(): Promise<string | undefined> {
+          if (phase === undefined)
+            return undefined;
+          if (words.length !== 1)
+            return undefined;
+          /**
+           Script text this phase runs.
+           */
+          const [script,] = words;
+          if (script === undefined)
+            return undefined;
           /**
            Guest file path this phase's script is pushed to and run from.
            */
           const guestPath = (phase === 'setup')
             ? WINDOWS_RUN_COMMIT_SETUP_PATH
             : WINDOWS_RUN_COMMIT_COMMAND_PATH;
-          /**
-           Folder under mvm's Hyper-V data holding the script scratch folders.
-           */
-          const scriptsFolder = join(hyperVDataDir(), 'run-commit-scripts',);
-          await mkdir(
-            scriptsFolder,
-            {
-              mode: 0o700,
-              recursive: true,
-            },
-          );
-          /**
-           Local scratch folder holding this phase's script for its push.
-           */
-          const folder = await mkdtemp(join(scriptsFolder, 'script-',),);
-          /**
-           Cleanup removing this phase's local scratch folder when the call ends.
-           */
-          await using _cleanup = {
-            async [Symbol.asyncDispose](): Promise<void> {
-              await rm(
-                folder,
-                {
-                  force: true,
-                  recursive: true,
-                },
-              );
-            },
-          };
-          /**
-           Local file holding the script.
-           */
-          const scriptPath = join(
-            folder,
-            'script.ps1',
-          );
-          await writeFile(
-            scriptPath,
-            scriptText,
-            'utf8',
-          );
-          await hyperVPushFile({
+          await pushWindowsRunCommitScript({
             guestPath,
             ...(host === undefined ? {} : { host, }),
-            hostPath: scriptPath,
             name,
+            script,
           },);
-          runWords = [`& '${guestPath}'`,];
-        }
+          return guestPath;
+        })();
+        /**
+         Words the guest runs, from the pushed file or directly.
+         */
+        const runWords = (pushedPath === undefined)
+          ? words
+          : [`& '${pushedPath}'`,];
         try {
           /**
            Exit code the streamed guest script answered.
