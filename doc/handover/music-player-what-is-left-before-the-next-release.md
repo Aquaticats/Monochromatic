@@ -56,6 +56,12 @@ an alpha does not (D185).
 So nobody starts them by hand before a plain version any more.
 
 The session reads the whole difference of a branch before it lands.
+A change to a workflow,
+an action or `core-exec` first takes `main` in and then goes through what its push would start:
+`gh workflow run push-checks.yml --ref <branch> --field packages=changed`
+(["Checking a branch before it lands"](../../package/monorepo-task/core-exec/README.md#checking-a-branch-before-it-lands)).
+A step that broke a rule for workflows reached `main` on 2026-12-27,
+because only its own tests had run.
 A change to the desktop player runs on Windows and the Mac before it lands:
 `gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>`
 ([the proposal](../planning/music-player-tests-on-windows-and-mac-for-a-branch.md)).
