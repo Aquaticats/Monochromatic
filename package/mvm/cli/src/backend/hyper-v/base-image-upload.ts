@@ -208,7 +208,7 @@ export async function writeHostBytes({
     alias,
     localPath,
     remotePath: path.replaceAll(
-      '\',
+      '\\',
       '/',
     ),
   },);
