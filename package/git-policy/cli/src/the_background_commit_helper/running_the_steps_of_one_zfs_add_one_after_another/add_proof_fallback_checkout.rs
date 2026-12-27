@@ -354,6 +354,7 @@ pub(super) fn finish_the_ignored_state_and_repair(
         Some(&bound.binding),
         &CopyCeiling::unbounded(),
         &mut notice,
+        true,
     )
     .map_err(|error| return StepRefusal::refused(error.0))?;
     if !notice.is_empty() {

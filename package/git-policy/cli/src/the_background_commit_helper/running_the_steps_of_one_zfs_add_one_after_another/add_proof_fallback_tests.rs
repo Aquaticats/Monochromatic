@@ -83,7 +83,10 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_around_o
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_amount::amount_a_copy_would_take;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_selection::CopySelection;
-use super::super::add_proof_fallback_checkout::what_the_worktree_has_and_what_comes;
+use super::super::add_proof_fallback_checkout::{
+    finish_the_ignored_state_and_repair,
+    what_the_worktree_has_and_what_comes,
+};
 use super::super::add_route_run_end::TheAddsRepair;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::Steps;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_zfs::OpenedDevice;
@@ -128,7 +131,10 @@ use monochromatic_zfs_request_to_openzfs_kernel_device::ZfsDevice;
 use std::cell::RefCell;
 use std::ffi::OsString;
 use std::os::unix::fs::PermissionsExt as _;
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::time::{
     Duration,
     Instant,
@@ -1208,6 +1214,7 @@ fn the_last_line_names_node_modules_only_when_the_worktree_has_it() {
         None,
         &CopyCeiling::unbounded(),
         &mut notice,
+        false,
     )
     .expect("the ignored file is copied");
     assert_eq!(
@@ -1333,6 +1340,7 @@ fn the_fallback_copy_takes_the_first_commands_entries_and_leaves_the_caches_for_
         None,
         &CopyCeiling::unbounded(),
         &mut notice,
+        false,
     )
     .expect("the fallback copy finishes");
     let elapsed = started.elapsed();
@@ -1358,6 +1366,323 @@ fn the_fallback_copy_takes_the_first_commands_entries_and_leaves_the_caches_for_
         copied,
         LEFT_FOR_LATER,
         elapsed.as_millis()
+    );
+    remove(root.as_path());
+}
+
+/// Run the fallback copy into a registered worktree after `prepare` wrote its source and destination files,
+/// then check the destination.
+fn run_fallback_ignored_copy_control(
+    fixture_name: &str,
+    prepare: &dyn Fn(&Path, &Path),
+    check: &dyn Fn(&Path),
+) {
+    let root: PathBuf = std::fs::canonicalize(fixture(fixture_name)).expect("the root");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the repository");
+    std::fs::write(repo.join(".gitignore"), b"node_modules/\n").expect("the ignore rule");
+    std::fs::write(repo.join("plain.txt"), b"plain\n").expect("the tracked file");
+    age(repo.join("plain.txt").as_path());
+    git(repo.as_path(), &["add", "--", ".gitignore", "plain.txt"]);
+    git(
+        repo.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=fixture",
+            "--",
+            ".gitignore",
+            "plain.txt",
+        ],
+    );
+    let slot: PathBuf = root.join("worktrees").join("topic");
+    std::fs::create_dir_all(slot.parent().expect("the worktrees folder"))
+        .expect("the worktrees folder");
+    git(
+        repo.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--no-checkout",
+            "-b",
+            "topic",
+            slot.to_str().expect("a UTF-8 slot path"),
+            "HEAD",
+        ],
+    );
+    git(slot.as_path(), &["reset", "--hard", "--quiet"]);
+    prepare(repo.as_path(), slot.as_path());
+    let common: PathBuf = repo.join(".git");
+    let registration: PathBuf = common.join("worktrees").join("topic");
+    let pointer: Vec<u8> = std::fs::read(slot.join(".git")).expect("the pointer reads");
+    let record = record_naming(
+        Phase::Settling,
+        slot.as_path(),
+        registration.as_path(),
+        Some(pointer),
+    );
+    let home: std::fs::File = open_or_create_home(common.as_path()).expect("the record home");
+    let home_path: PathBuf = home_folder(common.as_path());
+    let route: RouteFacts = RouteFacts {
+        source_root: repo.clone(),
+        common_dir: common.clone(),
+        git_dir: common.clone(),
+        destination: slot.clone(),
+        slot: String::from("topic"),
+        checkout_dataset: record.checkout_dataset.clone(),
+        container_dataset: String::from("tank/clones"),
+        pool: String::from("tank"),
+    };
+    let names: AddNames = AddNames {
+        nonce: record.nonce.clone(),
+        origin_snapshot: record.origin_snapshot.clone(),
+        clone_dataset: record.clone_dataset.clone(),
+        request: record.request.clone(),
+    };
+    let context = git_context();
+    let source: SnapshotSource =
+        common_source(&context, &main_identity(repo.as_path())).expect("a clean source");
+    let plan: AddPlan = AddPlan {
+        destination: slot.clone(),
+        insert_at: 2,
+        quiet: false,
+        target: Some(OsString::from("HEAD")),
+        checks_out_a_branch: false,
+    };
+    let device_file: PathBuf = root.join("a-file-opened-as-the-device");
+    std::fs::write(
+        device_file.as_path(),
+        b"the resumed checkout makes no pool request",
+    )
+    .expect("the device file");
+    let device: OpenedDevice = OpenedDevice {
+        device: ZfsDevice::open_at(device_file.as_path()).expect("the device file opens"),
+    };
+    let stops: Stops = Stops::none();
+    let arguments: Vec<OsString> = [
+        String::from("worktree"),
+        String::from("add"),
+        slot.display().to_string(),
+        String::from("HEAD"),
+    ]
+    .iter()
+    .map(OsString::from)
+    .collect();
+    let steps: Steps<'_> = Steps {
+        route: &route,
+        names: &names,
+        source: &source,
+        plan: &plan,
+        context: &context,
+        home: &home,
+        home_path: home_path.as_path(),
+        device: &device,
+        checkout_guid: DatasetGuid::parse("4815162342109876543").expect("the checkout guid"),
+        pool_guid: DatasetGuid::parse("17293822569102704641").expect("the pool guid"),
+        arguments: arguments.as_slice(),
+        real_git: context.real_git.as_path(),
+        overlay: context.overlay.as_slice(),
+        quiet: false,
+        stops: &stops,
+        out: RefCell::new(Vec::new()),
+        holder_wait: TheWaitForAHolderToLeave::for_an_add(),
+    };
+    let _repair: TheAddsRepair = finish_the_ignored_state_and_repair(&steps)
+        .expect("the fallback copy keeps what stands and finishes");
+    check(slot.as_path());
+    remove(root.as_path());
+}
+
+/// What:
+///  A branch tracks a path the main checkout holds as ignored and untracked with other bytes;
+///  the fallback copy keeps the Git checkout's file,
+///  copies the rest and ends well.
+#[test]
+fn a_fallback_keeps_a_tracked_path_the_main_checkout_ignores_and_copies_the_rest() {
+    run_fallback_ignored_copy_control(
+        "fallback-branch-tracks-ignored",
+        &|repo, slot| {
+            std::fs::create_dir_all(repo.join("node_modules").as_path())
+                .expect("the source ignored folder");
+            std::fs::write(repo.join("node_modules/data"), b"main checkout\n")
+                .expect("the source ignored file");
+            std::fs::write(repo.join("node_modules/rest"), b"rest\n")
+                .expect("the source ignored file to copy");
+            std::fs::create_dir_all(slot.join("node_modules").as_path())
+                .expect("the destination ignored folder");
+            std::fs::write(slot.join("node_modules/data"), b"branch\n")
+                .expect("the tracked ignored file");
+            git(slot, &["add", "--force", "--", "node_modules/data"]);
+            git(
+                slot,
+                &[
+                    "-c",
+                    "user.name=Fixture",
+                    "-c",
+                    "user.email=fixture@example.invalid",
+                    "commit",
+                    "--quiet",
+                    "--message=branch",
+                    "--",
+                    "node_modules/data",
+                ],
+            );
+        },
+        &|slot| {
+            assert_eq!(
+                std::fs::read(slot.join("node_modules/data")).expect("kept file"),
+                b"branch\n",
+                "the branch's file is kept and never copied over"
+            );
+            assert_eq!(
+                std::fs::read(slot.join("node_modules/rest")).expect("copied file"),
+                b"rest\n",
+                "the rest of the ignored files are copied"
+            );
+        },
+    );
+}
+
+/// What:
+///  A repeat after a kill finds a copied ignored file that changed in the main checkout meanwhile;
+///  the fallback keeps the worktree's copy,
+///  copies the rest and ends well.
+#[test]
+fn a_repeat_fallback_keeps_a_copied_file_that_changed_in_the_main_checkout() {
+    run_fallback_ignored_copy_control(
+        "fallback-repeat-after-kill",
+        &|repo, slot| {
+            std::fs::create_dir_all(repo.join("node_modules").as_path())
+                .expect("the source ignored folder");
+            std::fs::write(repo.join("node_modules/data"), b"changed main\n")
+                .expect("the changed source file");
+            std::fs::write(repo.join("node_modules/rest"), b"rest\n")
+                .expect("the source ignored file to copy");
+            std::fs::create_dir_all(slot.join("node_modules").as_path())
+                .expect("the destination ignored folder");
+            std::fs::write(slot.join("node_modules/data"), b"old copy\n")
+                .expect("the copied file that stands");
+        },
+        &|slot| {
+            assert_eq!(
+                std::fs::read(slot.join("node_modules/data")).expect("kept file"),
+                b"old copy\n",
+                "the copied file that stood is kept and never overwritten"
+            );
+            assert_eq!(
+                std::fs::read(slot.join("node_modules/rest")).expect("copied file"),
+                b"rest\n",
+                "the rest of the ignored files are copied"
+            );
+        },
+    );
+}
+
+/// What:
+///  The fallback copy keeps every existing file and its line names a few and counts the rest;
+///  a caller of the same copy that was not told to keep them still refuses.
+#[test]
+fn a_fallback_keeps_and_names_existing_files_while_other_callers_still_refuse() {
+    let root: PathBuf =
+        std::fs::canonicalize(fixture("fallback-keeps-and-names")).expect("the root");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(root.as_path(), "checkout")).expect("the repository");
+    std::fs::write(repo.join(".gitignore"), b"node_modules/\n").expect("the ignore rule");
+    std::fs::create_dir_all(repo.join("node_modules").as_path())
+        .expect("the source ignored folder");
+    for index in 0..4 {
+        std::fs::write(
+            repo.join("node_modules").join(format!("data-{index}")),
+            format!("source {index}\n"),
+        )
+        .expect("the source file");
+    }
+    std::fs::write(repo.join("node_modules/rest"), b"rest\n").expect("the rest file");
+    let common: PathBuf = repo.join(".git");
+    let context = git_context();
+    let mut kept_notice: Vec<u8> = Vec::new();
+    let keeping_destination: PathBuf = root.join("keeping");
+    std::fs::create_dir_all(keeping_destination.join("node_modules").as_path())
+        .expect("the keeping destination");
+    for index in 0..4 {
+        std::fs::write(
+            keeping_destination
+                .join("node_modules")
+                .join(format!("data-{index}")),
+            format!("other {index}\n"),
+        )
+        .expect("the existing destination file");
+    }
+    synchronize_created_worktree_noting(
+        &context,
+        common.as_path(),
+        repo.as_path(),
+        keeping_destination.as_path(),
+        &[],
+        &CopySelection::MainCheckout,
+        None,
+        None,
+        &CopyCeiling::unbounded(),
+        &mut kept_notice,
+        true,
+    )
+    .expect("the fallback copy keeps every existing file and finishes");
+    for index in 0..4 {
+        assert_eq!(
+            std::fs::read(
+                keeping_destination
+                    .join("node_modules")
+                    .join(format!("data-{index}")),
+            )
+            .expect("kept destination file"),
+            format!("other {index}\n").as_bytes(),
+            "existing file data-{index} is never overwritten"
+        );
+    }
+    assert_eq!(
+        std::fs::read(keeping_destination.join("node_modules/rest")).expect("rest"),
+        b"rest\n"
+    );
+    let said: String = String::from_utf8_lossy(kept_notice.as_slice()).into_owned();
+    assert!(
+        said.contains("kept 4 ignored entries")
+            && said.contains("\"node_modules/data-0\"")
+            && said.contains("\"node_modules/data-1\"")
+            && said.contains("\"node_modules/data-2\"")
+            && said.contains("and 1 more")
+            && said.contains("Nothing was copied over them"),
+        "one line names a few kept files and how many more: {said}"
+    );
+    let refusing_destination: PathBuf = root.join("refusing");
+    std::fs::create_dir_all(refusing_destination.join("node_modules").as_path())
+        .expect("the refusing destination");
+    std::fs::write(refusing_destination.join("node_modules/data-0"), b"other\n")
+        .expect("the differing destination file");
+    let refused = synchronize_created_worktree_noting(
+        &context,
+        common.as_path(),
+        repo.as_path(),
+        refusing_destination.as_path(),
+        &[],
+        &CopySelection::MainCheckout,
+        None,
+        None,
+        &CopyCeiling::unbounded(),
+        &mut Vec::new(),
+        false,
+    )
+    .expect_err("another caller still refuses a differing destination file");
+    assert!(
+        refused
+            .0
+            .contains("would overwrite differing destination entry \"node_modules/data-0\""),
+        "the other caller's refusal is kept: {}",
+        refused.0
+    );
+    assert_eq!(
+        std::fs::read(refusing_destination.join("node_modules/data-0")).expect("kept"),
+        b"other\n"
     );
     remove(root.as_path());
 }

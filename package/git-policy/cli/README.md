@@ -34,6 +34,7 @@ naming `node_modules` at the root and in every package only when the worktree ha
 and otherwise saying the ignored files of the main checkout are there,
 and what still comes,
 the copy running before the add's records go so a kill leaves the next add to finish it,
+keeping every differing entry of the staged kind that already stands there and naming kept entries in one line (three by name and how many more),
 and takes the mount away on its own request or the next sweep
 (`SPEC.md`,
 "The single executable and shipped policies").
@@ -11186,6 +11187,11 @@ named in one line the copy prints,
 and the copy finishes;
 an entry written there before that claim stops the copy,
 and the same line comes again during recovery in that worktree.
+On the fallback path of an add,
+which runs after Git's own checkout,
+the copy keeps every differing entry of the staged kind that already stands in the worktree,
+naming three of them and how many more while copying the rest,
+because Git or a previous copy may have left a tracked ignored path or a changed copied file there.
 No command a person runs fills an existing worktree,
 and none is planned:
 the owner answered a request for one (2026-11-10) with "No,
