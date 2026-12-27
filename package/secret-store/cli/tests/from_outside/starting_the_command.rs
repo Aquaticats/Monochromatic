@@ -18,10 +18,26 @@
 /// ```ts
 /// import { spawnSync } from 'node:child_process';
 /// ```
+use std::fs;
+use std::io::Write;
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
 use std::process::{
     Command,
     Output,
+    Stdio,
 };
+
+/// What:
+/// A folder for one test that is deleted when it ends.
+/// Why:
+/// The tests start the program with files of their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdtempDisposable } from 'node:fs/promises';
+/// ```
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::fixture;
 
 /// The service without systemd around it.
 /// It cannot work,
@@ -84,6 +100,103 @@ fn a_failure_is_told_in_words() {
         "{words}"
     );
     assert_eq!(words.lines().count(), 1);
+}
+
+/// What:
+/// Starts the program with these bytes on standard input.
+/// Why:
+/// The hook of Podman reads and writes its settings there.
+fn secret_with_input(
+    arguments: &[&str],
+    input: &[u8],
+) -> Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_secret"))
+        .args(arguments)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program starts");
+    child
+        .stdin
+        .take()
+        .expect("has an input")
+        .write_all(input)
+        .expect("can be written");
+    return child.wait_with_output().expect("the program ends");
+}
+
+/// The stage before Podman creates a container writes settings without a stand-in
+/// out byte for byte,
+/// also with a stand-in on a container without a network.
+#[test]
+fn precreate_keeps_the_settings_byte_for_byte() {
+    let stand_in: String = format!("standin-GH_TOKEN-1-1-{}", "0".repeat(32));
+    let inputs: Vec<Vec<u8>> = vec![
+        b"{  \"ociVersion\" : \"1.2.0\",\n  \"unknown\": { \"n\": 1.20 },\n  \"process\": { \"env\": [\"PATH=/bin\"] }  }\n".to_vec(),
+        format!(
+            r#"{{ "process": {{ "env": ["GH_TOKEN={stand_in}"] }}, "root": {{ "path": "rootfs" }}, "linux": {{ "namespaces": [{{ "type": "network" }}] }} }}"#
+        )
+        .into_bytes(),
+    ];
+    for input in &inputs {
+        let output: Output = secret_with_input(&["precreate"], input);
+        assert!(output.status.success(), "{:?}", output.status);
+        assert_eq!(&output.stdout, input);
+    }
+}
+
+/// Started under another name,
+/// the program changes the bundle of a creation and then becomes the runtime of the computer.
+#[test]
+fn under_another_name_it_becomes_the_runtime() {
+    let folder: PathBuf = fixture("runtime-for-builds");
+    let early: PathBuf = folder.join("early");
+    let late: PathBuf = folder.join("late");
+    fs::create_dir(&early).expect("makes a folder");
+    fs::create_dir(&late).expect("makes a folder");
+    let marker: PathBuf = folder.join("arguments.txt");
+    for (place, name, output) in [
+        (&early, "runc", "the wrong runtime\n"),
+        (&late, "crun", "runtime-ran\n"),
+    ] {
+        let script: PathBuf = place.join(name);
+        fs::write(
+            &script,
+            format!(
+                "#!/bin/sh\nprintf '%s\\n' \"$@\" > {}\nprintf '{output}'\nexit 7\n",
+                marker.display()
+            ),
+        )
+        .expect("writes");
+        fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).expect("can be set");
+    }
+    let bundle: PathBuf = folder.join("bundle");
+    fs::create_dir(&bundle).expect("makes a folder");
+    let config: &[u8] = b"{ \"process\": { \"env\": [\"PATH=/bin\"] }, \"root\": { \"path\": \"rootfs\" } }";
+    fs::write(bundle.join("config.json"), config).expect("writes");
+    let link: PathBuf = folder.join("secret-store-for-builds");
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_secret"), &link).expect("links");
+    let search: std::ffi::OsString =
+        std::env::join_paths([&early, &late]).expect("can be joined");
+    let output: Output = Command::new(&link)
+        .arg("create")
+        .arg("--bundle")
+        .arg(&bundle)
+        .arg("the-container")
+        .env("PATH", search)
+        .output()
+        .expect("the program starts");
+    assert_eq!(output.status.code(), Some(7));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "runtime-ran\n");
+    assert_eq!(
+        fs::read_to_string(&marker).expect("was written"),
+        format!(
+            "create\n--bundle\n{}\nthe-container\n",
+            bundle.display()
+        )
+    );
+    assert_eq!(fs::read(bundle.join("config.json")).expect("reads"), config);
 }
 
 /// A reader that goes away early,

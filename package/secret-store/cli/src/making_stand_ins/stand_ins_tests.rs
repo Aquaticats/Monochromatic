@@ -21,6 +21,7 @@ use super::{
     Found,
     StandIns,
     Worth,
+    looks_like_a_stand_in,
 };
 
 /// What:
@@ -173,6 +174,18 @@ fn an_ended_program_is_told_apart() {
     };
     let made: String = stand_ins.make(&name("A"), &gone);
     assert_eq!(the_only_one(&stand_ins, &made).worth, Worth::ProgramEnded);
+}
+
+/// Text is recognised as a stand-in without the key for proofs,
+/// which is what a container's settings are checked with.
+#[test]
+fn a_stand_in_is_recognised_without_the_key() {
+    let stand_ins = StandIns::new(&TheKey::new_random(), "today");
+    let made: String = stand_ins.make(&name("A"), &this_program());
+    assert!(looks_like_a_stand_in(&made));
+    assert!(looks_like_a_stand_in(&format!("Bearer {made}")));
+    assert!(!looks_like_a_stand_in("a real value"));
+    assert!(!looks_like_a_stand_in("standin-A-1-2-nothex"));
 }
 
 /// A stand-in has only signs that need no encoding in an address,

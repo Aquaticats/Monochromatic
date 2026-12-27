@@ -413,6 +413,20 @@ impl StandIns {
 }
 
 /// What:
+/// Whether a text holds something that looks like a stand-in.
+/// Why:
+/// Podman shows the variables of a container before it starts it,
+/// and only a container with a stand-in gets the settings for one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: /standin-.../.test(text)
+/// ```
+pub fn looks_like_a_stand_in(text: &str) -> bool {
+    return LOOKS_LIKE.is_match(text);
+}
+
+/// What:
 /// The secret and the program that a stand-in was made for,
 /// when the whole text is one.
 /// Why:

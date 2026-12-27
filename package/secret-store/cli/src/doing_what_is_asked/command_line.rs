@@ -112,6 +112,7 @@ use crate::installing::master_keys_on_this_computer::LockTo;
 /// import { rulesFromTheCommandLine } from './commands_that_need_no_administrator.ts';
 /// ```
 use crate::doing_what_is_asked::{
+    preparing_a_container::precreate_from_the_command_line,
     asking_the_service::connect,
     checking_the_store::check,
     commands_that_need_no_administrator::{
@@ -154,6 +155,25 @@ use crate::doing_what_is_asked::{
     },
     starting_a_shell::start_a_shell,
 };
+
+/// What:
+/// Does the work of a step of a build when this program is started under another name,
+/// and becomes the real runtime.
+/// Why:
+/// The other name is a link to this program,
+/// which a build names as its runtime.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const calledByAnotherName = (argv: string[]) => basename(argv[0]) !== 'secret';
+/// ```
+fn called_by_another_name(arguments: &[OsString]) -> bool {
+    let Some(first) = arguments.first() else {
+        return false;
+    };
+    let name = PathBuf::from(first);
+    return name.file_name().and_then(|one| return one.to_str()) != Some("secret");
+}
 
 /// What:
 /// Everything that can be typed.
@@ -324,6 +344,9 @@ enum Typed {
         #[arg(long)]
         person: u32,
     },
+    /// Prepare the settings of a container that gets a stand-in
+    #[command(hide = true)]
+    Precreate,
 }
 
 /// What:
@@ -337,6 +360,21 @@ enum Typed {
 /// async function runCli(argv: string[]): Promise<number>
 /// ```
 pub fn run_cli(arguments: Vec<OsString>) -> i32 {
+    if called_by_another_name(&arguments) {
+        if let Err(problem) = give_up_the_group() {
+            remark(&format!("secret: {problem}"));
+            return 1;
+        }
+        return match crate::preparing_containers::a_build_step_runtime::become_the_runtime(
+            arguments.get(1..).unwrap_or_default(),
+        ) {
+            Ok(code) => code,
+            Err(words) => {
+                remark(&format!("secret: {words}"));
+                1
+            }
+        };
+    }
     let typed: Typed = match CommandLine::try_parse_from(&arguments) {
         Ok(line) => line.command,
         Err(answer) => {
@@ -466,6 +504,7 @@ fn do_it(
         Typed::RenewCertificates {
             person,
         } => renew_certificates_from_the_command_line(person),
+        Typed::Precreate => precreate_from_the_command_line(),
     };
 }
 

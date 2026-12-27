@@ -53,6 +53,7 @@ use crate::telling_the_person::lines_for_a_person::say;
 /// ```
 use crate::installing::{
     certificates_on_disk::renew_certificates,
+    files_for_containers::write_files_for_containers,
     files_of_a_person::{
         prepare_the_folder,
         prepare_the_state,
@@ -105,6 +106,8 @@ use crate::places_on_this_computer::{
         FOR_CONTAINERS,
         FOR_SUDO,
         GROUP,
+        HOOKS_FOR_CONTAINERS,
+        RUNTIME_FOR_BUILDS,
         UNITS,
         folder_files,
         unit_of,
@@ -189,6 +192,11 @@ pub fn install(
     tell_apparmor()?;
     // Podman may be installed later, so the file is there in any case.
     put(Path::new(FOR_CONTAINERS), CONTAINERS.as_bytes(), SETTINGS)?;
+    write_files_for_containers(
+        Path::new(HOOKS_FOR_CONTAINERS),
+        Path::new(RUNTIME_FOR_BUILDS),
+        Path::new(COMMAND),
+    )?;
     start_the_service(&person, group, port)?;
     say(&format!("secret is installed for {}.", person.name));
     say("");
