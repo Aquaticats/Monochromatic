@@ -92,7 +92,7 @@ In the last two recordings `duplicate-prose score` ran before the first prompt.
   x86_64 or aarch64,
   with glibc 2.39 or newer.
 
-**Your prose leaves the computer.**
+Your prose leaves the computer.
 Every place of at least 40 words is sent to Voyage,
 with `<address>` in place of each mail address.
 Nothing else is taken out,
@@ -106,9 +106,7 @@ This takes the newest one for x86_64:
 
 ```sh
 # any folder; needs the gh command
-tag=$(gh release list --repo Aquaticats/Monochromatic --limit 200 --json tagName \
-  --jq '[.[].tagName | select(startswith("monochromatic-duplicate-prose-v"))][0]')
-gh release download "$tag" --repo Aquaticats/Monochromatic --pattern '*x86_64-unknown-linux-gnu.tar.gz'
+gh release download "$(gh release list --repo Aquaticats/Monochromatic --limit 200 --json tagName --jq '[.[].tagName | select(startswith("monochromatic-duplicate-prose-v"))][0]')" --repo Aquaticats/Monochromatic --pattern '*x86_64-unknown-linux-gnu.tar.gz'
 tar --extract --gzip --file monochromatic-duplicate-prose-*-x86_64-unknown-linux-gnu.tar.gz
 install -D --target-directory="$HOME/.local/bin" monochromatic-duplicate-prose-*/duplicate-prose
 ```

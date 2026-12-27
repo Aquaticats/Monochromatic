@@ -893,12 +893,10 @@ The crate's first publish is by hand
 
 ```bash
 # what the workflow runs on the runner
-node bin/release.ts --crate <name> --host runner -- <from> <to> <note>
+node bin/release.ts --crate '<name>' --host runner -- '<from>' '<to>' '<note>'
 
 # the same with every argument spelled out, for a crate that is not in the registry
-node bin/release.ts --crate-name <name> --crate-dir <dir> --scope <scope> \
-  [--pin-file <Cargo.toml>]... [--check-bin <name>]... [--lock-dir <dir>]... \
-  [--host <local|runner>] <from> <to> <note>
+node bin/release.ts --crate-name '<name>' --crate-dir '<dir>' --scope '<scope>' '[--pin-file <Cargo.toml>]...' '[--check-bin <name>]...' '[--lock-dir <dir>]...' '[--host <local|runner>]' '<from>' '<to>' '<note>'
 ```
 
 The command moves a crate from `<from>` to `<to>` and records the bump as a local commit.
@@ -1390,7 +1388,7 @@ yanked monochromatic-jsonc-edit 0.2.1
 PUBLISHED monochromatic-jsonc-edit-v0.2.2
 ```
 
-- **It needs a cargo login that may yank**
+- It needs a cargo login that may yank
   (`cargo login`,
   with a token of the yank scope).
   The publish workflow cannot do this step:
@@ -1411,7 +1409,7 @@ PUBLISHED monochromatic-jsonc-edit-v0.2.2
   Nor before the crates.io index offers the new version:
   the cache in front of the index may be ten minutes old,
   so the command asks again at the poll interval.
-- **What a yank does:**
+- What a yank does:
   the version stays on crates.io and a lock file that names it keeps working.
   A new project no longer gets it,
   nor does `cargo install` without `--locked`.
@@ -1428,7 +1426,7 @@ PUBLISHED monochromatic-jsonc-edit-v0.2.2
 - **crates.io limits yanks** to a burst of a hundred for each account and then one a minute.
   The command waits as long as the refusal says,
   at most two hours in one run.
-- **When cargo cannot yank,**
+- When cargo cannot yank,
   the command says what cargo said and which versions are still on offer,
   prints `YANK FAILED` instead of `PUBLISHED` and exits 1.
   The release itself is out;

@@ -78,9 +78,7 @@ From the root of the checkout:
 
 ```bash
 pants --no-pantsd export-codegen //package/config/sudo-request-notice:build
-sudo install -D --mode=644 --target-directory=/usr/local/lib/sudo-request-notice \
-  package/config/sudo-request-notice/dist/final/node/show-sudo-request.mjs \
-  package/desktop-notification/core/dist/native/desktop-notification-linux-x64.so
+sudo install -D --mode=644 --target-directory=/usr/local/lib/sudo-request-notice package/config/sudo-request-notice/dist/final/node/show-sudo-request.mjs package/desktop-notification/core/dist/native/desktop-notification-linux-x64.so
 ```
 
 Then add the line of `config/pam-auth-line.txt` as the first `auth` line of `/etc/pam.d/sudo`.

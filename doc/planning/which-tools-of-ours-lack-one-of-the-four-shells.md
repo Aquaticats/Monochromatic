@@ -2093,60 +2093,20 @@ User-facing lines:
 
 - Backslash continuation only,
   failing in pwsh:
-  `package/advisor/claude-code-mcp/README.md:78`,
-  `package/claude-cpu-cap/daemon/README.md:779` to `782`,
-  `package/config/sudo-request-notice/README.md:70` to `72`,
-  `package/config/tofu/README.md:92` to `93` and `213` to `219`,
-  `package/crate-release/cli/README.md:896` to `897`,
-  `package/desktop-notification/core/README.md:66` to `67`,
-  `package/firewall/ivpn-ipv6-rule-repair/README.md:261` to `269` and `390` to `392`,
-  `package/hardware-error/watch/README.md:557` to `559`,
   `package/mvm/cli/README.md:1457`,
   `6460`,
   `6698`,
-  `package/open-code-review-issue/cli/README.md:127` to `181`,
-  `package/search-fetch/mcp/README.md:106`,
-  `package/terminal-recording/readme-images/README.md:50` to `53`,
-  `package/terminal-recording/recorder/README.md:480` to `483`,
-  `548` to `549`,
-  `575` to `576`,
-  `package/terminal-recording/windows-desktop-video/README.md:58` to `60`,
-  `package/windows-firewall/windows-access-rust/README.md:149` to `155`,
-  `package/wg/cli-quicker-exempt/README.md:133` to `134`.
+  `package/open-code-review-issue/cli/README.md:127` to `181`.
 - `export` or environment assignment,
   failing in pwsh,
   and in fish for standalone assignment and for `${VAR:-default}`:
-  `package/claude-code-plugin/source/README.md:209`,
-  `package/pi-plugin/spawn/README.md:106`,
-  `package/config/cosign/README.md:18`,
-  `24`,
-  `package/config/pnpr/README.md:244` to `252`,
-  `package/duplicate-prose/cli/README.md:109` to `113`,
   `package/environment/launcher/README.md:88` and `120` to `121`,
   `package/file-enforcer/cli/README.md:296` to `303`,
-  `package/forbidden-strings/cli/README.md:180` to `192`,
-  `329`,
-  `852` to `854`,
   `package/mvm/cli/README.md:4282` to `4283`,
   `4292` to `4293`,
   `6443`,
   `6557`,
-  `package/pi-plugin/bash-poke/README.md:248`,
-  `package/pi-shared/subagent-driver/README.md:1594`,
-  `1909` to `1913`,
-  `4852` to `4866`,
-  `5235` to `5252`,
-  `6607` to `6611`,
-  `6644`,
-  `package/terminal-exec/cli/README.md:45`,
-  `227`,
-  `package/codex-plugin/bash-limit/README.md:72` to `103`.
-- A loop in a shell snippet,
-  failing in fish and pwsh:
-  `package/pi-shared/subagent-driver/README.md:1594`.
-- Labeled bash output with `set -o pipefail`,
-  failing in fish and pwsh:
-  `package/forbidden-strings/cli/README.md:851` to `854`.
+  `package/pi-plugin/bash-poke/README.md:248`.
 - Smallest mend for each line:
   put the command on one line,
   or show the fish and pwsh forms beside the POSIX form,
@@ -2161,23 +2121,7 @@ They share F24's syntax results and mend.
 
 - Backslash continuation,
   failing in pwsh:
-  `package/fy/cli-rust/README.md:248`,
-  `package/git-policy/cli/README.md:11722`,
-  `package/logger/core/README.md:496` to `499`,
-  `package/monorepo-task/core-exec/README.md:1678` to `1680`,
-  `4524` to `4526`,
-  `package/mutation-test/cli-cargo-mutants/README.md:90` to `92`,
-  `313`,
-  `package/nested-wayland-session/cli/README.md:433`,
-  `945` to `946`,
-  `1134` to `1135`,
-  `1300` to `1302`,
-  `package/ssg/aquati.cat/README.md:605` to `618`.
-- Environment assignment before a command,
-  failing in pwsh:
-  `package/monorepo-task/core-exec/README.md:1680`,
-  `package/upstream-fork/deepmerge-ts.fuzz/README.md:241`,
-  `258` to `259`.
+  `package/git-policy/cli/README.md:11722`.
 - Mend:
   put each command on one line,
   or add a pwsh and fish line where the assignment carries meaning.

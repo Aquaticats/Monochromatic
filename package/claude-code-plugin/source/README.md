@@ -79,13 +79,13 @@ the command stops with an error and exit status 1:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 with no parent session mapping,
 the error prints the bundled source line,
 stack trace and Node.js version instead of a short message
 ([issue 7245](https://github.com/Aquaticats/Monochromatic/issues/7245)).
 
-**Known issue**:
+Known issue:
 the line that starts with `logger file sink:` is an internal notice.
 It can appear at a start in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it
@@ -205,8 +205,17 @@ After `pnpm install`,
 the `spawn-claude` bin is hoisted to the workspace root `node_modules/.bin/spawn-claude`.
 Add that directory to `PATH` from the workspace root:
 
+In bash,
+zsh and fish:
+
 ```sh
 export PATH="$PWD/node_modules/.bin:$PATH"
+```
+
+On PowerShell 7:
+
+```powershell
+$env:PATH = "$PWD/node_modules/.bin:$env:PATH"
 ```
 
 Standalone installs must put a `spawn-claude` command on `PATH` themselves;
