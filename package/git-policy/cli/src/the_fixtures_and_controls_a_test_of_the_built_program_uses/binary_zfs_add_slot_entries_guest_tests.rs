@@ -23,6 +23,7 @@ use super::{
     guest,
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
 use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::{
     HeadWord,
     PlanAttempt,
@@ -154,11 +155,9 @@ fn a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat() {
         }],
     };
     let _plan_path: PathBuf = plant(&plan);
-    let set = fixture.zfs(&[
-        "set",
-        "org.monochromatic:git-worktree-clone-mount-state=v1:0a1b2c3d4e5f60718293a4b5c6d7e8f9:unmount",
-        clone.as_str(),
-    ]);
+    let unmount_request: String =
+        format!("{DESIRED_STATE_PROPERTY}=v1:0a1b2c3d4e5f60718293a4b5c6d7e8f9:unmount");
+    let set = fixture.zfs(&["set", unmount_request.as_str(), clone.as_str()]);
     assert!(
         set.status.success(),
         "the standing request is the plan's unmount"
@@ -394,11 +393,9 @@ fn a_second_cancellation_moves_the_files_aside_and_mounts_the_clone_again() {
     let (fixture, slot, _kept_file) = an_unmounted_clone_with_a_file("slot-entries-cancel");
     let name: &str = "slot-entries-cancel";
     let clone: String = fixture.clone(name);
-    let _set = fixture.zfs(&[
-        "set",
-        "org.monochromatic:git-worktree-clone-mount-state=v1:1a2b3c4d5e6f708192a3b4c5d6e7f809:unmount",
-        clone.as_str(),
-    ]);
+    let unmount_request: String =
+        format!("{DESIRED_STATE_PROPERTY}=v1:1a2b3c4d5e6f708192a3b4c5d6e7f809:unmount");
+    let _set = fixture.zfs(&["set", unmount_request.as_str(), clone.as_str()]);
     let cancelled = fixture.run_wrapper_at_with_handler(
         fixture.root.as_path(),
         &[

@@ -363,8 +363,29 @@ fn a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot
         !slot.join("plain.txt").exists(),
         "the bare folder below the mount shows no tracked file"
     );
-    let ran: Output =
-        fixture.run_wrapper_at_with_handler(slot.as_path(), &["status", "--porcelain"]);
+    let clone: String = fixture.clone(name);
+    let before_request: String = fixture.intent_value(clone.as_str());
+    assert!(
+        before_request.ends_with(":mount"),
+        "the add left its mount request: {before_request}"
+    );
+    let mut command: Command =
+        fixture.wrapper_command_at(slot.as_path(), &["status", "--porcelain"]);
+    let child: Child = spawn_owned(&mut command).expect("the command in the bare folder starts");
+    fixture.wait_without_serving_the_handler("the command writes its own mount request", &|| {
+        return fixture.intent_value(clone.as_str()) != before_request;
+    });
+    let requested: String = fixture.intent_value(clone.as_str());
+    assert!(
+        requested.ends_with(":mount"),
+        "the command asked for the mount: {requested}"
+    );
+    assert_ne!(
+        requested, before_request,
+        "the command wrote a fresh request nonce"
+    );
+    fixture.serve_the_real_handler_until_end(&child);
+    let ran: Output = output_of_the_started_child(child);
     let said: String = String::from_utf8_lossy(ran.stderr.as_slice()).into_owned();
     let listed: String = String::from_utf8_lossy(ran.stdout.as_slice()).into_owned();
     assert!(ran.status.success(), "the command failed: {said}");
