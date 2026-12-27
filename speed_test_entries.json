@@ -212,6 +212,9 @@
       "reason": "its cost is the caller's: the speed test of package/music-player/desktop-app runs through it."
     }
   },
+  "package/environment/checkout-folders-on-search-path": {
+    "test-still-to-be-written": "its cost is the caller's, and no caller has a speed test of it yet: a caller's speed test is still to be written."
+  },
   "package/fs-id/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",

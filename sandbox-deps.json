@@ -2696,6 +2696,20 @@
         "version": "3.0.2"
       }
     },
+    "package/environment/checkout-folders-on-search-path": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
     "package/figma/kiwi": {
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -3926,6 +3940,10 @@
       "@monochromatic-dev/download-retry-core": {
         "kind": "workspace",
         "path": "package/download-retry/core"
+      },
+      "@monochromatic-dev/environment-checkout-folders-on-search-path": {
+        "kind": "workspace",
+        "path": "package/environment/checkout-folders-on-search-path"
       },
       "@monochromatic-dev/installing-a-user-unit-core-ts": {
         "kind": "workspace",
@@ -5826,6 +5844,10 @@
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",
         "path": "package/env-local-json/core"
+      },
+      "@monochromatic-dev/environment-checkout-folders-on-search-path": {
+        "kind": "workspace",
+        "path": "package/environment/checkout-folders-on-search-path"
       },
       "@monochromatic-dev/installing-a-user-unit-core-ts": {
         "kind": "workspace",

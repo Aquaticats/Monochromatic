@@ -66,6 +66,7 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/desktop-notification-core": "workspace:*",
     "@monochromatic-dev/env-local-json-core": "workspace:*",
+    "@monochromatic-dev/environment-checkout-folders-on-search-path": "workspace:*",
     "@monochromatic-dev/installing-a-user-unit-core-ts": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/mvm-cli": "workspace:*",

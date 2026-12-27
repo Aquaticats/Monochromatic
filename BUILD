@@ -2241,6 +2241,27 @@ files(
 )
 
 files(
+    name="workspace_sources_package_environment_checkout-folders-on-search-path",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/environment/checkout-folders-on-search-path/**",
+        "package/fs-path/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_figma_kiwi",
     sources=[
         "package/async-time/core/**",
@@ -3384,6 +3405,7 @@ files(
         "package/container-limit/core/**",
         "package/desktop-notification/core/**",
         "package/download-retry/core/**",
+        "package/environment/checkout-folders-on-search-path/**",
         "package/fs-path/core/**",
         "package/installing-a-user-unit/core-ts/**",
         "package/logger/core/**",
@@ -4644,6 +4666,7 @@ files(
         "package/desktop-notification/core/package.json",
         "package/desktop-notification/core/src/**",
         "package/env-local-json/core/**",
+        "package/environment/checkout-folders-on-search-path/**",
         "package/fs-path/core/**",
         "package/installing-a-user-unit/core-ts/**",
         "package/git-executable/core/**",
@@ -7450,6 +7473,7 @@ adhoc_tool(
         "//package/dsh-plugin/neuralwatt:test.unit",
         "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
         "//package/env-local-json/core:test.unit",
+        "//package/environment/checkout-folders-on-search-path:test.unit",
         "//package/figma/kiwi:test.unit",
         "//package/figma/to-penpot:test.unit",
         "//package/find-many-included-strings/core:test.unit",
@@ -7834,6 +7858,7 @@ adhoc_tool(
         "//package/dsh-plugin/neuralwatt:test.unit",
         "//package/dsh-plugin/qwen-token-plan-individual:test.unit",
         "//package/env-local-json/core:test.unit",
+        "//package/environment/checkout-folders-on-search-path:test.unit",
         "//package/figma/kiwi:test.unit",
         "//package/figma/to-penpot:test.unit",
         "//package/find-many-included-strings/core:test.unit",
@@ -8251,6 +8276,7 @@ adhoc_tool(
         "//package/dsh-plugin/qwen-token-plan-individual:lint",
         "//package/duplicate-prose/cli:lint",
         "//package/env-local-json/core:lint",
+        "//package/environment/checkout-folders-on-search-path:lint",
         "//package/figma/kiwi:lint",
         "//package/figma/to-penpot:lint",
         "//package/file-enforcer/cli:lint",
@@ -8952,6 +8978,7 @@ adhoc_tool(
         "//package/dsh-plugin/neuralwatt:format.oxlint",
         "//package/dsh-plugin/qwen-token-plan-individual:format.oxlint",
         "//package/env-local-json/core:format.oxlint",
+        "//package/environment/checkout-folders-on-search-path:format.oxlint",
         "//package/figma/kiwi:format.oxlint",
         "//package/figma/to-penpot:format.oxlint",
         "//package/find-many-included-strings/core:format.oxlint",
