@@ -28,6 +28,9 @@ import {
   writeCaptionToRecordedTerminal,
 } from './recorded-terminal.ts';
 import {
+  recordedShellOf,
+} from './recorded-shell.ts';
+import {
   placeScenarioSampleFiles,
   type ResolvedScenarioSampleFile,
 } from './sample-files.ts';
@@ -57,8 +60,7 @@ export const ASCIINEMA_PROGRAM = '/usr/local/bin/asciinema';
 
  `-i` makes it interactive so it prints the invented prompt.
  */
-export const RECORDED_SHELL_COMMAND =
-  '/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i';
+export const RECORDED_SHELL_COMMAND: string = recordedShellOf('bash',).command;
 
 /**
  Environment variables asciinema captures into the cast header.
@@ -184,6 +186,10 @@ export function buildAsciinemaArguments({
   readonly scenario: Scenario;
   readonly castPath: string;
 },): readonly string[] {
+  /**
+   Shell entry chosen by the scenario, bash when the field is absent.
+   */
+  const recordedShell = recordedShellOf(scenario.shell,);
   return [
     'rec',
     '--overwrite',
@@ -191,7 +197,7 @@ export function buildAsciinemaArguments({
     '--window-size',
     `${String(scenarioColumns(scenario,),)}x${String(scenarioRows(scenario,),)}`,
     '--command',
-    RECORDED_SHELL_COMMAND,
+    recordedShell.command,
     '--capture-env',
     CAPTURED_ENVIRONMENT_VARIABLES.join(',',),
     '--title',

@@ -26,6 +26,11 @@ import {
   type ScenarioDefectLine,
 } from './scenario-defect-lines.ts';
 import {
+  isRecordedShellName,
+  RECORDED_SHELL_NAMES,
+  type RecordedShellName,
+} from './recorded-shell.ts';
+import {
   NO_SAMPLE_FILES,
   validateSampleFiles,
 } from './scenario-sample-files.ts';
@@ -189,6 +194,7 @@ export type ScenarioStep =
 export type Scenario = {
   readonly name: string;
   readonly title: string;
+  readonly shell?: RecordedShellName;
   readonly columns?: number;
   readonly rows?: number;
   readonly characterIntervalMs?: number;
@@ -255,6 +261,26 @@ export function validateScenario(value: unknown,): Scenario {
     field: 'rows',
     where: 'scenario',
   },);
+  /**
+   Raw shell choice, absent when the scenario runs in the default bash.
+   */
+  const shellField = optionalString({
+    record: value,
+    field: 'shell',
+    where: 'scenario',
+  },);
+  /**
+   Checked shell choice, or the absence sentinel for bash.
+   */
+  let shell: RecordedShellName | typeof ABSENT = ABSENT;
+  if (shellField !== ABSENT) {
+    if (!isRecordedShellName(shellField,)) {
+      throw new ScenarioError(
+        `scenario: "shell" must be one of ${RECORDED_SHELL_NAMES.join(', ',)}`,
+      );
+    }
+    shell = shellField;
+  }
   /**
    Optional default pause between typed characters.
    */
@@ -323,6 +349,7 @@ export function validateScenario(value: unknown,): Scenario {
   return {
     name,
     title,
+    ...shell === ABSENT ? {} : { shell, },
     ...columns === ABSENT ? {} : { columns, },
     ...rows === ABSENT ? {} : { rows, },
     ...characterIntervalMs === ABSENT ? {} : { characterIntervalMs, },

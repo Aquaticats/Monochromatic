@@ -112,6 +112,8 @@ The recorder itself also refuses any platform other than Linux x64.
 
 A scenario is a committed `.ts` file whose default export holds `name`,
 `title`,
+optional `shell`,
+which is `bash` when absent or `fish`,
 optional `columns` and `rows` (default 100 by 30),
 optional pacing settings,
 sample files,
@@ -514,7 +516,9 @@ Inside the container:
   the host name is `recording`,
   the home folder is `/home/recorder`,
   and the prompt is `recorder@recording:~$ `.
-- the shell is `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
+- the shell is the entry of the scenario's `shell` field,
+  and bash when the field is absent.
+  Bash runs `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
   Its start-up sets the plain prompt,
   creates the invented `XDG_RUNTIME_DIR`
   (`/home/recorder/.run`) with owner-only permissions,
@@ -536,6 +540,39 @@ Inside the container:
 The cast header's `env.RECORDING_IMAGE` records the image name and its
 digest-qualified id,
 for example `localhost/monochromatic/terminal-recording:latest@sha256:...`.
+The cast header's `env.SHELL` and `command` name the chosen shell and its
+command.
+
+### Shells a scenario can name
+
+A scenario's optional `shell` field names the shell asciinema records.
+Absent it means `bash`,
+and a bash scenario records the same command,
+start file and `SHELL` value as before the field existed.
+
+Every shell is one entry in `src/recorded-shell.ts`:
+its name in `RECORDED_SHELL_NAMES`,
+its executable inside the recording image
+(also set as `SHELL` in the container and captured in the cast header),
+the complete asciinema `--command` string,
+and its start files,
+each with a relative path under `/recording/input` and its text.
+The start file sets the invented prompt,
+creates the invented `XDG_RUNTIME_DIR` when it is missing,
+keeps shell history out of the throwaway home,
+and sources the scenario's own start file in the invented home
+(`~/.bashrc` for bash,
+`~/.config/fish/config.fish` for fish).
+The recording image's `Containerfile` installs the shell,
+and a test scenario records in it.
+
+`bash` records `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
+`fish` records `/usr/bin/fish --no-config --private --interactive --features=no-query-term,no-mark-prompt --init-command 'source /recording/input/recording-fish'`.
+`--no-config` makes the staged start file the only configuration fish reads,
+`--private` stores no history,
+and `--features=no-query-term,no-mark-prompt` stops fish waiting for terminal
+answers the recording pseudo-terminal never sends and keeps OSC 133 prompt
+markers out of the cast.
 
 Before writing the final `.cast`,
 the recorder scans it for private data.

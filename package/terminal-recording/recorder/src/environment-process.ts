@@ -21,6 +21,7 @@ import {
   homedir,
 } from 'node:os';
 import {
+  dirname,
   join,
 } from 'node:path';
 
@@ -36,7 +37,6 @@ import {
   stageCliDependencies,
 } from './cli-dependencies.ts';
 import {
-  INVENTED_PROMPT,
   INVENTED_RUNTIME_DIRECTORY,
   STAGED_COMMAND_MODE,
   type EnvironmentRecordingRequest,
@@ -51,6 +51,9 @@ import {
 import {
   stageInstalledHomePackage,
 } from './installed-home-package.ts';
+import {
+  recordedShellOf,
+} from './recorded-shell.ts';
 import {
   resolveScenarioSampleFiles,
   writeSampleFilesManifest,
@@ -333,14 +336,30 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
       'recorder.mjs',
     ),
   );
-  await writeFile(
-    join(
+  /**
+   Shell entry chosen by the scenario, bash when the field is absent.
+   */
+  const recordedShell = recordedShellOf(request.scenario.shell,);
+  for (const startupFile of recordedShell.startupFiles) {
+    /**
+     Destination of one staged shell start file inside the input folder.
+     */
+    const startupPath = join(
       inputDirectory,
-      'recording-bashrc',
-    ),
-    `# Invented shell start-up for the recording: sets the invented prompt,\n# prepares the invented runtime folder, keeps shell history out of the\n# throwaway home, and sources a scenario's own ~/.bashrc when it has one.\nPS1='${INVENTED_PROMPT}'\nHISTFILE=\nif [[ -n "$XDG_RUNTIME_DIR" && ! -d "$XDG_RUNTIME_DIR" ]]; then\n  mkdir --parents -- "$XDG_RUNTIME_DIR"\n  chmod 700 -- "$XDG_RUNTIME_DIR"\nfi\nif [[ -f "$HOME/.bashrc" ]]; then\n  source "$HOME/.bashrc"\nfi\n`,
-    'utf8',
-  );
+      startupFile.relativePath,
+    );
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each start file is staged in declaration order.
+    await mkdir(
+      dirname(startupPath,),
+      { recursive: true, },
+    );
+    // oxlint-disable-next-line eslint/no-await-in-loop -- writes the start file whose folder was just created.
+    await writeFile(
+      startupPath,
+      startupFile.content,
+      'utf8',
+    );
+  }
   if (request.installInHome === true) {
     await stageInstalledHomePackage({
       cliExecutablePath: request.cliExecutablePath,

@@ -272,6 +272,9 @@ export function createPodmanRecordingEnvironment({
         ...scenarioContainer === undefined
           ? {}
           : { container: scenarioContainer, },
+        ...request.scenario.shell === undefined
+          ? {}
+          : { shell: request.scenario.shell, },
       },);
       /**
        Podman container name for this recording, derived from its unique staging folder.
