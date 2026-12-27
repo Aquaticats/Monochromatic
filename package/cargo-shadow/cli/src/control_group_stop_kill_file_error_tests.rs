@@ -202,7 +202,7 @@ fn stop_in_child(expect_wait: bool) -> io::Result<StopReport> {
         arm(Point::KillFileNoDevice);
     }
     if std::env::var(INJECT_NO_DEVICE_AT_OPEN).as_deref() == Ok("yes") {
-        arm(Point::EventsOpenNoDevice);
+        super::events_open::arm_events_open_no_device();
     }
     let reading = Observation {
         events: scope.directory().join("cgroup.events"),
@@ -313,7 +313,10 @@ fn a_group_removed_while_its_events_file_is_opened_counts_as_gone() {
         let root = std::env::var_os(FIXTURE_DIRECTORY).expect("the parent supplied a group");
         let scope = scope_in(Path::new(&root));
         let said: String = report.sentence(scope.directory());
-        assert!(report.empty(), "the stop did not answer the group gone: {said}");
+        assert!(
+            report.empty(),
+            "the stop did not answer the group gone: {said}"
+        );
         assert!(
             said.contains("was gone when the stop looked"),
             "the report does not say the group was gone: {said}"

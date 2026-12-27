@@ -199,6 +199,19 @@ mod leftover_tests;
 #[path = "control_group_stop_listing_measure_tests.rs"]
 mod measure_tests;
 /// What:
+/// `mod events_open;` declares the switch that makes this stop's open of `cgroup.events` answer `ENODEV`.
+/// Why:
+/// The kernel removing a group while its events file is opened is a moment no fixture can time,
+/// so the control supplies it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as eventsOpen from './failpoints-events-open.ts';
+/// ```
+#[cfg(test)]
+#[path = "failpoints_events_open.rs"]
+mod events_open;
+/// What:
 /// `mod report_tests;` declares the controls of what a stop reports (issue 6528).
 /// Why:
 /// A unit test belongs in a sidecar file,
@@ -832,7 +845,7 @@ fn write_text(
 /// ```
 fn open_events_file(directory: &Path) -> io::Result<fs::File> {
     #[cfg(test)]
-    if crate::failpoints::fires(crate::failpoints::Point::EventsOpenNoDevice) {
+    if events_open::fires_events_open_no_device() {
         return Err(io::Error::from_raw_os_error(Errno::NODEV.raw_os_error()));
     }
     return fs::File::open(directory.join("cgroup.events"));

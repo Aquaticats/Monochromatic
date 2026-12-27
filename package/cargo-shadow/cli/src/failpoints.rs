@@ -88,8 +88,6 @@ thread_local! {
     static CONTAINMENT_STOP_ERROR: Cell<bool> = const { Cell::new(false) };
     /// The kernel reports a removed cgroup during a write to its kill file.
     static KILL_FILE_NO_DEVICE: Cell<bool> = const { Cell::new(false) };
-    /// The kernel reports a removed cgroup while the stop opens its events file.
-    static EVENTS_OPEN_NO_DEVICE: Cell<bool> = const { Cell::new(false) };
     /// Whether the next use of this step on this thread fails.
     static CONTAINMENT_INSPECTION: Cell<bool> = const { Cell::new(false) };
     /// Whether the next listing a stop's report makes on this thread finds the scope's own directory gone.
@@ -190,9 +188,6 @@ pub enum Point {
     /// Only the write to `cgroup.kill` returns `ENODEV`.
     /// The read must still prove the stop.
     KillFileNoDevice,
-    /// Only the open of `cgroup.events` returns `ENODEV`.
-    /// The stop must answer the group gone.
-    EventsOpenNoDevice,
     /// The kill of a scope and every signal the stop sends miss its members,
     /// so a real member is alive when the bound passes:
     /// what a member in an uninterruptible wait does on a loaded host,
@@ -484,9 +479,6 @@ pub fn arm(point: Point) {
         Point::KillFileNoDevice => KILL_FILE_NO_DEVICE.with(|slot| {
             slot.set(true);
         }),
-        Point::EventsOpenNoDevice => EVENTS_OPEN_NO_DEVICE.with(|slot| {
-            slot.set(true);
-        }),
         Point::ContainmentStopError => CONTAINMENT_STOP_ERROR.with(|slot| {
             slot.set(true);
         }),
@@ -558,7 +550,6 @@ pub fn fires(point: Point) -> bool {
         Point::ContainmentStopStuck => CONTAINMENT_STOP_STUCK.with(Cell::take),
         Point::ContainmentStopError => CONTAINMENT_STOP_ERROR.with(Cell::take),
         Point::KillFileNoDevice => KILL_FILE_NO_DEVICE.with(Cell::take),
-        Point::EventsOpenNoDevice => EVENTS_OPEN_NO_DEVICE.with(Cell::take),
         Point::ContainmentInspection => CONTAINMENT_INSPECTION.with(Cell::take),
         Point::ContainmentMemberEndedAtRead => CONTAINMENT_MEMBER_ENDED_AT_READ.with(Cell::take),
         Point::ContainmentScopeGoneAtListing => CONTAINMENT_SCOPE_GONE_AT_LISTING.with(Cell::take),
