@@ -640,23 +640,55 @@ fn a_dead_root_half_ends_the_wait_with_words_that_say_so() {
 ///  Root's pass was still running at 14:31:25 after the removal had given up at 14:31:13.
 #[test]
 fn a_receipt_after_the_old_bound_is_accepted_while_the_root_half_runs() {
-    let stand_in: PathBuf = a_liveness_probe("wait-alive-root", 100.0, a_healthy_txgs());
+    a_late_receipt_is_accepted_beside("wait-alive-root", INSTALLED_ROOT_HALF);
+}
+
+/// What:
+///  The same receipt is accepted while ZED runs the root half,
+///  whose command line then holds only the program's file name.
+/// Why:
+///  ZED passes the bare name as the first word (`zed_exec.c`),
+///  so a comparison with the whole path never saw the pass that answers most requests.
+#[test]
+fn a_receipt_after_the_old_bound_is_accepted_while_zed_runs_the_root_half() {
+    a_late_receipt_is_accepted_beside(
+        "wait-alive-zed",
+        "history_event-mount_git_worktree_clone_datasets",
+    );
+}
+
+/// What:
+///  The path the root half is installed at.
+/// Why:
+///  The wait is told this path,
+///  whatever first word the running process carries.
+const INSTALLED_ROOT_HALF: &str =
+    "/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets";
+
+/// What:
+///  Files a receipt after the old bound while a stand-in process with `first_word` runs beside a quiet pool,
+///  and requires the wait to take it.
+/// Why:
+///  The two ways root's pass is started differ only in that first word.
+fn a_late_receipt_is_accepted_beside(
+    name: &str,
+    first_word: &str,
+) {
+    let stand_in: PathBuf = a_liveness_probe(name, 100.0, a_healthy_txgs());
     let proc_root: PathBuf = stand_in.join("proc");
     let kstat_root: PathBuf = stand_in.join("kstat");
-    let root_half: &str =
-        "/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets";
     let process: PathBuf = proc_root.join("4321");
     std::fs::create_dir_all(process.as_path()).expect("the stand-in root process folder");
-    std::fs::write(process.join("cmdline").as_path(), format!("{root_half}\0"))
+    std::fs::write(process.join("cmdline").as_path(), format!("{first_word}\0"))
         .expect("the stand-in root pass command line");
     let probe: TheRequestsLiveness<'_> = TheRequestsLiveness {
         kstat_root: kstat_root.as_path(),
         proc_root: proc_root.as_path(),
-        root_half_program: root_half,
+        root_half_program: INSTALLED_ROOT_HALF,
         pool: String::from("one"),
         ceiling: THE_WAIT_CEILING,
     };
-    let folder: ReceiptsFolder = folder("wait-alive-root-results");
+    let folder: ReceiptsFolder = folder(format!("{name}-results").as_str());
     let answer: CloneMountReceipt = receipt(NONCE, MountOperation::Mount);
     let publisher: CloneMountReceipt = answer.clone();
     let publishing_folder: ReceiptsFolder = folder.clone();

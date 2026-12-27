@@ -6069,6 +6069,11 @@ Any remaining difference is source instability and blocks destination mutation.
 Preflight every existing destination manifest entry before creating any path.
 Accept an exact match even when the destination does not ignore that path.
 Never overwrite or remove a differing destination entry.
+A destination entry of the staged kind written after the copy claimed its stage is kept and named;
+and the fallback path of an add keeps every differing destination entry of the staged kind whatever its moment,
+names the kept entries in one line (three by name and how many more),
+and copies the rest,
+while every other caller still refuses a differing entry written before its claim.
 Create absent entries exclusively and retain the Git-created worktree on any failure.
 Install a regular file as a hard link to its staged copy,
 so it appears atomically with its final bytes and mode;
@@ -6852,6 +6857,8 @@ and every step reads the state a kill at the step before it leaves:
   naming `node_modules` at the root and in every package only when the worktree has it,
   and what still comes,
   with the copy running before the records go so a kill before or during the copy leaves the records the next add finishes,
+  the copy keeping every differing entry of the staged kind that already stands in the worktree,
+  naming the kept entries in one line (three by name and how many more) while copying the rest,
   with advice a person can follow at that same name:
   a later ZFS clone needs another worktree name such as `<slot>-2`.
   Git writes the worktree's index at the end of its checkout,
@@ -8409,9 +8416,24 @@ and `README.md`'s passage says the same in a person's words):
 - No force refuses Git's cleanliness refusal and the two states the answers added,
   and it refuses the removal of a clone unmounted from its slot,
   because nothing reads whether that clone's worktree holds changes;
-  that refusal names the one force that passes it,
-  and a removal that resumes its own plan goes on,
-  because its first run read the clone while it was mounted.
+  that refusal names the one force that passes it.
+  A removal that resumes its own plan runs Git's cleanliness reading whenever the clone is mounted at its slot,
+  plan or no plan,
+  because a Git command can mount a clone back after an earlier removal was killed.
+  An unmounted resume goes on when the clone's standing desired-state request is still the unmount request the plan records,
+  matched by nonce,
+  loss or no loss;
+  when the standing request is a mount,
+  cannot be read,
+  or belongs to another run,
+  the clone may hold work nobody has read and the removal refuses with the sentence of an unmounted clone.
+  Whoever mounts a clone back,
+  holding the slot's claim,
+  after looking at the mount and before writing the request,
+  takes a plan that witnessed nothing out of effect first,
+  so a later removal starts fresh;
+  a plan that records a loss stays,
+  and its clone's standing mount request makes a later unmounted unforced removal refuse.
 - Every other refusal of this removal refuses at every count:
   the three of 2026-11-26,
   which are a mount no record names,
@@ -8945,6 +8967,8 @@ and the removal's command path asks the same reversal at its stop points through
   and `doctor` names it once as files to keep or remove.
   Both commands take the slot's claim before moving any entry,
   so two commands or a command and the service cannot move and mount beside each other.
+  A refusal after the entries moved aside names the kept folder,
+  and the removal goes on only when the slot reads as a mounted managed clone after the mount request answered.
   It then asks the handler for one `mount` request under a fresh nonce,
   waits for that request's answer with its bound,
   and checks the receipt and the live mount.

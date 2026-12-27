@@ -74,6 +74,17 @@
 use crate::converting_the_main_checkout::subvolume_command::REFUSED_EXIT_CODE;
 // A pending add first records the clone identity at the cloned phase.
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::{
+    CloneMount,
+    clone_mount_of,
+    read_mount_rows,
+    slot_mount_of,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
+    IntentReading,
+    MountOperation,
+};
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::is_a_given_up_clone;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
@@ -494,6 +505,15 @@ pub fn the_removal_with(
                     "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder.\n",
                     folder.display()
                 ));
+                if !matches!(&at.state, SlotRouteState::MountedManagedClone { .. }) {
+                    return Some(BoundSlotRemovalAnswer {
+                        stderr: format!(
+                            "{}The clone `{slot}` still does not read as mounted at its slot after the mount request answered, so nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` from the main checkout, and inspect your files under the folder named above.\n",
+                            set_aside_line.as_deref().unwrap_or("")
+                        ),
+                        code: REFUSED_EXIT_CODE,
+                    });
+                }
             }
             Err(refusal) => {
                 let said: String = match refusal {
@@ -515,19 +535,77 @@ pub fn the_removal_with(
             }
         }
     }
-    // Git runs its cleanliness proof only while the command carries no force, and this route answers before Git does, so the
-    //  same reading has to be made here or a removal would destroy a worktree Git would have kept. A clone unmounted from its
-    //  slot holds no worktree to read, and Git's own `file_exists` rule leaves it out there too; for Git the files went with the
-    //  folder, while here they stand on the clone's dataset, so an unforced removal refuses rather than taking unread files with
-    //  it. A removal that resumes its own plan goes on, because its first run read the clone while it was mounted.
+    let clone_being_removed: Option<&str> = match &at.state {
+        SlotRouteState::MountedManagedClone {
+            clone_dataset,
+        }
+        | SlotRouteState::PendingRemoval {
+            clone_dataset,
+            ..
+        } => Some(clone_dataset.as_str()),
+        _other => None,
+    };
+    let mounted_at_slot: bool = match clone_being_removed {
+        Some(clone_dataset) => matches!(
+            clone_mount_of(
+                &read_mount_rows(readings.sources.mounts),
+                &slot_mount_of(readings.sources.mounts, request.target),
+                clone_dataset,
+                request.target,
+            ),
+            CloneMount::AtItsSlot
+        ),
+        None => false,
+    };
+    let with_set_aside = |message: String| -> String {
+        return match &set_aside_line {
+            Some(line) => format!("{line}{message}\n"),
+            None => format!("{message}\n"),
+        };
+    };
     if !request.force.is_given() && unmounted_clone {
         return Some(BoundSlotRemovalAnswer {
-            stderr: format!("{}\n", an_unmounted_clones_sentence(slot.as_str())),
+            stderr: with_set_aside(an_unmounted_clones_sentence(slot.as_str())),
             code: REFUSED_EXIT_CODE,
         });
     }
     if !request.force.is_given()
-        && matches!(&at.state, SlotRouteState::MountedManagedClone { .. })
+        && matches!(&at.state, SlotRouteState::PendingRemoval { .. })
+        && !mounted_at_slot
+    {
+        let standing_is_the_plans_unmount: bool = match &binding {
+            BindingReading::Record(record) => match record.clone_guid {
+                Some(guid) => match read_an_existing_plan(request.common_dir, guid) {
+                    Ok(Some(plan)) => match readings
+                        .sources
+                        .intents
+                        .intent_of(record.clone_dataset.as_str())
+                    {
+                        Ok(IntentReading::Request(intent)) => {
+                            intent.operation == MountOperation::Unmount
+                                && intent.nonce == plan.facts.unmount_nonce
+                        }
+                        _ => false,
+                    },
+                    _other => false,
+                },
+                None => false,
+            },
+            _other => false,
+        };
+        if !standing_is_the_plans_unmount {
+            return Some(BoundSlotRemovalAnswer {
+                stderr: with_set_aside(an_unmounted_clones_sentence(slot.as_str())),
+                code: REFUSED_EXIT_CODE,
+            });
+        }
+    }
+    // Git runs its cleanliness proof only while the command carries no force, and this route answers before Git does, so the
+    //  same reading has to be made here or a removal would destroy a worktree Git would have kept. A clone found mounted at
+    //  its slot is read now, plan or no plan, because a Git command can mount a clone back after an earlier removal was
+    //  killed and a person may have worked in it since.
+    if !request.force.is_given()
+        && mounted_at_slot
         && let BindingReading::Record(record) = &binding
         && let Some(registration) = record.registration_path()
         && let Err(refusal) = request.cleanliness.the_slot_is_clean(
@@ -539,10 +617,7 @@ pub fn the_removal_with(
         )
     {
         return Some(BoundSlotRemovalAnswer {
-            stderr: format!(
-                "{}\n",
-                a_worktrees_cleanliness_sentence(slot.as_str(), &refusal)
-            ),
+            stderr: with_set_aside(a_worktrees_cleanliness_sentence(slot.as_str(), &refusal)),
             code: REFUSED_EXIT_CODE,
         });
     }

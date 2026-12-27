@@ -48,6 +48,41 @@ fn the_plan() -> DestructionPlan {
 }
 
 #[test]
+fn a_plan_that_witnessed_nothing_is_taken_out_before_a_mount_and_one_with_a_loss_is_kept() {
+    use super::{
+        PlanWithoutLoss,
+        take_out_a_plan_that_witnessed_nothing,
+    };
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::guid;
+    use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::CLONE_GUID;
+    let common: PathBuf = fixture("cancel-plan-taken-out");
+    let plan: DestructionPlan = the_plan();
+    let path: PathBuf = a_plan_that_stands(common.as_path(), &plan);
+    assert_eq!(
+        take_out_a_plan_that_witnessed_nothing(common.as_path(), guid(CLONE_GUID))
+            .expect("the plan is read"),
+        PlanWithoutLoss::Removed
+    );
+    assert!(!path.exists(), "the plan that witnessed nothing is gone");
+    let mut lost: DestructionPlan = the_plan();
+    let snapshot = lost.named_snapshots()[0].clone();
+    lost.record_line(PlanAttempt {
+        snapshot,
+        attempt: 1,
+        outcome: SnapshotOutcome::Destroyed,
+        errno: None,
+    })
+    .expect("the destroyed line");
+    let lost_path: PathBuf = a_plan_that_stands(common.as_path(), &lost);
+    assert_eq!(
+        take_out_a_plan_that_witnessed_nothing(common.as_path(), guid(CLONE_GUID))
+            .expect("the plan is read"),
+        PlanWithoutLoss::Kept
+    );
+    assert!(lost_path.exists(), "the plan that records a loss stays");
+}
+
+#[test]
 fn no_plan_is_no_action() {
     let common: PathBuf = fixture("cancel-plan-none");
     assert_eq!(

@@ -140,6 +140,25 @@ fn a_zero_byte(byte: &u8) -> bool {
 }
 
 /// What:
+///  Whether one byte separates two folders of a path.
+/// Why:
+///  A program's file name is what stands after the last one.
+fn a_slash(byte: &u8) -> bool {
+    return *byte == b'/';
+}
+
+/// What:
+///  The file name at the end of a program's path,
+///  or the whole text where no slash stands.
+/// Why:
+///  ZED starts a handler under its bare file name,
+///  and the boot unit starts the same program under its whole path,
+///  so the file name is the one part both command lines share.
+fn the_file_name_in(first_word: &[u8]) -> &[u8] {
+    return first_word.rsplit(a_slash).next().unwrap_or(first_word);
+}
+
+/// What:
 ///  The pool name at the start of a clone's dataset path.
 /// Why:
 ///  The wait reads only the file of the pool that holds this clone;
@@ -403,6 +422,7 @@ fn the_root_half_runs(
             ));
         }
     };
+    let wanted: &[u8] = the_file_name_in(program.as_bytes());
     for listed in listing {
         let Ok(entry) = listed else {
             continue;
@@ -416,7 +436,7 @@ fn the_root_half_runs(
             continue;
         };
         let first: &[u8] = bytes.split(a_zero_byte).next().unwrap_or(&[]);
-        if first == program.as_bytes() {
+        if the_file_name_in(first) == wanted {
             return Ok(true);
         }
     }

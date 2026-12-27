@@ -52,6 +52,28 @@ use std::time::{
 };
 
 /// What:
+///  Take a plan that witnessed nothing out of effect before the clone's mount goes out.
+/// Why:
+///  Only the process that holds the slot's claim calls it,
+///  after the claim is held and the mount was looked at,
+///  before the request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// takeOutTheStandingPlan(commonDir, record);
+/// ```
+fn take_out_the_standing_plan(
+    common_dir: &Path,
+    record: &BindingRecord,
+) -> Result<(), String> {
+    let Some(clone_guid) = record.clone_guid else {
+        return Ok(());
+    };
+    let _outcome = crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_plan_it_leaves::take_out_a_plan_that_witnessed_nothing(common_dir, clone_guid)?;
+    return Ok(());
+}
+
+/// What:
 ///  What asking for the mount back came to.
 /// Why:
 ///  A command that finds another command's claim waits for the mount without writing a request,
@@ -229,7 +251,10 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
             let _released = claim.release();
             return Ok(MountBack::Mounted);
         }
-        // The place for taking an unused plan out under the claim, before the mount request.
+        if let Err(reason) = take_out_the_standing_plan(common_dir, record) {
+            let _released = claim.release();
+            return Ok(MountBack::Failed(reason));
+        }
         let Some(clone_guid) = record.clone_guid else {
             let _released = claim.release();
             return Err(String::from("the record names no clone GUID"));
