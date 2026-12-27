@@ -723,7 +723,11 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
    auto-close,
    or trust-list automations were found.
 5. Re-run duplicate and work-in-progress searches:
+<<<<<<< HEAD
    run on 2026-12-26 as listed under "Duplicate search and work in progress";
+=======
+   run on 2026-12-26 with the queries under "Duplicate search and work in progress";
+>>>>>>> main
    no duplicate
    or in-progress fix.
 6. Run the draft's reproduction as written:

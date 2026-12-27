@@ -137,9 +137,6 @@ and 4 lost their mend in a later change.
   private until every file and commit of them has been read,
   and a small fix tried against Symphonia's newest code,
   on `docs/troubleshooting-symphonia-chapters-without-an-edition-number-small-fix`.
-- Asked by the owner on 2026-12-26 and being measured:
-  what the player would cost in size and speed with `ffmpeg-next` in place of Symphonia.
-  No decision to switch.
 - After 0.2.1-alpha.4:
   UniFFI comes from its makers again and no longer from a copy of our own.
   The owner on 2026-12-26:
