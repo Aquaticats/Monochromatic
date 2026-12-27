@@ -129,8 +129,7 @@ not measured ones.
   Each Robolectric class loader opens a private copy.
   On Android the app loads the bridge from its existing native library.
 - Its behavior is covered through this crate's Rust tests,
-  the Kotlin host tests (`./gradlew :app:testDebugUnitTest`)
-  and the instrumented tests (`:test:instrumented`).
+  the Kotlin host tests (`./gradlew :app:testDebugUnitTest`) and the instrumented tests (`:test:instrumented`).
   The shared logic it calls is tested in `package/music-player/truepeak-core`.
 
 ### The crate's own tests
