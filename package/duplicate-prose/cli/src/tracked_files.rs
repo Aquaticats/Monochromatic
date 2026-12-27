@@ -2,7 +2,7 @@
 //!     Lists the paths Git tracks and says which of them are Markdown.
 //! Why:
 //!     Only tracked files are read,
-//!     so an untracked draft or build output never becomes a passage.
+//!     so an untracked draft or build output never becomes a place.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

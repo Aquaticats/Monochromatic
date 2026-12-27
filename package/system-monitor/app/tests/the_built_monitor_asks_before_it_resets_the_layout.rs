@@ -47,6 +47,28 @@ fn press(
     }
 }
 
+/// What:
+///     How long nothing may change in the settings file until it counts as settled.
+///     The program saves once a second.
+const LONGER_THAN_A_SAVE: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// What:
+///     Counts again and again until two counts in a row are the same.
+/// Why:
+///     The keys that hide a graph are pressed until the file shows one,
+///     so on a slow computer more of them are still on their way by then.
+fn settled(count: impl Fn() -> usize) -> usize {
+    let mut last: usize = count();
+    loop {
+        std::thread::sleep(LONGER_THAN_A_SAVE);
+        let now: usize = count();
+        if now == last {
+            return now;
+        }
+        last = now;
+    }
+}
+
 /// Opens the question whether the layout is to be reset.
 fn ask_for_a_reset(session: &headless::Session) {
     press(session, &["f10"]);
@@ -89,12 +111,11 @@ fn a_reset_is_asked_about_first() {
         press(current, &["home", "delete"]);
         return hidden() > 0;
     });
-    let before: usize = hidden();
-    // Escape means no. The settings are saved once a second, so two seconds would show a change.
+    let before: usize = settled(hidden);
+    // Escape means no.
     ask_for_a_reset(&session);
     press(&session, &["escape"]);
-    std::thread::sleep(std::time::Duration::from_secs(2));
-    assert_eq!(hidden(), before, "the first answer was no");
+    assert_eq!(settled(hidden), before, "the first answer was no");
     // The keyboard starts at the button that changes nothing, and Tab goes to the other one.
     ask_for_a_reset(&session);
     press(&session, &["tab", "return"]);

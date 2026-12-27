@@ -1,8 +1,8 @@
 //! What:
-//!     Times the per-passage hash and token estimate over texts at two counts in turns
+//!     Times the per-place hash and token estimate over texts at two counts in turns
 //!     and fails when the time grows much faster than the text count.
 //! Why:
-//!     The embed scan hashes and estimates every listed passage before its first request;
+//!     The embed scan hashes and estimates every listed place before its first request;
 //!     a quadratic or repeated pass would pass correctness tests and only slow a full repository run.
 //!
 //! In TS you'd write (pseudocode):
@@ -10,11 +10,11 @@
 //! // embeddings-speed.unit.test.ts
 //! ```
 
-/// Import the per-passage preparation helper from the embeddings module.
+/// Import the per-place preparation helper from the embeddings module.
 /// What:
 ///     `hash_and_estimate` computes one text's SHA-256 and estimated token count.
 /// Why:
-///     The speed test times the same work the embed scan does for each passage.
+///     The speed test times the same work the embed scan does for each place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -63,7 +63,7 @@ const FIRST_TEXT_COUNT: usize = 200;
 /// What:
 ///     The fixed character length of one generated text.
 /// Why:
-///     A realistic passage length keeps SHA-256 and the character count in the same work shape.
+///     A realistic place length keeps SHA-256 and the character count in the same work shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,7 +95,7 @@ fn texts(count: usize) -> Vec<String> {
 /// What:
 ///     Hashes and estimates every generated text and hides the result from the optimizer.
 /// Why:
-///     The whole per-passage preparation is timed.
+///     The whole per-place preparation is timed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,7 +111,7 @@ fn prepare_all(values: &[String]) {
 }
 
 /// What:
-///     Checks that per-passage preparation grows linearly with the text count.
+///     Checks that per-place preparation grows linearly with the text count.
 /// Why:
 ///     The test runner discovers and runs this test,
 ///     and a quadratic preparation fails it.
@@ -119,14 +119,14 @@ fn prepare_all(values: &[String]) {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// test('hash and estimate time grows linearly with the text count', () => {
-///   assertTimeGrowsLinearly('a list of passage texts', FIRST_TEXT_COUNT, texts, (values) => prepareAll(values));
+///   assertTimeGrowsLinearly('a list of place texts', FIRST_TEXT_COUNT, texts, (values) => prepareAll(values));
 /// });
 /// ```
 #[test]
 fn hash_and_estimate_time_grows_linearly_with_the_text_count() {
     // The helper builds inputs through `texts` and times `prepare_all` at four times the text count.
     assert_time_grows_linearly(
-        "a list of passage texts to hash and estimate",
+        "a list of place texts to hash and estimate",
         FIRST_TEXT_COUNT,
         |count: usize| return texts(count),
         |values: &mut Vec<String>| prepare_all(values.as_slice()),
