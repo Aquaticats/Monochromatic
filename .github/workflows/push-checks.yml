@@ -633,7 +633,7 @@ jobs:
         run: echo unit-toml-edit-core carried forward its last pass at this commit
   quick:
     concurrency:
-      group: ${{ ((github.event_name == 'workflow_dispatch') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'quick') }}
+      group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 0)) || format('push-checks-{0}-{1}', github.run_id, 'quick') }}
       cancel-in-progress: false
       queue: max
     name: quick checks
