@@ -249,18 +249,30 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
             //  the branch's own content and the person's captured work.
             let saved: crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::SavedForPutBack =
                 crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::save_merge_before_put_back(place, root, intent)?;
-            if put_the_install_back_awaiting(place, root, record, &saved.intent, changes, out)
-                .await?
+            match put_the_install_back_awaiting(
+                place,
+                root,
+                record,
+                &saved.intent,
+                changes,
+                out,
+            )
+            .await?
             {
-                return Ok(Installed::PutBack {
-                    side_ref: saved.side_ref,
-                    lock: saved.lock,
-                });
+                crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::PutBackEnding::Done
+                | crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::PutBackEnding::RestoreWaits => {
+                    return Ok(Installed::PutBack {
+                        side_ref: saved.side_ref,
+                        lock: saved.lock,
+                    });
+                }
+                crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::PutBackEnding::PathsWait => {
+                    return Err(MergeRefusal {
+                        error: RecoveryError(error.to_string()),
+                        began: true,
+                    });
+                }
             }
-            return Err(MergeRefusal {
-                error: RecoveryError(error.to_string()),
-                began: true,
-            });
         }
         if let Some(found) = now_names.as_deref() {
             let settled: MergeRecoveryAction =

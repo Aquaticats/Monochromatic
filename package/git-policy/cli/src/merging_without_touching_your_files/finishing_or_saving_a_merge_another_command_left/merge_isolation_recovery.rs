@@ -30,7 +30,15 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_notice::saved_merge_waits_for_the_index_lock;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_parked_conflict::settle_a_parked_conflict_awaiting;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::put_back_marker_exists;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_put_back::{
+    PutBackEnding,
+    put_back_saved_line,
+    put_the_install_back_awaiting,
+    save_merge_before_put_back,
+};
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::a_reference_lock_can_refuse_write;
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::reference_lock_that_can_refuse_write;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::resolve_commit_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::symbolic_ref_awaiting;
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_reads::the_capture_holds_every_file_in_the_way;
@@ -204,6 +212,50 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
                 error: no_commit_names_the_merges_parent(target, root, intent, record),
                 began,
             });
+        }
+    }
+    // What: an interrupted putting back is finished as a putting back, before any lock wait.
+    // Why:  the person's captured edits come back before a reference lock makes this command wait, and a kill or a held
+    //  index lock during the putting back leaves the record's marker for this step.
+    if put_back_marker_exists(record) {
+        let saved_intent: MergeIntent = if intent.side_ref.is_none() {
+            save_merge_before_put_back(place, root, intent)?.intent
+        } else {
+            intent.clone()
+        };
+        let ending: PutBackEnding =
+            put_the_install_back_awaiting(place, root, record, &saved_intent, &changes, out)
+                .await?;
+        match ending {
+            PutBackEnding::Done | PutBackEnding::RestoreWaits => {
+                if let Some(side_ref) = saved_intent.side_ref.as_deref() {
+                    let lock =
+                        reference_lock_that_can_refuse_write(place, target).unwrap_or_else(|| {
+                            if target == "HEAD" {
+                                place.git_dir.join("HEAD.lock")
+                            } else {
+                                place.common_dir.join(format!("{target}.lock"))
+                            }
+                        });
+                    let line: String = put_back_saved_line(target, side_ref, lock.as_path());
+                    let _noted = out.write_all(line.as_bytes());
+                }
+                return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                    the_merges_entries_in_the_checkout: false,
+                    landed: false,
+                    branch_moved: false,
+                }));
+            }
+            PutBackEnding::PathsWait => {
+                return Err(MergeRefusal {
+                    error: RecoveryError(format!(
+                        "the putting back of the merge for {target} waits for the index lock; the record {} was kept and the next \
+                         git command in this worktree finishes the putting back.",
+                        record.display()
+                    )),
+                    began: false,
+                });
+            }
         }
     }
     // What: a saved merge is not installed while another merge is open in this checkout.

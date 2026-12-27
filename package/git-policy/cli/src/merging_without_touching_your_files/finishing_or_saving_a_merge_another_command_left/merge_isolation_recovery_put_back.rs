@@ -27,7 +27,10 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 /// placed before the first write and taken away after the last.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::{
     clear_install_marker,
+    clear_put_back_marker,
     mark_install_started,
+    mark_put_back_started,
+    put_back_marker_exists,
 };
 /// The person's captured work put back once the branch content is in place.
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_carry::restore_the_capture_awaiting;
@@ -193,6 +196,16 @@ pub(crate) fn put_back_saved_line(
 /// ```ts
 /// async function putTheInstallBack({ place, root, record, intent, changes, out }): Promise<boolean>;
 /// ```
+pub(crate) enum PutBackEnding {
+    /// Everything of the merge is put back and the captured work is restored.
+    Done,
+    /// The merge's paths are back,
+    /// and restoring the captured work waits on an index lock.
+    RestoreWaits,
+    /// The index lock stood before the merge's paths were put back.
+    PathsWait,
+}
+
 pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
     place: &RecoveryPlace,
     root: &Path,
@@ -200,7 +213,8 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
     intent: &MergeIntent,
     changes: &[Change],
     out: &mut W,
-) -> Result<bool, MergeRefusal> {
+) -> Result<PutBackEnding, MergeRefusal> {
+    let resumed: bool = put_back_marker_exists(record);
     if let Err(error) = mark_install_started(record) {
         return Err(MergeRefusal {
             error: RecoveryError(format!(
@@ -209,6 +223,21 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
             )),
             began: true,
         });
+    }
+    if let Err(error) = mark_put_back_started(record) {
+        return Err(MergeRefusal {
+            error: RecoveryError(format!(
+                "the putting-back marker beside {} could not be written: {error}",
+                record.display()
+            )),
+            began: true,
+        });
+    }
+    if resumed
+        && intent.carried.is_some()
+        && !restore_the_capture_awaiting(place, root, intent, out).await?
+    {
+        return Ok(PutBackEnding::RestoreWaits);
     }
     let mut steps: Vec<Step> = Vec::with_capacity(changes.len());
     let mut left_paths: Vec<Vec<u8>> = Vec::new();
@@ -317,8 +346,12 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
         )
         .await
         {
-            Ok(_) => {}
-            Err(CarryFailure::IndexHeld(_)) => return Ok(false),
+            Ok(result) => {
+                for path in result.changed {
+                    left_paths.push(path);
+                }
+            }
+            Err(CarryFailure::IndexHeld(_)) => return Ok(PutBackEnding::PathsWait),
             Err(other) => {
                 return Err(MergeRefusal {
                     error: RecoveryError(format!(
@@ -330,12 +363,17 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
             }
         }
     }
-    if intent.carried.is_some() && !restore_the_capture_awaiting(place, root, intent, out).await? {
-        return Ok(false);
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("merge-put-back-before-restore");
+    if !resumed
+        && intent.carried.is_some()
+        && !restore_the_capture_awaiting(place, root, intent, out).await?
+    {
+        return Ok(PutBackEnding::RestoreWaits);
     }
     for path in &left_paths {
         note_left_alone(out, path.as_slice());
     }
     clear_install_marker(record);
-    return Ok(true);
+    clear_put_back_marker(record);
+    return Ok(PutBackEnding::Done);
 }

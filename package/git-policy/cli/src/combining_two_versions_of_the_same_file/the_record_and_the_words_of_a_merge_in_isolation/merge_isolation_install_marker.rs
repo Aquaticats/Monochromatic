@@ -36,6 +36,9 @@ use std::path::{
 /// The extension of the sibling that says an install of this record began and has not finished.
 const INSTALL_MARKER_SUFFIX: &str = "installing";
 
+/// The extension of the sibling that says an install of this record is being put back.
+const PUT_BACK_MARKER_SUFFIX: &str = "putting-back";
+
 /// The schema version of a record whose writer places the install marker before its first write.
 pub(crate) const INSTALL_MARKER_SCHEMA_VERSION: i64 = 6;
 
@@ -104,6 +107,56 @@ pub(crate) fn install_marker_exists(record: &Path) -> bool {
 /// ```
 pub(crate) fn clear_install_marker(record: &Path) {
     let _removed: Result<(), _> = std::fs::remove_file(install_marker(record));
+}
+
+/// What:
+///  The sibling file that says the install of this record is being put back.
+/// Why:
+///  A kill during the putting back leaves a state recovery must finish as a putting back,
+///  never read as a new install or as nothing installed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const puttingBackMarker = (record: string) => record.replace(/\.json$/, '.putting-back');
+/// ```
+pub(crate) fn put_back_marker(record: &Path) -> PathBuf {
+    return record.with_extension(PUT_BACK_MARKER_SUFFIX);
+}
+
+/// What:
+///  Mark that the putting back of this record's install is about to make its first write.
+/// Why:
+///  Recovery reads this marker to finish the putting back,
+///  including restoring captured edits,
+///  before any lock wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeExclusive(puttingBackMarker(record), new Uint8Array());
+/// ```
+pub(crate) fn mark_put_back_started(record: &Path) -> std::io::Result<()> {
+    if let Some(directory) = record.parent() {
+        match create_private_directory(directory) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(error),
+        }
+    }
+    return match write_private_file_unsynced(put_back_marker(record).as_path(), b"") {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+        Err(error) => Err(error),
+    };
+}
+
+/// Whether the install of this record is being put back.
+pub(crate) fn put_back_marker_exists(record: &Path) -> bool {
+    return put_back_marker(record).exists();
+}
+
+/// Take the putting-back marker away once the install is wholly put back.
+pub(crate) fn clear_put_back_marker(record: &Path) {
+    let _removed: Result<(), _> = std::fs::remove_file(put_back_marker(record));
 }
 
 /// What:
