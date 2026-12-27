@@ -225,7 +225,8 @@ fn the_walk_over_open_batches_keeps_held_commits_in_order() {
             "{}.lock",
             crate::the_background_commit_helper::sending_the_commit_request_and_settling_what_landed::held_commit_settle_move::kept_reference(1)
         ));
-    let file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the earlier commit's own side reference lock");
+    let file: std::fs::File = std::fs::File::create(lock.as_path())
+        .expect("the earlier commit's own side reference lock");
     file.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
         .expect("the lock's age");
     let walk = |context: &crate::the_background_commit_helper::landing_commits::service_land_context::LandContext,
