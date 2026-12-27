@@ -6816,6 +6816,13 @@ Android,
 where an app finds no installed FFmpeg.
 There such a file stays refused.
 
+**Written by Claude:**
+File details asks an installed `ffprobe` about a file Symphonia cannot read,
+also when the player does not play it:
+the list above says what is played,
+while any unreadable file may still have facts to show,
+and without `ffprobe` or a usable answer the dialog says "Unknown" as before.
+
 ### D191. UniFFI comes from its makers' newest commit (2026-12-26T23:54:56-05:00)
 
 The owner:
