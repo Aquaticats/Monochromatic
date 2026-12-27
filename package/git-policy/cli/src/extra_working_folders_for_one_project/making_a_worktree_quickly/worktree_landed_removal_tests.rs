@@ -6256,6 +6256,143 @@ fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
     commit_file_in(later.as_path(), "later.txt", "work after the landing\n");
     // Move main on so the branch made from it does not contain the receiving branch's present tip.
     commit_file_in(main.as_path(), "after.txt", "main after later was made\n");
+    // The worktree checkout wrote README.md with the index, so whether the index's whole second comes after the file's
+    // depends on how fast the machine wrote them: age the file and refresh the index so the proof always judges their
+    // stat data, the order in which this worktree goes by plain removal instead of being handed to the service.
+    age_what_the_worktree_holds(feature.as_path());
+    let sweep: LandedSweep = sweep_merge_run_in(
+        root.as_path(),
+        main.as_path(),
+        common.as_path(),
+        integration.as_path(),
+        "integration",
+        before.as_str(),
+        &registered_before,
+    );
+    // A folder proven clean by its file times goes at once, and any other is handed to the service: both end the
+    // worktree, and the notice must still name the branch main holds as where it landed.
+    let mut gone: Vec<PathBuf> = Vec::new();
+    for removed in &sweep.removed {
+        gone.push(removed.worktree.clone());
+    }
+    for handed in &sweep.handed_over {
+        gone.push(handed.worktree.clone());
+    }
+    assert_eq!(
+        gone,
+        vec![feature.clone()],
+        "main holding the work is a landing: {sweep:?}"
+    );
+    assert_eq!(
+        sweep.landed_on(feature.as_path()),
+        "main",
+        "the sweep says the work landed on main: {sweep:?}"
+    );
+    assert!(
+        sweep.kept.is_empty(),
+        "the later branch keeps nothing: {sweep:?}"
+    );
+    if !sweep.handed_over.is_empty() {
+        let landed = Landed {
+            root: root.clone(),
+            main: main.clone(),
+            common: common.clone(),
+            worktree: feature.clone(),
+        };
+        assert_eq!(let_the_service_finish(&sweep, &landed), vec![Verdict::Done]);
+    }
+    assert!(!feature.exists(), "the landed worktree went");
+    remove(root.as_path());
+}
+
+/// What:
+///  A branch main holds goes by plain removal when the worktree's file times prove it clean,
+///  and the sweep still says it landed on main.
+/// Why:
+///  Whether the worktree's whole-second file times precede the index's is what chooses plain removal or hand-over,
+///  so a control that ages the files and refreshes the index takes the plain removal on every machine.
+///  Both endings are legitimate and both must name main as where the work landed.
+#[test]
+fn a_branch_main_holds_removes_at_once_when_file_times_prove_the_worktree_clean() {
+    crate::the_real_git_and_the_stand_ins_a_control_starts::the_statements_of_the_run::the_run_states_this();
+    let root: PathBuf = fixture("landed-main-holds-the-tip-clean-by-times");
+    let main: PathBuf = repository(root.as_path(), "main");
+    commit_file_in(main.as_path(), "README.md", "# fixture\n");
+    let common: PathBuf = main.join(".git");
+    let integration: PathBuf = root.join("integration");
+    let feature: PathBuf = root.join("feature");
+    let later: PathBuf = root.join("later");
+    git(main.as_path(), &["branch", "integration", "main"]);
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            integration.to_str().expect("a UTF-8 fixture path"),
+            "integration",
+        ],
+    );
+    git(
+        integration.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            feature.to_str().expect("a UTF-8 fixture path"),
+            "integration",
+        ],
+    );
+    record(common.as_path(), feature.as_path()).expect("the feature worktree's record");
+    commit_file_in(feature.as_path(), "feature.txt", "the feature work\n");
+    let before: String = head_of(integration.as_path());
+    let registered_before: RegisteredBefore = registrations_now(&Landed {
+        root: root.clone(),
+        main: main.clone(),
+        common: common.clone(),
+        worktree: feature.clone(),
+    });
+    git(
+        integration.as_path(),
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "--message=collect the feature",
+            "feature",
+        ],
+    );
+    // Main holds the feature tip by its own landing, so every branch made from main contains it.
+    git(
+        main.as_path(),
+        &[
+            "merge",
+            "--quiet",
+            "--no-ff",
+            "--message=land the feature on main",
+            "feature",
+        ],
+    );
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "later",
+            later.to_str().expect("a UTF-8 fixture path"),
+            "main",
+        ],
+    );
+    commit_file_in(later.as_path(), "later.txt", "work after the landing\n");
+    // Move main on so the branch made from it does not contain the receiving branch's present tip.
+    commit_file_in(main.as_path(), "after.txt", "main after later was made\n");
+    // Age the files the worktree checkout wrote with the index and have Git refresh the index, so its whole second is
+    // later than every tracked file's and the proof judges their stat data.
+    age_what_the_worktree_holds(feature.as_path());
     let sweep: LandedSweep = sweep_merge_run_in(
         root.as_path(),
         main.as_path(),
@@ -6266,15 +6403,25 @@ fn a_branch_main_holds_is_not_kept_by_a_branch_made_from_main() {
         &registered_before,
     );
     assert_eq!(
-        sweep.handed_over.len(),
+        sweep.removed.len(),
         1,
-        "main holding the work is a landing: {sweep:?}"
+        "file times prove the worktree clean, so it goes at once: {sweep:?}"
     );
-    assert_eq!(sweep.handed_over[0].worktree, feature);
+    assert_eq!(sweep.removed[0].worktree, feature);
+    assert!(
+        sweep.handed_over.is_empty(),
+        "no service is asked when the times prove it clean: {sweep:?}"
+    );
+    assert_eq!(
+        sweep.landed_on(feature.as_path()),
+        "main",
+        "the sweep says the work landed on main: {sweep:?}"
+    );
     assert!(
         sweep.kept.is_empty(),
         "the later branch keeps nothing: {sweep:?}"
     );
+    assert!(!feature.exists(), "the landed worktree went");
     remove(root.as_path());
 }
 
