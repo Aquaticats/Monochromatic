@@ -377,11 +377,15 @@ export async function runOnHostLines({
     throw new Error('no runtime folder can hold SSH message files: set XDG_RUNTIME_DIR to an absolute path',);
   }
   /**
+   Folder sockets and message files stand in, narrowed for the closure below.
+   */
+  const folderPath: string = folder;
+  /**
    Socket of the kept connection.
    */
   const socket = await hostSocketPath({
     alias,
-    folder,
+    folder: folderPath,
   },);
   /**
    Options of this call: the kept connection's.
@@ -404,7 +408,7 @@ export async function runOnHostLines({
         alias,
         ...words,
       ],
-      folder,
+      folder: folderPath,
       leading,
       ...(input === undefined ? {} : { input, }),
       onStdoutLine,
