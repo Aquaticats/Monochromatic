@@ -1671,6 +1671,64 @@ fn equal_texts_cost_nothing() {
 }
 
 /// What:
+///     Checks a place without a near neighbour costs no request and still counts as compared.
+/// Why:
+///     The report calls a place without any score "not compared yet",
+///     and 279 places of the first full run stayed there although nothing was left to ask.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a place without a neighbour counts as compared', () => { ... });
+/// ```
+#[test]
+fn a_place_without_a_neighbour_counts_as_compared() {
+    let first: String = passage_text("neighbourone");
+    let second: String = passage_text("neighbourtwo");
+    let lone: String = passage_text("lonetext");
+    let fixture: Fixture = fixture_with(
+        "lone-place",
+        &[
+            ("first.md", &format!("{first}\n")),
+            ("second.md", &format!("{second}\n")),
+            ("lone.md", &format!("{lone}\n")),
+        ],
+        EMPTY_SETTINGS,
+    );
+    let shared: Vec<f32> = vector_with(&[1.0]);
+    fixture.create_version_one_database(
+        &[
+            (&first, shared.clone()),
+            (&second, shared),
+            // This vector points in a direction no other place has.
+            (&lone, vector_with(&[0.0, 1.0])),
+        ],
+        None,
+    );
+    let server: TestServer = TestServer::start(|request, _index, _control| {
+        return uniform_answer(request, 0.1, LITE_REQUEST_TOKENS);
+    });
+    let output: Output = fixture.run_score(
+        &["--requests-at-once", "1"],
+        Some(STAND_IN_KEY),
+        Some(server.endpoint().as_str()),
+    );
+    expect_success(&output);
+    for request in server.recorded_requests() {
+        assert!(!request.query_text().contains(lone.as_str()), "{request:?}");
+        assert!(!request.document_texts().contains(&lone), "{request:?}");
+    }
+    let lone_rows: i64 = fixture
+        .open_database()
+        .query_row(
+            "SELECT COUNT(*) FROM rerank_scores WHERE query_sha256 = ?1 AND document_sha256 = ?1 AND score = 1",
+            rusqlite::params![text_hash(lone.as_str())],
+            |row| return row.get::<_, i64>(0),
+        )
+        .expect("count the rows of the lone place");
+    assert_eq!(lone_rows, 2);
+}
+
+/// What:
 ///     Checks passages longer than Voyage reads of a query are scored by their first part and end nothing.
 /// Why:
 ///     Two paragraphs of more than 37000 characters ended the first run over this repository,

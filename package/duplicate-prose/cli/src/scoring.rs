@@ -337,6 +337,19 @@ pub fn score_places<W: Write>(
             identical_hashes.insert(first_hash);
         }
     }
+    // A place without a near neighbour is in no pair,
+    // so nothing would tell the report that it was looked at.
+    // It gets the free score of a text with itself.
+    let mut in_a_pair: Vec<bool> = vec![false; index.positions.len()];
+    for pair in pairs.iter() {
+        in_a_pair[pair.first] = true;
+        in_a_pair[pair.second] = true;
+    }
+    for (place, position) in index.positions.iter().enumerate() {
+        if !in_a_pair[place] {
+            identical_hashes.insert(position.text_sha256);
+        }
+    }
     let statements: StatementIndex = build_statement_index(&index);
     let lite_phase: PhasePlan = plan_lite_phase(&database_file, &index, &pairs, "score")?;
     let instructed_summary: PhasePlan =
