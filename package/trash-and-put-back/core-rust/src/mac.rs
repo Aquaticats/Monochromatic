@@ -380,13 +380,18 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
     };
     // What:     `raw_os_error()` is the system's own number; `ENOTSUP` means the file system cannot do the
     //           exclusive rename (FAT and exFAT drives).
+    //           A `NotFound` while the trashed file still lies in the trash is the same answer from a file
+    //           system that cannot complete that rename (macOS's FAT driver over FSKit).
     // Why:      Those drives still have a trash, so another way is needed.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (error.code !== 'ENOTSUP') throw error;
+    // if (error.code !== 'ENOTSUP' && !(error.code === 'ENOENT' && existsSync(place))) throw error;
     // ```
-    if error.raw_os_error() != Some(libc::ENOTSUP) {
+    if error.raw_os_error() != Some(libc::ENOTSUP)
+        && !(error.kind() == std::io::ErrorKind::NotFound
+            && std::fs::symlink_metadata(place).is_ok())
+    {
         return Err(put_back_failure(&error));
     }
     return move_onto_a_claimed_name(place, &trashed.original);

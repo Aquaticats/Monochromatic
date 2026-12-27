@@ -137,7 +137,14 @@ fn there_and_back(
     assert_eq!(text_of(&place), "first", "the track stays in the trash");
     std::fs::remove_file(&track).expect("the newer file is removed");
     std::fs::remove_dir(image.volume.join("music")).expect("the old folder is removed");
-    assert_eq!(put_back(&trashed), Ok(()));
+    let back = put_back(&trashed);
+    assert_eq!(
+        back,
+        Ok(()),
+        "the track is back on its drive; still in the trash: {}, music folder: {}",
+        place.exists(),
+        image.volume.join("music").exists()
+    );
     assert_eq!(
         text_of(&track),
         "first",
