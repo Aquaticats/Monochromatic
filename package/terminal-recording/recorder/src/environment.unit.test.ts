@@ -26,6 +26,8 @@ import {
   ASCIINEMA_PROGRAM,
   buildAsciinemaArguments,
   buildPodmanRunArguments,
+  buildPreparationExecArguments,
+  buildRecorderExecArguments,
   CAPTURED_ENVIRONMENT_VARIABLES,
   DEFAULT_CONTAINER_LIMITS,
   environmentWithoutGithubToken,
@@ -324,6 +326,90 @@ await describe({
                 expect(args,).not.toContain(flag,);
               }
             }
+          },
+        },),
+        it({
+          name: 'starts a requested systemd container detached with a writable root and its own start command',
+          fn: async () => {
+            const args = buildPodmanRunArguments({
+              image: 'localhost/monochromatic/terminal-recording:latest',
+              imageReference:
+                'localhost/monochromatic/terminal-recording:latest@sha256:0',
+              stagingDirectory: '/cache/staging',
+              castFileName: 'demo.cast',
+              limits: DEFAULT_CONTAINER_LIMITS,
+              container: {
+                serviceManager: 'systemd',
+                beforeRecording: [
+                  { program: '/usr/bin/true', arguments: [], },
+                ],
+              },
+            },);
+            expect(args.slice(0, 3,),).toEqual(['run', '--detach', '--rm',],);
+            expect(args,).toContain('--systemd=always',);
+            expect(args,).toContain('--cgroupns=private',);
+            expect(args,).toContain('--cap-add=SYS_ADMIN',);
+            expect(args,).toContain('--network=none',);
+            expect(args,).not.toContain('--read-only',);
+            expect(valueAfter(args, '--user',),).toBe('0:0',);
+            expect(valueAfter(args, '--hostname',),).toBe(INVENTED_IDENTITY.hostname,);
+            expect(args,).toContain('/run:rw',);
+            expect(args.indexOf('--entrypoint',),).toBeGreaterThan(-1,);
+            expect(args.at(-1,),).toContain('/etc/machine-id',);
+            expect(args.at(-1,),).toContain('/sbin/init',);
+            expect(args,).not.toContain('run-in-container',);
+          },
+        },),
+        it({
+          name: 'builds podman exec arguments for preparation and the recorder',
+          fn: async () => {
+            const recorded = buildPreparationExecArguments({
+              containerName: 'terminal-recording-demo',
+              step: { program: '/recording/input/bin/secret', arguments: ['status',], },
+              recordedUser: '1000:1000',
+            },);
+            expect(recorded,).toEqual([
+              'exec',
+              '--user',
+              '1000:1000',
+              'terminal-recording-demo',
+              '/recording/input/bin/secret',
+              'status',
+            ],);
+            const rootStep = buildPreparationExecArguments({
+              containerName: 'terminal-recording-demo',
+              step: {
+                program: '/usr/bin/tee',
+                arguments: ['/home/recorder/rules.jsonc',],
+                asRoot: true,
+              },
+              recordedUser: '1000:1000',
+            },);
+            expect(rootStep.slice(0, 4,),).toEqual([
+              'exec',
+              '--user',
+              '0:0',
+              'terminal-recording-demo',
+            ],);
+            expect(buildRecorderExecArguments({
+              containerName: 'terminal-recording-demo',
+              castFileName: 'demo.cast',
+              recordedUser: '1000:1000',
+            },),).toEqual([
+              'exec',
+              '--user',
+              '1000:1000',
+              '--workdir',
+              '/home/recorder',
+              'terminal-recording-demo',
+              '/usr/local/bin/node',
+              '/recording/input/recorder.mjs',
+              'run-in-container',
+              '--scenario',
+              '/recording/input/scenario.ts',
+              '--cast',
+              '/recording/output/demo.cast',
+            ],);
           },
         },),
         it({

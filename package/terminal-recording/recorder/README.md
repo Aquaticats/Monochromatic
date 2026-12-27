@@ -18,6 +18,11 @@ A further Pi run on 2026-12-22 added concurrent replay,
 `--concurrency`,
 interruption cleanup and their tests;
 its checks are recorded in the final report of that run.
+A Pi run on 2026-12-27 added a `systemd` service manager and pre-recording commands
+for the `secret-store/cli` recording;
+its lint,
+type check and unit tests passed,
+and the recording replayed in its container.
 Open:
 the accepted design's pilot READMEs,
 the SVG converter and the player page are other work,
@@ -379,10 +384,57 @@ Each `writableFolders` entry is an absolute path without `..` and outside the re
 it becomes an empty writable `--tmpfs` mount with mode 1777,
 which the scenario's `.bashrc` can fill with sample files before the first prompt.
 The container still runs with `--network=none`,
-a read-only root,
 no `--privileged`,
 and its default limits,
 and a scenario that asks for nothing keeps its arguments unchanged.
+Its root is read-only unless the scenario names a service manager.
+
+### A service manager and commands before recording
+
+A scenario whose program needs a running service manager names it in
+`container.serviceManager` and lists commands to run before recording in
+`container.beforeRecording`:
+
+```ts
+// package/demo/asset/readme/demo.scenario.ts
+const scenario: Scenario = {
+  name: 'demo',
+  title: 'Demo with a service manager',
+  container: {
+    serviceManager: 'systemd',
+    beforeRecording: [
+      {
+        program: '/usr/bin/sudo',
+        arguments: ['--non-interactive', '/recording/input/bin/demo', 'install'],
+      },
+      { program: '/usr/bin/touch', arguments: ['/home/recorder/note'], asRoot: true },
+    ],
+  },
+  steps: [{ kind: 'waitForExit' }],
+};
+```
+
+The known service manager is `systemd`.
+It starts `/sbin/init` as the container's first process with `--systemd=always`,
+a private cgroup namespace,
+the `SYS_ADMIN` capability inside the rootless user namespace,
+a writable root filesystem and `/run` as a writable `--tmpfs`.
+Before `/sbin/init` starts,
+an invented machine id from the container's random device is written to
+`/etc/machine-id`,
+so `systemd-creds` does not see the text `uninitialized`.
+The container keeps `--network=none` and its default limits.
+
+Each `beforeRecording` command runs through `podman exec` before the recorder
+starts,
+in declaration order.
+`program` is an absolute path inside the container and `arguments` are passed
+unchanged without a shell.
+A command runs as the invented user unless `asRoot` is `true`.
+A nonzero exit stops the recording and names the command and its output.
+`beforeRecording` needs `serviceManager: "systemd"`.
+The recorder itself then runs through `podman exec` as the invented user
+while the container stays detached.
 
 Before recording starts,
 the container checks each requested facility:
@@ -882,6 +934,8 @@ pants --no-pantsd export-codegen //package/terminal-recording/recorder:test.cont
 
 The unit tests cover scenario validation,
 including refused unknown container rights,
+refused unknown service managers and malformed pre-recording commands,
+the systemd container and podman exec arguments,
 packages and kernel modules,
 the container requirement probe and missing-requirement report,
 including the `sops --version`,
