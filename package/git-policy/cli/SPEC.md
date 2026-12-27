@@ -6711,10 +6711,13 @@ and every step reads the state a kill at the step before it leaves:
   A root half that never answers its mount request and whose unmount is not proved gone leaves the attempted clone and its origin snapshot standing:
   the clone is set aside with its records for the commit service,
   the worktree is made by Git's own checkout at the same slot,
-  its ignored files are copied from the main checkout through the same stage route an ordinary add uses,
+  its ignored files are copied from the main checkout through the same stage route an ordinary add uses
+  with the main checkout's leave-out rule,
+  so caches and run records are left out and Cargo build folders are filled by the commit service afterwards,
   its package-manager state is repaired as after a clone,
   and the last line says what the worktree has,
-  including `node_modules` at the root and in every package,
+  naming `node_modules` at the root and in every package only when the worktree has `node_modules`
+  and otherwise saying the ignored files of the main checkout are there,
   and what still comes,
   while one earlier line says why the add took longer and what is left for the service;
   a late mount goes by the ordinary sweep because its record names an ended add.
@@ -6824,12 +6827,15 @@ and every step reads the state a kill at the step before it leaves:
   the settle marker,
   the two inventories and the binding last,
   copies the ignored files of the main checkout into the worktree through the same stage route an ordinary add uses,
+  before the add's records are removed,
+  with the main checkout's leave-out rule so caches and run records are left out and Cargo build folders are filled after,
   repairs its package-manager state as after a clone,
   and prints a last line naming Git's own checkout as the route that made the worktree,
   the spent bound and the last refusal,
   what the worktree has,
-  including `node_modules` at the root and in every package,
+  naming `node_modules` at the root and in every package only when the worktree has it,
   and what still comes,
+  with the copy running before the records go so a kill before or during the copy leaves the records the next add finishes,
   with advice a person can follow at that same name:
   a later ZFS clone needs another worktree name such as `<slot>-2`.
   Git writes the worktree's index at the end of its checkout,

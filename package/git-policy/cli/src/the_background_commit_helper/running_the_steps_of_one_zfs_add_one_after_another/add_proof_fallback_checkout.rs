@@ -382,10 +382,14 @@ pub(super) fn finish_the_ignored_state_and_repair(
 pub(super) fn what_the_worktree_has_and_what_comes(
     repair: &TheAddsRepair,
     clone_left_for_service: bool,
+    has_node_modules: bool,
 ) -> String {
-    let mut sentence: String = String::from(
-        "The worktree has the ignored files of the main checkout, including `node_modules` at the root and in every package",
-    );
+    let mut sentence: String = match has_node_modules {
+        true => String::from(
+            "The worktree has the ignored files of the main checkout, including `node_modules` at the root and in every package",
+        ),
+        false => String::from("The worktree has the ignored files of the main checkout"),
+    };
     if repair.queued {
         sentence.push_str(
             "; the commit service finishes the queued package-manager work after this add returns",

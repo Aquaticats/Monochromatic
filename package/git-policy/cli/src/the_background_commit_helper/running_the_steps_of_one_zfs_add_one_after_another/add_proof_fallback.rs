@@ -97,9 +97,10 @@ pub(crate) fn finish_with_gits_own_checkout_leaving_the_clone(
         steps.route.slot.as_str(),
         record,
     )? {
-        remove_the_adds_records(steps)?;
         let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-        let after: String = what_the_worktree_has_and_what_comes(&repair, true);
+        remove_the_adds_records(steps)?;
+        let has_node_modules: bool = steps.route.destination.join("node_modules").exists();
+        let after: String = what_the_worktree_has_and_what_comes(&repair, true, has_node_modules);
         return Ok(vec![format!(
             "monochromatic-git-policy-cli: made the worktree at `{}` with Git's own checkout after the root half did not answer the origin snapshot mount request. {after}\n",
             steps.route.slot
@@ -131,9 +132,10 @@ pub(crate) fn finish_with_gits_own_checkout_leaving_the_clone(
     let mut lines: Vec<String> =
         release_and_checkout_with_git(steps, record, TheClonesFate::SetAside)?;
     steps.stops.after("leaving-clone-checked-out");
-    remove_the_adds_records(steps)?;
     let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-    let after: String = what_the_worktree_has_and_what_comes(&repair, true);
+    remove_the_adds_records(steps)?;
+    let has_node_modules: bool = steps.route.destination.join("node_modules").exists();
+    let after: String = what_the_worktree_has_and_what_comes(&repair, true, has_node_modules);
     lines.push(format!(
         "monochromatic-git-policy-cli: made the worktree at `{}` with Git's own checkout after the root half did not answer the origin snapshot mount request. {after}\n",
         steps.route.slot
@@ -195,9 +197,11 @@ pub(crate) fn finish_with_gits_own_checkout(
             steps.route.common_dir.as_path(),
             record.clone_dataset.as_str(),
         );
-        remove_the_adds_records(steps)?;
         let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-        let after: String = what_the_worktree_has_and_what_comes(&repair, left_for_service);
+        remove_the_adds_records(steps)?;
+        let has_node_modules: bool = steps.route.destination.join("node_modules").exists();
+        let after: String =
+            what_the_worktree_has_and_what_comes(&repair, left_for_service, has_node_modules);
         return Ok(FallbackEnd::FellBack(vec![fallback_route_line(
             steps.route.slot.as_str(),
             PROOF_ATTEMPT_BOUND,
@@ -242,9 +246,11 @@ pub(crate) fn finish_with_gits_own_checkout(
                 .hold("fallback-checked-out")
                 .map_err(StepRefusal::refused)?;
             steps.stops.after("fallback-checked-out");
-            remove_the_adds_records(steps)?;
             let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-            let after: String = what_the_worktree_has_and_what_comes(&repair, true);
+            remove_the_adds_records(steps)?;
+            let has_node_modules: bool = steps.route.destination.join("node_modules").exists();
+            let after: String =
+                what_the_worktree_has_and_what_comes(&repair, true, has_node_modules);
             lines.push(fallback_route_line(
                 steps.route.slot.as_str(),
                 PROOF_ATTEMPT_BOUND,
@@ -343,10 +349,14 @@ pub(crate) fn finish_with_gits_own_checkout(
             .hold("fallback-checked-out")
             .map_err(StepRefusal::refused)?;
         steps.stops.after("fallback-checked-out");
-        remove_the_adds_records(steps)?;
         let repair: TheAddsRepair = finish_the_ignored_state_and_repair(steps)?;
-        let after: String =
-            what_the_worktree_has_and_what_comes(&repair, fate == TheClonesFate::SetAside);
+        remove_the_adds_records(steps)?;
+        let has_node_modules: bool = steps.route.destination.join("node_modules").exists();
+        let after: String = what_the_worktree_has_and_what_comes(
+            &repair,
+            fate == TheClonesFate::SetAside,
+            has_node_modules,
+        );
         lines.push(fallback_route_line(
             steps.route.slot.as_str(),
             PROOF_ATTEMPT_BOUND,
