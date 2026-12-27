@@ -546,6 +546,102 @@ await describe({
           },
         },),
         it({
+          name: 'ends the step naming the download when the first download is refused or a fallback download throws',
+          fn: async function downloadFailureNamesDownload() {
+            /**
+             The fixture checkout.
+             */
+            await using checkout = await createCheckout({},);
+            /**
+             The archive this checkout names.
+             */
+            const named = archiveOf({ version: VERSION, },);
+            /**
+             What the first download threw.
+             */
+            let firstCaught: unknown;
+            try {
+              await installScanner({
+                repository: REPOSITORY,
+                runnerTemp: checkout.runnerTemp,
+                cwd: checkout.cwd,
+                download: async function refuses(): Promise<Download> {
+                  throw new Error('network down',);
+                },
+                run: async function never(): Promise<ProgramAnswer> {
+                  return {
+                    status: OK_STATUS,
+                    stdout: '',
+                  };
+                },
+                runCaptured: async function never(): Promise<ProgramAnswer> {
+                  return {
+                    status: OK_STATUS,
+                    stdout: '',
+                  };
+                },
+                appendPath: async function append() {
+                  // The step ends before anything is put on PATH.
+                },
+              },);
+            }
+            catch (error) {
+              firstCaught = error;
+            }
+            expect(firstCaught,).toBeInstanceOf(Error,);
+            expect((firstCaught as Error).message,).toContain(`Downloading ${named.archive} from ${REPOSITORY} failed`,);
+            /**
+             A fallback release whose download throws after the checkout's version answered 404.
+             */
+            const fallback = archiveOf({ version: VERSION, },);
+            /**
+             How often the download was called.
+             */
+            let calls = 0;
+            /**
+             What the fallback download threw.
+             */
+            let fallbackCaught: unknown;
+            try {
+              await installScanner({
+                repository: REPOSITORY,
+                runnerTemp: checkout.runnerTemp,
+                cwd: checkout.cwd,
+                download: async function download(): Promise<Download> {
+                  calls += 1;
+                  if (calls === 1) return { status: NOT_FOUND, };
+                  throw new Error('fallback network down',);
+                },
+                run: async function list(request,): Promise<ProgramAnswer> {
+                  return request.file === 'gh'
+                    ? {
+                      status: OK_STATUS,
+                      stdout: `${fallback.tag}\n`,
+                    }
+                    : {
+                      status: OK_STATUS,
+                      stdout: '',
+                    };
+                },
+                runCaptured: async function never(): Promise<ProgramAnswer> {
+                  return {
+                    status: OK_STATUS,
+                    stdout: '',
+                  };
+                },
+                appendPath: async function append() {
+                  // The step ends before anything is put on PATH.
+                },
+              },);
+            }
+            catch (error) {
+              fallbackCaught = error;
+            }
+            expect(fallbackCaught,).toBeInstanceOf(Error,);
+            expect((fallbackCaught as Error).message,).toContain(`Downloading ${fallback.archive} from ${REPOSITORY} failed`,);
+          },
+        },),
+        it({
           name: 'ends the step when the scanner does not answer its version, so an archive that unpacks to nothing usable fails',
           fn: async () => {
             /**

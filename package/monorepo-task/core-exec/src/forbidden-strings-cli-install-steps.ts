@@ -15,6 +15,7 @@ import {
   type ReleaseArchive,
 } from './forbidden-strings-cli-install-release.ts';
 import type {
+  Download,
   Downloader,
   ProgramAnswer,
   ProgramRequest,
@@ -221,9 +222,15 @@ export async function downloadOrFail({
   readonly repository: string;
 },): Promise<Uint8Array> {
   /**
-   What the release answered.
+   What the release answered, or why the download was refused.
    */
-  const answer = await download(url,);
+  let answer: Download;
+  try {
+    answer = await download(url,);
+  }
+  catch (error) {
+    fail(`Downloading ${archive} from ${repository} failed: ${String(error,)}`,);
+  }
   if (answer.bytes === undefined) {
     fail(`Downloading ${archive} from ${repository} returned HTTP ${String(answer.status,)}.`,);
   }

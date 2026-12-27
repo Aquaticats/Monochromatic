@@ -199,12 +199,18 @@ export async function installScanner({
    */
   const named = archiveOf({ version, },);
   /**
-   What the first download answered for the version this checkout names.
+   What the first download answered for the version this checkout names, or why the download was refused.
    */
-  const first = await download(archiveUrlOf({
-    repository,
-    release: named,
-  },),);
+  let first: DownloadShape;
+  try {
+    first = await download(archiveUrlOf({
+      repository,
+      release: named,
+    },),);
+  }
+  catch (error) {
+    fail(`Downloading ${named.archive} from ${repository} failed: ${String(error,)}`,);
+  }
   if ((first.status !== NOT_FOUND_STATUS) && (first.status !== OK_STATUS)) {
     fail(`Downloading ${named.archive} from ${repository} returned HTTP ${String(first.status,)}.`,);
   }
