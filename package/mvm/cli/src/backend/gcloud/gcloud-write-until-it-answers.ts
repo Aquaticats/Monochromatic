@@ -152,21 +152,21 @@ export type GcloudDeleteConfirmGone =
     readonly name: string;
     readonly zone: string
   }
-  | {
-    readonly kind: 'images' | 'snapshots';
-    readonly name: string
-  }
-  | {
-    readonly kind: 'routers';
-    readonly name: string;
-    readonly region: string
-  }
-  | {
-    readonly kind: 'router-nats';
-    readonly name: string;
-    readonly region: string;
-    readonly router: string
-  };
+    | {
+      readonly kind: 'images' | 'snapshots';
+      readonly name: string
+    }
+    | {
+      readonly kind: 'routers';
+      readonly name: string;
+      readonly region: string
+    }
+    | {
+      readonly kind: 'router-nats';
+      readonly name: string;
+      readonly region: string;
+      readonly router: string
+    };
 
 /**
  Reads the listed resource once to decide whether a delete whose call stayed
