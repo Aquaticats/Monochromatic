@@ -128,10 +128,11 @@ partly while this work compiled:
   apart from single seconds of the graphics card's use.
 
 The built program showed one more:
-the memory of the owner's RX 7600 runs at the highest of its clock speeds most of the time,
-so the clock graph of that card is fully lit even while the card has little to do.
-That follows from "No leaving out anything",
-and only the owner can say whether it should stay.
+the memory of the owner's RX 7600 runs at the highest of its clock speeds even while the card has little to do.
+In one graph with the core it kept the line red,
+and hid how close the core was to its own limit.
+The owner chose "Split into two graphs (Recommended)" in the question tool,
+so the core and the memory of a card have a clock graph each.
 
 ## The colours of the lines
 
@@ -242,6 +243,35 @@ Middle values of four rounds:
   1,270 ns for the prototype and 2,700 ns for Slint's dashes.
 - What a pen has to do for a whole line:
   330 ns.
+
+### The graphics card
+
+The whole program at 1280 by 720 dots and scale 2,
+three rounds of 30 seconds,
+two windows of the new program and one of version 0.1.0 at the same time.
+The Radeon 610M drew all of them,
+and the kernel counts the time each program keeps it busy (`drm-engine-gfx`):
+
+- The new program:
+  8.6 to 10.4 ms each second,
+  9.4 ms on average.
+- Version 0.1.0:
+  8.4 to 8.9 ms,
+  8.6 ms on average.
+
+The light is one of several things that are new,
+so it costs less than the difference,
+which is about a thousandth of what this chip can do.
+
+### The screen reader
+
+Orca was run on the built program and what it said was recorded.
+At first it said "Undo" after a graph was hidden:
+everything inside a region that is read out by itself is read out,
+and the last of it cut off the rest.
+Now only the sentence is such a region,
+and it has the title of the graph,
+so hiding a second graph is heard too.
 
 ### Limits
 

@@ -61,6 +61,8 @@ fn computer() -> AKernel {
         ("hwmon1/power1_label", "PPT"),
         ("hwmon1/freq1_input", "2500000000"),
         ("hwmon1/freq1_label", "sclk"),
+        ("hwmon1/freq2_input", "1124000000"),
+        ("hwmon1/freq2_label", "mclk"),
         ("hwmon2/temp1_input", "43850"),
         ("hwmon2/temp1_crit", "79850"),
         ("hwmon3/temp1_input", "41000"),
@@ -113,6 +115,7 @@ fn every_chip_has_graphs_a_person_knows_the_names_of() {
             "Radeon fans",
             "Radeon power",
             "Radeon clock",
+            "Radeon mem clock",
             "Model of the disk temp",
             "Memory 2 temp",
             "Memory 1 temp",
@@ -260,4 +263,25 @@ fn a_chip_that_is_slow_holds_up_no_other_and_its_answer_counts_at_the_next_look(
     sheet.start_a_new_moment();
     sensors.read(&kernel.folders, &cards(), &mut sheet);
     assert_eq!(value_of(&sheet, DISK), Some(43.85));
+}
+
+/// The clock speed of a card's memory says which step was chosen and not how busy it is,
+/// so only its graph starts hidden.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('only the clock of the memory starts hidden', () => ...);
+/// ```
+#[test]
+fn only_the_clock_of_the_memory_starts_hidden() {
+    let mut sheet: Sheet = Sheet::default();
+    patient().read(&computer().folders, &cards(), &mut sheet);
+    for line in sheet.lines() {
+        assert_eq!(
+            line.first_graph.starts_hidden,
+            line.first_graph.title == "Radeon mem clock",
+            "{}",
+            line.first_graph.title
+        );
+    }
 }

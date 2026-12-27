@@ -104,6 +104,30 @@ use tempfile::Builder;
 const PLACE: &str = "monochromatic-dev/system-monitor/settings.toml";
 
 /// What:
+///     A folder for one kind of file of the person who started the program:
+///     the one a variable names,
+///     or else the usual one below the home folder.
+///     `None` is the answer for a person without a home folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const folderOfThisPerson = ({ variable, belowHome }: Args): string | undefined => ...;
+/// ```
+pub fn folder_of_this_person(
+    variable: &str,
+    below_home: &str,
+) -> Option<PathBuf> {
+    // The standard asks for a whole path and says to ignore any other.
+    if let Some(text) = std::env::var_os(variable) {
+        let folder: PathBuf = PathBuf::from(text);
+        if folder.is_absolute() {
+            return Some(folder);
+        }
+    }
+    return Some(std::env::home_dir()?.join(below_home));
+}
+
+/// What:
 ///     What tells one state of the file from the next:
 ///     its number,
 ///     its size and the time of its last change.
@@ -191,15 +215,8 @@ impl SettingsFile {
     /// static ofThisPerson(): SettingsFile
     /// ```
     pub fn of_this_person() -> Self {
-        // The standard asks for a whole path and says to ignore any other.
-        if let Some(text) = std::env::var_os("XDG_CONFIG_HOME") {
-            let folder: PathBuf = PathBuf::from(text);
-            if folder.is_absolute() {
-                return Self::new(Some(folder.join(PLACE)));
-            }
-        }
-        return match std::env::home_dir() {
-            Some(home) => Self::new(Some(home.join(".config").join(PLACE))),
+        return match folder_of_this_person("XDG_CONFIG_HOME", ".config") {
+            Some(folder) => Self::new(Some(folder.join(PLACE))),
             None => Self::new(None),
         };
     }

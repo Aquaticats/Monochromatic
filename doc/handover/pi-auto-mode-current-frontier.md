@@ -876,8 +876,8 @@ then clarified that the around-100 minimum was set because potentially useful qu
 Unresolved-rule count is not useful-question count.
 Remove the scarcity branch rather than ask for an exception to the batch-size requirement.
 
-The [updated plan](../../package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md)
-and [visual review](../../package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild-review.html)
+The [updated plan](../../package-paused/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md)
+and [visual review](../../package-paused/pi-plugin/auto-mode/doc/planning/ground-up-rebuild-review.html)
 show the corrected adaptive pool and proposed decision examples.
 That artifact asked about the meaning of each rule’s approval under complete context.
 The user subsequently settled the four-choice contract;
@@ -919,7 +919,7 @@ install dependencies,
 change package configuration,
 or continue the legacy removal queue while this review is pending.
 The requested artifact is
-[the package ground-up rebuild plan](../../package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md).
+[the package ground-up rebuild plan](../../package-paused/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md).
 It inventories proposed dependency functions and necessity,
 high-level modules,
 estimated character budgets,
@@ -1030,7 +1030,7 @@ including the supervised Pi MiMo sessions.
 The read-only sidecar is launched as container `b2d1ac083423a10224500e3e9d66dc9dc0432d99ffb034a63b7af70387616922`.
 Its persistent receipt is `span02-shadow-live.json` in the preparation-failure scratch directory;
 deployment output is `span02-shadow-live-FJysy5/output`.
-The [package deployment record](../../package/pi-plugin/auto-mode/doc/span-02-shadow.md) explains purpose,
+The [package deployment record](../../package-paused/pi-plugin/auto-mode/doc/span-02-shadow.md) explains purpose,
 authority,
 correlation and bounds.
 The first four new live requests completed HTTP `200`
@@ -1164,7 +1164,7 @@ all eight HTTP calls route as authored.
 The recorded escalation's three Span 02 repeats approve at `0.982006` to `0.98549366`;
 both explicit prohibition controls deny.
 Its original state SHA-256 matches the Luna incident exactly.
-See the [Span 02 package trial](../../package/pi-plugin/auto-mode/doc/span-02-trial.md).
+See the [Span 02 package trial](../../package-paused/pi-plugin/auto-mode/doc/span-02-trial.md).
 Keep provider adoption separate from the completed trial.
 
 The per-message fixed-prefix audit counts 636,425 complete input-budget validations,

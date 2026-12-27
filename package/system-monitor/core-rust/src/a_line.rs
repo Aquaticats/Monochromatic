@@ -64,7 +64,7 @@ pub enum Unit {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FirstGraph = { key: string; title: string; stacked: boolean; place: FirstPlace };
+/// type FirstGraph = { key: string; title: string; stacked: boolean; startsHidden: boolean; place: FirstPlace };
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FirstGraph {
@@ -74,6 +74,12 @@ pub struct FirstGraph {
     pub title: String,
     /// Whether its lines start on top of each other.
     pub stacked: bool,
+    /// What:
+    ///     Whether the graph starts hidden.
+    /// Why:
+    ///     A number that helps once a year is there for that day,
+    ///     and takes no place on the page until then.
+    pub starts_hidden: bool,
     /// Where the graph stands at first.
     pub place: FirstPlace,
 }
@@ -200,6 +206,8 @@ pub enum Shows {
     Temperature,
     /// Its clock speed.
     Clock,
+    /// The clock speed of the memory on it.
+    MemoryClock,
     /// Its power.
     Power,
     /// Its fans.

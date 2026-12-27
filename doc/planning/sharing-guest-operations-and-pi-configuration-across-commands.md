@@ -17,13 +17,13 @@ The [installed command][checks] now rejects an invalid source before contacting 
 The eligibility rules of individual providers still differ.
 
 Pi compared the base rules in [mvm](../../package/mvm/cli/src/config.ts)
-and [vmsync](../../package/vmsync/cli/src/config.ts) on 19 inputs.
+and [vmsync](../../package-paused/vmsync/cli/src/config.ts) on 19 inputs.
 They gave the same answers and text,
 including for a leading hyphen,
 an empty name,
 slashes and a NUL.
 The commands have different purposes.
-[The sync command](../../package/vmsync/cli/README.md) keeps incremental disk changes across boot sessions.
+[The sync command](../../package-paused/vmsync/cli/README.md) keeps incremental disk changes across boot sessions.
 [The guest manager](../../package/mvm/cli/README.md) runs disposable and persistent machines.
 They can continue to ship separately and import a single small name checker.
 Combining the products would connect their release schedules without addressing a different observed problem.

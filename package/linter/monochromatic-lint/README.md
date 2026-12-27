@@ -893,7 +893,7 @@ no separator,
 no leading dash).
 
 ```jsonc
-// package/file-manager/app/monochromatic-lint.prerequisites.jsonc
+// package-paused/file-manager/app/monochromatic-lint.prerequisites.jsonc
 {
   "pkg-config": ["gtk4"]
 }

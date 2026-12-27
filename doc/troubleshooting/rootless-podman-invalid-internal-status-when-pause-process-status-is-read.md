@@ -218,6 +218,19 @@ init,
 start and attach at 03:04.
 Why no pause process existed at that time is not established either.
 
+The same happened on 2026-12-26,
+with one container that had been started at 22:31:23 from a `systemd-run --user --scope` of an agent.
+Its `userdata` folder last changed at 22:32:02,
+`conmon.pid` was gone from it,
+`pause.pid` was gone from `/run/user/1000/libpod/tmp`,
+and its `conmon` was alive and named the missing file.
+Many `podman exec` calls into that container and trials of other agents ran at that time.
+Writing the number back,
+as the section "Write the running container's conmon PID back" says,
+repaired every command at once,
+and the container kept running.
+What removes the two files is still not established.
+
 ## Verification
 
 Version under test:

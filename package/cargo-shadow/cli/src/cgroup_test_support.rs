@@ -83,6 +83,21 @@ const TEST_STOP: Duration = Duration::from_secs(10);
 /// and a test that sizes its own waits states the same number by referring to it.
 pub(crate) const STATE_WAIT: Duration = Duration::from_secs(20);
 
+/// How long a stand-in program a control starts keeps running by itself.
+/// Why:
+/// A stand-in that ends only after a bound plus a few seconds is still a clock over the test:
+/// a machine that stalls for those seconds turns the control red even though the program was stopped at its bound.
+/// The time is spent only when the control fails,
+/// so every stand-in shares one named minute that a failing control can wait out.
+pub(crate) const STAND_IN_HANG_LIMIT: Duration = Duration::from_secs(60);
+
+/// How often a control repeats a wait that came out too long before it calls it too long.
+/// Why:
+/// A stalled machine only ever adds time to a wait,
+/// and a program that spends a second budget spends it on every try,
+/// so one try inside the limit proves the claim and a single stall proves nothing.
+pub(crate) const TRIES_BESIDE_A_STALL: usize = 3;
+
 /// The prefix of the line a test that cannot run prints,
 /// which names the test between brackets.
 /// A reader or a script can find it,

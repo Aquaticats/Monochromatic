@@ -102,8 +102,11 @@ fn pools_need_the_zfs_module_this_program_knows() {
     let mut space: UsedSpace = UsedSpace::default();
     let mut sheet: Sheet = Sheet::default();
     // The stand-in has no description of the module, so it is refused, once and for all.
-    space.read(&kernel.folders, &mut sheet);
-    assert!(matches!(space.zfs, Zfs::Refused));
+    // The check goes on beside the looks, and each look only sees whether it is over.
+    while !matches!(space.zfs, Zfs::Refused) {
+        space.read(&kernel.folders, &mut sheet);
+        std::thread::yield_now();
+    }
     assert!(
         space
             .take_missing()
@@ -111,7 +114,9 @@ fn pools_need_the_zfs_module_this_program_knows() {
     );
     space.read(&kernel.folders, &mut sheet);
     assert_eq!(space.take_missing(), None);
-    assert!(sheet.lines().is_empty());
+    // The pool has its place and no number.
+    assert_eq!(names(&sheet), ["tank"]);
+    assert_eq!(sheet.readings(), [None]);
 }
 
 #[test]

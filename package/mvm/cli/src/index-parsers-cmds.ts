@@ -39,6 +39,7 @@ import {
   MINIMUM_VCPUS,
 } from './backend/size-request.ts';
 import { deleteAfterOption, } from './index-parsers-delete-after.ts';
+import { endWithProcessOption, } from './index-parsers-end-with-process.ts';
 import {
   noRunReportOption,
   standardInputOption,
@@ -265,6 +266,7 @@ export const createCmd: SubcommandParser = command(
       image: imageOption,
       serverType: serverTypeOption,
       deleteAfter: deleteAfterOption,
+      endWithProcess: endWithProcessOption,
       location: locationOption,
       needs: needsVmOption,
       network: networkOption,
@@ -278,6 +280,7 @@ export const createCmd: SubcommandParser = command(
         cmd: 'create',
         name: v.name,
         ...(((typeof v.deleteAfter) === 'string') ? { deleteAfter: v.deleteAfter, } : {}),
+        ...(((typeof v.endWithProcess) === 'string') ? { endWithProcess: v.endWithProcess, } : {}),
         ...((v.needs
           .length
           === 0) ? {} : { needs: v.needs, }),

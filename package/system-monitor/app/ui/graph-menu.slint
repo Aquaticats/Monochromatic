@@ -162,9 +162,9 @@ export component GraphMenu inherits Rectangle {
                 activated => { Arranging.redo(); }
             }
             MenuItem {
-                title: "Reset layout";
+                title: "Reset layout…";
                 enabled: Arranging.choices.can-reset;
-                activated => { Arranging.start-over(); }
+                activated => { Arranging.asks-to-reset = true; }
             }
             // What can be done without the menu, for whoever looks for it here.
             Menu {

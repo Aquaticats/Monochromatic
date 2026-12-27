@@ -1,10 +1,12 @@
 /**
- One Cargo target folder for each family of Rust packages a closure rule job checks.
+ The Cargo target folders a closure rule job builds into: one for each family of Rust packages where families run beside
+ each other, and one for the whole job where they run one after another.
 
  `cargo dylint` builds the rule's library under the target folder of the package it checks, and compiles that package's
  dependencies there too. Each Rust package here is a workspace of its own, so without a shared folder the library was
- compiled again for every package. Cargo locks a target folder, so packages of one family share a folder of their own and
- run one after another there, while families run beside each other in folders of their own.
+ compiled again for every package. Cargo locks a target folder, so families that run beside each other need folders of
+ their own, and each of those builds the library again, about 33 seconds on a GitHub machine. Such a machine checks one
+ family at a time, so there every family shares the job's folder.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -18,6 +20,31 @@ import { join, } from 'node:path';
  The folder under the runner's temporary folder that holds one target folder for each family of a job.
  */
 const CLOSURE_BUILD_FOLDER = 'closure-rule-target';
+
+/**
+ The family whose target folder a family's packages build into: its own where several families run at once, and none,
+ which is the job's base folder, where they run one after another.
+
+ @param family - the folder below `package/` that holds the packages
+
+ @param atOnce - how many families the machine checks at once
+
+ @returns the family to name a folder after, or an empty string for the job's base folder
+
+ @example
+ ```ts
+ closureBuildFamilyOf({ family: 'package/git-policy', atOnce: 1 }); // ''
+ ```
+ */
+export function closureBuildFamilyOf({
+  family,
+  atOnce,
+}: {
+  readonly family: string;
+  readonly atOnce: number;
+},): string {
+  return atOnce === 1 ? '' : family;
+}
 
 /**
  The target folder one family of packages builds into.

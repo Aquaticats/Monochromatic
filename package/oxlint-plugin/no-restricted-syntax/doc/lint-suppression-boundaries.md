@@ -76,9 +76,9 @@ not suppressions of live code.
   The suppressed clusters are:
   - Build-time package and import-specifier matching with anchored literal patterns in
     `package/config/rolldown/src/package-externals.ts`,
-    `package/file-manager/variant-electron/rolldown.main.config.ts`,
-    `package/file-manager/variant-electron/rolldown.preload.config.ts`,
-    `package/file-manager/variant-electron/rolldown.tools.config.ts`,
+    `package-deprecated/file-manager/variant-electron/rolldown.main.config.ts`,
+    `package-deprecated/file-manager/variant-electron/rolldown.preload.config.ts`,
+    `package-deprecated/file-manager/variant-electron/rolldown.tools.config.ts`,
     `package/kwin/key-helper/rolldown.node.config.ts`,
     `package/plasma/systemtray-two-rows/rolldown.node.config.ts`,
     and `package/wc/app/rolldown.node.config.ts`.
@@ -95,7 +95,7 @@ not suppressions of live code.
     and rules whose own pattern is the input:
     `package/dependency-catalog/cli-cube/src/script/filter.ts`,
     `package/upstream-fork/pify/src/pify-options.ts`,
-    `package/watch-restart/cli/src/cli-helpers.ts`,
+    `package-paused/watch-restart/cli/src/cli-helpers.ts`,
     `package/wg/cli-quicker/src/opensnitch-rule-operator-compile.ts`,
     `package/pi-shared/subagent-driver/src/shell-assignments-of-a-start-up-file.ts`,
     and `package/advisor/evidence-size/src/size-refusal-numbers.ts`.
@@ -150,7 +150,7 @@ not suppressions of live code.
   `package/ssg/aquati.cat/src/client/search.ts`,
   `package/ssg/aquati.cat/src/client/search-execution.ts`,
   `package/done/app/src/lib/db/tasks-helpers.ts`,
-  and `package/done/variant-postcss/src/lib/db/task-sql.ts`;
+  and `package-paused/done/variant-postcss/src/lib/db/task-sql.ts`;
   and external APIs in `package/dependency-catalog/cli-cube/src/script/controller.ts`,
   `package/dependency-catalog/cli-tighten/src/version-pnp.ts`,
   and `package/figma/to-penpot/src/types.ts`.
@@ -261,7 +261,7 @@ not suppressions of live code.
   `package/pi-plugin/goal/src/background-process-monitor.ts`,
   `package/pi-plugin/goal/src/completion-registration.ts`,
   and `package/pi-plugin/goal/src/lifecycle.ts`;
-  and a keystroke debounce timer in `package/done/variant-postcss/src/client/component/search-bar.ts`.
+  and a keystroke debounce timer in `package-paused/done/variant-postcss/src/client/component/search-bar.ts`.
 - Why configuration cannot express it:
   the rule declares no options and uses an AST helper shape to exempt ordinary helpers.
   These sites are not a helper ending in one returned binding,
@@ -279,11 +279,11 @@ not suppressions of live code.
   ambient opentype.js declarations in `package/typeface/aquaticat/src/env.d.ts`,
   per-instance process,
   watcher,
-  and cache objects in `package/watch-restart/cli/src/child.ts`,
-  `package/watch-restart/cli/src/watcher.ts`,
-  `package/watch-restart/cli/src/hash-cache.ts`,
-  `package/watch-restart/cli/src/child.unit.test.ts`,
-  and `package/watch-restart/cli/src/start.unit.test.ts`,
+  and cache objects in `package-paused/watch-restart/cli/src/child.ts`,
+  `package-paused/watch-restart/cli/src/watcher.ts`,
+  `package-paused/watch-restart/cli/src/hash-cache.ts`,
+  `package-paused/watch-restart/cli/src/child.unit.test.ts`,
+  and `package-paused/watch-restart/cli/src/start.unit.test.ts`,
   and the exported `ZipWriter` constructor contract used by another package in `package/zip-writer/core/src/index.ts`.
 - Why configuration cannot express it:
   adding a suffix such as `Child` or `Writer` to the shared option

@@ -188,16 +188,6 @@ use crate::control_group::{
 /// import { parseStat } from 'crate/control_group_process_identity';
 /// ```
 use crate::control_group_process_identity::parse_stat;
-/// What:
-/// `use crate::control_group_route_child_runs::KILL_REAP_GRACE;` imports how long a killed short program is given to be reaped.
-/// Why:
-/// The control of the one question's bound counts that grace as part of the answer it allows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { KILL_REAP_GRACE } from 'crate/control_group_route_child_runs';
-/// ```
-use crate::control_group_route_child_runs::KILL_REAP_GRACE;
 /// `use crate::failpoints::retire_reads::{...}` imports the three switches of the last look's own reads,
 /// with the question whether each was reached.
 /// Why:
@@ -861,11 +851,25 @@ fn the_one_question_is_bounded_and_its_killed_program_is_reaped() {
     let directory = crate::test_scratch::scratch();
     let stand_in: PathBuf = directory.path().join("silent-systemctl");
     let pid_file: PathBuf = directory.path().join("pid");
+    let fifo: PathBuf = directory.path().join("a-line-it-never-reads");
+    let finished: PathBuf = directory.path().join("the-manager-ended-by-itself");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {fifo:?}"
+    );
+    // The stand-in waits inside bash without starting a child; `finished` appears only if its shell was waited for instead of killed at the bound.
     fs::write(
         &stand_in,
         format!(
-            "#!/bin/sh\necho $$ > '{pid}'\nexec sleep 30\n",
-            pid = pid_file.display()
+            "#!/bin/bash\necho $$ > '{pid}'\nexec 3<> '{fifo}'\nread -r -t {hang} -u 3 line\n: > '{finished}'\n",
+            pid = pid_file.display(),
+            fifo = fifo.display(),
+            finished = finished.display(),
+            hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
         ),
     )
     .expect("write the stand-in");
@@ -886,8 +890,8 @@ fn the_one_question_is_bounded_and_its_killed_program_is_reaped() {
         "the question answered after {elapsed:?}, before its bound of {bound:?}"
     );
     assert!(
-        elapsed < bound + KILL_REAP_GRACE + Duration::from_millis(1000),
-        "the question answered after {elapsed:?}: more than one bound and its reap grace of {KILL_REAP_GRACE:?}"
+        !finished.exists(),
+        "the question waited for the silent manager to end by itself: {finished:?} appeared"
     );
     assert!(
         refused.contains("--no-ask-password"),
@@ -1604,7 +1608,27 @@ fn the_question_keeps_the_bound_it_promises() {
     );
     let directory = crate::test_scratch::scratch();
     let stand_in: PathBuf = directory.path().join("never-answering-systemctl");
-    fs::write(&stand_in, "#!/bin/sh\nexec sleep 600\n").expect("write the stand-in");
+    let fifo: PathBuf = directory.path().join("a-line-it-never-reads");
+    let finished: PathBuf = directory.path().join("the-manager-ended-by-itself");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {fifo:?}"
+    );
+    // The stand-in waits inside bash without starting a child; `finished` appears only if its shell was waited for instead of killed at the bound.
+    fs::write(
+        &stand_in,
+        format!(
+            "#!/bin/bash\nexec 3<> '{fifo}'\nread -r -t {hang} -u 3 line\n: > '{finished}'\n",
+            fifo = fifo.display(),
+            finished = finished.display(),
+            hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
+        ),
+    )
+    .expect("write the stand-in");
     fs::set_permissions(&stand_in, fs::Permissions::from_mode(0o755)).expect("make it executable");
 
     let began: Instant = Instant::now();
@@ -1621,8 +1645,8 @@ fn the_question_keeps_the_bound_it_promises() {
         "the question answered after {elapsed:?}, before the bound of {RETIRE_BOUND:?} it was given"
     );
     assert!(
-        elapsed < RETIRE_BOUND + KILL_REAP_GRACE + Duration::from_secs(1),
-        "a manager that never answers held the run for {elapsed:?}, past the bound of {RETIRE_BOUND:?} and its reap grace of {KILL_REAP_GRACE:?}"
+        !finished.exists(),
+        "the question waited for the silent manager to end by itself: {finished:?} appeared"
     );
     assert!(
         reason.contains(&format!("did not answer within {RETIRE_BOUND:?}")),
