@@ -73,6 +73,28 @@ pub(crate) struct World {
     pub(crate) context: LandContext,
 }
 
+/// What:
+///  Runs `run` with no reference lock wait,
+///  and gives the thread the shipped wait back afterwards.
+/// Why:
+///  A control whose subject is the refusal itself does not need the landing to retry the refused write for seven seconds;
+///  the shipped limit stays unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// withNoReferenceLockWait(() => landBatch(...))
+/// ```
+pub(super) fn without_reference_lock_wait<T>(run: impl FnOnce() -> T) -> T {
+    crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::REFERENCE_LOCK_WAIT_FOR_THIS_THREAD.with(|cell| {
+        cell.set(Some(std::time::Duration::ZERO));
+    });
+    let ended: T = run();
+    crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::REFERENCE_LOCK_WAIT_FOR_THIS_THREAD.with(|cell| {
+        cell.set(None);
+    });
+    return ended;
+}
+
 pub(crate) fn world(name: &str) -> World {
     let root: PathBuf = fixture(name);
     let repo: PathBuf = repository(root.as_path(), "repo");

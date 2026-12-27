@@ -107,8 +107,8 @@ pub(crate) fn judge_the_refused_move(
         let deadline: Instant = match the.lock_deadline {
             Some(known) => known,
             None => {
-                let first_refusal: Instant =
-                    Instant::now() + crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::REFERENCE_LOCK_WAIT;
+                let first_refusal: Instant = Instant::now()
+                    + crate::running_the_real_git_program::the_decisions_records_and_answer_of_one_git_step::how_long_a_git_step_is_waited_for::reference_lock_wait();
                 the.lock_deadline = Some(first_refusal);
                 first_refusal
             }

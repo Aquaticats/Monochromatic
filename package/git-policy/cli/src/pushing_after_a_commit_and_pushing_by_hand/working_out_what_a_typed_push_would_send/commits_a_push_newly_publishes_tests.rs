@@ -15,6 +15,7 @@ use crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_p
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::manual_push_range_published_tips::*;
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::PushUpdate;
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::{
+    InputWriteEnd,
     ManualPushRangeError,
     run_git_bytes,
     write_within,
@@ -538,6 +539,54 @@ fn no_control_of_the_range_signals_a_process_by_its_number() {
 }
 
 /// What:
+///  A command that closes its input and ends with its own refusal answers with its status and words,
+///  and the broken pipe is only noted.
+/// Why:
+///  A refusal such as `fatal: cannot lock ref` arrives before any byte of a long list is read;
+///  the caller must read the command's own words rather than a sentence about a cut request list.
+#[test]
+fn a_request_list_a_command_closes_its_input_for_answers_with_its_own_words() {
+    let root: PathBuf = fixture("manual-push-range-input-closed");
+    let program: PathBuf = root.join("stand-in-git");
+    std::fs::write(
+        &program,
+        "#!/bin/sh\nexec 0<&-\nprintf '%s\\n' 'fatal: cannot lock ref: the stand-in refuses every input' >&2\nexit 1\n",
+    )
+    .expect("the stand-in");
+    let mut mode = std::fs::metadata(&program)
+        .expect("the stand-in's metadata")
+        .permissions();
+    std::os::unix::fs::PermissionsExt::set_mode(&mut mode, 0o755);
+    std::fs::set_permissions(&program, mode).expect("the stand-in runs");
+    let git: PushGit = PushGit {
+        real_git: program.clone(),
+        cwd: root.clone(),
+        environment: fixture_environment(),
+        lfs: false,
+    };
+    let requests: String = "0123456789abcdef\\n".repeat(16000);
+    let arguments: Vec<OsString> = ["cat-file", "--batch-check"]
+        .iter()
+        .map(OsString::from)
+        .collect();
+    let failure: ManualPushRangeError =
+        run_git_bytes(&git, arguments.as_slice(), Some(requests.as_str())).expect_err(
+            "the command refused the request, so its own words and status are the error",
+        );
+    remove(root.as_path());
+    assert!(
+        failure.message.contains("cannot lock ref"),
+        "the command's own words are kept: {}",
+        failure.message
+    );
+    assert!(
+        !failure.message.contains("cut short"),
+        "the broken pipe is only noted, not the reason: {}",
+        failure.message
+    );
+}
+
+/// What:
 ///  A write whose reader never reads ends at its own deadline,
 /// and says that not all of it went.
 /// Why:
@@ -552,7 +601,7 @@ fn no_control_of_the_range_signals_a_process_by_its_number() {
 #[test]
 fn a_write_no_one_reads_ends_at_its_deadline() {
     let (reading, mut writing) = std::io::pipe().expect("a pipe");
-    let (sender, receiver) = std::sync::mpsc::channel::<bool>();
+    let (sender, receiver) = std::sync::mpsc::channel::<InputWriteEnd>();
     let began: Instant = Instant::now();
     let writing_thread = std::thread::Builder::new()
         .name(String::from("manual-push-write-control"))
@@ -564,15 +613,19 @@ fn a_write_no_one_reads_ends_at_its_deadline() {
             ));
         })
         .expect("the control's thread");
-    let answer: Result<bool, std::sync::mpsc::RecvTimeoutError> =
+    let answer: Result<InputWriteEnd, std::sync::mpsc::RecvTimeoutError> =
         receiver.recv_timeout(Duration::from_secs(5));
     let waited: Duration = began.elapsed();
     // Closing the read end releases the write whatever happened, so the control leaves nothing blocked behind it.
     drop(reading);
     let _joined = writing_thread.join();
-    let wrote_all: bool =
+    let ended: InputWriteEnd =
         answer.expect("the write returned; a write nothing read blocked for good");
-    assert!(!wrote_all, "a write nothing read was reported as complete");
+    assert_ne!(
+        ended,
+        InputWriteEnd::All,
+        "a write nothing read was reported as complete"
+    );
     assert!(
         waited < Duration::from_secs(3),
         "the write outlasted its deadline by {waited:?}"

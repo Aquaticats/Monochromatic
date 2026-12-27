@@ -30,6 +30,7 @@
 use super::tests::{
     World,
     built_request,
+    without_reference_lock_wait,
     world,
 };
 use super::*;
@@ -869,8 +870,8 @@ fn a_commit_no_reference_can_keep_is_named_to_the_person() {
     let commit: String = built.commit.clone().expect("the commit Git built");
     world.context.git.real_git = git_that_refuses_every_reference_write(&world);
     let announced: Announced = Announced(RefCell::new(Vec::new()));
-    let landed: Result<Vec<Outcome>, FailureCode> =
-        crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
+    let landed: Result<Vec<Outcome>, FailureCode> = without_reference_lock_wait(|| {
+        return crate::waiting_your_turn_to_change_git_files::the_state_a_landing_carries_with_its_task::landing_state_carried_by_its_task::in_a_landing(|| {
             return land_batch_announcing(
                 &world.context,
                 1,
@@ -878,6 +879,7 @@ fn a_commit_no_reference_can_keep_is_named_to_the_person() {
                 &announced,
             );
         });
+    });
     let kept_read: std::process::Output =
         crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             world.repo.as_path(),
