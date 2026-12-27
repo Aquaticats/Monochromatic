@@ -89,7 +89,10 @@ export const SHELL_HISTORY_LOCATIONS: readonly ShellHistoryLocation[] = [
   },
   {
     accountRelativePath: 'AppData/Roaming/Microsoft/Windows/PowerShell/PSReadLine/ConsoleHost_history.txt',
-    shells: ['powershell', 'pwsh'],
+    shells: [
+      'powershell',
+      'pwsh',
+    ],
   },
 ];
 

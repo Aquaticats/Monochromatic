@@ -230,7 +230,6 @@ await describe({
           ].join(delimiter,),
         };
         for (let run = 0; run < 2; run += 1) {
-          // oxlint-disable-next-line no-await-in-loop -- the second run proves absent histories do not end the script
           const answer = spawnSync(
             '/bin/sh',
             ['-eu',],
