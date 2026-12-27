@@ -28,6 +28,7 @@ import { givenByBlock, } from './package-test-kinds-tasks.ts';
  */
 export const ANDROID_APP_RUST_TOOL_LOCK_ROWS: readonly string[] = [
   'rust',
+  'cargo:cargo-ndk',
   'cmake',
   'android-sdk',
 ];
