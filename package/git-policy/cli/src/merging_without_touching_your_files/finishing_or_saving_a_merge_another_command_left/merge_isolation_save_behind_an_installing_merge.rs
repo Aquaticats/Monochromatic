@@ -111,6 +111,9 @@ pub(crate) fn save_behind_an_installing_merge(
     }
     later.carried = None;
     later.typed_ref = the_ref_the_person_typed(session, reference);
+    // Behind an installing merge the saved merge keeps the commit that was typed, as a merge saved behind a held index does;
+    // a pull has no typed branch name and resolves it from the saved merge's second parent.
+    later.saved_behind_index_lock = true;
     let Some(side_ref) = keep_on_a_side_ref(session, plan.new_oid) else {
         return Err(refused(
             2,

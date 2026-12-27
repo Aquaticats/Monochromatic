@@ -363,7 +363,7 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
             MergeRecoveryAction::Discarded,
         ));
     }
-    for (record, intent, liveness) in to_settle {
+    for (record, mut intent, liveness) in to_settle {
         // A record another command settled between the reading and the mark is gone, and settling it again would report
         //  that merge a second time.
         if liveness == OwnerLiveness::Dead && !record.exists() {
@@ -379,6 +379,26 @@ pub async fn recover_interrupted_merges_awaiting<W: std::io::Write + ?Sized>(
                 None => continue,
             },
         };
+        // A finisher that held the claim before this one may have rewritten the record, so its bytes are read again
+        //  under the claim, and a record that is gone is skipped.
+        if liveness == OwnerLiveness::Dead {
+            intent = match read_plain_file(record.as_path(), SMALL_FILE_LIMIT) {
+                Ok(bytes) => match parse_merge_intent(bytes.as_slice()) {
+                    Some(fresh) => fresh,
+                    None => {
+                        return Err(RecoveryError(format!(
+                            "The merge record {} is malformed. It was left in place; if no merge is running in this worktree, \
+                             remove it, and check the branch and `git status` before merging again.",
+                            record.display()
+                        )));
+                    }
+                },
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => {
+                    return Err(a_record_this_command_cannot_read(record.as_path(), &error));
+                }
+            };
+        }
         // A record the pass over saved merges left waiting for a cause that can go away stays for the next command,
         //  so recovery does not end it now.
         if liveness == OwnerLiveness::Dead && waiting_marker(record.as_path()).exists() {

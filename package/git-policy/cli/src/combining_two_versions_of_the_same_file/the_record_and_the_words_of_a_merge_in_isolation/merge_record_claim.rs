@@ -299,7 +299,15 @@ pub(crate) fn take_record_claim(record: &Path) -> Result<RecordClaimTake, Recove
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(error) => return Err(io_failure("writing", path.as_path(), &error)),
         }
-        let Some(holder) = claim_holder(path.as_path())? else {
+        let holder: Option<TransactionOwner> = match claim_holder(path.as_path()) {
+            Ok(found) => found,
+            // A claim that cannot be read is no live finisher's, as the sweep treats an orphan claim's; it goes.
+            Err(_) => {
+                let _removed: Result<(), _> = std::fs::remove_file(path.as_path());
+                continue;
+            }
+        };
+        let Some(holder) = holder else {
             continue;
         };
         match owner_liveness_of(&holder, path.as_path())? {

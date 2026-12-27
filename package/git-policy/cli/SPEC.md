@@ -17468,7 +17468,10 @@ on the commit path:
   never promised for a finish it may not reach.
   A branch that advances after the merge was saved makes that merge unable to land as it was saved,
   so it is made again (issue 7290).
-  The record of every saved merge keeps the ref that was typed.
+  The record of every saved merge keeps the ref that was typed when it was a name under `refs/`;
+  a pull saved behind a held commit or an installing merge keeps no branch name,
+  and its merge is made again from the commit that was typed,
+  the second parent of the saved merge.
   When the branch has only moved forward,
   the first command of that worktree that finds the index free and no merge open
   works the merge out again before recovery reads the records,
@@ -17481,8 +17484,11 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
-  At a command's start the held commits of its worktree are settled before saved merges are made again,
-  so one command after a lock goes lands the held commit and then the saved merge.
+  A command gives the commit service's own live hold on `index.lock` one bounded second look
+  when a held commit whose reference lock is gone waits behind it beside a saved merge,
+  and waits for no other lock.
+  At a command's start held commits whose locks are gone are settled by the recovery below,
+  and a saved merge made again is finished by the same recovery.
   Before a merge reads the branch,
   the held commits of that worktree are settled in their order by the settlement of held commits;
   while an earlier held commit of the merged branch still waits for a lock,
@@ -17494,9 +17500,11 @@ on the commit path:
   was deleted or was made anew;
   the line names that commit and says when the branch has moved on since.
   A merge saved beside an open merge is made again from the typed ref as it then points.
-  The pass holds the worktree's install mark so one pass runs at a time,
-  lists and reads the records under that mark,
+  The pass holds one claim per record so one pass runs on one record at a time,
+  reads each record under its claim,
   and never writes back a record that is gone.
+  Recovery reads a record again under its claim,
+  and skips a record that is gone.
   A held index or an open merge leaves the record waiting,
   and so does a branch that moves again between that step and recovery.
   A conflict with what the target now holds,

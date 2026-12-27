@@ -145,8 +145,10 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // const typed = intent.typedRef; if (typed === undefined) return noEnding(undefined);
     // ```
-    let Some(typed) = intent.typed_ref.as_deref() else {
-        return no_ending(Ok(None));
+    let typed: &str = match intent.typed_ref.as_deref() {
+        Some(found) => found,
+        None if intent.saved_behind_index_lock => "",
+        None => return no_ending(Ok(None)),
     };
     // What: a capture of the person's own bytes, from the instant the merge was saved.
     // Why:  the ending that puts those bytes back is the one this decision leaves alone, because the make-again
@@ -166,9 +168,17 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     // ```ts
     // const tip = await resolveCommit(place, root, typed); if (tip === undefined) return noEnding(undefined);
     // ```
-    let tip_now: Option<String> = match resolve_commit_awaiting(place, root, typed).await {
-        Ok(found) => found,
-        Err(_unread) => return no_ending(Ok(None)),
+    let tip_now: Option<String> = if intent.saved_behind_index_lock {
+        let second_parent: String = format!("{}^2", intent.new_oid);
+        match resolve_commit_awaiting(place, root, second_parent.as_str()).await {
+            Ok(found) => found,
+            Err(_unread) => return no_ending(Ok(None)),
+        }
+    } else {
+        match resolve_commit_awaiting(place, root, typed).await {
+            Ok(found) => found,
+            Err(_unread) => return no_ending(Ok(None)),
+        }
     };
     let Some(tip) = tip_now else {
         return no_ending(Ok(None));
@@ -396,7 +406,7 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     let target_ref: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
     let line: String = the_parked_merge_landed(
         side_ref,
-        typed,
+        if typed.is_empty() { "the typed branch" } else { typed },
         target_ref,
         intent.new_oid.as_str(),
         remerged.as_str(),

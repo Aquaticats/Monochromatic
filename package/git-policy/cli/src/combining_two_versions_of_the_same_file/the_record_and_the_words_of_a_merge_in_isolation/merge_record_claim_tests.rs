@@ -80,3 +80,21 @@ fn a_claim_a_killed_finisher_left_is_taken_over() {
     }
     remove(root.as_path());
 }
+
+/// What:
+///  A claim file that cannot be read is treated like a dead finisher's and taken over.
+/// Why:
+///  A power loss can leave an empty claim beside a record,
+///  and the next command must not be refused until a person removes the file.
+#[test]
+fn a_claim_that_cannot_be_read_is_taken_over() {
+    let root: PathBuf = fixture("merge-record-claim-unreadable");
+    let record: PathBuf = record_in(root.as_path(), "44444444-0000-4000-8000-000000000004.json");
+    let claim: PathBuf = record_claim_path(record.as_path());
+    std::fs::write(claim.as_path(), b"").expect("an empty claim a power loss left");
+    match take_record_claim(record.as_path()).expect("a take over an unreadable claim") {
+        RecordClaimTake::Took(held) => assert_eq!(held.path, claim),
+        RecordClaimTake::HeldBy(pid) => panic!("an unreadable claim was read as live ({pid})"),
+    }
+    remove(root.as_path());
+}
