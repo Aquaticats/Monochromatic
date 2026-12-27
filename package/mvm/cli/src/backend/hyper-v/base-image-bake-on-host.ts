@@ -113,14 +113,20 @@ export async function bakeHyperVDevToolsBase({
     right,
   ) {
     /**
-     Moment the left base was made.
+     Moment the left base was made, as text.
      */
     const leftSaved = left.record?.madeAt ?? '';
+    /**
+     Moment the left base was made.
+     */
     const leftAt = Date.parse(leftSaved,);
+    /**
+     Moment the right base was made, as text.
+     */
+    const rightSaved = right.record?.madeAt ?? '';
     /**
      Moment the right base was made.
      */
-    const rightSaved = right.record?.madeAt ?? '';
     const rightAt = Date.parse(rightSaved,);
     return rightAt - leftAt;
   },)

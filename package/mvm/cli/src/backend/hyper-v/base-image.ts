@@ -241,13 +241,25 @@ export async function hyperVBaseOf({
   async function startBakeWhenNeeded(current: FoundBase,): Promise<void> {
     if (digest === NO_LOCK_ROOT)
       return;
-    const sameRecipe = current.record?.digest === digest;
-    const freshBase = !isStaleBase({
-      now,
-      record: current.record,
-    },);
-    if (sameRecipe && freshBase)
-      return;
+    /**
+     Record of the base this call would use, when one stands.
+     */
+    const record = current.record;
+    if (record !== undefined) {
+      /**
+       Whether the base was made from this checkout's recipe.
+       */
+      const sameRecipe = record.digest === digest;
+      /**
+       Whether the base is young enough to use.
+       */
+      const freshBase = !isStaleBase({
+        now,
+        record,
+      },);
+      if (sameRecipe && freshBase)
+        return;
+    }
     /**
      Whether the background unit started.
      */
@@ -271,7 +283,11 @@ export async function hyperVBaseOf({
       record: newest.record,
     },))) {
     await startBakeWhenNeeded(newest,);
-    const sameRecipe = digest !== NO_LOCK_ROOT && newest.record.digest === digest;
+    /**
+     Whether the newest base carries this checkout's recipe digest.
+     */
+    const sameRecipe = (digest !== NO_LOCK_ROOT)
+      && (newest.record.digest === digest);
     if (sameRecipe && whole.length > 1) {
       await removeOldBases({
         alias,

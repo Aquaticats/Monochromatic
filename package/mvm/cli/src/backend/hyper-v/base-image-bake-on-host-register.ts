@@ -77,10 +77,13 @@ export async function finishBakedBase({
     script: baseLengthScript({ file: basePath, },),
   },);
   /**
-   Whole length of the finished base.
+   Length text the host printed, trimmed.
    */
   const lengthText = lengthAnswer.stdout
     .trim();
+  /**
+   Whole length of the finished base.
+   */
   const size = Number(lengthText,);
   /**
    Whether the length answer was a whole positive number.
