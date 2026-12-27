@@ -506,14 +506,17 @@ export async function withHostHold<T>({
   alias,
   fn,
   os,
+  waitMs,
 }: {
   readonly alias: string;
   readonly fn: () => Promise<T>;
   readonly os: HostOs;
+  readonly waitMs?: number;
 },): Promise<T> {
   await acquireHostHold({
     alias,
     os,
+    ...(waitMs === undefined ? {} : { waitMs, }),
   },);
   /**
    Releases the hold when this scope ends.

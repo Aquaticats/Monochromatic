@@ -66,6 +66,11 @@ export {
   type UtmBaseForChoice,
 } from './utm-base-freshness.ts';
 export {
+  baseFolderStands,
+  removeOldBases,
+} from './utm-base-folders.ts';
+export { standingBaseForCopy, } from './utm-base-before-copy.ts';
+export {
   BASE_RECORD_FILE,
 } from './utm-base-record.ts';
 export {

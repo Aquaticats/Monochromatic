@@ -34,6 +34,7 @@ import {
   utmDisplayName,
 } from './utm-bundle.ts';
 import { ensureUtmBase, } from './utm-base.ts';
+import { standingBaseForCopy, } from './utm-base-before-copy.ts';
 import { makeUtmMachine, } from './utm-copy.ts';
 import {
   assertUtmDeleteAfterFitsCalendar,
@@ -159,9 +160,9 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
    */
   const macAddress = macAddressFor(uuid,);
   /**
-   Base the copy comes from.
+   Base the copy comes from, looked at again under the hold before copying.
    */
-  const base = await ensureUtmBase({ alias, },);
+  let base = await ensureUtmBase({ alias, },);
   /**
    Root folder mvm keeps its files in on the Mac.
    */
@@ -215,6 +216,13 @@ export async function create(args: Parameters<Backend['create']>[0],): Promise<C
       const rl = tagged({
         tag: create.name,
         l,
+      },);
+      base = await standingBaseForCopy({
+        alias,
+        base,
+        onLine: function say(line,) {
+          rl.info(line,);
+        },
       },);
       await makeUtmMachine({
         alias,

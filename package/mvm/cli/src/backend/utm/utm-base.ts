@@ -52,6 +52,11 @@ const l = tagged({ tag: 'mvm', },);
  */
 const ESTIMATE_MINUTES = 'about four minutes';
 
+/**
+ Longest a call waits for the Mac's hold while a base bake holds it.
+ */
+const BASE_BAKE_HOLD_WAIT_MS = 4 * 60 * 1000;
+
 //endregion Constants
 
 //region Helpers
@@ -112,7 +117,13 @@ async function baseNoteStands({ alias, }: { readonly alias: string; },): Promise
  const base = await ensureUtmBase({ alias: 'm1' });
  ```
  */
-export async function ensureUtmBase({ alias, }: { readonly alias: string; },): Promise<UtmBaseRecord> {
+export async function ensureUtmBase({
+  alias,
+  holding = false,
+}: {
+  readonly alias: string;
+  readonly holding?: boolean;
+},): Promise<UtmBaseRecord> {
   /**
    Root folder mvm keeps its files in on the Mac.
    */
@@ -154,7 +165,11 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
     root: lockRoot,
     system: 'ubuntu',
   },);
-  if (!await baseNoteStands({ alias, },)) {
+  /**
+   Whether a base bake note already stands so this call waits for that bake.
+   */
+  const bakeNoteStands = await baseNoteStands({ alias, },);
+  if (!bakeNoteStands) {
     /**
      Ready bases standing before this call.
      */
@@ -179,19 +194,22 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
        Folder of the fresh base this call uses.
        */
       const freshFolder = freshChoice.folder;
-      await removeOldBases({
-        alias,
-        bases,
-        keepFolder: freshFolder,
-        onLine: say,
-      },);
+      if (!holding) {
+        await removeOldBases({
+          alias,
+          bases,
+          keepDigest: recipe.digest,
+          keepFolder: freshFolder,
+          onLine: say,
+        },);
+      }
       return choice.base;
     }
     if (choice.kind === 'stale') {
       /**
        Whether the beside bake started.
        */
-      const started = await startUtmBaseBake({
+      const started = !holding && await startUtmBaseBake({
         alias,
         rl,
       },);
@@ -232,12 +250,13 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
       rl.info(`no usable UTM base stands on host ${alias} (missing or damaged); this call waits for a new base for ${recipe.digest}, ${ESTIMATE_MINUTES}`,);
     }
   }
-  else {
-    rl.info(`an earlier base build note stands on host ${alias}, so this call waits for it or clears what it left`,);
+  else if (!holding) {
+    rl.info(`waiting for the Mac's hold for up to four minutes: a base bake holds it, and ${ESTIMATE_MINUTES} to make a base on host ${alias}`,);
   }
-  return await withHostHold({
-    alias,
-    fn: async function ensureUnderHold(): Promise<UtmBaseRecord> {
+  /**
+   Works on the base while the Mac's hold is held.
+   */
+  const holdWork = async function ensureUnderHold(): Promise<UtmBaseRecord> {
       /**
        Folder of the original base.
        */
@@ -284,16 +303,6 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
           },));
       },);
       if (laterFresh !== undefined) {
-        /**
-         Folder of the fresh base found after the wait.
-         */
-        const freshFolder = laterFresh.folder;
-        await removeOldBases({
-          alias,
-          bases: laterBases,
-          keepFolder: freshFolder,
-          onLine: say,
-        },);
         return laterFresh;
       }
       /**
@@ -317,23 +326,36 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
         folder: targetFolder,
         recipe,
       },);
-      /**
-       Folder of the new base.
-       */
-      const freshFolder = record.folder;
-      await removeOldBases({
-        alias,
-        bases: [
-          ...laterBases,
-          record,
-        ],
-        keepFolder: freshFolder,
-        onLine: say,
-      },);
       return record;
-    },
-    os: 'macos',
-  },);
+  };
+  /**
+   Base this call uses.
+   */
+  const answer = holding
+    ? await holdWork()
+    : await withHostHold({
+      alias,
+      fn: holdWork,
+      os: 'macos',
+      ...(bakeNoteStands ? { waitMs: BASE_BAKE_HOLD_WAIT_MS, } : {}),
+    },);
+  if (!holding) {
+    /**
+     Bases standing once the base is chosen.
+     */
+    const finalBases = await readyBasesOf({
+      alias,
+      root,
+    },);
+    await removeOldBases({
+      alias,
+      bases: finalBases,
+      keepDigest: recipe.digest,
+      keepFolder: answer.folder,
+      onLine: say,
+    },);
+  }
+  return answer;
 }
 
 //endregion The base

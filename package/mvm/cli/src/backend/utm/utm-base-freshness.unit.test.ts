@@ -103,6 +103,23 @@ await describe({
       },
     },),
     it({
+      name: 'uses an old base of this recipe over a newer fresh base of another recipe',
+      fn: async () => {
+        /**
+         Old base of this recipe.
+         */
+        const own = { madeAt: MADE_AT, recipeDigest: 'recipe-a', };
+        expect(chooseUtmBase({
+          bases: [
+            { madeAt: '2026-12-27T00:00:00.000Z', recipeDigest: 'recipe-b', },
+            own,
+          ],
+          nowMs: MADE_AT_MS + UTM_BASE_MAX_AGE_MS + 1,
+          recipeDigest: 'recipe-a',
+        },),).toEqual({ base: own, kind: 'stale', },);
+      },
+    },),
+    it({
       name: 'waits for another recipe, not a base of this recipe that is only old',
       fn: async () => {
         expect(chooseUtmBase({

@@ -5599,6 +5599,12 @@ The base records the recipe digest and the moment it was made.
 A base older than a day of an unchanged recipe is used at once while a fresh one is baked beside it in the background unit `mvm-utm-dev-tools-base-bake.service`,
 with output under a name of its own under `/Volumes/MacData/mvm/base-<moment>-<digest>`;
 the old base leaves once the fresh one is ready and no machine note stands on it.
+Removal takes only bases past a day and older bases of the same recipe,
+so a younger base of another checkout's recipe stays until its day ends and two checkouts never evict each other's fresh bases.
+Removal and a machine's final base look happen under the Mac's hold,
+a machine whose chosen base left before the copy chooses a standing base again,
+and a call with nothing to remove takes no extra wait.
+A call starting while a base bake holds the Mac's hold waits up to four minutes and prints a line naming the base bake and its about four minutes.
 Only a missing,
 damaged or other-recipe base makes a call wait,
 with a line saying why and that making a base takes about four minutes.

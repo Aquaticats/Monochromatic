@@ -32,9 +32,13 @@ import {
   devToolsLockRoot,
   devToolsRecipeOf,
   ensureUtmBase,
+  HOST_HOLD_WAIT_ENV,
   HOST_ROOT_FOLDER_ENV,
   HOSTS_FILE_ENV,
   readHostNotes,
+  removeOldBases,
+  standingBaseForCopy,
+  withHostHold,
 } from '../../../dist/final/node/index.mjs';
 
 //region Fixtures
@@ -352,6 +356,51 @@ async function seedKilledStep(world: World, step: KillStep,): Promise<string> {
   return marker;
 }
 
+
+/**
+ Writes one ready-looking base folder on the stand-in Mac.
+
+ @param folder - base folder path
+
+ @param uuid - base UUID row to write
+
+ @param digest - recipe digest the record names
+
+ @param madeAt - time the record names
+ */
+async function writeBaseAt({
+  digest,
+  folder,
+  madeAt,
+  uuid,
+}: {
+  readonly digest: string;
+  readonly folder: string;
+  readonly madeAt: string;
+  readonly uuid: string;
+},): Promise<void> {
+  /**
+   Bundle folder inside the base folder.
+   */
+  const bundle = join(folder, 'mvm-base.utm',);
+  await mkdir(join(bundle, 'Data',), { recursive: true, },);
+  await writeFile(join(bundle, 'config.plist',), 'plist',);
+  await writeFile(
+    join(folder, 'base.json',),
+    JSON.stringify({
+      bundle,
+      efiSourceSha256: 'efi',
+      folder,
+      imageSha256: 'image',
+      madeAt,
+      qemuImgSourceSha256: 'qemu',
+      recipeDigest: digest,
+      state: 'ready',
+      uuid,
+    },),
+  );
+}
+
 //endregion Fixtures
 
 await describe({
@@ -434,8 +483,18 @@ await describe({
       timeout: 60_000,
     },),
     it({
-      name: 'waits for another living process building here and never ends it',
-      fn: async () => {
+      name: 'waits for another living process building here, says why and how long, and never ends it',
+      fn: async ctx => {
+        /**
+         Lines the process streams and console saw.
+         */
+        const captured: string[] = [];
+        const consoleSpies = (['log', 'info', 'warn', 'error', 'debug',] as const)
+          .map(function spyConsole(method,) {
+            return ctx.sinon.spy(console, method,);
+          },);
+        const errSpy = ctx.sinon.spy(process.stderr, 'write',);
+        const outSpy = ctx.sinon.spy(process.stdout, 'write',);
         const world = await makeWorld();
         await withWorld(world, async () => {
           const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)',], {
@@ -460,6 +519,16 @@ await describe({
           await writeBaseNote({ pid: child.pid ?? 0, root: world.root, },);
           const built = ensureUtmBase({ alias: world.alias, },);
           await delay(1_000,);
+          for (const spy of consoleSpies) {
+            for (const call of spy.args)
+              captured.push(call.map(String,).join(' ',),);
+          }
+          for (const spy of [outSpy, errSpy,]) {
+            for (const call of spy.args)
+              captured.push(String(call[0],),);
+          }
+          expect(captured.join('\n',),).toContain('waiting for the Mac\'s hold for up to four minutes: a base bake holds it');
+          expect(captured.join('\n',),).toContain('about four minutes');
           expect(await pathStands(marker,),).toBe(true,);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           expect(notes,).toHaveLength(1,);
@@ -510,6 +579,228 @@ await describe({
           expect(calls.some(function acts(args,) {
             return ((args[0] === 'stop') || (args[0] === 'delete')) && (args[1] === 'UUID-OLD');
           },),).toBe(false,);
+        },);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'removes bases of the kept recipe and bases past a day, keeping a younger base of another recipe',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Fixed current time for the age arithmetic.
+           */
+          const nowMs = Date.parse('2026-12-27T12:00:00.000Z',);
+          /**
+           Folder of the kept base.
+           */
+          const keepFolder = join(world.root, 'base',);
+          /**
+           Folder of a younger base of the kept recipe.
+           */
+          const sameYoungFolder = join(world.root, 'base-same-young',);
+          /**
+           Folder of a younger base of another recipe.
+           */
+          const otherYoungFolder = join(world.root, 'base-other-young',);
+          /**
+           Folder of an old base of another recipe.
+           */
+          const otherOldFolder = join(world.root, 'base-other-old',);
+          await writeBaseAt({
+            digest: 'keep',
+            folder: keepFolder,
+            madeAt: new Date(nowMs - 3_600_000,).toISOString(),
+            uuid: 'UUID-KEEP',
+          },);
+          await writeBaseAt({
+            digest: 'keep',
+            folder: sameYoungFolder,
+            madeAt: new Date(nowMs - 3_600_000,).toISOString(),
+            uuid: 'UUID-SAME',
+          },);
+          await writeBaseAt({
+            digest: 'other',
+            folder: otherYoungFolder,
+            madeAt: new Date(nowMs - 3_600_000,).toISOString(),
+            uuid: 'UUID-OTHER-YOUNG',
+          },);
+          await writeBaseAt({
+            digest: 'other',
+            folder: otherOldFolder,
+            madeAt: new Date(nowMs - 90_000_000,).toISOString(),
+            uuid: 'UUID-OTHER-OLD',
+          },);
+          await writeUtm({
+            rows: [
+              { name: 'mvm-base', status: 'stopped', uuid: 'UUID-KEEP', },
+              { name: 'mvm-base-same', status: 'stopped', uuid: 'UUID-SAME', },
+              { name: 'mvm-base-other-young', status: 'stopped', uuid: 'UUID-OTHER-YOUNG', },
+              { name: 'mvm-base-other-old', status: 'stopped', uuid: 'UUID-OTHER-OLD', },
+            ],
+            state: world.state,
+          },);
+          /**
+           Lines the removal printed.
+           */
+          const lines: string[] = [];
+          await removeOldBases({
+            alias: world.alias,
+            bases: [
+              { folder: keepFolder, madeAt: new Date(nowMs - 3_600_000,).toISOString(), recipeDigest: 'keep', uuid: 'UUID-KEEP', },
+              { folder: sameYoungFolder, madeAt: new Date(nowMs - 3_600_000,).toISOString(), recipeDigest: 'keep', uuid: 'UUID-SAME', },
+              { folder: otherYoungFolder, madeAt: new Date(nowMs - 3_600_000,).toISOString(), recipeDigest: 'other', uuid: 'UUID-OTHER-YOUNG', },
+              { folder: otherOldFolder, madeAt: new Date(nowMs - 90_000_000,).toISOString(), recipeDigest: 'other', uuid: 'UUID-OTHER-OLD', },
+            ],
+            keepDigest: 'keep',
+            keepFolder,
+            nowMs,
+            onLine: function say(line,) {
+              lines.push(line,);
+            },
+          },);
+          expect(await pathStands(keepFolder,),).toBe(true,);
+          expect(await pathStands(sameYoungFolder,),).toBe(false,);
+          expect(await pathStands(otherYoungFolder,),).toBe(true,);
+          expect(await pathStands(otherOldFolder,),).toBe(false,);
+          expect(lines.some(function kept(line,) {
+            return line.includes('other-young');
+          },),).toBe(false,);
+        },);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'waits for the Mac hold before removing old bases, leaving them when the hold stays taken',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Folder of the kept base.
+           */
+          const keepFolder = join(world.root, 'base',);
+          /**
+           Folder of the old base of the same recipe.
+           */
+          const oldFolder = join(world.root, 'base-old',);
+          await writeBaseAt({
+            digest: 'keep',
+            folder: keepFolder,
+            madeAt: new Date().toISOString(),
+            uuid: 'UUID-KEEP',
+          },);
+          await writeBaseAt({
+            digest: 'keep',
+            folder: oldFolder,
+            madeAt: new Date().toISOString(),
+            uuid: 'UUID-OLD',
+          },);
+          await writeUtm({
+            rows: [
+              { name: 'mvm-base', status: 'stopped', uuid: 'UUID-KEEP', },
+              { name: 'mvm-base-old', status: 'stopped', uuid: 'UUID-OLD', },
+            ],
+            state: world.state,
+          },);
+          await withHostHold({
+            alias: world.alias,
+            fn: async function held() {
+              const prior = process.env[HOST_HOLD_WAIT_ENV];
+              process.env[HOST_HOLD_WAIT_ENV] = '100';
+              try {
+                let refused: unknown;
+                try {
+                  await removeOldBases({
+                    alias: world.alias,
+                    bases: [
+                      { folder: keepFolder, madeAt: new Date().toISOString(), recipeDigest: 'keep', uuid: 'UUID-KEEP', },
+                      { folder: oldFolder, madeAt: new Date().toISOString(), recipeDigest: 'keep', uuid: 'UUID-OLD', },
+                    ],
+                    keepDigest: 'keep',
+                    keepFolder,
+                    onLine: function ignore() {},
+                  },);
+                }
+                catch (error: unknown) {
+                  refused = error;
+                }
+                expect(String(refused,),).toContain('held by another maker');
+                expect(await pathStands(oldFolder,),).toBe(true,);
+              }
+              finally {
+                if (prior === undefined)
+                  Reflect.deleteProperty(process.env, HOST_HOLD_WAIT_ENV,);
+                else
+                  process.env[HOST_HOLD_WAIT_ENV] = prior;
+              }
+            },
+            os: 'macos',
+          },);
+        },);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'chooses a standing base again when the chosen base folder left before the copy',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          /**
+           Lock root the recipe digest is read from.
+           */
+          const lockRoot = await devToolsLockRoot();
+          if ((typeof lockRoot) !== 'string')
+            throw new Error('the utm base test fixture needs a chromapm.lock.json',);
+          /**
+           Recipe digest of the Arm base the record names.
+           */
+          const recipe = await devToolsRecipeOf({
+            architecture: 'arm64',
+            root: lockRoot,
+            system: 'ubuntu',
+          },);
+          const recipeDigest = recipe.digest;
+          /**
+           Folder of the standing fresh base.
+           */
+          const standingFolder = join(world.root, 'base',);
+          await writeBaseAt({
+            digest: recipeDigest,
+            folder: standingFolder,
+            madeAt: new Date().toISOString(),
+            uuid: 'UUID-STANDING',
+          },);
+          await writeUtm({
+            rows: [{ name: 'mvm-base', status: 'stopped', uuid: 'UUID-STANDING', },],
+            state: world.state,
+          },);
+          /**
+           Lines the re-choice printed.
+           */
+          const lines: string[] = [];
+          /**
+           Base chosen again once its folder was found gone.
+           */
+          const again = await standingBaseForCopy({
+            alias: world.alias,
+            base: {
+              bundle: join(standingFolder, 'gone.utm',),
+              efiSourceSha256: 'efi',
+              folder: join(standingFolder, 'gone',),
+              imageSha256: 'image',
+              madeAt: new Date().toISOString(),
+              qemuImgSourceSha256: 'qemu',
+              recipeDigest,
+              state: 'ready',
+              uuid: 'UUID-GONE',
+            },
+            onLine: function say(line,) {
+              lines.push(line,);
+            },
+          },);
+          expect(again.folder,).toBe(standingFolder,);
+          expect(lines.join('\n',),).toContain('left before this machine took it');
         },);
       },
       timeout: 60_000,
