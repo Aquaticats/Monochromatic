@@ -379,8 +379,7 @@ fn the_missing_class_or_delegate_is_reported_without_a_panic() {
 }
 
 /// What:
-///     `the_added_method_delivers_paths_in_order_after_waiting_for_the_callback` adds the
-///     method to a test class,
+///     `the_added_method_delivers_paths_in_order_after_waiting_for_the_callback` adds the method to a test class,
 ///     sends two opens and checks the paths.
 /// Why:
 ///     The method must store what arrives before the engine stands and hand every path on in order.
