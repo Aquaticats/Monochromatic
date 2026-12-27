@@ -636,7 +636,7 @@ await describe({
             ].join('\n',),);
             expect(read.present,).toBe(true,);
             if (!read.present) return;
-            const declaration = read.value[0];
+            const [declaration,] = read.value;
             expect(declaration?.text,).toContain('"run"',);
             expect(declaration?.text,).toContain('"--rm"',);
             expect(declaration?.references,).toStrictEqual(['//:workspace',],);

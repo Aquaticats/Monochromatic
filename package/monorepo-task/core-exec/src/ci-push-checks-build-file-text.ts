@@ -201,7 +201,10 @@ export function lineOf({
   /**
    How many line breaks stand before the place.
    */
-  const walk = { at: 0, line: 1, };
+  const walk = {
+    at: 0,
+    line: 1,
+  };
   while (walk.at < at) {
     if (text.charAt(walk.at,) === '\n') walk.line += 1;
     walk.at += 1;

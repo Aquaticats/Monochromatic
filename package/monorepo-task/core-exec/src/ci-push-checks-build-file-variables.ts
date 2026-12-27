@@ -65,7 +65,7 @@ type Term = {
   /**
    Its text when it is one string, else nothing.
    */
-  readonly stringValue: string | undefined;
+  readonly stringValue?: string;
   /**
    Where it ends.
    */
@@ -144,7 +144,6 @@ function termAt({
         .pieces,
       references: read.value
         .references,
-      stringValue: undefined,
       end: read.value
         .end,
     },);
@@ -164,7 +163,6 @@ function termAt({
         end,
       ),],
       references: [],
-      stringValue: undefined,
       end,
     },);
   }
@@ -189,16 +187,23 @@ function termAt({
      The variable it names, when it is one.
      */
     const variable = variables.get(word,);
-    if (variable !== undefined) return shown({
-      pieces: variable.pieces,
-      references: variable.references,
-      stringValue: variable.stringValue,
-      end,
-    },);
+    if (variable !== undefined) {
+      /**
+       The variable's text when it is one string.
+       */
+      const stringValue = variable.stringValue === undefined
+        ? {}
+        : { stringValue: variable.stringValue, };
+      return shown({
+        pieces: variable.pieces,
+        references: variable.references,
+        ...stringValue,
+        end,
+      },);
+    }
     return shown({
       pieces: [word,],
       references: [],
-      stringValue: undefined,
       end,
     },);
   }
@@ -239,9 +244,13 @@ function expressionAt({
    */
   const references: string[] = [];
   /**
-   Its text when every piece is a string, else nothing, and whether a piece has been read.
+   Its text when every piece is a string, and whether that text is available.
    */
-  const held = { stringValue: undefined as string | undefined, first: true, };
+  const held = {
+    text: '',
+    available: false,
+    first: true,
+  };
   /**
    How far the expression has been read.
    */
@@ -263,14 +272,18 @@ function expressionAt({
       .pieces,);
     references.push(...term.value
       .references,);
-    if (held.first) {
-      held.stringValue = term.value
-        .stringValue;
-      held.first = false;
-    } else if ((held.stringValue === undefined) || (term.value
-      .stringValue === undefined)) held.stringValue = undefined;
-    else held.stringValue += term.value
+    const termStringValue = term.value
       .stringValue;
+    if (held.first) {
+      held.available = termStringValue !== undefined;
+      if (termStringValue !== undefined) held.text = termStringValue;
+      held.first = false;
+    } else if ((!held.available) || (termStringValue === undefined)) {
+      held.available = false;
+      held.text = '';
+    } else {
+      held.text += termStringValue;
+    }
     walk.at = term.value
       .end;
     /**
@@ -281,10 +294,14 @@ function expressionAt({
       at: walk.at,
     },);
     if (text.charAt(next,) !== '+') {
+      /**
+       The value's optional string text.
+       */
+      const stringValue = held.available ? { stringValue: held.text, } : {};
       return shown({
         pieces,
         references,
-        stringValue: held.stringValue,
+        ...stringValue,
         end: walk.at,
       },);
     }
@@ -357,17 +374,23 @@ export function assignmentAt({
     variables,
   },);
   if (!value.present) return stoppedAt(value.at,);
+  /**
+   The value the expression read.
+   */
+  const readValue = value.value;
+  /**
+   The value's optional string text.
+   */
+  const stringValue = readValue.stringValue === undefined
+    ? {}
+    : { stringValue: readValue.stringValue, };
   return shown({
     variable: {
-      pieces: value.value
-        .pieces,
-      references: value.value
-        .references,
-      stringValue: value.value
-        .stringValue,
+      pieces: readValue.pieces,
+      references: readValue.references,
+      ...stringValue,
     },
-    end: value.value
-      .end,
+    end: readValue.end,
   },);
 }
 

@@ -83,7 +83,7 @@ export type BuildVariable = {
   /**
    Its text when the value is a string or strings joined by `+`, else nothing.
    */
-  readonly stringValue: string | undefined;
+  readonly stringValue?: string;
 };
 
 //endregion What an assignment holds
@@ -266,7 +266,10 @@ export function bracketAt({
   /**
    How many brackets are open and where the reader stands.
    */
-  const walk = { at: at + 1, depth: 1, };
+  const walk = {
+    at: at + 1,
+    depth: 1,
+  };
   while (walk.depth > 0) {
     if (walk.at >= text.length) return stoppedAt(at,);
     /**
