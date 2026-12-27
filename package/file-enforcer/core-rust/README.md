@@ -304,19 +304,6 @@ and the warning says the rule's outputs are neither written nor checked.
   a manifest without a `./ts` export,
   and one that already carries the wanted value are left untouched;
   a `publishConfig` that is not an object is a `manifest-shape` finding.
-- `directory-path-list`:
-  a JSON array listing the existing non-empty directories matching the globs,
-  one path per line in sorted order.
-  Each path is quoted as a JSON string,
-  with quotes,
-  backslashes and control characters escaped.
-- `shell-path`:
-  writes two files an interactive shell loads to place the checkout's tool directories on `PATH`;
-  [the `shell-path` kind](../cli/README.md#the-shell-path-kind) documents its configuration,
-  entry order and shell behaviour.
-  `declaration` names the launcher's `repository-declaration.json`,
-  read through the view so the declaration has one owner and watch follows it;
-  a missing or malformed declaration fails with `input-missing` or `declaration-invalid`.
 - `split-lines`:
   splits one UTF-8 text file on line boundaries (preferring blank-line breaks outside fenced code blocks)
   into byte-bounded files `<directory>/<prefix><number><suffix>` whose total size including an optional `header`
@@ -637,9 +624,6 @@ never `$XDG_RUNTIME_DIR`.
   instead of skipping the entry.
 - Columns count Unicode scalar values and only LF ends a line,
   the rule `monochromatic-jsonc-edit` documents for its spans.
-- `check` of `directory-path-list` depends on installed `node_modules`,
-  as the accepted design says;
-  `shell-path` derives its package bin folders from committed `package.json` manifests instead.
 - The `JsonSchema` derive and `serde_json::json!` trip the repository's `disallowed_methods` lint;
   see
   [`doc/troubleshooting/schemars-derive-trips-disallowed-methods.md`](../../../doc/troubleshooting/schemars-derive-trips-disallowed-methods.md).

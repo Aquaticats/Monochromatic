@@ -115,15 +115,14 @@ mod config_reader_value_expr;
 mod config_decode_rules;
 
 /// What:
-///  `config_decode_rules_built_in_kinds` decodes the nine kinds this crate implements itself whose fields fit beside one reader each:
+///  `config_decode_rules_built_in_kinds` decodes the seven kinds this crate implements itself whose fields fit beside one reader each:
 /// `concat`,
 /// `mode-only`,
 /// `mirror`,
 /// `toml-keys`,
 /// `json-keys`,
-/// `publish-exports`,
-/// `directory-path-list`,
-/// `shell-path` and `split-lines`;
+/// `publish-exports`
+/// and `split-lines`;
 /// it is private and split out of `config_decode_rules`.
 /// Why:
 ///  A kind's accepted keys belong next to the fields that read them,
@@ -457,60 +456,6 @@ pub mod kind_concat;
 /// export class ModeOnlyRule implements Rule { plan(view: View): RulePlan }
 /// ```
 pub mod kind_mode_only;
-
-/// What:
-///  `kind_directory_path_list` implements the `directory-path-list` kind:
-/// a JSON array of the existing,
-/// non-empty directories matching globs.
-/// Why:
-///  The environment launcher needs an explicit list,
-/// and keeping it generated means a new package directory appears without a hand edit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export class DirectoryPathListRule implements Rule { plan(view: View): RulePlan }
-/// ```
-pub mod kind_directory_path_list;
-
-/// What:
-///  `kind_shell_path` implements the `shell-path` kind:
-/// one bash file and one fish file that append the checkout's tool directories to PATH.
-/// Why:
-///  Interactive shells source the generated files instead of running `jq` over JSON,
-/// and the rule reads the launcher's declaration so the fixed folders have one owner.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export class ShellPathRule implements Rule { plan(view: View): RulePlan }
-/// ```
-pub mod kind_shell_path;
-
-/// What:
-///  `kind_shell_path_entries` reads the `shell-path` rule's fixed declaration entries
-/// and collects the committed package bin folders.
-/// Why:
-///  The launcher declaration owns the fixed folders,
-/// and a package bin folder must be listed whether or not pnpm created it on this checkout,
-/// so two checkouts of one commit generate the same shell files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readDeclarationEntries(view: View, declaration: string): DeclarationPathEntries
-/// ```
-mod kind_shell_path_entries;
-
-/// What:
-///  `kind_shell_path_shell_files` renders the bash and fish files the `shell-path` rule plans,
-/// quoting each path for its shell.
-/// Why:
-///  An interactive shell sources the two generated files,
-/// so every path is quoted at the point it is written and the files hold no checkout root.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function renderBash(prepended: string[], appended: string[], outputPath: string): string
-/// ```
-mod kind_shell_path_shell_files;
 
 /// What:
 ///  `markdown_cut_points` says where a Markdown text may be cut.
@@ -1092,23 +1037,6 @@ mod config_position_tests;
 #[cfg(test)]
 #[path = "kinds_tests.rs"]
 mod kinds_tests;
-
-/// What:
-///  `shell_path_tests` checks the `shell-path` kind:
-///  ordering,
-///  shell quoting,
-///  unsafe-name refusal and drift.
-/// Why:
-///  The generated files are sourced by real bash and fish,
-///  so the tests run those shells over hostile folder names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import './shellPath.test';
-/// ```
-#[cfg(test)]
-#[path = "shell_path_tests.rs"]
-mod shell_path_tests;
 
 /// What:
 ///  `json_ops_tests` checks the JSON splicing and comparison helpers behind the `json-keys` kind.
