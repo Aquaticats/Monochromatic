@@ -1,3 +1,4 @@
+import { LineSign } from "line-sign.slint";
 import { Theme } from "theme.slint";
 import { Pointer, Readings } from "readings.slint";
 
@@ -19,7 +20,7 @@ export component ValuesUnderPointer inherits Rectangle {
     property <length> head: 8px + 18px + (self.about != "" ? about-text.preferred-height + 4px : 0px) + 16px + 6px;
     property <int> places: self.count + (self.has-sum ? 1 : 0);
     // Wide enough for the longest name and the longest value.
-    property <length> column-width: clamp(longest-name.preferred-width + Pointer.look.value-room + 44px, 200px, 340px);
+    property <length> column-width: clamp(longest-name.preferred-width + Pointer.look.value-room + 50px, 200px, 340px);
     // A long list goes into columns of about 16 lines, as many as there is room for beside the pointer.
     // Only when that makes it higher than the window, it gets wider and covers more.
     property <length> room-beside: max(self.window-width - Pointer.x, Pointer.x) - 36px;
@@ -98,16 +99,15 @@ export component ValuesUnderPointer inherits Rectangle {
             border-radius: 3px;
             background: Theme.grid-line;
         }
-        Rectangle {
+        LineSign {
             x: 0px;
-            width: 8px;
-            height: 8px;
-            border-radius: 2px;
-            background: Theme.line-color(line);
+            graph: Pointer.graph;
+            line: line;
+            is-band: root.has-sum && line < root.counted;
         }
         Text {
-            x: 14px;
-            width: parent.width - 14px - Pointer.look.value-room - 12px;
+            x: 20px;
+            width: parent.width - 20px - Pointer.look.value-room - 12px;
             height: parent.height;
             text: name;
             color: line == root.pointed-line ? Theme.text : Theme.quiet-text;
@@ -143,7 +143,7 @@ export component ValuesUnderPointer inherits Rectangle {
         width: root.column-width - (root.columns > 1 ? 14px : 0px);
         height: root.row-height;
         Text {
-            x: 14px;
+            x: 20px;
             height: parent.height;
             text: "Together";
             color: Theme.text;

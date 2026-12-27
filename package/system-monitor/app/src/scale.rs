@@ -24,14 +24,18 @@ pub const BYTES_STEP: f64 = 1_024.0;
 /// What:
 ///     The steps a scale can end at within one power of ten.
 /// Why:
-///     A processor that runs at 5.1 GHz fits under 6 GHz.
-///     With only 1,
-///     2 and 5 its line would hang in the lower half of a graph up to 10 GHz.
-const STEPS: [f64; 8] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0];
+///     Each is at most a third above the one before it,
+///     so at least three quarters of a graph are used.
+///     With whole numbers alone 1,001 MHz would end at 2,000,
+///     and half of the graph would stay empty.
+///     Half of each step can still be written with three digits,
+///     which the middle of a scale needs.
+const STEPS: [f64; 11] = [1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0];
 
 /// Above this many of a unit of memory,
 /// the next round number is one of the next larger unit.
-const LAST_STEP_OF_A_SIZE: f64 = 500.0;
+/// 1,000 would be so close to 1,024 that a scale would change its unit for nothing.
+const LAST_STEP_OF_A_SIZE: f64 = 800.0;
 
 /// What:
 ///     The lowest number a scale of this unit ends at.
@@ -52,9 +56,9 @@ fn floor(unit: Unit) -> f64 {
 
 /// What:
 ///     The next round number at or above `highest`:
-///     one digit with zeros after it.
+///     one of the steps with zeros after it.
 ///     Amounts are rounded in their own unit,
-///     so 600 MiB becomes 1 GiB.
+///     so 600 MiB stays 600 MiB and 900 MiB becomes 1 GiB.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

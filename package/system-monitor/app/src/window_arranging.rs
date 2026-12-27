@@ -317,6 +317,10 @@ fn listen_to_commands(
         page.bring_back(&ids)
     });
     connect!(app, shared, on_start_over, |page| page.start_over());
+    connect!(app, shared, on_take_message_back, |page| page
+        .take_the_message_back());
+    connect!(app, shared, on_forget_message, |page| page
+        .forget_the_message());
     connect!(app, shared, on_undo, |page| page.undo());
     connect!(app, shared, on_redo, |page| page.redo());
     connect!(app, shared, on_select_all, |page| page.select_all());

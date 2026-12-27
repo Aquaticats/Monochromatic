@@ -290,3 +290,76 @@ fn copies_from_the_file_have_names_of_their_own() {
     page.use_graphs(page.arrangement().graphs.clone());
     assert_eq!(order_of(&page), first);
 }
+
+/// The message takes back what it says and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a message takes back only its own change', () => ...);
+/// ```
+#[test]
+fn a_message_takes_back_only_its_own_change() {
+    let mut page: Page = page_of(4);
+    page.select_all();
+    page.put_selected_away();
+    assert_eq!(page.message(), Some("4 graphs hidden"));
+    page.take_the_message_back();
+    assert_eq!(order_of(&page).len(), 4);
+    // It was taken back, so there is nothing more to say.
+    assert_eq!(page.message(), None);
+    page.redo();
+    assert_eq!(page.message(), None);
+    page.undo();
+    // Something else was done since, and that stays.
+    page.put_selected_away();
+    change(&mut page, |arrangement| arrangement.graphs[0].width = 7);
+    assert_eq!(page.message(), None);
+    page.take_the_message_back();
+    assert_eq!(page.arrangement().graphs[0].width, 7);
+}
+
+/// A changed settings file is a change that can be taken back,
+/// so an older message must not take that one back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a changed file outdates a message', () => ...);
+/// ```
+#[test]
+fn a_changed_file_outdates_a_message() {
+    let mut page: Page = page_of(3);
+    page.select_all();
+    page.put_selected_away();
+    let steps: u32 = page.steps();
+    let mut from_the_file: Vec<Graph> = page.arrangement().graphs.clone();
+    from_the_file[0].is_hidden = false;
+    page.use_graphs(from_the_file);
+    // The number of steps does not tell the two apart.
+    assert_eq!(page.steps(), steps);
+    assert_eq!(page.message(), None);
+}
+
+/// Hidden graphs and removed copies are not the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a message says what became of the graphs', () => ...);
+/// ```
+#[test]
+fn a_message_says_what_became_of_the_graphs() {
+    let mut page: Page = page_of(1);
+    page.select_all();
+    page.duplicate_selected();
+    page.put_selected_away();
+    assert_eq!(page.message(), Some("Copy removed"));
+    page.duplicate_selected();
+    page.select_all();
+    page.put_selected_away();
+    assert_eq!(page.message(), Some("Graph hidden"));
+    // What was let go of is still there to undo.
+    page.forget_the_message();
+    assert_eq!(page.message(), None);
+    assert!(page.can_undo());
+    page.start_over();
+    assert_eq!(page.message(), Some("Layout reset"));
+}

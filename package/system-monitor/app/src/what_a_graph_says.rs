@@ -244,6 +244,39 @@ impl Monitor {
         return self.moment_with_readings(graph, share).is_some();
     }
 
+    /// What:
+    ///     How many whole seconds before the newest reading the moment under the pointer was.
+    ///     `share` is 0 at the left edge and 1 at the right one.
+    /// Why:
+    ///     Graphs can show different lengths of time,
+    ///     so only the time itself says which places belong together.
+    pub fn seconds_under(
+        &self,
+        graph: i32,
+        share: f32,
+    ) -> i32 {
+        // `clamp` keeps a pointer beside the graph inside it.
+        return ((1.0 - share.clamp(0.0, 1.0)) * self.span(graph) as f32).round() as i32;
+    }
+
+    /// What:
+    ///     Where a graph shows the moment so many seconds before the newest reading,
+    ///     from 0 at the left edge to 1 at the right one,
+    ///     or -1 when that is further back than it reaches or nothing was read then.
+    pub fn share_at(
+        &self,
+        graph: i32,
+        seconds_ago: i32,
+    ) -> f32 {
+        /// What stands for no place.
+        const NOWHERE: f32 = -1.0;
+        let share: f32 = 1.0 - seconds_ago as f32 / self.span(graph) as f32;
+        if share < 0.0 || !self.has_readings_under(graph, share) {
+            return NOWHERE;
+        }
+        return share;
+    }
+
     /// How long ago the moment under the pointer was.
     /// `share` is 0 at the left edge and 1 at the right one.
     pub fn age_text_under(
@@ -251,9 +284,8 @@ impl Monitor {
         graph: i32,
         share: f32,
     ) -> String {
-        let span: u32 = self.span(graph);
-        // `clamp` keeps a pointer beside the graph inside it.
-        return age_text(((1.0 - share.clamp(0.0, 1.0)) * span as f32).round() as u32);
+        // The number is never negative, so `unsigned_abs` only changes its type.
+        return age_text(self.seconds_under(graph, share).unsigned_abs());
     }
 
     /// What:

@@ -18,6 +18,8 @@ path = "src/main.rs"
 
 [dependencies]
 anyhow = { workspace = true }
+# Dashes that hide no peak.
+monochromatic-dash-layout = { path = "../../dash-layout/core-rust", version = "=0.1.0" }
 # Every number the window draws.
 monochromatic-system-monitor = { path = "../core-rust", version = "=0.1.0" }
 # The clock that keeps running while the computer sleeps, so a night's sleep shows as a gap.

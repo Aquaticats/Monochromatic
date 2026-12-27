@@ -36,8 +36,12 @@
 //!   why graphs cannot be merged and lines cannot be added up
 //! - `shown_line.rs`:
 //!   how a graph shows its lines
+//! - `dashed_outline.rs`:
+//!   lines with dashes
 //! - `drawing.rs`:
 //!   the outlines of a graph
+//! - `limit_line.rs`:
+//!   how close a graph is to a limit
 //! - `merging.rs`:
 //!   merging graphs and taking them apart
 //! - `arranging.rs`:
@@ -119,6 +123,8 @@ mod arrangement;
 mod arranging;
 /// The options the program accepts.
 mod command_line;
+/// Lines with dashes.
+mod dashed_outline;
 /// What the pointer is in the middle of.
 mod doing;
 /// The outlines of a graph.
@@ -151,6 +157,8 @@ mod known_lines;
 mod launcher;
 /// The license notices the program carries.
 mod licenses;
+/// How close a graph is to a limit.
+mod limit_line;
 /// Lines and readings for tests.
 #[cfg(test)]
 mod lines_for_tests;

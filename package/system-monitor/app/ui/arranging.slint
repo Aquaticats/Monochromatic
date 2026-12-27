@@ -72,6 +72,13 @@ export global Arranging {
     // How many steps the width and the height of the page have. The program sets it.
     in-out property <int> whole-page: 1;
 
+    // What a person did just now, or empty text. The number tells two messages with the same words apart.
+    in-out property <string> message;
+    in-out property <int> message-number;
+    // Takes back what the message says, and nothing else.
+    callback take-message-back();
+    callback forget-message();
+
     callback page-size(width: length, height: length, gap: length);
     // Places are dots from the top left corner of the page.
     callback press(is-right: bool, x: length, y: length, shift: bool, control: bool);

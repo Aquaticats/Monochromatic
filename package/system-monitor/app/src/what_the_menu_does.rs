@@ -153,6 +153,29 @@ fn shared<T: PartialEq + Copy>(values: &[T]) -> Option<T> {
     return Some(first);
 }
 
+/// What:
+///     How many graphs were hidden and how many copies removed,
+///     in words.
+fn put_away_text(
+    hidden: usize,
+    removed: usize,
+) -> String {
+    let graphs: String = match hidden {
+        1 => "Graph hidden".to_string(),
+        _ => format!("{hidden} graphs hidden"),
+    };
+    let copies: String = match removed {
+        1 => "Copy removed".to_string(),
+        _ => format!("{removed} copies removed"),
+    };
+    return match (hidden, removed) {
+        (_, 0) => graphs,
+        (0, _) => copies,
+        // The second half of a sentence starts with a small letter.
+        _ => format!("{graphs}, {}", copies.to_lowercase()),
+    };
+}
+
 /// What the menu does to the page.
 impl Page {
     /// The graphs that are selected.
@@ -262,7 +285,7 @@ impl Page {
         let ids: Vec<i32> = self.selected();
         let old: Arrangement = self.arrangement.clone();
         merge(&mut self.arrangement, &ids, &self.known);
-        self.remember(old);
+        self.remember_and_tell(old, format!("{} graphs merged", ids.len()));
         self.select_only(ids[0]);
     }
 
@@ -373,8 +396,10 @@ impl Page {
     pub fn put_selected_away(&mut self) {
         let ids: Vec<i32> = self.selected();
         let old: Arrangement = self.arrangement.clone();
+        // Copies are gone, and the others are only hidden.
+        let removed: usize = spare(&old, &ids).len();
         put_away(&mut self.arrangement, &ids);
-        self.remember(old);
+        self.remember_and_tell(old, put_away_text(ids.len() - removed, removed));
     }
 
     /// The graphs that were put away and whose lines are there.

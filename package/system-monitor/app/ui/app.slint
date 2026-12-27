@@ -8,6 +8,7 @@ import { RightEdge } from "right-edge.slint";
 import { BottomBar, TopBar } from "selecting-bars.slint";
 import { Settings } from "settings.slint";
 import { SettingsPanel } from "settings-panel.slint";
+import { Snackbar } from "snackbar.slint";
 import { Theme } from "theme.slint";
 import { ValuesUnderPointer } from "values-under-pointer.slint";
 
@@ -16,7 +17,7 @@ export { Arranging, Pointer, Readings, Settings, Theme }
 export component App inherits Window {
     in property <[GraphLook]> graphs;
 
-    title: "Monochromatic System Monitor";
+    title: Readings.is-frozen ? "Frozen: Monochromatic System Monitor" : "Monochromatic System Monitor";
     background: Theme.background;
     preferred-width: 1280px;
     preferred-height: 800px;
@@ -125,6 +126,10 @@ export component App inherits Window {
             }
             if event.modifiers.control && (event.text == "," || event.text == "<" || event.text == ";") {
                 Settings.is-open = true;
+                return accept;
+            }
+            if event.modifiers.control && !event.modifiers.alt && !event.modifiers.shift && (event.text == "f" || event.text == "F") {
+                Readings.freeze(!Readings.is-frozen);
                 return accept;
             }
             if event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift) {
@@ -242,7 +247,7 @@ export component App inherits Window {
         text: Settings.problem;
         visible: Settings.problem != "";
     }
-    if Settings.missing != "": ProblemBar {
+    if Settings.missing != "": missing := ProblemBar {
         y: root.height - self.height - root.bar-height;
         width: 100%;
         text: Settings.missing;
@@ -268,6 +273,13 @@ export component App inherits Window {
     }
 
     menu := GraphMenu { }
+
+    // Over the bars that can stand at the bottom.
+    if Arranging.message != "": Snackbar {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 16px - root.bar-height - (Settings.missing == "" ? 0px : problem.height);
+        width: min(root.width - 32px, max(self.preferred-width, 260px));
+    }
 
     if Pointer.graph >= 0 && Arranging.doing == Doing.nothing: ValuesUnderPointer {
         // The settings cover the right side.

@@ -213,6 +213,9 @@ pub fn show_page(
     arranging.set_landing_mark(place_of(landing_mark));
     arranging.set_new_outline(place_of(page.new_outline().unwrap_or_default()));
     arranging.set_drag_text(drag_text(page).into());
+    arranging.set_message(page.message().unwrap_or_default().into());
+    // `cast_signed` reads the same bits as a number with a sign, because the window knows no other kind.
+    arranging.set_message_number(page.change().cast_signed());
     arranging.set_choices(choices_of(page));
     arranging.set_common_span(state.monitor.common_span_text().into());
     let mut hidden: Vec<HiddenGraph> = Vec::new();
