@@ -3717,7 +3717,39 @@ so the job result the status job reads covers every leg as it does for two GitHu
 Each leg records its part of the pass as `part=<index>/<total>`,
 and the plan joins the parts when every one is present.
 
-MEASUREMENT_PLACEHOLDER
+The 75 crates of run 52071599303,
+dispatched by hand with only `rust-tests` and `rust-lint`,
+took two Namespace machines on branch `perf/monorepo-task-core-exec-two-namespace-machines-for-a-long-rust-job`
+in runs 52083386231 (the first,
+filling the volumes) and 52087038391 (the measurement),
+both at commit `ee0fb526432`:
+
+- The Rust tests job:
+  leg 1 ended in 563 and 813 seconds,
+  its test step in 414 and 674 seconds,
+  where its crates' own times add to 877 and 1,804 seconds
+  and the longest is 158.8 seconds (`package/chromapm/cli`) in the first run
+  and 265.8 seconds (`package/ide/app`) in the second;
+  leg 2 ended in 331 and 345 seconds,
+  its test step in 239 and 256 seconds,
+  where its crates add to 970 and 1,002 seconds
+  and the longest is 238.4 and 255.9 seconds (`package/music-player/desktop-app`).
+  One machine took 1,215 seconds for the same crates in run 52071599303,
+  so leg 1 in the measurement ended 33.1 percent sooner,
+  three seconds short of a third.
+- Clippy:
+  leg 1 ended in 155 and 157 seconds,
+  its lint step in 44 and 49 seconds;
+  leg 2 ended in 165 and 408 seconds,
+  its lint step in 47 and 302 seconds,
+  where one machine took 974 seconds in run 52071599303.
+
+Each leg takes the same listed sum,
+3,862 and 3,861 seconds for the 75 crates,
+but the times beside other crates are not the listed one-after-another times,
+so the real work differed between the legs (1,804 against 1,002 seconds of tests in the measurement).
+Another run's leg 1 took 1,052 seconds (run 52084566887),
+and its crates' listed sums are what the cut still balances.
 
 ### The Rust lint check
 
