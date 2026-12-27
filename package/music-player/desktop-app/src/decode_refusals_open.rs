@@ -32,7 +32,7 @@ pub(crate) fn open_if_refused(
         cause = %native_error,
         page = %entry.proof.page,
         proof = %proof_heading(entry.proof),
-        "Symphonia refused a file for a listed missing element; using installed FFmpeg"
+        "Symphonia refused a file for a listed refusal; using installed FFmpeg"
     );
     return ffmpeg::open(path, ffmpeg::Selection::first_sound_track(), native_error);
 }

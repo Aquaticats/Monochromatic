@@ -23,6 +23,7 @@ use symphonia::core::formats::{
     well_known::{
         FORMAT_ID_FLAC,
         FORMAT_ID_MKV,
+        FORMAT_ID_WAVE,
     },
 };
 
@@ -64,6 +65,18 @@ const PROOF_FLAC_SAMPLE_RATE: Proof = Proof {
     page: "doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md",
     heading: "### 768 kHz: a bound of 655,350 Hz on the 20-bit STREAMINFO field",
 };
+/// The proof page of the extra refusals recommended for the player's list.
+const PROOF_PLANNING: &str = "doc/planning/which-files-symphonia-refuses-and-ffmpeg-reads.md";
+/// The Matroska missing Tracks element proof.
+const PROOF_MKV_MISSING_TRACKS: Proof = Proof {
+    page: PROOF_PLANNING,
+    heading: "### Matroska with junk bytes after an unknown-size Segment header",
+};
+/// The WAV IMA ADPCM 3 bits proof.
+const PROOF_WAV_IMA_ADPCM: Proof = Proof {
+    page: PROOF_PLANNING,
+    heading: "### WAV IMA ADPCM with `wBitsPerSample` 3",
+};
 
 /// The section heading of an entry's proof page.
 pub(crate) fn proof_heading(proof: Proof) -> &'static str {
@@ -77,6 +90,8 @@ pub(crate) enum RefusalFormat {
     Matroska,
     /// Symphonia's FLAC reader.
     Flac,
+    /// Symphonia's WAV reader.
+    Wave,
 }
 
 /// Matching a `RefusalFormat` against Symphonia's format identifier.
@@ -89,18 +104,9 @@ impl RefusalFormat {
         return match self {
             RefusalFormat::Matroska => format == FORMAT_ID_MKV,
             RefusalFormat::Flac => format == FORMAT_ID_FLAC,
+            RefusalFormat::Wave => format == FORMAT_ID_WAVE,
         };
     }
-}
-
-/// One fact the file states about itself.
-/// `None` on a field means the entry does not constrain that field.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct FileFact {
-    /// Bits per sample the file declares.
-    pub(crate) bits_per_sample: Option<u32>,
-    /// Sample rate in hertz the file declares.
-    pub(crate) sample_rate: Option<u32>,
 }
 
 /// The two kinds of proven reason.
@@ -111,13 +117,11 @@ pub(crate) enum RefusalKind {
         /// Exact refusal text Symphonia answers with.
         words: &'static str,
     },
-    /// The file states `file_says`,
-    /// while Symphonia decodes `decodes_wrongly` without an error.
+    /// The file declares `bits_per_sample`,
+    /// while Symphonia decodes it wrongly without an error.
     FileSaysWronglyDecoded {
-        /// Facts the file declares about itself.
-        file_says: FileFact,
-        /// Facts under which Symphonia decodes that file wrongly.
-        decodes_wrongly: FileFact,
+        /// Bits per sample the file declares.
+        bits_per_sample: u32,
     },
 }
 
@@ -130,17 +134,6 @@ pub(crate) struct ProvenRefusal {
     pub(crate) kind: RefusalKind,
     /// Page and heading that prove the entry.
     pub(crate) proof: Proof,
-}
-
-/// Comparing a declared fact with one optional constrained value.
-fn fact_admits(
-    expected: Option<u32>,
-    actual: Option<u32>,
-) -> bool {
-    return match expected {
-        Some(wanted) => actual == Some(wanted),
-        None => true,
-    };
 }
 
 /// Matching entries against probe answers and file facts.
@@ -166,46 +159,29 @@ impl ProvenRefusal {
         return matches!(self.kind, RefusalKind::Answer { words: listed } if listed == words);
     }
 
-    /// Whether the probed format and the file's declared facts match this entry.
+    /// Whether the probed format and the file's declared bits per sample match this entry.
     pub(crate) fn matches_file(
         &self,
         format: FormatId,
         audio: &AudioCodecParameters,
     ) -> bool {
-        return self.matches_file_facts(format, audio.bits_per_sample, audio.sample_rate);
-    }
-
-    /// Whether the probed format and declared bit depth and rate match this entry.
-    pub(crate) fn matches_file_facts(
-        &self,
-        format: FormatId,
-        bits_per_sample: Option<u32>,
-        sample_rate: Option<u32>,
-    ) -> bool {
         let RefusalKind::FileSaysWronglyDecoded {
-            file_says,
-            decodes_wrongly,
+            bits_per_sample,
         } = self.kind
         else {
             return false;
         };
-        if !self.format.names(format) {
-            return false;
-        }
-        let says = fact_admits(file_says.bits_per_sample, bits_per_sample)
-            && fact_admits(file_says.sample_rate, sample_rate);
-        let wrong = fact_admits(decodes_wrongly.bits_per_sample, bits_per_sample)
-            && fact_admits(decodes_wrongly.sample_rate, sample_rate);
-        return says && wrong;
+        return self.format.names(format) && audio.bits_per_sample == Some(bits_per_sample);
     }
 }
 
-/// Every proven entry:
-/// the Matroska missing-element answers from the proof page
+/// Every proven entry,
+/// one per proof page heading:
+/// the Matroska missing-element answers,
+/// the FLAC 768 kHz answer,
+/// the Matroska missing Tracks answer,
+/// the WAV IMA ADPCM answer,
 /// and the FLAC 32-bit file-fact entry.
-/// Future entries go here,
-/// one per proof page on main.
-/// another container format adds its `RefusalFormat` variant.
 pub(crate) const PROVEN_REFUSALS: &[ProvenRefusal] = &[
     ProvenRefusal {
         format: RefusalFormat::Matroska,
@@ -320,16 +296,23 @@ pub(crate) const PROVEN_REFUSALS: &[ProvenRefusal] = &[
         proof: PROOF_FLAC_SAMPLE_RATE,
     },
     ProvenRefusal {
+        format: RefusalFormat::Matroska,
+        kind: RefusalKind::Answer {
+            words: "mkv: missing Tracks element",
+        },
+        proof: PROOF_MKV_MISSING_TRACKS,
+    },
+    ProvenRefusal {
+        format: RefusalFormat::Wave,
+        kind: RefusalKind::Answer {
+            words: "wav: bits per sample for fmt_adpcm must be 4 bits",
+        },
+        proof: PROOF_WAV_IMA_ADPCM,
+    },
+    ProvenRefusal {
         format: RefusalFormat::Flac,
         kind: RefusalKind::FileSaysWronglyDecoded {
-            file_says: FileFact {
-                bits_per_sample: Some(32),
-                sample_rate: None,
-            },
-            decodes_wrongly: FileFact {
-                bits_per_sample: Some(32),
-                sample_rate: None,
-            },
+            bits_per_sample: 32,
         },
         proof: PROOF_FLAC_32_BIT,
     },

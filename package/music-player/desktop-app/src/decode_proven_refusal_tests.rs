@@ -7,7 +7,6 @@
 use std::path::PathBuf;
 
 use super::{
-    FileFact,
     PROVEN_REFUSALS,
     ProvenRefusal,
     RefusalFormat,
@@ -23,6 +22,7 @@ use crate::decode::{
     ffmpeg,
     open,
 };
+use symphonia::core::codecs::audio::AudioCodecParameters;
 use symphonia::core::formats::well_known::{
     FORMAT_ID_FLAC,
     FORMAT_ID_MKV,
@@ -37,6 +37,8 @@ use symphonia::core::meta::MetadataOptions;
 
 /// EBML Void element ID.
 const EBML_VOID_ID: u64 = 0xEC;
+/// EBML Tracks element ID.
+const TRACKS: u64 = 0x1654_AE6B;
 /// Length in seconds of the invented tone inside the Matroska fixture.
 const INVENTED_DURATION_SECS: f64 = 1.0;
 /// EBML master element IDs descended into while looking for a target.
@@ -46,7 +48,7 @@ const MASTER_ELEMENT_IDS: &[u64] = &[
     0x114D_9B74,
     0x4DBB,
     0x1549_A966,
-    0x1654_AE6B,
+    TRACKS,
     0xAE,
     0xE0,
     0xE1,
@@ -370,11 +372,14 @@ fn proof_page_holds_each_listed_refusal_and_its_heading() {
         .collect();
     assert_eq!(
         matroska_answers.len(),
-        CASES.len(),
+        CASES.len() + 1,
         "every proven Matroska answer has one invented fixture case"
     );
-    for (entry, case) in matroska_answers.iter().zip(CASES) {
-        assert_eq!(entry.listed_answer(), Some(case.answer));
+    for case in CASES {
+        let found = matroska_answers
+            .iter()
+            .any(|entry| return entry.listed_answer() == Some(case.answer));
+        assert!(found, "the Matroska answer `{}` is listed", case.answer);
     }
     assert!(
         PROVEN_REFUSALS.iter().any(|entry| {
@@ -383,6 +388,20 @@ fn proof_page_holds_each_listed_refusal_and_its_heading() {
         }),
         "the FLAC 768 kHz answer entry is on the list"
     );
+    for (format, words) in [
+        (RefusalFormat::Matroska, "mkv: missing Tracks element"),
+        (
+            RefusalFormat::Wave,
+            "wav: bits per sample for fmt_adpcm must be 4 bits",
+        ),
+    ] {
+        assert!(
+            PROVEN_REFUSALS.iter().any(|entry| {
+                return entry.format == format && entry.listed_answer() == Some(words);
+            }),
+            "the `{words}` answer entry is on the list"
+        );
+    }
     assert!(
         PROVEN_REFUSALS
             .iter()
@@ -432,25 +451,33 @@ fn a_file_fact_entry_matches_the_declared_format_and_facts() {
         .find(|entry| return entry.format == RefusalFormat::Flac && entry.listed_answer().is_none())
         .expect("the FLAC 32-bit file-fact entry is on the list");
     let RefusalKind::FileSaysWronglyDecoded {
-        file_says,
-        decodes_wrongly,
+        bits_per_sample,
     } = entry.kind
     else {
         panic!("the FLAC entry is a file-fact entry");
     };
-    assert_eq!(
-        file_says,
-        FileFact {
-            bits_per_sample: Some(32),
-            sample_rate: None,
-        }
-    );
-    assert_eq!(decodes_wrongly, file_says);
-    assert!(entry.matches_file_facts(FORMAT_ID_FLAC, Some(32), Some(44_100)));
-    assert!(entry.matches_file_facts(FORMAT_ID_FLAC, Some(32), Some(96_000)));
-    assert!(!entry.matches_file_facts(FORMAT_ID_FLAC, Some(16), Some(44_100)));
-    assert!(!entry.matches_file_facts(FORMAT_ID_FLAC, None, Some(44_100)));
-    assert!(!entry.matches_file_facts(FORMAT_ID_MKV, Some(32), Some(44_100)));
+    assert_eq!(bits_per_sample, 32);
+    let audio_32 = AudioCodecParameters {
+        bits_per_sample: Some(32),
+        sample_rate: Some(44_100),
+        ..Default::default()
+    };
+    let audio_96 = AudioCodecParameters {
+        bits_per_sample: Some(32),
+        sample_rate: Some(96_000),
+        ..Default::default()
+    };
+    let audio_16 = AudioCodecParameters {
+        bits_per_sample: Some(16),
+        sample_rate: Some(44_100),
+        ..Default::default()
+    };
+    let audio_none = AudioCodecParameters::default();
+    assert!(entry.matches_file(FORMAT_ID_FLAC, &audio_32));
+    assert!(entry.matches_file(FORMAT_ID_FLAC, &audio_96));
+    assert!(!entry.matches_file(FORMAT_ID_FLAC, &audio_16));
+    assert!(!entry.matches_file(FORMAT_ID_FLAC, &audio_none));
+    assert!(!entry.matches_file(FORMAT_ID_MKV, &audio_32));
     assert!(!entry.names_answer("mkv: missing info muxing app"));
     assert_eq!(entry.listed_answer(), None);
 }
@@ -779,4 +806,197 @@ fn flac_768khz_is_refused_with_its_words_and_plays_through_ffmpeg() {
     let current = crate::truepeak::resolve_current(&path).expect("current peak measurement");
     assert!(full.measured_peak.is_finite() && full.measured_peak > 0.0);
     assert!(current.measured_peak.is_finite() && current.measured_peak > 0.0);
+}
+
+/// The committed base WAV fixture.
+fn base_wav_fixture() -> PathBuf {
+    return crate::test_fixture::fixture("tone.wav");
+}
+
+/// A WAV whose RIFF size field is 12 bytes shorter than its chunks.
+fn short_riff_wav(base: &[u8]) -> Vec<u8> {
+    let mut bytes = base.to_vec();
+    assert_eq!(&bytes[..4], b"RIFF");
+    let size = u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]);
+    bytes[4..8].copy_from_slice(&(size - 12).to_le_bytes());
+    return bytes;
+}
+
+/// Set a WAV's RIFF size field to its actual file length minus 8.
+fn set_riff_size_to_file(bytes: &mut [u8]) {
+    assert_eq!(&bytes[..4], b"RIFF");
+    let actual = u32::try_from(bytes.len() - 8).expect("small WAV");
+    bytes[4..8].copy_from_slice(&actual.to_le_bytes());
+}
+
+/// The committed invented IMA ADPCM 3-bit WAV fixture.
+fn ima_adpcm_3_bits_fixture() -> PathBuf {
+    return crate::test_fixture::fixture("invented-ima-adpcm-3bits.wav");
+}
+
+/// A Matroska file with junk after an unknown-size Segment header.
+/// The junk hides the Tracks element from Symphonia's EBML scan.
+fn matroska_with_junk_after_unknown_segment(base: &[u8]) -> Vec<u8> {
+    assert_eq!(&base[40..44], &[0x18, 0x53, 0x80, 0x67]);
+    let mut bytes = Vec::new();
+    bytes.extend_from_slice(&base[..44]);
+    bytes.extend_from_slice(&[0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]);
+    bytes.extend(std::iter::repeat_n(0x0a, 134));
+    bytes.extend_from_slice(&base[52..]);
+    return bytes;
+}
+
+/// A Matroska file with junk after an unknown-size Segment header is refused with its words
+/// and played through FFmpeg.
+#[test]
+fn matroska_missing_tracks_is_refused_with_its_words_and_plays_through_ffmpeg() {
+    let base_path = base_fixture();
+    let base = std::fs::read(&base_path).expect("the invented Matroska fixture");
+    let broken = matroska_with_junk_after_unknown_segment(&base);
+    let error = probe_symphonia(broken.clone()).expect_err("Symphonia refuses missing Tracks");
+    let Error::DecodeError(answer) = error else {
+        panic!("missing Tracks gave `{error:?}`");
+    };
+    assert_eq!(answer, "mkv: missing Tracks element");
+    let entry = proven_refusal(&Error::DecodeError(answer)).expect("missing Tracks is listed");
+    assert_eq!(entry.format, RefusalFormat::Matroska);
+    let path = written_file("junk-segment.mka", &broken);
+    if ffmpeg::installed_ffmpeg().is_none() {
+        tracing::warn!("no FFmpeg is installed, so the missing Tracks fallback cannot run");
+        assert!(matches!(
+            open(&path),
+            Err(PlayerError::Decode(Error::DecodeError(_)))
+        ));
+        return;
+    }
+    let mut base_source = open(&base_path).expect("the control fixture opens");
+    let base_peak = decode_peak(base_source.as_mut());
+    let base_full = crate::truepeak::resolve_full(&base_path).expect("control full peak");
+    let base_current = crate::truepeak::resolve_current(&base_path).expect("control current peak");
+    let mut source = open(&path).expect("missing Tracks opens through FFmpeg");
+    assert!(source.prefers_sequential_analysis());
+    let spec = source.spec();
+    let peak = decode_peak(source.as_mut());
+    assert!((peak - base_peak).abs() < 1e-5);
+    source
+        .seek(spec.duration_secs / 2.0)
+        .expect("missing Tracks seeks");
+    let after_seek = rest(source.as_mut());
+    assert!(!after_seek.is_empty());
+    assert!(after_seek.iter().all(|sample| return sample.is_finite()));
+    drop(source);
+    let full = crate::truepeak::resolve_full(&path).expect("full peak measurement");
+    let current = crate::truepeak::resolve_current(&path).expect("current peak measurement");
+    assert!((full.measured_peak - base_full.measured_peak).abs() < 1e-4);
+    assert!((current.measured_peak - base_current.measured_peak).abs() < 1e-4);
+}
+
+/// The short RIFF answer is not listed because a truncated WAV gives it too.
+#[test]
+fn wav_short_riff_answer_is_not_listed_because_a_truncated_wav_gives_it_too() {
+    let base_path = base_wav_fixture();
+    let base = std::fs::read(&base_path).expect("the base WAV fixture");
+    let broken = short_riff_wav(&base);
+    let error =
+        probe_symphonia_bytes(broken.clone(), "wav").expect_err("Symphonia refuses short RIFF");
+    let Error::DecodeError(answer) = error else {
+        panic!("short RIFF gave `{error:?}`");
+    };
+    assert_eq!(
+        answer,
+        "riff: chunk length exceeds parent (list) chunk length"
+    );
+    assert!(
+        proven_refusal(&Error::DecodeError(answer)).is_none(),
+        "the short RIFF answer is not on the list"
+    );
+    let path = written_file("short-riff.wav", &broken);
+    assert!(
+        open(&path).is_err(),
+        "without a list entry the short RIFF WAV stays refused"
+    );
+    let mut truncated = broken[..broken.len() / 2].to_vec();
+    set_riff_size_to_file(&mut truncated);
+    let error = probe_symphonia_bytes(truncated.clone(), "wav")
+        .expect_err("the damaged WAV is refused too");
+    assert!(
+        matches!(&error, Error::DecodeError(words) if *words == answer),
+        "the damaged WAV gives the same words: {error:?}"
+    );
+    let damaged = written_file("truncated-short-riff.wav", &truncated);
+    assert!(
+        open(&damaged).is_err(),
+        "a truncated WAV giving the short RIFF answer stays refused"
+    );
+}
+
+/// A WAV with IMA ADPCM 3 bits plays through FFmpeg.
+/// A truncated one cannot.
+#[test]
+fn wav_ima_adpcm_3_bits_is_refused_with_its_words_and_plays_through_ffmpeg() {
+    let path = ima_adpcm_3_bits_fixture();
+    let bytes = std::fs::read(&path).expect("the IMA ADPCM fixture");
+    let error = probe_symphonia_bytes(bytes.clone(), "wav").expect_err("Symphonia refuses 3 bits");
+    let Error::DecodeError(answer) = error else {
+        panic!("3 bits gave `{error:?}`");
+    };
+    assert_eq!(answer, "wav: bits per sample for fmt_adpcm must be 4 bits");
+    let entry = proven_refusal(&Error::DecodeError(answer)).expect("IMA 3 bits is listed");
+    assert_eq!(entry.format, RefusalFormat::Wave);
+    if ffmpeg::installed_ffmpeg().is_none() {
+        tracing::warn!("no FFmpeg is installed, so the IMA ADPCM fallback cannot run");
+        assert!(matches!(
+            open(&path),
+            Err(PlayerError::Decode(Error::DecodeError(_)))
+        ));
+    } else {
+        let mut source = open(&path).expect("IMA 3 bits opens through FFmpeg");
+        assert!(source.prefers_sequential_analysis());
+        let spec = source.spec();
+        assert_eq!(spec.rate, 44_100);
+        assert_eq!(spec.channels, 2);
+        let peak = decode_peak(source.as_mut());
+        assert!(peak > 0.0 && peak <= 1.0);
+        source
+            .seek(spec.duration_secs / 2.0)
+            .expect("IMA 3 bits seeks");
+        let after_seek = rest(source.as_mut());
+        assert!(!after_seek.is_empty());
+        assert!(after_seek.iter().all(|sample| return sample.is_finite()));
+        drop(source);
+        let full = crate::truepeak::resolve_full(&path).expect("full peak measurement");
+        let current = crate::truepeak::resolve_current(&path).expect("current peak measurement");
+        assert!(full.measured_peak.is_finite() && full.measured_peak > 0.0);
+        assert!(current.measured_peak.is_finite() && current.measured_peak > 0.0);
+    }
+    let truncated = bytes[..200].to_vec();
+    let error = probe_symphonia_bytes(truncated.clone(), "wav")
+        .expect_err("the truncated IMA WAV is refused too");
+    assert!(
+        matches!(&error, Error::DecodeError(words) if *words == answer),
+        "the truncated IMA WAV gives the same words: {error:?}"
+    );
+    let damaged = written_file("truncated-ima-3-bits.wav", &truncated);
+    assert!(
+        open(&damaged).is_err(),
+        "a truncated IMA WAV that gives the listed words is still told it cannot be played"
+    );
+}
+
+/// Probe bytes with Symphonia alone and the named extension.
+fn probe_symphonia_bytes(
+    bytes: Vec<u8>,
+    extension: &str,
+) -> Result<(), Error> {
+    let stream = MediaSourceStream::new(Box::new(std::io::Cursor::new(bytes)), Default::default());
+    let mut hint = Hint::new();
+    hint.with_extension(extension);
+    let format = symphonia::default::get_probe().probe(
+        &hint,
+        stream,
+        FormatOptions::default(),
+        MetadataOptions::default(),
+    )?;
+    drop(format);
+    return Ok(());
 }
