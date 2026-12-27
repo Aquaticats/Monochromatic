@@ -805,12 +805,13 @@ D190 requires the format,
 the exact words Symphonia answers with,
 and a page that proves the file is valid or that the missing entry is not
 needed.
-The owner on 2026-12-26 added that the FLAC 32-bit wrong decode sits on the
-list keyed by what the file says of itself
+For a file that plays with the wrong sound,
+D190 keys the entry by what the file says of itself
 (format FLAC,
 32 bits per sample)
 and not by an error,
-because Symphonia reports success while writing wrong samples.
+because Symphonia reports success while writing wrong samples
+(that part of D190 is **Written by Claude**).
 **Written by Claude**:
 the following entries meet that bar for the player's installed FFmpeg path
 and are recommended for its list:
