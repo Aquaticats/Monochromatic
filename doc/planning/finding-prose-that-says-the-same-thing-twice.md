@@ -482,8 +482,136 @@ the lengths and the share of common words.
 
 So the two limits are nearly reached on the clear cases and not on the doubtful ones.
 [The rule and its cut-off](finding-prose-that-says-the-same-thing-twice-evidence/rule-frozen-before-the-fourth-sample.json)
-are frozen for a fourth sample,
-which decides whether that holds.
+were frozen for a fourth sample of 1000 new candidates,
+320 of them judged.
+It missed none of the 49 places that both judges call mostly the same,
+and 7.6 percent of what it showed was wrong.
+
+"Mostly the same" means that about half of the shorter place is repeated,
+but the rule averaged over all its statements.
+With the best matching half of the statements instead,
+every variant tried stays within both limits on the clear cases,
+always tested on files it had not seen:
+887 judged pairs of the samples two to four,
+161 clear repeats and 188 clear others.
+That idea came after the samples were read,
+so a fifth sample had to confirm it.
+
+### The method for places
+
+1.  A place is the text below one heading,
+    made of its paragraphs of at least 12 words,
+    cut before it passes 400 words,
+    and left out under 40 words.
+2.  `voyage-4-large` gives each place a vector.
+    Its ten nearest places in other files with a similarity of 0.5 or more are candidates.
+3.  `rerank-3-lite` is asked in both directions whether the other place says it again:
+    the instruction `once`.
+    Pairs whose higher score is 0.62 or more go on.
+    The query is this sentence,
+    a line break,
+    `Text: ` and the place:
+    "Relevant means that the document says again what the text says,
+    in any wording,
+    so that a person who looks after both would write it only once."
+4.  `rerank-2.5` is asked the same.
+    Pairs from 0.54 up go on.
+5.  Each statement of the shorter place is put to `rerank-3-lite` with the whole longer place,
+    and each statement of the longer one with the whole shorter place:
+    the instruction `says`.
+    The query is built the same way from
+    "Relevant means that the document says what the text says,
+    in any wording.
+    The document may say much more.
+    A document that only has the same subject,
+    or says something else about it,
+    is not relevant."
+    The signal is the word-weighted average of the best matching half of the shorter place,
+    and of as many words of the longer one.
+6.  [The rule](finding-prose-that-says-the-same-thing-twice-evidence/rule-for-places.json)
+    weighs these with the ratio of the lengths,
+    the logarithm of the shorter length and the share of common words.
+    Pairs from -0.25 up are shown.
+    [Worked examples](finding-prose-that-says-the-same-thing-twice-evidence/rule-for-places-worked-examples.json)
+    hold every number of 40 pairs.
+7.  The report is one list,
+    the strongest result first,
+    and each hit shows the statement of each place that the other one repeats most clearly.
+
+The rule was fitted on all 1524 judged pairs.
+The earlier fit,
+with the cut-off -0.2,
+stands in the Git history of its file,
+and the next paragraphs measure that one.
+
+On the clear cases of samples two to four this is 4.3 percent wrong and 96.7 percent found.
+By Sonnet's answers alone,
+doubtful pairs included,
+it is 9.4 percent wrong and 93.4 percent found.
+Any cut-off from -0.1 to -0.3 stays within both limits on the clear cases.
+
+The fifth sample did not confirm it.
+The rule and its cut-offs were committed before the sample was drawn:
+1000 new candidates,
+356 of them judged by both judges.
+
+- On the clear cases 5.9 percent of what it showed was wrong,
+  and it found 94.7 percent.
+  Drawing the judged pairs again puts the wrong share between 3.4 and 8.6 percent,
+  and the found share between 86.5 and 100 percent.
+- By Sonnet's answers alone it is 9.4 percent wrong and 90.8 percent found,
+  by DeepSeek's alone 9.1 and 87.0.
+- All but one of the 17 clearly wrong pairs have a result under 0.25,
+  close to the cut-off.
+
+So the rule was near both limits and held neither for certain.
+
+Refitted on all 1524 judged pairs,
+the same signals do better than the fifth sample alone suggests.
+Each of the samples two to five was tested with a rule and a cut-off that came from the other samples only.
+
+- On the clear cases 4.0 percent is wrong,
+  between 2.4 and 5.7 when the pairs are drawn again,
+  and 96.0 percent is found,
+  between 92.0 and 99.0.
+- By Sonnet's answers alone it is 8.4 percent wrong and 92.0 percent found,
+  by DeepSeek's alone 6.9 and 89.1.
+- `rerank-3` and `rerank-2.5` for the statements,
+  shared rare words,
+  shared runs of three words and the distance to other neighbours change these numbers by less than that spread.
+
+The clear cases leave out most of what is shown.
+Of the shown pairs,
+weighed by how common they are:
+
+- 23 percent are mostly the same for both judges,
+  and 16 percent for one of them.
+- 50 percent share one point only for both judges.
+- 7 percent are no repeat for one judge,
+  and 4 percent for both.
+
+Where both judges see at least one shared point,
+51 percent of the pairs are shown.
+So the limits hold only while a pair with one shared point is neither wrong when shown nor missed when not.
+The rule shows 11.3 percent of the candidates,
+about 23,000 pairs of places in the repository.
+The owner was asked on 2026-12-26 whether two places that share one point and otherwise say different things are a repeat,
+and chose "A:
+Show it,
+but don't score it".
+The option also said that the tool would then be built and that the first full run costs about 17 US dollars.
+
+What these numbers leave out:
+
+- Two places that share one point only count as neither wrong nor missed.
+- Repeats beyond the ten nearest places are not measured.
+- The first run over the repository costs about 17 US dollars at list price:
+  5.0 for the first pass,
+  4.2 for the second,
+  7.3 for the statements and 0.8 for the vectors.
+  Asking `rerank-3` for the statements as well would make it about 45,
+  for 3.0 instead of 4.0 percent wrong at 95 percent found.
+
 Nothing of this is in the tool yet;
 only the minimum of 40 words is.
 

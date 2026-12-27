@@ -18,7 +18,14 @@ import {
   sep
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
-import { gpuArguments } from './gpu-arguments.ts';
+import {
+  guardFeatureArguments,
+  guardPodmanArguments,
+  guardRenderModeLine,
+  guardRenderModeOf,
+  hostHasGraphicsCard,
+  resolveGuardCache
+} from './guard-inspection-container.ts';
 import { ranOneTest } from './nextest-run-summary.ts';
 import {
   cases,
@@ -50,18 +57,28 @@ const privateRoot = join(
 if (((await stat(privateRoot))
   .mode
   & PRIVATE_GROUP_OTHER_BITS) !== 0) throw new Error(`Guard scratch root must exclude group and other permissions: ${  privateRoot}`);
-if (((process.env
-  .usage_cache
-  === undefined) || (process.env
-    .usage_cache
-    === ''))) throw new Error('Provide the disposable Cargo target-cache directory');
 /**
- The cache value.
+ The cache value, defaulting to a folder under the package's target folder.
  */
-const cache = (await realpath(process.env
-  .usage_cache));
-if ((!cache.startsWith((await realpath(privateRoot)) + sep)) || (!(await stat(cache))
-  .isDirectory())) throw new Error(`Target cache must be a disposable directory below ${  privateRoot}`);
+const cache = (await resolveGuardCache({
+  value: process.env
+    .usage_cache
+    ?? '',
+  privateRoot,
+  packageFolder: process.cwd()
+}));
+/**
+ Whether the container renders through the hardware GPU or the CPU test feature.
+ */
+const renderMode = guardRenderModeOf({
+  hasGraphicsCard: await hostHasGraphicsCard(),
+  needsGraphics: true
+});
+console.log(guardRenderModeLine(renderMode));
+/**
+ The cargo feature arguments added only when the CPU Vulkan adapter is used.
+ */
+const featureArguments = guardFeatureArguments(renderMode);
 /**
  A private Cargo home copy keeps disposable builds off the shared volume's package-cache lock.
  */
@@ -230,6 +247,7 @@ async function run({
       'nextest',
       'run',
       '--offline',
+      ...featureArguments,
       '--bin',
       'monochromatic-ide',
       '--filter-expr',
@@ -252,30 +270,15 @@ async function run({
    */
   const result = (await spawnProcess({
     program: 'podman',
-    args: [
-      'run',
-      '--rm',
-      '--network=none',
-      ...containerLimits.limitArguments,
-      '--security-opt',
-      'label=disable',
-      '--volume',
-      `${source  }:/work`,
-      '--volume',
-      `${cache  }:/work/target`,
-      '--volume',
-      `${cargoHome  }:/cargo`,
-      '--workdir',
-      '/work',
-      ...containerLimits.environmentArguments,
-      '--env',
-      'SLINT_EMIT_DEBUG_INFO=1',
-      ...gpuArguments,
-      '--env',
-      'HELIX_RUNTIME=/work/target/debug/runtime',
-      'localhost/monochromatic/ide',
-      ...command,
-    ],
+    args: guardPodmanArguments({
+      source,
+      cache,
+      cargoHome,
+      packageFolder: origin,
+      containerLimits,
+      renderMode,
+      command,
+    }),
     options: {
       encoding: 'utf8',
       maxBuffer: 16 * BYTES_PER_KIBIBYTE

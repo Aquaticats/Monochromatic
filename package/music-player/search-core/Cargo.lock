@@ -263,6 +263,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 
 [[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -338,6 +342,7 @@ dependencies = [
  "icu_locale_fallback",
  "icu_normalizer",
  "icu_provider",
+ "monochromatic-waiting-in-tests",
  "tracing",
  "unicode-normalization",
  "uniffi",

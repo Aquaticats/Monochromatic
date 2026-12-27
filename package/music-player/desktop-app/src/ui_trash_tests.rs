@@ -66,7 +66,7 @@ use crate::ui_test_support::{
 
 /// How long a played call waits for the test's answer before it gives up,
 /// so a test of a window that does wait ends and fails instead of hanging.
-const PLAYED_PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
+const PLAYED_PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 
 /// How long a test leaves a request that must stay in line the chance to start:
 /// a thread starts in well under a millisecond on an idle machine.
@@ -321,7 +321,7 @@ fn the_end_waits_for_a_move_that_answers_late() {
         .send(())
         .expect("the answering thread waits for the end");
     assert!(
-        wait_for_the_line_to_end(ended, crate::time_limits_for_tests::A_HANG),
+        wait_for_the_line_to_end(ended, monochromatic_waiting_in_tests::A_HANG),
         "the move was finished"
     );
     assert_eq!(

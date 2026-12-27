@@ -11,17 +11,19 @@
 //! export class LoadAndPressure { read({ folders, seconds, sheet }): void }
 //! ```
 
-/// The description of a line and the places of the groups.
+/// The description of a line and the place of its first graph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Unit, place } from './a_line.ts';
+/// import { type FirstGraph, FirstPlace, type Line, Part, Shows, type Unit } from './a_line.ts';
 /// ```
 use crate::a_line::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
+    Shows,
     Unit,
-    place,
 };
 /// Where the kernel's files are.
 ///
@@ -91,7 +93,13 @@ pub struct LoadAndPressure {
     waited: Counters,
 }
 
-/// Writes the three averages of the load.
+/// What:
+///     Writes the load,
+///     averaged over one minute.
+///     The kernel also gives averages over 5 and 15 minutes.
+/// Why:
+///     Those two are the past of this one,
+///     and the graph shows the past itself.
 fn read_load(
     folders: &KernelFolders,
     sheet: &mut Sheet,
@@ -103,36 +111,30 @@ fn read_load(
             return;
         }
     };
-    for (key, name, value) in [
-        ("load/1", "1 minute", load.one),
-        ("load/5", "5 minutes", load.five),
-        ("load/15", "15 minutes", load.fifteen),
-    ] {
-        sheet.put(
-            Line {
-                key: key.to_string(),
-                name: name.to_string(),
-                about: "Programs that run or wait to run, averaged".to_string(),
-                unit: Unit::Tasks,
-                adds_up_to: None,
-                shares_of_the_whole: 1,
-                is_used_space: false,
-                // The other two are the past of this one.
-                is_headline: key == "load/1",
-                first_graph: FirstGraph {
-                    key: "load".to_string(),
-                    title: "Load".to_string(),
-                    stacked: false,
-                    place: place::LOAD,
-                },
+    sheet.put(
+        Line {
+            key: "load/1".to_string(),
+            name: "1 minute".to_string(),
+            about: "Programs that run or wait to run, averaged over one minute".to_string(),
+            unit: Unit::Tasks,
+            adds_up_to: None,
+            shares_of_the_whole: 1,
+            is_used_space: false,
+            is_headline: false,
+            first_graph: FirstGraph {
+                key: "load".to_string(),
+                title: "Load".to_string(),
+                stacked: false,
+                place: FirstPlace::of(Part::Processor, "", Shows::Operations),
             },
-            Reading {
-                // `f64::from` widens the smaller number type without losing anything.
-                value: f64::from(value),
-                top: None,
-            },
-        );
-    }
+        },
+        Reading {
+            // `f64::from` widens the smaller number type without losing anything.
+            value: f64::from(load.one),
+            // Any number of programs can wait, so the load has no limit.
+            top: None,
+        },
+    );
 }
 
 /// The methods of the reader.
@@ -150,15 +152,12 @@ impl LoadAndPressure {
         sheet: &mut Sheet,
     ) {
         read_load(folders, sheet);
-        for (position, (file, title)) in [
-            ("cpu", "Processor pressure"),
-            ("memory", "Memory pressure"),
-            ("io", "Disk pressure"),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            self.read_pressure(folders, seconds, sheet, file, title, position as u32);
+        for (file, title, part) in [
+            ("cpu", "Processor pressure", Part::Processor),
+            ("memory", "Memory pressure", Part::Memory),
+            ("io", "Disk pressure", Part::Disk),
+        ] {
+            self.read_pressure(folders, seconds, sheet, file, title, part);
         }
     }
 
@@ -170,7 +169,7 @@ impl LoadAndPressure {
         sheet: &mut Sheet,
         file: &str,
         title: &str,
-        position: u32,
+        part: Part,
     ) {
         let path: std::path::PathBuf = folders.proc.join("pressure").join(file);
         let pressure: MemoryPressure = match MemoryPressure::from_file(path) {
@@ -203,7 +202,7 @@ impl LoadAndPressure {
                         key: format!("pressure/{file}"),
                         title: title.to_string(),
                         stacked: false,
-                        place: place::PRESSURE + position,
+                        place: FirstPlace::of(part, "", Shows::Waiting),
                     },
                 },
                 Reading {

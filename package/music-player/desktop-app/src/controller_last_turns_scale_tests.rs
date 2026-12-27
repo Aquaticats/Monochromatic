@@ -141,7 +141,8 @@ impl Measured {
         what: &str,
         ready: impl Fn(&Controller) -> bool,
     ) {
-        let deadline: Instant = Instant::now() + Duration::from_secs(900);
+        // A whole large library is opened under this wait, which is long work and not one answer.
+        let deadline: Instant = Instant::now() + monochromatic_waiting_in_tests::A_HANG * 3;
         while !ready(&self.controller) {
             self.poll();
             assert!(

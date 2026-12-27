@@ -5,7 +5,7 @@ use super::*;
 /// Import the channel that holds a thread back.
 use std::sync::mpsc;
 
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 #[test]
 fn a_thread_that_does_not_end_is_left_after_the_stated_time() {

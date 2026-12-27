@@ -6718,10 +6718,6 @@ the words and how it is built.
   with everything in it.
   When a drive is slow it opens as tall as the window allows and says that it is reading,
   so nothing moves when the rows come.
-bash-output-filter:
-  output passed the filter's 120000-byte bound,
-  forwarding 169061 bytes after it unfiltered
-
 ### D189. Show in file manager selects the song (2026-12-26T20:53:03-05:00)
 
 The owner:

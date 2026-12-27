@@ -84,6 +84,18 @@ pub struct Held {
     pub alt: bool,
 }
 
+/// What:
+///     What a person did just now,
+///     in words,
+///     with the change it belongs to.
+#[derive(Clone, Debug)]
+struct Done {
+    /// The words.
+    text: String,
+    /// The number of the change.
+    change: u32,
+}
+
 /// The page.
 #[derive(Debug, Default)]
 pub struct Page {
@@ -113,6 +125,14 @@ pub struct Page {
     version: u32,
     /// Goes up with each change a person makes.
     steps: u32,
+    /// What:
+    ///     Goes up each time another change becomes the one that `undo` takes back.
+    /// Why:
+    ///     `steps` does not tell:
+    ///     a change of the settings file can be taken back too and is no step of its own.
+    change: u32,
+    /// What a person did last that is worth a message.
+    done: Option<Done>,
 }
 
 /// The methods of the page.
@@ -366,8 +386,62 @@ impl Page {
             self.before.remove(0);
         }
         self.after.clear();
+        self.change = self.change.wrapping_add(1);
         self.steps = self.steps.wrapping_add(1);
         self.look_again();
+    }
+
+    /// What:
+    ///     Remembers a change like `remember`,
+    ///     and says in words what it was.
+    ///     A change that changed nothing is not worth a word.
+    pub(crate) fn remember_and_tell(
+        &mut self,
+        old: Arrangement,
+        text: String,
+    ) {
+        let before: u32 = self.change;
+        self.remember(old);
+        if self.change != before {
+            self.done = Some(Done {
+                text,
+                change: self.change,
+            });
+        }
+    }
+
+    /// What:
+    ///     What a person did just now,
+    ///     or `None` as soon as anything else was done or taken back.
+    /// Why:
+    ///     The message offers to take the change back,
+    ///     and must never take back another one.
+    pub fn message(&self) -> Option<&str> {
+        return match &self.done {
+            Some(done) if done.change == self.change => Some(&done.text),
+            _ => None,
+        };
+    }
+
+    /// The number of the newest change.
+    /// A message with another number is another message,
+    /// also when it has the same words.
+    pub fn change(&self) -> u32 {
+        return self.change;
+    }
+
+    /// Takes back what the message says,
+    /// and nothing when the message is out of date.
+    pub fn take_the_message_back(&mut self) {
+        if self.message().is_some() {
+            self.undo();
+        }
+    }
+
+    /// Lets the message go.
+    /// The change can still be taken back in every other way.
+    pub fn forget_the_message(&mut self) {
+        self.done = None;
     }
 
     /// Whether there is a change to take back.
@@ -402,6 +476,7 @@ impl Page {
     /// A line may have been found since that arrangement,
     /// and needs a graph in it too.
     fn after_a_step(&mut self) {
+        self.change = self.change.wrapping_add(1);
         self.steps = self.steps.wrapping_add(1);
         self.arrangement.learn(&self.known);
         self.look_again();
@@ -418,7 +493,7 @@ impl Page {
         // The names go on counting, because the window still knows the old graphs by theirs.
         self.arrangement.graphs.clear();
         self.arrangement.learn(&self.known);
-        self.remember(old);
+        self.remember_and_tell(old, "Layout reset".to_string());
     }
 }
 

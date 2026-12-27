@@ -709,7 +709,7 @@ fn an_opened_folder_is_read_once_also_with_the_watcher() {
     );
     rig.put("two/deeper/c.flac", "tone.wav");
     assert!(
-        told.recv_timeout(crate::time_limits_for_tests::A_HANG)
+        told.recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .is_ok(),
         "a song added in a folder below is told"
     );

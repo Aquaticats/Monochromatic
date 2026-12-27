@@ -70,9 +70,9 @@ use crate::Started;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { A_HANG } from '../time_limits_for_tests';
+/// import { A_HANG } from 'monochromatic_waiting_in_tests';
 /// ```
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 /// Imports the owned string,
 /// wide-string builder and path type for exact UTF-16 fixtures.
 /// What:

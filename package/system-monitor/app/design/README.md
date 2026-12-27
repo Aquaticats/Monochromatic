@@ -2,8 +2,8 @@
 
 What the owner decided about the page,
 what was measured for it,
-and what is still to build.
-Nothing here is in the program yet.
+and how it was built.
+Everything here is in the program since 2026-12-26.
 
 ## The owner's decisions of 2026-12-26
 
@@ -37,6 +37,17 @@ Quoted from the chat:
   "we can and should do better than pretext,
   especially on perf".
 
+- What to build,
+  through the question tool:
+  "Everything (Recommended)",
+  which was this record and the rest of the brief:
+  twelfths,
+  the order by device,
+  the same moment on every graph,
+  freezing with a visible sign,
+  the load of one minute,
+  tighter scales and a message that takes a change back.
+
 Everything below is **Written by Claude** and open to the owner's veto.
 
 ## The red line
@@ -58,7 +69,10 @@ Everything below is **Written by Claude** and open to the owner's veto.
   a shadow takes more than half a second to draw at first without a graphics card
   (`ui/values-under-pointer.slint`).
 - Above the limit the scale grows and the line stays where the limit is.
-  Today `down` in `src/drawing.rs` flattens such readings at the top.
+
+- Of several lines with limits of their own the one closest to its limit decides,
+  and the line stands at that limit.
+  The rule is `src/limit_line.rs`.
 
 ### Where limits come from
 
@@ -81,6 +95,7 @@ Everything below is **Written by Claude** and open to the owner's veto.
   For the Ryzen 9 7950X
   [it is 95 °C](https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-9-7950x.html).
   A model that is not in the table has no limit.
+  `core-rust/bin/highest-temperatures-amd-publishes.ts` writes the table from AMD's list.
 - Clock speeds:
   `cpuinfo_max_freq` for threads,
   the last level of `pp_dpm_sclk` and `pp_dpm_mclk` for AMD graphics cards.
@@ -111,6 +126,12 @@ partly while this work compiled:
   of the whole processor in 6%.
 - Everything else with a limit stayed below 90%,
   apart from single seconds of the graphics card's use.
+
+The built program showed one more:
+the memory of the owner's RX 7600 runs at the highest of its clock speeds most of the time,
+so the clock graph of that card is fully lit even while the card has little to do.
+That follows from "No leaving out anything",
+and only the owner can say whether it should stay.
 
 ## The colours of the lines
 
@@ -164,6 +185,8 @@ which are counted along the line whatever they hit.
 
 ### Measured
 
+### The prototype
+
 Real readings of the owner's computer at the two sizes a graph has on its screens,
 three patterns,
 on that computer while it was busy.
@@ -190,13 +213,75 @@ Middle values of all lines:
   2,300 ns for a dashed line and 1,370 ns for a solid one.
   This is the larger part of the cost now.
 
-What the additional points and the light cost the renderer is not measured.
+- One redraw of a full screen with 48 graphs,
+  processor time of the prototype,
+  four rounds in turns:
+  7.7 ms with solid lines,
+  8.9 ms with ordinary dashes,
+  8.9 ms with this layout
+  and 9.3 ms with this layout and every graph lit.
+  The same solid lines measured twice differed by up to 9% from their mean.
+  The program redraws once a second,
+  so the most expensive case adds 0.16% of one processor thread.
+  The time of the graphics card is not measured.
+
+### The finished crate
+
+The first comparison ran on other lines than these,
+so the prototype,
+the finished crate and Slint's dashes took turns on the same ones:
+the readings of the page to look at,
+at two sizes,
+with 183 points and gaps in the middle line.
+Middle values of four rounds:
+
+- One new reading:
+  12 ns for both.
+- A whole line:
+  1,470 ns for the crate,
+  1,270 ns for the prototype and 2,700 ns for Slint's dashes.
+- What a pen has to do for a whole line:
+  330 ns.
 
 ### Limits
 
 Where several lines jump up and down every two dots,
 no pattern tells them apart without colour.
 The line under the pointer still gets thicker.
+
+## The rest of the brief
+
+- The first place of a graph is the part of the computer,
+  the device and what the graph shows (`FirstPlace` in `core-rust/src/a_line.rs`).
+  Each reader builds it from what it knows.
+  Everything about a graphics card stands together because both of its readers know the address of its slot,
+  and the temperature of the Wi-Fi chip stands beside its connection because both are on the same device.
+- A scale ends at 1,
+  1.2,
+  1.5,
+  2,
+  2.5,
+  3,
+  4,
+  5,
+  6 or 8 with zeros after it.
+  No graph is more than a third empty above its highest reading,
+  apart from the least scale each unit has.
+- The previous scale is not held on to:
+  a peak keeps the scale up for as long as the graph shows it.
+- A frozen view is a copy of the past readings.
+  Reading goes on behind it with the same limit of memory.
+- The message at the bottom belongs to one change.
+  `Page::steps` could not tell whether that is still the newest one,
+  because a changed settings file is no step and can be taken back too.
+
+## Page to look at
+
+[Dashes and the glowing limit](2026-12-26-dashes-and-the-glowing-limit.html) plays the real readings with both kinds of dashes,
+marks each hidden peak,
+and has a slider for the limit line.
+The browser draws it,
+not the program's renderer.
 
 ## Pictures
 
@@ -211,6 +296,8 @@ which is as it was read.
 - [Red line, dark](screenshots/2026-12-26-red-line-and-dashes/red-line-from-88-percent-to-over-the-limit-dark.png)
   and [light](screenshots/2026-12-26-red-line-and-dashes/red-line-from-88-percent-to-over-the-limit-light.png)
 
-The prototype's source is beside them as text:
-[the layout](evidence/dash-layout-prototype.rs.txt)
-and [its measurement](evidence/dash-layout-measurement.rs.txt).
+- [The built program with the pointer on the first graph](screenshots/2026-12-26-built/pointer-on-the-processor.png):
+  every graph marks the same moment
+
+The prototype became [`package/dash-layout/core-rust`](../../../dash-layout/core-rust/README.md).
+[Its measurement](evidence/dash-layout-measurement.rs.txt) stays as the record of the numbers under "Measured".

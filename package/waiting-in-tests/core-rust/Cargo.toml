@@ -1,0 +1,43 @@
+[package]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
+authors = ["Aquaticat"]
+categories = ["development-tools", "development-tools::testing"]
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/waiting-in-tests/core-rust"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["test-support", "waiting", "timeout", "testing"]
+license = "LGPL-3.0-or-later"
+# Test support for this repository's own crates. No new crate name goes to the registry: the owner registers the
+# four libraries together, after the last lift (`doc/planning/cli-git-source-layout-target-tree.md`, section "Which
+# libraries are lifted").
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "Holds the hang limit Rust tests wait under, the waits that give up at it, and the one place a measured time is held to a limit."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+[lib]
+name = "monochromatic_waiting_in_tests"
+path = "src/lib.rs"
+
+# Only the standard library.
+[dependencies]
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]
