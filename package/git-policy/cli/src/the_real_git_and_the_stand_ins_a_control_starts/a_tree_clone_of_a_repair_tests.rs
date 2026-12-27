@@ -23,6 +23,14 @@ use std::os::unix::fs::{
 };
 use std::path::PathBuf;
 use std::time::Duration;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
+    child_directory,
+    leave_free,
+    open_descriptors,
+    restore_limit,
+    set_soft_limit,
+    started_this_test_in_a_child,
+};
 
 /// More files than any single worker slice,
 /// so the parallel path really splits the work.
@@ -513,5 +521,101 @@ fn a_named_pipe_at_the_source_is_refused_without_waiting() {
     );
     reader.join().expect("the copying thread ends");
     assert!(!destination.exists(), "nothing was written for the pipe");
+    remove(root.as_path());
+}
+
+
+/// Counts the descriptors this process holds while several clones of a wide tree run at once.
+///
+/// Why:
+/// a stand-in for a measurement on a rented machine,
+/// to see where the open files of a filling stand.
+#[test]
+fn probe_open_files_peak_of_several_clones() {
+    let root: PathBuf = fixture("probe-open-files");
+    let source: PathBuf = root.join("source");
+    for d in 0..50 {
+        let folder: PathBuf = source.join(format!("dir-{d}"));
+        std::fs::create_dir_all(folder.as_path()).expect("dir");
+        for f in 0..100 {
+            std::fs::write(folder.join(format!("file-{f}")), b"x").expect("file");
+        }
+    }
+    let peak: std::sync::Arc<std::sync::atomic::AtomicUsize> =
+        std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let stop: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let sampler_peak = std::sync::Arc::clone(&peak);
+    let sampler_stop = std::sync::Arc::clone(&stop);
+    let sampler = std::thread::spawn(move || {
+        while !sampler_stop.load(std::sync::atomic::Ordering::SeqCst) {
+            let open: usize = std::fs::read_dir("/proc/self/fd").map(|it| it.count()).unwrap_or(0);
+            let old: usize = sampler_peak.load(std::sync::atomic::Ordering::SeqCst);
+            if open > old {
+                sampler_peak.store(open, std::sync::atomic::Ordering::SeqCst);
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    });
+    let mut handles = Vec::new();
+    for clone in 0..4 {
+        let from: PathBuf = source.clone();
+        let to: PathBuf = root.join(format!("destination-{clone}"));
+        handles.push(std::thread::spawn(move || {
+            let made: usize = clone_tree(from.as_path(), to.as_path(), 1, the_programs_copy())
+                .expect("clone")
+                .made;
+            assert!(made > 5000, "made {made}");
+        }));
+    }
+    for handle in handles {
+        handle.join().expect("clone thread");
+    }
+    stop.store(true, std::sync::atomic::Ordering::SeqCst);
+    sampler.join().expect("sampler");
+    println!(
+        "PROBE open files peak with four clones: {}",
+        peak.load(std::sync::atomic::Ordering::SeqCst)
+    );
+    remove(root.as_path());
+}
+
+/// Probes a clone under a low soft limit in a child of this test's own.
+#[test]
+fn probe_open_files_clone_under_low_limit() {
+    let Some(root) = child_directory() else {
+        started_this_test_in_a_child(
+            module_path!(),
+            "probe_open_files_clone_under_low_limit",
+            Some(fixture("probe-open-files-low").as_path()),
+        );
+        return;
+    };
+    let source: PathBuf = root.join("source");
+    for d in 0..20 {
+        let folder: PathBuf = source.join(format!("dir-{d}"));
+        std::fs::create_dir_all(folder.as_path()).expect("dir");
+        for f in 0..50 {
+            std::fs::write(folder.join(format!("file-{f}")), b"x").expect("file");
+        }
+    }
+    let room: u64 = 8;
+    let before =
+        set_soft_limit(u64::try_from(open_descriptors()).expect("a count of descriptors") + room);
+    let filled_gaps: Vec<std::fs::File> =
+        leave_free(usize::try_from(room).expect("a count of descriptors"));
+    let made = clone_tree(
+        source.as_path(),
+        root.join("destination").as_path(),
+        1,
+        the_programs_copy(),
+    );
+    drop(filled_gaps);
+    restore_limit(before);
+    println!(
+        "PROBE clone under room {room}: {:?}",
+        made.as_ref().map(|c| c.made).map_err(|e| e.as_str())
+    );
+    assert!(made.is_ok(), "clone under low limit: {made:?}");
     remove(root.as_path());
 }
