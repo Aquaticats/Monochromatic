@@ -258,7 +258,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/secret-store/cli',
-    needs: ['apt:fish', 'apt:zsh', 'tool:pwsh',],
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+      'tool:pwsh',
+    ],
     reason: 'its tests start fish, zsh and pwsh',
   },
   {
