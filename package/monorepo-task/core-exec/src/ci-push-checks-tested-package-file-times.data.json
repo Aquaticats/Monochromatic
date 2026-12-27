@@ -612,7 +612,7 @@
   },
   "package/desktop-notification/core": {
     "src/answer.unit.test.ts": 0,
-    "src/daily-update-notification.unit.test.ts": 35000,
+    "src/daily-update-notification.unit.test.ts": 1000,
     "src/post-notification-command.unit.test.ts": 12000,
     "src/post-notification-speed.unit.test.ts": 40000,
     "src/post-notification.unit.test.ts": 41000,

@@ -205,13 +205,12 @@ export type {
 } from './daily-update-package-check-types.ts';
 export { LISTED_ISSUE_LINES, } from './daily-update-check-outcome-words.ts';
 export {
+  DAILY_UPDATE_CHANNEL,
   errorWithWhatGitPrinted,
-  realEffects,
-} from './daily-update-effects.ts';
-export {
   NOTIFICATION_BODY_CHARACTERS,
   notifyOwner,
-} from '@monochromatic-dev/desktop-notification-core/ts/daily-update-notify-owner.ts';
+  realEffects,
+} from './daily-update-effects.ts';
 export {
   calendarSpecsOf,
   firstLine,

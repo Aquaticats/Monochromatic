@@ -8,11 +8,6 @@ export {
   DesktopNotificationError,
   type DesktopNotificationFailure,
 } from './errors.ts';
-export {
-  DAILY_UPDATE_CHANNEL,
-  NOTIFICATION_BODY_CHARACTERS,
-  notifyOwner,
-} from './daily-update-notify-owner.ts';
 export { postNotification, } from './post-notification.ts';
 export { postWithdrawableNotification, } from './post-withdrawable-notification.ts';
 export type {
