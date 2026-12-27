@@ -13,10 +13,7 @@ use monochromatic_file_read_ahead::{
     Readiness,
     Stamp,
 };
-use monochromatic_waiting_in_tests::{
-    A_HANG,
-    wait_until,
-};
+use monochromatic_waiting_in_tests::wait_until;
 use std::fs::File;
 use std::io::{
     Read,
@@ -26,8 +23,10 @@ use std::io::{
 use std::path::PathBuf;
 use std::sync::{
     Arc,
-    Condvar,
-    Mutex,
+    atomic::{
+        AtomicBool,
+        Ordering,
+    },
 };
 use std::time::{
     Duration,
@@ -45,10 +44,10 @@ fn fixture(name: &str) -> PathBuf {
     .join(name);
 }
 
-/// A gate that reads wait on until the test releases them.
+/// A gate that refuses reads until the test opens it.
 struct HeldReads {
     /// Whether the reads may go on.
-    gate: Arc<(Mutex<bool>, Condvar)>,
+    released: Arc<AtomicBool>,
 }
 
 /// Releasing the reads.
@@ -56,56 +55,49 @@ impl HeldReads {
     /// A closed gate.
     fn new() -> HeldReads {
         return HeldReads {
-            gate: Arc::new((Mutex::new(false), Condvar::new())),
+            released: Arc::new(AtomicBool::new(false)),
         };
     }
 
     /// Opens the gate.
     fn release(&self) {
-        let (lock, signalled) = &*self.gate;
-        *lock.lock().expect("gate") = true;
-        signalled.notify_all();
+        self.released.store(true, Ordering::SeqCst);
     }
 }
 
-/// A real file whose reads between two offsets wait for the test.
+/// A real file whose reads between two offsets answer `WouldBlock`
+/// from a closed gate,
+/// so the reading thread can still answer a later piece another reader waits for.
 struct ReadsHeldBetween {
     /// The file behind the gate.
     file: File,
-    /// First offset whose reads wait.
+    /// First offset whose reads are refused.
     from: u64,
     /// Offset from which reads answer again.
     until: u64,
     /// Shared with the test.
-    gate: Arc<(Mutex<bool>, Condvar)>,
+    gate: Arc<AtomicBool>,
 }
 
-/// Reading the real file after any wait.
+/// Reading the real file after the gate opens.
 impl Drive for ReadsHeldBetween {
     /// Asks the real file.
     fn stamp(&mut self) -> std::io::Result<Stamp> {
         return self.file.stamp();
     }
 
-    /// Waits for the test in the held range,
+    /// Refuses a read in the held range while the gate is closed,
     /// then reads the real file.
     fn read_at(
         &mut self,
         offset: u64,
         into: &mut [u8],
     ) -> std::io::Result<usize> {
-        if offset >= self.from && offset < self.until {
-            let (lock, signalled) = &*self.gate;
-            let mut released = lock.lock().expect("gate");
-            let end = Instant::now() + A_HANG;
-            while !*released && Instant::now() < end {
-                let wait =
-                    Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
-                released = signalled.wait_timeout(released, wait).expect("gate").0;
-            }
-            if !*released {
-                return Err(std::io::Error::other("the read was never let go"));
-            }
+        if offset >= self.from && offset < self.until && !self.gate.load(Ordering::SeqCst) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::WouldBlock,
+                "the read waits for the room",
+            ));
         }
         return self.file.read_at(offset, into);
     }
@@ -143,7 +135,7 @@ fn played_to_open_holding(
                 file,
                 from,
                 until,
-                gate: Arc::clone(&held.gate),
+                gate: Arc::clone(&held.released),
             });
             player.play_drive_with_identity(1, drive, Some(length), identity)
         }

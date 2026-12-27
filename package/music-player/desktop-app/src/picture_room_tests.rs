@@ -48,7 +48,7 @@ fn a_film_stops_at_its_stretch() {
     // The opening reads the header in the first piece and the cues in the last one;
     // the pieces between wait until the room is the stretch.
     let last_piece_start = ((size - 1) / PIECE_BYTES as u64) * PIECE_BYTES as u64;
-    let hung = HungFileRead::hang_between(&path, PIECE_BYTES as u64, last_piece_start);
+    let hung = HungFileRead::refuse_between(&path, PIECE_BYTES as u64, last_piece_start);
     let (_player, held, mut source) = played_to_open(&path);
     hung.release();
     drop(hung);

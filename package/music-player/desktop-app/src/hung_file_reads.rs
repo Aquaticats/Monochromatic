@@ -105,6 +105,8 @@ pub(crate) struct State {
     hang_from: u64,
     /// Offset before which reads hang.
     hang_until: u64,
+    /// Whether a hung read answers `WouldBlock` instead of waiting.
+    refusing: bool,
 }
 
 /// The hung files.
@@ -140,9 +142,31 @@ impl HungFileRead {
         offset: u64,
         until: u64,
     ) -> HungFileRead {
+        return Self::between(path, offset, until, false);
+    }
+
+    /// Refuse reads of `path` at `offset` and before `until` with `WouldBlock`
+    /// until released,
+    /// so the reading thread can still answer a later piece another reader waits for.
+    pub(crate) fn refuse_between(
+        path: &Path,
+        offset: u64,
+        until: u64,
+    ) -> HungFileRead {
+        return Self::between(path, offset, until, true);
+    }
+
+    /// Registers the hung file between two offsets.
+    fn between(
+        path: &Path,
+        offset: u64,
+        until: u64,
+        refusing: bool,
+    ) -> HungFileRead {
         let state: Arc<State> = Arc::new(State {
             hang_from: offset,
             hang_until: until,
+            refusing,
             ..State::default()
         });
         let mut hung = crate::mutex_poison_recovery::lock_recovering_from_poison(&HUNG);
@@ -243,9 +267,20 @@ impl monochromatic_file_read_ahead::Drive for HungReadDrive {
         into: &mut [u8],
     ) -> std::io::Result<usize> {
         if offset >= self.state.hang_from && offset < self.state.hang_until {
-            self.state.wait_for_the_read();
-            if !*crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.released) {
-                return Err(Error::other("the read was never let go"));
+            let released =
+                *crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.released);
+            if !released {
+                if self.state.refusing {
+                    return Err(Error::new(
+                        std::io::ErrorKind::WouldBlock,
+                        "the read waits for the room",
+                    ));
+                }
+                self.state.wait_for_the_read();
+                if !*crate::mutex_poison_recovery::lock_recovering_from_poison(&self.state.released)
+                {
+                    return Err(Error::other("the read was never let go"));
+                }
             }
         }
         return monochromatic_file_read_ahead::Drive::read_at(&mut self.inner, offset, into);
