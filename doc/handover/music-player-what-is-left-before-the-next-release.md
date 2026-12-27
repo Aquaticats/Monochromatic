@@ -108,36 +108,6 @@ and 4 lost their mend in a later change.
 - The helpers those tests wait with are one package for tests,
   `package/waiting-in-tests/core-rust`
   (`8c1b140453a`).
-- The next alpha,
-  0.2.1-alpha.5,
-  is put together on `feat/music-player-both-apps-list-webm-and-matroska-files`.
-  - Joined there and checked:
-    WebM and Matroska in both apps and the installed FFmpeg for files Symphonia refuses
-    ([D190](../../package/music-player/design/decisions.md);
-    green on Linux,
-    Windows,
-    the Mac and Android and in the checks of the running desktop app),
-    the song after a hard stop (D192) and how films are offered and told (D193).
-  - Being built,
-    each on a branch of its own:
-    the volume slider in Settings (D194) on `feat/music-player-desktop-app-volume-slider-in-settings` and
-    `feat/music-player-android-app-volume-slider-in-settings`,
-    which share one small part in `package/sound-engine`;
-    and File details for a file that FFmpeg plays on
-    `fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`.
-  - Being measured on `docs/audit-music-player-webm-and-ffmpeg-on-the-desktop-used-like-a-person`:
-    whether an FFmpeg process outlives the player,
-    and whether a gap is heard.
-    A process that stays keeps the alpha from coming out.
-  - Then:
-    join them,
-    set the version,
-    run the whole checks of both apps,
-    Windows and the Mac,
-    and the running desktop app once more on the joined state,
-    look at pictures of the slider and show them to the owner,
-    land,
-    and install the release on the computer and the phone.
 - 0.2.1-alpha.5 is not on the owner's phone yet:
   a unit of the coordinating session waits until it is plugged in
   and installs it with its volume read as 0.
