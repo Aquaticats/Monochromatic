@@ -55,6 +55,7 @@ const SUDO = 30;
 const WORDS: readonly string[] = [
   'echo',
   "it's",
+  'a\u2019b',
   'a space',
   'a"b',
   'a$b',

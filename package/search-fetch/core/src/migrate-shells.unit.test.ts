@@ -26,6 +26,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   createIdentityFixture,
   writeEncryptedStore,
@@ -343,6 +344,57 @@ await describe({
         check(fish === expectedLoad, `fish loaded "${fish}"`,);
         check(pwsh.trim() === expectedLoad, `PowerShell loaded "${pwsh.trim()}"`,);
         expect(mismatches,).toEqual([],);
+      },
+      timeout: 600_000,
+    },),
+    it({
+      name: 'writes a PowerShell pin line for a store path holding U+2019 that PowerShell loads back as the path',
+      fn: async () => {
+        await using folder = await usingTempDirectory({ prefix: 'migrate-shell-pwsh-curly-quote-', },);
+        /**
+         Disposable home for this test.
+         */
+        const home = join(folder.path, 'home',);
+        /**
+         Store path holding the curly single quotation mark PowerShell 7 ends a single-quoted text at.
+         */
+        const storePath = join(folder.path, 'store\u2019s.env.local.json',);
+        await writeFile(storePath, '{}\n', 'utf8',);
+        await writeFixtureFile(
+          join(home, FILES.pwshProfile,),
+          `$env:PWSH_KEEP = 'keep'\n`,
+        );
+        runMigration({
+          fixtureRoot: folder.path,
+          env: {
+            ...process.env,
+            HOME: home,
+            XDG_CONFIG_HOME: join(home, '.config',),
+            ZDOTDIR: '',
+            PI_CODING_AGENT_DIR: '',
+            ENV_LOCAL_JSON_PATH: storePath,
+          },
+        },);
+        /**
+         Path PowerShell loaded from the profile the migration wrote.
+         */
+        const loaded = execFileSync(
+          'pwsh',
+          [
+            '-Command',
+            'Write-Output $env:ENV_LOCAL_JSON_PATH',
+          ],
+          {
+            env: {
+              PATH: process.env.PATH,
+              HOME: home,
+              XDG_CONFIG_HOME: join(home, '.config',),
+            },
+            encoding: 'utf8',
+            timeout: 60_000,
+          },
+        );
+        expect(loaded.trim(),).toBe(storePath,);
       },
       timeout: 600_000,
     },),
