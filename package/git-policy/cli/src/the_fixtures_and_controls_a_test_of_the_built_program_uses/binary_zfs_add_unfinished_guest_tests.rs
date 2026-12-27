@@ -477,7 +477,7 @@ fn a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command() {
         .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
         .args([
             "-c",
-            "git status --porcelain > /dev/null && git restore -- plain.txt",
+            "git status --porcelain > /dev/null && git restore --no-enforce-worktree -- plain.txt",
         ]);
     let child: Child = spawn_owned(&mut shell).expect("the shell starts");
     fixture.serve_the_real_handler_until_end(&child);
