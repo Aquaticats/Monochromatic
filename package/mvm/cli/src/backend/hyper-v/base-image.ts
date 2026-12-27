@@ -27,9 +27,12 @@ import {
 import {
   baseFolderOf,
   HYPERV_BASE_FILE_PREFIX,
-  HYPERV_BASE_MAX_AGE_DAYS,
   type FoundBase,
 } from './base-image-facts.ts';
+import {
+  hyperVBaseDigestOf,
+  startHyperVDevToolsBaseBake,
+} from './base-image-dev-tools.ts';
 import {
   isStaleBase,
   isWholeBase,
@@ -222,11 +225,57 @@ export async function hyperVBaseOf({
    Newest whole base, when one stands.
    */
   const newest = whole.at(0,);
+  /**
+   Recipe digest this checkout's lock names, absent without a lock.
+   */
+  const digest = await hyperVBaseDigestOf();
+  /**
+   Starts the background dev-tools base bake when one is needed and says so.
+
+   @param current - the base this call answers with
+   */
+  async function startBakeWhenNeeded(current: FoundBase,): Promise<void> {
+    if (digest === undefined)
+      return;
+    if ((current.record?.digest === digest)
+      && (!isStaleBase({
+        now,
+        record: current.record,
+      },)))
+      return;
+    /**
+     Whether the background unit started.
+     */
+    const started = await startHyperVDevToolsBaseBake({
+      alias,
+      rl: tagged({
+        tag: hyperVBaseOf.name,
+        l,
+      },),
+    },);
+    onLine(`no fresh Hyper-V dev-tools base for recipe digest ${digest} stands on host ${alias}, so this call uses ${current.fileName} and ${
+      started ? `started a dev-tools base bake in the background unit ${'mvm-hyper-v-dev-tools-base-bake'}.service` : 'could not start a dev-tools base bake'
+    }`,);
+  }
   if ((newest?.record !== undefined)
     && (!isStaleBase({
       now,
       record: newest.record,
     },))) {
+    await startBakeWhenNeeded(newest,);
+    if ((digest !== undefined) && (newest.record.digest === digest) && (whole.length > 1)) {
+      await removeOldBases({
+        alias,
+        fresh: newest.fileName,
+        older: whole,
+        onLine,
+        root,
+      },);
+    }
+    return newest.path;
+  }
+  if ((newest?.record !== undefined) && (digest !== undefined)) {
+    await startBakeWhenNeeded(newest,);
     return newest.path;
   }
   return await whileHoldingHost({
@@ -253,6 +302,7 @@ export async function hyperVBaseOf({
           now,
           record: fresh.record,
         },))) {
+        await startBakeWhenNeeded(fresh,);
         return fresh.path;
       }
       /**
@@ -285,6 +335,15 @@ export async function hyperVBaseOf({
         onLine,
         root,
       },);
+      /**
+       The plain base just made, named for the dev-tools bake beside it.
+       */
+      const plain: FoundBase = {
+        fileName: madeName,
+        path: madePath,
+        recordPath: `${madePath}.json`,
+      };
+      await startBakeWhenNeeded(plain,);
       return madePath;
     },
   },);

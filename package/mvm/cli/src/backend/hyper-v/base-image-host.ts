@@ -21,7 +21,7 @@ import {
 } from './base-image-scripts.ts';
 import {
   HYPERV_BASE_FILE_SUFFIX,
-  HYPERV_BASE_MAX_AGE_DAYS,
+  HYPERV_BASE_LIFETIME_HOURS,
   hostPath,
   inspectPartsOf,
   MILLISECONDS_PER_DAY,
@@ -234,7 +234,7 @@ export function isStaleBase({
   readonly record: HyperVBaseRecord;
 },): boolean {
   return (now - Date.parse(record.madeAt,))
-    > (HYPERV_BASE_MAX_AGE_DAYS * MILLISECONDS_PER_DAY);
+    > (HYPERV_BASE_LIFETIME_HOURS * (MILLISECONDS_PER_DAY / 24));
 }
 
 /**

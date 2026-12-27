@@ -36,6 +36,10 @@ import {
 } from '../hosts/host-backend.ts';
 import { hyperVBaseOf, } from './base-image.ts';
 import {
+  bakeHyperVDevToolsBase,
+  HYPER_V_BASE_BAKE_HOST_ENV,
+} from './base-image-dev-tools.ts';
+import {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
   parseCutOffCreateOutcome,
@@ -607,6 +611,22 @@ export const hyperVBackend: Backend = (function assembled(): Backend {
   },);
   return {
     ...shared,
+    bakeDevToolsTemplate: async function bakeBase(): Promise<void> {
+      /**
+       Host alias the starting command named, when any.
+       */
+      const host = (process.env[HYPER_V_BASE_BAKE_HOST_ENV] ?? '').trim();
+      await bakeHyperVDevToolsBase({
+        ...((host === '') ? {} : { alias: host, }),
+        onLine: function say(line,) {
+          tagged({
+            l,
+            tag: 'bakeHyperVDevToolsBase',
+          },)
+            .info(line,);
+        },
+      },);
+    },
     create: createBackendMachine,
     destroy: destroyBackendMachine,
     destroyAll: destroyAllBackendMachines,
