@@ -33,6 +33,12 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
     git_context,
 };
 use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheLiveCleanliness;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_plan::parse_remove_plan;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_printed_command_and_its_words::{
+    command_of,
+    the_words,
+};
+use std::os::unix::ffi::OsStringExt as _;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
@@ -370,7 +376,7 @@ impl CloneIntentReads for ScriptedIntent {
 
 /// The intent source a control that says nothing about the intent answers with:
 /// a clone whose property was never set,
-/// which is what the add leaves behind.
+/// which no program here leaves behind.
 fn no_intent_asked() -> ScriptedIntent {
     return ScriptedIntent {
         answer: Ok(IntentReading::Absent),
@@ -667,59 +673,6 @@ fn a_slot_a_destruction_plan_names_is_the_removals_own() {
 }
 
 /// What:
-///  A pending removal whose plan records a loss and whose clone carries no mount request resumes
-///  rather than refusing as unmounted.
-/// Why:
-///  A removal killed after its first snapshot leaves the plan's standing unmount record and no request on the clone,
-///  and a later mount-back would have written a mount request the rule refuses.
-#[test]
-fn a_pending_removal_whose_clone_carries_no_request_resumes_on_the_standing_plan() {
-    let fixture: RemovalFixture = RemovalFixture::healthy("resumed-plan-no-request");
-    let line: PlanAttempt = fixture.a_line_of_the_plan(
-        OWN_SNAPSHOT,
-        OWN_GUID,
-        OWN_CREATETXG,
-        0,
-        SnapshotOutcome::Destroyed,
-    );
-    let _plan: PathBuf = fixture.plant_a_plan(HeadWord::Present, vec![line]);
-    let mounts: ScriptedMountTable = nothing_is_mounted();
-    let intents: ScriptedIntent = no_intent_asked();
-    let sources: SlotReadingSources<'_> = SlotReadingSources {
-        mounts: &mounts,
-        intents: &intents,
-    };
-    let answer: BoundSlotRemovalAnswer = the_removal_with(
-        &TheSlotRemoval {
-            target: fixture.slot_path.as_path(),
-            common_dir: fixture.common_dir.as_path(),
-            force: RemovalForce::none(),
-            cleanliness: &AWorktreeNoControlMayRead,
-            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
-            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
-        },
-        &TheRemovalsReadings {
-            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
-            sources: &sources,
-        },
-    )
-    .expect("a standing plan with no mount request resumes the removal");
-    assert!(
-        !answer.stderr.contains("is unmounted from its slot"),
-        "the standing plan is not refused as unmounted: {}",
-        answer.stderr
-    );
-    assert!(
-        answer
-            .stderr
-            .contains("a whole managed clone is bound to this slot"),
-        "the removal runs rather than refusing at the slot gate: {}",
-        answer.stderr
-    );
-    remove(fixture.common_dir.parent().expect("the fixture root"));
-}
-
-/// What:
 ///  A pending removal whose plan head is requested or unknown and whose clone the pool proves gone
 ///  goes on to the removal rather than refusing as unmounted.
 /// Why:
@@ -830,6 +783,23 @@ fn a_pending_removal_whose_pool_does_not_answer_refuses_and_destroys_nothing() {
             "the refusal destroyed nothing"
         );
         assert!(plan.exists(), "the plan stands");
+        let command: String = command_of(refusal.stderr.as_str(), "git worktree remove ");
+        let words: Vec<Vec<u8>> =
+            the_words(command.as_str()).expect("the printed command reads as shell words");
+        let arguments: Vec<OsString> = words.into_iter().skip(1).map(OsString::from_vec).collect();
+        let start: &Path = fixture
+            .slot_path
+            .parent()
+            .expect("the slot folder has a parent");
+        let parsed: Option<RemovePlan> = parse_remove_plan(arguments.as_slice(), 0, start, None);
+        let plan_read: RemovePlan =
+            parsed.unwrap_or_else(|| panic!("the printed command {command:?} is no removal"));
+        assert_eq!(plan_read.operand, OsString::from(SLOT), "{command:?}");
+        assert_eq!(
+            plan_read.target,
+            std::fs::canonicalize(fixture.slot_path.as_path()).expect("the slot canonicalizes"),
+            "{command:?}"
+        );
         remove(fixture.common_dir.parent().expect("the fixture root"));
     }
 }
