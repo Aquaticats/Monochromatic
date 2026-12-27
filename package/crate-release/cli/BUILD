@@ -2,6 +2,20 @@
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
 
+# Keep the workflow choices and push paths in sync with releasable-crates.json.
+adhoc_tool(
+    name="write.workflow-crate-lists",
+    runnable="//:node",
+    args=["bin/write-workflow-crate-lists.ts"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME"],
+    log_output=True,
+)
+
 # task //package/crate-release/cli:lint
 adhoc_tool(
     name="lint",

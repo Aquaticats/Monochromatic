@@ -29,6 +29,9 @@
 /// ```
 use regex::Regex;
 
+/// A rewrite stores resolved captures so matches only need to supply the text.
+use monochromatic_rewrite_template::Template;
+
 /// What:
 /// Something wrong in a rule file,
 /// and where.
@@ -229,10 +232,10 @@ pub struct CompiledRewrite {
     /// The same pattern as text,
     /// for `explain`.
     pub replace_text: String,
-    /// The text to put there,
-    /// with `$1`,
-    /// `${name}` and `${len:name}` still to be filled in for each match.
+    /// The joined `with` text for `explain`.
     pub with_template: String,
+    /// The same text compiled against `replace` for each match.
+    pub template: Template,
 }
 
 /// What:

@@ -65,17 +65,9 @@ use crate::reading_rule_files::rules_as_written::RuleInFile;
 /// ```
 use crate::reading_rule_files::rules_as_written::WrittenRule;
 
-/// What:
-/// A function that checks the groups a rewrite names.
-/// Why:
-/// A wrong group would fail on every match,
-/// so the rule is refused before any line is typed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { validateTemplate } from './filling_matched_text_into_a_rewrite.ts';
-/// ```
-use crate::preparing_rules::filling_matched_text_into_a_rewrite::validate_template;
+/// Resolve capture references once while preparing the rule,
+/// before any command is rewritten.
+use monochromatic_rewrite_template::Template;
 
 /// What:
 /// One variable to set or take away,
@@ -281,35 +273,30 @@ fn compile_rewrite(
     // Both parts are read before the first `?`,
     // so a mistake in one does not hide a mistake in the other.
     let pattern = compile_pattern(&written.replace, names, findings);
-    let template: Option<String> = join_string(
+    let joined: Option<String> = join_string(
         &written.with,
         names.part,
         names.strings,
         &mut findings.mistakes,
     );
     let replace = pattern?;
-    let with_template: String = template?;
-    // What:
-    // `if let Err(message)` runs the block only for a failure and names its text.
-    // Why:
-    // A success has nothing to say here.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // try { validateTemplate(withTemplate, replace); } catch (error) { /* ... */ return undefined; }
-    // ```
-    if let Err(message) = validate_template(&with_template, &replace) {
-        push_unique(
-            &mut findings.mistakes,
-            mistake_in(names.part, format!("rewrite.with: {message}")),
-        );
-        return None;
-    }
+    let with_template = joined?;
+    let template = match Template::compile(&with_template, &replace) {
+        Ok(compiled) => compiled,
+        Err(message) => {
+            push_unique(
+                &mut findings.mistakes,
+                mistake_in(names.part, format!("rewrite.with: {message}")),
+            );
+            return None;
+        }
+    };
     return Some(CompiledRewrite {
         // A compiled pattern still knows the text it was made from.
         replace_text: replace.as_str().to_string(),
         replace,
         with_template,
+        template,
     });
 }
 
