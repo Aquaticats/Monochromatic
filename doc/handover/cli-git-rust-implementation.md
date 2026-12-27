@@ -227,9 +227,7 @@ the others that of 2026-12-25 13:20.
   and `doctor` names 22 missing folders instead of 31.
   Left to do:
   measure fillings and disk use after a day.
-- **The next release,
-  `0.6.1-alpha.149`,
-  is joined** on
+- **The next release (`0.6.1-alpha.149`) is joined** on
   `fix/git-policy-cli-root-gives-its-reasons-and-is-tested-under-apparmor`
   (`93e09e95c5c`,
   with `main` of 2026-12-26 23:52).
@@ -242,8 +240,7 @@ the others that of 2026-12-25 13:20.
   - the plain way brings the ignored files too and keeps files that stand (task 305);
   - root says why it does not answer (task 306),
     and the ZFS suite runs under the AppArmor rules (task 307);
-  - the waiting removal (task 294),
-    and two commands that meet one saved merge (task 298);
+  - a removal waits while the pool still writes (task 294);
   - no loop between two folders of the sources,
     and no linter finding but 23 files over the limit of 300 code lines (task 285);
   - the ZFS suite makes its archive machine first,
