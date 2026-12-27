@@ -277,22 +277,22 @@ pub fn the_plan_naming_the_clone(
         if name.as_os_str().as_encoded_bytes().starts_with(b".") {
             continue;
         }
-        let Some(name) = name.to_str() else {
+        let Some(name_text) = name.to_str() else {
             continue;
         };
         // The plan's key is the clone's GUID, and its name is that key:
         // every other entry is foreign, reported by `doctor` and read by nobody here.
-        if !is_canonical_guid_name(name) {
+        if !is_canonical_guid_name(name_text) {
             continue;
         }
-        let path: PathBuf = folder.join(name);
+        let path: PathBuf = folder.join(name_text);
         // A plan filed under this clone's own GUID is this clone's whatever its fields say,
         // so the key decides before any field is compared.
         let by_its_key: bool = match clone_guid {
-            Some(guid) => name == guid.file_name(),
+            Some(guid) => name_text == guid.file_name(),
             None => false,
         };
-        let bytes: Vec<u8> = read_a_plan(&opened_folder, name, path.as_path(), folder_owner)?;
+        let bytes: Vec<u8> = read_a_plan(&opened_folder, name_text, path.as_path(), folder_owner)?;
         if !by_its_key && !names_the_clone(bytes.as_slice(), clone_guid, clone_dataset) {
             continue;
         }
