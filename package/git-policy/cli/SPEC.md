@@ -476,17 +476,8 @@ so the commit lands with the rest of the ripple instead of failing.
 
 ## Configuration validation
 
-The wrapper reads `monochromatic-git-policy-cli.config.jsonc` at the repository top level.
-The file is JSON with comments,
-at most 1 MiB,
-and data only:
-it never names code to run.
-Without the file the defaults apply.
-Legacy executable configuration files (`cli-git.config.mjs`,
-`cli-git.config.ts`) are never read or executed:
-beside a JSONC file `git monochromatic-git-policy-cli check` reports a `legacy-config-ignored` configuration warning (other commands
-and `fix` stay silent),
-and alone they are a configuration failure that asks for the translation.
+The input is the configuration file described under [`Configuration`](README.md#configuration) in `README.md`;
+this section states how the wrapper validates it.
 
 Config parsing validates the following.
 It visits the top-level keys in document order and reports the first failure it meets,
@@ -520,18 +511,8 @@ not a fixed sequence:
      `{"path": ..., "optional": true}` objects,
     with no path named twice and every path checked as before.
 6.  Validate the concurrency keys (see "Concurrency configuration").
-7.  Resolve the rules files of `security/forbidden-strings`:
-     `rulesFile`,
-     else the environment variable `FORBIDDEN_STRINGS_RULES`,
-     else `forbidden-strings.local.txt` at the repository top level,
-     which may be absent.
-    This repository's configuration names both repository appendixes directly,
-    so it needs no environment variable.
-    The variable is the scanner's comma-separated rules list,
-    where a trailing `?` marks an optional entry.
-    A file named by `rulesFile` or by the variable must exist unless it is optional;
-     an optional file that is absent is skipped and logged.
-    Every listed file is excluded from the scan.
+7.  Resolve the rules files of `security/forbidden-strings` as [`Policies`](README.md#policies) in `README.md`
+     describes under `security/forbidden-strings`.
 8.  Emit configuration warnings for explicit unsafe `warn` settings.
 
 Unknown top-level keys,
@@ -553,17 +534,10 @@ An older file that sets one still loads,
 and the value is checked and ignored.
 
 - `hooks.concurrentCommits`:
-  boolean,
-  default `false`.
-  It tuned the hook lock,
-  and the wrapper runs no external hook,
-  so no lock exists.
-  `git monochromatic-git-policy-cli doctor` says so.
+  see [`Concurrency`](README.md#concurrency) in `README.md`.
 - `indexLock.unprovenOwnerTimeoutMs`:
-  non-negative safe integer,
-  default `1000`.
-  It was the backoff budget of the wrapper's own wait for a foreign `index.lock` whose owner is dead or unproven.
-  The service's wait for a foreign `index.lock` replaced it:
+  see [`Concurrency`](README.md#concurrency) in `README.md`.
+  The service's wait for a foreign `index.lock` replaced the backoff budget the key set:
   a holder proven alive and an owner nothing proves alive are both
   waited for until the lock ceiling ("Every wait has a bound",
   and a descriptor whose record names the lock and which the scan could not identify keeps a PID file's absent number from
@@ -601,11 +575,9 @@ and the value is checked and ignored.
   and this key no longer sets anything.
   `git monochromatic-git-policy-cli doctor` names the key when a file sets it and says to remove it.
 - `landing.reserveAfterLostRaces`:
-  positive safe integer,
-  default `1`.
-  It was the number of lost landing races after which a transaction asked for a landing reservation.
-  The service lands in arrival order and bounds the retries of a commit (see "Retry after a moved branch").
-  `git monochromatic-git-policy-cli doctor` names the key when a file sets it and says to remove it.
+  see [`Concurrency`](README.md#concurrency) in `README.md`.
+  The service lands in arrival order and bounds the retries of a commit (see "Retry after a moved branch");
+  `doctor` names the key when a file sets it and says to remove it.
 
 Unknown nested keys,
 wrong types,
@@ -617,14 +589,9 @@ An absent config uses the defaults.
 
 `discardedCopies` is not a concurrency key and is not inert.
 
-- `discardedCopies.maxAgeDays`:
-  safe integer of at least 1,
-  default `30`,
-  the days after which a saved copy is removed.
-- `discardedCopies.maxSize`:
-  safe integer of at least 1 (bytes) or text such as `"256m"`,
-  default one gibibyte,
-  the size the folder of saved copies is kept under.
+The keys,
+their types,
+defaults and the size spellings are under [`Discarded copies`](README.md#discarded-copies) in `README.md`.
 
 Neither default rests on a measurement of growth yet.
 On 2026-11-03 the folder existed in no repository on the development host and the audit file held no `saved-conflict`
@@ -645,14 +612,9 @@ The pass that applies them is described under "The folder of saved copies".
 
 `keepOrphanedOwedIndexRecords` is a top-level boolean and is not inert.
 
-- `keepOrphanedOwedIndexRecords`:
-  boolean,
-  default `false`.
-  It decides what the commit service does with an owed index record whose named index file is gone.
-  With `false`,
-  the service settles one whose branch it can read holds the commit the record's landing made.
-  With `true`,
-  every such record stays where it is and `doctor` goes on naming it.
+Its default,
+what `false` and `true` do and what its log line names are under
+[`Delivered owed index records`](README.md#delivered-owed-index-records) in `README.md`.
 
 The owner decided it (`2026-12-11T11:24:16-05:00`,
 `doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`,
@@ -694,6 +656,7 @@ a wrong type,
 a missing key,
 a pattern that does not compile and a repeated pattern are configuration failures that name the entry and key.
 The absent section is an empty list.
+Without `builtFiles` a merge conflict changes nothing.
 
 When a merge-tree conflict names only paths that the patterns match,
 the wrapper checks the merge tree out into the program's private per-user scratch folder,
@@ -723,6 +686,7 @@ After the task ends another line names the files it built and how long it took.
 A task's tree and elapsed time are looked at every half second,
 and its exit is noticed at once through its pidfd.
 The task runs as `pants --no-pantsd export-codegen <task>` in the separate build folder.
+The main checkout is untouched until the merge lands.
 A later git command that tries a parked merge again runs this step the same way when only built files are left in conflict,
 so the next command after the branch or target moved costs one build of the matching entries,
 bounded as below,
@@ -1074,9 +1038,8 @@ the commit path only warns when `core.hooksPath` is configured and never scans a
   next commit's repair or by the service,
   one whose index file is gone is settled by the service on that same proof,
   and one naming another index file that still stands is settled only by a command working in that index.
-  `keepOrphanedOwedIndexRecords` in `monochromatic-git-policy-cli.config.jsonc` keeps every such record
-  where it is,
-  so the report goes on naming it.
+  A repository can ask for every such record to stay where it is and this report to go on naming it
+  ([`Delivered owed index records`](README.md#delivered-owed-index-records) in `README.md`).
   Every line ends with the file and with what removing it would forget:
   the record is the only statement of which index entries its landing left.
   A record that cannot be read is named with the clause the read gave and kept.
@@ -22558,7 +22521,8 @@ The wrapper recognizes its flag only before Git's `--` separator and removes it 
 
 `branch-worktree-only` refuses branch creation in the current checkout,
 through `git branch`,
-`git checkout` and `git switch`,
+`git checkout`,
+`git switch` and Git's guess of one remote branch,
 and sends new branch work to `git worktree add -b`.
 A plain `git branch <name> <start-point>` that names a commit no branch,
 tag or remote-tracking branch reaches starts no work in a checkout:
@@ -22902,7 +22866,7 @@ What counts as forcing is a force option (`-f`,
 their prefixes and clusters),
 `--force-with-lease` with or without a value (also beside `--force-if-includes`),
 a refspec with a leading `+` and a non-empty source,
-`--mirror` or a configured mirror on the destination remote,
+`--mirror` or a true `remote.<name>.mirror` for the destination remote,
 and a bare push whose configured `remote.<name>.push` carries a leading `+` and a non-empty source.
 A bare push that names no remote resolves it from `branch.<name>.pushRemote`,
 `remote.pushDefault`,
@@ -22913,12 +22877,13 @@ in process.
 and a dry run are not refused.
 A push already up to date still counts when the command asks to force `main`.
 
-The destination refs come from the manual-push dry-run probe,
+The destination refs come from the manual-push dry-run probe
+(`src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send`),
 so every `push.default` value,
 `remote.<name>.push`,
 `branch.main.merge`,
 a branch whose upstream is `main`,
-an alias and a linked worktree are judged by the refs Git itself resolves.
+a prefixed or aliased push and a linked worktree are judged by the refs Git itself resolves.
 A push with no force spelling returns before any Git start;
 a bare push reads configuration in process,
 so an unforced push starts no extra Git process.
@@ -22952,7 +22917,12 @@ The words are read with Git's own option tables
 so attached and separate values,
 unambiguous beginnings of a long option,
 `--no-` forms and aliases are judged as Git judges them.
+Such a fetch writes `shallow` into the Git directory all worktrees share,
+which cuts the history for every one of them.
 Git 2.56.1 has no setting that asks for a depth.
+Leave the option out,
+or fetch in a clone or a scratch repository;
+`--no-enforce-shallow-fetch` directly after `fetch` or `pull` lets one command through.
 `--unshallow`,
 a repository that is shallow already,
 and one without linked worktrees pass.
@@ -22960,6 +22930,7 @@ The finding code is `cuts-shared-history`,
 and its message names the options found,
 the shared Git directory,
 the ways on and `--no-enforce-shallow-fetch`.
+It does not reach `/usr/bin/git` or `git fetch-pack`.
 Where the repository location cannot be read,
 the command runs with one notice.
 
@@ -24432,9 +24403,9 @@ A record whose `index` file still stands,
 a record whose landed commit is not an ancestor of the branch it names,
 a record whose branch cannot be read,
 a record on a drive that is not mounted,
-and every record of a repository whose configuration sets `keepOrphanedOwedIndexRecords: true`
-are left exactly where they are.
-`keepOrphanedOwedIndexRecords` keeps them for a person who wants `doctor` to go on naming them.
+and every record a repository's configuration keeps
+are left exactly where they are ([`Delivered owed index records`](README.md#delivered-owed-index-records) in `README.md`),
+for a person who wants `doctor` to go on naming them.
 `doctor` names each such record with its batch,
 its branch,
 its two branch values and its file,
@@ -27412,8 +27383,8 @@ the later one asking "Should the wrapper switch fsmonitor off for its own intern
 and answering "B:
 off for internal Git (Recommended)"),
 and `git monochromatic-git-policy-cli doctor` says so.
-`monochromatic-git-policy-cli.config.jsonc` is data:
-it has no command or executable field,
+The configuration file has no command or executable field
+([`Configuration`](README.md#configuration) in `README.md`),
 and a `postCommit` key is a configuration error
 (`Configuration key postCommit is not supported: monochromatic-git-policy-cli runs no program named by any configuration ...`).
 What a hook checked belongs in a monochromatic-git-policy-cli policy.
@@ -32170,15 +32141,8 @@ until the total is within the limit or nothing is within reach.
 A save younger than 24 hours (counted from the end of the second in its name) is out of reach of both limits,
 and so is the save that was just written,
 so a burst of saves is never cut by size and a save made with an old clock survives its own pass.
-Both settings are keys of the `discardedCopies` section of `monochromatic-git-policy-cli.config.jsonc`:
-`maxAgeDays`,
-a safe integer of at least 1,
-and `maxSize`,
-a safe integer of at least 1 (bytes) or a string of digits with an optional suffix `k`,
-`m` or `g`
-(powers of 1024,
-any case).
-A value that is not that is a configuration failure that names the key,
+The keys and their types are under [`Discarded copies`](README.md#discarded-copies) in `README.md`.
+A value that is not one of those types is a configuration failure that names the key,
 as for every other key of the file
 (exit `2` before any policy runs);
 zero never means "no limit" or "remove everything",
@@ -32893,7 +32857,7 @@ a direct check or a direct fix.
 Its `rules` option selects `lfs-image-url`,
 `semantic-line-breaks`,
 or both.
-`lfs-image-url` reads Markdown and MDX files and never Rust files.
+`lfs-image-url` rewrites image links to LFS-tracked files in Markdown and MDX and never reads Rust files.
 With `semantic-line-breaks` selected,
 the policy reads Markdown `.md` and `.mdx` files and Rust `.rs` files,
 and the rule rewrites Markdown prose,
@@ -32901,7 +32865,8 @@ including the rustdoc comments of a Rust file written with `///`,
 `//!`,
 `/** */` or `/*! */`.
 It leaves ordinary Rust comments,
-code and fenced listings unchanged.
+code and fenced listings unchanged,
+and leaves a finding non-blocking at the policy's default `warn` severity.
 The policy skips a deleted file,
 a symbolic link,
 a submodule,
@@ -32923,8 +32888,29 @@ A configuration that cannot be read or parsed leaves each candidate it would sel
 with one note naming the file and the reason.
 
 A commit that may correct a candidate writes the corrected bytes into its commit.
+A commit whose selection is read-only (`-p`,
+`-i`,
+`--include`) records the bytes as they are and reports the finding instead.
+At `error` severity such a commit is refused,
+because it can neither change the bytes nor pass over the finding:
+correct the file and stage it again,
+or add `--no-enforce-markdown/autofix`.
 After the commit lands,
 the worktree copy is replaced with those bytes only while it still holds the bytes the correction was made from.
+The replacement keeps the file's extended attributes,
+access control list,
+owner,
+group and every mode bit,
+including the set-user-id,
+set-group-id and sticky bits,
+is exchanged with the copy in one step,
+and is kept only when what came out is still the file that was checked,
+so an edit saved before or during the replacement stays in the working copy;
+when an attribute the account may not set or a filesystem without the exchange stops it,
+the copy stays as the person left it and the commit reports it as kept;
+a write through a descriptor the editor opened before the exchange that arrives after the displaced
+file was read and before its temporary name was removed is lost,
+the window every atomic replacement has.
 A partly staged file therefore takes the corrected staged bytes in the commit,
 keeps an unstaged edit in its worktree copy,
 and its real index entry follows the commit.
@@ -32935,7 +32921,7 @@ because its bytes are not UTF-8,
 the linter fails or stops showing work,
 or the repository linter configuration cannot be read or parsed,
 is committed as it was typed.
-A pre-forward pass names it with one note on standard error,
+A pre-forward pass (a commit or `git add`) names it with one note on standard error,
 an engine-failure event with code `policy-incomplete`;
 a direct check or fix prints the same event on standard output,
 and the post-commit pass does not repeat that note.
