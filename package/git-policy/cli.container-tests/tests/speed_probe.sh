@@ -16,10 +16,9 @@ kill_service() {
   fi
 }
 
-# Fetch the locked crates this machine's Cargo home lacks, then build the wrapper.
-cargo fetch --locked --manifest-path package/git-policy/cli/Cargo.toml
-cargo fetch --locked --manifest-path package/git-policy/cli.container-tests/Cargo.toml
-pants --no-pantsd export-codegen //package/git-policy/cli:native.build
+cargo fetch --locked --manifest-path package/git-policy/cli/Cargo.toml >/dev/null 2>&1
+cargo fetch --locked --manifest-path package/git-policy/cli.container-tests/Cargo.toml >/dev/null 2>&1
+pants --no-pantsd export-codegen //package/git-policy/cli:native.build >/dev/null
 
 printf '[maintenance]\n\tauto = false\n' > "$SCRATCH/gitconfig"
 
@@ -107,43 +106,43 @@ count_run() {
   syncs=$(grep -cE ' (fsync|fdatasync|syncfs|sync_file_range)\(' "$trace" || true)
   execs=$(grep -cE ' (execve|execveat)\(' "$trace" || true)
   echo "$label opens=$opens stats=$stats syncs=$syncs execs=$execs"
+  if [ "$arm" = wrapper ]; then
+    grep -E ' (execve|execveat)\(' "$trace" | sed -E 's/^[0-9]+ +//' | cut -c1-200 | sed "s|$SCRATCH|<scratch>|g"
+  fi
 }
 
-# Status at two sizes.
-for size in small large; do
-  if [ "$size" = small ]; then files=8; branches=4; worktrees=1; else files=400; branches=400; worktrees=32; fi
-  for arm in wrapper real; do
-    repo="$SCRATCH/repo-status-$size-$arm"
-    make_repo "$repo" "$files" "$branches" "$worktrees"
-    runtime="$RUNROOT/status-$size-$arm"
-    home="$SCRATCH/home-status-$size-$arm"
-    mkdir -p "$runtime/monochromatic-git-policy-cli" "$home"
-    if [ "$arm" = wrapper ]; then
-      start_service "$repo" "$runtime" "$home"
-      count_run "status-$size-$arm" "$WRAPPER" "$repo" "$runtime" "$home" status --short
-      kill_service
-    else
-      count_run "status-$size-$arm" /usr/bin/git "$repo" "$runtime" "$home" status --short
-    fi
+run_case() {
+  local name="$1" files="$2" branches="$3" worktrees="$4"
+  for command in status commit; do
+    for arm in wrapper real; do
+      local repo="$SCRATCH/repo-$command-$name-$arm"
+      make_repo "$repo" "$files" "$branches" "$worktrees"
+      if [ "$command" = commit ]; then
+        printf 'changed\n' > "$repo/file-00001"
+      fi
+      local runtime="$RUNROOT/$command-$name-$arm"
+      local home="$SCRATCH/home-$command-$name-$arm"
+      mkdir -p "$runtime/monochromatic-git-policy-cli" "$home"
+      if [ "$arm" = wrapper ]; then
+        start_service "$repo" "$runtime" "$home"
+        if [ "$command" = status ]; then
+          count_run "$command-$name-$arm" "$WRAPPER" "$repo" "$runtime" "$home" status --short
+        else
+          count_run "$command-$name-$arm" "$WRAPPER" "$repo" "$runtime" "$home" commit --quiet --message=update -- file-00001
+        fi
+        kill_service
+      else
+        if [ "$command" = status ]; then
+          count_run "$command-$name-$arm" /usr/bin/git "$repo" "$runtime" "$home" status --short
+        else
+          count_run "$command-$name-$arm" /usr/bin/git "$repo" "$runtime" "$home" commit --quiet --message=update -- file-00001
+        fi
+      fi
+    done
   done
-done
+}
 
-# Commit one file at two sizes.
-for size in small large; do
-  if [ "$size" = small ]; then files=8; branches=4; worktrees=1; else files=400; branches=400; worktrees=32; fi
-  for arm in wrapper real; do
-    repo="$SCRATCH/repo-commit-$size-$arm"
-    make_repo "$repo" "$files" "$branches" "$worktrees"
-    printf 'changed\n' > "$repo/file-00001"
-    runtime="$RUNROOT/commit-$size-$arm"
-    home="$SCRATCH/home-commit-$size-$arm"
-    mkdir -p "$runtime/monochromatic-git-policy-cli" "$home"
-    if [ "$arm" = wrapper ]; then
-      start_service "$repo" "$runtime" "$home"
-      count_run "commit-$size-$arm" "$WRAPPER" "$repo" "$runtime" "$home" commit --quiet --message=update -- file-00001
-      kill_service
-    else
-      count_run "commit-$size-$arm" /usr/bin/git "$repo" "$runtime" "$home" commit --quiet --message=update -- file-00001
-    fi
-  done
-done
+run_case small 8 1 0
+run_case files 400 1 0
+run_case branches 8 400 0
+run_case worktrees 8 1 32
