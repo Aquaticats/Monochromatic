@@ -116,7 +116,7 @@ jobs:
 # and a pull request from a fork stay on GitHub's machines, and every run does while the repository variable
 # PUSH_CHECKS_ON_GITHUB_MACHINES is "true", the way back when Namespace is down or its minutes are used up
 # (doc/decision/ci-provider.md).
-    runs-on: ${{ (github.event_name == 'schedule' || github.event.pull_request.head.repo.fork || vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-2x4-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-plan"]') }}
+    runs-on: ${{ (github.event_name == 'schedule' || github.event.pull_request.head.repo.fork || vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true') && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-2x4-with-cache", "nscloud-cache-size-20gb", "nscloud-cache-tag-push-checks-plan", "namespace-features:container.privileged=true"]') }}
     timeout-minutes: 30
 # This checkout asks for the files only after its fetch, and the action tries no such request again.
     env:

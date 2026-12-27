@@ -57,6 +57,13 @@ while [ -n "$p" ] && [ "$p" != "0" ] && [ "$p" != "1" ]; do
   ps -o pid=,ppid=,user=,args= -p "$p"
   p=$(ps -o ppid= -p "$p" | tr -d ' ')
 done
+echo "=== attempt remount rw ==="
+sudo -n mount -o remount,rw /sys/fs/cgroup 2>&1
+echo "remount_status=$?"
+grep cgroup /proc/self/mountinfo
+echo "=== capabilities ==="
+grep -E 'Cap(Eff|Bnd)' /proc/self/status
+sudo -n grep -E 'Cap(Eff|Bnd)' /proc/self/status
 echo "=== attempt mkdir ==="
 sudo -n mkdir /sys/fs/cgroup/agent-look
 echo "mkdir_status=$?"
