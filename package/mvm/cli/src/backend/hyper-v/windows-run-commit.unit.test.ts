@@ -447,6 +447,8 @@ await describe({
               host: HOST_ALIAS,
               image: 'windows',
               location: 'nowhere',
+              memoryGiB: 1,
+              vcpus: 1,
               words: ['true',],
             },);
           }
@@ -459,7 +461,9 @@ await describe({
             await hyperVRunCommit({
               host: HOST_ALIAS,
               image: 'windows',
+              memoryGiB: 1,
               needs: ['kvm',],
+              vcpus: 1,
               words: ['true',],
             },);
           }
@@ -472,7 +476,9 @@ await describe({
             await hyperVRunCommit({
               host: HOST_ALIAS,
               image: 'windows',
+              memoryGiB: 1,
               quotaWaitSeconds: 0,
+              vcpus: 1,
               words: ['true',],
             },);
           }
@@ -485,6 +491,8 @@ await describe({
             await hyperVRunCommit({
               host: HOST_ALIAS,
               image: 'plan9',
+              memoryGiB: 1,
+              vcpus: 1,
               words: ['true',],
             },);
           }
@@ -514,12 +522,14 @@ await describe({
             await runCommitWithPorts({
               args: {
                 image: 'windows',
+                memoryGiB: 1,
+                vcpus: 1,
                 pull: [''],
                 quietReport: true,
                 words: ['true',],
               },
               attemptsFor: () => [{
-                create: {},
+                create: { memoryGiB: 1, vcpus: 1, },
                 port: createHyperVRunCommitWindowsPort({ host: HOST_ALIAS, },),
                 provider: 'hyper-v',
               },],
@@ -547,9 +557,9 @@ await describe({
           let refused: unknown;
           try {
             await runCommitWithPorts({
-              args: { image: 'windows', quietReport: true, words: ['true',], },
+              args: { image: 'windows', memoryGiB: 1, quietReport: true, vcpus: 1, words: ['true',], },
               attemptsFor: () => [{
-                create: {},
+                create: { memoryGiB: 1, vcpus: 1, },
                 port: createHyperVRunCommitWindowsPort({ host: HOST_ALIAS, },),
                 provider: 'hyper-v',
               },],
@@ -577,9 +587,9 @@ await describe({
           let refused: unknown;
           try {
             await runCommitWithPorts({
-              args: { image: 'windows', quietReport: true, words: ['true',], },
+              args: { image: 'windows', memoryGiB: 1, quietReport: true, vcpus: 1, words: ['true',], },
               attemptsFor: () => [{
-                create: {},
+                create: { memoryGiB: 1, vcpus: 1, },
                 port: createHyperVRunCommitWindowsPort({ host: HOST_ALIAS, },),
                 provider: 'hyper-v',
               },],
@@ -606,9 +616,9 @@ await describe({
           async function runOnce(): Promise<unknown> {
             try {
               await runCommitWithPorts({
-                args: { image: 'windows', quietReport: true, words: ['true',], },
+                args: { image: 'windows', memoryGiB: 1, quietReport: true, vcpus: 1, words: ['true',], },
                 attemptsFor: () => [{
-                  create: {},
+                  create: { memoryGiB: 1, vcpus: 1, },
                   port: createHyperVRunCommitWindowsPort({ host: HOST_ALIAS, },),
                   provider: 'hyper-v',
                 },],
@@ -707,12 +717,14 @@ await describe({
           const outcome = await runCommitWithPorts({
             args: {
               image: 'windows',
+              memoryGiB: 1,
+              vcpus: 1,
               pull: ['out.txt',],
               quietReport: true,
               words: ['Write-Output', 'hi there',],
             },
             attemptsFor: () => [{
-              create: {},
+              create: { memoryGiB: 1, vcpus: 1, },
               port: createHyperVRunCommitWindowsPort({ host: HOST_ALIAS, },),
               provider: 'hyper-v',
             },],
@@ -747,11 +759,13 @@ await describe({
           const outcome = await runCommitWithPorts({
             args: {
               image: 'windows',
+              memoryGiB: 1,
+              vcpus: 1,
               quietReport: true,
               words: ['Write-Output', 'ignored',],
             },
             attemptsFor: () => [{
-              create: {},
+              create: { memoryGiB: 1, vcpus: 1, },
               port: createHyperVRunCommitWindowsPort({ host: HOST_ALIAS, },),
               provider: 'hyper-v',
             },],
@@ -777,11 +791,13 @@ await describe({
           const outcome = await runCommitWithPorts({
             args: {
               image: 'windows',
+              memoryGiB: 1,
+              vcpus: 1,
               quietReport: true,
               words: ['Write-Output', 'hi',],
             },
             attemptsFor: () => [{
-              create: {},
+              create: { memoryGiB: 1, vcpus: 1, },
               port,
               provider: 'hyper-v',
             },],
@@ -806,8 +822,8 @@ await describe({
 const mod = await import(process.env.MVM_PROBE_ENTRY);
 const port = mod.createHyperVRunCommitWindowsPort({ host: process.env.MVM_PROBE_HOST });
 await mod.runCommitWithPorts({
-  args: { image: 'windows', quietReport: true, words: ['Write-Output', 'hi'] },
-  attemptsFor: () => [{ create: {}, port, provider: 'hyper-v' }],
+  args: { image: 'windows', memoryGiB: 1, quietReport: true, vcpus: 1, words: ['Write-Output', 'hi'] },
+  attemptsFor: () => [{ create: { memoryGiB: 1, vcpus: 1, }, port, provider: 'hyper-v' }],
   guestOs: 'windows',
   root: process.env.MVM_PROBE_WORK,
   validateName: () => {},
@@ -854,11 +870,13 @@ await mod.runCommitWithPorts({
           const outcome = await runCommitWithPorts({
             args: {
               image: 'windows',
+              memoryGiB: 1,
+              vcpus: 1,
               quietReport: true,
               words: ['Write-Output', 'hi',],
             },
             attemptsFor: () => [{
-              create: {},
+              create: { memoryGiB: 1, vcpus: 1, },
               port: createHyperVRunCommitWindowsPort({ host: HOST_ALIAS, },),
               provider: 'hyper-v',
             },],
