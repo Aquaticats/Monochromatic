@@ -4477,6 +4477,10 @@ fn a_typed_merge_meets_a_branch_lock_and_lands_after_the_lock_goes() {
         "the line says nothing of the merge is in the checkout: {merge_said}"
     );
     assert!(
+        merge_said.contains("main.lock"),
+        "the line names the reference lock that refused: {merge_said}"
+    );
+    assert!(
         merge_said.contains("refs/cli-git/kept/"),
         "the line names the side ref the merge is saved on: {merge_said}"
     );

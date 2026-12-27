@@ -1095,3 +1095,114 @@ fn a_file_saved_before_the_refused_branch_write_keeps_its_bytes_when_the_install
     let _removed = std::fs::remove_file(lock.as_path());
     remove(world.parent.as_path());
 }
+
+/// What:
+///  A version staged after the put-back planned its entries is not overwritten with the old entry.
+/// Why:
+///  The index entries are judged after the lock look,
+///  under which another program can stage a new version.
+#[test]
+fn a_put_back_leaves_an_index_entry_staged_after_it_planned_its_writes() {
+    let world: World = world("merge-recovery-putback-staged-after-plan");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "46464646-0000-4000-8000-000000000046",
+        "refs/cli-git/kept/46",
+    );
+    let lock: PathBuf = world.git_dir.join("refs/heads/main.lock");
+    let lock_for_hook: PathBuf = lock.clone();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "before-the-branch-write",
+        std::rc::Rc::new(move || {
+            std::fs::write(lock_for_hook.as_path(), b"").expect("the branch lock stands");
+        }),
+    );
+    let repo_for_hook: PathBuf = world.repo.clone();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "put-back-before-index-write",
+        std::rc::Rc::new(move || {
+            std::fs::write(repo_for_hook.join("f.txt"), b"staged during putback\n")
+                .expect("the staged bytes");
+            git(repo_for_hook.as_path(), &["add", "--", "f.txt"]);
+        }),
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let _outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the put-back goes on");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("f.txt"),
+        b"staged during putback\n",
+        "the staged version keeps its bytes: {}",
+        String::from_utf8_lossy(said.as_slice())
+    );
+    let blob: String = git_text(world.repo.as_path(), &["hash-object", "f.txt"]);
+    let staged: String = git_text(
+        world.repo.as_path(),
+        &["ls-files", "--stage", "--", "f.txt"],
+    );
+    assert!(
+        staged.contains(blob.trim()),
+        "the index still holds the staged version: {staged}"
+    );
+    assert!(
+        String::from_utf8_lossy(said.as_slice()).contains("f.txt")
+            && String::from_utf8_lossy(said.as_slice()).contains("left as it is"),
+        "the path left because it was saved meanwhile is named: {}",
+        String::from_utf8_lossy(said.as_slice())
+    );
+    assert!(record.exists(), "the saved record stays");
+    let _removed = std::fs::remove_file(lock.as_path());
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A mode change made to a merged file after the install is left as it is when the install is put back.
+/// Why:
+///  The worktree file is the merge's only when its content and its mode both match the merge's entry.
+#[test]
+fn a_put_back_leaves_a_chmod_made_after_the_install() {
+    use std::os::unix::fs::PermissionsExt;
+    let world: World = world("merge-recovery-putback-chmod");
+    let _record: PathBuf = deferred_record_of(
+        &world,
+        "47474747-0000-4000-8000-000000000047",
+        "refs/cli-git/kept/47",
+    );
+    let lock: PathBuf = world.git_dir.join("refs/heads/main.lock");
+    let lock_for_hook: PathBuf = lock.clone();
+    let repo_for_hook: PathBuf = world.repo.clone();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "before-the-branch-write",
+        std::rc::Rc::new(move || {
+            std::fs::write(lock_for_hook.as_path(), b"").expect("the branch lock stands");
+            let mut mode = std::fs::metadata(repo_for_hook.join("f.txt"))
+                .expect("the merged file")
+                .permissions();
+            mode.set_mode(0o755);
+            std::fs::set_permissions(repo_for_hook.join("f.txt"), mode)
+                .expect("the mode change");
+        }),
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let _outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the put-back goes on");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    let mode: u32 = std::fs::metadata(world.repo.join("f.txt"))
+        .expect("f.txt")
+        .permissions()
+        .mode();
+    assert_eq!(
+        mode & 0o111,
+        0o111,
+        "the mode change stands: {}",
+        String::from_utf8_lossy(said.as_slice())
+    );
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert!(
+        text.contains("f.txt") && text.contains("left as it is"),
+        "the changed path is named: {text}"
+    );
+    let _removed = std::fs::remove_file(lock.as_path());
+    remove(world.parent.as_path());
+}
