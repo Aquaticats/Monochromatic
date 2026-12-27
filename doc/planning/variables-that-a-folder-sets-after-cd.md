@@ -84,7 +84,11 @@ and after leaving it is what it was before.
   the values of both count there,
   and `folder-variables doctor` says which entry allowed a value.
 - What no entry allows is not set.
-  The terminal says so once and shows the line that would allow exactly this name and this value.
+  The terminal says so on entering the project,
+  each time,
+  and again when one of the two files changed,
+  but not while the person moves around inside of it.
+  It shows the line that would allow exactly this name and this value.
   The program never writes that line itself.
 - Without the file of the person nothing is ever set.
   With a mistake in it nothing is set either,
