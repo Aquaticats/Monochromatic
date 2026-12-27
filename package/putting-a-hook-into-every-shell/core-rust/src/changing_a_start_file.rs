@@ -39,25 +39,47 @@ use crate::the_shells::Shell;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isABeforeEnterLine, isALineOfTool, lineFor } from './the_line_of_a_shell.ts';
+/// import { isABeforeEnterLine, isALineOfTool, isTheCurrentLineOfTool, lineFor } from './the_line_of_a_shell.ts';
 /// ```
 use crate::the_line_of_a_shell::{
     is_a_before_enter_line,
     is_a_line_of_tool,
+    is_the_current_line_of_tool,
     line_for,
 };
 
 /// What:
-/// Whether the line of this tool is already in the text.
+/// Whether the current line of this tool is already in the text.
 /// Why:
 /// Adding it twice leaves the same bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const isThere = (tool: Tool, shell: Shell, text: string): boolean =>
-///   text.split('\n').some((line) => isALineOfTool(tool, shell, line));
+///   text.split('\n').some((line) => isTheCurrentLineOfTool(tool, shell, line));
 /// ```
 pub fn is_the_line_there(
+    tool: &Tool,
+    shell: Shell,
+    text: &str,
+) -> bool {
+    return text
+        .lines()
+        .any(|line| return is_the_current_line_of_tool(tool, shell, line));
+}
+
+/// What:
+/// Whether any line of this tool is in the text,
+/// in its current form or an earlier one.
+/// Why:
+/// Removing and replacing have to see an old line too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isAnyThere = (tool: Tool, shell: Shell, text: string): boolean =>
+///   text.split('\n').some((line) => isALineOfTool(tool, shell, line));
+/// ```
+pub fn is_any_line_of_tool_there(
     tool: &Tool,
     shell: Shell,
     text: &str,
@@ -105,37 +127,31 @@ fn before_enter_block_start(
 }
 
 /// What:
-/// The text with the tool's comment and line added.
-/// It adds nothing when the line is already there.
+/// Whether the last line of this text that is not blank is a before-enter line for this shell.
 /// Why:
-/// The block goes in front of before-enter,
-/// and otherwise at the end of the file.
+/// Before-enter has to stay last,
+/// and its own line is moved there when it stands earlier in the file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function addTheLine(tool: Tool, shell: Shell, text: string): string
+/// const beforeEnterIsLast = (shell: Shell, text: string): boolean => {
+///   const lines = text.split('\n').map((line) => line.trim()).filter((line) => line !== '');
+///   return lines.length > 0 && isABeforeEnterLine(shell, lines[lines.length - 1]);
+/// };
 /// ```
-pub fn add_the_line(
-    tool: &Tool,
+fn before_enter_is_last(
     shell: Shell,
     text: &str,
-) -> String {
-    if is_the_line_there(tool, shell, text) {
-        return text.to_owned();
-    }
-    let block: String = format!("{}\n{}\n", tool.comment, line_for(tool, shell));
-    if let Some(offset) = before_enter_block_start(shell, text) {
-        let before: &str = &text[..offset];
-        let after: &str = &text[offset..];
-        if before.is_empty() {
-            return format!("{block}{after}");
-        }
-        return format!("{before}\n{block}{after}");
-    }
-    if text.is_empty() {
-        return block;
-    }
-    return format!("{text}\n{block}");
+) -> bool {
+    let lines: Vec<&str> = text
+        .split('\n')
+        .map(|line| return line.trim())
+        .filter(|line| return !line.is_empty())
+        .collect();
+    return match lines.last() {
+        Some(last) => is_a_before_enter_line(shell, last),
+        None => false,
+    };
 }
 
 /// What:
@@ -220,4 +236,49 @@ pub fn remove_the_line(
         result.pop();
     }
     return result;
+}
+
+/// What:
+/// The text with the tool's comment and line added.
+/// It adds nothing when the current line is already there,
+/// and replaces an earlier command's line with the current one.
+/// Why:
+/// The block goes in front of before-enter,
+/// and otherwise at the end of the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addTheLine(tool: Tool, shell: Shell, text: string): string
+/// ```
+pub fn add_the_line(
+    tool: &Tool,
+    shell: Shell,
+    text: &str,
+) -> String {
+    let line: String = line_for(tool, shell);
+    if is_the_line_there(tool, shell, text) {
+        let must_move: bool =
+            is_a_before_enter_line(shell, &line) && !before_enter_is_last(shell, text);
+        if !must_move {
+            return text.to_owned();
+        }
+    }
+    let cleaned: String = if is_any_line_of_tool_there(tool, shell, text) {
+        remove_the_line(tool, shell, text)
+    } else {
+        text.to_owned()
+    };
+    let block: String = format!("{}\n{line}\n", tool.comment);
+    if let Some(offset) = before_enter_block_start(shell, &cleaned) {
+        let before: &str = &cleaned[..offset];
+        let after: &str = &cleaned[offset..];
+        if before.is_empty() {
+            return format!("{block}{after}");
+        }
+        return format!("{before}\n{block}{after}");
+    }
+    if cleaned.is_empty() {
+        return block;
+    }
+    return format!("{cleaned}\n{block}");
 }

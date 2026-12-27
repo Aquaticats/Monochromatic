@@ -48,6 +48,9 @@ pub struct Tool {
     /// Whether the hook also counts in a shell in which nobody types,
     /// such as the one an agent starts.
     pub also_without_a_prompt: bool,
+    /// Commands that started the hook before and no longer work.
+    /// Their lines are replaced by the current line.
+    pub earlier_start_commands: Vec<String>,
 }
 
 /// What:
@@ -81,6 +84,7 @@ impl Tool {
             how_it_is_started: how_it_is_started.to_owned(),
             shells: shells.to_vec(),
             also_without_a_prompt: false,
+            earlier_start_commands: Vec::new(),
         };
     }
 
@@ -101,6 +105,29 @@ impl Tool {
     /// ```
     pub fn in_shells_without_a_prompt_too(mut self) -> Tool {
         self.also_without_a_prompt = true;
+        return self;
+    }
+
+    /// What:
+    /// The same tool,
+    /// with commands that started its hook before.
+    /// Why:
+    /// An old line would fail once its command is gone,
+    /// so adding the current line replaces it,
+    /// and taking the line out removes it too.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const replacingEarlierStartCommands = (tool: Tool, commands: string[]): Tool => ({ ...tool, earlierStartCommands: commands });
+    /// ```
+    pub fn replacing_earlier_start_commands(
+        mut self,
+        commands: &[&str],
+    ) -> Tool {
+        self.earlier_start_commands = commands
+            .iter()
+            .map(|command| return command.to_string())
+            .collect();
         return self;
     }
 

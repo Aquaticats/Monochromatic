@@ -196,11 +196,22 @@ pub fn offer_to_every_shell(
                 continue;
             }
         };
+        let has_any: bool = match file.has_any_line(tool) {
+            Ok(answer) => answer,
+            Err(problem) => {
+                remark(&format!(
+                    "{}: {} is left out: {problem}",
+                    tool.name,
+                    file.shown(home)
+                ));
+                continue;
+            }
+        };
         let was_offered: bool = offered.lines().any(|line| return line == file.shell.name());
         entries.push(Entry {
             name: file.shell.name().to_owned(),
             about: file.shown(home),
-            ticked: has_it || !was_offered,
+            ticked: has_it || has_any || !was_offered,
         });
         files.push((file, has_it));
     }
@@ -253,30 +264,15 @@ pub fn every_shell(
     let mut changed: usize = 0;
     let mut failed: usize = 0;
     for file in files {
-        let has_it: bool = match file.has_the_line(tool) {
-            Ok(answer) => answer,
-            Err(problem) => {
-                failed += 1;
-                remark(&format!(
-                    "{}: {} cannot be changed: {problem}; it is about this line: {}",
-                    tool.name,
-                    file.shown(home),
-                    file.line(tool)
-                ));
-                continue;
-            }
-        };
-        if has_it {
-            continue;
-        }
         match file.add_the_line(tool) {
-            Ok(()) => {
+            Ok(true) => {
                 changed += 1;
                 say(&format!(
                     "{}: new terminals load its hook.",
                     file.shown(home)
                 ));
             }
+            Ok(false) => {}
             Err(problem) => {
                 failed += 1;
                 remark(&format!(
@@ -313,7 +309,7 @@ pub fn no_shell(
     let mut failed: usize = 0;
     for shell in &tool.shells {
         let file: SettingsFile = SettingsFile::of(*shell, home, variable);
-        let removed: io::Result<bool> = match file.has_the_line(tool) {
+        let removed: io::Result<bool> = match file.has_any_line(tool) {
             Ok(true) => file.remove_the_line(tool).map(|()| return true),
             other => other,
         };
@@ -379,7 +375,7 @@ pub fn take_the_lines_back(
 ) {
     for shell in &tool.shells {
         let file: SettingsFile = SettingsFile::of(*shell, home, variable);
-        let removed: io::Result<bool> = match file.has_the_line(tool) {
+        let removed: io::Result<bool> = match file.has_any_line(tool) {
             Ok(true) => file.remove_the_line(tool).map(|()| return true),
             other => other,
         };
