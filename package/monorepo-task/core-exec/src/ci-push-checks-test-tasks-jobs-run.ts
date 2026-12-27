@@ -20,7 +20,7 @@ import { testableContainerTasksOf, } from './ci-push-checks-container-tests-targ
 import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
 import { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
 import {
-  lintTasksCompiledByRunTasks,
+  lintTasksGradleCompileCovers,
   lintTasksOxlintWrapperCovers,
 } from './ci-push-checks-lint-tasks-other-checks-cover.ts';
 import { toolsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';
@@ -432,7 +432,7 @@ export function tasksJobsRun({
       targetsOf,
       run,
     },),)
-    .union(lintTasksCompiledByRunTasks({
+    .union(lintTasksGradleCompileCovers({
       folders: [...packageBuildTexts.keys(),],
       targetsOf,
       run,

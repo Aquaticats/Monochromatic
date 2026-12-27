@@ -5,7 +5,7 @@
  package whose every body only runs that wrapper over files of that package checks no more than it does. The plugin and
  package checks run `lint.oxlint` for every package whose `BUILD` file declares one. A package's `lint` task whose own
  bodies only compile through the Gradle wrapper and whose every lint task it runs after runs is covered too, when the
- package's test task runs: the compile tasks are Gradle prerequisites of the test task.
+ package's test task runs Gradle: the compile tasks are Gradle prerequisites of the test task.
 
  Imports only `node:` modules and sibling files that do, because the jobs run it with the runner's own Node.
 
@@ -202,7 +202,32 @@ function bodyOnlyCompilesWithGradle(body: BuildTarget,): boolean {
 }
 
 /**
- The lint tasks whose compile-only bodies and run lint tasks another task running covers.
+ Whether one body runs the Gradle wrapper with at least one task.
+
+ @param body - the target that does the work
+
+ @returns whether it runs Gradle
+
+ @example
+ ```ts
+ bodyRunsGradle({ body });
+ ```
+ */
+function bodyRunsGradle(body: BuildTarget,): boolean {
+  if (body.runnable !== '//:sh') return false;
+  return givenByBlock({ block: body.text, },)
+    .groups
+    .some(function runsGradle(words: readonly string[],): boolean {
+      return (words[0] === './gradlew')
+        && words.slice(1,)
+          .some(function isTask(word: string,): boolean {
+            return !word.startsWith('-',);
+          },);
+    },);
+}
+
+/**
+ The lint tasks whose compile-only bodies and run lint tasks a package's Gradle-running test task covers.
 
  @param folders - each package folder
 
@@ -214,10 +239,10 @@ function bodyOnlyCompilesWithGradle(body: BuildTarget,): boolean {
 
  @example
  ```ts
- lintTasksCompiledByRunTasks({ folders: ['package/linter/kotlin'], targetsOf, run });
+ lintTasksGradleCompileCovers({ folders: ['package/linter/kotlin'], targetsOf, run });
  ```
  */
-export function lintTasksCompiledByRunTasks({
+export function lintTasksGradleCompileCovers({
   folders,
   targetsOf,
   run,
@@ -236,6 +261,14 @@ export function lintTasksCompiledByRunTasks({
      The folder's targets.
      */
     const targets = targetsOf(folder,);
+    /**
+     What does the package's test task's own work.
+     */
+    const testBodies = bodiesOf({
+      targets,
+      name: 'test',
+    },);
+    if ((testBodies.length === 0) || (!testBodies.every(bodyRunsGradle,))) continue;
     for (const [name, target,] of targets) {
       if ((name.split('.',)[0] ?? '') !== LINT_FAMILY) continue;
       /**

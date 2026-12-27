@@ -22,7 +22,7 @@ export {
   lintTaskNamesRunningTools,
 } from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
 export {
-  lintTasksCompiledByRunTasks,
+  lintTasksGradleCompileCovers,
   lintTasksOxlintWrapperCovers,
 } from './ci-push-checks-lint-tasks-other-checks-cover.ts';
 export { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';

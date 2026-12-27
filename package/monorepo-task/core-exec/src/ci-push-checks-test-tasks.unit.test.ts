@@ -23,7 +23,7 @@ import {
   isWorthLooking,
   lintAndInspectTaskNamesOf,
   lintTasksClippyCovers,
-  lintTasksCompiledByRunTasks,
+  lintTasksGradleCompileCovers,
   lintTasksOxlintWrapperCovers,
   oxlintTaskNamesOf,
   plantedTreeOf,
@@ -931,7 +931,7 @@ run_shell_command(
                 after: [':lint.detekt',],
               },
             ],),);
-            expect(lintTasksCompiledByRunTasks({
+            expect(lintTasksGradleCompileCovers({
               folders: ['package/demo/kotlin',],
               targetsOf: function targetsOf() {
                 return targets;
@@ -941,19 +941,46 @@ run_shell_command(
                 '//package/demo/kotlin:lint.detekt',
               ],),
             },).has('//package/demo/kotlin:lint',),).toBe(true,);
-            expect(lintTasksCompiledByRunTasks({
+            expect(lintTasksGradleCompileCovers({
               folders: ['package/demo/kotlin',],
               targetsOf: function targetsOf() {
                 return targets;
               },
               run: new Set(['//package/demo/kotlin:test',],),
             },).has('//package/demo/kotlin:lint',),).toBe(false,);
-            expect(lintTasksCompiledByRunTasks({
+            expect(lintTasksGradleCompileCovers({
               folders: ['package/demo/kotlin',],
               targetsOf: function targetsOf() {
                 return targets;
               },
               run: new Set(['//package/demo/kotlin:lint.detekt',],),
+            },).has('//package/demo/kotlin:lint',),).toBe(false,);
+            /**
+             The same lint task in a package whose test does not run Gradle.
+             */
+            const withoutGradleTest = targetsIn(buildFileOf([
+              {
+                name: 'lint',
+                runnable: 'sh',
+                args: ['-c', './gradlew compileKotlin --no-daemon --console=plain',],
+                after: [':lint.detekt',],
+              },
+              {
+                name: 'lint.detekt',
+                runnable: 'sh',
+                args: ['-c', './gradlew detektCheck --no-daemon --console=plain',],
+              },
+              { name: 'test', },
+            ],),);
+            expect(lintTasksGradleCompileCovers({
+              folders: ['package/demo/kotlin',],
+              targetsOf: function targetsOf() {
+                return withoutGradleTest;
+              },
+              run: new Set([
+                '//package/demo/kotlin:test',
+                '//package/demo/kotlin:lint.detekt',
+              ],),
             },).has('//package/demo/kotlin:lint',),).toBe(false,);
           },
         }),
