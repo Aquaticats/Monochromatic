@@ -196,10 +196,8 @@ fn a_missing_child_test_name_is_refused() {
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         return run_the_installer_a_control_kills(version_dir, missing);
     }));
-    let message: String = format!(
-        "{:?}",
-        outcome.expect_err("a missing child test name is refused")
-    );
+    let payload = outcome.expect_err("a missing child test name is refused");
+    let message: String = crate::test_scratch::what_a_panic_said(payload);
     assert!(
         message.contains(&format!("the child test {missing} ran no test")),
         "the refusal names the test that ran no test: {message}"

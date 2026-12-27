@@ -1499,10 +1499,8 @@ fn a_missing_child_test_name_is_refused() {
         let mut child: Child = start_the_test_binary_arm(root.as_path(), "missing-test", missing);
         let _status: std::io::Result<std::process::ExitStatus> = child.wait();
     }));
-    let message: String = format!(
-        "{:?}",
-        outcome.expect_err("a missing child test name is refused")
-    );
+    let payload = outcome.expect_err("a missing child test name is refused");
+    let message: String = what_a_panic_said(payload);
     assert!(
         message.contains(&format!("the child test {missing} ran no test")),
         "the refusal names the test that ran no test: {message}"

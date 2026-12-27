@@ -201,14 +201,16 @@ fn the_shipped_runner_is_silent_for_a_program_that_answers_inside_the_bound() {
 fn a_missing_child_test_name_is_refused() {
     // The missing name is one no test of this binary answers to.
     let missing: &str = "toolchain::runner::no_such_test";
-    let outcome = std::panic::catch_unwind(|| the_shipped_runner_fixture_output(missing));
-    let message: String = format!(
-        "{:?}",
-        outcome.expect_err("a missing child test name is refused")
-    );
+    let outcome = std::panic::catch_unwind(|| {
+        return the_shipped_runner_fixture_output(missing);
+    });
+    let payload = outcome.expect_err("a missing child test name is refused");
+    let message: String = crate::test_scratch::what_a_panic_said(payload);
     assert!(
-        message.contains(&format!("the child test {missing} ran no test")),
-        "the refusal names the test that ran no test: {message}"
+        message.contains(&format!(
+            "the child test {missing} ran no single passing test"
+        )),
+        "the refusal names the test that ran no single passing test: {message}"
     );
 }
 
