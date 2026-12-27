@@ -128,7 +128,7 @@ export function feedTextReaderOf({
      The file's metadata at this moment.
      */
     const now = await stamp();
-    if ((kept !== undefined) && (kept.stamp === 'the-text-is-not-kept-in-this-control') && (now !== undefined)) {
+    if ((kept !== undefined) && (kept.stamp === now)) {
       return kept.text;
     }
     /**
