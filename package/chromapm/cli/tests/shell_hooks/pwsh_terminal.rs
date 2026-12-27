@@ -6,42 +6,154 @@
 //! interactive shell with a controlling terminal,
 //! and no fixture may touch the account's own home.
 
+/// What:
+/// `std::fs` gives the fixture its files and descriptors.
+/// Why:
+/// The pseudo-terminal master and slave become files the reader and writer use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
 use std::fs;
+/// What:
+/// `Read` reads the pty master and `Write` writes replies and typed input.
+/// Why:
+/// The reader thread copies terminal output and answers cursor queries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: streams carry read and write methods in Node.
+/// ```
 use std::io::{
     Read,
     Write,
 };
+/// What:
+/// `OwnedFd` owns one descriptor,
+/// `BorrowedFd` lends one and `AsRawFd` gives its number.
+/// Why:
+/// The pseudo-terminal sides are descriptors and the child needs the slave number before exec.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: descriptors are plain numbers in Node.
+/// ```
 use std::os::fd::{
     AsRawFd,
     BorrowedFd,
     OwnedFd,
 };
+/// What:
+/// `CommandExt` adds `pre_exec`,
+/// code that runs in the child between fork and exec.
+/// Why:
+/// pwsh needs its own session and controlling terminal for PSReadLine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use std::os::unix::process::CommandExt;
+/// What:
+/// `Path` is a borrowed path and `PathBuf` owns one.
+/// Why:
+/// The fixture passes borrowed folders and receives the profile path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'node:path';
+/// ```
 use std::path::{
     Path,
     PathBuf,
 };
+/// What:
+/// `Child` is a started process,
+/// `Command` describes it and `Stdio` chooses its streams.
+/// Why:
+/// The session starts pwsh with the slave descriptor as all three streams.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from 'node:child_process';
+/// ```
 use std::process::{
     Child,
     Command,
     Stdio,
 };
+/// What:
+/// `Arc` shares one reference-counted value across threads.
+/// Why:
+/// The reader thread updates the last answered cursor query and the test reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: one event loop shares values across async work.
+/// ```
 use std::sync::Arc;
+/// What:
+/// `AtomicU64` is a 64-bit whole number changed safely from two threads.
+/// Why:
+/// The reader records the output offset of the last cursor query without a lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: values are shared in one thread in JS.
+/// ```
 use std::sync::atomic::{
     AtomicU64,
     Ordering,
 };
+/// What:
+/// `mpsc` is a one-way queue,
+/// `Receiver` its reading end and `RecvTimeoutError` its wait result.
+/// Why:
+/// The reader thread hands terminal bytes to the test with a bounded wait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: MessageChannel serves this role.
+/// ```
 use std::sync::mpsc::{
     self,
     Receiver,
     RecvTimeoutError,
 };
+/// What:
+/// `std::thread::spawn` starts a function beside the caller.
+/// Why:
+/// Reading the pseudo-terminal blocks while the test waits with a deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Worker } from 'node:worker_threads';
+/// ```
 use std::thread;
+/// What:
+/// `Duration` is a span of time and `Instant` a monotonic moment.
+/// Why:
+/// Every wait for terminal output has a deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Date.now and setTimeout use milliseconds.
+/// ```
 use std::time::{
     Duration,
     Instant,
 };
 
+/// What:
+/// `rustix::pty` opens the master and slave sides of a pseudo-terminal.
+/// Why:
+/// An interactive PowerShell needs a real controlling terminal for PSReadLine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No Node call; a native addon or a pty library would do this.
+/// ```
 use rustix::pty::{
     OpenptFlags,
     grantpt,
@@ -49,12 +161,29 @@ use rustix::pty::{
     openpt,
     unlockpt,
 };
+/// What:
+/// `rustix::termios` sets a terminal's window size.
+/// Why:
+/// PSReadLine divides by the width it reads from the terminal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // No direct Node call for a raw descriptor's window size.
+/// ```
 use rustix::termios::{
     Winsize,
     tcsetwinsize,
 };
 
+/// What:
 /// A span used for every bounded wait.
+/// Why:
+/// A poll loop pauses briefly instead of spinning while it waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const POLL = 10;
+/// ```
 const POLL: Duration = Duration::from_millis(10);
 
 /// One running interactive PowerShell session whose terminal bytes can be read.

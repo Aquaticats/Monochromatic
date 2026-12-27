@@ -326,6 +326,22 @@ pub fn base_path(fixture: &Fixture) -> String {
 /// ```ts
 /// function programPath(name: string): string { return execFileSync('sh', ['-c', `command -v ${name}`]).toString().trim(); }
 /// ```
+/// What:
+/// Finds the real `pwsh` program on `PATH` or in this checkout's `.cache/chromapm-bin`.
+/// Why:
+/// The hook tests run a real PowerShell,
+/// and a missing program must fail instead of passing without checking anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pwshBinary(): string {
+///   for (const folder of [...PATH.split(':'), join(repoRoot, '.cache/chromapm-bin')]) {
+///     const candidate = join(folder, 'pwsh');
+///     if (existsSync(candidate)) return candidate;
+///   }
+///   throw new Error('pwsh is not installed');
+/// }
+/// ```
 pub fn pwsh_binary() -> String {
     if let Ok(found) = std::panic::catch_unwind(|| return program_path("pwsh")) {
         return found;
@@ -601,10 +617,16 @@ pub fn run_shell_arm(
     );
 }
 
+/// What:
 /// Builds the environment one interactive pwsh session receives.
 /// Why:
 /// Every pwsh session starts with the same disposable home,
 /// state folder and base PATH.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pwshEnvironment(fixture: Fixture, extra: [string, string][]): [string, string][] { ... }
+/// ```
 fn pwsh_environment(
     fixture: &Fixture,
     extra_env: &[(&str, &str)],
