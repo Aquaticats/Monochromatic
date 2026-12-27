@@ -4519,4 +4519,91 @@ fn a_typed_merge_meets_a_branch_lock_and_lands_after_the_lock_goes() {
     remove_settled(&fixture);
 }
 
+/// What:
+///  A kill after a put-back's paths are back and before the captured edit is restored
+///  leaves the next command to restore that edit even while the reference lock still stands.
+/// Why:
+///  The captured edits must come back before anything waits on a reference lock.
+#[test]
+fn a_killed_put_back_restores_the_persons_captured_edit_before_the_lock_wait() {
+    let fixture: Fixture = fixture("killed-putback-captured-edit");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("f.txt"), b"one\ntwo\nthree\n").expect("base file");
+    git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base", "--", "f.txt"],
+    );
+    git(
+        &fixture,
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    std::fs::write(repo.join("f.txt"), b"one\nfeature\nthree\n").expect("feature file");
+    git(
+        &fixture,
+        repo.as_path(),
+        &["commit", "--quiet", "--message=feature", "--", "f.txt"],
+    );
+    git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
+    std::fs::write(repo.join("f.txt"), b"mine\ntwo\nthree\n").expect("person's edit");
+    let lock: PathBuf = repo.join(".git/refs/heads/main.lock");
+    std::fs::create_dir_all(lock.parent().expect("lock folder")).expect("lock folder");
+    let lock_file: std::fs::File = std::fs::File::create(lock.as_path()).expect("the lock");
+    lock_file
+        .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120))
+        .expect("the lock's age");
+    let mut merge = wrapped_commit(
+        &fixture,
+        repo.as_path(),
+        &["merge", "--no-ff", "--no-edit", "feature"],
+    );
+    merge.env(
+        git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::FAULT_VARIABLE,
+        "merge-put-back-before-restore",
+    );
+    let killed = observe(&mut merge, b"");
+    assert!(
+        killed.code != Some(0),
+        "the merge is killed before the captured edit is restored: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("f.txt")).expect("f.txt"),
+        "one\ntwo\nthree\n",
+        "the put-back reached the branch's old content before the kill"
+    );
+    let next = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let next_said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+    assert_eq!(
+        next.code,
+        Some(0),
+        "the next command restores the edit and goes on: {next_said}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("f.txt")).expect("f.txt"),
+        "mine\ntwo\nthree\n",
+        "the captured edit is back before the reference lock wait: {next_said}"
+    );
+    assert!(
+        lock.exists(),
+        "the reference lock still stands while the edit came back"
+    );
+    std::fs::remove_file(lock.as_path()).expect("the lock goes");
+    let landed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    assert_eq!(
+        landed.code,
+        Some(0),
+        "the command after the lock goes lands the merge: {}",
+        String::from_utf8_lossy(landed.stderr.as_slice())
+    );
+    let subjects: String = git_text(&fixture, repo.as_path(), &["log", "--format=%s", "-3"]);
+    assert!(
+        subjects.contains("Merge branch 'feature'"),
+        "the merge is in the history: {subjects}"
+    );
+    remove_settled(&fixture);
+}
+
 //endregion
