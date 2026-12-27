@@ -1367,6 +1367,7 @@ await describe({
                 if ((check.id === 'oxlint-packages') || (check.id === 'closure-rust') || (check.id === 'package-tests')
                   || (check.id === 'browser-tests') || (check.id === 'rust-lint') || (check.id === 'rust-tests')
                   || (check.id === 'container-tests') || (check.id === 'fuzz')
+                  || (check.id === 'guard-inspections')
                   || (check.id === 'windows-firewall-tests')) {
                   // The record steps of the per-package checks record the packages that passed even when another
                   // package is red, so they run whenever the check's step wrote its state rather than only on a green

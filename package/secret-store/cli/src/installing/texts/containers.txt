@@ -4,3 +4,8 @@
 # There it leads to the container itself, where nobody answers, so no website can be reached.
 [containers]
 http_proxy = false
+
+[engine]
+# The hook that prepares a container before it is created.
+# It is added to the folders of hooks that you set yourself.
+hooks_dir = ["/usr/local/share/secret-store/oci-hooks", {append = true}]

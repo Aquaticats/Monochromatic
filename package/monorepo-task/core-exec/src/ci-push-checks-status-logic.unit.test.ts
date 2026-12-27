@@ -704,6 +704,7 @@ await describe({
               'fs-id-macos',
               'fs-id-windows',
               'fuzz',
+              'guard-inspections',
               'heavy-linux',
               'host-evidence-linux',
               'music-player-android-app',

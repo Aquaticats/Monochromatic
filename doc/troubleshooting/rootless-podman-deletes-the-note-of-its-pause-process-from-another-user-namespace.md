@@ -753,7 +753,7 @@ account:
 the repository's policy asks for human-written GitHub comments,
 a maintainer already said not to use AI tools to interact there,
 and other projects can see public comments.
-The draft below is an additive record only and is not a recommendation to file.
+The kept draft in this document is an additive record only and is not a recommendation to file.
 Filing is the poster's decision.
 
 ### Readiness check for the kept draft

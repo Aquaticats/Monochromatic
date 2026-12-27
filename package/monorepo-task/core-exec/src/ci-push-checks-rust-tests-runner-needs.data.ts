@@ -232,10 +232,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   {
     folder: 'package/podman-shadow/cli',
     needs: [
+      'apt:catatonit',
       'runs-alone',
       'user-namespaces',
     ],
-    reason: 'its tests of a folder that Podman cannot see mount one inside a user namespace of their own, and its cleanup speed test compares the processor time of one pass with that of a program that does nothing, which took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
+    reason: 'its tests of the note of a pause process start catatonit, the program Podman runs as one, its tests of a folder that Podman cannot see mount one inside a user namespace of their own, and its cleanup speed test compares the processor time of one pass with that of a program that does nothing, which took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
   },
   {
     folder: 'package/search-shadow/cli',

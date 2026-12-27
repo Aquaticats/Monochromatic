@@ -72,8 +72,9 @@ a single watched Source Root and broad codec coverage.
    Each button centers the check and label together when selected and the label alone otherwise.
    Every label keeps the same width and cut when the check moves to another button.
    No button width follows the folder name (D18).
-   There is no volume control in the app (D43):
-  the operating system's mixer sets the level.
+   The deck has no volume control (D43);
+   the volume of the app itself is under Playback in Settings (D194):
+  the operating system's mixer still sets the system level.
 - Playback scope:
    the mode also chooses what playback walks.
    Repeat replays the current track when it ends.
@@ -2270,22 +2271,60 @@ Selecting another Settings row from the wide list leaves the Text size page for 
 The summary line under the row says `Default sizes` while all four are at their defaults and `Custom sizes` otherwise,
 and follows every change at once.
 
-The Playback group is one switch row in the same 72 px form,
-Auto-play on select;
+The Playback group has two rows with the usual 2 px gap and the group rounding over both:
+Auto-play on select on top,
+72 px high,
+and Volume below it (D194),
+114 px high for its slider.
 [D129](../design/decisions.md#d129-auto-play-on-select-a-setting-that-brings-back-play-on-select-default-off-2026-10-14)
-records its icon circle,
+records the switch row's icon circle,
 supporting line and switch measures.
 Click,
 Space and Enter toggle it in place and save `auto_play_on_select` at once;
 it opens no editor,
 is never a selected row,
 and in the wide form the detail pane keeps the selected template's editor.
-The keyboard position reaches the row as the last stop of the list (Down and End),
+The keyboard position reaches the row after the template rows,
 with the focus ring of the group corners.
 Under 300 px of row width,
 which is the list pane of a window between 600 and about 910 px,
 the switch sits under the supporting line and the text wraps;
 `AutoPlaySwitch` in `ui/settings.slint` draws the switch for both places.
+
+The Volume row has the same 40 px playback icon circle with a speaker,
+the title `Volume`,
+the whole percentage as the second line (`100%`),
+and below it the slider over the width of the text column.
+At 0% the text says `0%, silent` and the icon is the speaker crossed out.
+The slider takes whole percentages.
+At 100% every sample stays bit for bit as the engine made it;
+between the ends every sample is multiplied by the third power of the percentage as a fraction,
+so the low end can be set finely.
+A change is heard while it moves with a ramp of a hundredth of a second.
+A drag is written to `app_volume_percent` in the session file when it ends,
+not at every step,
+and an unreadable kept value counts as 100%.
+The first 12 px of the slider,
+a quarter of a touch target,
+are 0%,
+and from there to the right end the percentages are even,
+so 0% is easy to hit and every percentage can be reached.
+The slider is 48 px high.
+A screen reader hears a slider named `Volume` with its percentage.
+With the row's ring,
+Left and Right move by 5,
+Home is 0 and End is 100,
+while Up and Down continue through the rows as before.
+The mouse wheel over the slider scrolls the page and changes nothing.
+The output applies the volume to the block it is about to play,
+after the ring that holds a second of finished sound,
+so a change is heard with the next block (`package/sound-engine/core-rust/src/app_volume_stage.rs`).
+A song's level,
+the crossing to the next song and a measurement are the same at every percentage;
+at 0% only zeros leave while the place goes on,
+and the first sample after a start already has the kept volume.
+The app's volume stays on this device and never goes into the music folder,
+so the phone does not make the computer quiet.
 
 The row icons are Material Symbols Outlined `queue_music` and `play_circle`,
 listed with their source in [the package's third-party icons list](../README.md#third-party-icons).
@@ -3986,8 +4025,9 @@ all resolved by the `directories` crate).
 It deliberately does not save the queue or a current index:
 the queue is re-derived from the Source Root,
 so only the root and the chosen track need persisting.
-The file also carries the four text sizes of the Text size setting and the memory limit of the Memory for track levels
-setting as `memory_limit_mb` (see those sections).
+The file also carries the four text sizes of the Text size setting,
+the memory limit of the Memory for track levels setting as `memory_limit_mb`,
+and the app's own volume as `app_volume_percent` (see those sections).
 Because `run` executes on the host,
 this is the real `~/.config/musicplayer`,
 persisting naturally across runs.

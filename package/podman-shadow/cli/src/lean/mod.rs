@@ -52,4 +52,4 @@ pub mod report_lines;
 pub mod service_units;
 /// What the tests share.
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
