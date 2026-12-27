@@ -10027,8 +10027,10 @@ fractional or non-numeric value is ignored.
   at a terminal or without one,
    while a key without a passphrase needs no agent at all,
    which a control against a throwaway `sshd` proves.
-  A failed LFS upload's explanation says how to start an agent (`eval "$(ssh-agent)"`,
-   or `eval (ssh-agent -c)` in fish,
+  A failed LFS upload's explanation says how to start an agent (`eval "$(ssh-agent)"`
+   in bash and zsh,
+   `eval (ssh-agent -c)` in fish,
+   or `ssh-agent -s | ForEach-Object { if ($_ -match '^(\w+)=([^;]*)') { Set-Item "Env:$($Matches[1])" $Matches[2] } }` in pwsh,
    whose own syntax the Bourne form is not) and load the key with
    `ssh-add` (`ssh-add <key file>` for a key outside the default list),
    or to use a key without a passphrase;
@@ -11390,7 +11392,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   where a machine has no btrfs folder its gate verdict names the count of controls that did not run and is not green
   unless every skip is the acknowledged off-btrfs control.
   `native.test.host.btrfs` is the other half of that bargain.
-  It points `CLI_GIT_TEST_ROOT` at `${HOME}/temp/agent/cli-git-btrfs-fixtures`
+  It points `CLI_GIT_TEST_ROOT` at `$HOME/temp/agent/cli-git-btrfs-fixtures`
   (or at the directory that variable already names),
   unsets `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED`,
   and runs every target on that root with `--success-output=final`,
@@ -11924,7 +11926,7 @@ pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path>
   `--repository <path>` names the checkout the worktree belongs to
   (otherwise the nearest folder above the caller whose `.git` is a folder),
   `--log-directory <path>` names the log folder
-  (otherwise `${HOME}/temp/agent/gate`,
+  (otherwise `$HOME/temp/agent/gate`,
   or `GIT_POLICY_GATE_LOG_DIRECTORY`),
   and `--unit-cpu-quota`,
   `--unit-memory-max`,
@@ -12046,8 +12048,7 @@ and the same account runs the work.
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample sample-r1
 # Add --keep-machine when the next call will use the machine at once;
 # without it the call destroys the machine at its end.
-pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- \
-  --backend beam --prefix sample --keep-machine checks sample-r1
+pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample --keep-machine checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample checks sample-r1
 pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend beam --prefix sample destroy sample-r1
 # Add --all to end every machine of the prefix, after it says which names it ends.
