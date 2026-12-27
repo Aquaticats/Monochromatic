@@ -794,7 +794,7 @@ object NativeBridge {
      * Plays the next track from the whole bytes held for [token].
      *
      * @return 0 for success, -1 when no whole held track waits for that token, -2 when it cannot start,
-     * -3 for no engine, -4 when the worker is gone
+     * -3 for no engine, -4 when the worker is gone, -5 when the held track has no sound
      */
     external fun nativeEngineLoadNext(handle: Long, token: Long, play: Boolean, startingGain: Float): Int
 
@@ -970,6 +970,13 @@ object NativeBridge {
     external fun nativeEngineFailedLoad(handle: Long): Long
 
     /**
+     * Cause code of the last failed load: 1 when the file has no sound, 0 for every other cause.
+     *
+     * @param handle engine handle from `nativeEngineCreate`
+     */
+    external fun nativeEngineFailedLoadCause(handle: Long): Int
+
+    /**
      * Whether the loaded track still reads from a file under [folder], a volume's mount folder.
      *
      * @param handle engine handle from `nativeEngineCreate`
@@ -1006,12 +1013,13 @@ object NativeBridge {
     external fun nativeEngineHandledLoad(handle: Long): Long
 
     /**
-     * Whether the engine could start the file behind [fd], read from its header without moving its position. Call it
-     * only off the main thread: it reads the file.
+     * Why the engine cannot start the file behind [fd], read from its header without moving its position: 0 when it
+     * can start, 1 when the file has no sound, 2 for every other refusal. Call it only off the main thread: it reads
+     * the file.
      *
      * @param fd open descriptor, which stays the caller's
      */
-    external fun nativeCanStart(fd: Int): Boolean
+    external fun nativeStartRefusal(fd: Int): Int
 
     // What:     `external fun nativeEngineOutputFailures(handle: Long): Long` is a function written in Rust, taking
     //           the engine `handle` and returning a `Long`.

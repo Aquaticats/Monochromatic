@@ -25,6 +25,7 @@ use music_player::shortened_in_the_middle::{
 /// Imports the file name text and the report that notices share with the system notification.
 use music_player::unplayable_notification_logic::{
     file_name_text,
+    no_sound_message,
     unplayable_message,
 };
 
@@ -55,6 +56,16 @@ pub(crate) fn chosen_file_unplayable_message(path: &Path) -> String {
     let name: String = shortened_in_the_middle(&file_name_text(path), SHOWN_NAME_MOST_CLUSTERS);
     // The shortened name holds no path separator, so the report names it as it is.
     return unplayable_message(&[std::path::PathBuf::from(name)]);
+}
+
+/// What:
+/// `chosen_file_no_sound_message` words the window's answer to a chosen file that has no sound.
+/// Why:
+/// the second sentence says it has no sound,
+/// with a long name cut in the middle.
+pub(crate) fn chosen_file_no_sound_message(path: &Path) -> String {
+    let name: String = shortened_in_the_middle(&file_name_text(path), SHOWN_NAME_MOST_CLUSTERS);
+    return no_sound_message(&[std::path::PathBuf::from(name)]);
 }
 
 /// What:

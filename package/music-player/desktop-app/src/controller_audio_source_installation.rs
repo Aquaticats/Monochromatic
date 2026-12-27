@@ -276,6 +276,7 @@ impl Controller {
         // What:     `let mut failed: Vec<PathBuf> = Vec::new();`. The files this call could not open.
         // Why:      They are announced once when the call ends, so the window can name them (PB1).
         let mut failed: Vec<PathBuf> = Vec::new();
+        let mut failed_no_sound: Vec<PathBuf> = Vec::new();
         // What:     `let mut attempts = 0;`. Count of failed opens so far.
         // Why:      Compare against `max_attempts` to bound the loop.
         //
@@ -332,7 +333,7 @@ impl Controller {
             // try { const source = this.openHeard(path); ... } catch (e) { ... }
             // ```
             if !self.can_be_read(&path) {
-                self.report_after_a_look(failed);
+                self.report_after_a_look(failed, failed_no_sound);
                 return false;
             }
             match self.open_heard(&path) {
@@ -346,7 +347,7 @@ impl Controller {
                 // ```
                 Ok(source) => {
                     self.install_source(source, &path);
-                    self.report_after_a_look(failed);
+                    self.report_after_a_look(failed, failed_no_sound);
                     return true;
                 }
                 // What:     `Err(e) => { ... }`. Could not open this file; bind the error.
@@ -391,7 +392,11 @@ impl Controller {
                     // Nobody is told by a notification about a file the system denies: that is the person's own
                     // setting. The failure says so itself, so the drive is not asked again.
                     if !crate::drive_answer::is_denial(&e) {
-                        failed.push(path.clone());
+                        if e.cause() == crate::error::PlayerErrorCause::NoSound {
+                            failed_no_sound.push(path.clone());
+                        } else {
+                            failed.push(path.clone());
+                        }
                     }
                     // What:     `if attempts >= max_attempts { return false; }`. Give up after
                     //           trying every track once (advance loops, so it never returns
@@ -403,7 +408,7 @@ impl Controller {
                     // if (attempts >= maxAttempts) return false;
                     // ```
                     if attempts >= max_attempts {
-                        self.report_after_a_look(failed);
+                        self.report_after_a_look(failed, failed_no_sound);
                         return false;
                     }
                     // What:     `self.queue.advance(false);`. Step forward within the scope;

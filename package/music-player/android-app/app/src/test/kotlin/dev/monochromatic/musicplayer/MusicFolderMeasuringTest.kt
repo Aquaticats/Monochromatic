@@ -138,6 +138,15 @@ class MusicFolderMeasuringTest {
         runBlocking { owner.known.await(folder) }
     }
 
+    /** A film without sound is its own outcome, neither measured nor a failure. */
+    @Test(timeout = CASE_MS)
+    fun aFileWithoutSoundIsNeitherMeasuredNorAFailure() {
+        answerFirstLook()
+        MusicFolderMeasuring.measureFile = { _, _, _, _ -> doubleArrayOf(1.0) }
+        assertEquals(SweepOutcome.NO_SOUND, runBlocking { measureAndCache(context, Uri.parse(track), Dispatchers.IO) })
+        assertTrue(library.recorded.isEmpty())
+    }
+
     /** A measured level goes to the folder with the size and time the file had before it was read. */
     @Test(timeout = CASE_MS)
     fun aMeasuredLevelCarriesTheSizeAndTimeFromBeforeTheRead() {

@@ -43,6 +43,8 @@ use crate::decode::Source;
 /// import { PlayerError } from "./error";
 /// ```
 use crate::error::PlayerError;
+/// Import the solver's error type so a no-sound answer can be told from another.
+use truepeak_core::TruePeakError as SolveError;
 
 /// What:
 ///      `use truepeak_core::{AudioSpec, Decision, TruePeakError, TruePeakSource,
@@ -70,6 +72,23 @@ use truepeak_core::{
     resolve_for_playback,
     resolve_full_scan,
 };
+
+/// The gain sentinel for a warming measure of a file that has no sound.
+/// Kotlin reads it as `Float.NaN` and records the silent outcome.
+pub(crate) const NO_SOUND_GAIN: f32 = f32::NAN;
+
+/// Whether a resolution error says the file has no sound.
+pub(crate) fn error_is_no_sound(error: &SolveError) -> bool {
+    return match error {
+        SolveError::Decode {
+            message,
+        } => matches!(
+            message.as_str(),
+            "unsupported: no audio track" | "unsupported: no packet of the track could be decoded"
+        ),
+        _ => false,
+    };
+}
 
 /// What:
 ///      `pub use truepeak_core::true_peak_interleaved;`.

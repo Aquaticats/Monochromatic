@@ -46,6 +46,9 @@ private const val REPLY_SECONDS: Int = 3
 /** Place of the content identity's highest part in the reply. */
 private const val REPLY_IDENTITY: Int = 4
 
+/** The one-value reply that says the file has no sound; the Rust measure JNI writes the same number. */
+private const val REPLY_NO_SOUND: Double = 1.0
+
 /** Bits of one part of the content identity in the reply. */
 private const val IDENTITY_PART_BITS: Int = 32
 
@@ -111,7 +114,26 @@ internal object MusicFolderMeasuring {
      * @param full whether the whole file is measured; otherwise an estimate
      * @return the gain, or null when the file could not be measured
      */
-    fun measure(context: Context, folder: String, uri: Uri, full: Boolean): Float? {
+    fun measure(context: Context, folder: String, uri: Uri, full: Boolean): Float? =
+        when (val outcome: MeasureOutcome = measureOutcome(context, folder, uri, full)) {
+            is MeasureOutcome.Measured -> outcome.level.gain
+            MeasureOutcome.NoSound, MeasureOutcome.Failed -> null
+        }
+
+    /** What one measuring call of this folder found. */
+    private sealed interface MeasureOutcome {
+        /** The file measured to this level. */
+        data class Measured(val level: MusicFolderMeasuredLevel) : MeasureOutcome
+
+        /** The file opened and has no sound. */
+        data object NoSound : MeasureOutcome
+
+        /** Any other failure to measure the file. */
+        data object Failed : MeasureOutcome
+    }
+
+    /** Measures one track and says whether it gave a level, has no sound, or failed. */
+    private fun measureOutcome(context: Context, folder: String, uri: Uri, full: Boolean): MeasureOutcome {
         /** Size and time as they were before the file is read. */
         // A size and time that cannot be read, like a file that does not open, is not the file's failing.
         val stamp: FileStamp = LimitedProviderCalls.call(uri.toString()) { stampOf(context, uri) }
@@ -119,11 +141,14 @@ internal object MusicFolderMeasuring {
         /** Announcements that the track's card or drive was leaving, before the file is read. */
         val departures: Long = LeavingVolumes.departuresOf(uri.toString())
         takeMeasuringSeat(context)
-        /** Gain, kind, peak and length. */
-        val reply: DoubleArray = measureFile(context, uri, stamp, full) ?: return null
+        /** Gain, kind, peak and length, or the no-sound marker. */
+        val reply: DoubleArray = measureFile(context, uri, stamp, full) ?: return MeasureOutcome.Failed
         // A file closed under the measuring may have been read only in part, so no level of it is kept.
         if (LeavingVolumes.departuresOf(uri.toString()) != departures) {
-            return null
+            return MeasureOutcome.Failed
+        }
+        if (reply.size == 1 && reply[0] == REPLY_NO_SOUND) {
+            return MeasureOutcome.NoSound
         }
         /** Level for the folder. */
         val level = MusicFolderMeasuredLevel(
@@ -144,7 +169,7 @@ internal object MusicFolderMeasuring {
             KnownTrack(level.gain, level.kind, level.measuredPeak, level.durationSeconds),
         )
         owner.recordMeasured(folder, level)
-        return level.gain
+        return MeasureOutcome.Measured(level)
     }
 
     /** Keeps the levels of [uris] in the private cache, each once; runs on the caller's thread. */
@@ -294,7 +319,11 @@ internal object MusicFolderMeasuring {
         val folder: String = withContext(Dispatchers.IO) { folderOf(context, uri.toString()) } ?: return null
         return when (answerFor(context, folder)) {
             MusicFolderPlace.FILE -> withContext(dispatcher) {
-                if (measure(context, folder, uri, full = true) == null) SweepOutcome.FAILED else SweepOutcome.MEASURED
+                when (measureOutcome(context, folder, uri, full = true)) {
+                    is MeasureOutcome.Measured -> SweepOutcome.MEASURED
+                    MeasureOutcome.NoSound -> SweepOutcome.NO_SOUND
+                    MeasureOutcome.Failed -> SweepOutcome.FAILED
+                }
             }
             MusicFolderPlace.GONE -> SweepOutcome.SKIPPED
             MusicFolderPlace.PRIVATE, MusicFolderPlace.ASKING -> null

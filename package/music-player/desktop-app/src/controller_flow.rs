@@ -157,12 +157,16 @@ impl Controller {
                 // A denial is the person's own setting: it is answered in the app and nothing is kept about it.
                 // Unless the system denies the file, the folder is looked at before anything is said.
                 if !crate::drive_answer::is_denial(&error) && self.look_at_the_folder() {
+                    self.waiting_failures.chosen_no_sound =
+                        error.cause() == crate::error::PlayerErrorCause::NoSound;
                     self.waiting_failures.chosen = Some(path);
                     return false;
                 }
                 self.unload_track();
                 if crate::drive_answer::is_denial(&error) {
                     self.emit(Update::TapDenied(path.clone()));
+                } else if error.cause() == crate::error::PlayerErrorCause::NoSound {
+                    self.answer_no_sound_choice(&path);
                 } else {
                     self.answer_unplayable_choice(&path);
                 }
@@ -286,6 +290,34 @@ impl Controller {
         self.report_unplayable_once(failed);
     }
 
+    /// Tell the window which files have no sound,
+    /// once per unchanged file.
+    pub(crate) fn report_no_sound(
+        &self,
+        failed: Vec<PathBuf>,
+    ) {
+        if failed.is_empty() {
+            return;
+        }
+        let _whole_report_open =
+            match crate::files_on_the_drive::OpenOnTheDrive::unless_the_drive_leaves_for_a_stamp() {
+                Ok(guard) => guard,
+                Err(_) => {
+                    tracing::debug!(
+                        files = failed.len(),
+                        "files without sound are not recorded while the drive is leaving"
+                    );
+                    return;
+                }
+            };
+        let mut versions = Vec::with_capacity(failed.len());
+        for file in failed {
+            let version = crate::peakcache::fingerprint_while_the_drive_is_counted(&file);
+            versions.push((file, version));
+        }
+        self.report_no_sound_versions(versions);
+    }
+
     /// What:
     ///      `report_no_sound_output` remembers that no output could be opened and tells the window.
     ///  `&mut self` may change the controller;
@@ -353,6 +385,17 @@ impl Controller {
             // `.to_path_buf()` copies the borrowed path into an owned one.
             .insert(path.to_path_buf(), version);
         self.emit(Update::TapUnplayable(path.to_path_buf()));
+    }
+
+    /// Answers a chosen file that opened and has no sound.
+    pub(crate) fn answer_no_sound_choice(
+        &self,
+        path: &std::path::Path,
+    ) {
+        let version = self.fingerprint_of_held_or_file(path);
+        crate::mutex_poison_recovery::lock_recovering_from_poison(&self.reported_unplayable)
+            .insert(path.to_path_buf(), version);
+        self.emit(Update::TapNoSound(path.to_path_buf()));
     }
 
     /// The version token of a held file from its stamp,

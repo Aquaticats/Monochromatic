@@ -39,6 +39,22 @@ fn no_unplayable_files_give_no_message() {
 }
 
 #[test]
+fn one_file_without_sound_says_so_in_the_second_sentence() {
+    assert_eq!(
+        no_sound_message(&paths(&["Silent Reel.mkv"])),
+        "Silent Reel.mkv can't be played. It has no sound."
+    );
+}
+
+#[test]
+fn several_files_without_sound_say_they_have_no_sound() {
+    assert_eq!(
+        no_sound_message(&paths(&["one.mkv", "two.webm"])),
+        "2 files can't be played, including one.mkv. They have no sound."
+    );
+}
+
+#[test]
 fn a_path_without_a_file_name_is_shown_whole() {
     assert_eq!(file_name_text(Path::new("/")), "/");
 }

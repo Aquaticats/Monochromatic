@@ -65,7 +65,10 @@ in either letter case.
 A WebM,
 Matroska or MP4 file with a picture plays as sound:
 its first audio track plays,
-and a picture-only file is refused as having no audio track.
+and a picture-only file is told as having no sound.
+The phone's own library (MediaStore) lists no films:
+that would need permission to see videos and would put every camera video among the songs,
+so films are listed only from a chosen folder (D193).
 Seeking in a WebM or Matroska file retries from further back and opens the reader again before each retry after the first,
 because Symphonia 0.6.1's cue seek with a relative position lands late and keeps stale frames in its queue;
 see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
@@ -2594,6 +2597,7 @@ A file that could not be decoded is tried again at the next start and whenever t
 and it is reported once,
 in plain words,
 with no retry button.
+A file that has no sound is neither reported nor tried again (D193).
 
 Both measuring jobs take their thread count from the phone state (`severalMayMeasure`):
 the charging sweep uses one thread for every core while nobody uses the phone

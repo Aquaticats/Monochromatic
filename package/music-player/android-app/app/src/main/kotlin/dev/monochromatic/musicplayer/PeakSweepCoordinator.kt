@@ -211,6 +211,8 @@ suspend fun <T> sweepTracksInParallel(
     val unfingerprintable = AtomicInteger(0)
     /** Running count of failed decodes. */
     val failed = AtomicInteger(0)
+    /** Running count of files that have no sound. */
+    val noSound = AtomicInteger(0)
     // What:     `try { coroutineScope { ... } } finally { ...final flush... }`.
     //           The `coroutineScope` joins all workers; the `finally` runs on both
     //           normal completion and cancellation.
@@ -267,6 +269,7 @@ suspend fun <T> sweepTracksInParallel(
                             SweepOutcome.CACHED -> cached.incrementAndGet()
                             SweepOutcome.UNFINGERPRINTABLE -> unfingerprintable.incrementAndGet()
                             SweepOutcome.FAILED -> failed.incrementAndGet()
+                            SweepOutcome.NO_SOUND -> noSound.incrementAndGet()
                             SweepOutcome.SKIPPED -> Unit
                         }
                         /** Visited count after this item, used to pace progress updates. */
@@ -298,5 +301,6 @@ suspend fun <T> sweepTracksInParallel(
         cached = cached.get(),
         unfingerprintable = unfingerprintable.get(),
         failed = failed.get(),
+        noSound = noSound.get(),
     )
 }

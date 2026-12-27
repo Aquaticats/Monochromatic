@@ -383,7 +383,7 @@ class PeakSweepService : Service() {
         val accessTaken: Boolean = LibraryRoot.folderAccessTaken(applicationContext) != null
         /** The ledger with this sweep's results, and the failures that are new. */
         val record: SweepRecord = ledger.record(
-            done = done,
+            done = marks.swept(),
             failures = if (accessTaken) emptyList() else marks.failures(),
             noteSwept = !inFile,
         )

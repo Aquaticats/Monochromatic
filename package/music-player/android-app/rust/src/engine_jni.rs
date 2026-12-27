@@ -916,6 +916,24 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
     return engine_ref.failed_load() as jlong;
 }
 
+/// The cause code of the last failed load;
+/// 1 means the file has no sound,
+/// 0 every other cause.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEngineFailedLoadCause<
+    'local,
+>(
+    _env: EnvUnowned<'local>,
+    _class: JClass<'local>,
+    handle: jlong,
+) -> jint {
+    if handle == 0 {
+        return 0;
+    }
+    let engine_ref = unsafe { &*(handle as *const engine::Engine) };
+    return engine_ref.failed_load_cause() as jint;
+}
+
 /// Number of the last load the engine worker finished with,
 /// or 0 before the first.
 /// Kotlin asks on the main thread after a load behind a playing track:
@@ -1165,19 +1183,23 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeEng
 /// never on the main thread or the engine's worker,
 /// before the playing track gives way to it.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeCanStart<'local>(
+pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeStartRefusal<'local>(
     _env: EnvUnowned<'local>,
     _class: JClass<'local>,
     fd: jint,
-) -> jboolean {
+) -> jint {
     if fd < 0 {
-        return false;
+        return 2;
     }
     // The caller keeps the descriptor open for the length of this call.
     let borrowed = unsafe { std::os::fd::BorrowedFd::borrow_raw(fd as RawFd) };
     // A descriptor that cannot be duplicated is left to the load, which duplicates it and reports why it could not.
     let Ok(owned) = borrowed.try_clone_to_owned() else {
-        return true;
+        return 0;
     };
-    return crate::opening_probe::can_start(std::fs::File::from(owned));
+    return match crate::opening_probe::start_failure(std::fs::File::from(owned)) {
+        None => 0,
+        Some(crate::error::PlayerErrorCause::NoSound) => 1,
+        Some(crate::error::PlayerErrorCause::Other) => 2,
+    };
 }

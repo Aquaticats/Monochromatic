@@ -159,6 +159,13 @@ class TrackDetailsMessagesTest {
     }
 
     @Test
+    fun aFilmWithoutSoundSaysSoInTheSecondSentence() {
+        val silent = trackLoadFailureMessage(LoadFailure.NO_SOUND, "Silent Reel.mkv")
+        assertEquals("Could not play Silent Reel.mkv.\nIt has no sound.", silent.text)
+        assertEquals(FeedbackKind.ERROR, silent.kind)
+    }
+
+    @Test
     fun anUnreadableTrackAndAStalledProviderGetDifferentAdvice() {
         val unreadable = trackLoadFailureMessage(LoadFailure.UNREADABLE, "song.mp3")
         val stalled = trackLoadFailureMessage(LoadFailure.TIMED_OUT, "song.mp3")

@@ -501,6 +501,52 @@ fn a_file_that_cannot_be_decoded_is_tried_again_by_the_next_sweep_of_the_same_lo
     remove_cache_and_sidecars(&path);
 }
 
+// A film without sound is not called unreadable and is not measured again while it stays unchanged.
+#[test]
+fn a_film_without_sound_is_not_reported_and_not_measured_again() {
+    let path = temp_cache("no-sound");
+    let cache = CacheHandle::open_at(path.clone());
+    let film = PathBuf::from("fixture/picture-only.mkv");
+    let (sink, reports) = collecting_sink();
+    let sweeps: Arc<shared_by_sweeps::SharedBySweeps> = Arc::default();
+    for _round in 0..2 {
+        spawn_queue_measurement(SweepJob {
+            tracks: vec![film.clone()],
+            current: None,
+            cache: cache.clone(),
+            sink: Arc::clone(&sink),
+            generation: 1,
+            gate: Arc::new(SweepGate::new()),
+            sweeps: Arc::clone(&sweeps),
+            quiet: false,
+            listed: false,
+            announce: Vec::new(),
+            pages: Vec::new(),
+            refresh_id: None,
+            on_measured: None,
+            private_levels: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+            known_facts: Arc::default(),
+        });
+        wait_until("the sweep of the film finishes", || {
+            return final_progress_seen(&reports, 1);
+        });
+    }
+    let seen = reports.lock().unwrap_or_else(PoisonError::into_inner);
+    assert!(
+        !seen
+            .iter()
+            .any(|report| return matches!(report, SweepReport::Unreadable { .. })),
+        "a film without sound is not unreadable"
+    );
+    let measures = seen
+        .iter()
+        .filter(|report| return matches!(report, SweepReport::Measures { .. }))
+        .count();
+    assert_eq!(measures, 1, "the unchanged film was measured once, not every sweep");
+    drop(seen);
+    remove_cache_and_sidecars(&path);
+}
+
 // A file the system denies is the person's own setting: the sweep reports the broken file beside it alone.
 #[test]
 fn a_file_the_system_denies_is_not_reported_as_unreadable() {

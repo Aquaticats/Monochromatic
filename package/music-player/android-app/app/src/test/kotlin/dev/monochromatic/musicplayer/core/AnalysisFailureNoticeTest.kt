@@ -223,6 +223,14 @@ class AnalysisFailureNoticeTest {
         assertEquals("Its file could not be opened.", notice.text)
     }
 
+    /** A file passed because it has no sound says that in its second sentence. */
+    @Test
+    fun anUnplayableFileWithoutSoundSaysItHasNoSound() {
+        val notice = unplayableFilesNotice(listOf("Silent Reel.mkv"), timedOut = false, noSound = true)
+        assertEquals("Could not play Silent Reel.mkv.", notice.title)
+        assertEquals("It has no sound.", notice.text)
+    }
+
     /** Several files passed in one walk make one notice that counts them and names the first. */
     @Test
     fun severalUnplayableFilesCollapseToACountWithTheFirstNamed() {

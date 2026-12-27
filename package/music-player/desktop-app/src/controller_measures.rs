@@ -367,6 +367,23 @@ impl Controller {
         self.emit_unplayable(fresh);
     }
 
+    /// Report files that have no sound whose version was not reported before.
+    pub(crate) fn report_no_sound_versions(
+        &self,
+        versions: Vec<(PathBuf, Option<u64>)>,
+    ) {
+        let fresh: Vec<PathBuf> = not_reported_before(&self.reported_unplayable, versions);
+        if fresh.is_empty() {
+            tracing::debug!("every file without sound was already reported");
+            return;
+        }
+        tracing::warn!(
+            files = fresh.len(),
+            "files that have no sound are reported to the window"
+        );
+        self.emit(Update::NoSound(std::sync::Arc::new(fresh)));
+    }
+
     /// What:
     ///      `fn forget_reports_of_decoded(&self, measures: &[(PathBuf, TrackMeasure)])`.
     ///  Forgets the failure report of every file that now has a measured peak.

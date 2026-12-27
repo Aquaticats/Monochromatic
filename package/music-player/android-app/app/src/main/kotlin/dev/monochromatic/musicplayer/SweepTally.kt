@@ -40,4 +40,6 @@ data class SweepTally(
     val unfingerprintable: Int,
     /** Items whose decode threw and were left uncached ([SweepOutcome.FAILED]). */
     val failed: Int,
+    /** Items whose file opened and has no sound ([SweepOutcome.NO_SOUND]). */
+    val noSound: Int,
 )

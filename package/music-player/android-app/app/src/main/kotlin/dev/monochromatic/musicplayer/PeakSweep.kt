@@ -206,6 +206,9 @@ enum class SweepOutcome {
      */
     FAILED,
 
+    /** The file opened and has no sound; it is neither a failure nor measurable, and is not tried again. */
+    NO_SOUND,
+
     /** Another folder was chosen while the track waited, so it is neither done nor failed. */
     SKIPPED,
 }
@@ -488,7 +491,7 @@ private suspend fun measureOnAMountedVolume(
     // ```ts
     // try {
     // ```
-    try {
+    val gain: Float = try {
         // What:     `warmTrack(context, uri, fingerprint, dispatcher)` runs the native warming
         //           resolve: it full-scans the track to an EXACT decision and caches it (skipping
         //           already-exact tracks), returning the gain. The returned gain is DISCARDED here
@@ -557,6 +560,9 @@ private suspend fun measureOnAMountedVolume(
         //   return "FAILED";
         // ```
         return SweepOutcome.FAILED
+    }
+    if (gain.isNaN()) {
+        return SweepOutcome.NO_SOUND
     }
     // What:     The native warm call never reports a decode failure; it falls back to a safe gain and caches nothing
     //           exact.

@@ -200,7 +200,12 @@ internal fun postUnplayableFilesNotification(context: Context, report: Unplayabl
         fileNames = report.fileNames,
         notificationId = UNPLAYABLE_FILES_NOTIFICATION_ID,
         noticeFor = { names ->
-            unplayableFilesNotice(fileNames = names, timedOut = report.timedOut, readFailed = report.readFailed)
+            unplayableFilesNotice(
+                fileNames = names,
+                timedOut = report.timedOut,
+                readFailed = report.readFailed,
+                noSound = report.noSound,
+            )
         },
         subject = "unplayable files",
         tag = UNPLAYABLE_NOTIFICATION_TAG,

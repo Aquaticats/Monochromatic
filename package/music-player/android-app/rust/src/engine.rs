@@ -355,6 +355,8 @@ pub(crate) enum NextLoad {
     /// The held track cannot start,
     /// as a file that is not audio.
     Unplayable,
+    /// The held track holds no sound.
+    NoSound,
     /// The worker is gone.
     WorkerGone,
 }
@@ -753,8 +755,11 @@ impl Engine {
             return NextLoad::NotHeld;
         };
         // A file that cannot start must not take the playing place, as a descriptor open checks today.
-        if !crate::opening_probe::can_start_held(&held_next) {
-            return NextLoad::Unplayable;
+        if let Some(cause) = crate::opening_probe::held_start_failure(&held_next) {
+            return match cause {
+                crate::error::PlayerErrorCause::NoSound => NextLoad::NoSound,
+                crate::error::PlayerErrorCause::Other => NextLoad::Unplayable,
+            };
         }
         let Some(source) = self.read_ahead.play_held_next(token) else {
             return NextLoad::NotHeld;
@@ -1227,6 +1232,12 @@ impl Engine {
         // return Atomics.load(this.control.failedLoad, 0);
         // ```
         return self.control.failed_load.load(Ordering::Acquire);
+    }
+
+    /// The cause code of the last failed load,
+    /// or zero for every other failure.
+    pub fn failed_load_cause(&self) -> u32 {
+        return self.control.failed_cause.load(Ordering::Acquire);
     }
 
     /// How many times so far the output stayed away long enough for the app to be told.

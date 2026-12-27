@@ -496,6 +496,21 @@ class ChargingSweepWorkersTest {
         await("the service gave up its wish") { !SweepTurn.shared.serviceWants }
     }
 
+    /** A file the private cache cannot measure because it has no sound is its own outcome, not a failure. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFileWithNoSoundInThePrivateCacheIsItsOwnOutcome() {
+        PrivateCacheCalls.warm = { _, _, _ -> Float.NaN }
+        val outcome: SweepOutcome =
+            runBlocking {
+                measureAndCache(
+                    context,
+                    Uri.parse("content://$SONGS_AUTHORITY/Music/one.flac"),
+                    Dispatchers.IO,
+                )
+            }
+        assertEquals(SweepOutcome.NO_SOUND, outcome)
+    }
+
     /** The measuring of a file of the chosen folder reads behind the playing song on the charging job's threads. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theFolderMeasuringReadsBehindThePlayingSong() {

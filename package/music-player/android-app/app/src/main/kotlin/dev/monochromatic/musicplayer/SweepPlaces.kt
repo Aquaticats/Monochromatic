@@ -118,6 +118,9 @@ private const val MARK_FAILED: Int = 2
 /** A song that gave no size and time: recorded as a failure, and not reported as one. */
 private const val MARK_UNREAD: Int = 3
 
+/** A song whose file opened and has no sound: not a failure, and not tried again. */
+private const val MARK_NO_SOUND: Int = 4
+
 /**
  * How the measuring of each song of [uris] ended, one number at its place, so that what a whole first measuring
  * reports takes 4 bytes a song.
@@ -137,6 +140,7 @@ internal class SweepMarks(
         val mark: Int = when (outcome) {
             SweepOutcome.FAILED -> MARK_FAILED
             SweepOutcome.UNFINGERPRINTABLE -> MARK_UNREAD
+            SweepOutcome.NO_SOUND -> MARK_NO_SOUND
             SweepOutcome.SKIPPED -> 0
             SweepOutcome.MEASURED, SweepOutcome.CACHED -> MARK_DONE
         }
@@ -145,6 +149,9 @@ internal class SweepMarks(
 
     /** The songs measured or cached, as address and signature, each made when it is read. */
     fun done(): List<Pair<String, Long>> = signed { mark -> mark == MARK_DONE }
+
+    /** The songs the ledger has swept: measured, cached or found to have no sound. */
+    fun swept(): List<Pair<String, Long>> = signed { mark -> mark == MARK_DONE || mark == MARK_NO_SOUND }
 
     /** The songs that failed, those that could not be read among them. */
     fun failures(): List<Pair<String, Long>> = signed { mark -> mark == MARK_FAILED || mark == MARK_UNREAD }

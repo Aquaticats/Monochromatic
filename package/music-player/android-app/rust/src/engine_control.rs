@@ -289,6 +289,9 @@ pub(crate) struct Control {
     /// failedLoad: SharedU64; // 0 = none failed
     /// ```
     pub(crate) failed_load: AtomicU64,
+    /// The cause code of the last failed load,
+    /// stored before `failed_load` publishes its number.
+    pub(crate) failed_cause: AtomicU32,
     /// What:
     ///     `loads_requested: AtomicU64` counts the loads the engine's caller has asked for,
     ///     written before the load is queued for the worker.
@@ -489,6 +492,7 @@ impl Control {
             // failedLoad: makeSharedU64(0),
             // ```
             failed_load: AtomicU64::new(0),
+            failed_cause: AtomicU32::new(0),
             // What:     Another atomic counter starting at 0.
             // Why:      Nothing has been asked for yet.
             //

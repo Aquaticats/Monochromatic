@@ -231,6 +231,7 @@ impl Drive for MemoryDrive {
                     return Err(super::shared_by_sweeps::Unmeasured {
                         cause: error.to_string(),
                         denied: false,
+                        no_sound: false,
                     });
                 }
             }

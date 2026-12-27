@@ -77,6 +77,21 @@ fn a_report_becomes_exactly_one_notification_and_a_repeat_adds_none() {
 }
 
 #[test]
+fn a_report_of_a_file_without_sound_names_that_it_has_no_sound() {
+    let bus = PrivateBus::start();
+    let (_service, calls) = bus.serve_notifications(Duration::ZERO);
+    let notifier = UnplayableNotifier::spawn(config_for(&bus, Duration::from_secs(3)));
+    notifier.report_no_sound(&files(&["Silent Reel.mkv"]));
+    notifier.shutdown();
+    let seen = calls.lock().expect("not poisoned").clone();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(
+        seen[0].body,
+        "Silent Reel.mkv can't be played. It has no sound."
+    );
+}
+
+#[test]
 fn several_files_in_one_report_are_one_notification_with_a_count() {
     let bus = PrivateBus::start();
     let (_service, calls) = bus.serve_notifications(Duration::ZERO);

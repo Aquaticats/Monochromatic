@@ -502,8 +502,20 @@ class RustEngine(context: Context) : AudioEngine {
     /** Counts the loads queued with the native engine, to tell a decode failure of the latest one from an old one. */
     private val queuedLoads: QueuedLoadLedger = QueuedLoadLedger()
 
+    /** What one open of a startable track produced: its descriptor, or why the file cannot start. */
+    private class StartableOpen(
+        /** Open descriptor, or null when the file has no sound. */
+        val descriptor: ParcelFileDescriptor?,
+        /** Why the file cannot start, or null when [descriptor] is open. */
+        val failure: LoadFailure?,
+    ) : java.io.Closeable {
+        override fun close() {
+            descriptor?.close()
+        }
+    }
+
     /** Opens track descriptors on the I/O dispatcher with a time limit, never on the main thread. */
-    private val descriptorOpener: TimedDescriptorOpen<ParcelFileDescriptor> = TimedDescriptorOpen(
+    private val descriptorOpener: TimedDescriptorOpen<StartableOpen> = TimedDescriptorOpen(
         dispatcher = Dispatchers.IO,
         timeoutMs = OPEN_TIMEOUT_MS,
         opener = { uri -> openStartableDescriptor(uri) },
@@ -1297,7 +1309,7 @@ class RustEngine(context: Context) : AudioEngine {
         val from: String
 
         /** Starts from the descriptor an open answered with. */
-        class FromDescriptor(val outcome: DescriptorOutcome<ParcelFileDescriptor>) : LoadStart {
+        class FromDescriptor(val outcome: DescriptorOutcome<StartableOpen>) : LoadStart {
             /** Where these bytes come from, as the log names it. */
             override val from: String = "file"
         }
@@ -1326,7 +1338,7 @@ class RustEngine(context: Context) : AudioEngine {
         start: LoadStart,
     ) {
         /** Outcome of a descriptor open when this load came from one. */
-        val outcome: DescriptorOutcome<ParcelFileDescriptor>? =
+        val outcome: DescriptorOutcome<StartableOpen>? =
             if (start is LoadStart.FromDescriptor) start.outcome else null
         if (generation != loadGeneration || handle == 0L) {
             Log.i(LOG_TAG, "dropping the answer of a stale load generation=$generation")
@@ -1363,10 +1375,20 @@ class RustEngine(context: Context) : AudioEngine {
                     )
                     return
                 }
-                /** The open descriptor this load starts from. */
-                val opened: DescriptorOutcome.Opened<ParcelFileDescriptor> = start.outcome
+                /** The open descriptor this load starts from, or the reason it cannot start. */
+                val opened: DescriptorOutcome.Opened<StartableOpen> = start.outcome
+                /** The open descriptor, or null when the file has no sound. */
+                val startable: StartableOpen = opened.descriptor
+                /** The open descriptor of a file that can start. */
+                val file: ParcelFileDescriptor? = startable.descriptor
+                if (file == null) {
+                    val failure: LoadFailure = startable.failure ?: LoadFailure.UNREADABLE
+                    startable.close()
+                    failOpening(load = load, reason = failure)
+                    return
+                }
                 nativeStart = { startPlaying, gain ->
-                    opened.descriptor.use {
+                    file.use {
                         NativeBridge.nativeEngineLoad(handle, it.fd, load.token, startPlaying, gain)
                     }
                 }
@@ -1409,7 +1431,10 @@ class RustEngine(context: Context) : AudioEngine {
         }
         if (result != 0) {
             Log.w(LOG_TAG, "native load failed (code $result) for ${load.uri}")
-            failOpening(load = load, reason = LoadFailure.UNREADABLE)
+            failOpening(
+                load = load,
+                reason = if (result == LOAD_NEXT_NO_SOUND) LoadFailure.NO_SOUND else LoadFailure.UNREADABLE,
+            )
             return
         }
         Log.i(LOG_TAG, "track start from=${start.from}")
@@ -1630,7 +1655,7 @@ class RustEngine(context: Context) : AudioEngine {
         if (NativeBridge.nativeEngineFailedLoad(handle) != behind.number) {
             return false
         }
-        giveUpOnWorker(behind.uri, behind.secondBefore, LoadFailure.UNREADABLE)
+        giveUpOnWorker(behind.uri, behind.secondBefore, failedLoadReason())
         return true
     }
 
@@ -1664,16 +1689,29 @@ class RustEngine(context: Context) : AudioEngine {
      * and does not decode never takes the place of the track that plays. Runs on the thread that opens files, under
      * the same time limit as the open.
      */
-    private fun openStartableDescriptor(uri: String): ParcelFileDescriptor? {
+    private fun openStartableDescriptor(uri: String): StartableOpen? {
         /** Descriptor of the file as opened, before it is looked into. */
         val descriptor: ParcelFileDescriptor = openDescriptor(uri) ?: return null
-        if (NativeBridge.nativeCanStart(descriptor.fd)) {
-            return descriptor
+        /** Why the file cannot start, or 0 when it can. */
+        val refusal: Int = NativeBridge.nativeStartRefusal(descriptor.fd)
+        if (refusal == START_REFUSAL_NONE) {
+            return StartableOpen(descriptor = descriptor, failure = null)
+        }
+        descriptor.close()
+        if (refusal == START_REFUSAL_NO_SOUND) {
+            return StartableOpen(descriptor = null, failure = LoadFailure.NO_SOUND)
         }
         Log.w(LOG_TAG, "the engine cannot start ${uri.substringAfterLast('/')}")
-        descriptor.close()
         return null
     }
+
+    /** The reason of the last failed load: no sound has its own, every other failure is unreadable. */
+    private fun failedLoadReason(): LoadFailure =
+        if (NativeBridge.nativeEngineFailedLoadCause(handle) == FAILED_CAUSE_NO_SOUND) {
+            LoadFailure.NO_SOUND
+        } else {
+            LoadFailure.UNREADABLE
+        }
 
     // What:     `private fun openDescriptor(uri: String): ParcelFileDescriptor? = try { ... } catch (failure:
     //           Exception) { ... }`
@@ -2420,7 +2458,7 @@ class RustEngine(context: Context) : AudioEngine {
             val failedUri: String? = queuedLoads.failureToReport(NativeBridge.nativeEngineFailedLoad(handle))
             if (failedUri != null) {
                 Log.w(LOG_TAG, "the engine worker could not decode ${failedUri.substringAfterLast('/')}")
-                onLoadFailed?.invoke(failedUri, LoadFailure.UNREADABLE)
+                onLoadFailed?.invoke(failedUri, failedLoadReason())
             }
             // What:     `val outputFailures: Long = ...` reads the engine's count; a higher one than seen is news.
             // Why:      The engine tries a lost output again by itself and counts only when it stays away.
@@ -2493,6 +2531,18 @@ class RustEngine(context: Context) : AudioEngine {
 
         /** How long a track may wait for its descriptor before the load is reported as stalled. */
         internal const val OPEN_TIMEOUT_MS: Long = 8_000L
+
+        /** Return code of a held track that has no sound. */
+        private const val LOAD_NEXT_NO_SOUND: Int = -5
+
+        /** Refusal code of a file that can start. */
+        private const val START_REFUSAL_NONE: Int = 0
+
+        /** Refusal code of a file that has no sound. */
+        private const val START_REFUSAL_NO_SOUND: Int = 1
+
+        /** Cause code of a failed load whose file has no sound. */
+        private const val FAILED_CAUSE_NO_SOUND: Int = 1
 
     }
 }

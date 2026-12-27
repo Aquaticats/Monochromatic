@@ -105,6 +105,13 @@ pub(super) fn measure_one(
         tracing::debug!(path = %path.display(), "skip: no fingerprint");
         return !shared.gate.is_drive_leaving();
     };
+    if shared
+        .sweeps
+        .known_silent(path, stamp.size, stamp.time_nanos)
+    {
+        tracing::debug!(path = %path.display(), "skip: the file has no sound");
+        return !shared.gate.is_drive_leaving();
+    }
     // What:     `match` on the table's answer: read the file, leave it, or report what is already known.
     // Why:      No file is read twice for the same size and modified time, however often a sweep starts.
     //
@@ -157,8 +164,12 @@ pub(super) fn measure_one(
             // Why:      A failure is retried by the next sweep (D113); the row must not keep the peak of the
             //           file that was there before; the failures of one sweep are reported together.
             shared.sweeps.taken.release(key);
-            // A file the system denies is the person's own setting: nothing is told about it.
-            if !failure.denied {
+            if failure.no_sound {
+                shared
+                    .sweeps
+                    .note_silent(path, stamp.size, stamp.time_nanos);
+            } else if !failure.denied {
+                // A file the system denies is the person's own setting: nothing is told about it.
                 let mut failed =
                     crate::mutex_poison_recovery::lock_recovering_from_poison(&shared.failed);
                 failed.push(path.to_path_buf());
@@ -172,12 +183,13 @@ pub(super) fn measure_one(
                 )],
             });
             // A file that answered after its sweep ended reports for itself.
-            if shared.ended.load(Ordering::Acquire) {
+            if shared.ended.load(Ordering::Acquire) && !failure.no_sound && !failure.denied {
                 report_unreadable(shared);
             }
             return true;
         }
     };
+    shared.sweeps.forget_silent(path);
     let generation: u64 = shared.sweeps.taken.measured(key, decision);
     tracing::debug!(key, "measured; upsert queued");
     hand_over(path, stamp, decision, generation, shared);

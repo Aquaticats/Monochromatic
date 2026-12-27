@@ -237,6 +237,35 @@ class PlayerControllerUnplayableWalkTest {
         assertEquals(listOf(UnplayableReport(listOf("t1.mp3"), timedOut = true)), reports)
     }
 
+    /** A tapped film without sound keeps the in-app message with its own reason. */
+    @Test
+    fun aTappedFilmWithoutSoundSaysItHasNoSound() {
+        /** Engine double that lets the test deliver a failure by hand. */
+        val manual = FakeAudioEngine()
+        /** Controller whose engine reports no failure by itself. */
+        val manualController = PlayerController(manual)
+        manualController.openLibrary(shortTracks(3))
+        manualController.activateRow(1, autoPlayOnSelect = true)
+        manual.failLoad("u1", LoadFailure.NO_SOUND)
+        assertEquals(LoadFailure.NO_SOUND, manualController.loadFailure?.reason)
+        assertTrue(reports.isEmpty())
+    }
+
+    /** A film without sound that a walk passes is reported with its own reason. */
+    @Test
+    fun aWalkPastAFilmWithoutSoundReportsNoSound() {
+        /** Engine double that lets the test deliver a failure by hand. */
+        val manual = FakeAudioEngine()
+        /** Controller whose engine reports no failure by itself. */
+        val manualController = PlayerController(manual)
+        manualController.onUnplayableFiles = { report -> reports += report }
+        manualController.openLibrary(shortTracks(3))
+        manualController.playIndex(0)
+        manualController.handleNaturalEnd()
+        manual.failLoad("u1", LoadFailure.NO_SOUND)
+        assertEquals(listOf(UnplayableReport(listOf("t1.mp3"), timedOut = false, noSound = true)), reports)
+    }
+
     /** A missing sound output says nothing against a file: the track stays, paused, with a message and no walk. */
     @Test
     fun aMissingSoundOutputPausesAndKeepsTheTrackWithoutAWalk() {
