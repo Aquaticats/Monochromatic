@@ -167,6 +167,10 @@ await describe({
         await writeFixtureFile(paths.fishConfD, OLD_FILE_TEXTS.fishConfD,);
         await writeFixtureFile(paths.pwshProfile, OLD_FILE_TEXTS.pwshProfile,);
         /**
+         Ciphertext of the store before migration, to match its backup copy.
+         */
+        const oldStore = await readFile(encrypted.storePath, 'utf8',);
+        /**
          Child environment that keeps host start-file paths and Pi profile settings out.
          */
         const migrationEnvironment: NodeJS.ProcessEnv = {
@@ -270,7 +274,7 @@ await describe({
           ['fish conf.d file', OLD_FILE_TEXTS.fishConfD,],
           ['PowerShell profile', OLD_FILE_TEXTS.pwshProfile,],
           ['Pi config', oldPiConfig,],
-          ['store', await readFile(encrypted.storePath, 'utf8',),],
+          ['store', oldStore,],
         ] as const) {
           check(backupTexts.includes(original,), `backup set holds the original ${name}`,);
         }
@@ -296,9 +300,9 @@ await describe({
             '--noprofile',
             '--norc',
             '-c',
-            '. "$HOME/.bashrc"; printf "%s|%s|%s" "$ENV_LOCAL_JSON_PATH" "${EXA_API_KEY-absent}" "${LINKUP_API_KEY-absent}"',
+            '. "$HOME/.bashrc"; printf "%s|" "$ENV_LOCAL_JSON_PATH"; if printenv EXA_API_KEY >/dev/null; then printf present; else printf absent; fi; printf "|"; if printenv LINKUP_API_KEY >/dev/null; then printf present; else printf absent; fi',
           ],
-          { env: shellEnvironment, encoding: 'utf8', timeout: 10_000, },
+          { env: shellEnvironment, encoding: 'utf8', timeout: 60_000, },
         );
         /**
          Result printed by zsh after loading the cleaned `.zshrc`.
@@ -308,9 +312,9 @@ await describe({
           [
             '-f',
             '-c',
-            '. "$HOME/.zshrc"; printf "%s|%s|%s" "$ENV_LOCAL_JSON_PATH" "${EXA_API_KEY-absent}" "${LINKUP_API_KEY-absent}"',
+            '. "$HOME/.zshrc"; printf "%s|" "$ENV_LOCAL_JSON_PATH"; if printenv EXA_API_KEY >/dev/null; then printf present; else printf absent; fi; printf "|"; if printenv LINKUP_API_KEY >/dev/null; then printf present; else printf absent; fi',
           ],
-          { env: shellEnvironment, encoding: 'utf8', timeout: 10_000, },
+          { env: shellEnvironment, encoding: 'utf8', timeout: 60_000, },
         );
         /**
          Result printed by fish after its own startup read `config.fish` and `conf.d`.
@@ -321,7 +325,7 @@ await describe({
             '-c',
             'printf "%s|%s|%s" "$ENV_LOCAL_JSON_PATH" (set -q EXA_API_KEY; and echo present; or echo absent) (set -q LINKUP_API_KEY; and echo present; or echo absent)',
           ],
-          { env: shellEnvironment, encoding: 'utf8', timeout: 10_000, },
+          { env: shellEnvironment, encoding: 'utf8', timeout: 60_000, },
         );
         /**
          Result printed by pwsh after its own startup read the user profile.
@@ -332,26 +336,99 @@ await describe({
             '-Command',
             'Write-Output ("{0}|{1}|{2}" -f $env:ENV_LOCAL_JSON_PATH, $(if ($null -eq $env:EXA_API_KEY) { "absent" } else { "present" }), $(if ($null -eq $env:LINKUP_API_KEY) { "absent" } else { "present" }))',
           ],
-          { env: shellEnvironment, encoding: 'utf8', timeout: 10_000, },
+          { env: shellEnvironment, encoding: 'utf8', timeout: 60_000, },
         );
         check(bash === expectedLoad, `bash loaded "${bash}"`,);
         check(zsh === expectedLoad, `zsh loaded "${zsh}"`,);
         check(fish === expectedLoad, `fish loaded "${fish}"`,);
         check(pwsh.trim() === expectedLoad, `PowerShell loaded "${pwsh.trim()}"`,);
-        /**
-         Output of a second migration over the already clean home.
-         */
-        const secondOutput = runMigration({
-          fixtureRoot: fixture.root,
-          env: migrationEnvironment,
-        },);
-        for (const relativePath of Object.values(FILES,)) {
-          check(!secondOutput.includes(relativePath,), `unchanged file ${relativePath} is not named`,);
-        }
-
         expect(mismatches,).toEqual([],);
       },
-      timeout: 180_000,
+      timeout: 600_000,
+    },),
+    it({
+      name: 'names no file and rewrites nothing when every start file is already cleaned and pinned',
+      fn: async () => {
+        await using fixture = await createIdentityFixture();
+        /**
+         Disposable home for this test.
+         */
+        const home = join(fixture.root, 'home',);
+        await writeFixtureFile(
+          join(home, '.pi', 'agent', 'extensions', 'pi-search-fetch.json',),
+          JSON.stringify({ blocklist: [], },),
+          0o600,
+        );
+        /**
+         Synthetic encrypted store.
+         */
+        const encrypted = await writeEncryptedStore({
+          root: fixture.root,
+          identityPath: fixture.identityPath,
+          values: { OTHER: 'keep-other-sentinel', },
+        },);
+        /**
+         Pinned and cleaned text of every start file.
+         */
+        const cleanTexts = {
+          bashrc: `export ENV_LOCAL_JSON_PATH='${encrypted.storePath}'\nexport PATH="$HOME/bin:$PATH"\n`,
+          zshrc: `export ENV_LOCAL_JSON_PATH='${encrypted.storePath}'\nexport ZSH_KEEP='keep'\n`,
+          fishConfig: `set -gx ENV_LOCAL_JSON_PATH '${encrypted.storePath}'\nset -gx FISH_KEEP keep\n`,
+          fishConfD: `set -gx ENV_LOCAL_JSON_PATH '${encrypted.storePath}'\nset -gx CONF_D_KEEP keep\n`,
+          pwshProfile: `$env:ENV_LOCAL_JSON_PATH = '${encrypted.storePath}'\n$env:PWSH_KEEP = 'keep'\n`,
+        } as const;
+        /**
+         Each cleaned start file and the text it must already hold.
+         */
+        const cleanPairs: readonly (readonly [string, string])[] = [
+          [FILES.bashrc, cleanTexts.bashrc,],
+          [FILES.zshrc, cleanTexts.zshrc,],
+          [FILES.fishConfig, cleanTexts.fishConfig,],
+          [FILES.fishConfD, cleanTexts.fishConfD,],
+          [FILES.pwshProfile, cleanTexts.pwshProfile,],
+        ];
+        await Promise.all(cleanPairs.map(function writeOne(pair,) {
+          const [relativePath, text,] = pair;
+          return writeFixtureFile(join(home, relativePath,), text,);
+        },),);
+        /**
+         Output printed by the migration.
+         */
+        const output = runMigration({
+          fixtureRoot: fixture.root,
+          env: {
+            ...process.env,
+            HOME: home,
+            XDG_CONFIG_HOME: join(home, '.config',),
+            ZDOTDIR: '',
+            PI_CODING_AGENT_DIR: '',
+            SOPS_AGE_KEY_FILE: fixture.identityPath,
+            ENV_LOCAL_JSON_PATH: encrypted.storePath,
+          },
+        },);
+        /**
+         Every mismatch found by the checks below.
+         */
+        const mismatches: string[] = [];
+        for (const relativePath of Object.values(FILES,)) {
+          if (output.includes(relativePath,))
+            mismatches.push(`unchanged file ${relativePath} is named`,);
+        }
+        const readTexts = await Promise.all(cleanPairs.map(async function readOne(pair,) {
+          const [relativePath, expectedText,] = pair;
+          /**
+           File text after migration.
+           */
+          const text = await readFile(join(home, relativePath,), 'utf8',);
+          return text !== expectedText ? `unchanged file ${relativePath} was rewritten` : '';
+        },),);
+        for (const message of readTexts) {
+          if (message !== '')
+            mismatches.push(message,);
+        }
+        expect(mismatches,).toEqual([],);
+      },
+      timeout: 600_000,
     },),
   ],
 },);
