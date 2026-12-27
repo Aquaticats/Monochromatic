@@ -17,44 +17,26 @@ import {
 import { join, } from 'node:path';
 
 import {
+  environmentRecord,
+} from './fixture.the-stand-in-world-of-the-suite-claims.ts';
+import {
   hold,
 } from './the-claims-a-check-holds.ts';
 
 //region Constants
 
-/**
- The stand-in `mvm` the child program reaches.
- */
+/** The stand-in `mvm` the child program reaches. */
 const STAND_IN = join(
   import.meta.dirname,
   'fixture.stand-in-mvm.ts',
 );
 
-/**
- Milliseconds a probe waits for the child's ready line or its end.
- */
+/** Milliseconds a probe waits for the child's ready line or its end. */
 const PROBE_WAIT_MS = 10_000;
 
 //endregion Constants
 
-//region Helpers
-
-/**
- Copies the string-valued variables of this process's environment into a plain record.
-
- @returns the record to start a child with
- */
-function environmentRecord(): Record<string, string> {
-  /**
-   The variables collected so far.
-   */
-  const record: Record<string, string> = {};
-  for (const [name, value,] of Object.entries(process.env,)) {
-    if ((typeof value) === 'string')
-      record[name] = value;
-  }
-  return record;
-}
+//region The waiting child
 
 /**
  Write a child program that remembers two machines in a suite's list and waits for a signal.
@@ -65,14 +47,11 @@ async function writeWaitingSuiteChild(scriptPath: string,): Promise<void> {
   await writeFile(
     scriptPath,
     [
-      `import { suiteMachines, keepTheSuiteEndingItsMachines } from ${JSON.stringify(join(
-        import.meta.dirname,
-        'the-suite-ends-its-machines-when-stopped.ts'
-      ),)};`,
+      `import { suiteMachines, keepTheSuiteEndingItsMachines } from ${JSON.stringify(join(import.meta.dirname, 'the-suite-ends-its-machines-when-stopped.ts'),)};`,
       'const machines = suiteMachines();',
       'machines.add({ name: process.argv[2], backendKind: "gcloud" });',
       'machines.add({ name: process.argv[3], backendKind: "beam" });',
-      'const _stopping = keepTheSuiteEndingItsMachines({ machines, logDir: process.argv[4] });',
+      'keepTheSuiteEndingItsMachines({ machines, logDir: process.argv[4] });',
       'console.log("READY");',
       'setInterval(function () {}, 1000);',
     ].join('\n',),
@@ -85,50 +64,61 @@ async function writeWaitingSuiteChild(scriptPath: string,): Promise<void> {
 
  @param child - the waiting child
 
- @param state - shared holder of the child's standard output so far
+ @param held - holder of the child's standard output so far
  */
 async function waitForReady({
   child,
-  state,
+  held,
 }: {
   readonly child: ReturnType<typeof spawn>;
-  readonly state: { output: string };
+  readonly held: { output: string };
 },): Promise<void> {
-  await new Promise<void>(function waitReady(
-    resolve,
-    reject
-  ) {
-    /**
-     The timer that fails a child that never prints READY.
-     */
+  await new Promise<void>(function waitReady(resolve, reject) {
+    /** The timer that fails a child that never prints READY. */
     const timer = setTimeout(
       function timedOut() {
-        reject(new Error(`the waiting child did not print READY: ${state.output}`,),);
+        reject(new Error(`the waiting child did not print READY: ${held.output}`,),);
       },
       PROBE_WAIT_MS,
     );
     child.stdout
       ?.on(
-      'data',
-      function chunk(bytes: Buffer,) {
-        state.output += bytes.toString('utf8',);
-        if (state.output
-          .includes('READY',)) {
-          clearTimeout(timer,);
-          resolve();
-        }
-      },
+        'data',
+        function chunk(bytes: Buffer,) {
+          held.output += bytes.toString('utf8',);
+          if (held.output.includes('READY',)) {
+            clearTimeout(timer,);
+            resolve();
+          }
+        },
       );
     child.once(
       'close',
       function ended(code,) {
         clearTimeout(timer,);
-        if (!state.output
-          .includes('READY',))
+        if (!held.output.includes('READY',))
           reject(new Error(`the waiting child ended ${String(code,)} before READY`,),);
       },
     );
   },);
+}
+
+/**
+ Read the non-empty lines of one stand-in file.
+
+ @param path - file to read
+
+ @returns its non-empty lines
+ */
+async function linesOf(path: string,): Promise<readonly string[]> {
+  return (await readFile(
+    path,
+    'utf8',
+  ))
+    .split('\n',)
+    .filter(function hasText(line: string,): boolean {
+      return line.length > 0;
+    },);
 }
 
 /**
@@ -138,7 +128,7 @@ async function waitForReady({
 
  @param signal - signal that ends the child
 
- @returns the stand-in calls, the machine names left, and the signal npm reported ending the child
+ @returns the stand-in calls, the machines left, and the signal that ended the child
  */
 async function runStoppedChild({
   world,
@@ -151,9 +141,7 @@ async function runStoppedChild({
   readonly machines: readonly string[];
   readonly endedBy: string;
 }> {
-  /**
-   The stand-in's state folder.
-   */
+  /** The stand-in's state folder. */
   const state = join(
     world,
     'state',
@@ -190,26 +178,18 @@ async function runStoppedChild({
     ),
     '',
   );
-  /**
-   The child program file.
-   */
+  /** The child program file. */
   const scriptPath = join(
     world,
     'waiting-child.ts',
   );
   await writeWaitingSuiteChild(scriptPath,);
-  /**
-   The environment the child learns the stand-in from.
-   */
+  /** The environment the child learns the stand-in from. */
   const childEnv = environmentRecord();
   childEnv.MVM_STAND_IN_ROOT = state;
-  childEnv.PATH = `${world}:${process.env
-    .PATH
-    ?? ''}`;
+  childEnv.PATH = world;
   delete childEnv.MVM_BACKEND;
-  /**
-   The waiting child program.
-   */
+  /** The waiting child program. */
   const child = spawn(
     process.execPath,
     [
@@ -230,18 +210,14 @@ async function runStoppedChild({
       ],
     },
   );
-  /**
-   What the child has printed on standard output so far.
-   */
-  const output = { output: '', };
+  /** What the child has printed on standard output so far. */
+  const held = { output: '', };
   await waitForReady({
     child,
-    state: output,
+    held,
   },);
   child.kill(signal,);
-  /**
-   What the child's close event carried: exit status first, signal second.
-   */
+  /** What the child's close event carried: exit status first, signal second. */
   const closed = await Promise.race([
     once(
       child,
@@ -257,46 +233,24 @@ async function runStoppedChild({
       );
     },),
   ],);
-  /**
-   Every call the stand-in answered.
-   */
-  const calls = (await readFile(
-    join(
+  return {
+    calls: await linesOf(join(
       state,
       'calls.txt',
-    ),
-    'utf8',
-  ))
-    .split('\n',)
-    .filter(function hasText(line: string,): boolean {
-      return line.length > 0;
-    },);
-  /**
-   Every machine name the stand-in still holds.
-   */
-  const machines = (await readFile(
-    join(
+    ),),
+    machines: (await linesOf(join(
       state,
       'machines.txt',
-    ),
-    'utf8',
-  ))
-    .split('\n',)
-    .filter(function hasText(line: string,): boolean {
-      return line.length > 0;
-    },)
-    .map(function nameOf(line: string,): string {
-      return line.split(' ',)[0] ?? '';
-    },);
-  return {
-    calls,
-    machines,
+    ),))
+      .map(function nameOf(line: string,): string {
+        return line.split(' ',)[0] ?? '';
+      },),
     endedBy: String(closed[1] ?? ''),
   };
 }
 
 /**
- How many destroy calls in the stand-in's calls name one machine on one backend.
+ How many destroy calls in the stand-in's calls equal one expected call.
 
  @param calls - every call the stand-in answered
 
@@ -313,11 +267,10 @@ function destroyCallCount({
 },): number {
   return calls.filter(function isIt(call: string,): boolean {
     return call === expected;
-  },)
-    .length;
+  },).length;
 }
 
-//endregion Helpers
+//endregion The waiting child
 
 //region Claims
 
@@ -336,13 +289,8 @@ export async function holdTheAddSuiteStopSignalClaims({
 }: {
   readonly folder: string;
 },): Promise<void> {
-  for (const signal of [
-    'SIGTERM',
-    'SIGINT',
-  ] as const) {
-    /**
-     The stand-in world of this signal's run.
-     */
+  for (const signal of ['SIGTERM', 'SIGINT',] as const) {
+    /** The stand-in world of this signal's run. */
     const world = join(
       folder,
       `stop-${signal.toLowerCase()}`,
@@ -351,9 +299,7 @@ export async function holdTheAddSuiteStopSignalClaims({
       world,
       { recursive: true, },
     );
-    /**
-     What this signal's world answered.
-     */
+    /** What this signal's world answered. */
     // oxlint-disable-next-line no-await-in-loop -- one signal's world at a time
     const answer = await runStoppedChild({
       world,
@@ -369,9 +315,7 @@ export async function holdTheAddSuiteStopSignalClaims({
           calls: answer.calls,
           expected: '--backend beam destroy stop-beam',
         },) === 1)
-        && (answer.machines
-          .length
-          === 0)
+        && (answer.machines.length === 0)
         && (answer.endedBy === signal),
     },);
   }
