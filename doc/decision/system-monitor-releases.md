@@ -91,6 +91,14 @@ It differs from the IDE's in these points:
 - Slint is used under its Royalty-free license.
   The badge that license asks for stands in the notes before the downloads,
   because the program has no About screen.
+- A version can be an alpha,
+  like `0.3.0-alpha.1`,
+  which was the first.
+  Until 2026-12-27 the run refused those,
+  although the owner had allowed alpha releases of anything without a question.
+  Claude first went around that with a plain `0.2.0`,
+  and the owner asked:
+  "Aren't you supposed to fix the release workflow then?"
 - `0.1.0` was on `main` before the workflow was,
   so no push releases it.
   A push that raises the version in `package/system-monitor/app/Cargo.toml` starts the release of that version.
@@ -191,3 +199,49 @@ byte for byte.
 The published program was installed in `~/.local` of that computer
 and ran on its desktop.
 Nobody has started the ARM build beyond `--version` on GitHub's machine.
+
+## What was checked before 0.2.0
+
+The owner chose "Publish it (Recommended)" in the question tool on 2026-12-27,
+after the files of release run
+[52065669246](https://github.com/Aquaticats/Monochromatic/actions/runs/52065669246) were checked by the Claude session that asked:
+
+- The tests passed in that run,
+  the ones that open a window included.
+- The Intel/AMD archive opened on the owner's computer,
+  in the nested compositor on its graphics card,
+  and its graphs moved.
+- It showed 43% used for the pool,
+  and `zfs list` gave 42.6%.
+
+After publishing,
+the downloaded archive was the checked one,
+byte for byte.
+The owner chose "Install 0.2.0 (Recommended)" too,
+and the published program replaced 0.1.0 in `~/.local` of that computer.
+
+The runs before it published nothing.
+[52063933047](https://github.com/Aquaticats/Monochromatic/actions/runs/52063933047) refused the version `0.2.0-alpha.1`,
+and [52064181362](https://github.com/Aquaticats/Monochromatic/actions/runs/52064181362) failed on a window test that counted too early,
+which was a fault of the test.
+Nobody has started the ARM build of 0.2.0.
+
+## What was checked before 0.3.0-alpha.1
+
+An alpha needs no question to the owner.
+The files of
+[the first release run with an alpha version](https://github.com/Aquaticats/Monochromatic/actions/runs/52073619194)
+were checked on 2026-12-27 by the Claude session that approved them:
+
+- The tests passed in that run.
+- The Intel/AMD archive opened in the nested compositor on the owner's computer,
+  a click selected nothing until the mark of a graph had been clicked,
+  and the note about the window named no full screen.
+- It showed 44% used for the pool,
+  and `zfs list` gave 43.9%.
+
+After publishing,
+the downloaded archive was the checked one,
+byte for byte,
+and it replaced 0.2.0 in `~/.local` of that computer.
+Nobody has started the ARM build.

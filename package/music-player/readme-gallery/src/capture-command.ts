@@ -26,12 +26,17 @@ import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/comm
 import { installedCompositorPath, } from '@monochromatic-dev/music-player-desktop-e2e/ts/compositor-path.ts';
 import { CheckFailureError, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 
+import { startCaptureEnvironment, } from './capture-environment.ts';
 import { bytesOf, } from './capture-files.ts';
 import { desktopRecordImages, } from './capture-record-images.ts';
 import { captureDesktopGallery, } from './capture.ts';
 import { expectedImages, } from './capture-sessions.ts';
 import { writeCaptureList, } from './captures-document.ts';
 import { galleryPaths, } from './gallery-paths.ts';
+import {
+  missingPrograms,
+  PROGRAMS,
+} from './programs.ts';
 import type { CapturesRecord, } from './records.ts';
 import { shortCommit, } from './short-commit.ts';
 
@@ -90,6 +95,24 @@ export async function runCapture({ only, }: { readonly only: string },): Promise
    The paths this command uses.
    */
   const paths = galleryPaths();
+  /**
+   The private addresses of every program this command starts; leaving the scope ends its private bus and restores
+   the caller's environment.
+   */
+  await using environment = await startCaptureEnvironment({ scratchRoot: paths.scratchRoot, },);
+  environment.apply();
+  /**
+   The programs this command cannot start.
+   */
+  const missing = await missingPrograms([
+    PROGRAMS.magick,
+    PROGRAMS.monochromaticLint,
+  ],);
+  if (missing.length > 0)
+    throw new CheckFailureError(
+      `this machine cannot start ${missing.join(', ',)}. Install ImageMagick with the system package manager, and `
+        + `${PROGRAMS.monochromaticLint} with "pants --no-pantsd run //:chromapm.install".`,
+    );
   /**
    The PNGs the capture wrote.
    */

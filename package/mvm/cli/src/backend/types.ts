@@ -589,6 +589,18 @@ export type Backend = {
      */
     readonly host?: string;
     /**
+     Standard error chunk sink, when the caller wants the stream while it runs.
+     */
+    readonly onStderr?: (chunk: Buffer,) => void;
+    /**
+     Standard output chunk sink, when the caller wants the stream while it runs.
+     */
+    readonly onStdout?: (chunk: Buffer,) => void;
+    /**
+     Abort signal that ends the command when the run is interrupted.
+     */
+    readonly signal?: AbortSignal;
+    /**
      `end` gives the command an input already at its end, which is the default;
      `forward` hands it this process's own standard input. A backend that reaches
      its guest by a route carrying input refuses `forward` rather than ignoring it.

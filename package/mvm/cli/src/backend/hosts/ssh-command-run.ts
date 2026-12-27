@@ -152,7 +152,7 @@ async function runSsh({
  await dropKeptConnection({ alias: 'a-host', folder: '/run/user/1000', socket: '/run/user/1000/socket' });
  ```
  */
-async function dropKeptConnection({
+export async function dropKeptConnection({
   alias,
   folder,
   socket,
