@@ -154,8 +154,11 @@ function realNextestOf({
       PROGRAM_NAME,
     );
     try {
-      if (!statSync(candidate,)
-        .isFile()) continue;
+      if (statSync(
+        candidate,
+        { throwIfNoEntry: false, },
+      )
+        ?.isFile() !== true) continue;
       accessSync(
         candidate,
         fileConstants.X_OK,
@@ -163,7 +166,7 @@ function realNextestOf({
       if (realpathSync(candidate,) !== ownProgram) return candidate;
     }
     catch (error) {
-      void String(error,);
+      process.stderr.write(`the cargo-nextest wrapper leaves out ${candidate}: ${String(error,)}\n`,);
     }
   }
   return '';

@@ -284,6 +284,37 @@ export function cargoNextestSearchPathOf({
 }
 
 /**
+ What a task that runs nextest gets beside the job's own environment: the search path with this package's link first.
+
+ @param cwd - the checkout root
+
+ @returns the variables to set
+
+ @example
+ ```ts
+ crateTestEnvironmentOf({ cwd: process.cwd() }).PATH;
+ ```
+ */
+export function crateTestEnvironmentOf({ cwd, }: { readonly cwd: string; },): { readonly PATH: string; } {
+  /**
+   The job's `PATH`, `CARGO_HOME` and `HOME`, empty when unset.
+   */
+  const {
+    PATH: pathValue = '',
+    CARGO_HOME: cargoHome = '',
+    HOME: home = '',
+  } = process.env;
+  return {
+    PATH: cargoNextestSearchPathOf({
+      cwd,
+      pathValue,
+      cargoHome,
+      home,
+    },),
+  };
+}
+
+/**
  The task that tests one crate of this checkout.
 
  @param folder - the crate folder
@@ -351,14 +382,6 @@ export async function runCrateTest({
   readonly limitMilliseconds?: number;
   readonly write?: (text: string,) => void;
 },): Promise<PackageTestRun> {
-  /**
-   The job's `PATH`, `CARGO_HOME` and `HOME`, empty when unset.
-   */
-  const {
-    PATH: pathValue = '',
-    CARGO_HOME: cargoHome = '',
-    HOME: home = '',
-  } = process.env;
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task: await crateTestTaskIn({
@@ -366,14 +389,7 @@ export async function runCrateTest({
       cwd,
     },), },),
     cwd,
-    environment: {
-      PATH: cargoNextestSearchPathOf({
-        cwd,
-        pathValue,
-        cargoHome,
-        home,
-      },),
-    },
+    environment: crateTestEnvironmentOf({ cwd, },),
     ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
     ...(write === undefined ? {} : { write, }),
   },);
