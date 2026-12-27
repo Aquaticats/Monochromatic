@@ -349,9 +349,19 @@ median 0.953 ms,
 and after the 1 ms pause that lets systemd read the login line first the whole Rust question took 1.957 to 2.273 ms);
 a manager that does not answer by then counts as one that cannot be told.
 The record is one small file per main checkout below `checkouts` in `$XDG_STATE_HOME/podman-lean`,
-or in `~/.local/state/podman-lean`:
-written whole in one step,
-and touched at most once a day.
+or in `~/.local/state/podman-lean`,
+named by the hash of the checkout path and holding the checkout path,
+the mount point under which it stood,
+and a header line for the form of the content.
+It is staged in the state folder beside `checkouts` and renamed into place,
+so a process killed while writing leaves nothing below `checkouts`,
+and it is touched at most once a day.
+A record that is empty,
+of an older form or otherwise not what it has to be is not read as a record,
+and the next call writes it anew.
+Only names of sixteen lowercase hexadecimal digits are read as records;
+a staged file or other leftover there is left alone until it is older than a day,
+and is then removed.
 A failure to write it is silent and never stops or delays the call.
 A hundred worktrees of one repository make one record.
 
@@ -390,8 +400,20 @@ Exit status:
    A checkout that cannot be read now,
    wholly or in part,
    keeps every named image and volume in that pass and the pass says which checkout it was.
-   A remembered checkout is forgotten only when its folder is not there
-   while the folder above it is there and can be read.
+   When a remembered checkout's folder is not there,
+   the pass walks upward to the nearest folder still there,
+   and compares the mount point covering that folder with the mount point recorded for the checkout.
+   The same mount point means the disk is there and the checkout was deleted,
+   so its record is forgotten.
+   Another mount point means the disk is not mounted,
+   so every named image and volume stays.
+   A checkout folder that still exists on another mount point now,
+   such as an empty mount point folder after its disk went,
+   also keeps everything named.
+   A record of a disk that never comes back is forgotten once it was untouched for longer than the pass's longest age.
+   A record that is empty or malformed is no record:
+   it is ignored rather than failing the whole list,
+   and removed once it is older than a day.
    With no checkout remembered,
    nothing with a name goes.
 4. It judges containers,
@@ -973,6 +995,15 @@ and a manager that never answers in `src/manager_xdg_folders_tests.rs`.
 Reading a source file with non-text bytes and passing over one that vanished is tested in
 `src/lean/container_references_tests.rs`,
 the pass over remembered checkouts in `src/lean/pass_tests.rs`,
+the mount point recorded and judged for a gone folder,
+a disk not mounted,
+a disk below another one,
+an empty mount point folder,
+escape sequences in mountinfo and old records in
+`src/remembered_checkout_on_its_mount_tests.rs`,
+the same with a real bind mount in a private namespace in
+`src/remembered_checkout_on_its_real_mount_tests.rs`,
+leftover and malformed records in `src/remembered_checkouts_tests.rs`,
 and a call from a test's own home leaving no trace in `tests/remembered_checkouts.rs`.
 
 The call-side state step is compared in turns of thread processor time against recording the last use alone,
