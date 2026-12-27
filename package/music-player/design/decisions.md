@@ -6684,7 +6684,8 @@ the words and how it is built.
 - The dialog uses nearly the whole window,
   up to a width of 840.
   On a screen with a hinge or a fold nothing of it lies on that line:
-  with a vertical one it stands whole in the right half.
+  with a vertical one it stands whole in the right half,
+  with a horizontal one its rows leave the line free as the app's lists do.
   The owner,
   on 2026-12-26:
   "since the popup is modal,
