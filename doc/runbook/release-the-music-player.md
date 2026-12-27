@@ -234,7 +234,7 @@ In its first run,
 played a clicked song after 9 ms instead of 19,
 and closed in 39 ms instead of 17,
 which the job refuses.
-**Written by Claude:**
+This is **written by Claude**:
 that stays as it is,
 because closing takes the window off the screen first and then saves.
 
@@ -242,9 +242,7 @@ Run the limits by hand from `package/music-player/desktop-app`:
 
 ```bash
 # package/music-player/desktop-app
-CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
-  SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types \
-  cargo nextest run --profile limits --release --locked --no-capture
+env CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo nextest run --profile limits --release --locked --no-capture
 ```
 
 Or dispatch the workflow on a branch,
@@ -326,9 +324,8 @@ and fails loudly on:
 
     ```bash
     # The newest Alpine stable tag, then the digest of its multi-arch index.
-    skopeo list-tags docker://docker.io/library/alpine | rg --only-matching '"[0-9]+\.[0-9]+\.[0-9]+"' | tr --delete '"' \
-      | sort --version-sort | tail --lines=1
-    skopeo inspect --raw docker://docker.io/library/alpine:<version> | sha256sum
+    skopeo list-tags docker://docker.io/library/alpine | rg --only-matching '"[0-9]+\.[0-9]+\.[0-9]+"' | tr --delete '"' | sort --version-sort | tail --lines=1
+    skopeo inspect --raw 'docker://docker.io/library/alpine:<version>' | sha256sum
     ```
 
     The musl archives' `INSTALL.txt` and the release notes then promise the new release by themselves,
@@ -346,9 +343,7 @@ and fails loudly on:
     ```bash
     # Repository root
     git fetch origin main
-    tree=$(git merge-tree --write-tree origin/main HEAD)
-    git diff --stat HEAD "$tree" -- chromapm.lock.json package/music-player .github/workflows/music-player-release.yml
-    git diff --name-only --diff-filter=AR origin/main "$tree" | rg '[<>:"|?*]'
+    sh -c 'tree=$(git merge-tree --write-tree origin/main HEAD); git diff --stat HEAD "$tree" -- chromapm.lock.json package/music-player .github/workflows/music-player-release.yml; git diff --name-only --diff-filter=AR origin/main "$tree" | rg "[<>:\"|?*]"'
     gh run list --workflow music-player-release.yml
     ```
 
@@ -566,9 +561,8 @@ Check the Alpine files of a dry run in a second new empty directory:
 
 ```bash
 # Extract the x64 Alpine archive, then print the program interpreter of its binary.
-tar --extract --gzip --file <download dir>/asset-linux-musl-x64/music-player-<version>-linux-musl-x64.tar.gz \
-  --directory <extract dir>
-readelf --program-headers <extract dir>/music-player-<version>-linux-musl-x64/bin/music-player
+tar --extract --gzip --file '<download dir>/asset-linux-musl-x64/music-player-<version>-linux-musl-x64.tar.gz' --directory '<extract dir>'
+readelf --program-headers '<extract dir>/music-player-<version>-linux-musl-x64/bin/music-player'
 ```
 
 The interpreter line must read `/lib/ld-musl-x86_64.so.1`,
@@ -1107,7 +1101,7 @@ Where it lives:
   so the backup and its identity are there too,
   behind Kopia's own password.
   Restore the keystore with
-  `SOPS_AGE_KEY_FILE=~/.config/monochromatic-dev/age.txt sops --decrypt --input-type json --output-type binary FILE`
+  `env SOPS_AGE_KEY_FILE="$HOME/.config/monochromatic-dev/age.txt" sops --decrypt --input-type json --output-type binary FILE`
   and write the output to the file name without the `.sops.json` suffix.
   Substitute the encrypted file path for `FILE`.
   The backup is only as safe as that age identity:
@@ -1128,11 +1122,9 @@ create a new key:
     never on the command line.
 
     ```bash
-    keytool -genkeypair -alias music-player-release -keyalg RSA -keysize 4096 -validity 36500 \
-      -dname 'CN=Music Player release, O=Monochromatic' -storetype PKCS12 -keystore <file> \
-      -storepass:file <password file> -keypass:file <password file>
+    keytool -genkeypair -alias music-player-release -keyalg RSA -keysize 4096 -validity 36500 -dname 'CN=Music Player release, O=Monochromatic' -storetype PKCS12 -keystore '<file>' -storepass:file '<password file>' -keypass:file '<password file>'
     ```
-2.  Set the four secrets with `gh secret set <name> --repo Aquaticats/Monochromatic < <file>`
+2.  Set the four secrets with `cat '<file>' | gh secret set '<name>' --repo Aquaticats/Monochromatic`
     (the keystore secret is the base64 of the file).
 3.  Replace `EXPECTED_ANDROID_CERT_SHA256` in the workflow with the new certificate fingerprint.
 4.  Back up the new keystore and passwords as "The Android signing key" describes.
@@ -1538,7 +1530,7 @@ The automatic insertion has yet to run on a new production version.
 ### Published Music Player 0.2.0 (2026-12-26T08:58:43-05:00)
 
 The [production workflow][platforms-0200] published [0.2.0][release-0200] from `f160018bb95`.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started the run,
 checked the files and wrote this record.
 
@@ -1589,7 +1581,7 @@ The first alpha of the player,
 [0.2.1-alpha.1][release-021a1],
 came out by the push of its version (`a033c35d17d`,
 [run][platforms-021a1]).
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1625,7 +1617,7 @@ because the player's repository still serves 0.2.0.
 [0.2.1-alpha.2][release-021a2] came out by the merge of its version (`82226990491`,
 [run][platforms-021a2]),
 32 minutes after the push.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1668,7 +1660,7 @@ its packaging and the release workflow are those of the first alpha.
 [0.2.1-alpha.3][release-021a3] came out by the merge of its version (`1be360180f6`,
 [run][platforms-021a3]),
 33 minutes after the push.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1712,7 +1704,7 @@ its packaging and the release workflow are those of the first alpha.
 [0.2.1-alpha.4][release-021a4] came out by the merge of its version (`d0683413d8f`,
 [run][platforms-021a4]),
 36 minutes after the push.
-**Written by Claude:**
+This is **written by Claude**:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
