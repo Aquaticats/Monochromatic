@@ -114,8 +114,16 @@ Being worked on:
   Red in run 52135117913 (16:07 UTC of that day),
   each with someone who has it:
   the Hyper-V tests of `mvm`,
-  where the program that stands in for `ssh` loaded the whole built program at each start
-  (`perf/mvm-cli-the-hyper-v-commands-are-as-quick-as-before`);
+  quick again on `main` since 2026-12-27T12:00-05:00
+  (23,
+  54,
+  76 and 244 seconds in run 52139041178 for `base-image`,
+  `run-commit`,
+  `windows-base` and `windows-machine`,
+  which took 10,
+  52,
+  36 and 146 before the slowdown;
+  what is left of the difference is open);
   `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
   whose systemd may not make a control group on a Namespace machine
   (`feat/namespace-machine-setup-the-tests-get-a-control-group-of-their-own`);

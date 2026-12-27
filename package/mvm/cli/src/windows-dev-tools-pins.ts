@@ -11,6 +11,7 @@
  the bytes downloaded on 2026-12-23 or from the publisher's own checksum beside
  the release, and each URL is built from the release word in the lock or the
  constant here, so a moved pin changes the address and asks for its digest.
+ The guest paths shared with test stand-ins live in `windows-guest-paths.ts`.
 
  @module
  */
@@ -19,25 +20,20 @@ import { readToolchainPins, } from './backend/run-commit/toolchain-pins.ts';
 
 //region Paths
 
+export {
+  WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
+  WINDOWS_DEV_TOOLS_MANIFEST_PATH,
+} from './windows-guest-paths.ts';
+
 /**
  Folder every account of the guest can read the Windows dev tools from.
  */
 export const WINDOWS_DEV_TOOLS_ROOT: string = String.raw`C:\mvm-dev-tools`;
 
 /**
- Marker file naming the image's digest and every release it holds.
- */
-export const WINDOWS_DEV_TOOLS_MANIFEST_PATH: string = String.raw`C:\mvm-dev-tools\manifest`;
-
-/**
  Folder the guest downloads archives into and removes once the install succeeded.
  */
 export const WINDOWS_DEV_TOOLS_WORK_DIR: string = String.raw`C:\mvm-bake`;
-
-/**
- Guest path the bake pushes its install script to.
- */
-export const WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH: string = String.raw`C:\mvm-dev-tools-install.ps1`;
 
 //endregion Paths
 
