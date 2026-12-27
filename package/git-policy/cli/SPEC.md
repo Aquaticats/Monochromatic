@@ -20829,10 +20829,15 @@ An amend typed while an earlier commit of its branch is held waits behind it lik
 and lands after it by the rule "The amend a moved branch makes",
 including an amend of a merge tip and one of the first commit of a repository.
 A second commit prepared on a branch with no commit yet is carried from the commit the first held commit landed.
-A commit that concludes a merge is not carried onto a moved branch:
+A commit that concludes a merge with two parents is carried onto the moved branch as a new commit whose parents are the moved tip and the merge's other parent,
+its tree the three-way merge of its first parent,
+the moved tip and the commit.
+A merge conclusion with more parents,
+one that conflicts,
+or a signed one is not carried:
 the held answer says it stays kept,
 names its kept reference,
-and gives `git cherry-pick --mainline 1` of that reference as the command that lands it and the record to remove after.
+and gives `git merge` of that reference as the command that lands it and the record to remove after.
 The branch and the index move together:
 when another program takes the index lock after the look,
 the commit waits for that lock too.
@@ -20921,9 +20926,9 @@ so the index entries are compared with the tree the branch really held and the i
 A path that conflicts is not landed:
 the record stays,
 the commit stays on its side reference and the paths are named.
-A commit that concludes a merge,
-one prepared for a branch that did not exist and that another session created,
-and a signed commit are kept and named the same way,
+A commit that concludes a merge with more than two parents,
+one that is signed,
+and one prepared for a branch that did not exist and that another session created are kept and named the same way,
 with the reason in the line a command prints,
 because a command that resumes a commit runs no policy,
 no hook and no signing program,

@@ -38,7 +38,10 @@ use crate::the_background_commit_helper::landing_commits::held_commit_replay_rea
     raw_commit,
 };
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed_the_commit_made_again::BuildSite;
-use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed_the_commit_made_again::rebuilt_onto;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_amend_replayed_the_commit_made_again::{
+    rebuilt_onto,
+    rebuilt_onto_parents,
+};
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_conflicts::conflicts_of_merge_tree;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_git_runner::ContextRunner;
 use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_tree_attributes::{
@@ -271,6 +274,11 @@ pub fn onto(
             };
         };
         let is_amend: bool = old_parents.as_ref() == Some(&parents);
+        let is_merge_conclusion: bool = parents.len() == 2
+            && !is_amend
+            && old_is_a_commit
+            && parents.first().map(String::as_str) == Some(held.old.as_str())
+            && base == held.old;
         match parents.len() {
             1 => {}
             0 if !old_is_a_commit || is_amend => {}
@@ -282,6 +290,7 @@ pub fn onto(
                 };
             }
             _ if is_amend => {}
+            _ if is_merge_conclusion => {}
             many => {
                 return Replay::Cannot {
                     because: format!(
@@ -290,9 +299,9 @@ pub fn onto(
                 };
             }
         }
-        let merge_base: String = if is_zero_object(held.old.as_str())
-            && is_zero_object(base.as_str())
-        {
+        let merge_base: String = if is_merge_conclusion {
+            held.old.clone()
+        } else if is_zero_object(held.old.as_str()) && is_zero_object(base.as_str()) {
             head.clone()
         } else {
             match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), message_folder.path()) {
@@ -336,7 +345,17 @@ pub fn onto(
                 ),
             };
         }
-        match rebuilt_onto(&fields, &site, merged.as_str(), head.as_str()) {
+        let rebuilt: Result<String, crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::TransactionStop> = if is_merge_conclusion {
+            rebuilt_onto_parents(
+                &fields,
+                &site,
+                merged.as_str(),
+                &[head.as_str(), parents[1].as_str()],
+            )
+        } else {
+            rebuilt_onto(&fields, &site, merged.as_str(), head.as_str())
+        };
+        match rebuilt {
             Ok(rebuilt) => {
                 written.push(rebuilt.clone());
                 head = rebuilt;

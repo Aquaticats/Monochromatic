@@ -148,7 +148,7 @@ fn stays_kept_words(
         "it does not land by itself if the branch moves"
     };
     return format!(
-        "the commit {commit} is kept and stays kept while the branch moves: the settlement does not carry its change onto a moved branch, so {place}; it is kept at `{reference}`. After the branch has moved, land it with `git cherry-pick --mainline 1 {reference}`, then remove the record at `{record}`"
+        "the commit {commit} is kept and stays kept while the branch moves: the settlement does not carry its change onto a moved branch, so {place}; it is kept at `{reference}`. After the branch has moved, land it with `git merge` `{reference}`, then remove the record at `{record}`"
     );
 }
 
