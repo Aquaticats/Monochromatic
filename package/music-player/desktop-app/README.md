@@ -967,8 +967,15 @@ Symphonia identifies the container and the first supported audio track.
   the player looks for an installed FFmpeg.
   The fallback uses only the selected audio track,
   even when video comes first.
+- If Symphonia refuses a Matroska or WebM file for a missing element that no player needs,
+  the player looks for an installed FFmpeg too.
+  Only the exact answers on the proven list in `src/decode_refusals.rs` fall back;
+  any other error stays a refusal,
+  and a file that opens normally pays no look-up.
+  The proof for each entry is in
+  [`doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md`](../../../doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md).
 
-### Play an HE-AAC file
+### Play an HE-AAC file or a file Symphonia refuses without good reason
 
 Install FFmpeg and make `ffmpeg` (`ffmpeg.exe` on Windows) available on the player's `PATH`.
 Use an absolute directory on that search path.
@@ -978,9 +985,19 @@ then select the row again.
 FFmpeg must have read access to the file.
 The player does not require `ffprobe` or ship either program.
 
+For HE-AAC the player knows the sound track from Symphonia.
+For a refused Matroska or WebM file nothing is known from Symphonia:
+the player takes the first sound track,
+and FFmpeg reports the file's length in its own `Duration:` line.
+The fallback happens without a setting and without a message.
+Without an installed FFmpeg the file stays refused with Symphonia's error,
+and the log names the executable and directories that were searched.
+
 The player pipes floating-point audio from FFmpeg and reads the output's sample rate and channel layout.
 Seeking restarts just that stream at the requested position.
 The current-track worker and the library sweep use the same audio source.
+Playback,
+peak measurement and seeking all go through this one source.
 A single sequential scan measures the peak on this path,
 including for long tracks.
 It avoids launching a new process for each measurement window.
@@ -999,6 +1016,13 @@ The HE-AAC test uses `fixture/tone.he-aac.m4a`,
 a synthetic stereo tone with a change in level.
 It checks playback,
 both peak paths and seeks when FFmpeg is installed and the unsupported result otherwise.
+The refusal tests use `fixture/invented-matroska.mka`,
+a synthetic Matroska tone carrying every listed element.
+Each entry is refused by Symphonia with its exact words,
+plays and seeks through FFmpeg,
+and measures the same peak as the fixture without the fault.
+When a later Symphonia reads one of the invented files,
+that test fails and the entry leaves the list.
 ADPCM and AIFF have no committed fixture or decode test.
 
 ## Background measuring and what is heard
@@ -1049,7 +1073,7 @@ No real slow storage was run.
   Other code raises it with `let _heard = HeardFirst::shared().raise();`,
   and dropping the guard lowers it.
 - Not covered:
-  the look-up of HE-AAC files,
+  the look-up of HE-AAC files and of files Symphonia refuses on the proven list,
   which the installed FFmpeg reads,
   the measurement of the playing track itself,
   which is not held back,
@@ -1108,7 +1132,7 @@ What still waits for the drive:
   so the same newer commands end its wait too.
 - Staging the next song waits on nothing:
   it opens the next file only when the pieces its start needs are already held.
-- An HE-AAC file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
+- An HE-AAC file or a listed refused file that FFmpeg decodes is read by FFmpeg itself and is not held for it.
 
 ## Cold-scan Ogg opens
 

@@ -960,7 +960,9 @@ It measures other tracks in a background sweep.
 For a selected track,
 the desktop normally samples long audio and scans short audio in full.
 If Symphonia cannot play HE-AAC in MP4,
-the desktop can use [an installed FFmpeg](desktop-app/README.md#play-an-he-aac-file).
+or refuses a listed Matroska or WebM file for an element no player needs,
+the desktop can use
+[an installed FFmpeg](desktop-app/README.md#play-an-he-aac-file-or-a-file-symphonia-refuses-without-good-reason).
 That decoder streams the track once to measure its peak and leaves the original file unchanged.
 Linux remembers accepted "Cannot play a file" notifications across restarts
 until the file changes or decodes successfully.

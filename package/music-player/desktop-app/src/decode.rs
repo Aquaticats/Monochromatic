@@ -4,12 +4,21 @@
 //! Symphonia selects the audio track.
 //! Opus uses libopus.
 //! Other tracks use Symphonia first.
-//! An installed FFmpeg can open HE-AAC after the native decoder rejects that profile.
+//! An installed FFmpeg can open HE-AAC after the native decoder rejects that profile,
+//! and a file refused for a missing element that no player needs.
 //! Playback and both peak measurements use this same entry point.
 
 /// Decode HE-AAC tracks through an installed FFmpeg.
 #[path = "decode_he_aac.rs"]
 pub(crate) mod he_aac;
+
+/// Decode a track through the FFmpeg installed on the computer.
+#[path = "decode_ffmpeg.rs"]
+mod ffmpeg;
+
+/// The proven refusals of Symphonia that go to the installed FFmpeg.
+#[path = "decode_refusals.rs"]
+mod refusals;
 
 /// Reading a track's audio codec parameters.
 #[path = "decode_audio_params.rs"]
@@ -529,12 +538,15 @@ fn open_from(
     // ```ts
     // const format = getProbe().probe(hint, mss, {}, {});
     // ```
-    let format = symphonia::default::get_probe().probe(
+    let format = match symphonia::default::get_probe().probe(
         &hint,
         mss,
         FormatOptions::default(),
         MetadataOptions::default(),
-    )?;
+    ) {
+        Ok(format) => format,
+        Err(error) => return refusals::open_if_refused(path, error),
+    };
 
     // What:     a BLOCK expression `{ ... }` that produces a `(u32, bool, Track)` tuple and
     //           binds it to `(track_id, is_opus, track)`. The block scopes the immutable
