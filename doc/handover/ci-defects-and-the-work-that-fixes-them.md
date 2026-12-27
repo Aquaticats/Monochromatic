@@ -142,15 +142,6 @@ Being worked on:
   The simulation says 12 machines and 200 minutes.
 ## Main is red and does not say why
 
-- Two container tests have no measured time:
-  `test.gate-image` of the ZFS request crate,
-  a target of its own since 301ba7642c1 (2026-12-26T06:22-05:00),
-  and its `test.tooling`,
-  which holds the time from before.
-  The first green run on GitHub that has them gives both
-  (`ci-push-checks-container-tests-times.data.ts`).
-  The crate's own tests no longer build that image,
-  which took about seven minutes.
 - The package store of this computer holds 104,643 dead entries,
   of 113,193 counted on 2026-12-27
   ([which, and why](../troubleshooting/pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)).
