@@ -26,8 +26,11 @@
 /// ```
 use monochromatic_nested_wayland_session_starting_a_program_in_a_test as headless;
 
-/// What the settings file says of a graph that is not on the page.
-const HIDDEN: &str = "hidden = true";
+/// What the settings file says before the names of the graphs that are not on the page.
+const HIDDEN: &str = "\"hidden\": [";
+
+/// What stands behind each name of a list.
+const END_OF_A_NAME: &str = "\",";
 
 /// What:
 ///     How often the up key is pressed in the open menu until `Reset layout…` is chosen.
@@ -89,7 +92,7 @@ fn a_reset_is_asked_about_first() {
         headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "system-monitor-reset");
     let settings: std::path::PathBuf = folder
         .home()
-        .join(".config/monochromatic-dev/system-monitor/settings.toml");
+        .join(".config/monochromatic-dev/system-monitor/settings.jsonc");
     // `env!("CARGO_BIN_EXE_...")` is the path of this package's built program.
     let mut session: headless::Session = headless::start(
         &folder,
@@ -100,7 +103,12 @@ fn a_reset_is_asked_about_first() {
     // How many graphs the file has that are not on the page.
     let hidden = || -> usize {
         let text: String = std::fs::read_to_string(&settings).unwrap_or_default();
-        return text.matches(HIDDEN).count();
+        // `split_once` cuts at the first place and is `None` for a file without such a list.
+        let Some((_before, rest)) = text.split_once(HIDDEN) else {
+            return 0;
+        };
+        let list: &str = rest.split(']').next().unwrap_or_default();
+        return list.matches(END_OF_A_NAME).count();
     };
     session.wait_until("window of the system monitor", |current| {
         return current

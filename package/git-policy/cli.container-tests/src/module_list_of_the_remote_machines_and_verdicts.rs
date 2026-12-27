@@ -37,8 +37,7 @@ pub mod remote_prepare_downloaded_release_constants;
 /// Install lines for manual pages,
 /// git-lfs,
 /// pnpm,
-/// Pants,
-/// the launcher and OpenSSH.
+/// Pants and OpenSSH.
 #[path = "remote_prepare_downloaded_release_lines.rs"]
 pub mod remote_prepare_downloaded_release_lines;
 

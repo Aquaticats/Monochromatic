@@ -689,11 +689,13 @@ A reload of a unit file is a reload of the whole manager,
 and on this workstation that has a recorded failure:
 on 2026-11-12 a reload took 139,770 ms,
 the manager's own reload operation timed out,
-and the graphical session ended with every application in it (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
-So the steps ask for none,
-and the measurements,
+and the graphical session ended with every application in it
+([the reload record](../../../doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md)).
+So the steps ask for none;
+[the record of a user manager's read of unit files](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-user-manager-reads-a-unit-file-when-it-first-loads-that-unit-and-only-a-reload-makes-it-read-one-it-already-holds)
+holds the measurements,
 the passages of systemd's own documents they rest on,
-and their limits are in `doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
+and their limits.
 
 What each step asks instead:
 
@@ -705,8 +707,8 @@ What each step asks instead:
   `systemctl show` loads the file it finds and answers about the copy it just made.
   A manager that holds neither is then given `enable --no-reload --now pi-plugins-refresh.path`,
   which writes the enablement symlink a manager starting at a login or at a boot reads and starts the watch,
-  and the start is where the manager reads the file it has just been given (systemd.unit(5),
-  "UNIT GARBAGE COLLECTION").
+  and the start is where the manager reads the file it has just been given
+  ([measured for a file written after the manager started](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-file-written-after-the-manager-started-is-read-when-the-unit-is-first-loaded)).
 - A manager that holds either unit is holding the words it read before,
   and runs those whatever the file now says.
   So the install clears the service's last run (`reset-failed`),
@@ -715,22 +717,12 @@ What each step asks instead:
   bounded at five seconds,
   until the manager lists neither,
   and then enables and starts the path unit,
-  which reads both files again.
-  Measured in a container whose user manager was its own,
-  systemd 262.2-1-arch on 2026-11-30:
-  the manager listed neither unit 68 to 152 ms after the stop,
-  and the next start ran the file's own words 10.9 to 17.9 ms after a real commit moved `main`.
+  which reads both files again
+  ([the reload-free route and its timings](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#the-reload-free-route-stop-it-wait-until-the-manager-lists-neither-then-enable)).
 - A manager that will not let go is one whose copy another loaded unit references:
   a rebuild that is going keeps its unit loaded,
   and so does a manager that started with the path unit enabled,
   whose `paths.target` references the copy for as long as that manager lives.
-  Measured in a container whose user manager was its own on 2026-12-08:
-  the manager that started without the unit let go at the first question,
-  5 ms after the stop,
-  and the one that started with it enabled listed both units at 48 questions over five seconds,
-  twice,
-  and ran the older words at the next move after a `disable --no-reload --now` and an
-  `enable --no-reload --now` as well.
   No step of the task makes that manager read a file it already holds.
   So the install starts the path unit again,
   which runs the words the manager holds,
@@ -740,12 +732,9 @@ What each step asks instead:
   which is the next boot,
   or a reload a person runs with `systemctl --user daemon-reload`,
   on an account that lingers,
-  and on an account that does not linger the next login after every session of it has ended too
-  (a lingering account's manager is spawned at boot,
-  as `loginctl(1)` says,
-  and kept around after logouts,
-  so a login reads no unit file again),
-  with the record of what a reload did here beside it.
+  and on an account that does not linger the next login after every session of it has ended too,
+  with [the record of what a reload did here](../../../doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md) beside that sentence
+  ([the manager that started with the unit enabled](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-manager-that-started-with-the-unit-enabled-keeps-it-and-no-reload-free-step-makes-it-read-the-new-file)).
   The reload is never a step the task runs,
   and the watch is never left stopped where the install found it running.
 - `--remove` asks `is-enabled` (a unit file that is not there is never disabled),
@@ -773,10 +762,9 @@ What each step asks instead:
   it runs with the words on disk,
   naming the settings it compared;
   it runs with older words than the file on disk,
-  naming each setting that differs and saying that only the manager's next read of its files,
-  the next boot or a reload a person runs on an account that lingers and the next login after every session of it has ended on one
-  that does not,
-  changes which words those are;
+  naming each setting that differs and saying that only the manager's next read of its files changes which words those are,
+  which is the next boot or a reload a person runs on an account that lingers and the next login after every session of it has ended on one that does not
+  ([a lingering account reads no unit file at a login](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-lingering-account-reads-no-unit-file-at-a-login));
   or it does not run,
   and there the mend it names is the install command.
   `Description` alone would not do,

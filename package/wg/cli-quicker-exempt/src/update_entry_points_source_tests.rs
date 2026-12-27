@@ -27,7 +27,7 @@ const FETCHING_VERBS: &[&str] = &["install", "add", "update", "outdated"];
 /// the file system and archives already on disk,
 /// and open no connection.
 const OFFLINE_VERBS: &[&str] = &[
-    "list", "bin", "setup", "prune", "store", "cache", "allow", "forbid",
+    "list", "bin", "setup", "prune", "store", "cache", "allow", "forbid", "hook",
 ];
 
 /// Root targets that must be found as fetching,

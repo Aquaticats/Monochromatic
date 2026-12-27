@@ -1525,7 +1525,7 @@
       "expected": {
         "refused": true,
         "errorName": "RentedMachineError",
-        "errorMessage": "--flavor names a size in a provider's catalogue, and backend 'beam' has no catalogue of named sizes: drop --flavor, so this gate asks for 4 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend beam sizes --vcpus 4 --memory 16"
+        "errorMessage": "--flavor names a size in a provider's catalogue, and backend 'beam' has no catalogue of named sizes: drop --flavor, so this gate asks for 4 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: mvm --backend beam sizes --vcpus 4 --memory 16"
       }
     },
     {
