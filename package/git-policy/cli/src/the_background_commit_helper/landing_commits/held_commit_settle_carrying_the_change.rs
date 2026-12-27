@@ -74,6 +74,9 @@ pub(crate) fn carry(
                 });
             };
             let mut written: Intent = intent.clone();
+            // The branch this move takes the commit from is the branch as it is now, so the index narrowing compares live
+            //  entries with the tree that really held them, and not with the tip before an earlier held commit.
+            written.old = current.to_string();
             written.new = last.clone();
             written.commits = commits;
             match write_intent(held.journal.as_path(), &written) {

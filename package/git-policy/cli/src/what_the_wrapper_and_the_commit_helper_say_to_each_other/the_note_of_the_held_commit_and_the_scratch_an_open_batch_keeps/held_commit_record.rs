@@ -124,6 +124,23 @@ pub struct Holding<'a> {
 ///
 /// The operating system's answer when the record cannot be published.
 pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
+    // An earlier held commit of the same branch that still waits for a lock is the base a later commit of the worktree was
+    //  typed on top of, so its commit is kept in this record for the settlement to merge the paths it names from.
+    let (records, _damaged) = list(holding.git_dir);
+    let mut behind: Vec<String> = Vec::new();
+    for earlier in records {
+        if earlier.seq >= holding.seq
+            || earlier.reference.bytes() != holding.reference.bytes()
+            || earlier.git_dir != holding.git_dir
+        {
+            continue;
+        }
+        if earlier.locks.iter().any(|lock| lock.symlink_metadata().is_ok())
+            && !behind.contains(&earlier.new)
+        {
+            behind.push(earlier.new.clone());
+        }
+    }
     let held: Held = Held {
         seq: holding.seq,
         journal: holding.journal.to_path_buf(),
@@ -137,6 +154,7 @@ pub fn hold(holding: Holding<'_>) -> std::io::Result<Held> {
         index: holding.index.to_path_buf(),
         reflog: holding.reflog.to_vec(),
         locks: holding.locks,
+        behind,
         created: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
     };
     write(holding.git_dir, &held)?;
@@ -198,6 +216,7 @@ fn text(held: &Held) -> String {
         format!("commits={}", held.commits.join(ITEM)),
         format!("reflogHex={}", hex_of_bytes(held.reflog.as_slice())),
         format!("locksHex={}", items_of_paths(held.locks.as_slice())),
+        format!("behind={}", held.behind.join(ITEM)),
         format!("created={}", held.created),
         field_of_path("journal", held.journal.as_path()),
         field_of_path("repository", held.repository.as_path()),
@@ -287,6 +306,7 @@ fn parse(text: &str) -> Option<Held> {
         commits: items(text, "commits"),
         reflog: bytes_of_hex(value_of(text, "reflogHex")?)?,
         locks: paths(text, "locksHex")?,
+        behind: items(text, "behind"),
         created: value_of(text, "created")?.to_string(),
         journal: path_of_hex(value_of(text, "journalHex")?)?,
         repository: path_of_hex(value_of(text, "repositoryHex")?)?,

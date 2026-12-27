@@ -351,8 +351,26 @@ pub fn onto(
                 };
             }
         }
+        let merge_base: String = if base == held.old && !held.behind.is_empty() {
+            match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::base_tree_behind(
+                git,
+                held,
+                prepared.as_str(),
+                message_folder.path(),
+            ) {
+                Ok(Some(tree)) => tree,
+                Ok(None) => base.clone(),
+                Err(because) => {
+                    return Replay::Cannot {
+                        because,
+                    };
+                }
+            }
+        } else {
+            base.clone()
+        };
         let merged: String =
-            match merged_tree(git, held, base.as_str(), head.as_str(), prepared.as_str()) {
+            match merged_tree(git, held, merge_base.as_str(), head.as_str(), prepared.as_str()) {
                 Err(because) => {
                     return Replay::Cannot {
                         because,
