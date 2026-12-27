@@ -141,9 +141,10 @@ impl SharedBySweeps {
         time_nanos: i128,
     ) -> bool {
         let known = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.silent_files);
-        return known
-            .get(path)
-            .is_some_and(|record| return *record == (size, time_nanos));
+        let Some(record) = known.get(path) else {
+            return false;
+        };
+        return *record == (size, time_nanos);
     }
 
     /// Remembers a file as having no sound at this size and time.
