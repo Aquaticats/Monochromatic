@@ -38,23 +38,13 @@ use crate::drawing::{
     Frame,
     draw,
 };
-/// The past readings.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { History } from './history.ts';
-/// ```
-use crate::history::History;
 /// How close a graph is to a limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type LimitLine, limitLine } from './limit_line.ts';
+/// import { limitLine } from './limit_line.ts';
 /// ```
-use crate::limit_line::{
-    LimitLine,
-    limit_line,
-};
+use crate::limit_line::limit_line;
 /// The graphs and the selection.
 ///
 /// In TS you'd write (pseudocode):
@@ -86,16 +76,23 @@ use crate::shown_line::{
 /// import { FIRST_SPAN } from './time_span.ts';
 /// ```
 use crate::time_span::FIRST_SPAN;
-/// The description of a line and a reading.
+/// The readings.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Line, type Reading } from '@monochromatic-dev/system-monitor';
+/// import { type Moment, WhatWasRead } from './what_was_read.ts';
 /// ```
-use monochromatic_system_monitor::{
-    Line,
-    Reading,
+use crate::what_was_read::{
+    Moment,
+    WhatWasRead,
 };
+/// The description of a line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Line } from '@monochromatic-dev/system-monitor';
+/// ```
+use monochromatic_system_monitor::Line;
 /// What:
 ///     `HashMap` finds a value by its key,
 ///     like a `Map`.
@@ -113,84 +110,25 @@ use std::collections::HashMap;
 const KEPT_AT_LEAST: u32 = 3_600;
 
 /// What:
-///     The readings of one second,
-///     as they come from the thread that reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Moment = { newLines: Line[]; readings: (Reading | undefined)[]; missing?: string; skipped: number };
-/// ```
-#[derive(Clone, Debug, Default)]
-pub struct Moment {
-    /// Lines that were not there before,
-    /// in the order of their positions.
-    pub new_lines: Vec<Line>,
-    /// The readings of all lines,
-    /// by position.
-    pub readings: Vec<Option<Reading>>,
-    /// Why something this computer has cannot be shown,
-    /// told once.
-    pub missing: Option<String>,
-    /// How many seconds passed without a reading before this one.
-    pub skipped: u64,
-}
-
-/// What:
 ///     What goes on behind a frozen view.
 /// Why:
 ///     The view shows a moment that is over,
 ///     and reading goes on,
 ///     so nothing is missing once the view is live again.
-///     Both histories keep the same length of time,
+///     Both sets of readings keep the same length of time,
 ///     so a view can stay frozen for days without taking more memory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Behind = { history: History; tops: (number | undefined)[]; newLines: Line[] };
+/// type Behind = { read: WhatWasRead; newLines: Line[] };
 /// ```
 #[derive(Debug)]
 struct Behind {
     /// The readings up to now.
-    history: History,
-    /// The newest natural ends,
-    /// by position.
-    tops: Vec<Option<f64>>,
+    read: WhatWasRead,
     /// Lines that came since the view was frozen.
     /// They get their graphs when it is live again.
     new_lines: Vec<Line>,
-}
-
-/// What:
-///     Writes the readings of one second down.
-///     The answer says whether a natural end changed.
-fn write_down(
-    moment: &Moment,
-    history: &mut History,
-    tops: &mut Vec<Option<f64>>,
-) -> bool {
-    history.skip(moment.skipped);
-    let mut values: Vec<Option<f64>> = Vec::with_capacity(moment.readings.len());
-    for reading in &moment.readings {
-        let mut value: Option<f64> = None;
-        if let Some(known) = reading {
-            value = Some(known.value);
-        }
-        values.push(value);
-    }
-    history.push(values);
-    // `resize` makes the list as long as the readings and fills new places with `None`.
-    tops.resize(tops.len().max(moment.readings.len()), None);
-    let mut has_new_tops: bool = false;
-    for (known, reading) in tops.iter_mut().zip(&moment.readings) {
-        // A line without a reading keeps the end it had.
-        if let Some(newest) = reading
-            && newest.top != *known
-        {
-            *known = newest.top;
-            has_new_tops = true;
-        }
-    }
-    return has_new_tops;
 }
 
 /// A drawing with the size it was made for.
@@ -209,11 +147,8 @@ pub struct Monitor {
     page: Page,
     /// The version of the page that `shown` belongs to.
     shown_version: u32,
-    /// The readings.
-    pub(crate) history: History,
-    /// The newest natural end of each line's scale,
-    /// by position.
-    tops: Vec<Option<f64>>,
+    /// The readings the view shows.
+    pub(crate) read: WhatWasRead,
     /// What goes on while the view is frozen,
     /// or `None` while it is live.
     behind: Option<Behind>,
@@ -243,8 +178,7 @@ impl Default for Monitor {
         return Self {
             page: Page::default(),
             shown_version: 0,
-            history: History::new(KEPT_AT_LEAST as usize + 1),
-            tops: Vec::new(),
+            read: WhatWasRead::new(KEPT_AT_LEAST as usize + 1),
             behind: None,
             redraws: 0,
             shown: HashMap::new(),
@@ -291,12 +225,12 @@ impl Monitor {
     ) {
         // `as_mut` lends what is inside the `Option` for changing.
         if let Some(behind) = self.behind.as_mut() {
-            write_down(&moment, &mut behind.history, &mut behind.tops);
+            behind.read.write_down(&moment);
             behind.new_lines.extend(moment.new_lines);
             return;
         }
         self.kept.clear();
-        let has_new_tops: bool = write_down(&moment, &mut self.history, &mut self.tops);
+        let has_new_tops: bool = self.read.write_down(&moment);
         let has_new_lines: bool = !moment.new_lines.is_empty();
         if has_new_lines {
             self.page.learn(moment.new_lines);
@@ -327,16 +261,14 @@ impl Monitor {
         }
         if is_frozen {
             self.behind = Some(Behind {
-                history: self.history.clone(),
-                tops: self.tops.clone(),
+                read: self.read.clone(),
                 new_lines: Vec::new(),
             });
             return;
         }
         // `take` moves what is inside out and leaves `None`.
         if let Some(behind) = self.behind.take() {
-            self.history = behind.history;
-            self.tops = behind.tops;
+            self.read = behind.read;
             if !behind.new_lines.is_empty() {
                 self.page.learn(behind.new_lines);
             }
@@ -370,21 +302,25 @@ impl Monitor {
             let lines: Option<Shown> = shown(
                 graph,
                 &self.page.known,
-                &self.tops,
+                &self.read.tops,
                 self.is_space_in_percent,
             );
             if let Some(found) = lines {
                 self.shown.insert(graph.id, found);
             }
         }
-        self.history.keep(longest as usize + 1);
+        self.read.history.keep(longest as usize + 1);
         if let Some(behind) = self.behind.as_mut() {
-            behind.history.keep(longest as usize + 1);
+            behind.read.history.keep(longest as usize + 1);
         }
-        // `retain` keeps the entries for which the function answers yes.
-        let shown_now: &HashMap<i32, Shown> = &self.shown;
-        self.dashes
-            .retain(|graph, _dashes| return shown_now.contains_key(graph));
+        // The dashes of a graph that is gone go with it.
+        let mut still_shown: HashMap<i32, Dashes> = HashMap::new();
+        for graph in self.shown.keys() {
+            if let Some(dashes) = self.dashes.remove(graph) {
+                still_shown.insert(*graph, dashes);
+            }
+        }
+        self.dashes = still_shown;
     }
 
     /// How a graph shows its lines.
@@ -493,7 +429,7 @@ impl Monitor {
         if !matches!(self.kept.get(&graph), Some(kept) if kept.frame == frame) {
             // `entry` finds the place of a graph, new or not; `or_default` fills a new one.
             let dashes: &mut Dashes = self.dashes.entry(graph).or_default();
-            let drawing: Drawing = draw(lines, &self.history, frame, dashes);
+            let drawing: Drawing = draw(lines, &self.read.history, frame, dashes);
             self.kept.insert(
                 graph,
                 Kept {
@@ -525,21 +461,20 @@ impl Monitor {
     ) -> (f32, f32) {
         /// How thick the line is.
         const THICKNESS: f32 = 1.0;
-        let top: f64 = match self.drawing(graph, width, height) {
-            Some(drawing) => drawing.top,
-            None => return (0.0, 0.0),
+        /// A line at the top that has not turned.
+        const GREY: (f32, f32) = (0.0, 0.0);
+        let Some(drawing) = self.drawing(graph, width, height) else {
+            return GREY;
         };
-        let found: Option<LimitLine> = self
-            .shown
-            .get(&graph)
-            .and_then(|lines| return limit_line(lines, &self.history));
-        return match found {
-            Some(line) => {
-                let share: f32 = (line.limit / top).clamp(0.0, 1.0) as f32;
-                (line.turned, (height - THICKNESS).max(0.0) * (1.0 - share))
-            }
-            None => (0.0, 0.0),
+        let top: f64 = drawing.top;
+        let Some(lines) = self.shown.get(&graph) else {
+            return GREY;
         };
+        let Some(line) = limit_line(lines, &self.read.history) else {
+            return GREY;
+        };
+        let share: f32 = (line.limit / top).clamp(0.0, 1.0) as f32;
+        return (line.turned, (height - THICKNESS).max(0.0) * (1.0 - share));
     }
 
     /// The short piece of a line beside its name,

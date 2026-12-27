@@ -42,6 +42,7 @@ const PROGRAM_CRATE = 'package/system-monitor/app';
 const OTHER_CRATE_TEST_TASKS: readonly string[] = [
   '//package/system-monitor/core-rust:test',
   '//package/mounted-volumes/core-rust:test',
+  '//package/dash-layout/core-rust:test',
   '//package/zfs/request-to-openzfs-kernel-device:test.debug',
 ];
 

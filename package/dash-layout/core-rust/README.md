@@ -21,17 +21,17 @@ for (x, y) in [(0.0, 40.0), (20.0, 5.0), (40.0, 40.0)] {
     line.push(Place { x, y });
 }
 let mut outline = String::new();
-line.draw(0.0, |pen, place| {
+for (pen, place) in line.strokes(0.0) {
     let letter = if pen == Pen::PutDown { 'M' } else { 'L' };
     outline.push_str(&format!("{letter}{} {}", place.x, place.y));
-});
+}
 ```
 
 - `push` adds a point on the right.
 - `lift` ends the line where readings are missing,
   and the next point begins it anew.
 - `forget_before` lets go of what has left on the left.
-- `draw` tells a pen what to do,
+- `strokes` lists what a pen has to do,
   so the crate knows nothing about the picture it is drawn into.
 
 ## How it works

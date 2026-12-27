@@ -159,7 +159,7 @@ fn end_of(value: f64) -> String {
         ' ',
         PlaceOfText {
             across: FRAME.width,
-            down: crate::drawing::down(value, 100.0, FRAME.height),
+            down: crate::scale::down(value, 100.0, FRAME.height),
         },
     );
     // What the first letter was depends on whether a gap is in front of it.

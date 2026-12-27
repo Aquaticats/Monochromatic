@@ -10,7 +10,7 @@
 //! ```ts
 //! export class DashedLine {
 //!   push(place: Place): void; lift(): void; forgetBefore(x: number): void;
-//!   draw(left: number, pen: (move: Pen, place: Place) => void): void;
+//!   strokes(left: number): [Pen, Place][];
 //! }
 //! ```
 
@@ -47,6 +47,18 @@ use crate::place_and_pattern::{
 /// // An array with `push` and a `shift` that does not move the rest.
 /// ```
 use std::collections::VecDeque;
+/// What:
+///     `Range` is a stretch of numbers from one up to another,
+///     written `from..to`,
+///     without the last one.
+/// Why:
+///     The pen goes through the points between two gaps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Range = { start: number; end: number };
+/// ```
+use std::ops::Range;
 
 /// What:
 ///     A line that turns by fewer dots than this wobbles and has no peak there.
@@ -91,6 +103,27 @@ struct Furthest {
     number: u64,
     /// How far from the top it is.
     y: f32,
+}
+
+/// What:
+///     Moves the pen to a place,
+///     with ink unless the line begins there.
+///     What is on the left of `left` is not drawn.
+fn go_to(
+    place: Place,
+    begins: bool,
+    left: f64,
+    strokes: &mut Vec<(Pen, Place)>,
+) {
+    if place.x < left {
+        return;
+    }
+    let pen: Pen = if begins || strokes.is_empty() {
+        Pen::PutDown
+    } else {
+        Pen::DrawTo
+    };
+    strokes.push((pen, place));
 }
 
 /// A dashed line.
@@ -172,8 +205,6 @@ impl DashedLine {
         &mut self,
         end: u64,
     ) {
-        // The gaps are lent on their own, so the points can be read at the same time.
-        let gaps: &mut VecDeque<Gap> = &mut self.gaps;
         lay(
             Stretch {
                 points: &self.points,
@@ -183,7 +214,7 @@ impl DashedLine {
             },
             self.pattern,
             Fit::Whole,
-            |gap| gaps.push_back(gap),
+            &mut self.gaps,
         );
         self.start = end.max(self.start);
     }
@@ -294,91 +325,90 @@ impl DashedLine {
         &mut self,
         x: f64,
     ) {
-        while self.gaps.front().is_some_and(|gap| return gap.to.x < x) {
+        // `front` lends the first gap, and `None` ends the loop.
+        while let Some(gap) = self.gaps.front()
+            && gap.to.x < x
+        {
             self.gaps.pop_front();
         }
         while self.first < self.start
-            && self.points.get(1).is_some_and(|point| return point.place.x < x)
+            && let Some(second) = self.points.get(1)
+            && second.place.x < x
         {
             self.points.pop_front();
             self.first += 1;
         }
     }
 
-    /// Hands out every gap from left to right.
-    pub fn each_gap(
-        &self,
-        mut give: impl FnMut(Gap),
-    ) {
-        for gap in &self.gaps {
-            give(*gap);
-        }
-        if self.is_lifted {
-            return;
-        }
-        // The stretch that still grows: what may become a turn is ink already.
-        let turn: u64 = self.possible_turn();
-        for (start, end, fit) in [
-            (self.start, turn, Fit::Whole),
-            (turn, self.newest(), Fit::Usual),
-        ] {
-            lay(
-                Stretch {
-                    points: &self.points,
-                    first: self.first,
-                    start,
-                    end,
-                },
-                self.pattern,
-                fit,
-                &mut give,
-            );
-        }
-    }
-
     /// What:
-    ///     Tells a pen how to draw what is on the right of `left`.
+    ///     Every gap from left to right.
+    ///     `impl Iterator` is something a `for` loop can walk through.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// line.draw(0, (move, { x, y }) => move === 'putDown' ? path.moveTo(x, y) : path.lineTo(x, y));
+    /// *everyGap(): Generator<Gap>
     /// ```
-    pub fn draw(
+    pub fn every_gap(&self) -> impl Iterator<Item = Gap> {
+        let mut growing: Vec<Gap> = Vec::new();
+        if !self.is_lifted {
+            // The stretch that still grows: what may become a turn is ink already.
+            let turn: u64 = self.possible_turn();
+            for (start, end, fit) in [
+                (self.start, turn, Fit::Whole),
+                (turn, self.newest(), Fit::Usual),
+            ] {
+                lay(
+                    Stretch {
+                        points: &self.points,
+                        first: self.first,
+                        start,
+                        end,
+                    },
+                    self.pattern,
+                    fit,
+                    &mut growing,
+                );
+            }
+        }
+        // `copied` hands out copies, and `chain` goes on with the second list after the first.
+        return self.gaps.iter().copied().chain(growing);
+    }
+
+    /// What:
+    ///     What a pen has to do to draw everything on the right of `left`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// for (const [pen, { x, y }] of line.strokes(0)) pen === 'putDown' ? path.moveTo(x, y) : path.lineTo(x, y);
+    /// ```
+    pub fn strokes(
         &self,
         left: f64,
-        mut pen: impl FnMut(Pen, Place),
-    ) {
-        let mut is_down: bool = false;
-        let mut draw_to = |place: Place, begins: bool| {
-            if place.x < left {
-                return;
-            }
-            pen(
-                if is_down && !begins {
-                    Pen::DrawTo
-                } else {
-                    Pen::PutDown
-                },
-                place,
-            );
-            is_down = true;
-        };
+    ) -> Vec<(Pen, Place)> {
+        let mut strokes: Vec<(Pen, Place)> =
+            Vec::with_capacity(self.points.len() + 2 * self.gaps.len());
         let mut next: u64 = self.first;
-        self.each_gap(|gap| {
-            while next <= gap.after {
-                let point: Point = self.point(next);
-                draw_to(point.place, point.begins);
-                next += 1;
-            }
-            draw_to(gap.from, false);
-            draw_to(gap.to, true);
+        for gap in self.every_gap() {
+            self.go_through(next..gap.after + 1, left, &mut strokes);
+            go_to(gap.from, false, left, &mut strokes);
+            go_to(gap.to, true, left, &mut strokes);
             next = gap.before;
-        });
+        }
         let end: u64 = self.first + self.points.len() as u64;
-        while next < end {
-            let point: Point = self.point(next);
-            draw_to(point.place, point.begins);
-            next += 1;
+        self.go_through(next..end, left, &mut strokes);
+        return strokes;
+    }
+
+    /// Moves the pen through the points with these numbers.
+    fn go_through(
+        &self,
+        numbers: Range<u64>,
+        left: f64,
+        strokes: &mut Vec<(Pen, Place)>,
+    ) {
+        for number in numbers {
+            let point: Point = self.point(number);
+            go_to(point.place, point.begins, left, strokes);
         }
     }
 }

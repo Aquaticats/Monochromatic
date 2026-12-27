@@ -40,13 +40,13 @@ use crate::path_text::{
     band_text,
     line_text,
 };
-/// The top of a scale without a natural end.
+/// Where a value stands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { roundTop } from './scale.ts';
+/// import { down } from './scale.ts';
 /// ```
-use crate::scale::round_top;
+use crate::scale::down;
 /// The lines of a graph with what they share.
 ///
 /// In TS you'd write (pseudocode):
@@ -64,6 +64,20 @@ use crate::thinning::{
     Point,
     moments_in_a_group,
     moments_worth_a_point,
+};
+
+/// The values of the lines and the end of their scale.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { firstMoment, highest, sumAt, topFor, valueAt } from './values_of_a_graph.ts';
+/// ```
+use crate::values_of_a_graph::{
+    first_moment,
+    highest,
+    sum_at,
+    top_for,
+    value_at,
 };
 
 /// What:
@@ -114,86 +128,6 @@ pub struct Drawing {
     pub lines: Vec<DrawnLine>,
 }
 
-/// How far a line stays away from the top and the bottom,
-/// half its own thickness,
-/// so that it is not cut in half there.
-const HALF_A_LINE: f32 = 0.75;
-
-/// What:
-///     The value of one line at a moment as the graph shows it.
-///     A part without a reading adds nothing to a total,
-///     and `NaN` means that no part has one.
-pub fn value_at(
-    shown: &Shown,
-    history: &History,
-    line: usize,
-    moment: u64,
-) -> f64 {
-    let mut sum: f64 = f64::NAN;
-    for part in &shown.lines[line].parts {
-        let value: f64 = f64::from(history.at(part.position, moment)) * part.factor;
-        if value.is_nan() {
-            continue;
-        }
-        sum = if sum.is_nan() { value } else { sum + value };
-    }
-    return sum;
-}
-
-/// What:
-///     How high the first `count` lines stand on top of each other at a moment.
-///     A line without a reading adds nothing,
-///     and neither does one that is no part of the sum.
-///     `NaN` means that no part has a reading.
-pub fn sum_at(
-    shown: &Shown,
-    history: &History,
-    count: usize,
-    moment: u64,
-) -> f64 {
-    let mut sum: f64 = 0.0;
-    let mut has_a_reading: bool = false;
-    for line in 0..shown.lines.len() {
-        let value: f64 = value_at(shown, history, line, moment);
-        if value.is_nan() || !shown.lines[line].is_counted {
-            continue;
-        }
-        has_a_reading = true;
-        if line < count {
-            sum += value;
-        }
-    }
-    return if has_a_reading { sum } else { f64::NAN };
-}
-
-/// What:
-///     Where a value stands in the drawing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const down = ({ value, top, height }: Args): number => ...;
-/// ```
-pub fn down(
-    value: f64,
-    top: f64,
-    height: f32,
-) -> f32 {
-    let room: f32 = (height - 2.0 * HALF_A_LINE).max(0.0);
-    // `clamp` keeps a reading above the natural end inside the drawing; `NaN` stays `NaN`.
-    return HALF_A_LINE + room * (1.0 - (value / top).clamp(0.0, 1.0) as f32);
-}
-
-/// What:
-///     The first moment of the drawing.
-///     The newest one is at the right edge and the span ends at the left one,
-///     also while the program has not run that long.
-fn first_moment(
-    history: &History,
-    span: u32,
-) -> u64 {
-    return history.moments().saturating_sub(u64::from(span) + 1);
-}
-
 /// What:
 ///     Where a moment stands from left to right.
 fn across(
@@ -203,56 +137,6 @@ fn across(
 ) -> f32 {
     let age: u64 = history.moments().saturating_sub(moment + 1);
     return frame.width * (1.0 - age as f32 / frame.span as f32);
-}
-
-/// What:
-///     The moment closest to a place from left to right,
-///     or `None` when nothing was read yet.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const momentUnder = ({ history, span, share }: Args): number | undefined => ...;
-/// ```
-pub fn moment_under(
-    history: &History,
-    span: u32,
-    share: f32,
-) -> Option<u64> {
-    let age: u64 = ((1.0 - share.clamp(0.0, 1.0)) * span as f32).round() as u64;
-    return history.moments().checked_sub(age + 1);
-}
-
-/// What:
-///     The highest of some points,
-///     or 0 when there are none.
-fn highest<'a>(points: impl IntoIterator<Item = &'a Point>) -> f64 {
-    let mut largest: f32 = 0.0;
-    for point in points {
-        // `f32::max` leaves out `NaN`.
-        largest = largest.max(point.value);
-    }
-    return f64::from(largest);
-}
-
-/// What:
-///     The number at the top of the scale for a highest reading.
-///     It is the natural end where there is one,
-///     and a round number above the reading everywhere else,
-///     also where a reading is above the natural end.
-/// Why:
-///     A processor can get hotter than it should,
-///     and that must not look like a processor that is just at its limit.
-fn top_for(
-    shown: &Shown,
-    highest_reading: f64,
-) -> f64 {
-    /// Parts of a whole can add up to a hair more than the whole,
-    /// because the readings are kept in numbers of half the size.
-    const ROUNDING: f64 = 1.000_1;
-    return match shown.top {
-        Some(natural) if highest_reading <= natural * ROUNDING => natural,
-        _ => round_top(shown.unit, highest_reading),
-    };
 }
 
 /// The moments of one line that are worth a point.
@@ -314,9 +198,7 @@ fn outline(
             height: frame.height,
         };
         return DrawnLine {
-            line: dashes.outline(line, pattern, &asked, |value| {
-                return down(value, top, frame.height);
-            }),
+            line: dashes.outline(line, pattern, &asked),
             band: String::new(),
         };
     }
@@ -435,37 +317,6 @@ fn draw_stacked(
         top,
         lines,
     };
-}
-
-/// What:
-///     The number at the top of the scale without drawing anything.
-///     It is the same one that a drawing of any width has.
-/// Why:
-///     How much room the scale needs decides how wide the drawing is,
-///     so this has to be known first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const topOfTheScale = ({ shown, history, span }: Args): number => ...;
-/// ```
-pub fn top_of_the_scale(
-    shown: &Shown,
-    history: &History,
-    span: u32,
-) -> f64 {
-    let mut largest: f32 = 0.0;
-    for moment in first_moment(history, span)..history.moments() {
-        if shown.is_stacked {
-            // `f32::max` leaves out `NaN`.
-            largest = largest.max(sum_at(shown, history, shown.lines.len(), moment) as f32);
-        }
-        for (line, one) in shown.lines.iter().enumerate() {
-            if !shown.is_stacked || !one.is_counted {
-                largest = largest.max(value_at(shown, history, line, moment) as f32);
-            }
-        }
-    }
-    return top_for(shown, f64::from(largest));
 }
 
 /// What:

@@ -301,8 +301,8 @@ fn graphs_mark_the_same_moment_and_not_the_same_place() {
 #[test]
 fn the_limit_line_stays_at_the_limit() {
     let mut monitor: Monitor = Monitor::default();
-    let read = |monitor: &mut Monitor, value: f64| {
-        monitor.take(Moment {
+    let read = |state: &mut Monitor, value: f64| {
+        state.take(Moment {
             new_lines: Vec::new(),
             readings: vec![up_to(value, 95.0)],
             missing: None,

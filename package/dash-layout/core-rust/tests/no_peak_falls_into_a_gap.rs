@@ -123,9 +123,7 @@ fn is_turn(
 
 /// Every gap of a line.
 fn gaps_of(line: &DashedLine) -> Vec<Gap> {
-    let mut gaps: Vec<Gap> = Vec::new();
-    line.each_gap(|gap| gaps.push(gap));
-    return gaps;
+    return line.every_gap().collect();
 }
 
 /// No gap has a turn in it,
@@ -155,11 +153,16 @@ fn no_turn_is_in_a_gap() {
                     }
                 }
             }
-            turns += (0..line.len()).filter(|at| return is_turn(&line, *at)).count();
+            turns += (0..line.len())
+                .filter(|at| return is_turn(&line, *at))
+                .count();
         }
     }
     // The test proves nothing about lines without turns or without gaps.
-    assert!(turns > 10_000 && gaps > 10_000, "{turns} turns, {gaps} gaps");
+    assert!(
+        turns > 10_000 && gaps > 10_000,
+        "{turns} turns, {gaps} gaps"
+    );
 }
 
 /// A gap in front of the last turn stays where it is.
@@ -234,7 +237,12 @@ fn gaps_keep_their_length() {
 #[test]
 fn a_lifted_line_begins_anew() {
     let mut dashed: DashedLine = DashedLine::new(PATTERNS[0]);
-    let at = |x: f64| -> Place { return Place { x, y: 5.0 } };
+    let at = |x: f64| -> Place {
+        return Place {
+            x,
+            y: 5.0,
+        };
+    };
     for x in 0..30 {
         dashed.push(at(f64::from(x)));
     }
@@ -244,7 +252,9 @@ fn a_lifted_line_begins_anew() {
     dashed.push(at(50.0));
     dashed.push(at(51.0));
     let mut moves: Vec<(Pen, f64)> = Vec::new();
-    dashed.draw(0.0, |pen, place| moves.push((pen, place.x)));
+    for (pen, place) in dashed.strokes(0.0) {
+        moves.push((pen, place.x));
+    }
     let behind: Vec<&(Pen, f64)> = moves.iter().filter(|(_, x)| return *x >= 29.0).collect();
     assert_eq!(
         behind,
@@ -276,12 +286,7 @@ fn letting_go_changes_nothing_that_is_still_seen() {
                 short.forget_before(place.x - SEEN);
             }
             let left: f64 = line[line.len() - 1].x - SEEN;
-            let drawn = |dashed: &DashedLine| -> Vec<(Pen, Place)> {
-                let mut moves: Vec<(Pen, Place)> = Vec::new();
-                dashed.draw(left, |pen, place| moves.push((pen, place)));
-                return moves;
-            };
-            assert_eq!(drawn(&short), drawn(&whole));
+            assert_eq!(short.strokes(left), whole.strokes(left));
         }
     }
 }
@@ -296,14 +301,9 @@ fn letting_go_changes_nothing_that_is_still_seen() {
 #[test]
 fn short_lines_are_no_trouble() {
     let mut dashed: DashedLine = DashedLine::new(PATTERNS[2]);
-    let count = |line: &DashedLine| -> usize {
-        let mut moves: usize = 0;
-        line.draw(0.0, |_pen, _place| moves += 1);
-        return moves;
-    };
     dashed.lift();
     dashed.forget_before(9.0);
-    assert_eq!((count(&dashed), gaps_of(&dashed).len()), (0, 0));
+    assert_eq!((dashed.strokes(0.0).len(), gaps_of(&dashed).len()), (0, 0));
     dashed.push(Place::default());
-    assert_eq!((count(&dashed), gaps_of(&dashed).len()), (1, 0));
+    assert_eq!((dashed.strokes(0.0).len(), gaps_of(&dashed).len()), (1, 0));
 }

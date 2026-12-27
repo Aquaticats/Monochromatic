@@ -243,8 +243,7 @@ fn fastest_clock(
 ) -> Option<f64> {
     /// How many kilohertz a megahertz has.
     const KILOHERTZ: f64 = 1_000.0;
-    let file: String =
-        format!("devices/system/cpu/cpu{thread}/cpufreq/cpuinfo_max_freq");
+    let file: String = format!("devices/system/cpu/cpu{thread}/cpufreq/cpuinfo_max_freq");
     return Some(number_in(&folders.sys.join(file))? / KILOHERTZ);
 }
 

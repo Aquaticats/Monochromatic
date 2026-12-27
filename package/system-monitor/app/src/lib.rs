@@ -13,10 +13,14 @@
 //!   the options the program accepts
 //! - `history.rs`:
 //!   the last readings of every line
+//! - `what_was_read.rs`:
+//!   the readings of a second,
+//!   and all that are kept
 //! - `thinning.rs`:
 //!   the moments worth a point
 //! - `scale.rs`:
-//!   the number at the top of a graph
+//!   the number at the top of a graph,
+//!   and where a value stands
 //! - `amounts.rs`:
 //!   numbers as text
 //! - `path_text.rs`:
@@ -36,6 +40,9 @@
 //!   why graphs cannot be merged and lines cannot be added up
 //! - `shown_line.rs`:
 //!   how a graph shows its lines
+//! - `values_of_a_graph.rs`:
+//!   what a graph shows at a moment,
+//!   and the end of its scale
 //! - `dashed_outline.rs`:
 //!   lines with dashes
 //! - `drawing.rs`:
@@ -197,6 +204,8 @@ mod thinning;
 mod time_span;
 /// What lies at a place of the page.
 mod under_the_pointer;
+/// The values of a graph and the end of its scale.
+mod values_of_a_graph;
 /// The texts of a graph.
 mod what_a_graph_says;
 /// The keyboard.
@@ -210,6 +219,8 @@ mod what_the_menu_does;
 /// Clicks,
 /// drags and boxes.
 mod what_the_pointer_does;
+/// The readings that are kept.
+mod what_was_read;
 /// The window.
 mod window;
 /// What the window asks for each second.

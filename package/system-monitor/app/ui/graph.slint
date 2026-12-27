@@ -489,7 +489,7 @@ export component Graph inherits Rectangle {
     if root.has-time: Text {
         x: plot.x;
         y: plot.y + plot.height + 3px;
-        text: Readings.span-text(root.look.id, Readings.second) + " ago";
+        text: Readings.span-text(root.look.id, Readings.second) + (Readings.is-frozen ? " before" : " ago");
         color: Theme.quiet-text;
         font-size: Theme.small-text-size;
     }

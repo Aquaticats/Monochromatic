@@ -172,7 +172,12 @@ fn put_memory(
     let programs: u64 = memory
         .mem_total
         .saturating_sub(memory.mem_free + memory.buffers + files + zfs);
-    let parts: FirstGraph = graph("memory", "Memory", true, FirstPlace::of(Part::Memory, "", Shows::Amount));
+    let parts: FirstGraph = graph(
+        "memory",
+        "Memory",
+        true,
+        FirstPlace::of(Part::Memory, "", Shows::Amount),
+    );
     for (key, name, value) in [
         ("memory/programs", PROGRAMS, Some(programs)),
         // `then_some` makes `Some` only when the condition holds: no ZFS, no line for it.
@@ -206,7 +211,12 @@ fn put_memory(
                 Unit::Bytes,
                 // `free --total` adds the two up as well: together they are what does not fit elsewhere.
                 Some(MEMORY_IN_USE),
-                &graph("swap", "Swap", false, FirstPlace::of(Part::Memory, SWAP, Shows::Amount)),
+                &graph(
+                    "swap",
+                    "Swap",
+                    false,
+                    FirstPlace::of(Part::Memory, SWAP, Shows::Amount),
+                ),
             ),
             Reading {
                 value: memory.swap_total.saturating_sub(memory.swap_free) as f64,
@@ -258,7 +268,12 @@ impl Memory {
                 return;
             }
         };
-        let traffic: FirstGraph = graph("swap-traffic", "Swap traffic", false, FirstPlace::of(Part::Memory, SWAP, Shows::Speed));
+        let traffic: FirstGraph = graph(
+            "swap-traffic",
+            "Swap traffic",
+            false,
+            FirstPlace::of(Part::Memory, SWAP, Shows::Speed),
+        );
         for (key, name, count) in [("swap/in", "In", "pswpin"), ("swap/out", "Out", "pswpout")] {
             // `counts.0` is the first field of a type whose fields have no names: here the map itself.
             let Some(number) = counts.0.get(count) else {
@@ -299,7 +314,12 @@ impl Memory {
         seconds: f64,
         sheet: &mut Sheet,
     ) {
-        let size: FirstGraph = graph("zfs-cache-size", "ZFS cache", false, FirstPlace::of(Part::ZfsCache, "", Shows::Amount));
+        let size: FirstGraph = graph(
+            "zfs-cache-size",
+            "ZFS cache",
+            false,
+            FirstPlace::of(Part::ZfsCache, "", Shows::Amount),
+        );
         for (key, name, value) in [
             ("zfs-cache/size", "In use", cache.size),
             ("zfs-cache/target", "Size it aims for", cache.target),

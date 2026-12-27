@@ -13,16 +13,6 @@
 //! export const limitLine = ({ shown, history }: Args): LimitLine | undefined => ...;
 //! ```
 
-/// The values of a graph at a moment.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { sumAt, valueAt } from './drawing.ts';
-/// ```
-use crate::drawing::{
-    sum_at,
-    value_at,
-};
 /// The past readings.
 ///
 /// In TS you'd write (pseudocode):
@@ -37,6 +27,16 @@ use crate::history::History;
 /// import { type Shown } from './shown_line.ts';
 /// ```
 use crate::shown_line::Shown;
+/// The values of a graph at a moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sumAt, valueAt } from './values_of_a_graph.ts';
+/// ```
+use crate::values_of_a_graph::{
+    sum_at,
+    value_at,
+};
 
 /// The share of its limit at which a reading starts to turn the line,
 /// decided by the owner on 2026-12-26.
@@ -100,8 +100,11 @@ pub fn limit_line(
             continue;
         }
         let share: f64 = value / limit;
-        // `is_none_or` holds for the first one and for each that is closer.
-        if closest.is_none_or(|(most, _limit)| return share > most) {
+        let is_closer: bool = match closest {
+            Some((most, _limit)) => share > most,
+            None => true,
+        };
+        if is_closer {
             closest = Some((share, limit));
         }
     }

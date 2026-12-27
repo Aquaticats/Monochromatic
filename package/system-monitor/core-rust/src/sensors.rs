@@ -383,8 +383,11 @@ fn sensors_of(
                     label: label.as_deref(),
                     divide: kind.divide,
                     // The limit of the processor counts only for the chip on it.
-                    of_the_processor: of_the_processor
-                        .filter(|_degrees| return chip.owner == Owner::Processor),
+                    of_the_processor: if chip.owner == Owner::Processor {
+                        of_the_processor
+                    } else {
+                        None
+                    },
                 }),
                 line: Line {
                     key: format!("sensor/{}/{}{number}", chip.key, kind.prefix),

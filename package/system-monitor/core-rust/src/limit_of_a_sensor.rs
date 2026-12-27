@@ -65,6 +65,11 @@ pub struct AskedSensor<'a> {
     pub of_the_processor: Option<f64>,
 }
 
+/// Whether a sign is something else than one of the ten digits.
+fn is_no_digit(sign: char) -> bool {
+    return !sign.is_ascii_digit();
+}
+
 /// What:
 ///     The fastest of the clock speeds a graphics card can choose from,
 ///     in megahertz.
@@ -74,7 +79,7 @@ fn fastest_in(levels: &str) -> Option<f64> {
     let last: &str = levels.lines().last()?;
     let (_number, speed) = last.split_once(':')?;
     // What stands before the unit is the number.
-    let digits: &str = speed.trim().split(|sign: char| !sign.is_ascii_digit()).next()?;
+    let digits: &str = speed.trim().split(is_no_digit).next()?;
     return digits.parse::<f64>().ok();
 }
 
@@ -88,6 +93,22 @@ fn tells_the_real_one(folder: &Path) -> bool {
     return false;
 }
 
+/// The number in one of the sensor's own files,
+/// in the unit of its line.
+fn told_in(
+    sensor: &AskedSensor,
+    ending: &str,
+) -> Option<f64> {
+    let file: String = format!("{}{}_{ending}", sensor.prefix, sensor.number);
+    return Some(number_in(&sensor.folder.join(file))? / sensor.divide);
+}
+
+/// The fastest clock speed of the part of a graphics card the sensor is on.
+fn fastest_of(sensor: &AskedSensor) -> Option<f64> {
+    let file: String = format!("device/pp_dpm_{}", sensor.label?);
+    return fastest_in(&text_in(&sensor.folder.join(file))?);
+}
+
 /// What:
 ///     The limit of a temperature:
 ///     where the device switches off or slows down.
@@ -95,9 +116,8 @@ fn tells_the_real_one(folder: &Path) -> bool {
 ///     On some processors the temperature for fans is higher than the real one by a fixed number,
 ///     and the processor's limit counts for the real one.
 fn hottest(sensor: &AskedSensor) -> Option<f64> {
-    let file: String = format!("temp{}_crit", sensor.number);
-    if let Some(told) = number_in(&sensor.folder.join(file)) {
-        return Some(told / sensor.divide);
+    if let Some(told) = told_in(sensor, "crit") {
+        return Some(told);
     }
     if sensor.label == Some(FOR_FANS) && tells_the_real_one(sensor.folder) {
         return None;
@@ -115,21 +135,16 @@ fn hottest(sensor: &AskedSensor) -> Option<f64> {
 /// const limitOf = (sensor: AskedSensor): number | undefined => ...;
 /// ```
 pub fn limit_of(sensor: &AskedSensor) -> Option<f64> {
-    let in_a_file = |ending: &str| -> Option<f64> {
-        let file: String = format!("{}{}_{ending}", sensor.prefix, sensor.number);
-        return Some(number_in(&sensor.folder.join(file))? / sensor.divide);
-    };
     let told: Option<f64> = match sensor.prefix {
         "temp" => hottest(sensor),
-        "fan" => in_a_file("max"),
-        "power" => in_a_file("cap"),
-        _ => {
-            let file: String = format!("device/pp_dpm_{}", sensor.label.unwrap_or_default());
-            text_in(&sensor.folder.join(file)).and_then(|levels| return fastest_in(&levels))
-        }
+        "fan" => told_in(sensor, "max"),
+        "power" => told_in(sensor, "cap"),
+        _ => fastest_of(sensor),
     };
-    // `filter` keeps the number only when it can be a limit.
-    return told.filter(|limit| return *limit > 0.0);
+    return match told {
+        Some(limit) if limit > 0.0 => Some(limit),
+        _ => None,
+    };
 }
 
 /// The controls of this file,

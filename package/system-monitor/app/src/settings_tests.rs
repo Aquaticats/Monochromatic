@@ -93,8 +93,9 @@ height_twelfths = 1
 #[test]
 fn every_step_of_the_page_is_a_size() {
     for size in 1..=WHOLE_PAGE {
-        let text: String =
-            format!("[[graph]]\nlines = [\"a\"]\nwidth_twelfths = {size}\nheight_twelfths = {size}\n");
+        let text: String = format!(
+            "[[graph]]\nlines = [\"a\"]\nwidth_twelfths = {size}\nheight_twelfths = {size}\n"
+        );
         let settings: Settings = read_settings(&text).expect("the text is right");
         assert_eq!(settings.graphs[0].width, size);
         assert_eq!(settings.graphs[0].height, size);

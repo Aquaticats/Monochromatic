@@ -15,6 +15,13 @@
 /// import * as underTest from './drawing.ts';
 /// ```
 use super::*;
+/// How far a line stays away from the edge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HALF_A_LINE } from './scale.ts';
+/// ```
+use crate::scale::HALF_A_LINE;
 /// One line as it is drawn.
 ///
 /// In TS you'd write (pseudocode):
@@ -24,6 +31,16 @@ use super::*;
 use crate::shown_line::{
     Part,
     ShownLine,
+};
+/// The answers that have to agree with what is drawn.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { momentUnder, topOfTheScale } from './values_of_a_graph.ts';
+/// ```
+use crate::values_of_a_graph::{
+    moment_under,
+    top_of_the_scale,
 };
 /// What a number counts.
 ///
@@ -187,8 +204,14 @@ fn a_line_beside_a_stack_is_drawn_from_zero() {
 fn without_a_natural_end_the_highest_reading_decides() {
     let mut history: History = two_lines();
     history.push([Some(1_500.0), Some(1_000.0)]);
-    assert_eq!(draw_once(&lines(2, false, None), &history, FRAME).top, 1_500.0);
-    assert_eq!(draw_once(&lines(2, true, None), &history, FRAME).top, 2_500.0);
+    assert_eq!(
+        draw_once(&lines(2, false, None), &history, FRAME).top,
+        1_500.0
+    );
+    assert_eq!(
+        draw_once(&lines(2, true, None), &history, FRAME).top,
+        2_500.0
+    );
 }
 
 #[test]
@@ -325,7 +348,11 @@ fn the_top_of_the_scale_is_known_before_anything_is_drawn() {
                     height: 90.0,
                     span,
                 };
-                assert_eq!(draw_once(&shown, &history, frame).top, top, "{stacked} {span}");
+                assert_eq!(
+                    draw_once(&shown, &history, frame).top,
+                    top,
+                    "{stacked} {span}"
+                );
             }
         }
     }

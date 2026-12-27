@@ -1,5 +1,6 @@
 //! What:
-//!     The number at the top of a graph whose readings have no natural end.
+//!     The number at the top of a graph whose readings have no natural end,
+//!     and where a value stands on a scale.
 //! Why:
 //!     A person reads `2 GiB/s` at a glance and `1.87 GiB/s` not,
 //!     and a scale that followed every reading would move all the time.
@@ -36,6 +37,11 @@ const STEPS: [f64; 11] = [1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0
 /// the next round number is one of the next larger unit.
 /// 1,000 would be so close to 1,024 that a scale would change its unit for nothing.
 const LAST_STEP_OF_A_SIZE: f64 = 800.0;
+
+/// How far a line stays away from the top and the bottom,
+/// half its own thickness,
+/// so that it is not cut in half there.
+pub const HALF_A_LINE: f32 = 0.75;
 
 /// What:
 ///     The lowest number a scale of this unit ends at.
@@ -86,6 +92,23 @@ pub fn round_top(
         }
     }
     return wanted;
+}
+
+/// What:
+///     Where a value stands in the drawing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const down = ({ value, top, height }: Args): number => ...;
+/// ```
+pub fn down(
+    value: f64,
+    top: f64,
+    height: f32,
+) -> f32 {
+    let room: f32 = (height - 2.0 * HALF_A_LINE).max(0.0);
+    // `clamp` keeps a reading above the natural end inside the drawing; `NaN` stays `NaN`.
+    return HALF_A_LINE + room * (1.0 - (value / top).clamp(0.0, 1.0) as f32);
 }
 
 /// The controls of this file,

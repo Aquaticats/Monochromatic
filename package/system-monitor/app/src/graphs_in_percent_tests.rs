@@ -67,7 +67,10 @@ fn an_old_file_keeps_all_but_its_graphs() {
 #[test]
 fn an_old_file_can_be_saved_over() {
     let settings: Settings = Settings {
-        graphs: vec![crate::lines_for_tests::graph(0, &["load/1", "load/5", "load/15"])],
+        graphs: vec![crate::lines_for_tests::graph(
+            0,
+            &["load/1", "load/5", "load/15"],
+        )],
         ..read_settings(OF_VERSION_0_1_0).expect("an old file is no mistake")
     };
     let saved: String = settings_text(&settings, OF_VERSION_0_1_0);

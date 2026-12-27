@@ -21,13 +21,6 @@ use crate::generated::{
     Settings as WindowSettings,
     Theme,
 };
-/// The readings of one second.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { type Moment } from './monitor.ts';
-/// ```
-use crate::monitor::Moment;
 /// The font of the numbers beside a graph.
 ///
 /// In TS you'd write (pseudocode):
@@ -42,6 +35,13 @@ use crate::scale_font::monospace_font;
 /// import { type SettingsFile } from './settings_file.ts';
 /// ```
 use crate::settings_file::SettingsFile;
+/// The readings of one second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Moment } from './what_was_read.ts';
+/// ```
+use crate::what_was_read::Moment;
 /// The answers for each second.
 ///
 /// In TS you'd write (pseudocode):

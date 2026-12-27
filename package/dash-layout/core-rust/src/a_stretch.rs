@@ -8,7 +8,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export const lay = ({ points, ends, pattern, fit }: Args, give: (gap: Gap) => void): void => ...;
+//! export const lay = ({ stretch, pattern, fit, gaps }: Args): void => ...;
 //! ```
 
 /// Points and patterns.
@@ -196,19 +196,19 @@ fn plan(
 }
 
 /// What:
-///     Hands out every gap of a stretch,
+///     Adds every gap of a stretch to a list,
 ///     from left to right.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lay = (stretch: Stretch, pattern: Pattern, fit: Fit, give: (gap: Gap) => void): void => ...;
+/// const lay = ({ stretch, pattern, fit, gaps }: { stretch: Stretch; pattern: Pattern; fit: Fit; gaps: Gap[] }): void => ...;
 /// ```
 pub fn lay(
     stretch: Stretch,
     pattern: Pattern,
     fit: Fit,
-    // `impl FnMut` takes any function that may change what it remembers.
-    mut give: impl FnMut(Gap),
+    // `impl Extend` takes any kind of list that can grow.
+    gaps: &mut impl Extend<Gap>,
 ) {
     if stretch.end <= stretch.start {
         return;
@@ -223,22 +223,22 @@ pub fn lay(
         from: stretch.point(stretch.start),
         to: stretch.point(stretch.start + 1),
     };
-    let (gaps, dot): (u8, f64) = match plan.dot {
+    let (gaps_in_each, dot): (u8, f64) = match plan.dot {
         Some(length_of_the_mark) => (2, f64::from(length_of_the_mark)),
         None => (1, 0.0),
     };
     for number in 0..plan.count {
         // Half of the ink stands on each side, so a turn is in the middle of its ink.
         let mut along: f64 = start + number as f64 * plan.each + (plan.each - plan.between) / 2.0;
-        for _ in 0..gaps {
+        for _ in 0..gaps_in_each {
             let (from, after) = walker.walk_to(along);
             let (to, last) = walker.walk_to(along + gap);
-            give(Gap {
+            gaps.extend([Gap {
                 from,
                 after,
                 to,
                 before: last + 1,
-            });
+            }]);
             along += gap + dot;
         }
     }

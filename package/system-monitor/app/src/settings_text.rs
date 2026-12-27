@@ -264,7 +264,11 @@ pub fn settings_text(
 ) -> String {
     let without_old_graphs: Option<String> = without_graphs_in_percent(old);
     let current: &str = without_old_graphs.as_deref().unwrap_or(old);
-    let start: &str = if current.trim().is_empty() { NEW_FILE } else { current };
+    let start: &str = if current.trim().is_empty() {
+        NEW_FILE
+    } else {
+        current
+    };
     // `parse` reads the text. Only a text that was read before comes here, so `unwrap_or_default` never loses one.
     let mut file: DocumentMut = start.parse().unwrap_or_default();
     put(&mut file, "span_seconds", i64::from(settings.span));

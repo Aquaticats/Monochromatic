@@ -106,18 +106,33 @@ fn the_temperature_for_fans_has_no_limit_beside_the_real_one() {
 #[test]
 fn power_fans_and_clocks_have_limits_of_their_own() {
     assert_eq!(
-        limit_with("power", Some("PPT"), 1_000_000.0, None, &[("power1_cap", "145000000")]),
+        limit_with(
+            "power",
+            Some("PPT"),
+            1_000_000.0,
+            None,
+            &[("power1_cap", "145000000")]
+        ),
         Some(145.0)
     );
     assert_eq!(
         limit_with("fan", None, 1.0, None, &[("fan1_max", "3500")]),
         Some(3_500.0)
     );
-    let levels: [(&str, &str); 1] = [("device/pp_dpm_sclk", "0: 255Mhz\n1: 1111Mhz *\n2: 2356Mhz\n")];
+    let levels: [(&str, &str); 1] = [(
+        "device/pp_dpm_sclk",
+        "0: 255Mhz\n1: 1111Mhz *\n2: 2356Mhz\n",
+    )];
     assert_eq!(
         limit_with("freq", Some("sclk"), 1_000_000.0, None, &levels),
         Some(2_356.0)
     );
-    assert_eq!(limit_with("freq", Some("mclk"), 1_000_000.0, None, &levels), None);
-    assert_eq!(limit_with("freq", None, 1_000_000.0, None, &[("device/pp_dpm_", "?")]), None);
+    assert_eq!(
+        limit_with("freq", Some("mclk"), 1_000_000.0, None, &levels),
+        None
+    );
+    assert_eq!(
+        limit_with("freq", None, 1_000_000.0, None, &[("device/pp_dpm_", "?")]),
+        None
+    );
 }

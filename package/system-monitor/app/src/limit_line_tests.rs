@@ -140,9 +140,15 @@ fn a_stack_fills_its_limit_together() {
 /// ```
 #[test]
 fn nothing_is_guessed() {
-    assert_eq!(after(&graph(&[Some(100.0)], false, Some(100.0)), &[None]), None);
+    assert_eq!(
+        after(&graph(&[Some(100.0)], false, Some(100.0)), &[None]),
+        None
+    );
     assert_eq!(after(&graph(&[None], false, None), &[Some(99.0)]), None);
-    assert_eq!(after(&graph(&[Some(0.0)], false, Some(0.0)), &[Some(0.0)]), None);
+    assert_eq!(
+        after(&graph(&[Some(0.0)], false, Some(0.0)), &[Some(0.0)]),
+        None
+    );
     assert_eq!(
         limit_line(
             &graph(&[Some(100.0)], false, Some(100.0)),

@@ -278,8 +278,7 @@ fn chip_in(
     let chip: String = format!("Sensor chip {name}");
     // Each branch gives a title, the longer text and the device.
     // `as_str` lends the text for comparing with built-in text.
-    let (title, about, owner): (String, String, Owner) = if PROCESSOR_CHIPS
-        .contains(&name.as_str())
+    let (title, about, owner): (String, String, Owner) = if PROCESSOR_CHIPS.contains(&name.as_str())
     {
         ("Processor".to_string(), chip, Owner::Processor)
     } else if name == GRAPHICS_CHIP {

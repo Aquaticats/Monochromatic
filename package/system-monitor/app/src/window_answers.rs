@@ -171,14 +171,14 @@ pub fn answer_for_the_pointer(
     });
     let state_of_moments: Shared = Rc::clone(shared);
     readings.on_seconds_under(move |graph, share| {
-        return state_of_moments.borrow().monitor.seconds_under(graph, share);
+        return state_of_moments
+            .borrow()
+            .monitor
+            .seconds_under(graph, share);
     });
     let state_of_marks: Shared = Rc::clone(shared);
     readings.on_share_at(move |graph, seconds_ago, _second| {
-        return state_of_marks
-            .borrow()
-            .monitor
-            .share_at(graph, seconds_ago);
+        return state_of_marks.borrow().monitor.share_at(graph, seconds_ago);
     });
     let state: Shared = Rc::clone(shared);
     readings.on_age_text_under(move |graph, share, _second| {

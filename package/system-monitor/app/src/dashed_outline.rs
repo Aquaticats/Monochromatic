@@ -31,6 +31,13 @@ use crate::path_text::{
     Place as PlaceOfText,
     write_step,
 };
+/// Where a value stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { down } from './scale.ts';
+/// ```
+use crate::scale::down;
 /// The lines of a graph.
 ///
 /// In TS you'd write (pseudocode):
@@ -67,6 +74,18 @@ use monochromatic_dash_layout::{
     Pen,
     Place,
 };
+/// What:
+///     `Range` is a stretch of numbers from one up to another,
+///     written `from..to`,
+///     without the last one.
+/// Why:
+///     The points of a line are added in stretches of moments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Range = { start: number; end: number };
+/// ```
+use std::ops::Range;
 
 /// What:
 ///     The kinds of line in the order of a graph's lines,
@@ -200,6 +219,35 @@ impl Kept {
     }
 }
 
+/// What:
+///     Adds the points of some moments to a line,
+///     and lifts it where readings are missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const addPoints = ({ line, asked, moments }: Args): void => ...;
+/// ```
+fn add_points(
+    line: &mut DashedLine,
+    asked: &Asked,
+    moments: Range<u64>,
+) {
+    for point in asked.points {
+        // `&` lends the moment, because `contains` only looks at it.
+        if !moments.contains(&point.moment) {
+            continue;
+        }
+        if point.value.is_nan() {
+            line.lift();
+            continue;
+        }
+        line.push(Place {
+            x: point.moment as f64 * asked.step,
+            y: down(f64::from(point.value), asked.top, asked.height),
+        });
+    }
+}
+
 /// The dashed lines of one graph,
 /// by their position.
 #[derive(Clone, Debug, Default)]
@@ -212,66 +260,51 @@ pub struct Dashes(
 impl Dashes {
     /// What:
     ///     The outline of a dashed line as the window reads it.
-    ///     `down` tells where a value stands.
     /// Why:
     ///     The points of the newest group can still change:
     ///     a reading that is still to come may be higher.
-    ///     They are drawn in ink behind the dashes and laid out once their group is full.
+    ///     They are laid out for good once their group is full.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// outline(line: number, pattern: Pattern, asked: Asked, down: (value: number) => number): string
+    /// outline(line: number, pattern: Pattern, asked: Asked): string
     /// ```
     pub fn outline(
         &mut self,
         line: usize,
         pattern: Pattern,
         asked: &Asked,
-        down: impl Fn(f64) -> f32,
     ) -> String {
         if self.0.len() <= line {
-            // `resize_with` fills new places with what the function gives.
-            self.0.resize_with(line + 1, || return None);
+            // `resize` fills new places with a copy of what it is given.
+            self.0.resize(line + 1, None);
         }
-        // `take` leaves nothing behind, and `filter` keeps the line only when it still fits.
-        let mut kept: Kept = self.0[line]
-            .take()
-            .filter(|known| return known.fits(asked, pattern))
-            .unwrap_or_else(|| {
-                return Kept {
-                    parts: asked.parts.to_vec(),
-                    step: asked.step,
-                    top: asked.top,
-                    height: asked.height,
-                    pattern,
-                    next: 0,
-                    line: DashedLine::new(pattern),
-                };
-            });
-        let moments: u64 = asked.history.moments();
-        let place_of = |point: &Point| -> Place {
-            return Place {
-                x: point.moment as f64 * asked.step,
-                y: down(f64::from(point.value)),
-            };
+        // `take` moves the line out and leaves `None`.
+        let mut kept: Kept = match self.0[line].take() {
+            Some(known) if known.fits(asked, pattern) => known,
+            _ => Kept {
+                parts: asked.parts.to_vec(),
+                step: asked.step,
+                top: asked.top,
+                height: asked.height,
+                pattern,
+                next: 0,
+                line: DashedLine::new(pattern),
+            },
         };
+        let moments: u64 = asked.history.moments();
         let left: f64 = moments.saturating_sub(1) as f64 * asked.step - f64::from(asked.width);
         kept.line.forget_before(left);
         // Groups are counted from the start of the program, and this one is not full yet.
         let open: u64 = moments / asked.group * asked.group;
-        for point in asked.points {
-            if point.moment < kept.next || point.moment >= open {
-                continue;
-            }
-            if point.value.is_nan() {
-                kept.line.lift();
-            } else {
-                kept.line.push(place_of(point));
-            }
-        }
+        add_points(&mut kept.line, asked, kept.next..open);
         kept.next = kept.next.max(open);
+        // The rest is laid out on a copy, which lasts for this second.
+        let mut with_the_rest: DashedLine = kept.line.clone();
+        add_points(&mut with_the_rest, asked, open..moments);
         let mut text: String = String::new();
-        let mut write = |pen: Pen, place: Place| {
+        // Half a tenth of a dot of room, because the first point can lie a hair beside the edge.
+        for (pen, place) in with_the_rest.strokes(left - 0.05) {
             write_step(
                 &mut text,
                 match pen {
@@ -283,20 +316,6 @@ impl Dashes {
                     down: place.y,
                 },
             );
-        };
-        // Half a tenth of a dot of room, because the first point can lie a hair beside the edge.
-        kept.line.draw(left - 0.05, &mut write);
-        let mut pen: Pen = Pen::PutDown;
-        for point in asked.points {
-            let is_laid_out: bool = point.moment < open;
-            if point.value.is_nan() {
-                pen = Pen::PutDown;
-            } else if is_laid_out {
-                pen = Pen::DrawTo;
-            } else {
-                write(pen, place_of(point));
-                pen = Pen::DrawTo;
-            }
         }
         self.0[line] = Some(kept);
         return text;
