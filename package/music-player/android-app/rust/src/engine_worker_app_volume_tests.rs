@@ -165,7 +165,7 @@ fn crossing_to_the_next_song_keeps_the_app_volume() {
 #[test]
 fn song_level_crossing_and_measurement_stay_same_at_every_percentage() {
     let interleaved: [f32; 8] = [0.5, -0.25, 0.25, -0.125, 0.5, -0.25, 0.25, -0.125];
-    let measured = truepeak::true_peak_interleaved(&interleaved, 2);
+    let measured = crate::truepeak::true_peak_interleaved(&interleaved, 2);
     let mut baseline: Option<Vec<f32>> = None;
     for percent in PERCENTAGES {
         let (mut state, speaker, control) = idle_worker();
@@ -191,7 +191,10 @@ fn song_level_crossing_and_measurement_stay_same_at_every_percentage() {
             );
         }
         assert_eq!(control.norm.norm_gain(), TRACK_GAIN);
-        assert_eq!(truepeak::true_peak_interleaved(&interleaved, 2), measured);
+        assert_eq!(
+            crate::truepeak::true_peak_interleaved(&interleaved, 2),
+            measured
+        );
         handle_load(&mut state, &control, wav_track(&[OTHER; 4]), 0.5);
         fill(&mut state, &control);
         let next = pull(&speaker, 4);

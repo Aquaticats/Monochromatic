@@ -305,9 +305,9 @@ internal fun appVolumeSettingRow(
     var trackWidthDp: Float by remember { mutableFloatStateOf(0f) }
     /** Slider state whose thumb follows the whole percentage and snaps to integer steps. */
     val sliderState = rememberSliderState(
-        value = percent.toFloat(),
-        steps = VOLUME_SLIDER_STEPS,
-        valueRange = 0f..FULL_APP_VOLUME_PERCENT.toFloat(),
+        percent.toFloat(),
+        VOLUME_SLIDER_STEPS,
+        0f..FULL_APP_VOLUME_PERCENT.toFloat(),
     )
     sliderState.value = percent.toFloat()
     /** Source the slider and its thumb share, so the thumb shows the focus ring (D117). */
