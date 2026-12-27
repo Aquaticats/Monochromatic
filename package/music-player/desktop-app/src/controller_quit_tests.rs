@@ -487,7 +487,7 @@ impl FreeingGate {
         let open = self.open.lock().expect("the freeing gate");
         let _waited = self
             .changed
-            .wait_timeout_while(open, limit, |open| return !*open)
+            .wait_timeout_while(open, limit, |still_shut| return !*still_shut)
             .expect("the freeing gate");
     }
 
