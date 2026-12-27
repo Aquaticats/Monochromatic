@@ -223,7 +223,7 @@ export async function holdTheAddSuiteStopAndBackendClaims({
         return call.includes(`--end-with-process ${SUITE_PROCESS_NUMBER} `,);
       },),
   },);
-    await holdTheAddSuiteArchiveClaims({ folder, },);
+  await holdTheAddSuiteArchiveClaims({ folder, },);
   await holdTheAddSuiteStopSignalClaims({ folder, },);
 }
 

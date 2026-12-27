@@ -66,6 +66,14 @@ const VERBS: readonly string[] = [
 ];
 
 /**
+ One file a stand-in run-commit pulls into the caller's working folder.
+ */
+type PulledStandInFile = {
+  readonly name: string;
+  readonly content: string;
+};
+
+/**
  Read the last word of a call that is not its verb, which is the name it is about.
 
  @param words - the words this stand-in was started with
@@ -512,9 +520,12 @@ if (verb === 'push') {
 
 if (verb === 'pull') {
   /**
-   The guest path and local path a pull names, which are its last two words.
+   The local path a pull names, which is its last word.
    */
   const localPath = args.at(-1,) ?? '';
+  /**
+   The guest path a pull names, which is its second-to-last word.
+   */
   const guestPath = args.at(-2,) ?? '';
   /**
    The stand-in log a pull writes for the two logs the add suite reads.
@@ -556,12 +567,12 @@ if (verb === 'run-commit') {
   /**
    Where the option naming the machine stands among the words, or -1 when it stands nowhere.
    */
-  const at = args.indexOf('--name',);
-  if ((at !== (-1)) && ((await control({ controlName: 'run-commit-creates-machine', },)) !== 'no')) {
+  const nameOptionAt = args.indexOf('--name',);
+  if ((nameOptionAt !== (-1)) && ((await control({ controlName: 'run-commit-creates-machine', },)) !== 'no')) {
     /**
      The machine name the option names.
      */
-    const madeName = args[at + 1] ?? '';
+    const madeName = args[nameOptionAt + 1] ?? '';
     storeState.machines = [
       ...storeState.machines
         .filter(function anotherName(machine: Machine,): boolean {
@@ -581,33 +592,49 @@ if (verb === 'run-commit') {
    Whether this run-commit writes the files its --pull words name into the caller's working folder.
    */
   if ((await control({ controlName: 'run-commit-pull', },)) === 'yes') {
-    for (let at = 0; at < args.length; at += 1) {
-      if (args[at] !== '--pull')
-        continue;
-      /**
-       The guest path named after --pull.
-       */
-      const guestPath = args[at + 1] ?? '';
-      /**
-       The basename mvm writes into the caller's working folder.
-       */
-      const pulledName = guestPath.slice(guestPath.lastIndexOf('/') + 1,);
-      if (pulledName === '')
-        continue;
-      /**
-       The bytes the stand-in writes for that pulled file.
-       */
-      const content = (pulledName === 'add-tests-list.json')
-        ? '{"rust-suites":{"a::native_binary":{"testcases":{"zfs_add_guest::a_test":{}}}}}\n'
-        : ((pulledName === 'add-tests.tar.zst') ? 'stand-in nextest archive bytes\n' : 'stand-in\n');
+    /**
+     Every file this run-commit pulls, with the basename and bytes it writes.
+     */
+    const pulledFiles: readonly PulledStandInFile[] = args.flatMap(
+      function pullWords(
+        word: string,
+        index: number,
+      ): readonly PulledStandInFile[] {
+        if (word !== '--pull')
+          return [];
+        /**
+         The guest path named after --pull.
+         */
+        const guestPath = args[index + 1] ?? '';
+        /**
+         The basename mvm writes into the caller's working folder.
+         */
+        const pulledName = guestPath.slice(guestPath.lastIndexOf('/') + 1,);
+        if (pulledName === '')
+          return [];
+        /**
+         The bytes the stand-in writes for that pulled file.
+         */
+        const content = (pulledName === 'add-tests-list.json')
+          ? '{"rust-suites":{"a::native_binary":{"testcases":{"zfs_add_guest::a_test":{}}}}}\n'
+          : ((pulledName === 'add-tests.tar.zst') ? 'stand-in nextest archive bytes\n' : 'stand-in\n');
+        return [
+          {
+            name: pulledName,
+            content,
+          },
+        ];
+      },
+    );
+    await Promise.all(pulledFiles.map(async function writePulledFile(file: PulledStandInFile,): Promise<void> {
       await writeFile(
         join(
           process.cwd(),
-          pulledName,
+          file.name,
         ),
-        content,
+        file.content,
       );
-    }
+    },),);
   }
   /**
    What this run-commit says on standard error before it answers.

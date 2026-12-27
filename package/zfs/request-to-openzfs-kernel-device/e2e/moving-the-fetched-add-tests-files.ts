@@ -1,34 +1,32 @@
 // Moving the files an archive command fetched out of the checkout and into its build folder.
 
 import {
-  copyFileSync,
-  existsSync,
-  rmSync,
-} from 'node:fs';
-import {
   join,
 } from 'node:path';
 
 import {
   ZFS_ADD_TESTS_ARCHIVE_NAME,
 } from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
+import {
+  host,
+} from './host-commands.ts';
 
 //region Constants
 
 /**
  The pulled list JSON name in the guest and in the build folder.
  */
-const PULLED_LIST_JSON = 'add-tests-list.json';
+export const PULLED_LIST_JSON = 'add-tests-list.json';
 
 /**
  The name the pulled nextest runner has in the checkout before it is moved into the build folder.
  */
-const PULLED_NEXTEST_NAME = 'add-tests-cargo-nextest';
+export const PULLED_NEXTEST_NAME = 'add-tests-cargo-nextest';
 
 /**
  The name the pulled workspace manifest has in the checkout before it is moved into the build folder.
  */
-const PULLED_MANIFEST_NAME = 'add-tests-Cargo.toml';
+export const PULLED_MANIFEST_NAME = 'add-tests-Cargo.toml';
 
 /**
  The name the pulled nextest config has in the checkout before it is moved into the build folder.
@@ -52,45 +50,62 @@ export const PULLED_ADD_TESTS_FILE_NAMES: readonly string[] = [
 //region Moving the files
 
 /**
+ The shell script that moves each named file into the build folder, skipping one that is absent.
+
+ Passed as positional arguments so no path is parsed as shell syntax.
+ */
+const MOVE_FETCHED_FILES_SCRIPT = 'directory=$1; shift; for source do if [ -e "$source" ]; then mv -- "$source" "$directory/"; fi; done';
+
+/**
+ The log name one fetched-file move writes.
+ */
+const MOVE_FETCHED_FILES_LOG = 'move-fetched-add-tests-files.log';
+
+/**
  Move every fetched archive file out of the checkout root into the build folder, synchronously so a signal can too.
 
  `mvm run-commit --pull` writes each guest file into the caller's working folder under its basename
  (`package/mvm/cli/src/backend/run-commit/run-commit-results.ts:5-6`, `:78`), and that folder is the checkout, so the
  files are moved before another step can see a dirty tree and also from the suite's signal handler.
+ The synchronous `host` runner is the same one the suite's signal handler destroys machines through.
+
+ @param logDirectory - the suite's log folder for the move's log
 
  @param wrapperCrate - the checkout `mvm run-commit` ran in
 
  @param buildDirectory - the suite's build folder the files belong in
+
+ @example
+ ```ts
+ moveFetchedAddTestsFiles({ logDirectory: '/logs', wrapperCrate: '/repo', buildDirectory: '/logs/add-tests-build' });
+ ```
  */
 export function moveFetchedAddTestsFiles({
+  logDirectory,
   wrapperCrate,
   buildDirectory,
 }: {
+  readonly logDirectory: string;
   readonly wrapperCrate: string;
   readonly buildDirectory: string;
 },): void {
-  for (const name of PULLED_ADD_TESTS_FILE_NAMES) {
-    /**
-     The path `mvm` wrote the pulled file to in the checkout.
-     */
-    const source = join(
-      wrapperCrate,
-      name,
-    );
-    if (!existsSync(source,))
-      continue;
-    copyFileSync(
-      source,
-      join(
-        buildDirectory,
-        name,
-      ),
-    );
-    rmSync(
-      source,
-      { force: true, },
-    );
-  }
+  host({
+    options: { logDir: logDirectory, },
+    command: 'sh',
+    args: [
+      '-c',
+      MOVE_FETCHED_FILES_SCRIPT,
+      'sh',
+      buildDirectory,
+      ...PULLED_ADD_TESTS_FILE_NAMES.map(function sourceOf(name: string,): string {
+        return join(
+          wrapperCrate,
+          name,
+        );
+      },),
+    ],
+    log: MOVE_FETCHED_FILES_LOG,
+  },);
 }
 
 //endregion Moving the files

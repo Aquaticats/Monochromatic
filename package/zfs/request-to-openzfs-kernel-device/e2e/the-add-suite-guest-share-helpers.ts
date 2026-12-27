@@ -216,8 +216,6 @@ export async function failureResultOf({
 /**
  Destroy the guest after a failed attempt, naming a machine that remains standing.
 
- @param options - the run's options, naming the backend for the standing machine
-
  @param guestOptions - options for the failed attempt's guest step
 
  @param share - this guest's name and position
@@ -255,9 +253,13 @@ export async function destroyAfterFailedAttempt({
      What the destroy child said about the remaining machine.
      */
     const words = String(destroyFailure,);
+    /**
+     The backend kind the standing machine was made on.
+     */
+    const { kind: backendKind, } = guestOptions.backend;
     standingMachines.push({
       name: share.name,
-      backendKind: guestOptions.backend.kind,
+      backendKind,
     },);
     console.error(`zfs add suite: destroying '${share.name}' after a failed attempt also failed: ${words}`,);
     return words;

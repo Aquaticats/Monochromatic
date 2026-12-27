@@ -42,6 +42,11 @@ import type {
  @param buildDirectory - folder the archive files are written into
 
  @returns success, or the failure that stopped the archive build
+
+ @example
+ ```ts
+ await archiveOutcomeOf({ options, buildDirectory: '/work/add-tests-build' });
+ ```
  */
 export async function archiveOutcomeOf({
   options,
@@ -71,9 +76,15 @@ export async function archiveOutcomeOf({
     const standing = (error instanceof AddTestsBuildError)
       ? error.mayStillStandMachine
       : undefined;
+    if (Error.isError(error,))
+      return {
+        ok: false,
+        errorText: error.message,
+        ...((standing === undefined) ? {} : { mayStillStandMachine: standing, }),
+      };
     return {
       ok: false,
-      errorText: Error.isError(error,) ? error.message : String(error,),
+      errorText: String(error,),
       ...((standing === undefined) ? {} : { mayStillStandMachine: standing, }),
     };
   }
@@ -87,6 +98,11 @@ export async function archiveOutcomeOf({
  @param logDir - the suite's log folder
 
  @returns the machines whose second ending did not confirm them gone
+
+ @example
+ ```ts
+ destroyRemainingMachinesOnce({ machines, logDir: '/logs' });
+ ```
  */
 export function destroyRemainingMachinesOnce({
   machines,
@@ -99,12 +115,8 @@ export function destroyRemainingMachinesOnce({
    Machines that still stand after the second ending.
    */
   const stillStanding: StandingMachine[] = [];
-  /**
-   Position of each ending for its log name.
-   */
-  let index = 0;
-  for (const machine of machines.all()) {
-    index += 1;
+  for (const [index, machine] of machines.all()
+    .entries()) {
     try {
       host({
         options: { logDir, },
@@ -115,7 +127,7 @@ export function destroyRemainingMachinesOnce({
           'destroy',
           machine.name,
         ],
-        log: `step10-destroy-once-more-${String(index,)}.log`,
+        log: `step10-destroy-once-more-${String(index + 1,)}.log`,
       },);
       machines.remove(machine.name,);
     }
@@ -140,6 +152,11 @@ export function destroyRemainingMachinesOnce({
  @param fallbackNames - names to report when the archive build failed
 
  @returns the archive outcome and every test name to run
+
+ @example
+ ```ts
+ await archiveAndNamesOf({ archivePromise, buildDirectory, fallbackNames: [] });
+ ```
  */
 export async function archiveAndNamesOf({
   archivePromise,
@@ -184,6 +201,11 @@ export async function archiveAndNamesOf({
  @param archiveAndNames - the shared archive outcome and names
 
  @returns every listed test name
+
+ @example
+ ```ts
+ await namesOf(Promise.resolve({ outcome, names: [] }));
+ ```
  */
 export async function namesOf(archiveAndNames: Promise<{
   readonly outcome: ArchiveOutcome;

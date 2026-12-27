@@ -126,9 +126,13 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    The archive machine's name, remembered until its destroy is confirmed.
    */
   const archiveMachineName = `${options.name}-archive`;
+  /**
+   The backend kind the suite asks machines on.
+   */
+  const { kind: suiteBackendKind, } = options.backend;
   machines.add({
     name: archiveMachineName,
-    backendKind: options.backend.kind,
+    backendKind: suiteBackendKind,
   },);
   /**
    The signal that stops every guest step when the archive can no longer come.
@@ -141,22 +145,25 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    The archive build, started before the guests so it overlaps their create and prepare.
    */
-  const archivePromise = archiveOutcomeOf({
-    options,
-    buildDirectory,
-  },)
-    .then(function afterArchive(outcome: ArchiveOutcome,): ArchiveOutcome {
-      archiveState.outcome = outcome;
-      if (!outcome.ok) {
-        archiveAbort.abort(outcome.errorText,);
-        killTrackedChildren();
-      }
-      if (outcome.mayStillStandMachine !== undefined)
-        console.error(`zfs add suite: ${standingMachineWordsOf([outcome.mayStillStandMachine,],)}`,);
-      if (outcome.mayStillStandMachine === undefined)
-        machines.remove(archiveMachineName,);
-      return outcome;
+  const archivePromise = (async function archiveOutcomeWithAbort(): Promise<ArchiveOutcome> {
+    /**
+     What the archive build answered.
+     */
+    const outcome = await archiveOutcomeOf({
+      options,
+      buildDirectory,
     },);
+    archiveState.outcome = outcome;
+    if (!outcome.ok) {
+      archiveAbort.abort(outcome.errorText,);
+      killTrackedChildren();
+    }
+    if (outcome.mayStillStandMachine !== undefined)
+      console.error(`zfs add suite: ${standingMachineWordsOf([outcome.mayStillStandMachine,],)}`,);
+    if (outcome.mayStillStandMachine === undefined)
+      machines.remove(archiveMachineName,);
+    return outcome;
+  })();
   /**
    How many suite guests the tests are shared over, beside the account guest.
    */
@@ -236,9 +243,14 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     buildBoundMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
   },);
   /**
+   What the archive build has settled with so far, when it settled before the guests were started.
+   */
+  const settledArchiveOutcome = archiveState.outcome;
+  /**
    Whether the archive already failed before any guest was made.
    */
-  const archiveFailedBeforeGuests = (archiveState.outcome !== undefined) && (!archiveState.outcome.ok);
+  const archiveFailedBeforeGuests = (settledArchiveOutcome !== undefined)
+    && (!settledArchiveOutcome.ok);
   /**
    Every guest's share started once the archive's machine stands, so their prepare overlaps its build.
    */
@@ -272,6 +284,10 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    */
   const archiveAndNames = await archiveAndNamesPromise;
   /**
+   What the archive build answered.
+   */
+  const { outcome } = archiveAndNames;
+  /**
    Seconds the archive build took, from the step start.
    */
   timings.push(`archive run-commit ${String(secondsSince(suiteStarted,),)} s`,);
@@ -295,7 +311,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    Whether the suite ends because its archive failed.
    */
-  const archiveFailed = !archiveAndNames.outcome.ok;
+  const archiveFailed = !outcome.ok;
   /**
    The index of the guest that ran the delegated account arm.
    */
@@ -391,10 +407,6 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     options.logDir,
     'step10-suite.log',
   );
-  /**
-   What the archive build answered.
-   */
-  const { outcome } = archiveAndNames;
   if (!outcome.ok) {
     /**
      The archive failure's words before standing machines are appended.
@@ -405,7 +417,11 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
       machines: standingMachines,
     },),);
   }
-  if ((standingMachines.length > 0) && (neverRanNames.length === 0) && (failedNames.length === 0)) {
+  if (
+    (standingMachines.length > 0)
+      && (neverRanNames.length === 0)
+      && (failedNames.length === 0)
+  ) {
     for (const machine of standingMachines)
       console.error(`zfs add suite: ${standingMachineWordsOf([machine,],)}`,);
   }

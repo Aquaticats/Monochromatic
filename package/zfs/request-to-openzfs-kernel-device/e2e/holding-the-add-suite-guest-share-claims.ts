@@ -303,12 +303,32 @@ export async function holdTheAddSuiteGuestShareClaims({
     ending: 'ends',
     destroyRefusal: 'provider refused the delete after tests',
   },);
+  /**
+   The refused-after-tests share's result.
+   */
+  const refusedAfterTestsResult = refusedAfterTestsShare.result;
+  /**
+   The refused-after-tests share's result log.
+   */
+  const refusedAfterTestsLog = refusedAfterTestsResult.log;
+  /**
+   The refused-after-tests share's log text.
+   */
+  const refusedAfterTestsText = refusedAfterTestsLog.text ?? '';
+  /**
+   The refused-after-tests share's standing machines.
+   */
+  const refusedAfterTestsStanding = refusedAfterTestsResult.standingMachines ?? [];
+  /**
+   The first machine the refused-after-tests share left standing.
+   */
+  const [refusedAfterTestsFirst,] = refusedAfterTestsStanding;
   hold({
     claim: 'a guest whose tests are done and log is here is not counted failed when its destroy was not confirmed',
-    holds: (refusedAfterTestsShare.result.log.failureReason === undefined)
-      && (refusedAfterTestsShare.result.log.text ?? '').includes('PASS [ 1.000s]',)
-      && ((refusedAfterTestsShare.result.standingMachines ?? []).length === 1)
-      && ((refusedAfterTestsShare.result.standingMachines ?? [])[0]?.name === 'add-suite-destroy-refused-after-tests'),
+    holds: (refusedAfterTestsLog.failureReason === undefined)
+      && refusedAfterTestsText.includes('PASS [ 1.000s]',)
+      && (refusedAfterTestsStanding.length === 1)
+      && (refusedAfterTestsFirst?.name === 'add-suite-destroy-refused-after-tests'),
   },);
   /**
    The delegated account share whose account log came back, but whose destroy the stand-in refused.
@@ -320,12 +340,32 @@ export async function holdTheAddSuiteGuestShareClaims({
     accountOnly: true,
     destroyRefusal: 'provider refused the delete of the account guest',
   },);
+  /**
+   The refused account share's result.
+   */
+  const refusedAccountResult = refusedAccountShare.result;
+  /**
+   The refused account share's result log.
+   */
+  const refusedAccountLog = refusedAccountResult.log;
+  /**
+   The refused account share's account log text.
+   */
+  const refusedAccountText = refusedAccountResult.accountText ?? '';
+  /**
+   The refused account share's standing machines.
+   */
+  const refusedAccountStanding = refusedAccountResult.standingMachines ?? [];
+  /**
+   The first machine the refused account share left standing.
+   */
+  const [refusedAccountFirst,] = refusedAccountStanding;
   hold({
     claim: 'a delegated account guest whose account log is here is not counted failed when its destroy was not confirmed',
-    holds: (refusedAccountShare.result.log.failureReason === undefined)
-      && (refusedAccountShare.result.accountText ?? '').includes('PASS [ 1.000s]',)
-      && ((refusedAccountShare.result.standingMachines ?? []).length === 1)
-      && ((refusedAccountShare.result.standingMachines ?? [])[0]?.name === 'add-suite-account-destroy-refused'),
+    holds: (refusedAccountLog.failureReason === undefined)
+      && refusedAccountText.includes('PASS [ 1.000s]',)
+      && (refusedAccountStanding.length === 1)
+      && (refusedAccountFirst?.name === 'add-suite-account-destroy-refused'),
   },);
 }
 

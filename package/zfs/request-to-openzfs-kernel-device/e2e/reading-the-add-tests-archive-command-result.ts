@@ -28,7 +28,10 @@ export type AddTestsBuildAnswer = {
  An archive build failure that still names a machine the cleanup of which did not confirm gone.
  */
 export class AddTestsBuildError extends Error {
-  readonly mayStillStandMachine: StandingMachine | undefined;
+  /**
+   The machine whose cleanup was not confirmed, when it may still stand.
+   */
+  readonly mayStillStandMachine?: StandingMachine;
 
   /**
    @param message - what failed
@@ -44,7 +47,8 @@ export class AddTestsBuildError extends Error {
   },) {
     super(message,);
     this.name = 'AddTestsBuildError';
-    this.mayStillStandMachine = mayStillStandMachine;
+    if (mayStillStandMachine !== undefined)
+      this.mayStillStandMachine = mayStillStandMachine;
   }
 }
 
@@ -62,6 +66,11 @@ export class AddTestsBuildError extends Error {
  @param logText - the whole `zfs-suite-archive.log`
 
  @returns whether the cleanup sentence stands in the log
+
+ @example
+ ```ts
+ runCommitLogSaysMachineMayStillStand('mvm: the destroy of mvm-x did not confirm it gone, so the machine may still stand');
+ ```
  */
 export function runCommitLogSaysMachineMayStillStand(logText: string,): boolean {
   return logText.includes('did not confirm it gone',) && logText.includes('may still stand',);
@@ -73,6 +82,11 @@ export function runCommitLogSaysMachineMayStillStand(logText: string,): boolean 
  @param logText - the whole archive command log
 
  @returns a line beginning `mvm:` when one stands in the log, otherwise the last non-empty line
+
+ @example
+ ```ts
+ archiveRunCommitReason('mvm: refused\n');
+ ```
  */
 export function archiveRunCommitReason(logText: string,): string {
   /**
@@ -85,9 +99,19 @@ export function archiveRunCommitReason(logText: string,): string {
     .filter(function hasText(line: string,): boolean {
       return line.length > 0;
     },);
-  return lines.findLast(function isMvmLine(line: string,): boolean {
+  /**
+   The last line that begins with mvm's own marker, when one stands.
+   */
+  const lastMvmLine = lines.findLast(function isMvmLine(line: string,): boolean {
     return line.startsWith('mvm:',);
-  },) ?? lines.at(-1,) ?? '';
+  },);
+  /**
+   The last non-empty line, when no line begins with mvm's marker.
+   */
+  const lastLine = lines.at(-1,);
+  return lastMvmLine
+    ?? lastLine
+    ?? '';
 }
 
 //endregion Reading the answer

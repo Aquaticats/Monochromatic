@@ -107,6 +107,11 @@ function refuseAfterArchiveFailed(signal?: AbortSignal,): void {
  @param abortSignal - the suite's archive-failure signal, when one can stop the share
 
  @returns this guest's result
+
+ @example
+ ```ts
+ await tryingOneGuestShare({ options, share, archivePromise, namesPromise, guestCount, attempt: 1, timings, standingMachines });
+ ```
  */
 export async function tryingOneGuestShare({
   options,
@@ -147,7 +152,12 @@ export async function tryingOneGuestShare({
    */
   const guestOptions: Options = {
     ...options,
-    ...endOfASuiteGuest({ options: { ...options, name: share.name, }, },),
+    ...endOfASuiteGuest({
+      options: {
+        ...options,
+        name: share.name,
+      },
+    },),
     step: PREPARE_FOR_PREBUILT_TESTS,
     name: share.name,
     logDir: attemptFolder,
@@ -263,9 +273,13 @@ export async function tryingOneGuestShare({
        What this guest's destroy failed with, after its tests were done and its log was here.
        */
       const destroyWords = String(destroyFailure,);
+      /**
+       The backend kind the standing machine was made on.
+       */
+      const { kind: backendKind, } = guestOptions.backend;
       standingMachines.push({
         name: share.name,
-        backendKind: guestOptions.backend.kind,
+        backendKind,
       },);
       console.error(`zfs add suite: destroying '${share.name}' after its share ended did not confirm it gone: ${destroyWords}`,);
     }

@@ -38,7 +38,6 @@ import {
   archiveRunCommitReason,
   runCommitLogSaysMachineMayStillStand,
 } from './reading-the-add-tests-archive-command-result.ts';
-import type { StandingMachine, } from './the-add-suite-standing-machines.ts';
 import type { Options, } from './the-options-a-guest-run-names.ts';
 import {
   registerSuiteExitAction,
@@ -66,6 +65,16 @@ const NEXTEST_RUNNER_FILE_MODE = 0o755;
 const LOG_FILE_MODE = 0o600;
 
 /**
+ How the archive command ended: with an exit status, or by a signal.
+ */
+type ArchiveCommandEnd = {
+  readonly kind: 'exited';
+  readonly status: number;
+} | {
+  readonly kind: 'signal';
+};
+
+/**
  Run the archive `mvm run-commit` command asynchronously so the test guests' create and prepare start beside it.
 
  @param options - the run's options, whose log directory receives the command output
@@ -78,7 +87,7 @@ const LOG_FILE_MODE = 0o600;
 
  @param workingFolder - the checkout the command runs in
 
- @returns the status the command exited with, or null when a signal ended it
+ @returns whether the command exited with a status or a signal ended it
 
  @example
  ```ts
@@ -97,7 +106,7 @@ async function runArchiveCommand({
   readonly log: string;
   readonly timeoutMs: number;
   readonly workingFolder: string;
-},): Promise<number | null> {
+},): Promise<ArchiveCommandEnd> {
   /**
    The log file the command's whole output goes into.
    */
@@ -133,7 +142,12 @@ async function runArchiveCommand({
     child,
     'close',
   );
-  return (typeof closed[0]) === 'number' ? closed[0] : null;
+  return (typeof closed[0]) === 'number'
+    ? {
+      kind: 'exited',
+      status: closed[0],
+    }
+    : { kind: 'signal', };
 }
 
 /**
@@ -210,17 +224,28 @@ export async function buildAddTestsOnRentedMachine({
    */
   function moveFetched(): void {
     moveFetchedAddTestsFiles({
+      logDirectory: options.logDir,
       wrapperCrate: options.wrapperCrate,
       buildDirectory,
     },);
   }
-  using exitAction = registerSuiteExitAction(moveFetched,);
   /**
-   The command's exit status.
+   The registration that moves fetched files when a signal stops the suite.
    */
-  let status: number | null;
-  try {
-    status = await runArchiveCommand({
+  using moveFetchedOnExit = registerSuiteExitAction(moveFetched,);
+  /**
+   The command's end, with fetched files moved as the command block ends or throws.
+   */
+  const end = await (async function runArchiveAndMoveFetched(): Promise<ArchiveCommandEnd> {
+    /**
+     Moves fetched files when this command block ends or throws.
+     */
+    using localMove = {
+      [Symbol.dispose](): void {
+        moveFetched();
+      },
+    };
+    return await runArchiveCommand({
       options,
       args: [
         ...options.backend
@@ -251,10 +276,7 @@ export async function buildAddTestsOnRentedMachine({
       timeoutMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
       workingFolder: options.wrapperCrate,
     },);
-  }
-  finally {
-    moveFetched();
-  }
+  })();
   /**
    The archive command's own log text.
    */
@@ -271,27 +293,36 @@ export async function buildAddTestsOnRentedMachine({
    */
   const cleanupUnconfirmed = runCommitLogSaysMachineMayStillStand(logText,);
   /**
+   The backend kind the archive machine was asked on.
+   */
+  const { kind: archiveBackendKind, } = options.backend;
+  /**
    The machine that may still stand, when the cleanup of its destroy did not confirm it gone.
    */
-  const mayStillStandMachine: StandingMachine | undefined = cleanupUnconfirmed
+  const mayStillStandMachine = cleanupUnconfirmed
     ? {
       name: machineName,
-      backendKind: options.backend.kind,
+      backendKind: archiveBackendKind,
     }
     : undefined;
+  /**
+   What the exit status says a person reads: the exit code, or that a signal ended it.
+   */
+  const statusWords = (end.kind === 'exited') ? String(end.status,) : 'a signal';
   /**
    Whether the command itself worked: status 0, or status 3 with the cleanup sentence, which promises the command
    succeeded (`package/mvm/cli/src/run-commit-command.ts:69-72`).
    */
-  const commandWorked = (status === 0)
-    || ((status === RUN_COMMIT_MACHINE_MAY_STILL_STAND_EXIT_STATUS) && cleanupUnconfirmed);
+  const commandWorked = (end.kind === 'exited')
+    && ((end.status === 0)
+      || ((end.status === RUN_COMMIT_MACHINE_MAY_STILL_STAND_EXIT_STATUS) && cleanupUnconfirmed));
   if (!commandWorked) {
     /**
      The reason line the log gives for the command's failure.
      */
     const reason = archiveRunCommitReason(logText,);
     throw new AddTestsBuildError({
-      message: `mvm run-commit exited ${String(status,)}${(reason === '') ? '' : `: ${reason}`}; see zfs-suite-archive.log`,
+      message: `mvm run-commit exited ${statusWords}${(reason === '') ? '' : `: ${reason}`}; see zfs-suite-archive.log`,
       ...((mayStillStandMachine === undefined) ? {} : { mayStillStandMachine, }),
     },);
   }

@@ -91,6 +91,11 @@ export function trackChildProgram(child: ChildProcess,): void {
 
 /**
  Ends every tracked child program with SIGKILL, for a signal or an archive that cannot come any more.
+
+ @example
+ ```ts
+ killTrackedChildren();
+ ```
  */
 export function killTrackedChildren(): void {
   for (const child of runningChildren) {
@@ -133,6 +138,11 @@ export function registerSuiteExitAction(action: () => void,): Disposable {
 
 /**
  Runs every registered exit action, keeping going when one throws.
+
+ @example
+ ```ts
+ runSuiteExitActions();
+ ```
  */
 export function runSuiteExitActions(): void {
   for (const action of exitActions) {

@@ -56,6 +56,15 @@ function isArchiveMachineName({
 }
 
 /**
+ Resolves when the archive build settles.
+
+ @param archiveBuild - the archive build promise
+ */
+async function whenArchiveBuildEnds(archiveBuild: Promise<unknown>,): Promise<void> {
+  await archiveBuild;
+}
+
+/**
  Wait until the archive machine stands, or until the archive build ended, before any guest is made.
 
  @param options - the run's options
@@ -131,7 +140,7 @@ export async function waitForArchiveMachine({
     // oxlint-disable-next-line no-await-in-loop -- one pause between two listing reads, woken when the build ends
     await Promise.race([
       delay(ARCHIVE_MACHINE_POLL_MS,),
-      archiveBuild.then(function endedBuild(): void {},),
+      whenArchiveBuildEnds(archiveBuild,),
     ],);
   }
 }

@@ -1,8 +1,8 @@
 // Holding the add-suite claims for an archive that failed or a machine whose cleanup did not confirm gone.
 
-import { existsSync, } from 'node:fs';
 import {
   mkdir,
+  readdir,
   readFile,
 } from 'node:fs/promises';
 import {
@@ -15,7 +15,7 @@ import {
 } from './moving-the-fetched-add-tests-files.ts';
 import {
   ZFS_ADD_TESTS_ARCHIVE_NAME,
-} from './fixture.build-the-add-tests-outside-the-guest.ts';
+} from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
 import {
   makeWorld,
   runRecipeChild,
@@ -41,7 +41,7 @@ export async function holdTheAddSuiteArchiveClaims({
 }: {
   readonly folder: string;
 },): Promise<void> {
-/**
+  /**
    The world of a suite whose archive command refuses before any machine exists.
    */
   const archiveFailureWorld = join(
@@ -99,24 +99,44 @@ export async function holdTheAddSuiteArchiveClaims({
     ],
   },);
   /**
+   Every entry in the checkout root after the failed archive command.
+   */
+  const checkoutEntries = await readdir(wrapperCheckout,);
+  /**
    Whether any fetched file was left in the checkout root, which must be none.
    */
   const archiveFailureLeftFetchedFiles = PULLED_ADD_TESTS_FILE_NAMES
     .filter(function leftInCheckout(name: string,): boolean {
-      return existsSync(join(wrapperCheckout, name,),);
+      return checkoutEntries.includes(name,);
     },);
+  /**
+   Read the combined log the failed archive suite wrote.
+
+   @returns the combined log text
+
+   @throws Error naming what the suite said when the log is absent
+   */
+  async function readCombinedLog(): Promise<string> {
+    try {
+      return await readFile(
+        join(
+          archiveFailureLogs,
+          'step10-suite.log',
+        ),
+        'utf8',
+      );
+    }
+    catch (error: unknown) {
+      throw new Error(
+        `the failed archive suite wrote no step10-suite.log: ${String(error,)}; it said: ${archiveFailureRun.said}`,
+        { cause: error, },
+      );
+    }
+  }
   /**
    The combined log the failed archive suite wrote.
    */
-  const archiveFailureCombinedLog = await readFile(
-    join(
-      archiveFailureLogs,
-      'step10-suite.log',
-    ),
-    'utf8',
-  ).catch(function unreadableLog(error: unknown,) {
-    throw new Error(`the failed archive suite wrote no step10-suite.log: ${String(error,)}; it said: ${archiveFailureRun.said}`,);
-  },);
+  const archiveFailureCombinedLog = await readCombinedLog();
   /**
    The archive file moved into the suite's build folder.
    */
@@ -207,11 +227,15 @@ export async function holdTheAddSuiteArchiveClaims({
    */
   const statusThreeStandingLine = `machine '${statusThreeMachine}' still stands on backend 'gcloud'; end it with: mvm --backend gcloud destroy ${statusThreeMachine}`;
   /**
+   The pieces of the suite's error text around that standing line.
+   */
+  const statusThreeTextPieces = statusThreeRun
+    .said
+    .split(statusThreeStandingLine,);
+  /**
    How many times the suite printed that standing line.
    */
-  const statusThreeMentions = statusThreeRun.said
-    .split(statusThreeStandingLine,)
-    .length - 1;
+  const statusThreeMentions = statusThreeTextPieces.length - 1;
   /**
    The combined log the status-three suite wrote after its tests ran.
    */
