@@ -6907,6 +6907,22 @@ Android,
 where an app finds no installed FFmpeg.
 There such a file stays refused.
 
+A stereo FLAC file with 32 bits per sample is not refused,
+so on Android,
+and on a computer without FFmpeg,
+it plays as Symphonia decodes it,
+and its loud passages can sound wrong.
+That stays so until Symphonia releases the fix,
+which others have reported and written
+([what is open there](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md));
+on 2026-12-27 it was not merged.
+The two other ways were weighed and are worse:
+a decoder of our own means carrying a patch of several hundred lines,
+and refusing every such file also takes away those that play right.
+The test of the list's entry fails once Symphonia decodes them,
+and tells us that this is over.
+This is **written by Claude**.
+
 This is **written by Claude**:
 File details asks an installed `ffprobe` about a file Symphonia cannot read,
 also when the player does not play it:

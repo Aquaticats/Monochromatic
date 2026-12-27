@@ -470,21 +470,5 @@
       "lock": "browserslist-data.lock.json",
       "environment": "production",
     },
-    // The package bin directories pnpm created, for the environment launcher's PATH. Gitignored; the
-    // launcher places them after its fixed cache directories.
-    {
-      "kind": "directory-path-list",
-      "id": "package-bin-dirs",
-      "output": ".cache/package-bin-dirs.json",
-      "directories": ["package/*/*/node_modules/.bin"],
-    },
-    {
-      "kind": "shell-path",
-      "id": "shell-path",
-      "declaration": "package/environment/launcher/repository-declaration.json",
-      "directories": ["package/*/*/node_modules/.bin"],
-      "bashOutput": ".cache/path.bash",
-      "fishOutput": ".cache/path.fish",
-    },
   ],
 }

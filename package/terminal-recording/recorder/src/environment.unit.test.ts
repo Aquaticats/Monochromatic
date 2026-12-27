@@ -144,6 +144,25 @@ await describe({
             );
           },
         },),
+        it({
+          name: 'uses the pwsh command with its staged XDG_CONFIG_HOME and no logo',
+          fn: async () => {
+            const scenario: Scenario = {
+              name: 'demo',
+              title: 'Demo title',
+              shell: 'pwsh',
+              steps: [{ kind: 'waitForExit', },],
+            };
+            const args = buildAsciinemaArguments({
+              scenario,
+              castPath: '/recording/output/demo.cast',
+            },);
+            const command = valueAfter(args, '--command',);
+            expect(command,).toBe(
+              'XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh -NoLogo -Interactive',
+            );
+          },
+        },),
       ],
     },),
     describe({
@@ -241,6 +260,24 @@ await describe({
               return argument === '--env' ? [args[index + 1] ?? '',] : [];
             },);
             expect(envValues,).toContain('SHELL=/usr/bin/zsh',);
+          },
+        },),
+        it({
+          name: 'sets SHELL to /usr/local/bin/pwsh when the scenario names pwsh',
+          fn: async () => {
+            const args = buildPodmanRunArguments({
+              image: 'localhost/monochromatic/terminal-recording:latest',
+              imageReference:
+                'localhost/monochromatic/terminal-recording:latest@sha256:0',
+              stagingDirectory: '/cache/staging',
+              castFileName: 'demo.cast',
+              limits: DEFAULT_CONTAINER_LIMITS,
+              shell: 'pwsh',
+            },);
+            const envValues = args.flatMap(function envAfter(argument, index,): string[] {
+              return argument === '--env' ? [args[index + 1] ?? '',] : [];
+            },);
+            expect(envValues,).toContain('SHELL=/usr/local/bin/pwsh',);
           },
         },),
         it({
@@ -482,6 +519,62 @@ await describe({
             );
             expect(startup,).toContain('function fish_prompt',);
             expect(startup,).toContain('$HOME/.config/fish/config.fish',);
+          },
+        },),
+        it({
+          name: 'stages the pwsh profile under the XDG_CONFIG_HOME the command names',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'stage-pwsh-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'fake-cli', version: '1.0.0', },),
+              'utf8',
+            );
+            await writeFile(cliPath, 'console.log("ran");\n', 'utf8',);
+            const scenarioFilePath = join(directory.path, 'pwsh.scenario.ts',);
+            await writeFile(scenarioFilePath, 'export default {};\n', 'utf8',);
+            const recorderBundlePath = join(directory.path, 'recorder.mjs',);
+            await writeFile(recorderBundlePath, '// recorder\n', 'utf8',);
+            const stagingDirectory = join(directory.path, 'staging',);
+            await mkdir(stagingDirectory, { recursive: true, },);
+            const scenario: Scenario = {
+              name: 'pwsh',
+              title: 'PowerShell',
+              shell: 'pwsh',
+              steps: [{ kind: 'waitForExit', },],
+            };
+            await stageInputs({
+              scenario,
+              scenarioFilePath,
+              cliExecutablePath: cliPath,
+              commandName: 'demo',
+              castFileName: 'demo.cast',
+              stagingDirectory,
+              recorderBundlePath,
+            },);
+            const inputFiles = await readdir(join(stagingDirectory, 'input',),);
+            expect(inputFiles,).toContain('recording-pwsh',);
+            expect(inputFiles,).not.toContain('recording-bashrc',);
+            const startup = await readFile(
+              join(
+                stagingDirectory,
+                'input',
+                'recording-pwsh',
+                'powershell',
+                'Microsoft.PowerShell_profile.ps1',
+              ),
+              'utf8',
+            );
+            expect(startup,).toContain('function prompt',);
+            expect(startup,).toContain('-PredictionSource None',);
+            expect(startup,).toContain(
+              '$HOME/.config/powershell/Microsoft.PowerShell_profile.ps1',
+            );
           },
         },),
         it({

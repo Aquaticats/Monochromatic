@@ -765,10 +765,42 @@ Comparing copies also finds outdated ones:
 the README of the Git wrapper still said that certain lock files are removed,
 which its specification had changed.
 
+Every group from 0.9 up has a judgement since 2026-12-27.
+Of the 458 at the start,
+228 were reworked:
+one place explains the matter,
+and the others say the main thing and link to it.
+The other 230 stay on purpose.
+Claude read every change before it was merged,
+and in about every second task put something back:
+a warning,
+an owner's words,
+or a sentence that now said the opposite.
+Two checks came of that and ran over every merge:
+no quoted words may vanish from the repository,
+and no two sections may only point at each other.
+
+The report of that day has 10069 groups,
+2119 of them from 0.75 up and 359 from 0.9 up.
+The sum does not fall,
+because the repository gains documents every day.
+All 359 are in [the list of dismissals](../../duplicate-prose.ignore.txt),
+each with its reason.
+Many of them are reworked groups:
+two places that both say the main thing still score high,
+and are meant to.
+
+A random sample of 14 groups between 0.75 and 0.9 was worked through as a trial.
+Two were changed and saved two lines,
+and 12 stay.
+Of the 1760 groups in that range,
+567 stand only in dated records and troubleshooting notes,
+and 158 only between the README and the specification of the Git wrapper.
+
 ## Open
 
-- Clearing the groups from 0.9 up is under way,
-  and those from 0.75 to 0.9 follow.
+- The owner has not said yet whether the groups from 0.75 to 0.9 are worked through,
+  all of them or only sets of documents that share many.
 - The rule and its cut-offs rest on 1524 pairs that two models judged,
   Claude Sonnet and DeepSeek.
   No person judged any.

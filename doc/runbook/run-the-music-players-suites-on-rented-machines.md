@@ -36,7 +36,7 @@ delete it with `gcloud compute disks delete mvm-<name> --zone=<its zone>`.
 
 ```sh
 # the worktree's root
-./node_modules/.bin/launcher exec -- mvm --backend auto run-commit --needs-vm own-kernel --name mp-android-1 --vcpus 4 --memory 16 -- "cd package/music-player/android-app && ./gradlew --console=plain :app:testDebugUnitTest"
+mvm --backend auto run-commit --needs-vm own-kernel --name mp-android-1 --vcpus 4 --memory 16 -- "cd package/music-player/android-app && ./gradlew --console=plain :app:testDebugUnitTest"
 ```
 
 Android's lint and detekt follow in the same command line,
@@ -59,7 +59,7 @@ because Maven Central refuses some downloads to Beam's machines
 
 ```sh
 # the worktree's root
-./node_modules/.bin/launcher exec -- mvm --backend auto run-commit --needs-vm own-kernel --name mp-desktop-1 --vcpus 4 --memory 16 -- "sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq && sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential cmake ninja-build clang libclang-dev pkg-config libpipewire-0.3-dev libasound2-dev libwayland-dev libxkbcommon-dev libfontconfig1-dev libfreetype-dev libegl1-mesa-dev libgl1-mesa-dev fonts-noto-cjk dbus xdg-user-dirs strace unzip zstd ffmpeg imagemagick libavif-bin pipewire pipewire-pulse wireplumber pulseaudio-utils && mkdir --parents --mode=700 /run/mp && cd package/music-player/desktop-app && env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo clippy --release --all-targets -- -D warnings && env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types SLINT_EMIT_DEBUG_INFO=1 XDG_RUNTIME_DIR=/run/mp setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search cargo nextest run --locked --no-fail-fast"
+mvm --backend auto run-commit --needs-vm own-kernel --name mp-desktop-1 --vcpus 4 --memory 16 -- "sudo env DEBIAN_FRONTEND=noninteractive apt-get update -qq && sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends build-essential cmake ninja-build clang libclang-dev pkg-config libpipewire-0.3-dev libasound2-dev libwayland-dev libxkbcommon-dev libfontconfig1-dev libfreetype-dev libegl1-mesa-dev libgl1-mesa-dev fonts-noto-cjk dbus xdg-user-dirs strace unzip zstd ffmpeg imagemagick libavif-bin pipewire pipewire-pulse wireplumber pulseaudio-utils && mkdir --parents --mode=700 /run/mp && cd package/music-player/desktop-app && env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo clippy --release --all-targets -- -D warnings && env SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types SLINT_EMIT_DEBUG_INFO=1 XDG_RUNTIME_DIR=/run/mp setpriv --bounding-set=-dac_override,-dac_read_search --inh-caps=-dac_override,-dac_read_search cargo nextest run --locked --no-fail-fast"
 ```
 
 Some of this line is needed because the command runs as root and without a login:

@@ -46,6 +46,19 @@ use std::ffi::OsString;
 /// ```
 use std::io::Write;
 
+/// Import whether standard output is a terminal.
+/// What:
+/// `IsTerminal::is_terminal` says whether a person reads what is written.
+/// Why:
+/// `init SHELL` prints the hook itself to a pipe,
+/// and explains the line when a person types it at a terminal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `process.stdout.isTTY`.
+/// ```
+use std::io::IsTerminal;
+
 /// Import the description of this program's command line.
 /// What:
 /// `CommandLine` is the type deriving `Parser` that names the program and its texts.
@@ -60,7 +73,9 @@ use crate::reading_the_command_line::command_line::CommandLine;
 
 /// Import the subcommand choices.
 /// What:
-/// `Command` names `Start` and the hidden `Worker` command.
+/// `Command` names `Init`,
+/// `Start`,
+/// `Render` and the hidden `Worker` command.
 /// Why:
 /// This file dispatches each chosen subcommand to the function that runs it.
 ///
@@ -69,6 +84,19 @@ use crate::reading_the_command_line::command_line::CommandLine;
 /// import { Command } from './command_line.ts';
 /// ```
 use crate::reading_the_command_line::command_line::Command;
+
+/// Import the options of `init`.
+/// What:
+/// `InitArguments` holds the optional shell name and the two switches without a question.
+/// Why:
+/// `run_init` matches them to pick the list,
+/// the printed hook or one of the modes without a question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { InitArguments } from './command_line.ts';
+/// ```
+use crate::reading_the_command_line::command_line::InitArguments;
 
 /// Import the flattened painting options from the command line description.
 /// What:
@@ -106,6 +134,25 @@ use crate::running_a_prompt_worker::painting_the_reserved_rows::PaintingSettings
 /// import { hookText } from '../printing_the_hook_for_a_shell/hook_text_for_each_shell.ts';
 /// ```
 use crate::printing_the_hook_for_a_shell::hook_text_for_each_shell::hook_text;
+
+/// Import the modes of the start-file package.
+/// What:
+/// `every_shell`,
+/// `no_shell`,
+/// `offer_to_every_shell` and `explain_the_line` change or explain start files.
+/// Why:
+/// The `init` command reaches the start files through them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { everyShell, noShell, offerToEveryShell, explainTheLine } from '../putting_the_hook_into_every_shell/offering_to_every_shell.ts';
+/// ```
+use crate::putting_the_hook_into_every_shell::offering_to_every_shell::{
+    every_shell,
+    explain_the_line,
+    no_shell,
+    offer_to_every_shell,
+};
 
 /// Import the start function.
 /// What:
@@ -230,6 +277,109 @@ fn painting_settings(options: &PaintingOptions) -> Result<Option<PaintingSetting
 }
 
 /// What:
+/// Prints one failure line to standard error and answers the failure exit code.
+/// Why:
+/// Every command reports a failure the same way,
+/// and a closed stream does not change the code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function reportFailure(error: string): number {
+///   process.stderr.write(`${error}\n`);
+///   return 1;
+/// }
+/// ```
+fn report_failure(error: String) -> i32 {
+    let _written: std::io::Result<()> = writeln!(std::io::stderr(), "{error}");
+    return 1;
+}
+
+/// What:
+/// Turns the package's answer into the exit code of this program.
+/// Why:
+/// Changing a start file can fail in a shell while the others go on,
+/// and the package hands back the code that shows it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function finishCode(result: Result<number, Error>): number {
+///   return result instanceof Error ? reportFailure(result.message) : result;
+/// }
+/// ```
+fn finish_code(result: Result<i32, String>) -> i32 {
+    return match result {
+        Ok(code) => code,
+        Err(error) => report_failure(error),
+    };
+}
+
+/// What:
+/// Writes one shell's hook text to standard output.
+/// Why:
+/// A start file pipes this text into its shell,
+/// so it must be the whole output and nothing else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function printHook(text: string): number {
+///   try { process.stdout.write(text); return 0; } catch (error) { return reportFailure(`cannot print the hook: ${error.message}`); }
+/// }
+/// ```
+fn print_hook(text: &str) -> i32 {
+    let mut stdout = std::io::stdout();
+    return match stdout
+        .write_all(text.as_bytes())
+        .and_then(|()| return stdout.flush())
+    {
+        Ok(()) => 0,
+        Err(error) => report_failure(format!("cannot print the hook: {error}")),
+    };
+}
+
+/// What:
+/// Runs `async-prompt init` and answers its exit code.
+/// Why:
+/// One command serves the list,
+/// both modes without a question,
+/// printing the hook and explaining one shell's line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runInit(arguments: InitArguments): number {
+///   if (arguments.shell !== undefined) return process.stdout.isTTY ? finishCode(explainTheLine(arguments.shell)) : printHook(hookText(arguments.shell));
+///   if (arguments.everyShell) return finishCode(everyShell());
+///   if (arguments.noShell) return finishCode(noShell());
+///   return finishCode(offerToEveryShell());
+/// }
+/// ```
+fn run_init(init_arguments: InitArguments) -> i32 {
+    return match init_arguments {
+        InitArguments {
+            shell: Some(shell),
+            ..
+        } if std::io::stdout().is_terminal() => finish_code(explain_the_line(shell)),
+        InitArguments {
+            shell: Some(shell),
+            ..
+        } => print_hook(hook_text(shell)),
+        InitArguments {
+            shell: None,
+            every_shell: true,
+            ..
+        } => finish_code(every_shell()),
+        InitArguments {
+            shell: None,
+            no_shell: true,
+            ..
+        } => finish_code(no_shell()),
+        InitArguments {
+            shell: None,
+            ..
+        } => finish_code(offer_to_every_shell()),
+    };
+}
+
+/// What:
 /// Reads the arguments and answers the exit code the program ends with.
 /// `Vec<OsString>` is a growable owned list of operating system texts;
 /// its siblings are the borrowed slice `&[OsString]` and the fixed array `[OsString; N]`.
@@ -271,26 +421,7 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
     //     : runTheWorker(..., paintingSettings(commandLine.command.painting));
     // ```
     let result: Result<(), String> = match command_line.command {
-        Command::Init(init_arguments) => {
-            // What:
-            // `hook_text(init_arguments.shell)` picks the fixed hook text for the named shell,
-            // `write_all` writes its bytes and `flush` pushes them out before the program exits.
-            // Why:
-            // `init` prints the hook and nothing else,
-            // so a shell can run its output as it is.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const text = hookText(initArguments.shell);
-            // process.stdout.write(text);
-            // ```
-            let text: &str = hook_text(init_arguments.shell);
-            let mut stdout = std::io::stdout();
-            stdout
-                .write_all(text.as_bytes())
-                .and_then(|()| return stdout.flush())
-                .map_err(|error| return format!("cannot print the hook: {error}"))
-        }
+        Command::Init(init_arguments) => return run_init(init_arguments),
         Command::Start(start_arguments) => {
             // What:
             // `painting_settings(&start_arguments.painting)` checks the painting options before starting anything.
@@ -369,20 +500,6 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
             // `0` is the convention for "the program did what was asked", written out because clippy denies implicit returns.
             return 0;
         }
-        Err(error) => {
-            // What:
-            // `writeln!(std::io::stderr(), "{error}")` prints the plain failure line to standard error;
-            // `let _ = ...` ignores a closed stream because the exit code already reports the failure.
-            // Why:
-            // A person sees why `start` or the worker failed without a panic or a buried code.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // process.stderr.write(`${error.message}\n`);
-            // ```
-            let _written: std::io::Result<()> = writeln!(std::io::stderr(), "{error}");
-            // `1` is the general failure exit code for a command that could not do its job.
-            return 1;
-        }
+        Err(error) => return report_failure(error),
     }
 }
