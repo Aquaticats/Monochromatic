@@ -3208,3 +3208,47 @@ Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
   the new base does not change that rule,
   which every backend shares.
   A command that names neither a package nor a pinned tool starts no workspace install.
+
+### Follow-up, 2026-12-27 02:17
+
+- Checks on a rented Beam machine `windows-dev-tools`:
+  `//package/mvm/cli:build` printed `BUILD=0`,
+  `//package/mvm/cli:lint.types` printed `TYPES=0`,
+  `launcher exec -- oxlint <changed files>` printed
+  `Found 0 warnings and 0 errors` and `OXLINT=0`,
+  and the three unit test files printed
+  `[PASS] base-image.unit.test.ts: 8 tests`,
+  `[PASS] base-image-dev-tools.unit.test.ts: 5 tests`,
+  `[PASS] hyper-v.unit.test.ts: 9 tests`.
+- With the new controls removed on a rented machine and the package rebuilt,
+  `base-image.unit.test.ts` failed with
+  `expected true to equal false` at line 730 (old base removal)
+  and `expected false to equal true` at line 833 (old base kept while a child stands),
+  and `base-image-dev-tools.unit.test.ts` failed on the digest file name,
+  the one-day renewal,
+  the seed `poweroff` and the `-SizeBytes 50GB` script line.
+- The fresh base `ubuntu-24.04-amd64-20261227T014804Z-ba9b700d17ab.vhdx`
+  has a record with the same digest `ba9b700d17ab19ffa9237c827d03f353`;
+  the old base was removed by the bake's own old-base step.
+- Inside that base,
+  from `/root/mvm-run-commit/repository`,
+  `node`,
+  `pnpm`,
+  `pants`,
+  `monochromatic-lint`,
+  `cargo-nextest`,
+  `cargo-shadow`,
+  `cargo`,
+  `rustc`,
+  `rustup`,
+  `git`,
+  `git-lfs`,
+  `podman`
+  and `ssh` answered with the versions the manifest names.
+- The second new-base run of the same command as the old run took:
+  setup 220.48 s,
+  checkout 199.00 s,
+  tools 0 s.
+  Checkout time varied from 160.45 s to 199.00 s across the two new runs;
+  the tools step was 0 s in both because the base's manifest matched
+  `ba9b700d17ab19ffa9237c827d03f353`.
