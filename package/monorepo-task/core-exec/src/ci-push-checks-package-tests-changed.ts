@@ -15,10 +15,8 @@
  ```
  */
 
-import {
-  packageTestLegGroupOf,
-  packageTestsShardWorksOf,
-} from './ci-push-checks-package-tests-shards.ts';
+import { packageTestLegGroupOf, } from './ci-push-checks-package-tests-machines.ts';
+import { packageTestsShardWorksOf, } from './ci-push-checks-package-tests-shards.ts';
 import { settleToolchain, } from './ci-push-checks-rust-tests-toolchain.ts';
 import {
   summaryLinesOf,

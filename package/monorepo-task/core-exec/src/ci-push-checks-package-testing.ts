@@ -72,16 +72,18 @@ export {
   type UnmetNamespaceNeed,
 } from './ci-push-checks-where-the-typescript-jobs-run.ts';
 export {
+  packageTestLegGroupOf,
+  type PackageTestLegGroup,
+} from './ci-push-checks-package-tests-machines.ts';
+export {
   PACKAGE_TESTS_SETUP_MILLISECONDS,
   PACKAGE_TESTS_SHARD_TARGET_MILLISECONDS,
   PACKAGE_TESTS_SHARDS_WHILE_MACHINES_ARE_FREE,
   PACKAGE_TESTS_SHORT_SHARD_TARGET_MILLISECONDS,
-  packageTestLegGroupOf,
   packageTestsShardCountOf,
   packageTestsShardFoldersOf,
   packageTestsShardMatrixOf,
   packageTestsShardWorksOf,
-  type PackageTestLegGroup,
 } from './ci-push-checks-package-tests-shards.ts';
 export {
   PACKAGE_PART_TARGET_MILLISECONDS,

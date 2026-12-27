@@ -22,10 +22,8 @@ import { userInfo, } from 'node:os';
 import { allowUnprivilegedUserNamespaces, } from './allow-unprivileged-user-namespaces.ts';
 import { aptGetUpdateArgumentsForUbuntuPackageLists, } from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
 import { legNeedsOf, } from './ci-push-checks-package-tests-runner-needs.ts';
-import {
-  packageTestLegGroupOf,
-  packageTestsShardFoldersOf,
-} from './ci-push-checks-package-tests-shards.ts';
+import { packageTestLegGroupOf, } from './ci-push-checks-package-tests-machines.ts';
+import { packageTestsShardFoldersOf, } from './ci-push-checks-package-tests-shards.ts';
 import { parsePackageShard, } from './ci-push-checks-per-package-shards.ts';
 import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import { publishUserManagerEnvironment, } from './ci-push-checks-user-manager.ts';
