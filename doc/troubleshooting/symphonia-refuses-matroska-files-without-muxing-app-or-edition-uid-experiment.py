@@ -58,8 +58,8 @@ def main():
       <ChapterUID>7</ChapterUID>
       <ChapterTimeStart>00:00:00.000000000</ChapterTimeStart>
       <ChapterDisplay>
-        <ChapString>Invented chapter</ChapString>
-        <ChapLanguage>eng</ChapLanguage>
+        <ChapterString>Invented chapter</ChapterString>
+        <ChapterLanguage>eng</ChapterLanguage>
       </ChapterDisplay>
     </ChapterAtom>
   </EditionEntry>
@@ -191,13 +191,18 @@ symphonia = { version = "=0.6.1", default-features = false, features = ["mkv"] }
             run(["python3", str(VOID), str(destination), "list"])
 
     print("=== workaround: mkvpropedit")
-    run(["mkvpropedit", "--help"])
+    listed = run(["mkvpropedit", "--list-property-names"])
+    for line in listed.stdout.splitlines():
+        if any(word in line for word in ["muxing", "writing", "edition", "uid"]):
+            print("property:", line)
     for source, args in [
         ("broken-muxing.webm", ["--edit", "info", "--set", "muxing-app=InventedMuxer"]),
         ("broken-muxing.webm", ["--edit", "info", "--set", "writing-app=InventedWriter"]),
         ("broken-writing.webm", ["--edit", "info", "--set", "writing-app=InventedWriter"]),
+        ("broken-muxing.webm", ["--edit", "info", "--set", "muxing-app=InventedMuxer", "--set", "writing-app=InventedWriter"]),
         ("broken-edition-uid.mkv", ["--edit", "chapters", "--set", "edition-uid=42"]),
-        ("broken-edition-uid.mkv", ["--edit", "info", "--set", "title=Invented"]),
+        ("broken-edition-uid.mkv", ["--chapters", str(ROOT / "chapters.xml")]),
+        ("broken-edition-uid.mkv", ["--edit", "info", "--delete", "muxing-app"]),
     ]:
         source = ROOT / source
         if not source.exists():

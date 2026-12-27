@@ -2,9 +2,9 @@ use std::env;
 use std::fs::File;
 
 use symphonia::core::formats::FormatOptions;
+use symphonia::core::formats::probe::Hint;
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
 
 fn main() {
     let mut args = env::args().skip(1);
