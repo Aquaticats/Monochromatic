@@ -530,6 +530,33 @@ await describe({
             expect(one.reason,).toContain('; the sample adds ',);
             expect(one.reason,).toContain('crate(s)',);
             expect(one.packages,).toContain('package/ide/app',);
+            for (const found of [
+              'package/monorepo-task/core-exec/src/cargo-nextest-wrapper.ts',
+              'package/monorepo-task/core-exec/src/cargo-nextest-wrapper-ends-a-hanging-test.toml',
+            ]) {
+              /**
+               The decision for a changed file the job finds on its search path and no program of it imports.
+               */
+              const foundDecision = await decideRustTestsCheck({
+                record: { kind: 'found', commit: BASE, state: 'state=0', },
+                kind: 'push-main',
+                requestChanged: { start: '', paths: new Set(), },
+                changedPathsFrom: async function changed(): Promise<ChangedPaths> {
+                  return rangeOf([found,],);
+                },
+                testable: testableOf(CRATES,),
+                headCommit: HEAD,
+                textAt: async function noText(): Promise<string> {
+                  return '';
+                },
+                jobFilesFrom: async function jobFiles(): Promise<readonly string[]> {
+                  return [jobProgram, action,];
+                },
+              },);
+              expect(foundDecision.run,).toBe(true,);
+              expect(foundDecision.reason,).toContain(found,);
+              expect(foundDecision.reason,).toContain('; the sample adds ',);
+            }
             /**
              The decision for a changed composite action.
              */
