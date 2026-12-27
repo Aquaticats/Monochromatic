@@ -1,8 +1,0 @@
-{
-  "native/waiting_your_turn_to_change_git_files/gathering_the_evidence_about_a_foreign_index_lock/index_lock_file_reads.rs": {
-    "crate": "cli",
-    "folder": "gathering_the_evidence_about_a_foreign_index_lock",
-    "file": "index_lock_file_reads",
-    "why": "It reads an index lock's identity and content judgement for the waiting notice."
-  }
-}

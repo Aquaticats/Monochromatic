@@ -41,14 +41,10 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
 /// Git's PID file path.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path;
 /// Opening only a plain file and judging the index content it holds.
-use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::whole_index_judged_from_the_file::IndexContent;
-pub use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_file_reads::{
-    LockMetadata,
-    read_lock_metadata,
-};
-use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_file_reads::{
-    is_missing,
-    judge_lock_content,
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file;
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::whole_index_judged_from_the_file::{
+    IndexContent,
+    judge_index_at,
 };
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
@@ -68,6 +64,28 @@ use std::path::{
 /// the coordinator's pick under the owner's delegation,
 /// open to the owner's veto.
 const QUOTED_TEXT_LIMIT: usize = 64;
+
+/// What:
+///  A lock's identity and change time,
+///  read without following links.
+/// Why:
+///   `LockFileMetadata`;
+///  the change time is whole milliseconds,
+///  as `Number(stat.ctimeMs)`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LockFileMetadata = { device: bigint; inode: bigint; ctimeMs: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct LockMetadata {
+    /// Device number.
+    pub device: u64,
+    /// Inode number.
+    pub inode: u64,
+    /// Status change time in whole milliseconds since the epoch.
+    pub ctime_ms: i64,
+}
 
 /// What:
 ///  The process a PID file names,
@@ -193,7 +211,25 @@ pub struct Evidence {
     /// What the lock's content is,
     ///  when it was judged:
     ///  absent when another proof already showed a live owner.
-    pub(crate) content: Option<IndexContent>,
+    pub content: Option<IndexContent>,
+}
+
+/// Judges the lock file at `lock_path`,
+/// or says why it could not be opened.
+fn judge_lock_content(
+    lock_path: &Path,
+    real_index: &Path,
+) -> Option<IndexContent> {
+    let mut file: std::fs::File = match open_plain_file(lock_path) {
+        Ok(opened) => opened,
+        Err(error) if is_missing(&error) => return None,
+        Err(error) => {
+            return Some(IndexContent::Unjudged(format!(
+                "the lock could not be opened: {error}"
+            )));
+        }
+    };
+    return Some(judge_index_at(&mut file, real_index));
 }
 
 /// What:
@@ -230,6 +266,69 @@ pub enum Verdict {
     ),
     /// Nothing proves a live owner or a dead one.
     EvidenceFree,
+}
+
+/// What:
+///  A lock's metadata without following links,
+///  or nothing when it does not exist.
+/// Why:
+///   `readLockMetadata`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function readLockMetadata(lockPath: string): Promise<LockFileMetadata | typeof LOCK_ABSENT>;
+/// ```
+pub fn read_lock_metadata(lock_path: &Path) -> std::io::Result<Option<LockMetadata>> {
+    let metadata: std::fs::Metadata = match std::fs::symlink_metadata(lock_path) {
+        Ok(found) => found,
+        Err(error) if is_missing(&error) => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    #[cfg(unix)]
+    {
+        /// The Unix metadata accessors,
+        ///  for the device,
+        ///  inode and change time.
+        use std::os::unix::fs::MetadataExt;
+        return Ok(Some(LockMetadata {
+            device: metadata.dev(),
+            inode: metadata.ino(),
+            ctime_ms: metadata.ctime() * 1000 + metadata.ctime_nsec() / 1_000_000,
+        }));
+    }
+    // UNTESTED ON WINDOWS: no gate compiles or runs this branch (the crate does not build for Windows; README, Requirements).
+    #[cfg(not(unix))]
+    {
+        let changed: i64 = match metadata.modified() {
+            Ok(time) => match time.duration_since(std::time::UNIX_EPOCH) {
+                Ok(elapsed) => i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX),
+                Err(_) => 0,
+            },
+            Err(_) => 0,
+        };
+        return Ok(Some(LockMetadata {
+            device: 0,
+            inode: 0,
+            ctime_ms: changed,
+        }));
+    }
+}
+
+/// What:
+///  Whether an error means the path does not exist.
+/// Why:
+///   `isMissing`:
+///  `ENOENT` and `ENOTDIR`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// error.code === 'ENOENT' || error.code === 'ENOTDIR'
+/// ```
+fn is_missing(error: &std::io::Error) -> bool {
+    return matches!(
+        error.kind(),
+        std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+    );
 }
 
 /// What:
