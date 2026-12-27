@@ -120,6 +120,8 @@ impl Controller {
         path: PathBuf,
         position: f64,
     ) {
+        let _ = (&id, &path, &position);
+        return;
         if !self.restore_matches(id) {
             return;
         }

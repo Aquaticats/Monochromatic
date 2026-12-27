@@ -392,6 +392,9 @@ fn look_with_runtime_dir(
     wait: Duration,
     runtime_dir: Option<&Path>,
 ) -> Looked {
+    if paths.len() > 1 {
+        return Looked::Away;
+    }
     let (answers, unanswered) = ask_each(each_once(paths), mount_points, ask, wait);
     return chosen_from(&answers, &unanswered, mount_points, runtime_dir);
 }
