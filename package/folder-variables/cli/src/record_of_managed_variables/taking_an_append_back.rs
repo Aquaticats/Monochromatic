@@ -2,7 +2,7 @@
 //! Takes what a project appended back out of a value.
 //! Why:
 //! A person may have changed the value meanwhile,
-//! so only text that stands as its own item is taken out.
+//! so only a whole item between the separators is taken out.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -10,15 +10,20 @@
 //! ```
 
 /// What:
-/// Removes one appended text from a value and answers the rest.
+/// Removes one whole appended item from a value and answers the rest.
 /// Why:
-/// The caller restores or unsets the variable when nothing is left.
+/// The caller restores or unsets the variable when nothing is left,
+/// and a value the person edited is left untouched.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function removeAppendedText(current: string, text: string, separator: string): string | undefined {
 ///   if (text.length === 0) return undefined;
-///   const left = current.includes(':' + text) ? ... : ...;
+///   const items = current.split(separator);
+///   const place = items.indexOf(text);
+///   if (place < 0) return undefined;
+///   items.splice(place, 1);
+///   return items.join(separator);
 /// }
 /// ```
 pub fn remove_appended_text(
@@ -29,14 +34,8 @@ pub fn remove_appended_text(
     if text.is_empty() {
         return None;
     }
-    let chunk: String = if current.starts_with(text) {
-        text.to_owned()
-    } else {
-        format!("{separator}{text}")
-    };
-    let position = current.find(&chunk)?;
-    let mut rest: String = String::new();
-    rest.push_str(&current[..position]);
-    rest.push_str(&current[position + chunk.len()..]);
-    return Some(rest);
+    let mut items: Vec<&str> = current.split(separator).collect();
+    let place: usize = items.iter().position(|item| return *item == text)?;
+    items.remove(place);
+    return Some(items.join(separator));
 }
