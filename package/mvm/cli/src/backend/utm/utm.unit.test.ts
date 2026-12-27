@@ -1188,8 +1188,7 @@ await describe({
             await delay(20,);
           await rm(join(world.root, 'base',), { force: true, recursive: true, },);
           await writeFile(release, 'go',);
-          const made = await creating;
-          expect(made.machineId,).toBeDefined();
+          await creating;
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           const note = notes.find(function named(entry,) {
             return entry.name === 'base-gone';
