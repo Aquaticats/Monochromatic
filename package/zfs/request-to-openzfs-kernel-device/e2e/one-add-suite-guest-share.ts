@@ -81,23 +81,12 @@ const GUEST_SHARE_ATTEMPTS = 3;
 //region Types
 
 /**
- What the archive build answered: success, or why it failed, and any machine whose cleanup did not confirm gone.
+ What the archive build answered: success, or why it failed.
  */
 export type ArchiveOutcome = {
   readonly ok: boolean;
   readonly errorText: string;
-  readonly mayStillStandMachine?: StandingMachine;
 };
-
-/**
- Refuse to go on with a guest step when the archive can no longer come.
-
- @param signal - the suite's archive-failure signal
- */
-function refuseAfterArchiveFailed(signal?: AbortSignal,): void {
-  if (signal?.aborted === true)
-    throw new Error(String(signal.reason ?? 'the add suite archive cannot come any more',),);
-}
 
 /**
  One guest share's name, position and role.
@@ -142,8 +131,6 @@ export type GuestShareResult = {
 
  @param standingMachines - machines this share's failed destroys left standing, appended to
 
- @param abortSignal - the suite's archive-failure signal, when one can stop the share
-
  @returns this guest's result
  */
 async function attemptGuestShare({
@@ -155,7 +142,6 @@ async function attemptGuestShare({
   attempt,
   timings,
   standingMachines,
-  abortSignal,
 }: {
   readonly options: Options;
   readonly share: GuestShare;
@@ -165,7 +151,6 @@ async function attemptGuestShare({
   readonly attempt: number;
   readonly timings: string[];
   readonly standingMachines: StandingMachine[];
-  readonly abortSignal?: AbortSignal;
 }): Promise<GuestShareResult> {
   /**
    This attempt's own log folder, so an earlier attempt's logs are kept.
@@ -199,7 +184,6 @@ async function attemptGuestShare({
    */
   const machineState = { mayExist: false, };
   try {
-    refuseAfterArchiveFailed(abortSignal,);
     /**
      When this guest's create started.
      */
@@ -207,7 +191,6 @@ async function attemptGuestShare({
     await createTheGuestAsAProgram({ options: guestOptions, },);
     machineState.mayExist = true;
     timings.push(`${share.name} attempt ${attempt} create ${String(secondsSince(createStart,),)} s`,);
-    refuseAfterArchiveFailed(abortSignal,);
     /**
      When this guest's prepare started.
      */
@@ -218,7 +201,6 @@ async function attemptGuestShare({
       guestCapture,
     },);
     timings.push(`${share.name} attempt ${attempt} prepare ${String(secondsSince(prepareStart,),)} s`,);
-    refuseAfterArchiveFailed(abortSignal,);
     /**
      When this guest's pool setup started.
      */
@@ -234,7 +216,6 @@ async function attemptGuestShare({
     const archiveOutcome = await archivePromise;
     if (!archiveOutcome.ok)
       throw new Error(archiveOutcome.errorText,);
-    refuseAfterArchiveFailed(abortSignal,);
     /**
      This guest's assigned test names.
      */
@@ -291,22 +272,9 @@ async function attemptGuestShare({
      When this guest's destroy started.
      */
     const destroyStart = Date.now();
-    try {
-      await destroyTheGuestAsAProgram({ options: guestOptions, },);
-      machineState.mayExist = false;
-      timings.push(`${share.name} attempt ${attempt} destroy ${String(secondsSince(destroyStart,),)} s`,);
-    }
-    catch (destroyFailure: unknown) {
-      /**
-       What this guest's destroy failed with, after its tests were done and its log was here.
-       */
-      const destroyWords = String(destroyFailure,);
-      standingMachines.push({
-        name: share.name,
-        backendKind: guestOptions.backend.kind,
-      },);
-      console.error(`zfs add suite: destroying '${share.name}' after its share ended did not confirm it gone: ${destroyWords}`,);
-    }
+    await destroyTheGuestAsAProgram({ options: guestOptions, },);
+    machineState.mayExist = false;
+    timings.push(`${share.name} attempt ${attempt} destroy ${String(secondsSince(destroyStart,),)} s`,);
     return {
       log: {
         label: share.name,
@@ -316,7 +284,6 @@ async function attemptGuestShare({
       },
       ...((accountText === undefined) ? {} : { accountText, }),
       timings,
-      ...((standingMachines.length === 0) ? {} : { standingMachines, }),
     };
   }
   catch (error) {
@@ -349,9 +316,9 @@ async function attemptGuestShare({
       message,
       machines: standingMachines,
     },);
-    if ((destroyFailureText !== '') || (abortSignal?.aborted === true)) {
+    if (destroyFailureText !== '') {
       /**
-       The share result for the guest whose destroy left a machine standing or whose archive stopped the suite.
+       The share result for the guest whose destroy left a machine standing.
        */
       const failedShare = await failureResultOf({
         share,
@@ -411,7 +378,6 @@ async function attemptGuestShare({
       attempt: attempt + 1,
       timings,
       standingMachines,
-      ...((abortSignal === undefined) ? {} : { abortSignal, }),
     },);
   }
 }
@@ -429,8 +395,6 @@ async function attemptGuestShare({
 
  @param guestCount - how many suite guests the tests are shared over
 
- @param abortSignal - the suite's archive-failure signal, when one can stop the share
-
  @returns the guest's log or why it never returned one, plus timings
 
  @example
@@ -444,14 +408,12 @@ export async function runOneGuestShare({
   archivePromise,
   namesPromise,
   guestCount,
-  abortSignal,
 }: {
   readonly options: Options;
   readonly share: GuestShare;
   readonly archivePromise: Promise<ArchiveOutcome>;
   readonly namesPromise: Promise<readonly string[]>;
   readonly guestCount: number;
-  readonly abortSignal?: AbortSignal;
 }): Promise<GuestShareResult> {
   /**
    Timing lines this guest's attempts record.
@@ -470,7 +432,6 @@ export async function runOneGuestShare({
     attempt: 1,
     timings,
     standingMachines,
-    ...((abortSignal === undefined) ? {} : { abortSignal, }),
   },);
 }
 

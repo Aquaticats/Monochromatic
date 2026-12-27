@@ -126,13 +126,8 @@ export async function waitForArchiveMachine({
     catch (error: unknown) {
       console.error(`zfs add suite: could not read the listing while waiting for the archive machine: ${String(error,)}`,);
     }
-    if (ended.yes)
-      break;
-    // oxlint-disable-next-line no-await-in-loop -- one pause between two listing reads, woken when the build ends
-    await Promise.race([
-      delay(ARCHIVE_MACHINE_POLL_MS,),
-      archiveBuild.then(function endedBuild(): void {},),
-    ],);
+    // oxlint-disable-next-line no-await-in-loop -- one pause between two listing reads
+    await delay(ARCHIVE_MACHINE_POLL_MS,);
   }
 }
 

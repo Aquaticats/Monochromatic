@@ -234,6 +234,7 @@ export async function failureResultOf({
  ```
  */
 export async function destroyAfterFailedAttempt({
+  options,
   guestOptions,
   share,
   timings,
@@ -245,6 +246,10 @@ export async function destroyAfterFailedAttempt({
   readonly timings: string[];
   readonly standingMachines: StandingMachine[];
 }): Promise<string> {
+  /**
+   The backend the standing machine is on.
+   */
+  const { backend, } = options;
   try {
     await destroyTheGuestAsAProgram({ options: guestOptions, },);
     timings.push(`${share.name} destroy after failure ok`,);
@@ -257,7 +262,7 @@ export async function destroyAfterFailedAttempt({
     const words = String(destroyFailure,);
     standingMachines.push({
       name: share.name,
-      backendKind: guestOptions.backend.kind,
+      backendKind: backend.kind,
     },);
     console.error(`zfs add suite: destroying '${share.name}' after a failed attempt also failed: ${words}`,);
     return words;
