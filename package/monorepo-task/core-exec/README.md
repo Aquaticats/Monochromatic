@@ -1255,6 +1255,7 @@ A release workflow of another product can run these as they are:
 
 - `src/detect-release-from-cargo-version.ts`:
   reads one Cargo package's version,
+  which is `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`,
   compares it with the version before a push,
   and writes `should_build`,
   `dry_run`,
