@@ -154,18 +154,54 @@ const SIGKILL_NUMBER: i32 = 9;
 /// ```ts
 /// function runTheInstallerAControlKills(toolDirectory: string, version: string): ExitStatus
 /// ```
-fn run_the_installer_a_control_kills(version_dir: &Path) -> ExitStatus {
+fn run_the_installer_a_control_kills(
+    version_dir: &Path,
+    exact_test: &str,
+) -> ExitStatus {
     let tool_directory: &Path = version_dir.parent().expect("a tool directory");
-    let output = Command::new(std::env::current_exe().expect("the test binary's own path"))
-        .arg("--exact")
-        .arg(INSTALLER_A_CONTROL_KILLS)
-        .arg("--ignored")
-        .arg("--test-threads=1")
-        .env(TOOL_DIRECTORY_VARIABLE, tool_directory)
-        .env(VERSION_VARIABLE, super::util::file_name_text(version_dir))
-        .output()
-        .expect("start the installer this control kills");
+    let version: String = super::util::file_name_text(version_dir);
+    let environment: [(&str, &std::ffi::OsStr); 2] = [
+        (TOOL_DIRECTORY_VARIABLE, tool_directory.as_os_str()),
+        (VERSION_VARIABLE, std::ffi::OsStr::new(version.as_str())),
+    ];
+    let output: std::process::Output =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+                exact_test,
+                ignored: true,
+                environment: environment.as_slice(),
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+            },
+        )
+        .expect("the installer this control kills ended within its deadline");
     return output.status;
+}
+
+/// What:
+///  A child test name that matches no test is refused rather than reported as a successful install.
+/// Why:
+///  The child test binary exits successfully when its exact filter matches nothing,
+///  so the helper must fail with the words saying the child test ran no test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => runTheInstallerAControlKills(versionDir, 'toolchain::archive_staging_tests::no_such_test')).toThrow(/ran no test/);
+/// ```
+#[test]
+fn a_missing_child_test_name_is_refused() {
+    // The missing name is one no test of this binary answers to.
+    let missing: &str = "toolchain::archive_staging_tests::no_such_test";
+    // The version folder names only the parent path the helper hands the child.
+    let version_dir: &Path = Path::new("0.2.1");
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        return run_the_installer_a_control_kills(version_dir, missing);
+    }));
+    let payload = outcome.expect_err("a missing child test name is refused");
+    let message: String = crate::test_scratch::what_a_panic_said(payload);
+    assert!(
+        message.contains(&format!("the child test {missing} ran no test")),
+        "the refusal names the test that ran no test: {message}"
+    );
 }
 
 #[test]
@@ -178,7 +214,8 @@ fn a_kill_between_the_two_renames_leaves_the_version_missing_and_a_later_run_fin
     // What a republish starts from: an earlier release unpacked 0.2.1 in place, without the completion marker.
     unmarked_archive(&root, "0.2.1");
 
-    let status: ExitStatus = run_the_installer_a_control_kills(&version_dir);
+    let status: ExitStatus =
+        run_the_installer_a_control_kills(&version_dir, INSTALLER_A_CONTROL_KILLS);
     assert_eq!(
         status.signal(),
         Some(SIGKILL_NUMBER),

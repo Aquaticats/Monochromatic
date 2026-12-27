@@ -83,6 +83,8 @@ use super::super::archive_staging::{
 };
 /// Imports the link name that says a tool directory is one this repository publishes.
 use super::super::cargo_installs::CURRENT_LINK_NAME;
+/// Imports the reader of the version a `current` link names beside the versions.
+use super::super::the_current_link_beside_versions::version_named_by_current_link;
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
 /// Imports the name a tool id becomes as a directory under the toolchain root,
@@ -563,11 +565,16 @@ pub(super) fn the_copies_the_walk_judges(
         // ```ts
         // if (lstatSync(join(tool.directory, CURRENT_LINK_NAME), { throwIfNoEntry: false })) continue;
         // ```
+        // What: whether a tool folder no lock names holds a `current` link.
+        // Why: such a folder cannot be told from an unnamed repository-published archive,
+        //  whose newest-finished rule is not this walk's; a folder a known lock names is judged here,
+        //  and its `current` link's version is added to the names that stay below.
         if tool
             .directory
             .join(CURRENT_LINK_NAME)
             .symlink_metadata()
             .is_ok()
+            && !named.copies.contains_key(name)
         {
             continue;
         }
@@ -624,15 +631,33 @@ pub(super) fn the_copies_the_walk_judges(
             Some(found) => Some(&found.versions),
             None => None,
         };
+        // What: the version a `current` link beside the versions names, added to the names that stay.
+        // Why: an account's environment names that link, so the cleanup must never delete the version it leads to.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const pinnedWithLink = pinned ? new Set(pinned) : new Set();
+        // const linked = versionNamedByCurrentLink(tool.directory);
+        // if (linked) pinnedWithLink.add(linked);
+        // ```
+        let linked_version: Option<String> = version_named_by_current_link(&tool.directory);
+        let mut pinned_with_link: Option<BTreeSet<String>> = pinned.cloned();
+        if let Some(version) = linked_version {
+            pinned_with_link
+                .get_or_insert_with(BTreeSet::new)
+                .insert(version);
+        }
+        let pinned_with_link_ref: Option<&BTreeSet<String>> = pinned_with_link.as_ref();
         // What: the version names of this tool that stay, decided once for the whole directory.
         // Why: the copies judged below are exactly the names this set does not hold, so one answer here is the whole
         //  keep rule of the directory and the deletions cannot disagree with it.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const stay = theNamesThatStayInOneToolDirectory(tool, bins, pinned);
+        // const stay = theNamesThatStayInOneToolDirectory(tool, bins, pinnedWithLinkRef);
         // ```
-        let stay: TheNamesThatStay = the_names_that_stay_in_one_tool_directory(tool, bins, pinned);
+        let stay: TheNamesThatStay =
+            the_names_that_stay_in_one_tool_directory(tool, bins, pinned_with_link_ref);
         // What: whether this tool keeps any name the order cannot place, which the run says one line about.
         // Why: such a name is a folder a person can only remove by hand, and the line is the only thing that says so.
         //
