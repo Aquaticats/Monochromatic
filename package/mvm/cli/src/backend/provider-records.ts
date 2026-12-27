@@ -202,18 +202,23 @@ export function createProviderRecordStore({
 
   return {
     dir,
-    async identity(): Promise<{
+    async identity(pid = process.pid,): Promise<{
       readonly pid: number;
       readonly processStart: string;
       readonly computer: string
     }> {
+      if ((pid !== process.pid) && (!io.isAlive(pid,))) {
+        throw new Error(
+          `process ${String(pid,)} does not exist, so no machine can end with it; --end-with-process needs the number of a running process, and nothing was created`,
+        );
+      }
       /**
-       Start time of this process, or empty text when the platform has no `/proc`.
+       Start time of the named process, or empty text when the platform has no `/proc`.
        */
-      const start = await io.processStartOf(process.pid,);
+      const start = await io.processStartOf(pid,);
       return {
         computer: await computerMark(),
-        pid: process.pid,
+        pid,
         processStart: start.found ? start.start : '',
       };
     },

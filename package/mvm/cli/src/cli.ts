@@ -23,6 +23,7 @@ import {
   type SizeRequest,
 } from './backend/size-request.ts';
 import {
+  endWithProcessArgOfCreate,
   parser,
   splitGlobalFlags,
 } from './index-parsers.ts';
@@ -212,6 +213,10 @@ async function dispatch(): Promise<void> {
       memoryGiB: memoryGiBArgument(args.memoryGiB,),
       vcpus: vcpusArgument(args.vcpus,),
     },);
+    /**
+     The end-with-process option this create named, checked before anything is made.
+     */
+    const endWithProcessArg = endWithProcessArgOfCreate(args,);
     if (args.from
       === undefined) {
       /**
@@ -221,6 +226,7 @@ async function dispatch(): Promise<void> {
         name: args.name,
         ...(host === '' ? {} : { host, }),
         ...(args.deleteAfter !== undefined ? { deleteAfter: args.deleteAfter, } : {}),
+        ...endWithProcessArg,
         ...(args.image !== undefined ? { image: args.image, } : {}),
         ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
         ...(args.location !== undefined ? { location: args.location, } : {}),

@@ -14,6 +14,7 @@ import type {
   Backend,
   CreatedMachine,
 } from '../types.ts';
+import { processIdentityOf, } from '../end-with-process.ts';
 import {
   markReady,
   newRecord,
@@ -113,13 +114,25 @@ export async function tryProvider({
   readonly rl: { readonly info: (message: string,) => void; };
 },): Promise<ProviderAttempt> {
   /**
+   Owner process identity the create named for its end, when it named one.
+   */
+  const ownerIdentity = (args.endWithProcess === undefined)
+    ? undefined
+    : await processIdentityOf({
+      pid: args.endWithProcess,
+      records: ctx.records,
+    },);
+  /**
    Record written before the provider is asked, so a crash during the call is
    recoverable.
    */
   const creating = await newRecord({
     ctx,
+    ...(ownerIdentity === undefined ? {} : { identity: ownerIdentity, }),
     name,
-    ...((args.forOneCommand === true) ? { owner: 'run' as const, } : {}),
+    ...((args.forOneCommand === true) || (ownerIdentity !== undefined)
+      ? { owner: 'run' as const, }
+      : {}),
     provider,
     state: 'creating',
   },);

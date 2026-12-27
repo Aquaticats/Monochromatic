@@ -11,7 +11,12 @@
 
 import { loadBackendCredentials, } from './credentials-from-the-store.ts';
 import { refusingDeleteAfter, } from './delete-after.ts';
+import {
+  processOwnedBackend,
+  refusingEndWithProcessOnBackend,
+} from './end-with-process.ts';
 import { isHostBackendKind, } from './host-backend-kind.ts';
+import { isRecordProviderName, } from './provider-records.ts';
 import { refusingWhatOnlyThisMachineMakes, } from './rented-machine-refusals.ts';
 import {
   AUTO_BACKEND_KIND,
@@ -422,10 +427,24 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
       backend,
       kind,
     },);
-  return registryHonoursDeleteAfter({ kind, },)
+  /**
+   The backend with the process-owned record wrapper, or the refusal where that record cannot exist.
+   */
+  const processOwned = (kind === AUTO_BACKEND_KIND)
     ? rented
+    : (isRecordProviderName(kind,)
+      ? processOwnedBackend({
+        backend: rented,
+        kind,
+      },)
+      : refusingEndWithProcessOnBackend({
+        backend: rented,
+        kind,
+      },));
+  return registryHonoursDeleteAfter({ kind, },)
+    ? processOwned
     : refusingDeleteAfter({
-      backend: rented,
+      backend: processOwned,
       kind,
     },);
 }

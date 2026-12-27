@@ -20,10 +20,13 @@ import { isoWithOffset, } from './iso-with-offset.ts';
 import {
   createProviderRecordStore,
   isRecordProviderName,
-  PROVIDER_RECORD_VERSION,
   type ProviderRecord,
   type ProviderRecordStore,
 } from './provider-records.ts';
+import {
+  providerRecordOf,
+  readyProviderRecordOf,
+} from './provider-record-construction.ts';
 import { machineMayStillStandSentence, } from '../machine-may-still-stand.ts';
 import { VM_PREFIX, } from '../config.ts';
 import type {
@@ -401,19 +404,16 @@ export async function ephemeralRun(
       /**
        Record written before the machine is made.
        */
-      const record: ProviderRecord = {
+      const record = providerRecordOf({
         attempt: name,
-        ...(identity.computer === undefined ? {} : { computer: identity.computer, }),
         createdAt: isoWithOffset(new Date(),),
+        identity,
         name,
         owner: 'run',
-        pid: identity.pid,
-        processStart: identity.processStart,
         provider: kind,
         providerName: `${VM_PREFIX}${name}`,
         state: 'creating',
-        version: PROVIDER_RECORD_VERSION,
-      };
+      },);
       await store.writeCreating(record,);
       owned.record = record;
       owned.store = store;
@@ -441,10 +441,7 @@ export async function ephemeralRun(
         source: from,
       },);
     if ((owned.store !== undefined) && (owned.record !== undefined)) {
-      owned.record = {
-        ...owned.record,
-        state: 'ready',
-      };
+      owned.record = readyProviderRecordOf({ creating: owned.record, },);
       await owned
         .store
         .writeReplacing(owned.record,);

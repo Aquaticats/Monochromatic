@@ -217,6 +217,8 @@ export type {
 } from './backend/run-commit/port.ts';
 export { runCommitWithPorts, } from './backend/run-commit/run-commit-core.ts';
 export * from './backend/run-owned-machines.ts';
+export * from './backend/provider-record-construction.ts';
+export * from './backend/end-with-process.ts';
 export * from './backend/create-timeout.ts';
 export {
   declareThatThisProgramRunsItsOwnWorkers,

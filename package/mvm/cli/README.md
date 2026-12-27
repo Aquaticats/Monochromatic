@@ -2822,6 +2822,44 @@ and a
 machine with no record are never ended,
 and a refusal keeps the record for the next command.
 
+### A created machine that ends with a process
+
+`mvm create <name> --end-with-process <pid>` makes the machine end with a
+process running on this computer,
+such as the process of a test suite that made it.
+The machine's record names that process's number,
+its start time and this computer,
+as a `run-commit` record does,
+and the record stands before the first request to the provider goes out,
+so a create killed in the middle leaves a machine the sweep can find.
+While that process runs,
+later commands keep the machine.
+Once it is gone,
+the next `mvm` command on that provider ends the machine and its disk and leaves
+one line on standard error for the command after that,
+the same line a `run-commit` sweep leaves:
+`ended mvm-<name> on the <provider> backend, which a run that ended left behind`.
+A process number reused by another process has another start time and counts
+as the named process having ended.
+It works with every rented backend,
+and with `auto` whichever provider the machine lands on,
+including the local places and host computers,
+since their record sweep exists too.
+On a local backend without that sweep,
+such as `windows-sandbox`,
+the option is refused before anything is made and names the reason.
+A process number that does not exist,
+or is not a whole positive number,
+is refused before anything is made,
+and so is the option beside `--from`.
+The option may stand beside `--delete-after`:
+whichever comes first ends the machine,
+Google Cloud or Amazon's own deadline or the sweep after the process.
+`mvm destroy` still ends the machine and removes its record at once.
+The option belongs to the command line only;
+the MCP `create_vm` tool has no process of the caller's to name,
+so it keeps its present arguments.
+
 Before local is tried,
 the request must be one a local guest can run
 (Linux,

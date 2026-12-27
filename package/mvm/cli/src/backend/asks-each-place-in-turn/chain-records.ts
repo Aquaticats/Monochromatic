@@ -14,6 +14,11 @@ import type {
   ProviderRecord,
 } from '../provider-records.ts';
 import {
+  providerRecordOf,
+  readyProviderRecordOf,
+  type RecordOwnerIdentity,
+} from '../provider-record-construction.ts';
+import {
   listProvider,
   listsName,
   provesAbsence,
@@ -153,6 +158,7 @@ export function isoWithOffset(date: Date,): string {
 export async function newRecord({
   ctx,
   host,
+  identity: givenIdentity,
   name,
   note,
   owner,
@@ -172,29 +178,27 @@ export async function newRecord({
   readonly providerName?: string;
   readonly note?: string;
   readonly owner?: ProviderRecord['owner'];
+  readonly identity?: RecordOwnerIdentity;
 },): Promise<ProviderRecord> {
   /**
-   This process's identity.
+   The process this record names as owner, this one unless a caller named another.
    */
-  const identity = await ctx.records
+  const identity = givenIdentity ?? await ctx.records
     .identity();
-  return {
+  return providerRecordOf({
     attempt: ctx.newAttemptId(),
-    ...((identity.computer === undefined) ? {} : { computer: identity.computer, }),
     createdAt: isoWithOffset(ctx.now(),),
-    name,
-    pid: identity.pid,
-    processStart: identity.processStart,
-    provider,
-    state,
-    version: 1,
     ...(host === undefined ? {} : { host, }),
-    ...(zone === undefined ? {} : { zone, }),
-    ...(project === undefined ? {} : { project, }),
-    ...(providerName === undefined ? {} : { providerName, }),
+    identity,
+    name,
     ...(note === undefined ? {} : { note, }),
     ...(owner === undefined ? {} : { owner, }),
-  };
+    ...(project === undefined ? {} : { project, }),
+    provider,
+    ...(providerName === undefined ? {} : { providerName, }),
+    state,
+    ...(zone === undefined ? {} : { zone, }),
+  },);
 }
 
 /**
@@ -238,14 +242,13 @@ export async function markReady({
   /**
    The ready record.
    */
-  const ready: ProviderRecord = {
-    ...creating,
-    state: 'ready',
-    ...(zone === undefined ? {} : { zone, }),
+  const ready = readyProviderRecordOf({
+    creating,
+    ...(note === undefined ? {} : { note, }),
     ...(project === undefined ? {} : { project, }),
     ...(providerName === undefined ? {} : { providerName, }),
-    ...(note === undefined ? {} : { note, }),
-  };
+    ...(zone === undefined ? {} : { zone, }),
+  },);
   await ctx.records
     .writeReplacing(ready,);
   return ready;

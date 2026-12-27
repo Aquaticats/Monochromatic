@@ -317,7 +317,7 @@ export type ProviderRecordStore = {
   writeReplacing: (record: ProviderRecord,) => Promise<void>;
   remove: (name: string,) => Promise<void>;
   ownerIsAlive: (record: ProviderRecord,) => Promise<boolean>;
-  identity: () => Promise<{
+  identity: (pid?: number,) => Promise<{
     readonly pid: number;
     readonly processStart: string;
     readonly computer?: string
