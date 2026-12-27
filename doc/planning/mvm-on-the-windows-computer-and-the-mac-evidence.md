@@ -3173,3 +3173,38 @@ account or owner machine name is written here.
   its `notes` folder was empty,
   UTM listed no `mvm-auto-trial-*` machine,
   and the disposable key folder was empty.
+
+## Linux Hyper-V base with dev tools, 2026-12-27
+
+**Written by Claude**,
+unapproved and non-final.
+Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
+
+- A fresh base made with commit `6cc04403e67` is
+  `ubuntu-24.04-amd64-20261227T014804Z-ba9b700d17ab.vhdx`,
+  its `.json` record carries the same digest
+  `ba9b700d17ab19ffa9237c827d03f353`,
+  and the old base went when no child disk named it.
+- Inside the base,
+  `cat /opt/mvm-dev-tools/manifest` starts with that digest;
+  `git --version`,
+  `node --version`,
+  `pants` and the other manifest tools answered from a `run-commit` checkout folder.
+- `run-commit --prefix hv --vcpus 2 --memory 2 -- 'uname -a; git log -1 --format=%h; ls package | head'`
+  on the new base:
+  setup 181.81 s,
+  checkout 160.45 s,
+  tools 0 s,
+  machine create 21.36 s,
+  command 0.01 s.
+  The old plain-base run of the same command on 2026-12-26 had
+  setup 144.66 s,
+  checkout 120.57 s,
+  tools about 24 s;
+  the base now skips the recipe install,
+  and the checkout time varies with the host's network.
+- A `run-commit` whose command named `pants` installed the workspace dependencies (`pants --version` selected the workspace preparation),
+  which took 3 min 26 s in the guest;
+  the new base does not change that rule,
+  which every backend shares.
+  A command that names neither a package nor a pinned tool starts no workspace install.

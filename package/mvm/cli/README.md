@@ -322,6 +322,15 @@ so no template is listed or saved from one run to the next.
 A second run therefore pays the full machine create from the base,
 the full anonymous checkout of the commit and every tool the command's preparation installs,
 rather than booting a prepared template.
+The Linux base itself carries the repository's dev tools from the shared recipe and the same package lists as the other Linux images.
+Its file name and `.json` record carry the recipe digest,
+`ubuntu-24.04-amd64-<UTC timestamp>-<digest12>.vhdx`,
+and a base older than one day or made from another recipe is baked again in the background unit `mvm-hyper-v-dev-tools-base-bake.service` beside the run that found it,
+while that run keeps using the standing base.
+The old base goes once a newer whole base is recorded and no child disk names it as its parent.
+`run-commit` installs the workspace dependencies only when its command names a package or a pinned tool,
+as the other backends do;
+a command that names neither starts no workspace install.
 `run-commit` boots a Linux machine;
 `--image windows` is not accepted by it.
 
