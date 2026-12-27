@@ -341,6 +341,7 @@ fn a_late_level_changes_only_its_row_and_keeps_the_scroll_place() {
             gain: Some(10_f32.powf(-0.6 / 20.0)),
         },
     );
+    let after = snapshot(&app);
     // A level for another file leaves this dialog unchanged.
     crate::ui_screen::apply_update(
         &app,
@@ -349,8 +350,7 @@ fn a_late_level_changes_only_its_row_and_keeps_the_scroll_place() {
             gain: Some(0.2),
         },
     );
-    assert_eq!(before, snapshot(&app));
-    let after = snapshot(&app);
+    assert_eq!(after, snapshot(&app));
     assert_eq!(before.len(), after.len());
     let changed: Vec<usize> = before
         .iter()
