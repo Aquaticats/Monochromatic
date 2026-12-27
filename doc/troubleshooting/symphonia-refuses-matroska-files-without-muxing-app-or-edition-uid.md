@@ -377,7 +377,8 @@ fixture untouched.
     which mkvmerge's chapter XML did not create).
 
 This covers all 25 missing-element `ok_or` messages in `symphonia-format-mkv-0.6.1/src/segment.rs`;
-22 were made and probed and the three listed above were not.
+22 were made and probed,
+and the three under "Not tried with invented fixtures" were not.
 
 ## Verified workarounds
 
@@ -620,7 +621,7 @@ cleanup); no fix is present on `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a4
    AI-assisted code PRs are discussed with disclosure requirements,
    but AI-written issue or comment
    text is explicitly disallowed.
-   Therefore the draft below is kept as a record and must not be filed as-is by this agent.
+   Therefore the draft under "Risk to the poster and draft" is kept as a record and must not be filed as-is by this agent.
 5. **Will they likely fix it?**
    No signal either way:
    no existing report,
@@ -722,7 +723,7 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
    auto-close,
    or trust-list automations were found.
 5. Re-run duplicate and work-in-progress searches:
-   run on 2026-12-26 as listed above;
+   run on 2026-12-26 with the queries under "Duplicate search and work in progress";
    no duplicate
    or in-progress fix.
 6. Run the draft's reproduction as written:

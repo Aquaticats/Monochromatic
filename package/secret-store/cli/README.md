@@ -356,6 +356,15 @@ That line has to stay below every other line that changes `PATH`.
   start it with `secret run`.
   All of its connections then lead to the service,
   so it can only reach websites.
+- It runs in a container and the site says that the key is wrong:
+  containers that you start from a terminal with stand-ins connect to websites by themselves.
+  So a stand-in that you pass into one is worth nothing there.
+- No website can be reached from a container:
+  `echo $CONTAINERS_CONF_OVERRIDE` shows whether you name settings of your own to Podman.
+  Those stay as they are,
+  so add `http_proxy = false` below `[containers]` in that file.
+  If nothing is shown,
+  type `secret install` again.
 - A firewall that asks about each program asks about `/usr/local/bin/secret`:
   the service makes the connections to websites for every shell with stand-ins.
   What you allow there counts for every program in it.
@@ -402,6 +411,9 @@ secret uninstall         # takes everything away but your secrets, also from the
   `age --decrypt --identity key NAME.with-a-copy.age` opens one without this program.
   It takes a recent `age`:
   1.3.1 can do it and 1.1.1 cannot.
+- `/usr/local/share/secret-store-for-containers.conf` tells Podman not to copy the address of the service into containers,
+  where it leads nowhere.
+  Only terminals with stand-ins name it.
 - `/usr/local/bin/secret` has a group of its own.
   The service gives real values only to a program with that group.
 - `secret-store-<number>.socket` starts `secret-store-<number>.service` when something needs it.

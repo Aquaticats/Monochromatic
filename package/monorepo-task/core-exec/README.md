@@ -994,15 +994,15 @@ Tests never reach a real desktop or a real GitHub:
 `src/daily-update-plugin-bundles.unit.test.ts` and
 `src/daily-update-plugin-bundles-failures.unit.test.ts` cover taking the plugin bundles for the update commit,
 `src/daily-update-issues.unit.test.ts` the issue and its publishing,
-`src/daily-update-notification.unit.test.ts` reads the notification's call on a private bus,
-where a process of its own posts it,
+`src/daily-update-notification.unit.test.ts` hands the notice to a stand-in for the posting library,
+whose own tests post on a private bus,
 and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with
 recording stand-ins for `gh`,
 `pants` and the compilers,
 and a notification service on a private bus,
 and fails when the run starts a check.
-The last two post to the notification package's recording service,
-so they need Cargo,
+That suite posts to the notification package's recording service,
+so it needs Cargo,
 `dbus-daemon` and that package built.
 The whole-path suite is opt-in,
 so a plain `test:unit` skips it.

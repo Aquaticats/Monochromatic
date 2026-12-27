@@ -1123,7 +1123,7 @@
     "src/daily-update-image-updates.unit.test.ts": 0,
     "src/daily-update-issues.unit.test.ts": 1000,
     "src/daily-update-merge-guard.unit.test.ts": 1000,
-    "src/daily-update-notification.unit.test.ts": 35000,
+    "src/daily-update-notification.unit.test.ts": 1000,
     "src/daily-update-offline-mirror-proof.unit.test.ts": 1000,
     "src/daily-update-patch-hold.unit.test.ts": 1000,
     "src/daily-update-peer-conflict.unit.test.ts": 1000,
