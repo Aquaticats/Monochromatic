@@ -85,6 +85,10 @@ modules:
       # One entry for each crate of Cargo.lock, with its checksum.
       - ../target/flatpak/cargo-sources.json
       # Without this the player reaches no session bus on a system with xdg-dbus-proxy before 0.1.6 (Ubuntu 24.04):
-      # no keyring, no notifications, no taskbar progress. A newer zbus in Cargo.lock stops the build here.
-      - type: patch
-        path: zbus-6.8.0-send-begin-after-the-replies.patch
+      # no keyring, no notifications, no taskbar progress. The folder of zbus carries its version, so the patch goes into
+      # whichever zbus 6 is there; when it no longer fits, src/flatpak_patch_of_zbus_tests.rs says so before a release.
+      - type: file
+        path: zbus-6-send-begin-after-the-replies.patch
+      - type: shell
+        commands:
+          - patch --strip=1 --fuzz=0 --directory="$(echo cargo/vendor/zbus-6.*)" < zbus-6-send-begin-after-the-replies.patch

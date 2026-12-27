@@ -102,6 +102,7 @@ export {
   type PlanInput,
 } from './ci-push-checks-plan.ts';
 export { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
+export * from './ci-push-checks-nightly-machines.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';
 export { RUN_LIST_PAGE_SIZE, } from './ci-push-checks-records-runs.ts';
 export { RECORDING_CONCLUSIONS, } from './ci-push-checks-records-run-list.ts';
@@ -240,6 +241,7 @@ export {
   type DriftCheck,
   type DriftCommand,
 } from './ci-push-checks-drift-check-logic.ts';
+export { MOST_NAMESPACE_LEGS, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 export {
   PLAN_JOB,
   QUICK_JOB,

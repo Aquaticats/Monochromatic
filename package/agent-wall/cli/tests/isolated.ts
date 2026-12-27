@@ -50,8 +50,11 @@ function client({ agent, hosts, bin }: { agent: string; hosts: string; bin: stri
     mkdirSync(dir, { mode: 0o700 });
   run(agent, ['--version'], env);
   try {
-    // The host fixtures have their own deadlines. This bound also covers a hung test runner.
-    run('node', ['--test', '--test-reporter=spec', hosts + '/' + agent + '/test.ts'], env, 120_000);
+    // Each adapter already has a private Node process. Keep failure details on the
+    // current stream even when a client fails before it establishes a connection.
+    run('node', [
+      '--test', '--test-isolation=none', '--test-reporter=tap', hosts + '/' + agent + '/test.ts',
+    ], env, 120_000);
   }
   finally {
     run('aw', ['shutdown'], env);
@@ -62,7 +65,7 @@ function client({ agent, hosts, bin }: { agent: string; hosts: string; bin: stri
 
 //region Validate the package that was copied into this image
 
-run('cargo', ['fmt', '--all', '--check'], clean);
+// The formatting is checked by the task format.rust.check, with the rustfmt.toml of the repository's root, which this image does not hold.
 run('cargo', ['clippy', '--locked', '--offline', '--all-targets', '--', '--deny', 'warnings'], clean);
 const release = process.argv.includes('--release');
 const profile = release ? ['--release'] : [];

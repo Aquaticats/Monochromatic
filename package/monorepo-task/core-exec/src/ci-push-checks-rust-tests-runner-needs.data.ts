@@ -99,8 +99,9 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'apt:fish',
       'apt:zsh',
+      'tool:pwsh',
     ],
-    reason: 'its tests start bash, fish and zsh with the shell hooks it writes',
+    reason: 'its tests start bash, fish, pwsh and zsh with the shell hooks it writes',
   },
   {
     folder: 'package/desktop-notification/core-rust',
@@ -257,7 +258,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/secret-store/cli',
-    needs: ['apt:fish', 'apt:zsh', 'tool:pwsh',],
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+      'tool:pwsh',
+    ],
     reason: 'its tests start fish, zsh and pwsh',
   },
   {

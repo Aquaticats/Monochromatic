@@ -142,16 +142,7 @@ so it needs a network connection that allows both.
 
 ```sh
 # package/music-player/search-core
-icu4x-datagen \
-  --format baked \
-  --pretty \
-  --locales @und \
-  --markers CollationRootV1 CollationTailoringV1 CollationDiacriticsV1 CollationJamoV1 \
-  CollationMetadataV1 CollationReorderingV1 CollationSpecialPrimariesV1 \
-  NormalizerNfcV1 NormalizerNfdDataV1 NormalizerNfdSupplementV1 NormalizerNfdTablesV1 \
-  NormalizerNfkdDataV1 NormalizerNfkdTablesV1 NormalizerUts46DataV1 \
-  LocaleLikelySubtagsLanguageV1 LocaleParentsV1 \
-  --out target/root-order-data
+icu4x-datagen --format baked --pretty --locales '@und' --markers CollationRootV1 CollationTailoringV1 CollationDiacriticsV1 CollationJamoV1 CollationMetadataV1 CollationReorderingV1 CollationSpecialPrimariesV1 NormalizerNfcV1 NormalizerNfdDataV1 NormalizerNfdSupplementV1 NormalizerNfdTablesV1 NormalizerNfkdDataV1 NormalizerNfkdTablesV1 NormalizerUts46DataV1 LocaleLikelySubtagsLanguageV1 LocaleParentsV1 --out target/root-order-data
 ```
 
 After generation,

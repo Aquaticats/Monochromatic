@@ -122,7 +122,7 @@ class AnalysisFailureWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.waitUntil { messages().isNotEmpty() }
         assertEquals(listOf(TRACK_LOAD_ERROR_ID), messages().map { message -> message.id })
-        assertEquals("Could not play Track 00.mp3.\nIts file could not be opened.", messages().single().text)
+        assertEquals("Could not play Track 00.mp3.\nNo sound could be read from it.", messages().single().text)
         assertEquals(0, analysisNodes())
     }
 }

@@ -2696,6 +2696,26 @@ class PlayerController(
         playCurrent(LoadOrigin.BACKWARD)
     }
 
+    // What:     `fun setVolume(volume: Float)` passes the app-volume gain to the engine.
+    // Why:      Settings hears the slider while it moves, and the controller is the one layer holding the engine
+    //           there; the persisted percentage is saved by the host when the drag ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function setVolume(volume: number): void { this.engine.setVolume(volume); }
+    // ```
+    /** Passes the app-volume linear [volume] gain to the engine at once. */
+    fun setVolume(volume: Float) {
+        // What:     hand the gain to the engine without waiting for a track change.
+        // Why:      the native callback ramps it quickly so the slider is heard while it moves (D194).
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // engine.setVolume(volume);
+        // ```
+        engine.setVolume(volume)
+    }
+
     // What:     `fun setPlaybackMode(mode: PlaybackMode) { ... }` declares a public method taking
     //           a `PlaybackMode` enum, block body, `Unit`.
     // Why:      Change shuffle/scope, keeping the current track current.

@@ -473,6 +473,15 @@ impl<File> Counted<File> {
     }
 }
 
+/// The open file's own questions.
+impl Counted<std::fs::File> {
+    /// The open file's metadata,
+    /// such as its length.
+    pub(crate) fn metadata(&self) -> std::io::Result<std::fs::Metadata> {
+        return self.file.metadata();
+    }
+}
+
 /// Reading through to the file.
 impl<File: Read> Read for Counted<File> {
     /// Refuse while the drive leaves,

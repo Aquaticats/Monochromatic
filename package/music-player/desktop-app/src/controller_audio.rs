@@ -194,6 +194,7 @@ impl Controller {
             invert_theme: stored.invert_theme,
             text_sizes: stored.text_sizes,
             memory_limit_mb: stored.memory_limit_mb,
+            app_volume_percent: stored.app_volume_percent,
         };
     }
 

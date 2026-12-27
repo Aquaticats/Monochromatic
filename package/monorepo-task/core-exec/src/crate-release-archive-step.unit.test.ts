@@ -83,6 +83,7 @@ const plan = await planPublish({
   },
   dryRun: true,
   tagExists: async () => ({ found: true, value: false }),
+  repositoryFiles: { filesOf: () => ({ pinFiles: [], lockDirectories: [] }) },
 });
 process.stdout.write(JSON.stringify(plan.builds));
 `;
