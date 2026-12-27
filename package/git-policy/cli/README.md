@@ -5242,11 +5242,12 @@ and called from the forwarded command's lifecycle in
 `src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/deciding_what_a_wrapped_command_does.rs`,
 after configuration and the shadow sweep,
 before the commit path and before the child Git starts.
-The use that call adds,
-this crate's folder of unanswered requests used by `src/asking_the_commit_service_to_save_a_commit/choosing_which_git_each_start_runs/, src/extra_working_folders_for_one_project/reading_the_wrapper_words_out_of_one_invocation/, src/rules_about_what_a_command_may_do/rules_about_where_a_command_may_run/, src/running_the_real_git_program/deciding_whether_one_path_entry_is_the_real_git/, src/running_the_real_git_program/running_a_git_command_reading_its_answers_and_naming_git_processes/, src/running_the_real_git_program/the_decisions_records_and_answer_of_one_git_step/, src/running_the_real_git_program/the_git_repository_and_worktree_one_command_works_on/, src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/, src/understanding_the_git_command_you_typed/spellings_that_switch_the_wrapper_off/, src/understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/, src/understanding_the_git_command_you_typed/what_each_git_command_accepts/, src/waits_logs_names_and_checksums_used_everywhere/environment_variables_for_git_children/, src/waits_logs_names_and_checksums_used_everywhere/the_chain_of_starts_and_the_cached_git_version/, src/waits_logs_names_and_checksums_used_everywhere/the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run/, src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/`,
-is one `rust/folder-uses-links` finding no line of the layout allow list may record,
-and the record's amendment of 2026-11-28 lets such a wiring merge with its finding unrecorded
+The use that call adds is one `rust/folder-uses-links` finding,
+which no line of the layout allow list may record;
+the record's amendment of 2026-11-28 lets such a wiring merge with its finding unrecorded
 (`doc/decision/cli-git-layout-rules-on-with-a-shrinking-allow-list.md`).
+[The check before a command and the retry schedule](SPEC.md#the-check-before-a-command-and-the-retry-schedule) in `SPEC.md`
+lists the folders that use it and why the package's lint reports one finding.
 
 The cost of that check was measured before it shipped,
 by building the wrapper twice from one commit,
