@@ -226,22 +226,13 @@ use crate::sound_output_thread_priority::SoundThreadTask;
 /// ```
 pub const FILL_FRAMES_FLOOR: usize = 2_048;
 
-/// What:
-///     `Option<String>` is an owned text or nothing.
-///     `.ok()?` turns an error into nothing and leaves.
-///     `.id()` asks the device for its lasting name,
-///     `.to_string()` prints it.
-/// Why:
-///     The name of what plays now is compared with the list later.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function defaultOutputName(): string | undefined
-/// ```
-/// The default output's lasting name on systems without a Windows route name.
+/// The lasting name of the default output on systems where Windows does not name the route.
+#[cfg(not(target_os = "windows"))]
 #[path = "output_cpal_default_name.rs"]
 mod default_name;
-/// The name helper used when the stream opens.
+/// Read when a stream opens,
+/// and compared later with what plays then.
+#[cfg(not(target_os = "windows"))]
 use default_name::default_output_name;
 
 /// What:
