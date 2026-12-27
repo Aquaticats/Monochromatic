@@ -8197,7 +8197,7 @@ The next pass prunes nothing, so the objects only kept references reach stay at 
 ```
 
 The reading of this repository on 2026-11-12 is in the
-[kept-references note](doc/troubleshooting/cli-git-kept-references-are-pruned-by-size-and-age.md).
+[kept-references note](../../../doc/troubleshooting/cli-git-kept-references-are-pruned-by-size-and-age.md).
 
 The worktree's service moves the branch when the lock goes,
 and a command in that worktree settles it otherwise,
