@@ -1,0 +1,228 @@
+//! Reads a sound file's header once:
+//! format,
+//! tags,
+//! pictures and chapters,
+//! never its sound.
+
+/// Import the codec parameters enum.
+use symphonia::core::codecs::CodecParameters;
+/// Import the limit type for metadata caps.
+use symphonia::core::common::Limit;
+/// Import the attachment type for image attachments.
+use symphonia::core::formats::Attachment;
+/// Import the format options type.
+use symphonia::core::formats::FormatOptions;
+/// Import the format reader trait.
+use symphonia::core::formats::FormatReader;
+/// Import the audio track type check.
+use symphonia::core::formats::TrackType;
+/// Import the format probe hint.
+use symphonia::core::formats::probe::Hint;
+/// Import the media source trait.
+use symphonia::core::io::MediaSource;
+/// Import the buffered media source stream.
+use symphonia::core::io::MediaSourceStream;
+/// Import the metadata revision type collected from every revision.
+use symphonia::core::meta::MetadataRevision;
+/// Import the metadata options type carrying the memory caps.
+use symphonia::core::meta::MetadataOptions;
+/// Import the duration type for header lengths.
+use symphonia::core::units::Duration;
+/// Import the time base type for header lengths.
+use symphonia::core::units::TimeBase;
+/// Import the public facts type built by this module.
+use crate::public_types::AudioFileFacts;
+/// Import the chapter collector.
+use crate::chapter_facts::collect_chapters;
+/// Import the picture facts and collector.
+use crate::picture_facts::{
+    PictureFacts,
+    collect_pictures,
+    media_type_name,
+};
+/// Import the tag record type and collector.
+use crate::tags::{
+    TagRecord,
+    collect_tags,
+};
+/// Import the format and codec name helpers.
+use crate::words::{
+    codec_display_name,
+    format_display_name,
+};
+
+/// Largest decoded tag the reader keeps:
+/// 256 KiB of text;
+/// longer tags are skipped by symphonia.
+const TAG_BYTES_LIMIT: usize = 256 * 1024;
+/// Largest picture the reader accepts while counting its bytes:
+/// 16 MiB;
+/// larger pictures are skipped by symphonia.
+const VISUAL_BYTES_LIMIT: usize = 16 * 1024 * 1024;
+
+/// Reads the header,
+/// the tags,
+/// what is told about pictures,
+/// and the chapters.
+/// Never decodes sound.
+pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Option<AudioFileFacts> {
+    let mut hint: Hint = Hint::new();
+    if let Some(ext) = extension {
+        hint.with_extension(ext);
+    }
+    // MetadataOptions carries the two caps the readers offer: limit_tag_bytes skips any tag whose decoded text
+    // is over 256 KiB, and limit_visual_bytes skips any picture over 16 MiB. Both stay bounded for long tags.
+    let metadata_options: MetadataOptions = MetadataOptions::default()
+        .limit_tag_bytes(Limit::Maximum(TAG_BYTES_LIMIT))
+        .limit_visual_bytes(Limit::Maximum(VISUAL_BYTES_LIMIT));
+    let stream = MediaSourceStream::new(source, Default::default());
+    let mut format = symphonia::default::get_probe()
+        .probe(&hint, stream, FormatOptions::default(), metadata_options)
+        .ok()?;
+
+    let format_info = *format.format_info();
+    let media_info = *format.media_info();
+    let tracks = format.tracks().to_vec();
+    let chapters = format.chapters().cloned();
+    let mut pictures: Vec<PictureFacts> = Vec::new();
+    collect_image_attachments(format.attachments(), &mut pictures);
+    let revisions = collect_revisions(format.as_mut());
+
+    let audio_track = tracks
+        .iter()
+        .find(|track| track.track_type() == Some(TrackType::Audio));
+    let audio_params = audio_track.and_then(|track| match &track.codec_params {
+        Some(CodecParameters::Audio(params)) => Some(params),
+        _ => None,
+    });
+    let codec_name = audio_params
+        .map(|params| codec_display_name(params.codec))
+        .filter(|name| !name.is_empty());
+    let bits_per_sample =
+        audio_params.and_then(|params| params.bits_per_sample.or(params.bits_per_coded_sample));
+    let sample_rate = audio_params.and_then(|params| params.sample_rate);
+    let channels = audio_params.and_then(|params| params.channels.as_ref().map(|c| c.count()));
+    let mut duration_secs = duration_of(media_info.time_base, media_info.duration);
+    if duration_secs.is_none() {
+        if let Some(track) = audio_track {
+            duration_secs = duration_of(track.time_base, track.duration);
+            if duration_secs.is_none() {
+                duration_secs = match (track.num_frames, sample_rate) {
+                    (Some(frames), Some(rate)) if rate != 0 => {
+                        Some(frames as f64 / f64::from(rate))
+                    }
+                    _ => None,
+                };
+            }
+        }
+    }
+
+    let format_name = format_display_name(format_info.short_name, codec_name.as_deref());
+    let mut tag_records: Vec<TagRecord> = Vec::new();
+    let audio_id = audio_track.map(|track| u64::from(track.id));
+    for revision in revisions.iter() {
+        collect_tags(&revision.media.tags, &mut tag_records);
+        collect_pictures(&revision.media.visuals, &mut pictures);
+        for per_track in revision.per_track.iter() {
+            if Some(per_track.track_id) == audio_id {
+                collect_tags(&per_track.metadata.tags, &mut tag_records);
+                collect_pictures(&per_track.metadata.visuals, &mut pictures);
+            }
+        }
+    }
+
+    let mut chapter_facts = Vec::new();
+    if let Some(group) = chapters.as_ref() {
+        collect_chapters(group, &mut chapter_facts);
+    }
+    chapter_facts.sort_by(|left, right| left.start_secs.total_cmp(&right.start_secs));
+
+    return Some(AudioFileFacts {
+        format_name,
+        bits_per_sample,
+        sample_rate,
+        channels,
+        duration_secs,
+        tag_records,
+        pictures,
+        chapters: chapter_facts,
+    });
+}
+
+/// Takes every metadata revision,
+/// media and per-track,
+/// in log order.
+fn collect_revisions(format: &mut dyn FormatReader) -> Vec<MetadataRevision> {
+    let mut revisions: Vec<MetadataRevision> = Vec::new();
+    let mut metadata = format.metadata();
+    loop {
+        if let Some(revision) = metadata.current() {
+            revisions.push(revision.clone());
+        }
+        if metadata.is_latest() {
+            break;
+        }
+        metadata.pop();
+    }
+    return revisions;
+}
+
+/// Adds image attachments as pictures,
+/// without keeping their data.
+fn collect_image_attachments(attachments: &[Attachment], pictures: &mut Vec<PictureFacts>) {
+    for attachment in attachments {
+        let Attachment::File(file) = attachment else {
+            continue;
+        };
+        let media_type = file.media_type.as_deref().unwrap_or("");
+        let lowered = media_type.to_ascii_lowercase();
+        let named = file.name.to_ascii_lowercase();
+        let is_image = lowered.starts_with("image/")
+            || named.ends_with(".jpg")
+            || named.ends_with(".jpeg")
+            || named.ends_with(".png")
+            || named.ends_with(".gif")
+            || named.ends_with(".webp");
+        if !is_image {
+            continue;
+        }
+        let format = if media_type.is_empty() {
+            format_from_name(&named)
+        } else {
+            media_type_name(media_type)
+        };
+        pictures.push(PictureFacts {
+            kind: "Picture".to_string(),
+            format,
+            width: None,
+            height: None,
+            bytes: file.data.len(),
+        });
+    }
+}
+
+/// Guesses a picture format from a file name when the attachment states no media type.
+fn format_from_name(name: &str) -> String {
+    if name.ends_with(".png") {
+        return "PNG".to_string();
+    }
+    if name.ends_with(".gif") {
+        return "GIF".to_string();
+    }
+    if name.ends_with(".webp") {
+        return "WebP".to_string();
+    }
+    return "JPEG".to_string();
+}
+
+/// Converts a container time base and duration into seconds when both are present.
+fn duration_of(time_base: Option<TimeBase>, duration: Option<Duration>) -> Option<f64> {
+    let base = time_base?;
+    let length = duration?;
+    let time = base.calc_duration(length)?;
+    let seconds = time.as_secs_f64();
+    if seconds.is_finite() && seconds >= 0.0 {
+        return Some(seconds);
+    }
+    return None;
+}
