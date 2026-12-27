@@ -1183,10 +1183,12 @@ await describe({
             host: world.alias,
             name: 'base-gone',
           },);
+          // oxlint-disable-next-line no-await-in-loop -- one look for the pause gate per wait step, within the test's own timeout
           while (!await pathStands(reached,))
             // oxlint-disable-next-line no-await-in-loop -- one look for the pause gate per wait step
             await delay(20,);
-          await rm(join(world.root, 'base',), { force: true, recursive: true, },);
+          const goneBase = join(world.root, 'base',);
+          await rm(goneBase, { force: true, recursive: true, },);
           await writeFile(release, 'go',);
           await creating;
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
@@ -1195,8 +1197,9 @@ await describe({
           },);
           expect(note,).toBeDefined();
           expect(note?.state,).toBe('ready',);
-          expect(await pathStands(join(note?.folder ?? '', 'base-gone.utm',),),).toBe(true,);
-          expect(await pathStands(join(world.root, 'base',),),).toBe(false,);
+          const machineBundle = join(note?.folder ?? '', 'base-gone.utm',);
+          expect(await pathStands(machineBundle,),).toBe(true,);
+          expect(await pathStands(goneBase,),).toBe(false,);
         },);
       },
       timeout: 60_000,
