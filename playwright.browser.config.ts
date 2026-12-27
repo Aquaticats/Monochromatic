@@ -13,10 +13,17 @@ const isCi = Boolean(process.env
   .CI,);
 
 /**
+ The browser suite's active-package selection.
+ */
+const {
+  testDir,
+  testIgnore,
+  testMatch,
+} = activePackageTestSelection({ suffix: '.browser.test.ts', },);
+
+/**
  Browser Playwright configuration with an explicit public export type for isolated declarations.
  */
-const { testDir, testIgnore, testMatch, } = activePackageTestSelection({ suffix: '.browser.test.ts', },);
-
 const config: PlaywrightTestConfig = defineConfig({
   testDir,
   testMatch,
