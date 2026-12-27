@@ -170,8 +170,7 @@ const LOOKS_FOR_A_LAUNCHER_RECORD: u32 = 2;
 /// Changes each name made under a fresh runtime folder needs:
 /// the folder that holds every start's name,
 /// this start's own folder,
-/// and the link inside it that names the started program
-/// are each made once.
+/// and the link inside it that names the started program are each made once.
 /// A start that replaces this process with pnpm leaves them for the next start's sweep.
 const MADE_ONCE: u32 = 1;
 
