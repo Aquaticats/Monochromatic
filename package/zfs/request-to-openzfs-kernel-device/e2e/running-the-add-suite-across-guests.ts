@@ -311,7 +311,14 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   /**
    Every test the whole suite contains, before narrowing.
    */
-  const wholeTestCount: number = archiveAndNames.wholeNames.length;
+  const wholeNames: readonly string[] = archiveAndNames.wholeNames;
+  /**
+   How many tests the whole suite contains, before narrowing.
+   */
+  const wholeTestCount: number = wholeNames.length;
+  /**
+   The combined log and its summary.
+   */
   const merged = mergeAddSuiteLogs({
     parts: results.map(function logOf(result: GuestShareResult,): AddSuitePartLog {
       return result.log;

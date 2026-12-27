@@ -40,4 +40,30 @@ export function narrowAddSuiteTests({
   return selected;
 }
 
+/**
+ The words a narrowed run adds to its summary so it cannot read like a whole one.
+
+ @param expectedCount - the tests this run selected
+
+ @param wholeTestCount - every test the whole suite holds
+
+ @returns the extra summary words, or empty text
+
+ @example
+ ```ts
+ narrowedWordsOf({ expectedCount: 1, wholeTestCount: 75 });
+ ```
+ */
+export function narrowedWordsOf({
+  expectedCount,
+  wholeTestCount,
+}: {
+  readonly expectedCount: number;
+  readonly wholeTestCount?: number;
+},): string {
+  if ((wholeTestCount === undefined) || (wholeTestCount <= expectedCount))
+    return '';
+  return `, only ${expectedCount} of ${wholeTestCount} tests ran`;
+}
+
 //endregion Narrowing the test list

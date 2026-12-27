@@ -31,6 +31,11 @@ import {
  @param suiteOnly - the word `--suite-only` named, absent for every test
 
  @returns the archive outcome, the selected names and every listed name
+
+ @example
+ ```ts
+ await archiveAndNamesOf({ archivePromise, buildDirectory, fallbackNames });
+ ```
  */
 export async function archiveAndNamesOf({
   archivePromise,
@@ -90,6 +95,11 @@ export async function archiveAndNamesOf({
  @param archiveAndNames - the shared archive outcome and names
 
  @returns every listed test name
+
+ @example
+ ```ts
+ await namesOf(archiveAndNames);
+ ```
  */
 export async function namesOf(archiveAndNames: Promise<{
   readonly outcome: ArchiveOutcome;

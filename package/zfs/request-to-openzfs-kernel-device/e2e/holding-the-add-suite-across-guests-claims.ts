@@ -109,6 +109,23 @@ const SAMPLE_RECORD_MISSING = SAMPLE_RECORD_SPLIT.missing;
 //region The add-suite claims
 
 /**
+ Whether `run` refuses by throwing.
+
+ @param run - the call expected to refuse
+
+ @returns whether it threw
+ */
+function didRefuse(run: () => void,): boolean {
+  try {
+    run();
+    return false;
+  }
+  catch (error) {
+    return ((typeof error) === 'object');
+  }
+}
+
+/**
  Hold every static claim for the add-suite step, its split and logs, the guest-share claims and the two old faults.
 
  @param folder - the check's own home folder, under which the stand-in shares work
@@ -278,19 +295,6 @@ export async function holdTheAddSuiteClaims({
       && (cutOffFailedNames.length === 0)
       && (cutOffNeverRanNames.join(',',) === 'zfs_add_guest::b'),
   },);
-  /**
-   Whether `run` refuses by throwing.
-   */
-  function didRefuse(run: () => void,): boolean {
-    try {
-      run();
-      return false;
-    }
-    catch (error) {
-      void error;
-      return true;
-    }
-  }
   /**
    The narrowed combined log.
    */

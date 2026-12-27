@@ -8,9 +8,9 @@
  ```
  */
 
-// oxlint-disable-next-line test-import/require-eventual-artifact -- why: this recipe module is source run by the recipe itself, not an artifact test; config: the e2e recipe's test-import rule only exempts check files, and the AppArmor profile helper is shared recipe source
 import {
   refuseZedDenialsLines,
+// oxlint-disable-next-line test-import/require-eventual-artifact -- why: this recipe module is source run by the recipe itself, not an artifact test; config: the e2e recipe's test-import rule only exempts check files, and the AppArmor profile helper is shared recipe source
 } from './apparmor-zed-profile.ts';
 
 /**

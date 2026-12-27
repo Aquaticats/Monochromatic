@@ -101,7 +101,10 @@ export async function runSuiteShare({
    The round numbers the guest shell loop walks.
    */
   const rounds: string = Array.from({ length: repeats, },)
-    .map(function roundOf(_unused: unknown, index: number,): string {
+    .map(function roundOf(
+      _unused: unknown,
+      index: number,
+    ): string {
       return String(index + 1,);
     },)
     .join(' ',);
