@@ -290,6 +290,41 @@ pub fn publish(
     };
 }
 
+/// What:
+///  Why one workspace's filling failed,
+///  and whether the failure is the source build directory being absent.
+/// Why:
+///  The service retries a filling whose source disappeared,
+///  and decides that from the error kind found beside the source rather than from message text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FillFailure = { reason: string; sourceMissing: boolean };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FillFailure {
+    /// The words the person reads.
+    pub reason: String,
+    /// Whether the source build directory was absent when its clone failed.
+    pub source_missing: bool,
+}
+
+impl FillFailure {
+    /// A failure that is not a missing source.
+    fn other(reason: String) -> FillFailure {
+        return FillFailure {
+            reason,
+            source_missing: false,
+        };
+    }
+}
+
+impl From<String> for FillFailure {
+    fn from(reason: String) -> FillFailure {
+        return FillFailure::other(reason);
+    }
+}
+
 /// What a workspace's filling cloned,
 /// when it cloned a source build directory.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -348,6 +383,21 @@ pub async fn fill_one_with_stats(
     fill: &Fill,
     entry: &PrewarmEntry,
 ) -> Result<(Filled, FillingStats), String> {
+    return match fill_one_with_stats_classified(fill, entry).await {
+        Ok(value) => Ok(value),
+        Err(failure) => Err(failure.reason),
+    };
+}
+
+/// What:
+///  `fill_one_with_stats` with whether the failure was an absent source build directory.
+/// Why:
+///  The service retries only an absent source,
+///  and reads that kind here where the clone failed.
+pub async fn fill_one_with_stats_classified(
+    fill: &Fill,
+    entry: &PrewarmEntry,
+) -> Result<(Filled, FillingStats), FillFailure> {
     // A destination that exists is a build that got there first: the worktree keeps everything it made. A filling of this
     //  workspace that was killed after it published left its marker and an empty staging copy beside that directory, and
     //  this job's marker is the proof those names are its own, so the next filling gives them back.
@@ -365,7 +415,7 @@ pub async fn fill_one_with_stats(
         },
         None => names_for(entry.to.as_path(), fill.write)?,
     };
-    let filled: Result<(Filled, FillingStats), String> =
+    let filled: Result<(Filled, FillingStats), FillFailure> =
         fill_the_staging(fill, entry, &names).await;
     give_back(&names);
     return filled;
@@ -410,13 +460,13 @@ async fn fill_the_staging(
     fill: &Fill,
     entry: &PrewarmEntry,
     names: &TheNames,
-) -> Result<(Filled, FillingStats), String> {
+) -> Result<(Filled, FillingStats), FillFailure> {
     let mut stats: FillingStats = FillingStats::default();
     if entry.staged_in.is_none() {
         let Some(from) = entry.from.as_ref() else {
-            return Err(String::from(
+            return Err(FillFailure::other(String::from(
                 "a filling that clones was handed no source build directory, so nothing was cleaned",
-            ));
+            )));
         };
         // What the new worktree cannot use is left out before it is cloned; the clean still runs on the copy.
         let not_cloned: WhatTheCloneLeavesOut = what_the_clone_leaves_out(
@@ -424,6 +474,7 @@ async fn fill_the_staging(
             entry.root.as_path(),
             entry.members.as_slice(),
             fill.limits,
+            from.as_path(),
         )
         .await;
         let made: Result<Cloned, String> = clone_tree_awaiting(
@@ -438,10 +489,15 @@ async fn fill_the_staging(
             Ok(cloned) => cloned,
             Err(reason) => {
                 let _removed = remove_if_any(names.staging.as_path());
-                return Err(format!(
-                    "the build state of {} could not be cloned ({reason})",
-                    from.display()
-                ));
+                let source_missing: bool = std::fs::metadata(from.as_path())
+                    .is_err_and(|error| return error.kind() == std::io::ErrorKind::NotFound);
+                return Err(FillFailure {
+                    reason: format!(
+                        "the build state of {} could not be cloned ({reason})",
+                        from.display()
+                    ),
+                    source_missing,
+                });
             }
         };
         stats = FillingStats {
@@ -490,7 +546,7 @@ async fn fill_the_staging(
     if !matches!(run.end, ToolEnd::Succeeded) {
         let _removed = remove_if_any(names.staging.as_path());
         let reason: String = end_reason(&run.end);
-        return Err(format!(
+        return Err(FillFailure::other(format!(
             "the copy of {} could not be cleaned ({reason}), so nothing was published and everything staged for it was removed. The clean itself \
              never writes the worktree's {LOCK_FILE} (`{LOCK_FLAG}`): a lock it refuses is resolved by Cargo first, and the checked-out bytes go \
              back over bytes only that resolution wrote, so a write of yours stays yours. {}",
@@ -500,7 +556,7 @@ async fn fill_the_staging(
                 .unwrap_or(names.staging.as_path())
                 .display(),
             what_to_do_next(entry, reason.as_str()),
-        ));
+        )));
     }
     return match publish(names.staging.as_path(), entry.to.as_path()) {
         Ok(true) => Ok((Filled::Published, stats)),
@@ -510,7 +566,7 @@ async fn fill_the_staging(
         }
         Err(reason) => {
             let _removed = remove_if_any(names.staging.as_path());
-            Err(reason)
+            Err(FillFailure::other(reason))
         }
     };
 }

@@ -40,8 +40,15 @@ use crate::repairing_installed_packages::package_repair_command_answers::{
     ToolEnd,
     ToolRun,
 };
+/// Import the reading of the worktree's lock and the names and versions it lists.
+use crate::repairing_installed_packages::package_repair_prewarm_job_lock_packages::{
+    LockPackages,
+    packages_in_lock,
+};
 /// Import the log tag the filling's lines carry.
 use crate::repairing_installed_packages::package_repair_prewarm_job_names::TAG;
+/// Import the choice of the newest usable unit folder for every profile and package.
+use crate::repairing_installed_packages::package_repair_prewarm_job_newest_unit_folders::stale_unit_folders_within_the_budget;
 /// What:
 ///  `BTreeSet` is a sorted set from the standard library,
 ///  the sibling of `HashSet`,
@@ -76,7 +83,7 @@ const UNITS_BY_PACKAGE: &str = "build";
 const PROFILE_LOCKS: [&str; 2] = [".cargo-build-lock", ".cargo-lock"];
 
 /// What:
-///  The names the clone leaves out beside every `incremental` folder.
+///  The names and unit folders the clone leaves out beside every `incremental` folder.
 /// Why:
 ///  A value,
 ///  because the walk runs as a job of the blocking pool,
@@ -84,13 +91,22 @@ const PROFILE_LOCKS: [&str; 2] = [".cargo-build-lock", ".cargo-lock"];
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhatTheCloneLeavesOut = { localPackages: Set<string> };
+/// type WhatTheCloneLeavesOut = { localPackages: Set<string>; packagesInTheLock: Set<string>; hasALock: boolean; staleUnitFolders: Set<string> };
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct WhatTheCloneLeavesOut {
     /// The names of the local packages,
     /// whose package folders are not cloned.
     pub local_packages: BTreeSet<String>,
+    /// The package names the worktree's lock lists,
+    /// whose package folders alone the clone may keep.
+    pub packages_in_the_lock: BTreeSet<String>,
+    /// Whether a lock was read;
+    /// without one no package folder is left out by its name.
+    pub has_a_lock: bool,
+    /// The unit folders that stand beside a newer result of the same unit,
+    /// or whose package version the current lock no longer names.
+    pub stale_unit_folders: BTreeSet<PathBuf>,
 }
 
 /// What:
@@ -151,8 +167,8 @@ impl WhatTheCloneLeavesOut {
         if name == INCREMENTAL && is_a_profile_folder(source.join(parent).as_path()) {
             return true;
         }
-        if !self.local_packages.contains(name) {
-            return false;
+        if self.stale_unit_folders.contains(relative) {
+            return true;
         }
         if parent.file_name().and_then(std::ffi::OsStr::to_str) != Some(UNITS_BY_PACKAGE) {
             return false;
@@ -160,7 +176,13 @@ impl WhatTheCloneLeavesOut {
         let Some(profile) = parent.parent() else {
             return false;
         };
-        return is_a_profile_folder(source.join(profile).as_path());
+        if !is_a_profile_folder(source.join(profile).as_path()) {
+            return false;
+        }
+        if self.local_packages.contains(name) {
+            return true;
+        }
+        return self.has_a_lock && !self.packages_in_the_lock.contains(name);
     }
 }
 
@@ -237,13 +259,14 @@ pub fn path_package_names(metadata: &str) -> Result<BTreeSet<String>, String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function whatTheCloneLeavesOut(cargo, root, members, limits): Promise<WhatTheCloneLeavesOut>;
+/// async function whatTheCloneLeavesOut(cargo, root, members, limits, source): Promise<WhatTheCloneLeavesOut>;
 /// ```
 pub(super) async fn what_the_clone_leaves_out(
     cargo: &Path,
     root: &Path,
     members: &[String],
     limits: ToolLimits,
+    source: &Path,
 ) -> WhatTheCloneLeavesOut {
     let arguments: Vec<OsString> = ["metadata", "--offline", "--locked", "--format-version", "1"]
         .iter()
@@ -280,8 +303,17 @@ pub(super) async fn what_the_clone_leaves_out(
             .as_str(),
         ),
     }
+    let lock: LockPackages = std::fs::read_to_string(root.join("Cargo.lock")).map_or_else(
+        |_| return LockPackages::default(),
+        |text| return packages_in_lock(text.as_str()),
+    );
+    let stale: BTreeSet<PathBuf> =
+        stale_unit_folders_within_the_budget(source, &local_packages, &lock).await;
     return WhatTheCloneLeavesOut {
         local_packages,
+        packages_in_the_lock: lock.names,
+        has_a_lock: lock.has_lock,
+        stale_unit_folders: stale,
     };
 }
 
