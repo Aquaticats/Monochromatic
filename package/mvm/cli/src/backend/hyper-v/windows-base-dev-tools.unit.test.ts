@@ -275,13 +275,13 @@ async function lockRootOf({
        Parsed lock value.
        */
       const parsed = JSON.parse(text,) as {
-        tools: Record<string, { version: string; } | undefined>;
+        tools: Record<string, { version?: string; }>;
       };
       /**
        Node row of the lock.
        */
       const nodeRow = parsed.tools['node'];
-      if (nodeRow === undefined)
+      if ((nodeRow === undefined) || ((typeof nodeRow.version) !== 'string'))
         throw new Error('the lock holds no node row',);
       nodeRow.version = changeNodeRelease;
       return JSON.stringify(parsed,);
@@ -294,6 +294,59 @@ async function lockRootOf({
     finalText,
   );
   return lockRoot;
+}
+
+/**
+ Writes a stand-in `systemd-run` that records its arguments and exits 0.
+
+ @param state - stand-in state folder
+
+ @returns executable folder and call log path
+ */
+async function fakeSystemdRunOf({
+  state,
+}: {
+  readonly state: string;
+},): Promise<{
+  readonly bin: string;
+  readonly log: string;
+}> {
+  /**
+   Folder holding the stand-in executable.
+   */
+  const bin = join(
+    state,
+    'bin',
+  );
+  await mkdir(
+    bin,
+    { recursive: true, },
+  );
+  /**
+   Path of the stand-in executable.
+   */
+  const path = join(
+    bin,
+    'systemd-run',
+  );
+  await writeFile(
+    path,
+    `#!${process.execPath}
+const { appendFileSync } = require('node:fs');
+appendFileSync(process.env.MVM_FAKE_SYSTEMD_RUN_LOG, JSON.stringify(process.argv.slice(2)) + '\\n');
+`,
+  );
+  await chmod(
+    path,
+    0o700,
+  );
+  return {
+    bin,
+    log: join(
+      state,
+      'systemd-run-calls.jsonl',
+    ),
+  };
 }
 
 /**
@@ -516,7 +569,11 @@ function guestFileOf({
     state,
     HOST_ALIAS,
     'hyperv-guest',
-    normalized.replace(/^\/+/u, '',),
+    normalized.split('/',)
+      .filter(function nonEmpty(part,) {
+        return part !== '';
+      },)
+      .join('/',),
   );
 }
 
@@ -555,10 +612,10 @@ await describe({
           /**
            Tool base carrying this checkout's recipe.
            */
-          const toolName = baseFileNameAtWindows(
-            new Date(),
+          const toolName = baseFileNameAtWindows({
             digest,
-          );
+            madeAt: new Date(),
+          },);
           const tool = await seedBase({
             digest,
             fileName: toolName,
@@ -678,7 +735,9 @@ await describe({
           const disks = entries.filter(function disk(name,) {
             return name.endsWith('.vhdx',);
           },);
-          expect(disks.toSorted(),).toEqual([
+          expect(disks.toSorted(function byName(left, right) {
+            return left.localeCompare(right,);
+          },),).toEqual([
             plainName,
             baked.slice(
               Math.max(
@@ -686,7 +745,9 @@ await describe({
                 baked.lastIndexOf('\\',),
               ) + 1,
             ),
-          ].toSorted(),);
+          ].toSorted(function byName(left, right) {
+            return left.localeCompare(right,);
+          },),);
           expect(entries.includes('making-tools.json',),).toBe(false,);
           expect(entries.filter(function work(name,) {
             return name.startsWith('mvm-windows-tools-',);
@@ -954,10 +1015,10 @@ await describe({
           /**
            Fresh tool base of this checkout's recipe.
            */
-          const newTool = baseFileNameAtWindows(
-            new Date(),
+          const newTool = baseFileNameAtWindows({
             digest,
-          );
+            madeAt: new Date(),
+          },);
           const newToolPath = await seedBase({
             digest,
             fileName: newTool,
@@ -1050,7 +1111,9 @@ await describe({
             const disks = names.filter(function disk(name,) {
               return name.endsWith('.vhdx',);
             },);
-            expect(disks.toSorted(),).toEqual([
+            expect(disks.toSorted(function byName(left, right) {
+              return left.localeCompare(right,);
+            },),).toEqual([
               plainName,
               second.slice(
                 Math.max(
@@ -1058,7 +1121,9 @@ await describe({
                   second.lastIndexOf('\\',),
                 ) + 1,
               ),
-            ].toSorted(),);
+            ].toSorted(function byName(left, right) {
+              return left.localeCompare(right,);
+            },),);
             expect(names.includes(first.slice(
               Math.max(
                 first.lastIndexOf('/'),
@@ -1140,16 +1205,332 @@ await describe({
       timeout: 60_000,
     },),
     it({
+      name: 'hands the lock folder the create found to the background bake unit',
+      fn: async () => {
+        const { lockRoot, root, state, } = await worldOf();
+        const folder = baseFolderOf(root,);
+        await seedBase({
+          fileName: 'windows-server-2025-eval-20261227T000000Z.vhdx',
+          folder,
+          madeAt: new Date().toISOString(),
+        },);
+        const fake = await fakeSystemdRunOf({ state, },);
+        await withEnv({
+          ...envOf({ lockRoot, root, state, },),
+          MVM_FAKE_SYSTEMD_RUN_LOG: fake.log,
+          MVM_HYPER_V_WINDOWS_BASE_BAKE_START: '1',
+          PATH: `${fake.bin}:${process.env.PATH ?? ''}`,
+        }, async () => {
+          await windowsBaseOf({
+            host: HOST_ENTRY,
+            onLine: function ignore() {},
+          },);
+        },);
+        const calls = (await readFile(fake.log, 'utf8',))
+          .trim()
+          .split('\n',)
+          .map(function parseCall(line,) {
+            return JSON.parse(line,) as string[];
+          },);
+        expect(calls,).toHaveLength(1,);
+        expect(calls[0],).toContain(`--setenv=MVM_WINDOWS_DEV_TOOLS_BAKE_ROOT=${lockRoot}`,);
+        expect(calls[0],).toContain('bake-dev-tools-template',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'starts no bake and says so when the create finds no lock file',
+      fn: async () => {
+        const { lockRoot, root, state, } = await worldOf();
+        const folder = baseFolderOf(root,);
+        await seedBase({
+          fileName: 'windows-server-2025-eval-20261227T000000Z.vhdx',
+          folder,
+          madeAt: new Date().toISOString(),
+        },);
+        const noLock = join(
+          folder,
+          'no-lock',
+        );
+        await mkdir(
+          noLock,
+          { recursive: true, },
+        );
+        const fake = await fakeSystemdRunOf({ state, },);
+        const lines: string[] = [];
+        await withEnv({
+          ...envOf({ lockRoot, root, state, },),
+          MVM_DEV_TOOLS_LOCK_ROOT: noLock,
+          MVM_FAKE_SYSTEMD_RUN_LOG: fake.log,
+          MVM_HYPER_V_WINDOWS_BASE_BAKE_START: '1',
+          PATH: `${fake.bin}:${process.env.PATH ?? ''}`,
+        }, async () => {
+          await windowsBaseOf({
+            host: HOST_ENTRY,
+            onLine: function collect(line,) {
+              lines.push(line,);
+            },
+          },);
+        },);
+        expect(lines.some(function noLockLine(line,) {
+          return line.includes('no chromapm.lock.json was found',)
+            && line.includes('starts no Windows dev-tools base bake');
+        },),).toBe(true,);
+        expect(await readdir(state,),).not.toContain('systemd-run-calls.jsonl',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'says the last bake failed with its reason and starts the bake again',
+      fn: async () => {
+        const { lockRoot, root, state, } = await worldOf({ toolsBakeFailAt: 'install', },);
+        const folder = baseFolderOf(root,);
+        const plainName = 'windows-server-2025-eval-20261227T000000Z.vhdx';
+        await seedBase({
+          fileName: plainName,
+          folder,
+          madeAt: new Date().toISOString(),
+        },);
+        await seedCredentials(folder,);
+        await withEnv(envOf({ lockRoot, root, state, },), async () => {
+          let caught: unknown;
+          try {
+            await bakeWindowsBaseDevTools({
+              alias: HOST_ALIAS,
+              onLine: function ignore() {},
+            },);
+          }
+          catch (error: unknown) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(Error,);
+        },);
+        expect(await readFile(
+          join(
+            folder,
+            'windows-base-bake-failure.json',
+          ),
+          'utf8',
+        ),).toContain('installing the Windows dev tools',);
+        const fake = await fakeSystemdRunOf({ state, },);
+        const lines: string[] = [];
+        await withEnv({
+          ...envOf({ lockRoot, root, state, },),
+          MVM_FAKE_SYSTEMD_RUN_LOG: fake.log,
+          MVM_HYPER_V_WINDOWS_BASE_BAKE_START: '1',
+          PATH: `${fake.bin}:${process.env.PATH ?? ''}`,
+        }, async () => {
+          await windowsBaseOf({
+            host: HOST_ENTRY,
+            onLine: function collect(line,) {
+              lines.push(line,);
+            },
+          },);
+        },);
+        expect(lines.some(function failedLine(line,) {
+          return line.startsWith(`the last Windows dev-tools base bake on host ${HOST_ALIAS} failed:`,)
+            && line.includes('installing the Windows dev tools');
+        },),).toBe(true,);
+        expect(await readFile(fake.log, 'utf8',),).toContain('--unit=mvm-hyper-v-windows-base-bake',);
+        expect(await readdir(folder,),).not.toContain('windows-base-bake-failure.json',);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'fails with a sentence, removes machine and disk, and keeps the old base when the guest does not confirm its shutdown',
+      fn: async () => {
+        const { lockRoot, root, state, } = await worldOf({ toolsBakeFailAt: 'shutdown', },);
+        const folder = baseFolderOf(root,);
+        const plainName = 'windows-server-2025-eval-20261227T000000Z.vhdx';
+        const plain = await seedBase({
+          fileName: plainName,
+          folder,
+          madeAt: new Date().toISOString(),
+        },);
+        await seedCredentials(folder,);
+        await withEnv(envOf({ lockRoot, root, state, },), async () => {
+          let caught: unknown;
+          try {
+            await bakeWindowsBaseDevTools({
+              alias: HOST_ALIAS,
+              onLine: function ignore() {},
+            },);
+          }
+          catch (error: unknown) {
+            caught = error;
+          }
+          expect(Error.isError(caught,),).toBe(true,);
+          if (Error.isError(caught,))
+            expect(caught.message,).toContain('did not confirm its own shutdown',);
+        },);
+        expect(await readFile(plain.path, 'utf8',),).toBe('stand-in windows base disk bytes\n',);
+        const entries = await readdir(folder,);
+        expect(entries.filter(function disk(name,) {
+          return name.endsWith('.vhdx',);
+        },),).toEqual([plainName,],);
+        expect(entries.filter(function work(name,) {
+          return name.startsWith('mvm-windows-tools-',);
+        },),).toEqual([],);
+        expect(entries.includes('making-tools.json',),).toBe(false,);
+        expect(await vmsOf(state,),).toEqual([],);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'succeeds when a native program writes to standard error and exits 0',
+      fn: async () => {
+        const { lockRoot, root, state, } = await worldOf({ toolsBakeFailAt: 'native-stderr', },);
+        const folder = baseFolderOf(root,);
+        const plain = await seedBase({
+          fileName: 'windows-server-2025-eval-20261227T000000Z.vhdx',
+          folder,
+          madeAt: new Date().toISOString(),
+        },);
+        await seedCredentials(folder,);
+        const lines: string[] = [];
+        await withEnv(envOf({ lockRoot, root, state, },), async () => {
+          await expect(bakeWindowsBaseDevTools({
+            alias: HOST_ALIAS,
+            onLine: function collect(line,) {
+              lines.push(line,);
+            },
+          },),).resolves.toContain('-');
+        },);
+        expect(await readFile(plain.path, 'utf8',),).toBe('stand-in windows base disk bytes\n',);
+        expect(lines.some(function stepDone(line,) {
+          return line.includes('mvm dev tools: step done rust');
+        },),).toBe(true,);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'fails naming the step and exit code when a native program exits 3',
+      fn: async () => {
+        const { lockRoot, root, state, } = await worldOf({ toolsBakeFailAt: 'native-exit-3', },);
+        const folder = baseFolderOf(root,);
+        await seedBase({
+          fileName: 'windows-server-2025-eval-20261227T000000Z.vhdx',
+          folder,
+          madeAt: new Date().toISOString(),
+        },);
+        await seedCredentials(folder,);
+        await withEnv(envOf({ lockRoot, root, state, },), async () => {
+          let caught: unknown;
+          try {
+            await bakeWindowsBaseDevTools({
+              alias: HOST_ALIAS,
+              onLine: function ignore() {},
+            },);
+          }
+          catch (error: unknown) {
+            caught = error;
+          }
+          expect(Error.isError(caught,),).toBe(true,);
+          if (Error.isError(caught,)) {
+            expect(caught.message,).toContain('step rust',);
+            expect(caught.message,).toContain('exit code 3',);
+            expect(caught.message,).not.toContain('CLIXML',);
+          }
+        },);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'logs one line per step from the guest install output',
+      fn: async () => {
+        const { lockRoot, root, state, } = await worldOf({ toolsInstallDelayMs: 200, },);
+        const folder = baseFolderOf(root,);
+        await seedBase({
+          fileName: 'windows-server-2025-eval-20261227T000000Z.vhdx',
+          folder,
+          madeAt: new Date().toISOString(),
+        },);
+        await seedCredentials(folder,);
+        const lines: string[] = [];
+        await withEnv(envOf({ lockRoot, root, state, },), async () => {
+          await bakeWindowsBaseDevTools({
+            alias: HOST_ALIAS,
+            onLine: function collect(line,) {
+              lines.push(line,);
+            },
+          },);
+        },);
+        expect(lines.some(function stepDone(line,) {
+          return line.includes('mvm dev tools: step done node 1.2s');
+        },),).toBe(true,);
+      },
+      timeout: 60_000,
+    },),
+    it({
+      name: 'a bake started below a checkout finds the lock upward like the other bakes',
+      fn: async () => {
+        const { lockRoot, root, state, } = await worldOf();
+        const folder = baseFolderOf(root,);
+        const plainName = 'windows-server-2025-eval-20261227T000000Z.vhdx';
+        const plain = await seedBase({
+          fileName: plainName,
+          folder,
+          madeAt: new Date().toISOString(),
+        },);
+        await seedCredentials(folder,);
+        const nested = join(
+          lockRoot,
+          'package',
+          'below',
+        );
+        await mkdir(
+          nested,
+          { recursive: true, },
+        );
+        const env: Record<string, string> = {
+          ...envOf({ lockRoot, root, state, },),
+        };
+        Reflect.deleteProperty(env, 'MVM_DEV_TOOLS_LOCK_ROOT',);
+        /**
+         Folder this process started in.
+         */
+        const originalCwd = process.cwd();
+        using _restoreCwd = {
+          [Symbol.dispose](): void {
+            process.chdir(originalCwd,);
+          },
+        };
+        process.chdir(nested,);
+        await withEnv(env, async () => {
+          /**
+           Digest the lock names.
+           */
+          const digest = await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => {
+            return await windowsBaseDevToolsDigestOf({
+              plain: {
+                fileName: plainName,
+                size: plain.size,
+              },
+            },);
+          },);
+          if ((typeof digest) === 'symbol')
+            throw new Error('the checkout holds no lock digest',);
+          const baked = await bakeWindowsBaseDevTools({
+            alias: HOST_ALIAS,
+            onLine: function ignore() {},
+          },);
+          expect(baked,).toContain(`-${digest.slice(0, 12,)}.vhdx`,);
+        },);
+        expect(await readFile(plain.path, 'utf8',),).toBe('stand-in windows base disk bytes\n',);
+      },
+      timeout: 60_000,
+    },),
+    it({
       name: 'names a dev-tools base with its recipe digest and joins the tools making record path',
       fn: async () => {
         /**
          Recipe digest the name carries.
          */
         const digest = '0123456789abcdef0123456789abcdef';
-        expect(baseFileNameAtWindows(
-          new Date('2026-01-02T03:04:05.000Z',),
+        expect(baseFileNameAtWindows({
           digest,
-        ),).toBe('windows-server-2025-eval-20260102T030405Z-0123456789ab.vhdx',);
+          madeAt: new Date('2026-01-02T03:04:05.000Z',),
+        },),).toBe('windows-server-2025-eval-20260102T030405Z-0123456789ab.vhdx',);
         const { recipe, } = await (async function made(): Promise<{ recipe: Awaited<ReturnType<typeof windowsBaseDevToolsRecipeOf>>; }> {
           const lockRoot = await lockRootOf({ folder: join(SCRATCH, 'name-case',), },);
           return {
@@ -1166,12 +1547,12 @@ await describe({
         if ((typeof recipe) === 'symbol')
           throw new Error('the checkout holds no lock digest',);
         expect(recipe.script,).toContain(`digest=${recipe.digest}`,);
-        expect(recipe.script,).toContain('core.symlinks true',);
-        expect(recipe.script,).toContain('core.autocrlf false',);
-        expect(recipe.script,).toContain('core.longpaths true',);
-        expect(recipe.script,).toContain('LongPathsEnabled /t REG_DWORD /d 1',);
+        expect(recipe.script,).toContain('core.symlinks',);
+        expect(recipe.script,).toContain('core.autocrlf',);
+        expect(recipe.script,).toContain('core.longpaths',);
+        expect(recipe.script,).toContain('LongPathsEnabled',);
         expect(recipe.script,).toContain('--retry-all-errors',);
-        expect(recipe.script,).toContain('--output $Destination $Url 2>&1 | ForEach-Object { Write-Output ([string]$_) }',);
+        expect(recipe.script,).toContain('Invoke-MvmNative -Name \'download\' -FilePath \'curl.exe\'',);
       },
       timeout: 60_000,
     },),

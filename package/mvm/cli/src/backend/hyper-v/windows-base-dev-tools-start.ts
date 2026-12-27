@@ -5,6 +5,7 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import { startImageBakeInItsOwnUnit, } from '../../start-an-image-bake-in-its-own-unit.ts';
+import { WINDOWS_DEV_TOOLS_BAKE_ROOT_ENV, } from '../../windows-dev-tools-template-background-bake.ts';
 
 //region Constants
 
@@ -40,7 +41,6 @@ const PASSED_ENVIRONMENT_KEYS: readonly string[] = [
   'MVM_HOST_SCP_COMMAND',
   'MVM_HOST_COMMAND_TIMEOUT_MS',
   'MVM_HOST_HOLD_WAIT_MS',
-  'MVM_DEV_TOOLS_LOCK_ROOT',
   'MVM_HYPERV_WINDOWS_DIRECT_TIMEOUT_MS',
 ];
 
@@ -56,22 +56,26 @@ const PASSED_ENVIRONMENT_KEYS: readonly string[] = [
 
  @param rl - logger the start reports failures through
 
+ @param root - folder holding the lock file the bake reads
+
  @returns whether the unit started
 
  @example
  ```ts
- await startHyperVWindowsBaseBake({ alias: 'x13-win', rl });
+ await startHyperVWindowsBaseBake({ alias: 'x13-win', rl, root: '/work/mono' });
  ```
  */
 export async function startHyperVWindowsBaseBake({
   alias,
   rl,
+  root,
 }: {
   readonly alias: string;
   readonly rl: {
     readonly debug: (message: string,) => void;
     readonly info: (message: string,) => void;
   };
+  readonly root: string;
 },): Promise<boolean> {
   if ((process.env[HYPER_V_WINDOWS_BASE_BAKE_START_ENV] ?? '') === '0') {
     rl.debug('MVM_HYPER_V_WINDOWS_BASE_BAKE_START is 0, so no Windows dev-tools base bake was started',);
@@ -91,6 +95,7 @@ export async function startHyperVWindowsBaseBake({
     environment[key] = value;
   }
   environment[HYPER_V_WINDOWS_BASE_BAKE_HOST_ENV] = alias;
+  environment[WINDOWS_DEV_TOOLS_BAKE_ROOT_ENV] = root;
   /**
    What starting the unit answered.
    */

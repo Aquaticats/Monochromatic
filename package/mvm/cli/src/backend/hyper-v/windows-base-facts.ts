@@ -125,11 +125,17 @@ const BASE_NAME_DIGEST_HEX_LENGTH = 12;
 
  @example
  ```ts
- baseFileNameAtWindows(new Date('2026-01-02T03:04:05.000Z'));
+ baseFileNameAtWindows({ madeAt: new Date('2026-01-02T03:04:05.000Z') });
  // 'windows-server-2025-eval-20260102T030405Z.vhdx'
  ```
  */
-export function baseFileNameAtWindows(madeAt: Date, digest?: string,): string {
+export function baseFileNameAtWindows({
+  madeAt,
+  digest,
+}: {
+  readonly madeAt: Date;
+  readonly digest?: string;
+},): string {
   /**
    ISO text of the moment.
    */

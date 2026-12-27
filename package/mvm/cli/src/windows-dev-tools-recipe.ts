@@ -93,7 +93,7 @@ export type WindowsDevToolsRecipeBase = {
  Builds the Windows dev-tools recipe from the repository's lock file, the
  recorded Windows releases and the plain template it stands on.
 
- @param plainTemplatePath - newest plain Windows template the layer starts from
+ @param base - file name and byte length of the plain template the layer stands on
 
  @param root - folder holding `chromapm.lock.json`
 
@@ -104,8 +104,8 @@ export type WindowsDevToolsRecipeBase = {
 
  @example
  ```ts
- const { digest, script } = await windowsDevToolsRecipeOf({
-   plainTemplatePath: '/cache/mvm/images/template-windows.qcow2',
+ const { digest, script } = await windowsDevToolsRecipeFor({
+   base: { name: 'template-windows.qcow2', size: 4096 },
    root: '/work/monochromatic',
  });
  ```

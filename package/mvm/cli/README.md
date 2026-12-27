@@ -220,17 +220,30 @@ A create prefers a dev-tools base carrying this checkout's recipe digest
 and otherwise uses the newest whole Windows base at once,
 never waiting for a bake while any Windows base stands:
 when no fresh dev-tools base of its digest stands it starts
-`mvm-hyper-v-windows-base-bake.service` beside the call and says in one line
-which base it uses meanwhile.
+`mvm-hyper-v-windows-base-bake.service` beside the call,
+hands the unit the lock folder the create found in `MVM_WINDOWS_DEV_TOOLS_BAKE_ROOT`,
+and says in one line which base it uses meanwhile.
+When the create finds no `chromapm.lock.json` at or above its working folder it starts no bake and says so in one line.
+A bake typed by hand searches for the lock upward from its working folder,
+as the other local bakes do.
+A bake that fails records its reason beside the bases and the next create says in one sentence that the last bake failed and starts it again.
 The bake copies the newest plain Windows base,
 boots a temporary machine on that copy,
 runs the shared recipe inside the guest over PowerShell Direct with host calls
 that carry their own deadlines,
 shuts the guest down and keeps the finished disk only once it is whole;
+a guest that does not confirm its own shutdown fails the bake with a sentence,
+removes its machine and disk,
+and leaves the old bases whole;
 a renewed tool list bakes a new layer over the plain base and never repeats the
 Windows installation,
 and a plain base is made anew only when none stands,
 its record is older than 30 days or its evaluation clock ran out.
+Inside the guest every native program runs through a wrapper that turns its standard error into plain text and judges success by its exit code alone,
+while a cmdlet error still ends the install.
+The whole install output goes into one file in the guest and streams back through a host progress file,
+so mvm logs a line for each step with its seconds as it runs and a failure names the step,
+its exit code and the last lines without CLIXML wrapping.
 A bake that fails or is cut off leaves the old bases whole and gives back its
 own machine,
 disk and folder,

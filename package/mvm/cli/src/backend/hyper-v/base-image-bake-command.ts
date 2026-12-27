@@ -7,8 +7,9 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { bakeHyperVDevToolsBase, } from './base-image-bake-on-host.ts';
 import { HYPER_V_BASE_BAKE_HOST_ENV, } from './base-image-bake-on-host-start.ts';
-import { bakeWindowsBaseDevTools, } from './windows-base-dev-tools-bake.ts';
+import { bakeWindowsBaseDevTools, } from './windows-base-dev-tools-bake-entry.ts';
 import { HYPER_V_WINDOWS_BASE_BAKE_HOST_ENV, } from './windows-base-dev-tools-start.ts';
+import { WINDOWS_DEV_TOOLS_BAKE_ROOT_ENV, } from '../../windows-dev-tools-template-background-bake.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -49,9 +50,14 @@ export async function bakeHyperVDevToolsBaseFromEnvironment(): Promise<void> {
    */
   const windowsHost = (process.env[HYPER_V_WINDOWS_BASE_BAKE_HOST_ENV] ?? '').trim();
   if (windowsHost !== '') {
+    /**
+     Folder the starting create found holding the lock file, empty when absent.
+     */
+    const root = (process.env[WINDOWS_DEV_TOOLS_BAKE_ROOT_ENV] ?? '').trim();
     await bakeWindowsBaseDevTools({
       alias: windowsHost,
       onLine: sayBaseBakeLine,
+      ...((root === '') ? {} : { root, }),
     },);
     return;
   }

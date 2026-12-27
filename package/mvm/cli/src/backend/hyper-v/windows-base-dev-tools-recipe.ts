@@ -89,13 +89,18 @@ export async function windowsBaseDevToolsRecipeOf({
  */
 export async function windowsBaseDevToolsDigestOf({
   plain,
+  root,
 }: {
   readonly plain: WindowsBaseDevToolsPlain;
+  readonly root?: string;
 },): Promise<string | typeof NO_LOCK_ROOT> {
   /**
    Recipe the lock and the plain base name.
    */
-  const recipe = await windowsBaseDevToolsRecipeOf({ plain, },);
+  const recipe = await windowsBaseDevToolsRecipeOf({
+    plain,
+    ...((root === undefined) ? {} : { root, }),
+  },);
   if ((typeof recipe) === 'symbol')
     return NO_LOCK_ROOT;
   return recipe.digest;
@@ -136,6 +141,31 @@ export function windowsBaseBakeNote({
       ? `started a Windows dev-tools base bake in the background unit ${HYPER_V_WINDOWS_BASE_BAKE_UNIT}.service`
       : 'could not start a Windows dev-tools base bake'
   }`;
+}
+
+/**
+ The log line one call prints when no `chromapm.lock.json` was found and no
+ dev-tools base bake is started.
+
+ @param current - base the call uses meanwhile
+
+ @param root - folder the lock search started from
+
+ @returns one line with no newline
+
+ @example
+ ```ts
+ windowsBaseNoLockNote({ current: 'b.vhdx', root: '/work' });
+ ```
+ */
+export function windowsBaseNoLockNote({
+  current,
+  root,
+}: {
+  readonly current: string;
+  readonly root: string;
+},): string {
+  return `no chromapm.lock.json was found at or above ${root}, so this call uses ${current} and starts no Windows dev-tools base bake`;
 }
 
 //endregion Recipe

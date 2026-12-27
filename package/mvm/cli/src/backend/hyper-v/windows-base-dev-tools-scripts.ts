@@ -238,8 +238,15 @@ export function windowsToolsInstallHostScript({
     '$mvmScriptParent = Split-Path -Parent $mvmScriptPath',
     'if ($mvmScriptParent -and (-not (Test-Path -LiteralPath $mvmScriptParent))) { New-Item -ItemType Directory -Force -Path $mvmScriptParent | Out-Null }',
     '[System.IO.File]::WriteAllBytes($mvmScriptPath, [Convert]::FromBase64String($mvmScriptBytes))',
-    '($mvmPassword + "`n" + $mvmForwarded) | & powershell.exe -NoProfile -NonInteractive -EncodedCommand $mvmInner',
-    'if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }',
+    '$mvmInPath = $mvmScriptPath + \'.stdin\'',
+    '$mvmOutPath = $mvmScriptPath + \'.stdout\'',
+    '$mvmErrPath = $mvmScriptPath + \'.stderr\'',
+    'Set-Content -LiteralPath $mvmInPath -Value ($mvmPassword + "`n" + $mvmForwarded) -Encoding ASCII -NoNewline',
+    '$mvmProc = Start-Process -FilePath \'powershell.exe\' -ArgumentList @(\'-NoProfile\', \'-NonInteractive\', \'-EncodedCommand\', $mvmInner) -RedirectStandardInput $mvmInPath -RedirectStandardOutput $mvmOutPath -RedirectStandardError $mvmErrPath -Wait -PassThru -WindowStyle Hidden',
+    'if (Test-Path -LiteralPath $mvmOutPath) { $mvmOutText = [System.IO.File]::ReadAllText($mvmOutPath); if ($mvmOutText -ne \'\') { Write-Output $mvmOutText.TrimEnd() } }',
+    'if (Test-Path -LiteralPath $mvmErrPath) { $mvmErrText = [System.IO.File]::ReadAllText($mvmErrPath); if ($mvmErrText -ne \'\') { Write-Output $mvmErrText.TrimEnd() } }',
+    'Remove-Item -LiteralPath $mvmInPath, $mvmOutPath, $mvmErrPath -Force -ErrorAction SilentlyContinue',
+    'exit $mvmProc.ExitCode',
     '',
   ]
     .join('\n',);
@@ -257,21 +264,25 @@ export function windowsToolsInstallHostScript({
 
  @param machineId - Hyper-V identifier of the bake machine
 
+ @param progressPath - host file the guest output lines are streamed into
+
  @returns host PowerShell script text
 
  @example
  ```ts
- windowsToolsInstallGuestScript({ hostScriptPath: 'C:\\b\\m\\mvm-dev-tools-install.ps1', installScriptPath: 'C:\\mvm-dev-tools-install.ps1', machineId: 'abc' });
+ windowsToolsInstallGuestScript({ hostScriptPath: 'C:\\b\\m\\mvm-dev-tools-install.ps1', installScriptPath: 'C:\\mvm-dev-tools-install.ps1', machineId: 'abc', progressPath: 'C:\\b\\m\\progress.log' });
  ```
  */
 export function windowsToolsInstallGuestScript({
   hostScriptPath,
   installScriptPath,
   machineId,
+  progressPath,
 }: {
   readonly hostScriptPath: string;
   readonly installScriptPath: string;
   readonly machineId: string;
+  readonly progressPath: string;
 },): string {
   return [
     '# mvm-windows-tools-install',
@@ -280,6 +291,7 @@ export function windowsToolsInstallGuestScript({
     '$mvmSec = ConvertTo-SecureString $mvmPw -AsPlainText -Force',
     `$mvmCred = New-Object System.Management.Automation.PSCredential(${powerShellSingleQuoted(HYPERV_WINDOWS_GUEST_USER,)}, $mvmSec)`,
     `$mvmId = ${powerShellSingleQuoted(machineId,)}`,
+    `$mvmProgress = ${powerShellSingleQuoted(progressPath,)}`,
     '$mvmSession = New-PSSession -VMId $mvmId -Credential $mvmCred -ErrorAction Stop',
     'try {',
     `  $mvmPath = ${powerShellSingleQuoted(hostScriptPath,)}`,
@@ -290,17 +302,37 @@ export function windowsToolsInstallGuestScript({
     '    $parent = Split-Path -Parent $Path',
     '    if ($parent -and (-not (Test-Path -LiteralPath $parent))) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }',
     '    [System.IO.File]::WriteAllBytes($Path, [Convert]::FromBase64String($Bytes))',
-    '  } -ErrorAction Stop',
-    '  $mvmResult = Invoke-Command -Session $mvmSession -ArgumentList $mvmScript -ScriptBlock {',
+    '  } -ErrorAction Stop | Out-Null',
+    '  Invoke-Command -Session $mvmSession -ArgumentList $mvmScript -ScriptBlock {',
     '    param($Path)',
     '    $ProgressPreference = \'SilentlyContinue\'',
-    '    & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $Path',
-    '    $code = $LASTEXITCODE',
-    '    if ($null -eq $code) { $code = 0 }',
-    '    & shutdown.exe /s /t 0 | Out-Null',
-    '    return $code',
-    '  } -ErrorAction Stop',
-    '  Write-Output ("MVM_BAKE_INSTALL_EXIT " + $mvmResult)',
+    '    $ErrorActionPreference = \'Stop\'',
+    '    $log = \'C:\\mvm-dev-tools-install.log\'',
+    '    $err = \'C:\\mvm-dev-tools-install.err.log\'',
+    '    Remove-Item -LiteralPath $log, $err -Force -ErrorAction SilentlyContinue',
+    '    $proc = Start-Process -FilePath \'powershell.exe\' -ArgumentList @(\'-NoProfile\', \'-NonInteractive\', \'-ExecutionPolicy\', \'Bypass\', \'-File\', $Path) -RedirectStandardOutput $log -RedirectStandardError $err -PassThru -WindowStyle Hidden',
+    '    $seen = 0',
+    '    while (-not $proc.HasExited) {',
+    '      Start-Sleep -Milliseconds 1000',
+    '      if (Test-Path -LiteralPath $log) {',
+    '        $lines = @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue)',
+    '        while ($seen -lt $lines.Count) { Write-Output (\'MVM_LOG \' + [string]$lines[$seen]); $seen += 1 }',
+    '      }',
+    '    }',
+    '    if (Test-Path -LiteralPath $log) {',
+    '      $lines = @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue)',
+    '      while ($seen -lt $lines.Count) { Write-Output (\'MVM_LOG \' + [string]$lines[$seen]); $seen += 1 }',
+    '    }',
+    '    if (Test-Path -LiteralPath $err) {',
+    '      $errLines = @(Get-Content -LiteralPath $err -ErrorAction SilentlyContinue)',
+    '      foreach ($line in $errLines) { Write-Output (\'MVM_LOG \' + [string]$line) }',
+    '    }',
+    '    Write-Output (\'MVM_BAKE_INSTALL_EXIT \' + $proc.ExitCode)',
+    '  } -ErrorAction Stop | ForEach-Object {',
+    '    $line = [string]$_',
+    '    if ($mvmProgress -ne \'\') { Add-Content -LiteralPath $mvmProgress -Value $line -Encoding UTF8 }',
+    '    Write-Output $line',
+    '  }',
     '} finally {',
     '  Remove-PSSession $mvmSession -ErrorAction SilentlyContinue | Out-Null',
     '}',

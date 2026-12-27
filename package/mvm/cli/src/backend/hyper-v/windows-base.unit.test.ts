@@ -336,7 +336,7 @@ await describe({
       name: 'names the base after its moment with its own prefix',
       fn: async () => {
         const madeAt = new Date('2026-01-02T03:04:05.000Z',);
-        expect(baseFileNameAtWindows(madeAt,),)
+        expect(baseFileNameAtWindows({ madeAt, },),)
           .toBe('windows-server-2025-eval-20260102T030405Z.vhdx',);
       },
       timeout: 60_000,

@@ -33,7 +33,7 @@ import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
 import {
   WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
   WINDOWS_DEV_TOOLS_MANIFEST_PATH,
-} from '../../windows-dev-tools-pins.ts';
+} from '../../../dist/final/node/index.mjs';
 
 /**
  State directory the stand-in reads its world from.
@@ -1774,6 +1774,30 @@ async function runWindowsGuestInner({
       root: state,
     },);
     if (toolsWorld.toolsInstallDelayMs !== undefined) {
+      /**
+       Host progress file path the new install host script names.
+       */
+      const progressMarker = "$mvmProgress = '";
+      /**
+       Where the progress marker starts in the inner script.
+       */
+      const progressStart = inner.indexOf(progressMarker,);
+      /**
+       Where the quoted progress path ends, or -1 when absent.
+       */
+      const progressEnd = (progressStart < 0)
+        ? -1
+        : inner.indexOf("'", progressStart + progressMarker.length,);
+      if (progressEnd > progressStart) {
+        /**
+         Progress file path the stand-in appends lines to.
+         */
+        const progressPath = inner.slice(progressStart + progressMarker.length, progressEnd,);
+        await writeFile(
+          progressPath,
+          'MVM_LOG mvm dev tools: step done node 1.2s\n',
+        );
+      }
       await delay(toolsWorld.toolsInstallDelayMs,);
     }
     /**
@@ -1786,7 +1810,23 @@ async function runWindowsGuestInner({
     /**
      Digest the recipe script names.
      */
-    const digest = /\$Digest = '([0-9a-f]+)'/u.exec(recipeScript,)?.[1] ?? '';
+    const digestMarker = "$Digest = '";
+    /**
+     Where the digest marker starts in the recipe script.
+     */
+    const digestStart = recipeScript.indexOf(digestMarker,);
+    /**
+     Where the digest ends after the marker, or -1 when absent.
+     */
+    const digestEnd = (digestStart < 0)
+      ? -1
+      : recipeScript.indexOf("'", digestStart + digestMarker.length,);
+    /**
+     Digest text the marker names, empty when absent.
+     */
+    const digest = (digestEnd > digestStart)
+      ? recipeScript.slice(digestStart + digestMarker.length, digestEnd,)
+      : '';
     await mkdir(
       join(
         state,
@@ -1802,6 +1842,32 @@ async function runWindowsGuestInner({
       ),
       recipeScript,
     );
+    if (toolsWorld.toolsBakeFailAt === 'native-stderr') {
+      if (recipeScript.includes('Invoke-MvmNative',))
+        return {
+          status: 0,
+          stderr: '',
+          stdout: 'mvm dev tools: step start rust\ninfo: profile set to minimal\nmvm dev tools: step done rust 1.0s\nMVM_BAKE_INSTALL_EXIT 0\n',
+        };
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'info: profile set to minimal\n',
+      };
+    }
+    if (toolsWorld.toolsBakeFailAt === 'native-exit-3') {
+      if (recipeScript.includes('Invoke-MvmNative',))
+        return {
+          status: 0,
+          stderr: '',
+          stdout: 'mvm dev tools: step start rust\nmvm dev tools: step rust failed with exit code 3\nmvm dev tools: failed: step rust failed with exit code 3\nMVM_BAKE_INSTALL_EXIT 3\n',
+        };
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'mvm dev tools: rustup-init failed\nMVM_BAKE_INSTALL_EXIT 1\n',
+      };
+    }
     if ((toolsWorld.toolsInstallFail === true) || (toolsWorld.toolsBakeFailAt === 'install')) {
       return {
         status: 0,
@@ -1815,9 +1881,20 @@ async function runWindowsGuestInner({
      */
     const markerEntries: string[] = [];
     for (const line of recipeScript.split('\n',)) {
-      const match = /^  '([a-z0-9-]+=[^']*)',?$/u.exec(line,);
-      if (match !== null)
-        markerEntries.push(match[1] ?? '',);
+      if (!line.startsWith("  '"))
+        continue;
+      /**
+       End of the quoted marker entry, before an optional comma.
+       */
+      const entryEnd = line.endsWith("',") ? line.length - 2 : (line.endsWith("'") ? line.length - 1 : -1);
+      if (entryEnd <= 3)
+        continue;
+      /**
+       Marker entry text between the quotes.
+       */
+      const entry = line.slice(3, entryEnd,);
+      if (entry.includes('=',))
+        markerEntries.push(entry,);
     }
     /**
      Guest manifest file the stand-in writes.
@@ -3771,6 +3848,19 @@ async function runPowerShellScript({
         stdout: '',
       };
     }
+    /**
+     World this call runs in.
+     */
+    const shutdownWorld = await readWorld({
+      alias: toolsAlias,
+      root: state,
+    },);
+    if (shutdownWorld.toolsBakeFailAt === 'shutdown')
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'SHUTDOWN_WAITING\n',
+      };
     /**
      Machine records of this alias.
      */
