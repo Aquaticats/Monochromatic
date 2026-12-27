@@ -66,6 +66,11 @@ An agent that a restart cut off goes on from the session file its run folder nam
   (`search-core-speed`):
   the automatic speed test of `music-player/search-core`.
 
+- `test/git-policy-cli-the-wrapper-adds-no-work-that-grows-with-the-repository`
+  (`git-policy-speed`):
+  the automatic speed test of the Git wrapper,
+  which counts what it adds to a command.
+
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.
 
