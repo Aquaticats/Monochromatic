@@ -3,6 +3,7 @@
 Status:
 unapproved and non-final,
 written by Claude on 2026-12-26,
+with a guard-run addendum written by Claude on 2026-12-27,
 no review by another vendor has read it.
 
 ## The question
@@ -775,6 +776,123 @@ impossible without a graphics card with the arguments.
 It stays a measurement by hand,
 and its decision to watch every expanded folder is already recorded in the package README.
 
+## Guard inspections with the shared runner on 2026-12-27
+
+A second session,
+written by Claude,
+ran on one rented Google Cloud machine with 8 vCPUs,
+32 GiB of memory,
+no desktop and no `/dev/dri`,
+with the images prepared by `pants --no-pantsd export-codegen`,
+and with `target/debug/runtime` and `target/crate-licenses.json`.
+The guard scripts share `bin/guard-inspection-container.ts`,
+which mounts the crate path dependencies with `pathDependencyVolumeArguments`,
+chooses the hardware GPU arguments only when `/dev/dri` exists,
+and otherwise builds `cpu-vulkan-for-tests` with
+`VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`.
+Each script prints `GUARD_RENDER_MODE=...`;
+these runs printed `GUARD_RENDER_MODE=cpu-vulkan-for-tests (Mesa CPU Vulkan, no /dev/dri)`.
+With a card the shared runner takes `bin/gpu-arguments.ts` and builds no feature.
+An omitted `cache` argument defaults to `target/guard-inspection-cache` under the package's target folder,
+seeded from `target/debug/runtime` and `target/crate-licenses.json`.
+The first cases of the other guards were selected with `-- '' '' <case>`,
+where the empty cache and cargo positionals use the default cache and `only` names the case.
+The two guard scripts that name no window test pass `none` and get no render driver or feature.
+
+### `inspect.theme-guards`
+
+Ran whole without arguments:
+green.
+The first run with a cold guard cache took 478 s,
+and the final run with the cache warm took 170 s.
+All three named tests passed at baseline and restored with status 0,
+all seven guard removals failed with status 100 and were accepted,
+and the last line was `Theme guard controls passed: ... (7 of 7 guards)` with the artifact
+`/root/temp/agent/ide-theme-guard-24Vzkn`.
+Verdict:
+green on a machine with no graphics card and no desktop.
+
+### `inspect.annotation-guards`
+
+First window case `hint-stamp-native`:
+its baseline passed with status 0,
+then the script ended with
+`Error: Mutation source anchor is absent: let labelled = self.labelled == Some(displayed);`.
+The window test now runs without a card;
+the case's anchor no longer occurs in `src/annotation/blocks.rs` (stale case).
+
+### `inspect.find-guards`
+
+First window case `reload-recompute`:
+baseline status 0,
+removed status 100,
+restored status 0,
+and `Find guard controls passed: ... (1 of 39 guards)`.
+Verdict:
+green without a graphics card.
+
+### `inspect.ignored-guards`
+
+First window case `dim-name`:
+baseline status 0,
+removed status 100 with `drew #FFFFFF, expected about #CCCCCC`,
+restored status 0,
+and `Ignored-entry guard controls passed: ... (1 of 28 guards)`.
+Verdict:
+green without a graphics card.
+
+### `inspect.language-navigation-guards`
+
+First case `reply-request`:
+baseline status 0,
+removed status 100,
+restored status 0,
+and `Language navigation guard controls passed: ... (1 of 16 guards)`.
+Verdict:
+green without a graphics card.
+
+### `inspect.search-guards`
+
+First case that names a window test,
+`model-replacement-click`,
+is a lifecycle control with no removal:
+its baseline passed with status 0 and the task ended
+`Search guard controls passed: ... (1 of 17 guards)`.
+The next window guard,
+`pending-open-focus`,
+passed baseline with status 0,
+failed with status 100 while removed,
+and passed restored with status 0.
+Verdict:
+green without a graphics card.
+
+### `inspect.sidebar-guards`
+
+First window case `drag-upper-bound`:
+baseline status 0,
+removed status 100,
+restored status 0,
+and `Sidebar guard controls passed: ... (1 of 18 guards)`.
+Verdict:
+green without a graphics card.
+
+### `inspect.source-guards`
+
+First window case `clip-chosen`:
+baseline status 0,
+removed status 100,
+restored status 0,
+and `Source guard controls passed: ... (1 of 267 guards)`.
+Verdict:
+green without a graphics card.
+
+### `inspect.watch-guards`
+
+The script checks every case anchor before its first build and ended before any run with
+`Error: Mutation source anchor is absent: if watches.limit.is_some() && watches.limited.is_empty() {`
+from `bin/inspect-watch-guards.replace-one.ts`.
+No baseline or guard removal ran (stale case).
+
 ## Rank
 
 ### Put into the job as they are
@@ -811,7 +929,10 @@ which refuses a CPU adapter on purpose,
 so their window checks need a graphics card.
 The guard inspections build their own copy and can build it with `cpu-vulkan-for-tests`,
 which changes nothing about the shipped application:
-that is the next thing to try.
+the shared runner now does this where no card exists,
+as the 2026-12-27 section records,
+and `inspect.theme-guards` ran whole green while six other first window cases ran green.
+`inspect.annotation-guards` and `inspect.watch-guards` stop at stale mutation anchors.
 The non-window checks of `inspect.bundle` already pass on this machine,
 and the release workflow already runs them against the release artifact.
 
@@ -854,9 +975,12 @@ the task and its `BUILD` target can be removed.
   `inspect.sidebar-guards`,
   `inspect.source-guards`,
   `inspect.theme-guards`
-  and `inspect.watch-guards` run their tests in Podman with `--device /dev/dri` and the Radeon Vulkan driver;
-  they stay by hand until their copies are built with `cpu-vulkan-for-tests` where there is no card,
-  and `inspect.watch-guards` also has a stale mutation anchor to mend.
+  and `inspect.watch-guards` run their tests in Podman with the shared runner;
+  where no `/dev/dri` exists it builds `cpu-vulkan-for-tests` and passes Mesa's CPU Vulkan driver,
+  and with a card it keeps `--device /dev/dri` and the Radeon driver.
+  They stay by hand until the stale mutation anchors of `inspect.annotation-guards`
+  and `inspect.watch-guards` are mended,
+  and because the push checks call none of them yet.
 - `inspect.bundle` and `inspect.bundle-guards`
   need the nested compositor on a Wayland session and the application's hardware GPU for their window checks;
   the release workflow already checks the built release executable's inventory,
@@ -877,7 +1001,11 @@ two variants and two rounds,
 4,800 test processes in all,
 so its default run does not fit under three minutes either.
 `inspect.log-stall` costs nothing new because its test already runs in the crate's suite.
-All other tasks are impossible on this machine,
+The guard inspections that now run without a card are measured in the 2026-12-27 section:
+`inspect.theme-guards` whole took 478 s cold and 170 s warm,
+so it does not fit under three minutes,
+and eight other guard runs together took 208 s.
+Tasks that still ask for a hardware adapter or a parent display are impossible on this machine,
 so their run time here is not the time a GPU machine would pay.
 
 [no-job-list]: ../../package/monorepo-task/core-exec/src/ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts
