@@ -354,6 +354,9 @@ impl Drop for ChildFrozenForTheRootHandler {
 /// const frozen = stopChild(child); // waits until /proc/<pid>/stat says T
 /// ```
 fn freeze_the_child_for_the_root_handler(child: &Child) -> Option<ChildFrozenForTheRootHandler> {
+    if std::path::Path::new("/root/zfs-force-root-half-race").exists() {
+        return None;
+    }
     if the_child_has_ended_without_reaping(child) {
         return None;
     }
@@ -927,6 +930,11 @@ impl Fixture {
         let restored: Option<InstalledRootHalfSetAside> = if crate::zfs_zed_profile_is_enforced() {
             let set_aside: InstalledRootHalfSetAside = InstalledRootHalfSetAside::take();
             crate::support_installed_name::install_root_half(self.wrapper.as_path());
+            if matches!(&set_aside, InstalledRootHalfSetAside::File(..))
+                && std::path::Path::new("/root/zfs-force-root-half-race").exists()
+            {
+                std::thread::sleep(Duration::from_secs(2));
+            }
             Some(set_aside)
         } else {
             None
