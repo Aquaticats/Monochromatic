@@ -119,6 +119,14 @@ and 4 lost their mend in a later change.
   release 0.2.1-alpha.4,
   then the owner's phone and computer (D187).
 - After 0.2.1-alpha.4:
+  a file Symphonia refuses without good reason goes to the installed FFmpeg
+  ([D190](../../package/music-player/design/decisions.md)),
+  on `feat/music-player-desktop-app-installed-ffmpeg-reads-what-symphonia-wrongly-refuses`.
+  Beside it a search for further proven cases,
+  on `docs/planning-which-files-symphonia-refuses-and-ffmpeg-reads`.
+  Whether the player lists WebM and Matroska files is the owner's answer to give;
+  without it the proven cases cannot occur.
+- After 0.2.1-alpha.4:
   UniFFI comes from its makers again and no longer from a copy of our own.
   The owner on 2026-12-26:
   "We don't need our own copy of uniffi since upstream merged our pr,
