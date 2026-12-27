@@ -434,6 +434,7 @@ private fun fileDetailsSurface(
                     var itemIndex = 2
                     for ((groupIndex, group) in packedLayouts.withIndex()) {
                         if (group.heading.isNotEmpty()) {
+                            /** Child index of this heading row for the hinge strip. */
                             val headingChild = itemIndex
                             item(key = "group-$groupIndex-heading") {
                                 Box(Modifier.fillMaxWidth().tabletopRowOffset(child = headingChild, hop = listHop)) {
@@ -448,6 +449,7 @@ private fun fileDetailsSurface(
                             itemIndex += 1
                         }
                         for ((rowIndex, rowLayout) in group.rows.withIndex()) {
+                            /** Child index of this fact row for the hinge strip. */
                             val rowChild = itemIndex
                             item(key = "group-$groupIndex-row-$rowIndex") {
                                 Box(Modifier.fillMaxWidth().tabletopRowOffset(child = rowChild, hop = listHop)) {
