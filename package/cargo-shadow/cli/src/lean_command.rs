@@ -61,6 +61,19 @@ use crate::lean_service_units::{
 };
 
 /// What:
+/// `fn service_pause_is_named(value: &std::ffi::OsStr) -> bool` says the service's pause variable names a value.
+/// Why:
+/// An empty variable is the same as an unset one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const servicePauseIsNamed = (value: string): boolean => value !== '';
+/// ```
+fn service_pause_is_named(value: &std::ffi::OsStr) -> bool {
+    return !value.is_empty();
+}
+
+/// What:
 /// `fn absent_notes(directories: &[PathBuf]) -> Vec<String>` names each directory that is not a directory on disk.
 /// Why:
 /// A producing task calls the sweep before its first record exists,
@@ -240,7 +253,8 @@ pub fn run_lean_action(action: &LeanAction) -> i32 {
             let began: Instant = Instant::now();
             let code: i32 = run_lean(&options);
             let service_pause: bool = std::env::var_os("CARGO_SHADOW_LEAN_SERVICE_PAUSE")
-                .is_some_and(|value| return !value.is_empty());
+                .as_deref()
+                .is_some_and(service_pause_is_named);
             if service_pause && !*dry_run {
                 let home: PathBuf = std::env::var_os("HOME")
                     .map(PathBuf::from)

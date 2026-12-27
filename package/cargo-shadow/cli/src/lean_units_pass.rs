@@ -12,72 +12,60 @@
 //! export function sweepAndCap(profiles: ListedProfile[], base: string | undefined, state: string | undefined, dryRun: boolean, deadline: Deadline, env: GuardEnvironment): UnitsPass
 //! ```
 
+/// The borrowed path type this pass takes.
 use std::path::Path;
 
+/// The age rule and its standing.
 use crate::lean_age_plan::{
     AgeRule,
     AgeStanding,
 };
+/// The record of when reads were first seen recorded.
 use crate::lean_age_record::record_for;
+/// The process table the guards read.
 use crate::lean_guard::GuardEnvironment;
+/// The run's deadline.
 use crate::lean_identity::Deadline;
+/// The grace period of the older-compiler sweep.
 use crate::lean_policy::GRACE_SECONDS;
+/// The unread process table and its line.
 use crate::lean_proc_scan::{
     UnreadTable,
     unread_table_line,
 };
+/// The disk-block counter the size cap uses.
 use crate::lean_removal::allocated_bytes_of;
+/// The listed profile directory and where it sits.
 use crate::lean_run::unit_profile_listing::{
     ListedProfile,
     ProfilePlace,
 };
+/// The size unit of the report.
 use crate::lean_run_report::gib;
+/// The size cap planner.
 use crate::lean_size_caps::SizeCap;
+/// The older-compiler sweep planner.
 use crate::lean_sweep_plan::OlderCompilerSweep;
+/// The removal protocol and its outcome.
 use crate::lean_unit_removal::{
     ProfileOutcome,
     apply_removals,
     table_unread_of,
 };
+/// The memory record and its triggers.
 use crate::lean_units_memory::{
     FULL_PASS_INTERVAL_SECONDS,
     Remembered,
     profile_key,
     read_memory,
     save_memory,
+    standing_text,
 };
-
-/// What:
-/// `pub struct UnitsTriggers` is what can make the pass read every profile directory at once.
-/// Why:
-/// A changed pinned compiler,
-/// a full drive,
-/// or the long interval can change an answer a key does not show.
-#[derive(Clone, Debug, Default)]
-pub struct UnitsTriggers {
-    /// The digest of the pinned toolchain names,
-    /// or nothing when the caller does not name it.
-    pub pins_digest: Option<String>,
-    /// Whether free room on the build drive is below its bound.
-    pub room_short: bool,
-}
-
-/// What:
-/// `pub struct UnitsPass` is what one pass over the profile directories did.
-/// Why:
-/// The processed count is where the next run continues,
-/// and the lines are what the run reports.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-pub struct UnitsPass {
-    /// The lines the pass reports.
-    pub lines: Vec<String>,
-    /// How many of the profile directories it was given were processed before the deadline stopped it.
-    pub judged: usize,
-    /// How many of those were actually read.
-    pub read: usize,
-    /// How many were skipped because the memory said they were unchanged.
-    pub remembered: usize,
-}
+/// Re-exports the triggers and what one pass did.
+pub use crate::lean_units_memory::{
+    UnitsPass,
+    UnitsTriggers,
+};
 
 /// What:
 /// `pub fn sweep_and_cap(...) -> UnitsPass` runs the three rules over the listed profile directories,
@@ -351,32 +339,5 @@ pub fn sweep_and_cap_with(
         judged,
         read: read_count,
         remembered,
-    };
-}
-
-/// What:
-/// `fn standing_text(standing: Option<AgeStanding>) -> String` is whether the age rule could judge anything.
-/// Why:
-/// A quiet pass and a silent mount cannot read alike.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const standingText = (s?: AgeStanding): string => ...
-/// ```
-fn standing_text(standing: Option<AgeStanding>) -> String {
-    return match standing {
-        Some(AgeStanding::Ready) => String::from(
-            "every unit was judged by the newer of its access time and its status-change time",
-        ),
-        Some(AgeStanding::Waiting {
-            seconds_left,
-        }) => format!(
-            "nothing was judged by age yet, because the bar has {} left to run since this tool first saw reads recorded here",
-            crate::lean_age_plan::days(seconds_left)
-        ),
-        Some(AgeStanding::NeverRecorded) => String::from(
-            "nothing was judged by age, because the mount records no read at all and an old access time there proves nothing",
-        ),
-        None => String::from("no shared build folder was found, so nothing was judged by age"),
     };
 }

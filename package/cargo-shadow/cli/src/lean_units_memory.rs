@@ -29,8 +29,11 @@ use std::{
     },
 };
 
-/// The bounded read and the staged write the other state records use.
+/// The age standing the pass line names.
+use crate::lean_age_plan::AgeStanding;
+/// The staged write the other state records use.
 use crate::lean_progress::save_staged;
+/// The bounded read the other state records use.
 use crate::lean_text::read_unlinked_small_text;
 
 /// The name of the record under the state directory.
@@ -166,6 +169,7 @@ pub fn profile_key(profile: &Path) -> String {
 /// export const judgePinsDigest = (names: Set<string>): string => { const list = [...names].sort(); return sha256(list.join('\n')).toString('hex'); };
 /// ```
 pub fn judge_pins_digest(names: &std::collections::HashSet<String>) -> String {
+    /// The digest types of the pinned-name hash.
     use sha2::{
         Digest,
         Sha256,
@@ -297,7 +301,7 @@ pub fn save_memory(
         memory.pins_digest.as_deref().unwrap_or("-")
     ));
     let mut entries: Vec<(&PathBuf, &Remembered)> = memory.entries.iter().collect();
-    entries.sort_by(|left, right| return left.0.cmp(right.0));
+    entries.sort_by(by_profile_path);
     for (profile, remembered) in entries {
         lines.push(format!(
             "profile {} {} {}",
@@ -311,6 +315,81 @@ pub fn save_memory(
         UNITS_MEMORY_FILE_NAME,
         &(lines.join("\n") + "\n"),
     );
+}
+
+/// What:
+/// `fn by_profile_path(left, right) -> Ordering` orders the saved entries by profile path.
+/// Why:
+/// The record's lines stay in one order whatever order the map iterates in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const byProfilePath = (left: [string, Remembered], right: [string, Remembered]): number => left[0].localeCompare(right[0]);
+/// ```
+fn by_profile_path(
+    left: &(&PathBuf, &Remembered),
+    right: &(&PathBuf, &Remembered),
+) -> std::cmp::Ordering {
+    return left.0.cmp(right.0);
+}
+
+/// What:
+/// `pub struct UnitsTriggers` is what can make the pass read every profile directory at once.
+/// Why:
+/// A changed pinned compiler,
+/// a full drive,
+/// or the long interval can change an answer a key does not show.
+#[derive(Clone, Debug, Default)]
+pub struct UnitsTriggers {
+    /// The digest of the pinned toolchain names,
+    /// or nothing when the caller does not name it.
+    pub pins_digest: Option<String>,
+    /// Whether free room on the build drive is below its bound.
+    pub room_short: bool,
+}
+
+/// What:
+/// `pub struct UnitsPass` is what one pass over the profile directories did.
+/// Why:
+/// The processed count is where the next run continues,
+/// and the lines are what the run reports.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct UnitsPass {
+    /// The lines the pass reports.
+    pub lines: Vec<String>,
+    /// How many of the profile directories it was given were processed before the deadline stopped it.
+    pub judged: usize,
+    /// How many of those were actually read.
+    pub read: usize,
+    /// How many were skipped because the memory said they were unchanged.
+    pub remembered: usize,
+}
+
+/// What:
+/// `pub fn standing_text(standing: Option<AgeStanding>) -> String` is whether the age rule could judge anything.
+/// Why:
+/// A quiet pass and a silent mount cannot read alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const standingText = (s?: AgeStanding): string => ...
+/// ```
+pub fn standing_text(standing: Option<AgeStanding>) -> String {
+    return match standing {
+        Some(AgeStanding::Ready) => String::from(
+            "every unit was judged by the newer of its access time and its status-change time",
+        ),
+        Some(AgeStanding::Waiting {
+            seconds_left,
+        }) => format!(
+            "nothing was judged by age yet, because the bar has {} left to run since this tool first saw reads recorded here",
+            crate::lean_age_plan::days(seconds_left)
+        ),
+        Some(AgeStanding::NeverRecorded) => String::from(
+            "nothing was judged by age, because the mount records no read at all and an old access time there proves nothing",
+        ),
+        None => String::from("no shared build folder was found, so nothing was judged by age"),
+    };
 }
 
 /// What:

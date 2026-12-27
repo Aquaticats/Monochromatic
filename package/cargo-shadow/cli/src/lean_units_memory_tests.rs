@@ -412,7 +412,12 @@ fn the_service_pause_follows_the_pass_cost_and_stays_minimum_when_room_is_short(
         pause_after_pass_seconds(0, false),
         PAUSE_BETWEEN_PASSES_SECONDS
     );
-    assert_eq!(pause_after_pass_seconds(600, false), 9 * 600);
+    assert_eq!(pause_after_pass_seconds(60, false), 9 * 60);
+    assert_eq!(
+        pause_after_pass_seconds(600, false),
+        MAX_PAUSE_BETWEEN_PASSES_SECONDS,
+        "a ten-minute pass is bounded by the quarter-hour pause"
+    );
     assert_eq!(
         pause_after_pass_seconds(1_800, false),
         MAX_PAUSE_BETWEEN_PASSES_SECONDS,
@@ -423,9 +428,10 @@ fn the_service_pause_follows_the_pass_cost_and_stays_minimum_when_room_is_short(
         PAUSE_BETWEEN_PASSES_SECONDS
     );
     assert_eq!(
-        service_sleep_after_pass_seconds(600, false),
-        9 * 600 - PAUSE_BETWEEN_PASSES_SECONDS
+        service_sleep_after_pass_seconds(60, false),
+        9 * 60 - PAUSE_BETWEEN_PASSES_SECONDS
     );
+    assert_eq!(service_sleep_after_pass_seconds(600, false), 14 * 60);
     assert_eq!(service_sleep_after_pass_seconds(1_800, false), 14 * 60);
     assert_eq!(service_sleep_after_pass_seconds(600, true), 0);
 }
