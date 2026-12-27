@@ -863,7 +863,7 @@ usually the night before's.
   `package-tests` (every TypeScript package's build,
   type check and unit tests),
   `rust-lint` (Clippy and rustfmt of every crate),
-  and `oxlint-packages` (`lint:oxlint` of every package).
+  and `oxlint-packages` (`lint:oxlint` of every package and the root's own files).
   Each names the packages it found red in its record step,
   which the update reads with the workflow plan's own readers
   (`src/ci-push-checks-records-run-list.ts` and `src/ci-push-checks-records-run-read.ts`).
