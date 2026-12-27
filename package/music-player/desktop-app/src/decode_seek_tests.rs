@@ -306,3 +306,45 @@ fn only_matroska_and_mp4_readers_are_opened_again_after_their_end() {
         );
     }
 }
+
+/// Each place in both halves of the 16 s two-tone Matroska AAC file sounds its tone.
+#[test]
+fn every_place_in_halves_aac_lands_on_its_tone() {
+    let places = [
+        (1.0, 440.0),
+        (2.5, 440.0),
+        (4.5, 440.0),
+        (7.5, 440.0),
+        (8.004, 1760.0),
+        (8.5, 1760.0),
+        (10.5, 1760.0),
+        (12.5, 1760.0),
+        (14.5, 1760.0),
+    ];
+    let mut bad: Vec<String> = Vec::new();
+    for (place, expected) in places {
+        let mut source = track("halves-aac.mka");
+        let rate = f64::from(source.spec().rate);
+        source.seek(place).expect("the tone file seeks");
+        let target = (0.4 * rate) as usize;
+        let mut samples: Vec<f32> = Vec::new();
+        while samples.len() < target {
+            let chunk = source.next_chunk().expect("the tone file decodes");
+            if chunk.is_empty() {
+                break;
+            }
+            samples.extend(chunk);
+        }
+        let crossings = samples
+            .windows(2)
+            .filter(|pair| return (pair[0] <= 0.0) != (pair[1] <= 0.0))
+            .count();
+        let hz = crossings as f64 * rate / samples.len() as f64 / 2.0;
+        if (hz - expected).abs() > 80.0 {
+            bad.push(format!(
+                "at {place} s: {hz:.1} Hz instead of {expected:.0} Hz"
+            ));
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("; "));
+}
