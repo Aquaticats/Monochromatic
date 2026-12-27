@@ -66,7 +66,8 @@ if (((await stat(privateRoot))
  */
 const cache = (await resolveGuardCache({
   value: process.env
-    .usage_cache ?? '',
+    .usage_cache
+    ?? '',
   privateRoot,
   packageFolder: process.cwd()
 }));

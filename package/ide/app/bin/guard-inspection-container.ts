@@ -318,7 +318,7 @@ export async function resolveGuardCache({
    Whether the prepared crate license list is there.
    */
   const licensesPresent = await pathExists(licensesSource,);
-  if (!runtimePresent || !licensesPresent) {
+  if ((!runtimePresent) || (!licensesPresent)) {
     throw new Error(
       `The default guard cache needs ${runtimeSource} and ${licensesSource}; build //package/ide/app:runtime and //package/ide/app:notices first, or pass a cache that holds debug/runtime and crate-licenses.json`,
     );
