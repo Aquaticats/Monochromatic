@@ -11,6 +11,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rm,
   stat,
   utimes,
   writeFile,
@@ -1108,6 +1109,76 @@ await describe({
           expect(goneKey,).toBe(false,);
         },);
       },
+    },),
+    it({
+      name: 'chooses a standing base again when its chosen base leaves before the copy',
+      fn: async () => {
+        const world = await makeWorld();
+        await writeBaseReady(world,);
+        /**
+         Folder of a younger base of another recipe that stays beside the first.
+         */
+        const otherFolder = join(world.root, 'base-other',);
+        /**
+         Bundle inside that other-recipe base.
+         */
+        const otherBundle = join(otherFolder, 'mvm-base.utm',);
+        await mkdir(join(otherBundle, 'Data',), { recursive: true, },);
+        await writeFile(join(otherBundle, 'Data', 'disk.raw',), 'other disk',);
+        await writeFile(
+          join(otherFolder, 'base.json',),
+          JSON.stringify({
+            bundle: otherBundle,
+            efiSourceSha256: 'efi',
+            folder: otherFolder,
+            imageSha256: 'image',
+            madeAt: new Date().toISOString(),
+            qemuImgSourceSha256: 'qemu',
+            recipeDigest: 'other-recipe',
+            state: 'ready',
+            uuid: 'UUID-OTHER',
+          },),
+        );
+        /**
+         File the paused host call writes when it reaches the gate.
+         */
+        const reached = join(world.state, 'gate-reached',);
+        /**
+         File whose writing releases the paused host call.
+         */
+        const release = join(world.state, 'gate-release',);
+        await writeFile(
+          join(world.state, 'mac-host.json',),
+          JSON.stringify({
+            mode: 'ok',
+            pauseContains: 'vm_stat',
+            pauseReached: reached,
+            pauseRelease: release,
+          },),
+        );
+        await withWorld(world, async () => {
+          const creating = utmBackend.create({
+            host: world.alias,
+            name: 'base-gone',
+          },);
+          while (!await pathStands(reached,))
+            // oxlint-disable-next-line no-await-in-loop -- one look for the pause gate per wait step
+            await delay(20,);
+          await rm(join(world.root, 'base',), { force: true, recursive: true, },);
+          await writeFile(release, 'go',);
+          const made = await creating;
+          expect(made.machineId,).toBeDefined();
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const note = notes.find(function named(entry,) {
+            return entry.name === 'base-gone';
+          },);
+          expect(note,).toBeDefined();
+          expect(note?.state,).toBe('ready',);
+          expect(await pathStands(join(note?.folder ?? '', 'base-gone.utm',),),).toBe(true,);
+          expect(await pathStands(join(world.root, 'base',),),).toBe(false,);
+        },);
+      },
+      timeout: 60_000,
     },),
     it({
       name: 'keeps a new note when a list clears a gone note while a create writes',
