@@ -272,6 +272,54 @@ fn wait_for_lines(
 /// so only the prompt's return shows that the line ran.
 const LATE_ANSWER: Duration = Duration::from_millis(500);
 
+/// Delay measured in the replay in doc/when-the-shell-tests-time-out-after-a-question.md.
+const REPLY_DELAY: Duration = Duration::from_micros(4_111_252);
+
+/// The real checker reads the answer and cleans up the terminal.
+/// Holding its output pipe open delays the shell's receipt of that result.
+#[test]
+fn a_late_reply_to_a_held_line_still_runs_the_command() {
+    if !shell_ready(Shell::Bash, "a_late_reply_to_a_held_line_still_runs_the_command") {
+        return;
+    }
+    let mut session = Session::start(Shell::Bash, &[("r.jsonc", ASK)], &[]);
+    std::os::unix::fs::symlink(before_enter_binary(), session.home().join("checker"))
+        .expect("link the real checker in the test home");
+    session.replace_program(&format!(
+        "#!/bin/sh\n\"$HOME/checker\" \"$@\" || exit $?\nsleep {}\n",
+        REPLY_DELAY.as_secs_f64()
+    ));
+    let changed = session.home().join("changed");
+    session.type_line("touch typed");
+    let started = Instant::now();
+    session.answer("\r");
+    assert!(session.wait_for_file(&changed, Duration::from_secs(3)), "the reply was late");
+    assert!(started.elapsed() >= REPLY_DELAY);
+    assert!(!session.home().join("typed").exists());
+}
+
+/// Neither the previous prompt nor the first write of a foreground command finishes it.
+#[test]
+fn a_file_written_before_the_prompt_does_not_end_the_wait() {
+    for shell in installed_shells("a_file_written_before_the_prompt_does_not_end_the_wait") {
+        let command = function_line(
+            shell,
+            "stamp",
+            &format!(
+                "echo started > stamp.log; sleep {}; echo finished >> stamp.log",
+                LATE_ANSWER.as_secs_f64()
+            ),
+        );
+        let mut session = Session::start(shell, &[], &[command]);
+        let stamp = session.home().join("stamp.log");
+        session.type_line("true");
+        let started = Instant::now();
+        assert!(session.type_line_until_file("stamp", &stamp));
+        assert_eq!(file_text(&stamp), "started\nfinished\n", "shell {shell:?}");
+        assert!(started.elapsed() >= LATE_ANSWER);
+    }
+}
+
 /// A slow line is waited for until the shell has run it.
 #[test]
 fn a_line_that_answers_late_is_waited_for() {
