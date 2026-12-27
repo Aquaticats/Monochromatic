@@ -37,20 +37,27 @@ const execFileAsync = promisifyExecFile(execFile,);
 const SECRET = 'super-secret-value-123';
 
 /**
- How long the spin program may run before it stops on its own, so a failed cleanup cannot leave load behind.
+ The processor time after which the spin program ends by itself, so a failed cleanup cannot leave load behind. The test
+ ends it as soon as both commands have read it. Processor time and not the clock: a busy machine gives the program little
+ of it, and by the clock it would be over before the commands had started.
  */
-const SPIN_MILLISECONDS = 4_000;
+const SPIN_PROCESSOR_MICROSECONDS = 20_000_000;
 
 /**
- How long the test waits before reading the spin program, so its average has risen above the low bar.
+ The processor time after which the spin program says that it has spun, twice what the watch is told to look for.
  */
-const SETTLE_MILLISECONDS = 1_000;
+const SPUN_PROCESSOR_MICROSECONDS = 1_000_000;
 
 /**
- The low bars the test gives the watch, which a single spinning thread crosses in a moment.
+ The processor time the watch is told to look for, in seconds.
  */
-const LOW_AVERAGE = '0.4';
 const LOW_SECONDS = '0.5';
+
+/**
+ The average the watch is told to look for, in processors: nearly nothing, because a busy machine decides how much of a
+ processor one thread gets. No other program of this run comes near {@link LOW_SECONDS}.
+ */
+const LOW_AVERAGE = '0.01';
 
 /**
  A folder a test throws away.
@@ -212,9 +219,10 @@ await describe({
         const runner = join(folder.path, 'runner',);
         await mkdir(runner,);
         /**
-         The program that spins one thread until its own deadline, then exits.
+         The program that spins one thread, says once that it has, and exits when its processor time is used up.
          */
-        const spinScript = `const end = Date.now() + ${String(SPIN_MILLISECONDS,)}; while (Date.now() < end) {}`;
+        const spinScript = `let told = false; for (let used = 0; used < ${String(SPIN_PROCESSOR_MICROSECONDS,)}; used = process.cpuUsage().user) {`
+          + ` if ((!told) && (used > ${String(SPUN_PROCESSOR_MICROSECONDS,)})) { told = true; require('node:fs').writeSync(1, 'spun'); } }`;
         /**
          The shell that leads the run and waits for the spinning program.
          */
@@ -232,7 +240,11 @@ await describe({
             HOME: folder.path,
           },
           detached: true,
-          stdio: 'ignore',
+          stdio: [
+            'ignore',
+            'pipe',
+            'ignore',
+          ],
         },);
         /**
          The stand-in leader's process number.
@@ -259,7 +271,7 @@ await describe({
             }
           },
         };
-        await wait(SETTLE_MILLISECONDS,);
+        await once(leader.stdout, 'data',);
         /**
          What both commands read.
          */
