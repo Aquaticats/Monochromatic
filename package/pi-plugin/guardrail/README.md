@@ -379,22 +379,19 @@ so no configuration value makes that call safe.
 A script file's own body is not read or rewritten by this guard,
 and an alias or function that runs `systemd-run` is seen only through the `systemd-run` it spells.
 
-{anchor}
-The repository's rule is that a deletion command writes every path literally,
-and what the rule covers is the owner's decision in
-[`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record]:
-`rm`,
+### Literal deletion path blocking
+
+The guardrail refuses deletion commands whose targets are not written out
+(`rm`,
 `rmdir`,
 `unlink`,
-`shred` and `find -delete`,
+`shred` and `find -delete`),
 plus targets that collapsed to a broader path,
 with globs and `~` left allowed.
-a path spelled through a variable,
-a substitution,
-or an arithmetic expression can widen when that value is unset or empty,
-while the command text still looks narrow.
-The shared `@monochromatic-dev/agent-harness-shared-shell-command-analyzer` package holds the reader,
-and its README lists every form it reads and every form it does not.
+The shared analyzer's [Literal deletion path guard](../../agent-harness-shared/shell-command-analyzer/README.md#literal-deletion-path-guard)
+gives the reason a computed path can widen and lists every form it reads and every form it does not;
+the owner's decision is in [`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record].
+The shared `@monochromatic-dev/agent-harness-shared-shell-command-analyzer` package holds the reader.
 
 #### The Bash surface
 
@@ -478,15 +475,13 @@ which is the same answer.
 
 #### Globs and the home-folder tilde stay allowed
 
-The owner answered two questions in the same record:
-globs stay allowed
-("Allow globs"),
-and `~` in a deletion path stays allowed
-("Allow ~"),
-although an empty `HOME` turns `~/x` into `/x`.
-So `rm -rf build/*` and `rm -rf ~/temp/scratch` are not refused here.
+Globs and `~` stay allowed,
+so `rm -rf build/*` and `rm -rf ~/temp/scratch` are not refused here.
+The owner's answers are under [Globs][globs] and [The home-folder tilde][tilde] in the record.
 
 [the-record]: ../../../doc/decision/literal-rm-guard-in-claude-code-and-pi.md
+[globs]: ../../../doc/decision/literal-rm-guard-in-claude-code-and-pi.md#globs
+[tilde]: ../../../doc/decision/literal-rm-guard-in-claude-code-and-pi.md#the-home-folder-tilde
 
 ### `pnpm-lock.yaml` edit and write blocking
 

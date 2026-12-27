@@ -179,19 +179,17 @@ Which order the harness writes a call's own assistant message in decides where t
 between two calls' hooks,
 and the added bytes themselves say it.
 
-The live order was measured on 2026-12-03 in a session of Claude Code 2.1.335:
+In the live order,
+measured on 2026-12-03 in a session of Claude Code 2.1.335,
 the hook read the transcript before the assistant's own message reached it,
-and at the first sample,
-0.05 s after the hook's command began,
-44,671 bytes had been added past the point the hook's record held,
-among them that message's thinking row,
-its sentence and its own `tool_use` row.
-The probe sampled the file every 0.05 s from the command's start for six seconds.
-So in that order the added bytes begin with the first call's own message,
+so the added bytes begin with the first call's own message,
 and every row standing before that call's own `tool_use` row belongs to that message and is no entry:
 a thought written before the call,
 or a sentence,
 never lets the repeat through.
+The measurements,
+including the bytes added at the first sample,
+are in [What was measured](../../../doc/troubleshooting/claude-code-pretooluse-hook-reads-the-transcript-before-the-calls-own-message.md#what-was-measured).
 
 A harness that wrote the message before the hook read leaves that row behind the added bytes instead,
 and then every added row is judged by its kind.
@@ -384,23 +382,21 @@ it names no way to make the same call pass.
 
 ## Literal deletion paths
 
-The rule this enforces is the repository's:
-deletion commands as issued never contain environment variables (`$HOME`,
-`${DIR}`),
-because an unset or empty variable widens what gets deleted.
-What the rule covers is the owner's decision in [`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record]:
-`rm`,
+The hook refuses deletion commands whose targets are not written out
+(`rm`,
 `rmdir`,
 `unlink`,
-`shred` and `find -delete`,
+`shred` and `find -delete`),
 plus every target that collapsed to a broader path than it looks like,
 with globs and `~` left allowed.
+The shared analyzer's [Literal deletion path guard](../../agent-harness-shared/shell-command-analyzer/README.md#literal-deletion-path-guard)
+gives the reason a computed path can widen and lists every form it reads and every form it does not;
+the owner's decision is in [`doc/decision/literal-rm-guard-in-claude-code-and-pi.md`][the-record].
 The check lives in `@monochromatic-dev/agent-harness-shared-shell-command-analyzer`
 as `findLiteralRmPaths`,
 `findLiteralRmPathsInCommand`,
 and `literalRmPathFindingsAddedToScriptFile`,
-beside `invokesBunTest`,
-and the shared package's README lists every form it reads and every form it does not.
+beside `invokesBunTest`.
 
 ### The surfaces this hook refuses
 
@@ -472,15 +468,13 @@ The shared analyzer README lists the rest.
 
 ### Globs and the home-folder tilde stay allowed
 
-The owner answered two questions in the same record:
-globs stay allowed
-("Allow globs"),
-and `~` in a deletion path stays allowed
-("Allow ~"),
-although an empty `HOME` turns `~/x` into `/x`.
-So `rm -rf build/*` and `rm -rf ~/temp/scratch` are not refused here.
+Globs and `~` stay allowed,
+so `rm -rf build/*` and `rm -rf ~/temp/scratch` are not refused here.
+The owner's answers are under [Globs][globs] and [The home-folder tilde][tilde] in the record.
 
 [the-record]: ../../../doc/decision/literal-rm-guard-in-claude-code-and-pi.md
+[globs]: ../../../doc/decision/literal-rm-guard-in-claude-code-and-pi.md#globs
+[tilde]: ../../../doc/decision/literal-rm-guard-in-claude-code-and-pi.md#the-home-folder-tilde
 
 ## Mutating real-Git paths
 
