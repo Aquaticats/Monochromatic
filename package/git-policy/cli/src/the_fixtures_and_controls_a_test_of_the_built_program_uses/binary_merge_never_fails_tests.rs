@@ -4277,11 +4277,36 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
     );
     let status = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
+    let main_after_status = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
+        .trim()
+        .to_owned();
+    let place = git_policy_cli::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace::settling(
+        &context,
+        repo.join(".git").as_path(),
+        repo.as_path(),
+    );
+    let mut direct_said: Vec<u8> = Vec::new();
+    let direct = git_policy_cli::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges(
+        &place,
+        repo.join(".git").as_path(),
+        &mut direct_said,
+    );
+    let direct_actions: String = match &direct {
+        Ok(outcomes) => format!(
+            "{:?}",
+            outcomes
+                .iter()
+                .map(|outcome| &outcome.action)
+                .collect::<Vec<_>>()
+        ),
+        Err(error) => format!("error: {}", error.0),
+    };
     assert_eq!(status.code, Some(0), "the command goes on: {said}");
     assert_eq!(
-        git_text(&fixture, repo.as_path(), &["rev-parse", "main"]).trim(),
+        main_after_status,
         merged,
-        "the saved merge lands beside the kept conflict: {said}; merge records {:?}; held {:?}; status {}; log {}",
+        "the saved merge lands beside the kept conflict: status said {said}; direct walk: {direct_actions}; direct said {}; merge records {:?}; held {:?}; status {}; log {}",
+        String::from_utf8_lossy(direct_said.as_slice()),
         records_in(repo.join(".git/monochromatic-git-policy-cli-merges").as_path()),
         git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(repo.join(".git").as_path()).0,
         git_text(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
