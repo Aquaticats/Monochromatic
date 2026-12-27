@@ -134,6 +134,7 @@ use symphonia::core::formats::{
     FormatReader,
     Track,
 };
+/// Import the time base type for packet timestamps.
 use symphonia::core::units::TimeBase;
 
 /// What:
@@ -218,6 +219,9 @@ use truepeak_core::seek_to_the_place::{
 #[path = "decode_seek.rs"]
 mod seeking;
 
+/// The test counter of reopened readers.
+#[cfg(test)]
+pub(crate) use seeking::reopens;
 /// What:
 ///     `pub(crate) use` hands these two on to the rest of this crate under the name of this module.
 /// Why:
@@ -920,7 +924,7 @@ impl SymphoniaSource {
             // ```ts
             // this.origin ??= startsAt;
             // ```
-            self.origin.get_or_insert(starts_at);
+            self.origin.get_or_insert(starts_at.max(0));
 
             // What:     `match self.decoder.decode(&packet) { ... }`. Decode the packet;
             //           `&packet` lends it read-only. Returns a `GenericAudioBufferRef` (an
@@ -1026,13 +1030,6 @@ impl SymphoniaSource {
                     // const asked = this.place ?? startsAt;
                     // ```
                     let asked = self.place.unwrap_or(starts_at);
-                    #[cfg(test)]
-                    if self.place.is_some() && starts_at + 3000 >= asked {
-                        eprintln!(
-                            "SEEKDEBUG packet pts={:?} starts_at={starts_at} asked={asked}",
-                            packet.pts.get()
-                        );
-                    }
                     let kept = drop_before_the_place(
                         &mut self.place,
                         starts_at,
@@ -1248,11 +1245,6 @@ impl Source for SymphoniaSource {
         // seekFormat(this.format, this.trackId, place); this.place = place;
         // ```
         seek_format(format.as_mut(), self.track_id, place)?;
-        #[cfg(test)]
-        eprintln!(
-            "SEEKDEBUG secs={secs} origin={:?} place={place} rate={rate} time_base={:?} spec_rate={}",
-            self.origin, self.time_base, self.spec.rate
-        );
         self.place = Some(place);
 
         // What:     `self.decoder.reset();`. Clears the decoder's internal state so it does

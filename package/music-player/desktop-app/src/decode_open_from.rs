@@ -51,14 +51,16 @@ use symphonia::core::io::{
 /// Import the metadata options.
 use symphonia::core::meta::MetadataOptions;
 
-/// Length of `track` in seconds,
-/// from its frame count when that and its rate are known,
-/// else from the container.
+/// Sample rate of `track`,
+/// when the header states a nonzero one.
 fn audio_sample_rate(track: &Track) -> Option<u32> {
     let params = audio_params_of(track)?;
     return params.sample_rate;
 }
 
+/// Length of `track` in seconds,
+/// from its frame count when that and its rate are known,
+/// else from the container.
 fn track_duration_secs(
     format: &dyn FormatReader,
     track: &Track,

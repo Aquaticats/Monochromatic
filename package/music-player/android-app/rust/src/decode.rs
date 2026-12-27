@@ -191,6 +191,7 @@ use symphonia::core::formats::{
     Track,
     TrackType,
 };
+/// Import the time base type for packet timestamps.
 use symphonia::core::units::TimeBase;
 
 /// What:
@@ -266,6 +267,9 @@ use truepeak_core::seek_to_the_place::{
 #[path = "decode_seek.rs"]
 mod seeking;
 
+/// The test counter of reopened readers.
+#[cfg(test)]
+pub(crate) use seeking::reopens;
 /// What:
 ///     `pub(crate) use` hands these two on to the rest of this crate under the name of this module.
 /// Why:
@@ -1553,7 +1557,7 @@ impl SymphoniaSource {
             // ```ts
             // this.origin ??= startsAt;
             // ```
-            self.origin.get_or_insert(starts_at);
+            self.origin.get_or_insert(starts_at.max(0));
 
             // What:     `match self.decoder.decode(&packet) { ... }`. Decode the packet;
             //           `&packet` lends it read-only. Returns a `GenericAudioBufferRef` (an

@@ -119,6 +119,18 @@ pub(crate) fn format_of(
     };
 }
 
+/// Counts readers opened again after the end,
+/// for tests.
+#[cfg(test)]
+static REOPENS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Number of readers opened again after the end,
+/// for tests.
+#[cfg(test)]
+pub(crate) fn reopens() -> usize {
+    return REOPENS.load(std::sync::atomic::Ordering::Relaxed);
+}
+
 /// [`format_of`] for a reader that is moved.
 pub(crate) fn format_mut_of(
     format: &mut Option<Box<dyn FormatReader>>
@@ -344,6 +356,13 @@ pub(crate) fn seek_format(
 pub(crate) fn reopen_after_the_end(
     holder: &mut Option<Box<dyn FormatReader>>
 ) -> Result<(), PlayerError> {
+    // Other containers can seek after their end.
+    let short = format_of(holder)?.format_info().short_name;
+    if !matches!(short, "isomp4" | "mp4" | "matroska") {
+        return Ok(());
+    }
+    #[cfg(test)]
+    REOPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // `take()` moves the reader out and leaves nothing behind.
     let Some(old) = holder.take() else {
         return Ok(());

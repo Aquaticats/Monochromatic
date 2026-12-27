@@ -54,6 +54,7 @@ use symphonia::core::formats::{
     FormatReader,
     Track,
 };
+/// Import the time base type for packet timestamps.
 use symphonia::core::units::TimeBase;
 
 /// What:
@@ -322,10 +323,10 @@ pub struct OpusSource {
     /// ```ts
     /// origin?: number;
     /// ```
+    origin: Option<i64>,
     /// The track's time base,
     /// for packet timestamps.
     time_base: Option<TimeBase>,
-    origin: Option<i64>,
     /// What:
     ///     `place: Option<i64>` is the frame still to be reached after a seek.
     /// Why:

@@ -287,7 +287,34 @@ fn a_matroska_aac_seek_after_a_later_cue_lands_at_the_place() {
         .count();
     let hz = crossings as f64 * rate / samples.len() as f64 / 2.0;
     assert!(
-        (1200.0..2400.0).contains(&hz),
+        (1730.0..1790.0).contains(&hz),
         "the seek to 3.004 s landed at {hz:.1} Hz instead of 1760 Hz"
     );
+}
+
+/// A FLAC and an Ogg Opus track seek after their end without being opened again;
+/// a Matroska track is opened again.
+#[test]
+fn only_matroska_and_mp4_readers_are_opened_again_after_their_end() {
+    for name in ["seek.flac", "seek.opus"] {
+        let mut source = track(name);
+        let _ = rest(source.as_mut());
+        let before = crate::decode::reopens();
+        source.seek(0.0).expect("the track seeks after its end");
+        assert_eq!(crate::decode::reopens(), before, "{name} was opened again");
+        assert!(!source.next_chunk().expect("the track decodes").is_empty());
+    }
+    for name in ["seek.mka", "seek.webm"] {
+        let mut source = track(name);
+        let _ = rest(source.as_mut());
+        let before = crate::decode::reopens();
+        source
+            .seek(0.0)
+            .expect("the Matroska track seeks after its end");
+        assert_eq!(
+            crate::decode::reopens(),
+            before + 1,
+            "{name} is opened again"
+        );
+    }
 }
