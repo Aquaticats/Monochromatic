@@ -125,8 +125,12 @@ pub(crate) fn answer_origin_snapshot_request(
         Ok(line) => Ok(Some(line)),
         Err(said) => {
             warn(TAG, said.as_str());
-            // What: an answer that failed before it could file its own refusal still files one where the account looks.
-            // Why:  the account learns at once which act and path failed, and names AppArmor's rules as a place to look.
+            // What: an answer that failed without filing a receipt gets a refusal filed where the account looks.
+            // Why:  the account learns at once which act and path failed, and names AppArmor's rules as a place to look; a failed unmount's own Cancelled receipt stays.
+            let already_filed: bool = matches!(places.receipts.read(verified.dataset), Ok(Some(_)));
+            if already_filed {
+                return Err(said);
+            }
             match refuse_with_receipt(
                 places,
                 verified,
