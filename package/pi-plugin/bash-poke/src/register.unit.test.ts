@@ -148,7 +148,12 @@ function wireExtension(tmp: string, ) {
    Fake interactive context recording widget and input wiring.
    */
   const context = createFakeContext({ mode: 'tui', hasUI: true, }, );
-  registerBashPoke({ pi: fake.api, settings, shell, tmp, }, );
+  registerBashPoke({
+    pi: fake.api,
+    settings,
+    resolveShell: () => Promise.resolve(shell, ),
+    tmp,
+  }, );
   return { fake, context, };
 }
 
@@ -437,7 +442,7 @@ await describe({
             registerBashPoke({
               pi: fake.api,
               settings,
-              shell,
+              resolveShell: () => Promise.resolve(shell, ),
               tmp,
               now: function tickingClock(): number {
                 clock += 1_000;
@@ -485,7 +490,12 @@ await describe({
             };
             const fake = createFakePi();
             const context = createFakeContext({ mode: 'rpc', hasUI: true, }, );
-            registerBashPoke({ pi: fake.api, settings, shell, tmp, }, );
+            registerBashPoke({
+              pi: fake.api,
+              settings,
+              resolveShell: () => Promise.resolve(shell, ),
+              tmp,
+            }, );
             onlyHandler(fake.handlers, 'session_start', )(
               { type: 'session_start', reason: 'new', },
               context.ctx,
@@ -505,7 +515,12 @@ await describe({
             const fake = createFakePi();
             const first = createFakeContext({ mode: 'tui', hasUI: true, }, );
             const second = createFakeContext({ mode: 'tui', hasUI: true, }, );
-            registerBashPoke({ pi: fake.api, settings, shell, tmp, }, );
+            registerBashPoke({
+              pi: fake.api,
+              settings,
+              resolveShell: () => Promise.resolve(shell, ),
+              tmp,
+            }, );
 
             /**
              Session start handler under test.

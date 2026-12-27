@@ -1,0 +1,7 @@
+# What the `cargo-nextest` of the Rust tests job adds to a crate's own nextest configuration, which wins where both say
+# something. A test that runs for five minutes is ended and named, and the crate's other tests go on. Without a limit it
+# runs until the crate's task is stopped, and a stopped task prints no test's name: `package/podman-shadow/cli` took its
+# whole 20 minutes that way in run 52095850972. The longest test without a limit of its own took 129 seconds in the runs
+# of 2026-12-27 (`git-policy/cli.fuzz` in run 52093553897).
+[profile.default]
+slow-timeout = { period = "60s", terminate-after = 5 }

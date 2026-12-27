@@ -6683,7 +6683,11 @@ system_binary(name="pandoc", binary_name="pandoc", fingerprint_args=["--version"
 system_binary(name="pants", binary_name="pants", fingerprint_args=["--version"])
 system_binary(name="pi", binary_name="pi", fingerprint_args=["--version"])
 system_binary(name="pnpm", binary_name="pnpm", fingerprint_args=["--version"])
-system_binary(name="podman", binary_name="podman", fingerprint_args=["version"])
+# podman --version and not podman version: that one sets up a user namespace before it answers,
+# and fails where Pants starts it, because it finds no newuidmap without a PATH.
+# --version can make Podman delete the note of its pause process, but only with XDG_RUNTIME_DIR,
+# and Pants hands a fingerprint command neither that nor HOME nor PATH (measured with 2.34.0 on 2026-12-27).
+system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])
 system_binary(name="ps", binary_name="ps", fingerprint_args=["--version"])
 system_binary(name="python3", binary_name="python3", fingerprint_args=["--version"])
 system_binary(name="qdbus6", binary_name="qdbus6", fingerprint_args=["--version"])

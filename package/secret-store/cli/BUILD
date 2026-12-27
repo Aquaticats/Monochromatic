@@ -270,6 +270,15 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/secret-store/cli:test.filter
+# Check an affected nextest selection without rerunning unrelated controls.
+run_shell_command(
+    name="test.filter",
+    command="exec cargo nextest run --release \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+)
+
 # task //package/secret-store/cli:format:rust
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
