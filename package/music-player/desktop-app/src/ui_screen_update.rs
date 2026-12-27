@@ -220,20 +220,7 @@ pub(crate) fn apply_update(
             gain,
         } => {
             // Only the open dialog for this file takes its own level.
-            if read_screen().details_target.as_deref() == Some(path.as_path()) {
-                let changed = {
-                    let mut screen = write_screen();
-                    if screen.details_playback_level != *gain {
-                        screen.details_playback_level = *gain;
-                        true
-                    } else {
-                        false
-                    }
-                };
-                if changed {
-                    crate::ui_file_details::refresh_playback_level(app);
-                }
-            }
+            crate::ui_file_details::apply_playback_level_update(app, path, *gain);
         }
         Update::Measures(measures) | Update::CachedMeasures(measures) => {
             let (shown_changed, details_changed) = {

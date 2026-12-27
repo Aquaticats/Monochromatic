@@ -56,15 +56,19 @@ mod measure;
 /// The pure text and app-known values (`src/ui_file_details_text.rs`).
 #[path = "ui_file_details_text.rs"]
 mod text;
+/// The row value updates (`src/ui_file_details_updates.rs`).
+#[path = "ui_file_details_updates.rs"]
+mod updates;
 /// Imports what the dialog asks of those modules.
-use self::cells::{
-    BELOW,
-    CELLS,
-};
 use self::text::{
     format_local_time,
-    format_playback_level,
     known_for,
+};
+pub(crate) use self::updates::{
+    apply_playback_level_update,
+    dialog_closed,
+    layout_changed,
+    refresh_details,
 };
 
 /// What one worker read:
@@ -137,7 +141,7 @@ fn state_cell() -> &'static RefCell<State> {
 }
 
 /// Builds the package groups of the current facts with the app's latest values.
-fn current_groups() -> Option<Vec<FactGroup>> {
+pub(super) fn current_groups() -> Option<Vec<FactGroup>> {
     let state = state_cell().borrow();
     let loaded = state.loaded.as_ref()?;
     let screen = read_screen();
@@ -151,7 +155,7 @@ fn current_groups() -> Option<Vec<FactGroup>> {
 }
 
 /// Rebuilds the list model at the window's current width.
-fn build_model(
+pub(super) fn build_model(
     window: &AppWindow,
     reading: bool,
 ) {
@@ -170,119 +174,6 @@ fn build_model(
     );
     window.set_file_fact_columns(i32::try_from(columns).unwrap_or(1));
     window.set_file_facts(model_of(rows));
-}
-
-/// Updates one fact's value inside the existing model rows.
-fn update_fact_value(
-    window: &AppWindow,
-    label: &str,
-    value: &str,
-) {
-    let model = window.get_file_facts();
-    for index in 0..model.row_count() {
-        let Some(mut row) = model.row_data(index) else {
-            continue;
-        };
-        if row.kind == CELLS {
-            let mut found = false;
-            for slot in 0..5 {
-                let (cell_label, cell_value, set) = match slot {
-                    0 => (row.cell1_label.clone(), row.cell1_value.clone(), 0),
-                    1 => (row.cell2_label.clone(), row.cell2_value.clone(), 1),
-                    2 => (row.cell3_label.clone(), row.cell3_value.clone(), 2),
-                    3 => (row.cell4_label.clone(), row.cell4_value.clone(), 3),
-                    _ => (row.cell5_label.clone(), row.cell5_value.clone(), 4),
-                };
-                if cell_label.as_str() != label {
-                    continue;
-                }
-                if cell_value.as_str() == value {
-                    return;
-                }
-                match set {
-                    0 => row.cell1_value = value.into(),
-                    1 => row.cell2_value = value.into(),
-                    2 => row.cell3_value = value.into(),
-                    3 => row.cell4_value = value.into(),
-                    _ => row.cell5_value = value.into(),
-                }
-                found = true;
-                break;
-            }
-            if found {
-                model.set_row_data(index, row);
-                return;
-            }
-        } else if row.kind == BELOW && row.label.as_str() == label {
-            if row.value.as_str() == value {
-                return;
-            }
-            row.value = value.into();
-            model.set_row_data(index, row);
-            return;
-        }
-    }
-}
-
-/// What:
-/// Fill in the measure of the inspected track,
-/// including later analysis results.
-/// Why:
-/// Measurements arrive by path even when playback or the queue moves elsewhere.
-pub(crate) fn refresh_details(window: &AppWindow) {
-    if !window.get_details_open() {
-        return;
-    }
-    let Some(groups) = current_groups() else {
-        return;
-    };
-    #[cfg(test)]
-    DETAILS_REFRESHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    for group in groups {
-        if group.heading != "Sound" {
-            continue;
-        }
-        for row in group.rows {
-            if matches!(row.label.as_str(), "Bit rate" | "Duration" | "True peak") {
-                update_fact_value(window, &row.label, &row.value);
-            }
-        }
-    }
-}
-
-/// Updates only the playback level cell from the watched decision gain.
-pub(crate) fn refresh_playback_level(window: &AppWindow) {
-    if !window.get_details_open() {
-        return;
-    }
-    let level = format_playback_level(read_screen().details_playback_level);
-    #[cfg(test)]
-    DETAILS_LEVEL_UPDATES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    update_fact_value(window, "Playback level", &level);
-}
-
-/// Rebuilds the rows when the window width or text scale changes.
-pub(crate) fn layout_changed(window: &AppWindow) {
-    if !window.get_details_open() {
-        return;
-    }
-    build_model(window, window.get_file_details().reading);
-}
-
-/// Drops the read facts and target when the dialog closes.
-pub(crate) fn dialog_closed(window: &AppWindow) {
-    {
-        let mut state = state_cell().borrow_mut();
-        state.awaited = None;
-        state.loaded = None;
-    }
-    {
-        let mut screen = write_screen();
-        screen.details_target = None;
-        screen.details_playback_level = None;
-    }
-    window.set_file_facts(model_of(Vec::new()));
-    window.set_file_fact_columns(1);
 }
 
 /// Reads the metadata and every fact of one file on the worker thread.
