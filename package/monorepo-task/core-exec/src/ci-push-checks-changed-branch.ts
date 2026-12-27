@@ -239,7 +239,7 @@ export async function changedRangeFromMainOf({
     start,
     paths: new Set(await changedPathsOf({
       runner,
-      from: headCommit,
+      from: start,
       to: headCommit,
     },),),
   };
