@@ -110,7 +110,12 @@ The suite itself took 298 s (4 min 58 s) on a rented machine
 (152 passed,
 0 failed,
 1 not injectable),
-measured by the coordinating session on 2026-12-27.
+measured by the coordinating session on 2026-12-27,
+and 274.5 s (4 min 34.5 s) on GitHub's runner
+(151 passed,
+1 failed,
+1 not injectable)
+in [run 52112398333](https://github.com/Aquaticats/Monochromatic/actions/runs/52112398333).
 The glibc Linux x64 job of the plan,
 [build-linux-x64 in run 52100211780](https://github.com/Aquaticats/Monochromatic/actions/runs/52100211780),
 ran 11:23:09 to 11:32:31,
