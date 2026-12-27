@@ -5,6 +5,7 @@
  A job counts as one that got no machine when all of these hold: it was cancelled, it reports no step, and GitHub's
  own annotation on it says no hosted runner acquired it. A release job that failed counts as following from that when
  its annotation says an archive is missing and the archive belongs to a build job of the same run that got no machine.
+ The merge job's own failure is left out, because it ends red whenever another job was cancelled and none failed.
  The run itself must have concluded `failure`: a run a person cancels concludes `cancelled`, so it is left alone even
  when one of its jobs was still waiting for a machine.
 
@@ -14,6 +15,7 @@
 import { formatCommandLine } from './command-line.ts';
 import {
   ghProgram,
+  mergeJobName,
   noMachineAnnotation,
 } from './constants.ts';
 import {
@@ -173,9 +175,13 @@ export async function findJobsWithoutMachine({
   if (outcome.conclusion !== failedRunConclusion)
     return foundValue([]);
   /**
-   Jobs that keep the run from passing.
+   Jobs that keep the run from passing, without a merge job that failed: beside a cancelled job its failure only repeats
+   that one, and it starts again with it.
    */
-  const failed = jobsThatDidNotPass(outcome);
+  const failed = jobsThatDidNotPass(outcome)
+    .filter(function isNoFailedMerge(job) {
+      return (job.name !== mergeJobName) || (job.conclusion === cancelledJobConclusion);
+    });
   if (failed.length === 0)
     return foundValue([]);
   /**

@@ -747,6 +747,61 @@ fn doctor_finds_a_short_line_without_its_folder_and_its_way_out_works() {
 }
 
 /// What:
+/// A `chromapm` at `~/.local/bin/chromapm` that can be started counts,
+/// also when `init` did not make that link:
+/// nothing is replaced,
+/// nothing is said about it,
+/// and each real shell loads its hook through it.
+/// Why:
+/// `chromapm install --global` puts the account-wide copy there,
+/// and `init` told such a person that a new terminal would not find it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// symlinkSync(accountWideCopy, personBinLink(fixture));
+/// expect(bothStreams(runChromapm(fixture, ['init', '--every-shell']))).not.toContain('is not chromapm');
+/// ```
+#[test]
+fn a_chromapm_that_another_install_linked_counts_as_found() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    put_newest_chromapm_copy(&fixture);
+    let link: PathBuf = person_bin_link(&fixture);
+    let account_wide: PathBuf = fixture.home.join("account-wide").join("chromapm");
+    for folder in [link.parent(), account_wide.parent()].into_iter().flatten() {
+        fs::create_dir_all(folder).expect("make a folder of the fixture");
+    }
+    // The account-wide copy is a file of its own that starts the program, so it is another file than the
+    // newest copy. A second link to the same file would count as the link that `init` makes.
+    fs::write(
+        &account_wide,
+        format!(
+            "#!/bin/sh\nexec '{}' \"$@\"\n",
+            env!("CARGO_BIN_EXE_chromapm")
+        ),
+    )
+    .expect("write the account-wide copy");
+    fs::set_permissions(
+        &account_wide,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("make the account-wide copy a program");
+    std::os::unix::fs::symlink(&account_wide, &link).expect("link the account-wide copy");
+    let done = run_chromapm(&fixture, &["init", "--every-shell"]);
+    let words: String = both_streams(&done);
+    assert!(done.status.success(), "{words}");
+    assert!(!words.contains("is not chromapm's link"), "{words}");
+    assert_eq!(
+        fs::read_link(&link).expect("read the link"),
+        account_wide,
+        "the link stays as it was"
+    );
+    for shell in SHELLS {
+        let printed: String = both_streams(&run_without_a_prompt(&fixture, shell));
+        assert!(printed.contains("@@TOOL:project"), "{shell}: {printed}");
+    }
+}
+
+/// What:
 /// A foreign file at `~/.local/bin/chromapm` is never replaced,
 /// `init` names it,
 /// and `doctor` reports that a start file's line finds no `chromapm` on the new terminal's `PATH`.

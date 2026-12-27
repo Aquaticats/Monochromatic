@@ -173,7 +173,7 @@ fn what_the_container_says(
     };
     let state: Output = podman(&["inspect", "--format", "{{json .State}}", name]);
     let logs: Output = podman(&["logs", "--tail", "60", name]);
-    let with_a_terminal: Output = podman(&[
+    let mut words: Vec<&str> = vec![
         "run",
         "--rm",
         "--tty",
@@ -182,7 +182,9 @@ fn what_the_container_says(
         "--cpus=1",
         "--memory=512m",
         "--pids-limit=256",
-        "--blkio-weight=10",
+    ];
+    words.extend(disk_weight_words());
+    words.extend([
         "--http-proxy=false",
         "--network=none",
         "--security-opt",
@@ -191,6 +193,7 @@ fn what_the_container_says(
         "/usr/lib/systemd/systemd",
         "--log-target=console",
     ]);
+    let with_a_terminal: Output = podman(&words);
     return format!(
         "state: {}\nlast answer: {}\nlog of the container:\n{}\nthe manager with a terminal:\n{}",
         both(&state).trim(),
@@ -198,6 +201,26 @@ fn what_the_container_says(
         both(&logs).trim(),
         both(&with_a_terminal).trim()
     );
+}
+
+/// What:
+/// `disk_weight_words` is the option that gives a container the lowest disk weight,
+/// or nothing on a machine that says it cannot set one.
+/// Why:
+/// Hosted runners and Namespace machines have no `io.weight`,
+/// and `crun` starts no container that asks for it there.
+/// Their jobs set `CONTAINER_LIMIT_DISK_WEIGHT=off`,
+/// the switch of `package/container-limit/core`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const diskWeightWords = (): string[] => process.env.CONTAINER_LIMIT_DISK_WEIGHT === 'off' ? [] : ['--blkio-weight=10'];
+/// ```
+fn disk_weight_words() -> Vec<&'static str> {
+    if std::env::var("CONTAINER_LIMIT_DISK_WEIGHT").as_deref() == Ok("off") {
+        return Vec::new();
+    }
+    return vec!["--blkio-weight=10"];
 }
 
 /// Whether the first process of the container still runs.
@@ -218,7 +241,7 @@ fn is_running(name: &str) -> bool {
 /// ```
 fn start_container(name: &str) -> Container {
     let entry: String = entry_script();
-    podman_ok(&[
+    let mut words: Vec<&str> = vec![
         "run",
         "--detach",
         "--name",
@@ -227,7 +250,9 @@ fn start_container(name: &str) -> Container {
         "--cpus=2",
         "--memory=1g",
         "--pids-limit=512",
-        "--blkio-weight=10",
+    ];
+    words.extend(disk_weight_words());
+    words.extend([
         "--http-proxy=false",
         "--network=none",
         "--security-opt",
@@ -238,6 +263,7 @@ fn start_container(name: &str) -> Container {
         "-c",
         entry.as_str(),
     ]);
+    podman_ok(&words);
     let container: Container = Container {
         name: name.to_string(),
     };
