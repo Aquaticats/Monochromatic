@@ -960,7 +960,7 @@ await mod.runCommitWithPorts({
             refused = error;
           }
           expect(String(refused,),).not.toContain('lost');
-          expect(String(refused,),).toContain('run-commit-scripts',);
+          expect(String(refused,),).toContain('blocked-data',);
         },);
         expect(await standInMachines(world.state,),).toEqual([],);
         expect(await notesOf(world,),).toEqual([],);
