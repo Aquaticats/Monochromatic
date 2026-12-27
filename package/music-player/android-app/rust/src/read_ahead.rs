@@ -240,7 +240,7 @@ impl ReadAhead {
         }
         // The next file is promoted when this is the track that was read ahead.
         if let Some(kept) = self.next.take() {
-            if false && known.is_none() && token != 0 && kept.token == token && !kept.file.is_spent() {
+            if known.is_none() && token != 0 && kept.token == token && !kept.file.is_spent() {
                 known = Some(kept);
             } else {
                 kept.file.allow(room, false);
@@ -261,7 +261,7 @@ impl ReadAhead {
                 // ```ts
                 // register(identity, held);
                 // ```
-                let _ = identity;
+                register(identity, &held);
                 Kept {
                     token,
                     file: held,
@@ -421,7 +421,7 @@ impl ReadAhead {
             Some(kept) => kept.file.held_bytes(),
             None => 0,
         };
-        let left = self.room().saturating_sub(used).saturating_add(used);
+        let left = self.room().saturating_sub(used);
         // Short memory: the next track goes first so that the playing one keeps its room.
         if left < FEWEST_PIECES * PIECE_BYTES {
             self.forget_next();

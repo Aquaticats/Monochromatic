@@ -284,7 +284,7 @@ impl State {
     ) -> Option<&Why> {
         // `?` leaves with "nothing" when no try of this piece failed.
         let failed = self.failing.get(&index)?;
-        if failed.tries < TRIES_BEFORE_KNOWN_TO_FAIL && failed.took < Duration::MAX {
+        if failed.tries < TRIES_BEFORE_KNOWN_TO_FAIL && failed.took < LONGEST_TIME_OF_TRIES {
             return None;
         }
         // `Some(...)` is the "there is one" answer; `&` lends the reason without copying it.
@@ -491,9 +491,6 @@ impl State {
     /// in the order `next_to_read` tells.
     fn next_wanted(&self) -> Option<u64> {
         if let Some(index) = self.asked(true) {
-            return Some(index);
-        }
-        if let Some(index) = self.asked(false) {
             return Some(index);
         }
         let leading = piece_of(self.leading_at);
