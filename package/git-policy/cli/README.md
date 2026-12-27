@@ -9112,9 +9112,13 @@ and a configuration that does not name a policy behaves exactly as it did before
    default `error`.
 - `branch-worktree-only`:
    default `error`.
-  See [`Branch worktree only`](SPEC.md#branch-worktree-only) in `SPEC.md` for when branch creation is refused,
-   the plain `git branch <name> <start-point>` allowance,
-   the force spellings and the existing-name refusal.
+  Branch creation in the current checkout is refused,
+   through `git branch`,
+   `git checkout -b`,
+   `git switch -c` and Git's guess of one remote branch,
+   and new branch work belongs in its own linked worktree through `git worktree add -b`.
+  `--no-enforce-worktree-branch` skips the check for one command.
+  See [`Branch worktree only`](SPEC.md#branch-worktree-only) in `SPEC.md` for the exact rule and its edge cases.
 - `add-explicit`:
    default `error`.
   A `git add` must name the paths it stages.
@@ -9128,18 +9132,18 @@ and a configuration that does not name a policy behaves exactly as it did before
   "Bulk staging").
 - `final-newline`:
    default `warn`.
-  See [`Final newline`](SPEC.md#final-newline) in `SPEC.md` for the rule,
-   the `-text` and generated-directory exemptions,
-   where the attribute is read from,
-   and what each hint names.
+  Text files must end with exactly one line feed;
+   a commit that may correct the file corrects its ending itself,
+   and an `error` setting makes other findings block.
+  `--no-enforce-final-newline` skips the check for one command.
+  See [`Final newline`](SPEC.md#final-newline) in `SPEC.md` for the exact rule and its edge cases.
 - `name-description`:
    default `error`,
    no options.
-  See [`The name-description policy`](SPEC.md#the-name-description-policy) in `SPEC.md` for what it refuses,
-   the names it judges,
-   the thresholds,
-   the finding code,
-   the opt-out and what it gives up.
+  Refuses a new branch or worktree name that the oxlint rule `no-low-information-symbol-description` refuses,
+   with that rule's test for a repeated word left out.
+  `--no-enforce-name-description` skips the check for one invocation.
+  See [`The name-description policy`](SPEC.md#the-name-description-policy) in `SPEC.md` for the exact rule and its edge cases.
   The owner settled it as a wrapper policy and nothing else,
    and as an error where a repository lists it (issue 574;
    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
@@ -9161,44 +9165,44 @@ and a configuration that does not name a policy behaves exactly as it did before
    default `error`,
    options `place` (a folder relative to the main checkout's top level and inside the repository,
    default `.claude/worktrees`).
-  See [`The worktree-place policy`](SPEC.md#the-worktree-place-policy) in `SPEC.md` for the refusal,
-   its codes,
-   the option validation,
-   what the refusal names,
-   existing worktrees outside the place and what it does not reach.
+  Refuses at `pre-forward` a `git worktree add` or `git worktree move` whose destination is outside `place`,
+   and refuses an add inside a linked worktree whose destination lies inside that linked worktree.
+  `--no-enforce-worktree-place` directly after `add` or `move` skips the check for one command.
+  See [`The worktree-place policy`](SPEC.md#the-worktree-place-policy) in `SPEC.md` for the exact rule and its edge cases.
   Issue 6313;
    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
    "The shape of the worktree rule (issue 6313)".
 - `forced-push`:
    default `error`,
    no options.
-  See [`The forced-push policy`](SPEC.md#the-forced-push-policy) in `SPEC.md` for what counts as forcing,
-   the opt-out,
-   the finding code,
-   how the destination refs are resolved,
-   the ways forward,
-   what it does not reach and the cases where it cannot tell.
+  Refuses at `pre-forward` a push that asks Git to force `main` on a remote,
+   in the repository that lists the policy.
+  `--no-enforce-forced-push` directly after `push` skips the check for one command.
+  See [`The forced-push policy`](SPEC.md#the-forced-push-policy) in `SPEC.md` for the exact rule and its edge cases.
   The decision is issue 7009;
    `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`.
 - `shallow-fetch`:
    default `error`,
    no options,
    and on without being listed.
-  See [`The shallow-fetch policy`](SPEC.md#the-shallow-fetch-policy) in `SPEC.md` for the options and their spellings,
-   the repositories and options that pass,
-   the opt-out,
-   the finding code,
-   the upkeep it stops and what it does not reach.
+  In a repository that is not shallow and has a linked worktree,
+   refuses at `pre-forward` a `git fetch` or `git pull` with `--depth`,
+   `--shallow-since`,
+   `--shallow-exclude`,
+   `--deepen` or `--update-shallow`,
+   because it would write `shallow` into the Git directory all worktrees share.
+  `--no-enforce-shallow-fetch` directly after `fetch` or `pull` lets one command through.
+  See [`The shallow-fetch policy`](SPEC.md#the-shallow-fetch-policy) in `SPEC.md` for the exact rule and its edge cases.
 - `markdown/autofix`:
    default `warn`.
+  Runs the linked `monochromatic-lint` fix engine over the changed files a commit contains,
+   and on direct check and direct fix:
+   `lfs-image-url` rewrites image links to LFS-tracked files in Markdown and MDX,
+   and `semantic-line-breaks` sets the line breaks Markdown and rustdoc comments miss.
   Options:
    `rules` (`lfs-image-url` and `semantic-line-breaks`) and `exclude` (gitignore-style patterns).
-  See [`Markdown autofix`](SPEC.md#markdown-autofix) in `SPEC.md` for what each rule rewrites,
-   the files a finding covers,
-   the read-only and `error` behaviour,
-   the `policy-incomplete` note,
-   what the linter configuration exempts,
-   what a merge commit does and what the replacement of a landed file preserves.
+  `--no-enforce-markdown/autofix` leaves the policy out for one command.
+  See [`Markdown autofix`](SPEC.md#markdown-autofix) in `SPEC.md` for the exact rule and its edge cases.
   For example,
   this `monochromatic-lint.config.jsonc` leaves one file out:
 
@@ -9216,10 +9220,13 @@ and a configuration that does not name a policy behaves exactly as it did before
   No `CONTEXT.md` at the repository top level enters a commit.
 - `mono/dependent-version-bump`:
    default `error`.
-  See [`What a commit does with the ripple`](SPEC.md#what-a-commit-does-with-the-ripple) in `SPEC.md`
-   for what a commit,
-   a merge,
-   `check` and `fix` do with the ripple and what never fails it.
+  Packages that depend on a package with a bumped version follow the bump:
+   a wrapped `git commit` of a hand-raised manifest carries its dependents' patch bumps in the same commit
+   through the whole chain of dependents,
+   and a dependent whose copy holds something else is left out and named on standard error so the commit lands with the rest.
+  `git monochromatic-git-policy-cli check` and `fix` report the same ripple for the worktree,
+   and `--no-enforce-mono/dependent-version-bump` skips the policy for one command.
+  See [`What a commit does with the ripple`](SPEC.md#what-a-commit-does-with-the-ripple) in `SPEC.md` for the exact rule and its edge cases.
 - `mono/catalog-specifiers`:
    default `error`,
    no options.
@@ -9308,16 +9315,12 @@ The new-worktree copy takes every configured file that Git ignores and the main 
 
 #### Content already in history is not scanned again
 
-`security/forbidden-strings` reads the bytes of a candidate
-only when no parent commit's tree already holds that exact blob,
+`security/forbidden-strings` does not scan the bytes of a candidate again
+when a parent commit's tree already holds that exact blob,
 so a pure rename,
 a copy of an existing file,
-and a merge that brings a file only one parent has pass.
-[`Content already in history`](SPEC.md#content-already-in-history) in `SPEC.md` states which parent
-trees each command uses,
-the exact comparison,
-the debug line,
-the security reasoning and the tradeoffs.
+and a merge that brings a file only one parent has pass without rescanning its bytes.
+See [`Content already in history`](SPEC.md#content-already-in-history) in `SPEC.md` for the exact rule and its edge cases.
 
 A `warn` setting reports findings without blocking.
 A policy whose protection `warn` would remove produces a configuration warning event when the file sets it to `warn`.
@@ -9385,9 +9388,13 @@ states the record's four standings and the delete guard the key is the opt-out f
 each naming a gitignore-syntax pattern of built files,
 relative to the repository top level,
 and the task that builds them.
-It is absent by default;
-[`Built files configuration`](SPEC.md#built-files-configuration) in `SPEC.md` states what a merge
-does with and without it.
+It is absent by default,
+and without it a merge conflict changes nothing.
+When a merge conflicts and every conflicted path matches an entry,
+the wrapper checks the merge tree out in its private scratch folder,
+runs each matched entry's task there with `pants --no-pantsd export-codegen <target>`,
+and takes what the task built into the merge tree.
+See [`Built files configuration`](SPEC.md#built-files-configuration) in `SPEC.md` for the exact rule and its edge cases.
 
 ```jsonc
 // monochromatic-git-policy-cli.config.jsonc
@@ -9397,13 +9404,6 @@ does with and without it.
   ]
 }
 ```
-
-[`Built files configuration`](SPEC.md#built-files-configuration) in `SPEC.md` states what a merge
-does with built files,
-the validation,
-the bounds and their measurements,
-the failure cases,
-and what the snapshot and checkout workers do.
 
 ### Concurrency
 
@@ -9758,13 +9758,12 @@ fractional or non-numeric value is ignored.
   One refusal of GitHub's is retried on that same uncounted schedule,
   which the decision of 2026-11-03 had kept out:
   a push GitHub could not check the Git LFS objects of is answered with
-   `GH009: Git LFS object integrity could not be checked`
+   `GH009: Git LFS object integrity could not be checked`,
+  and the service tries it again with the pauses above until it lands or something moves the branch
    (owner decision,
   2026-11-29:
   "Keep trying").
-  [`A merge in conflict is parked`](SPEC.md#a-merge-in-conflict-is-parked) in `SPEC.md` states the schedule,
-   the cause,
-   the words it is matched with and what it does to the record.
+  See [`A merge in conflict is parked`](SPEC.md#a-merge-in-conflict-is-parked) in `SPEC.md` for the exact rule and its edge cases.
   Three failures stop the retry until the person's next commit
    (owner decision,
   2026-11-03:
@@ -9865,10 +9864,14 @@ fractional or non-numeric value is ignored.
   A stopped Git process is first asked to end with `SIGTERM`,
   which lets Git remove its own `.lock` files,
    and is killed only if it is still running after five seconds.
-  [`Reference locks left by a Git that was killed`](SPEC.md#reference-locks-left-by-a-git-that-was-killed)
-   in `SPEC.md` states how the wrapper judges and clears a lock a killed Git left,
-   the proof that its holder is gone,
-  and what it leaves with the `rm` command that clears it.
+  A process that was killed or that could not answer in time can leave a lock file behind;
+  once it is gone the wrapper judges the reference locks of the repository it worked in,
+  before its own fetch and push and before a plain `git fetch` or `git push`,
+  and removes only those whose holder is proven gone,
+  so a later command does not fail with "Unable to create ... File exists".
+  A lock it cannot prove stale is left,
+  and the wrapper prints what it found and the exact `rm` command that clears it.
+  See [`Reference locks left by a Git that was killed`](SPEC.md#reference-locks-left-by-a-git-that-was-killed) in `SPEC.md` for the exact rule and its edge cases.
   The same stop applies to a Git step that shows no sign of work for `CLI_GIT_CHILD_WAIT_SECONDS`.
 
 A command that passes through to Git unchanged,
@@ -10035,8 +10038,10 @@ how long the wait has lasted and where it gives up.
    and an amend,
    or a commit written or signed by hand,
    is still not moved onto another tip.
-   The rebuild's private index is described under [`Explicit-path commit`](SPEC.md#explicit-path-commit) in `SPEC.md`,
-   with the measurement of a copy against an index built from the tree alone.
+   A rebuild's private index is made from a copy of the real index and reset to the new tree,
+   so the scratch `git commit` keeps the cached stat data of every entry the new tree shares with it
+   and does not hash the work tree again.
+   See [`Explicit-path commit`](SPEC.md#explicit-path-commit) in `SPEC.md` for the exact rule and the measurement.
    An intent-to-add entry copies as it is,
    and the paths it names are written as the requested tree's own entries before the reset,
    so a scratch-commit hook that restages an unrelated file cannot leave one of them out of the tree the index writes
