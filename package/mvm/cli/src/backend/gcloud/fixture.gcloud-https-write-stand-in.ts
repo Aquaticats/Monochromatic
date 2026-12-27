@@ -1006,9 +1006,23 @@ export function createGcloudHttpsWriteStandIn({
       && (!isWait)
       && (!path.includes('/operations/',));
     /**
+     Whether one query parameter is a read listing page control this stand-in
+     answers whole.
+
+     @param key - query parameter name
+
+     @returns whether it names a page control of a read listing
+     */
+    function isReadPageQuery(key: string,): boolean {
+      return (method === 'GET')
+        && ((key === 'maxResults') || (key === 'pageToken'));
+    }
+    /**
      Unknown query parameter, or empty text.
      */
     const unknownQuery = queryNames.find(function notAllowed(key,) {
+      if (isReadPageQuery(key,))
+        return false;
       return (key !== 'requestId') || (!takesRequestId);
     },) ?? '';
     /**

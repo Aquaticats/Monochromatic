@@ -16,8 +16,6 @@ export type ReplaceGuard = {
   readonly before: string;
   readonly after: string;
   readonly occurrence?: number;
-  readonly alter?: undefined;
-  readonly control?: undefined;
   readonly failure: string;
 } & GuardBase;
 /**
@@ -26,7 +24,6 @@ export type ReplaceGuard = {
 export type AlterGuard = {
   readonly file: string;
   readonly alter: (text: string) => string;
-  readonly control?: undefined;
   readonly failure: string;
 } & GuardBase;
 /**
@@ -34,7 +31,6 @@ export type AlterGuard = {
  */
 export type ControlGuard = {
   readonly control: true;
-  readonly failure?: undefined;
 } & GuardBase;
 /**
  A search guard: a replacement, a computed alteration, or a control.

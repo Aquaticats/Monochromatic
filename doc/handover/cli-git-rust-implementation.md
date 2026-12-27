@@ -34,8 +34,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Current state at 2026-12-27
 
 - **Git wrapper.**
-  Release `0.6.1-alpha.148` is installed for the account since 2026-12-26 18:59
-  and as the root handler since 19:01.
+  Release `0.6.1-alpha.149` is installed for the account since 2026-12-27 04:40
+  and as the root handler since 05:04.
   `MINIMUM_GIT_VERSION` is 2.56.0;
   this computer has Git 2.56.1,
   while Arch has 2.98.0 since 2026-12-22.
@@ -68,7 +68,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   then start one script for everything that needs it.
 - **`podman-lean`** `0.1.0-alpha.2` runs each hour by its own user timer,
   enabled 2026-12-24 at 20:05.
-  **`cargo-shadow`** `0.1.5-alpha.69` is installed since 2026-12-26 23:14,
+  **`cargo-shadow`** `0.1.5-alpha.70` is installed since 2026-12-27 03:59,
   without its Podman part and with the working `cargo fetch` of issue 7213.
   Issues 7277 and 7213 close when both have been seen in use.
   A refusal counts only its findings (task 279).
@@ -135,6 +135,33 @@ the others that of 2026-12-25 13:20.
 
 ### Git wrapper and its gate
 
+- **alpha.149 in real use since 2026-12-27 05:04**:
+  one add took 178 s and its removal 80 s on a disk that was 99% busy,
+  and AppArmor refused the root helper nothing.
+  Its gate was green in every check and the ZFS suite 145 of 145.
+- **The build folder a new worktree gets grows by the hour** (task 330):
+  26,000 entries and 2 GB at 20:00 on 2026-12-26,
+  82,000 entries and 13 GB at 05:00 on 2026-12-27,
+  and the work for one from 15 to 170 seconds at the median.
+  It is the largest load of the disk that is ours.
+  Being mended on `fix/git-policy-cli-a-filled-build-folder-stays-small`.
+- **The release after 0.6.1-alpha.149** grows on `chore/git-policy-cli-the-accepted-parts-after-149`:
+  the leave-out list is gone,
+  the held commits,
+  the stale untracked cache,
+  the cut index lock,
+  the bound of open files and the removal a kill interrupted are joined;
+  its second whole run ended at 05:33 on 2026-12-27 with Clippy clean and one red test of ours,
+  which is green alone (task 332):
+  a Git that ends before it read its input,
+  being looked into on `fix/git-policy-cli-a-stale-untracked-cache-refuses-nothing`.
+  Still to join:
+  the saved merge that one more command lands (`fix/git-policy-cli-a-saved-merge-waits-while-its-branch-is-locked`),
+  the held try of the ZFS suite (task 325),
+  the archive whose machine stays (task 327),
+  and the mend of the growing build folders.
+  Then one ZFS suite,
+  in which the two guest tests of the interrupted removal (task 321) run for the first time.
 - **The root half of the next release** needs one touch of the owner's security key:
   ask first,
   then start one script ([the runbook][sudo-touch]).
@@ -217,7 +244,8 @@ the others that of 2026-12-25 13:20.
   a pass over 5,000 unchanged folders opens 5,027 files instead of 110,024.
   On `main` since 03:43 (`2a88c62896b`,
   1,782 of 1,782);
-  `0.1.5-alpha.70` is being released since 03:44 (unit `release-cargo-shadow-70-6360`).
+  `0.1.5-alpha.70` is installed since 03:59,
+  and what its next passes read is written down since 05:10 (unit `lean-reads-6360`).
   Its tests run inside the user's service manager
   (`systemd-run --user --scope --property=Delegate=yes`),
   or the leftover group is red.
@@ -229,7 +257,7 @@ the others that of 2026-12-25 13:20.
   It landed before its tests had run,
   by a fault of the landing script:
   239 of 249 test files are green as an ordinary user on a rented machine,
-  and the ten others are compared with the state before it since 03:50 (unit `pi-reads-ten-6360`).
+  and the ten others fail in the same number with and without the change.
 - **Git's untracked cache goes on listing a folder that holds nothing new** (task 320),
   seen on 2026-12-27 at 00:52 and repeated with Git 2.56.1;
   a new file is always seen.
@@ -684,11 +712,25 @@ the others that of 2026-12-25 13:20.
 - **Both computers answer `mvm` from a normal shell** since 2026-12-26 17:57:
   the AppArmor rules are in ([why][apparmor-hosts])
   and `~/.config/mvm/hosts.jsonc` names the Windows computer for `hyper-v` and the Mac for `utm`.
-- **A delete at Google that got no answer is not asked again** (task 326):
-  one HTTP 503 on 2026-12-27 at 03:27 made `mvm` end with status 3,
-  and the ZFS suite threw a finished build away for it (task 327).
-  Written since 03:46 on `fix/mvm-cli-a-delete-at-google-is-asked-again`
-  and `fix/zfs-request-a-built-archive-is-used-though-its-machine-stays`.
+- **Some deletes at Google are asked only once** (task 333):
+  those of machines and disks are asked again since 2026-12-27 05:18,
+  those of images,
+  snapshots,
+  routers and network parts are being changed since 05:57
+  on `fix/git-policy-cli-the-gate-starts-the-podman-a-run-may-use`,
+  a branch whose first change has landed.
+  The ZFS suite keeps a finished build when only its machine is not confirmed gone (task 327)
+  on `fix/zfs-request-a-built-archive-is-used-though-its-machine-stays`;
+  one of its new checks was red twice at 05:38.
+- **The Hyper-V tests are red on GitHub since 2026-12-27 04:09** (task 329):
+  single steps take seconds and the files pass their time limits.
+  On `fix/mvm-cli-the-hyper-v-run-commit-test-never-hangs`;
+  its mend lands by itself,
+  before every other change of `mvm`.
+- **A first read of the Windows computer fails now and then with status 1** (task 331):
+  `src/backend/hosts/host-note-files.ts` drops what the host said.
+  On `fix/mvm-cli-a-delete-at-google-is-asked-again`,
+  whose first change has landed.
 
 ### Old issues open to work
 

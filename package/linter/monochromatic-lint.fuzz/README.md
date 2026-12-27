@@ -58,8 +58,9 @@ The two build steps,
 are `shell_command` targets,
 so their timeouts hold
 (see [Pants ignores `adhoc_tool` timeout](../../../doc/troubleshooting/pants-adhoc-tool-timeout-is-ignored.md)).
-`_build_step_1` has a 60-minute timeout because a clean checkout's `//:prepareAndBuild`
-built this package in 22m48.8s on 2026-12-19.
+`_build_step_1` has a 60-minute timeout,
+above a clean checkout's 23-minute `//:prepareAndBuild` of this package on 2026-12-19
+([the measured time](../../../doc/troubleshooting/pants-adhoc-tool-timeout-is-ignored.md#verified-workarounds)).
 The package `build` target itself stays an `adhoc_tool` with an ignored `timeout`
 and an empty command;
 it runs those steps.

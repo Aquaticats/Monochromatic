@@ -444,14 +444,16 @@ and fails loudly on:
       When `adb devices` does not list the phone,
       say so in the handover and install it when the phone is plugged in again.
       Before the app is started,
-      bring the phone's media volume down with `input keyevent 25`
+      bring the phone's media volume down with `cmd audio set-volume 3 0`,
+      and with `input keyevent 25` when that is not enough,
       until both `cmd media_session volume --stream 3 --get` and `streamVolume` under `STREAM_MUSIC`
       in `dumpsys audio` read 0,
       and read both again right before it plays.
       When they do not read 0,
+      or nothing can be read,
       play nothing.
-      `cmd media_session volume --stream 3 --set 0` alone proves nothing:
-      Android can ignore it without an error.
+      `cmd media_session volume --stream 3 --set 0` does nothing and
+      [says nothing](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md).
     - The computer:
       the steps of `INSTALL.txt` in the `linux-x64.tar.gz`.
       Leave a running player alone and tell the owner to quit it and start it again:
