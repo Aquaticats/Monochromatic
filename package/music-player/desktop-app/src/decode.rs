@@ -23,10 +23,10 @@ mod refusals;
 /// Probing a stream and picking its decoder.
 #[path = "decode_open_from.rs"]
 mod open_from;
-/// Use the probe and decoder picker at this module's path.
-use open_from::open_from;
 /// Pass the next-track picture probe on under this module's path.
 pub(crate) use open_from::limit_picture_room_of_held;
+/// Use the probe and decoder picker at this module's path.
+use open_from::open_from;
 
 /// Reading a track's audio codec parameters.
 #[path = "decode_audio_params.rs"]

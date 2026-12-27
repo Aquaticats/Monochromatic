@@ -29,7 +29,7 @@ use crate::wave_info::collect_wave_tags;
 use crate::words::{
     codec_bit_depth_kind,
     codec_display_name,
-    format_display_name,
+    format_name_for,
 };
 /// Import the channels type for counting.
 use symphonia::core::audio::Channels;
@@ -144,7 +144,7 @@ pub fn read_facts(
         }
     }
 
-    let format_name = format_display_name(format_info.short_name, codec_name.as_deref());
+    let format_name = format_name_for(format_info.short_name, codec_name.as_deref(), extension);
     let mut tag_records: Vec<TagRecord> = Vec::new();
     let audio_id = audio_track.map(track_id_of);
     let mut metadata = format.metadata();

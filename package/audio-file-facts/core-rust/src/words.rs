@@ -188,6 +188,19 @@ fn yes_or_no(value: bool) -> String {
 }
 
 /// Names a container and codec as people know them.
+/// Names a container,
+/// codec and file ending as people know them.
+pub(crate) fn format_name_for(
+    container_short: &str,
+    codec_name: Option<&str>,
+    extension: Option<&str>,
+) -> String {
+    if extension == Some("webm") && matches!(container_short, "matroska" | "mkv") {
+        return format_display_name("webm", codec_name);
+    }
+    return format_display_name(container_short, codec_name);
+}
+
 pub(crate) fn format_display_name(
     container_short: &str,
     codec_name: Option<&str>,
@@ -221,6 +234,7 @@ fn container_name(container_short: &str) -> String {
         "ogg" => "Ogg".to_string(),
         "isomp4" | "mp4" => "MP4".to_string(),
         "matroska" | "mkv" => "Matroska".to_string(),
+        "webm" => "WebM".to_string(),
         "wave" | "wav" => "WAV".to_string(),
         "aiff" => "AIFF".to_string(),
         "flac" => "FLAC".to_string(),

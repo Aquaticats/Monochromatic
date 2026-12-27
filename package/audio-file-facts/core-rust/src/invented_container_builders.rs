@@ -96,12 +96,27 @@ pub(crate) fn ebml_string(
 
 /// Builds a small Matroska file with an audio PCM track and TITLE and ARTIST tags.
 pub(crate) fn mkv_file() -> Vec<u8> {
+    return mkv_document("matroska", "Mkv Song");
+}
+
+/// Builds a small WebM file with an audio PCM track and TITLE and ARTIST tags.
+pub(crate) fn webm_file() -> Vec<u8> {
+    return mkv_document("webm", "Webm Song");
+}
+
+/// Builds a small Matroska-family file with the DocType `doc_type`.
+fn mkv_document(
+    doc_type: &str,
+    title: &str,
+) -> Vec<u8> {
     let ebml_header = ebml(
         &[0x1A, 0x45, 0xDF, 0xA3],
-        &ebml_string(&[0x42, 0x82], "matroska"),
+        &ebml_string(&[0x42, 0x82], doc_type),
     );
     let mut info_payload = ebml_string(&[0x4D, 0x80], "test");
     info_payload.extend_from_slice(&ebml_string(&[0x57, 0x41], "test"));
+    // Duration in Segment ticks: 5000 ms with the default 1 ms TimestampScale.
+    info_payload.extend_from_slice(&ebml(&[0x44, 0x89], &5000.0f64.to_be_bytes()));
     let info = ebml(&[0x15, 0x49, 0xA9, 0x66], &info_payload);
     let mut audio_payload = ebml(&[0xB5], &48_000.0f64.to_be_bytes());
     audio_payload.extend_from_slice(&ebml_uint(&[0x9F], 2));
@@ -114,7 +129,7 @@ pub(crate) fn mkv_file() -> Vec<u8> {
     let track_entry = ebml(&[0xAE], &track_payload);
     let tracks_payload = ebml(&[0x16, 0x54, 0xAE, 0x6B], &track_entry);
     let mut simple_title = ebml_string(&[0x45, 0xA3], "TITLE");
-    simple_title.extend_from_slice(&ebml_string(&[0x44, 0x87], "Mkv Song"));
+    simple_title.extend_from_slice(&ebml_string(&[0x44, 0x87], title));
     let mut simple_artist = ebml_string(&[0x45, 0xA3], "ARTIST");
     simple_artist.extend_from_slice(&ebml_string(&[0x44, 0x87], "Mkv Artist"));
     let targets = ebml(&[0x63, 0xC0], &ebml_uint(&[0x68, 0xCA], 30));

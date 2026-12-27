@@ -16,6 +16,8 @@ const TRACKS: &[(&str, f32)] = &[
     ("seek.alac.m4a", 0.0),
     ("seek.mp3", 0.001),
     ("seek.aac.m4a", 0.001),
+    ("seek.mka", 0.002),
+    ("seek.webm", 0.1),
     ("seek.ogg", 0.001),
     ("seek.opus", 0.1),
     ("offset.opus", 0.1),

@@ -1,13 +1,6 @@
 //! Probing a stream and picking its decoder.
 //! The probes of a refused file and of a file fact on the proven list go to the installed FFmpeg.
 
-/// Import the audio codec parameter reader and its unsupported error helper.
-use super::{
-    audio_params_of,
-    audio_params_or_unsupported,
-    container_duration_secs,
-    recognise,
-};
 /// Import the HE-AAC fallback.
 use super::he_aac;
 /// Import the proven refusal list.
@@ -17,15 +10,12 @@ use super::{
     Source,
     SymphoniaSource,
 };
-/// Import the codec parameter enum and the still-picture codec identifiers.
-use symphonia::core::codecs::CodecParameters;
-use symphonia::core::codecs::video::VideoCodecId;
-use symphonia::core::codecs::video::well_known::CODEC_ID_MJPEG;
-use symphonia::core::common::FourCc;
-/// Import the track and demuxer types for the picture check.
-use symphonia::core::formats::{
-    FormatReader,
-    Track,
+/// Import the audio codec parameter reader and its unsupported error helper.
+use super::{
+    audio_params_of,
+    audio_params_or_unsupported,
+    container_duration_secs,
+    recognise,
 };
 /// Import the player's error type.
 use crate::error::PlayerError;
@@ -33,8 +23,13 @@ use crate::error::PlayerError;
 use crate::opus::OpusSource;
 /// Import the path type of the file being opened.
 use std::path::Path;
+/// Import the codec parameter enum and the still-picture codec identifiers.
+use symphonia::core::codecs::CodecParameters;
 /// Import the Opus codec identifier.
 use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
+use symphonia::core::codecs::video::VideoCodecId;
+use symphonia::core::codecs::video::well_known::CODEC_ID_MJPEG;
+use symphonia::core::common::FourCc;
 /// Import Symphonia's error enum.
 use symphonia::core::errors::Error;
 /// Import the probe hint and format options.
@@ -42,6 +37,11 @@ use symphonia::core::formats::{
     FormatOptions,
     TrackType,
     probe::Hint,
+};
+/// Import the track and demuxer types for the picture check.
+use symphonia::core::formats::{
+    FormatReader,
+    Track,
 };
 /// Import the media source types.
 use symphonia::core::io::{
