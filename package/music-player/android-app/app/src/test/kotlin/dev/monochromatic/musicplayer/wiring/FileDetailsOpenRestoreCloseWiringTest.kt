@@ -13,12 +13,23 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -35,12 +46,15 @@ import dev.monochromatic.musicplayer.core.CreaseSource
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.TrackFileInfo
 import dev.monochromatic.musicplayer.core.fileDetailRows
+import dev.monochromatic.musicplayer.core.fileDetailsCellWidthPx
+import dev.monochromatic.musicplayer.core.fileDetailsColumnCount
 import dev.monochromatic.musicplayer.core.fileDetailsTruePeakText
 import dev.monochromatic.musicplayer.core.playbackLevelText
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.fileDetailsDialog
 import dev.monochromatic.musicplayer.loadPlayerLibrary
 import dev.monochromatic.musicplayer.playerTheme
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -56,6 +70,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 
 /** Authority of the invented provider the slow-read cases use. */
 private const val FILE_DETAILS_AUTHORITY: String = "invented.file.details.wiring"
@@ -559,5 +575,235 @@ class FileDetailsOpenRestoreCloseWiringTest {
         assertSamePlaces(beforeOthers, afterOthers, "only the level's two values changed")
         assertTrue("the true peak changed", oldPeak != newPeak)
         assertTrue("the playback level changed", oldLevel != newLevel)
+    }
+
+    /** Values around the cell width stay on one line in cells at font scale 1.0. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun valuesNearTheCellWidthStayOnOneLineAtScaleOne() {
+        assertValuesNearCellWidthStayOnOneLine(fontScale = 1.0f)
+    }
+
+    /** Values around the cell width stay on one line in cells at font scale 1.3. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun valuesNearTheCellWidthStayOnOneLineAtScaleOnePointThree() {
+        assertValuesNearCellWidthStayOnOneLine(fontScale = 1.3f)
+    }
+
+    /** Shows the dialog with tags around the cell width and reads every drawn value's layout result. */
+    private fun assertValuesNearCellWidthStayOnOneLine(fontScale: Float) {
+        /** Whether the generated FLAC file has been written and the dialog may start reading it. */
+        val ready = mutableStateOf(false)
+        /** Tag values chosen at the measured cell width. */
+        val chosenValues = AtomicReference<List<String>>(emptyList())
+        composeTestRule.setContent {
+            /** Display density inherited by the dialog. */
+            val inherited = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(inherited.density, fontScale)) {
+                playerTheme {
+                    /** Measures each candidate in the exact styles the dialog measures and draws. */
+                    val measurer = rememberTextMeasurer()
+                    /** Density of the enlarged text. */
+                    val density = LocalDensity.current
+                    /** Normal weight style the old layout measured with. */
+                    val normalStyle = MaterialTheme.typography.bodyMedium
+                    /** Medium weight style the dialog draws short values with. */
+                    val mediumStyle = normalStyle.copy(fontWeight = FontWeight.Medium)
+                    /** Tag values chosen for this text scale. */
+                    val values = remember(measurer, normalStyle) {
+                        /** Width inside the dialog surface on the cover display, in pixels. */
+                        val availablePx: Float = 331f * density.density
+                        /** Gap between adjacent cells, in pixels. */
+                        val gapPx: Float = with(density) { 16.dp.toPx() }
+                        /** Width of the label that decides how many columns fit. */
+                        val encoderPx: Float = measurer.measure("Encoder settings", normalStyle).size.width.toFloat()
+                        /** Column count at this width and text scale. */
+                        val columns: Int = fileDetailsColumnCount(
+                            availableWidthPx = availablePx,
+                            encoderWidthPx = encoderPx,
+                            gapPx = gapPx,
+                        )
+                        /** Width of one equal cell in pixels. */
+                        val cellPx: Float = fileDetailsCellWidthPx(
+                            availableWidthPx = availablePx,
+                            columns = columns,
+                            gapPx = gapPx,
+                        )
+                        /** Candidate strings made of wide W and narrow i letters. */
+                        val candidates: List<String> = buildList {
+                            for (wide in 0..24) {
+                                for (narrow in 0..48) {
+                                    if (wide + narrow in 1..40) {
+                                        add("W".repeat(wide) + "i".repeat(narrow))
+                                    }
+                                }
+                            }
+                        }.distinct()
+                        /** Candidate widths in normal and medium weight. */
+                        val measured: List<Triple<String, Float, Float>> = candidates.map { value ->
+                            val normal = measurer.measure(value, normalStyle).size.width.toFloat()
+                            val medium = measurer.measure(value, mediumStyle).size.width.toFloat()
+                            Triple(value, normal, medium)
+                        }
+                        /** Values the old normal-width layout kept in a cell while medium weight overflows it. */
+                        val straddling: List<String> = measured
+                            .filter { (_, normal, medium) -> normal <= cellPx && medium > cellPx }
+                            .sortedBy { (_, _, medium) -> medium - cellPx }
+                            .take(16)
+                            .map { (value, _, _) -> value }
+                        /** Values nearest the cell width by either weight, so widths lie close together. */
+                        val around: List<String> = measured
+                            .sortedBy { (_, normal, medium) ->
+                                minOf(kotlin.math.abs(normal - cellPx), kotlin.math.abs(medium - cellPx))
+                            }
+                            .take(16)
+                            .map { (value, _, _) -> value }
+                        (straddling + around).distinct()
+                    }
+                    LaunchedEffect(values) {
+                        chosenValues.set(values)
+                        file.writeBytes(
+                            flacWithComments(
+                                values.mapIndexed { index, value -> "VAL%02d=%s".format(index, value) },
+                            ),
+                        )
+                        ready.value = true
+                    }
+                    if (ready.value) {
+                        fileDetailsDialog(
+                            track = track,
+                            measure = null,
+                            crease = FLAT_CREASE,
+                        ) { }
+                    }
+                }
+            }
+        }
+        waitForText("Sound")
+        /** Values whose drawn text layout was read. */
+        val seen = mutableSetOf<String>()
+        /** Multi-line failures. */
+        val wrapped = mutableListOf<String>()
+        scrollListBy(-10_000f)
+        repeat(times = 20) {
+            for (node in valueNodes()) {
+                /** Drawn value text of this node. */
+                val value: String = node.config.getOrNull(SemanticsProperties.Text)
+                    ?.joinToString(separator = "") { item -> item.text }
+                    ?: ""
+                /** Chosen tag values. */
+                val wanted: List<String> = chosenValues.get()
+                if (value !in wanted || !seen.add(value)) {
+                    continue
+                }
+                /** Layout result the drawn Text produced. */
+                val results = mutableListOf<TextLayoutResult>()
+                node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
+                /** Layout of the value as drawn. */
+                val layout: TextLayoutResult = results.single()
+                if (layout.lineCount != 1) {
+                    wrapped.add("$value has ${layout.lineCount} lines at font scale $fontScale")
+                }
+            }
+            composeTestRule
+                .onNode(hasScrollAction())
+                .performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, 700f) }
+            settleFrames()
+        }
+        /** Chosen tag values. */
+        val wanted: List<String> = chosenValues.get()
+        assertTrue("the case has values around the cell width", wanted.size >= 8)
+        assertTrue(
+            "every selected value was drawn at font scale $fontScale; missing ${wanted.filter { it !in seen }}",
+            wanted.all { value -> value in seen },
+        )
+        assertTrue("values stay on one line at font scale $fontScale: $wrapped", wrapped.isEmpty())
+    }
+
+    /** Every visible unmerged semantics node carrying text. */
+    private fun valueNodes(): List<SemanticsNode> = composeTestRule
+        .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+
+    /** Builds a tiny FLAC header with the given Vorbis comments, matching the shared reader's invented file. */
+    private fun flacWithComments(comments: List<String>): ByteArray {
+        /** Complete FLAC bytes. */
+        val out = ByteArrayOutputStream()
+        out.write("fLaC".toByteArray(Charsets.US_ASCII))
+        /** STREAMINFO payload. */
+        val info = ByteArrayOutputStream()
+        info.write(0x10)
+        info.write(0x00)
+        info.write(0x10)
+        info.write(0x00)
+        info.write(0)
+        info.write(0)
+        info.write(0)
+        info.write(0)
+        info.write(0)
+        info.write(0)
+        /** Packed rate, channels, bits and total samples. */
+        val packed = (48_000L shl 44) or (1L shl 41) or (15L shl 36) or 96_000L
+        for (shift in 7 downTo 0) {
+            info.write(((packed shr (shift * 8)) and 0xff).toInt())
+        }
+        info.write(ByteArray(16))
+        out.write(0x00)
+        pushU24(out, 34)
+        out.write(info.toByteArray())
+        /** VORBIS_COMMENT payload. */
+        val commentsPayload = ByteArrayOutputStream()
+        /** Vendor bytes. */
+        val vendor = "invented".toByteArray(Charsets.US_ASCII)
+        pushU32Le(commentsPayload, vendor.size)
+        commentsPayload.write(vendor)
+        pushU32Le(commentsPayload, comments.size)
+        for (comment in comments) {
+            /** One comment encoded as UTF-8. */
+            val bytes = comment.toByteArray(Charsets.UTF_8)
+            pushU32Le(commentsPayload, bytes.size)
+            commentsPayload.write(bytes)
+        }
+        out.write(0x84)
+        pushU24(out, commentsPayload.size())
+        out.write(commentsPayload.toByteArray())
+        /** One FLAC frame header followed by an invented CRC and padding. */
+        val frame = byteArrayOf(0xFF.toByte(), 0xF8.toByte(), 0xCA.toByte(), 0x18, 0x00)
+        out.write(frame)
+        out.write(flacCrc8(frame).toInt())
+        out.write(ByteArray(6))
+        return out.toByteArray()
+    }
+
+    /** Appends a 32-bit little-endian number. */
+    private fun pushU32Le(out: ByteArrayOutputStream, value: Int) {
+        out.write(value and 0xff)
+        out.write((value shr 8) and 0xff)
+        out.write((value shr 16) and 0xff)
+        out.write((value shr 24) and 0xff)
+    }
+
+    /** Appends a 24-bit big-endian number. */
+    private fun pushU24(out: ByteArrayOutputStream, value: Int) {
+        out.write((value shr 16) and 0xff)
+        out.write((value shr 8) and 0xff)
+        out.write(value and 0xff)
+    }
+
+    /** Computes the FLAC CRC-8 of some header bytes. */
+    private fun flacCrc8(bytes: ByteArray): Byte {
+        var crc = 0
+        for (byte in bytes) {
+            crc = crc xor (byte.toInt() and 0xff)
+            repeat(times = 8) {
+                crc = if (crc and 0x80 != 0) {
+                    (crc shl 1) xor 0x07
+                } else {
+                    crc shl 1
+                }
+            }
+        }
+        return (crc and 0xff).toByte()
     }
 }

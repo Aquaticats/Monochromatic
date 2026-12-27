@@ -130,7 +130,7 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Open work and what blocks it
 
 Task numbers are the session's task list.
-The items of the wrapper's releases and of `mvm` hold the state of 2026-12-26 21:45,
+The items of the wrapper's releases and of `mvm` hold the state of 2026-12-27 02:24,
 the others that of 2026-12-25 13:20.
 
 ### Git wrapper and its gate
@@ -187,17 +187,20 @@ the others that of 2026-12-25 13:20.
   Two things failed:
   - the leave-out list (task 254) was used by no add,
     and asking the pool for it cost each one a second.
-    The asking now goes eight at a time (`perf/git-policy-cli-the-list-of-leave-outs-pays-or-goes`),
-    and nothing shows yet that this pays:
-    a measuring program for the real pool is being written since 00:48,
-    and by its numbers the list stays or goes;
+    Measured on the real pool it cannot pay:
+    the changes of two minutes are 2,748 objects and 3 seconds of questions for each side,
+    those of two hours 113,697 objects and 96 seconds,
+    where the walk it replaces takes 5.9 seconds.
+    So it is taken out whole on `perf/git-policy-cli-the-list-of-leave-outs-pays-or-goes`
+    (`99fdfd535e6`),
+    about 9,800 lines,
+    with a page of what was tried;
+    its whole run goes since 02:18 (unit `list-goes-2-6360`);
   - two fillings ended with "Too many open files" at 22:33 and nobody came back to them (task 317).
-    Mended on `fix/git-policy-cli-the-service-never-runs-out-of-open-files` (`69676c196e5`):
+    Mended and read on `fix/git-policy-cli-the-service-never-runs-out-of-open-files` (`a62792a1b73`):
     fillings share a bound and wait,
     a filling that still meets the error is tried again,
     and the service takes its hard limit.
-    Its whole run goes since 00:51 (unit `open-files-whole-6360`);
-    Claude still has to read it.
 - **The steady load of the disk** (task 160),
   measured on 2026-12-27 from 00:07 to 00:27:
   74% busy at the median with 104 MB/s read and 24 MB/s written;
@@ -207,12 +210,40 @@ the others that of 2026-12-25 13:20.
   a pass does its useful part in 21 seconds,
   then reads 4,806 folders for half an hour and finds nothing,
   and starts again a minute later.
-  Being mended since 00:31 on `perf/cargo-shadow-the-steady-cleanup-reads-only-what-changed` (task 319).
+  Mended and read on `perf/cargo-shadow-the-steady-cleanup-reads-only-what-changed` (task 319):
+  folders that did not change are remembered,
+  one walk instead of two,
+  and a pause of nine times the pass's cost,
+  a quarter of an hour at most;
+  a pass over 5,000 unchanged folders opens 5,027 files instead of 110,024.
+  Two tests held its landing at 02:31;
+  both were the fault of the landing script,
+  which ran them outside the user's service manager.
+  Inside it (`systemd-run --user --scope --property=Delegate=yes`) the whole group is green,
+  the leftover tests called "always red" until then included.
+  It lands again since 02:54 (unit `land-cargo-shadow-steady-6360`),
+  then `cargo-shadow` `0.1.5-alpha.70`.
+  The Pi starter read every finished run again at each start (108 MB)
+  and one run's whole feed three times a second;
+  mended on `perf/pi-shared-what-the-agents-read-from-the-disk`,
+  where the finished runs are now remembered one by one.
 - **Git's untracked cache goes on listing a folder that holds nothing new** (task 320),
   seen on 2026-12-27 at 00:52 and repeated with Git 2.56.1;
   a new file is always seen.
-  The page and the check of our own refusals are on
-  `fix/git-policy-cli-a-stale-untracked-cache-refuses-nothing` since 00:56.
+  Read on `fix/git-policy-cli-a-stale-untracked-cache-refuses-nothing` (`893898bea81`),
+  with the page:
+  before a refusal our tools ask `git ls-files` about the listed folders only.
+  The part of `mvm` lands with the Windows base,
+  the wrapper's with the held commits.
+- **An index lock whose writer was killed half way** (task 322) held every commit of the main checkout
+  on 2026-12-27 from 01:59:30 to 02:05:23:
+  `pi-plugins-refresh` killed its `git status` at 30 seconds,
+  and 262,144 of about 10,300,000 bytes stayed in `.git/index.lock`.
+  Moved aside by hand after no process had it open.
+  The caller asks a command to end before it kills it and lets `git status` take no lock,
+  on `main` since 02:13 (`775bba9ad54`).
+  Since 02:16 a writer lets the wrapper clear such a lock on proof,
+  on `fix/git-policy-cli-a-half-written-index-lock-is-cleared`.
 - **Where an add spends its time**:
   walking the folders 16%,
   the Cargo part 14 to 17%,
@@ -248,12 +279,12 @@ the others that of 2026-12-25 13:20.
   measure fillings and disk use after a day.
 - **The next release (`0.6.1-alpha.149`) is joined** on
   `fix/git-policy-cli-root-gives-its-reasons-and-is-tested-under-apparmor`
-  (`93e09e95c5c`,
-  with `main` of 2026-12-26 23:52).
+  (`f4234e95af7`,
+  with `main` of 2026-12-27 02:38).
+  with `main` of 2026-12-27 01:26).
   It holds:
   - a command at an unmounted worktree asks for the mount back or refuses in one line,
     and a shell left below the mount enters the mounted worktree (task 303);
-    seen red without that line on a real pool at 23:54;
   - files written into the bare folder are kept,
     named and mounted over (task 304);
   - the plain way brings the ignored files too and keeps files that stand (task 305);
@@ -261,43 +292,49 @@ the others that of 2026-12-25 13:20.
     and the ZFS suite runs under the AppArmor rules (task 307);
   - a removal waits while the pool still writes (task 294);
   - no loop between two folders of the sources,
-    and no linter finding but 23 files over the limit of 300 code lines (task 285);
+    and no linter finding but 22 files over the limit of 300 code lines (task 285);
   - the ZFS suite makes its archive machine first,
-    takes any provider and ends its machines (task 308),
-    with `mvm create --end-with-process` from `main`.
+    takes any provider and ends its machines (task 308).
 
-  Its first whole run and ZFS suite on 2026-12-27 from 00:02:
-  two rules of the sources were red (mended),
-  and 136 of 143 ZFS tests passed.
-  The suite made its archive first,
-  took a provider by itself and left no machine.
-  The second reader read the mends of its six findings
-  (`keep/read-of-the-mends-of-release-149-2026-12-26.md` in this work's scratch folder until the release is out):
-  four are mended.
-  Two branches carry what is left:
-  - `fix/git-policy-cli-no-git-beside-an-unmounted-worktree` (`690720ae959`):
-    the printed `cancel-worktree-removal` now takes the slot's name,
-    a worktree removed meanwhile is called removed,
-    and both rules of the sources are green;
-    read by Claude.
-    Since 00:35 a writer makes three guest tests there hold in the whole suite,
-    red by a race of the test itself or by words that changed;
-  - `fix/git-policy-cli-files-below-an-unmounted-worktree-are-kept`,
-    at its author since 00:05:
-    a removal killed during its destroy or after its first snapshot is refused without `--force`,
-    and three guest tests of its own.
-
-  Known limits,
-  met by nobody:
-  the plain way stops when a branch tracks a file where the main checkout ignores a folder of that name,
-  and says which files are missing;
-  a removal killed twice between its request and its plan needs `cancel-worktree-removal` or `--force`.
-  Then:
-  join both mends,
-  whole run,
-  one ZFS suite,
-  the release,
+  Whole run on 2026-12-27 at 02:18:
+  15,896 of 15,919 green,
+  22 of the rest always red on a bare machine,
+  one red by a made-up process number in the test (mended).
+  ZFS suite on the last piece at 02:04:
+  145 of 145.
+  A last reader found no lost file or commit and eight points
+  (`keep/last-read-of-release-149-2026-12-27.md` in this work's scratch folder until the release is out):
+  four are mended;
+  a killed removal typed again after a reboot or killed a second time
+  is written since 02:47 on `fix/git-policy-cli-a-killed-removal-finishes-after-a-reboot`,
+  and a file written below it meanwhile and the kernel gate of its absence proof follow (task 321),
+  for the release after.
+  The gate failed four times between 02:47 and 03:13 and was right:
+  the ZFS suite's single `create` step,
+  through which the gate makes its machines,
+  named itself as the process its machine ends with (task 308),
+  so the next `mvm` command deleted the machine under the gate.
+  Mended on the release branch (`62a1fcfd102`);
+  the suite's own checks had set the number themselves and so never saw it.
+  The ZFS suite of 02:40 gave 143 of 145:
+  the leave-out list's own test,
+  which goes with the next release,
+  and one held try that never came,
+  after about 25 green suites (task 325).
+  Since 03:18 the gate (`gate-release-149-6360`) and the ZFS suite (`zfs-149-6360`) run on the mended commit,
+  and `release-149-6360` lands and publishes when both are green.
+  Then the install for the account
   and the owner's touch for root's half.
+- **`podman-shadow` in front of the gate's containers** (task 323).
+  The session "Non-secret type for cd paths" has it on `main` since 2026-12-27 02:29 (`3f72a8ece84`),
+  linked nowhere.
+  After the gate of `0.6.1-alpha.149` is green without it,
+  its container part runs once more with a folder first on `PATH`
+  whose `podman` is a link to `package/podman-shadow/cli/target/release/podman-shadow`,
+  so a red names the shadow;
+  that session gets the result.
+  The branch that takes `package/environment/launcher` out of the rented machines comes from there too,
+  and goes through the same run.
 - **ZFS suites starve each other at Google**:
   one suite runs for a whole join,
   never one for each branch of it.
@@ -305,56 +342,35 @@ the others that of 2026-12-25 13:20.
   On 2026-12-26 from 22:27 to 22:37 a worktree of task 312 held one for a red proof
   and used that `mvm` for real:
   it ended at least seven machines of live runs at Beam.
-- **Held commits** (task 268) go into a release only when the findings of two second reads are mended.
-  A commit lands in its order behind an earlier one that waits for a lock,
-  and a pull or merge behind it is saved and lands after it,
-  on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one` (`c6e82257fca`).
-  ZFS suite 135 of 135.
-  Two Claude Sonnet readers found sixteen points on 2026-12-26,
-  seven of which can lose work.
-  All are mended:
-  the branch holds the marker of an install,
-  the commit left out of a held batch (task 310;
-  **alpha.148 has this fault too**:
+- **Held commits** (task 268) get a release of their own after `0.6.1-alpha.149`.
+  **alpha.148 has these faults too**:
   the second commit of one file is told "made and held" with exit 0
-  while its change is only in the working file),
-  the saved pull and two held commits of one file,
-  joined and read by Claude.
-  The last one,
-  a saved merge beside a held commit that conflicts,
-  is written and read too;
-  `fix/git-policy-cli-a-saved-merge-waits-while-its-branch-is-locked` holds all four (`6c1b04b5451`),
-  and its whole run was green on 2026-12-27 at 00:23 but for one name list and one Clippy word (mended).
-  Two fresh Claude Sonnet readers read the join.
-  The one on saved merges found the eight earlier points mended and eight new ones at 00:36
-  (`keep/second-read-of-held-commits-saved-merges-2026-12-27.md`),
-  the first of which loses a merge:
-  a typed merge that meets only a branch lock is put back,
-  told with exit 0,
-  and dropped by a later command.
-  Mended since 00:37 on that branch (the putting back)
-  and on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one`
-  (no refusal when another commit lands meanwhile,
-  records alpha.148 can still read,
-  one line for a merge behind a lasting branch lock).
-  The other reader,
-  on order and waits,
-  found seven points at 00:43
-  (`keep/second-read-of-held-commits-order-and-waits-2026-12-27.md`),
-  the first of which reverts somebody's lines in silence:
-  a held commit whose files were read before the earlier one's change is merged from that change's tree.
-  Mended since 00:55
-  on `fix/git-policy-cli-two-held-commits-of-one-file-both-land` (which tree a held commit is merged from)
-  and `fix/git-policy-cli-a-commit-left-out-of-a-held-batch-is-told-so`
-  (amends on a merge tip,
-  unborn branches,
-  a request sent again).
-  None of this is in an installed release.
-  After it:
-  the join,
-  its whole run,
-  the ZFS suite once,
-  and a release of its own.
+  while its change is only in the working file (task 310),
+  and a typed merge that meets only a branch lock can be dropped by a later command.
+  All pieces and the state of `0.6.1-alpha.149` are joined on
+  `fix/git-policy-cli-two-held-commits-of-one-file-both-land` (`82bfeda66f5`,
+  2026-12-27 02:51),
+  with every point of four Claude Sonnet readers mended.
+  A held merge conclusion lands as a merge;
+  that branch alone was green in a whole run (15,888 of 15,912,
+  the rest always red on a bare machine).
+  The join is being checked by words since 02:52 (unit `held-join-5-6360`).
+  Two authors work on it since 02:57:
+  one on the red proofs that are still missing,
+  one on why the test of a pull behind a held commit is red now and then,
+  on `fix/git-policy-cli-a-saved-merge-waits-while-its-branch-is-locked`.
+  After that:
+  join the open-files repair,
+  join both,
+  the open-files repair,
+  the end of the leave-out list and the stale-cache check;
+  a fresh writer untangles nine folder findings,
+  one loop of files and 16 long files as a pure move;
+  whole run,
+  one ZFS suite,
+  a fresh second read of the mends
+  (it asks why `PutBackEnding::PathsWait` refuses with `began: true` when an index lock arrives midway),
+  the gate and the release.
 - **A new commit behind a held one of its branch** (task 268) can still land first
   when the lock goes while the new one is being tried.
   When both change one file,
@@ -578,15 +594,25 @@ the others that of 2026-12-25 13:20.
   and the tools step of a run went from 24 seconds to none.
   Next:
   `run-commit` in a Windows machine (task 316),
-  whose first two pieces are being written since 23:41:
-  a long command runs to its end and speaks as it goes (task 314,
-  `fix/mvm-cli-a-command-in-a-windows-machine-runs-to-its-end`,
-  landing since 00:54)
-  and the dev tools in the Windows base (task 315,
-  `feat/mvm-cli-dev-tools-in-the-windows-base-of-hyper-v`,
-  written and tested,
-  its first whole bake on the Windows computer runs since 00:32);
-  then
+  after two pieces.
+  A long command runs to its end and speaks as it goes,
+  on `main` since 2026-12-27 02:10 (task 314).
+  The dev tools in the Windows base (task 315) are on
+  `fix/mvm-cli-the-windows-base-bake-starts-from-any-folder`:
+  the first real bake failed after 32 minutes at 01:53,
+  because Windows PowerShell 5.1 takes a line on standard error for a failure,
+  and the bake `create` starts by itself found no lock file from the home folder.
+  Both are mended.
+  The second real bake (2026-12-27 02:18) installed every tool in 958 seconds
+  (the Rust tools 385,
+  the C compiler 270)
+  and was then counted as failed,
+  because PowerShell 5.1 gave no exit code of the finished process;
+  its author has that since 02:37.
+  A third bake ended halfway because the shared SSH connection belongs to whoever opened it
+  and went with that program:
+  mended since 02:45 on `fix/mvm-cli-a-kept-host-connection-outlives-its-opener` (task 324).
+  Then
   a kept template for the second run,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
   `auto` knows both computers on `main` since 2026-12-26 18:01 (`7d14c473234`),
@@ -612,7 +638,11 @@ the others that of 2026-12-25 13:20.
   Pictures of a Windows for Arm machine are on `main` since 2026-12-26 13:39 (`c453b37ff54`):
   QEMU writes them,
   the Mac's own `sips` turns them into PNG.
-  A picture of a macOS or a Linux machine,
+  Pictures of macOS and Linux machines work on
+  `feat/mvm-cli-a-picture-of-every-machine-on-the-mac`,
+  but the helper shows a window on the owner's screen,
+  which its author takes away since 02:28;
+  until then a picture of a macOS or a Linux machine,
   and a machine without a network,
   are refused with the reasons recorded in [`mvm-on-the-windows-computer-and-the-mac-evidence.md`];
   UTM may be closed and opened again when it hangs and no machine runs.

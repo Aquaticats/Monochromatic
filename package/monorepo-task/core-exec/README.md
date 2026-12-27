@@ -3995,7 +3995,7 @@ as the `Crate inspections` heading describes.
 A crate whose needs name `runs-alone` waits for the others to end and runs while no other crate runs:
 `package/nested-wayland-session/cli`,
 whose Orca test of a Slint window heard nothing within 30 seconds beside others,
-and `package/podman/lean` and `package/nearest-vectors/core-rust`,
+and `package/podman-shadow/cli` and `package/nearest-vectors/core-rust`,
 whose speed tests say nothing or fail there.
 The reason beside each need gives its measurement.
 The measured-time line is printed only when one crate ran at a time,
@@ -4841,6 +4841,37 @@ A task passes when it exits 0 and also shows that it did its work
 (`src/ci-push-checks-android-app-tasks.ts` names what each one shows).
 The app's suite has to report at least one test class for each `*Test.kt` file under `app/src/test`,
 so a `--tests` filter or a moved folder turns the check red instead of passing on a handful of classes.
+
+The app's Rust build and Clippy are kept by GitHub's own `hashFiles` over the job's `ANDROID_APP_RUST_INPUTS`
+(`.github/workflows/push-checks.yml`).
+The patterns cover every crate folder the app's native manifest reaches through `path` entries,
+the one file outside them named by `#[path]` in `search-core`,
+the root `.cargo/config.toml` and `clippy.toml`,
+`chromapm.lock.json` and the app's `BUILD`,
+and exclude `**/target/**` and the app's build outputs.
+`src/ci-push-checks-android-app-rust-inputs.ts` follows each crate's `Cargo.toml` and reads every
+`#[path]`,
+`include!`,
+`include_str!` and `include_bytes!`.
+`src/ci-push-checks-android-app-checks.ts` calls it before its first task,
+so the Android checks turn red and name each uncovered path when a new crate or file is missing from the list,
+and `src/ci-push-checks-android-app-rust-inputs.unit.test.ts` holds the same check over the repository.
+
+The `build` entry holds `app/src/main/jniLibs` and a mark;
+the `clippy` entry holds one mark line.
+A task that finds its mark restored prints `RUST PART CACHED: <task>` and exits 0,
+and `clippyEvidenceOf` accepts that line while `nativeTestEvidenceOf` never does.
+`test.native` is never skipped,
+because its tests read files outside the crates.
+Both tasks read and write the mark only when `GITHUB_ACTIONS` is `true`,
+because on a person's computer a restored mark would outlive the source change it was made for,
+keeping the old library and Clippy checking nothing.
+`src/ci-push-checks-android-app-checks.ts` writes `rust-build` and `rust-clippy` for the leg's tasks,
+and the workflow saves each entry only on `main`,
+on the leg that ran its task,
+and only after a restore miss,
+under the key the restore step asked for.
+`src/cache-prune-rules.ts` groups the two roles under the runner and role families.
 
 A task that ended because a repository did not serve a download is printed as `DOWNLOAD REFUSED`,
 with the address,

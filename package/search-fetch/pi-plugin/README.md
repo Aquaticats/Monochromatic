@@ -50,25 +50,13 @@ or `LINKUP_API_KEY` in the process environment wins.
 Otherwise the key comes from the repo's sops/age-encrypted `.env.local.json`
 through `@monochromatic-dev/env-local-json-core`,
 the same reader the MCP server and the dsh bundle use.
+The loaded config records for each key whether its value came from the environment or the store.
 
-The reader locates the store in this order:
-
-1. an explicit path,
-   from `ENV_LOCAL_JSON_PATH` or a caller-supplied path,
-2. `.env.local.json` at the nearest repository root,
-3. a bounded walk from the working directory,
-   stopping at the home directory,
-   the containing repository,
-   or the filesystem root.
-
-Decryption needs the `sops` executable on `PATH`.
-The identity chain reads:
-`SOPS_AGE_KEY_FILE`,
-`SOPS_AGE_KEY`,
-then `age.txt` in the monochromatic-dev configuration directory
-(`${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`),
-falling back to the legacy mise directory's `age.txt`
-(`${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`) when the new file is missing.
+The reader finds the store by `ENV_LOCAL_JSON_PATH` or a caller-supplied path first,
+then by the nearest repository root and a bounded walk from the working directory
+([Discovery](../../env-local-json/core/README.md#discovery)).
+Decryption needs the `sops` executable on `PATH` and an age identity from the shared reader chain
+([Identity resolution](../../env-local-json/core/README.md#identity-resolution)).
 
 The reader returns only requested keys that the environment did not supply,
 and it never mutates `process.env`.
@@ -133,13 +121,12 @@ one result object per line.
 Other search response shapes are returned as JSON.
 
 `web_fetch` routes GitHub URLs through the local `gh` CLI before any paid provider.
-Every other URL fetches through DeepSeek first,
+Every other URL fetches through the shared [provider routing](../core/README.md#provider-routing):
+DeepSeek first,
 then Linkup renderJs,
 then Exa contents when earlier credentials are missing or the earlier provider fails.
-DeepSeek fetch failures,
-empty page content,
-timeouts,
-and HTTP errors all fall through to the next provider.
+A DeepSeek fetch that fails falls through to the next provider,
+and [Provider routing](../core/README.md#provider-routing) lists the failure cases.
 
 GitHub hosts carrying a `gh` mapping:
 

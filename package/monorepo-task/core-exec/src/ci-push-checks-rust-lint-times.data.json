@@ -57,7 +57,7 @@
   "package/old-leftover-removal/core-rust": 4000,
   "package/parallel-work-within-a-budget/core-rust": 10000,
   "package/pnpm-shadow/cli": 14000,
-  "package/podman/lean": 11000,
+  "package/podman-shadow/cli": 11000,
   "package/search-shadow/cli": 10000,
   "package/show-in-file-manager/core-rust": 10000,
   "package/starting-and-watching-programs/core-rust": 10000,

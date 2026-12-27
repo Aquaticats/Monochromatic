@@ -160,7 +160,7 @@ The decryption identity is resolved in this order:
 2. `SOPS_AGE_KEY`,
    inline key material.
 3. `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`.
-4. the legacy mise directory's `age.txt` under the configuration root,
+4. `${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`,
    read as the fallback when the new file is missing.
 
 The retired mise-prefixed identity environment variable fallbacks are not read.

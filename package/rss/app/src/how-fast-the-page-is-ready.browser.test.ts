@@ -2,7 +2,8 @@
  How fast the served rss page answers a person's first use, against an empty page in the same headless Chromium.
 
  The page is ready for a person when it has drawn and scrolling the first story out dismisses that story and leaves the
- other stories visible. Its own server runs from this package on a free loopback port, with a throwaway home, a
+ other stories visible. Its own server runs from this package on a loopback port the system chooses, with a throwaway
+ home, a
  disposable data folder and a stand-in feed on loopback. Chromium's own main-thread task time is compared, timed in
  turns against an empty page served over loopback HTTP, and any request outside the page's own origin fails the test.
 
@@ -276,29 +277,6 @@ async function startFeedServer(): Promise<AsyncDisposable & { readonly proxyUrl:
   };
 }
 
-/**
- Finds one free TCP port on loopback for the rss server, which refuses port zero.
-
- @returns port number free on loopback
- */
-async function freeLoopbackPort(): Promise<number> {
-  const probe = createServer();
-  probe.listen(
-    ANY_FREE_PORT,
-    LOOPBACK_HOST,
-  );
-  await once(
-    probe,
-    'listening',
-  );
-  const address = probe.address();
-  if ((address === null) || ((typeof address) === 'string'))
-    throw new Error('the free port probe did not report a TCP address on loopback',);
-  const { port, } = address;
-  await closeServerAndConnections(probe,);
-  return port;
-}
-
 //endregion Stand-in feed
 
 //region Server fixture
@@ -311,7 +289,6 @@ type RssServerProcessOptions = {
   readonly homeDirectory: string;
   readonly ignoreDirectory: string;
   readonly opmlFile: string;
-  readonly port: number;
   readonly proxyUrl: string;
 };
 
@@ -326,8 +303,6 @@ type RssServerProcessOptions = {
 
  @param opmlFile - made-up OPML source file of the server
 
- @param port - free loopback port the server listens on
-
  @param proxyUrl - loopback stand-in feed proxy the server fetches feeds through
 
  @returns the page address and the scope that stops the server
@@ -339,7 +314,6 @@ async function startRssServerProcess({
   homeDirectory,
   ignoreDirectory,
   opmlFile,
-  port,
   proxyUrl,
 }: RssServerProcessOptions,): Promise<AsyncDisposable & { readonly pageUrl: string; }> {
   const server = spawn(
@@ -355,7 +329,7 @@ async function startRssServerProcess({
         ...process.env,
         HOME: homeDirectory,
         [HOST_VARIABLE]: LOOPBACK_HOST,
-        [RSS_PORT_VARIABLE]: String(port,),
+        [RSS_PORT_VARIABLE]: String(ANY_FREE_PORT,),
         [IGNORE_PATH_VARIABLE]: ignoreDirectory,
         [OPMLS_VARIABLE]: `file://${opmlFile}`,
         [NODE_USE_ENV_PROXY_VARIABLE]: '1',
@@ -379,7 +353,7 @@ async function startRssServerProcess({
   try {
     const printed = await addressPrintedAfter({
       output: server.stdout,
-      words: 'Listening on: ',
+      words: 'listening on ',
     },);
     if (printed.hostname !== LOOPBACK_HOST)
       throw new Error(`the rss server printed a non-loopback address: ${printed.href}`,);
@@ -447,13 +421,11 @@ async function withRssServer(
     'utf8',
   );
   await using feedServer = await startFeedServer();
-  const port = await freeLoopbackPort();
   await using rssServer = await startRssServerProcess({
     cwd: workFolder.path,
     homeDirectory,
     ignoreDirectory,
     opmlFile,
-    port,
     proxyUrl: feedServer.proxyUrl,
   },);
   await useServer({

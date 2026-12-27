@@ -22,13 +22,14 @@ When a printable character follows that erase with no cursor movement between th
 `alacritty_terminal` 0.26.0 moves the character to the first column of the next row
 instead of writing it into the erased last cell.
 
-The OdyTTY record in [odytty-doc][] describes the DEC STD 070 and xterm reference behavior
-and records the same probe against `alacritty_terminal` 0.26.0:
+The OdyTTY note's section [The reference behaviour][odytty-reference]
+describes the DEC STD 070 and xterm reference behavior,
+and its section [`alacritty_terminal` 0.26.0 probe][odytty-probe]
+records the same probe against `alacritty_terminal` 0.26.0:
 the alpha.7 worker paint sequence leaves row 0 intact,
 and `CSI K` followed by `X` puts `X` on row 1 with the cursor at row 1,
 column 1.
-The OdyTTY record's section `Root cause` holds that trace;
-this record adds what is particular to `alacritty_terminal` and to this repository.
+This record adds what is particular to `alacritty_terminal` and to this repository.
 
 The Alacritty application builds the same terminal:
 [`alacritty/src/window_context.rs:193`][alacritty-window-context] creates `Term::new`,
@@ -124,7 +125,8 @@ if self.grid.cursor.input_needs_wrap {
 }
 ```
 
-The probe output recorded in [odytty-doc][] section `alacritty_terminal 0.26.0 probe` shows both results at once:
+The probe output in the OdyTTY note's section [`alacritty_terminal` 0.26.0 probe][odytty-probe]
+shows both results at once:
 the full row keeps all cells because the erase returns early,
 and `X` wraps to row 1 because the flag stays set.
 
@@ -285,7 +287,7 @@ Versions and sources under test:
   that older line was read in source and not run.
   No other maintained line is named by `CONTRIBUTING.md`.
 
-The OdyTTY record's section `alacritty_terminal 0.26.0 probe` holds the standalone probe against 0.26.0
+The OdyTTY note's [`alacritty_terminal` 0.26.0 probe][odytty-probe] holds the standalone probe against 0.26.0
 and its output:
 
 ```text
@@ -515,11 +517,13 @@ index 8eb6797..38afc80 100644
 
 ### Erase the row before writing its text
 
-The repository's worker uses the existing workaround from commit `295c9bffe52`,
+The repository's worker uses the existing workaround from commit `295c9bffe52`
+(2026-12-21T15:40:15-05:00),
 released in async-prompt `0.1.0-alpha.8`.
-It writes carriage return and erase to end of row before the row's text,
-so no erase runs while the cursor stands on a full-width row's last column
-(`package/async-prompt/cli/src/running_a_prompt_worker/painting_the_reserved_rows.rs:401-438`):
+It writes carriage return,
+`\x1b[K`,
+then the row's text at `package/async-prompt/cli/src/running_a_prompt_worker/painting_the_reserved_rows.rs:401-438`,
+so no erase runs while the cursor stands on a full-width row's last column:
 
 ```rust
 // package/async-prompt/cli/src/running_a_prompt_worker/painting_the_reserved_rows.rs:406-424
@@ -535,15 +539,15 @@ if let Some(row) = rows_above_prompt.get(index) {
 }
 ```
 
-The OdyTTY record's section `Minimal fix prototype for OdyTTY` records the related proof
-that erasing before writing keeps a full-width row intact on tag `v0.17.5`.
+The OdyTTY note's section [Minimal fix prototype for OdyTTY][odytty-minimal-fix]
+records the related proof that erasing before writing keeps a full-width row intact on tag `v0.17.5`.
 
 The old trailing erase ran after the row's text,
 and styled spans end with a reset at
-`package/async-prompt/cli/src/rendering_the_prompt/styles_of_text_and_colours.rs:607-613`:
+`package/async-prompt/cli/src/rendering_the_prompt/styles_of_text_and_colours.rs:607-615`:
 
 ```rust
-// package/async-prompt/cli/src/rendering_the_prompt/styles_of_text_and_colours.rs:607-613
+// package/async-prompt/cli/src/rendering_the_prompt/styles_of_text_and_colours.rs:607-615
 Some(prefix) => {
     let mut painted: String = String::new();
     painted.push_str(&prefix);
@@ -589,9 +593,8 @@ Tradeoffs:
   The crate's early return leaves the full row intact for the alpha.7 sequence,
   so a screen test using it cannot see the lost digit OdyTTY showed.
 - **Clearing the pending wrap in OdyTTY alone.**
-  The OdyTTY record's section `What does not work` shows that clearing `pending_wrap`
-  alone still blanks the last cell in OdyTTY,
-  because DEC STD 070 and xterm erase from the cursor column through the end of the line.
+  The OdyTTY note's section [What does not work][odytty-what-does-not-work]
+  shows why clearing `pending_wrap` alone still blanks the last cell in OdyTTY.
 - **Changing `CSI K` at a pending wrap to erase the last cell without clearing the flag.**
   OdyTTY's failing test in [odytty-doc][] still sees the next character wrap to the next row.
   Upstream also deliberately chose the opposite cell behavior in PR #6624.
@@ -686,7 +689,7 @@ There is nothing to add as a comment to an existing thread.
 1.  **Is it really upstream's fault?**
     Yes for the pending wrap remaining set after a right erase.
     DEC STD 070 D.6.1 says ERASE IN LINE resets the Last Column Flag,
-    and xterm's `ClearRight` calls `ResetWrap` ([odytty-doc][] section `Root cause`).
+    and xterm's `ClearRight` calls `ResetWrap` ([the reference behaviour][odytty-reference]).
     `alacritty_terminal` 0.26.0 returns before touching the flag.
     The last cell staying present is a deliberate deviation from DEC STD 070 and xterm made in PR #6624 to match Kitty;
     this report does not ask upstream to change that part.
@@ -996,6 +999,10 @@ the existing `erase_in_line` reference grid needs updating to the new placement.
 ~~~
 
 [odytty-doc]: odytty-erase-in-line-after-a-full-width-row-keeps-pending-wrap.md
+[odytty-reference]: odytty-erase-in-line-after-a-full-width-row-keeps-pending-wrap.md#the-reference-behaviour
+[odytty-probe]: odytty-erase-in-line-after-a-full-width-row-keeps-pending-wrap.md#alacritty_terminal-0260-probe
+[odytty-minimal-fix]: odytty-erase-in-line-after-a-full-width-row-keeps-pending-wrap.md#minimal-fix-prototype-for-odytty
+[odytty-what-does-not-work]: odytty-erase-in-line-after-a-full-width-row-keeps-pending-wrap.md#what-does-not-work
 [alacritty-input-tag]: https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/term/mod.rs#L1133-L1137
 [alacritty-cursor-doc]: https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/grid/mod.rs#L44-L52
 [alacritty-clear-tag]: https://github.com/alacritty/alacritty/blob/94e7c8874e526b1e67b349d9ba30ddf81669119e/alacritty_terminal/src/term/mod.rs#L1635-L1658
