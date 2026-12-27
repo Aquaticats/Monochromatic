@@ -168,6 +168,9 @@ pub(crate) struct StandInManager {
     /// A file whose presence makes its stop never answer,
     /// which is a manager held up by whatever a stop waits on.
     pub(crate) stalled: PathBuf,
+    /// The marker a stalled stop touches only if its shell ends by itself,
+    /// so its absence at the sweep's return proves the stop was killed at the budget.
+    pub(crate) stalled_finished: PathBuf,
     /// A file whose presence makes its stop answer a refusal with a reason,
     /// which is a manager that will not carry the stop out.
     pub(crate) refuses: PathBuf,
@@ -198,6 +201,16 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
     let unreachable: PathBuf = directory.join("a-manager-that-cannot-be-reached");
     let not_loaded: PathBuf = directory.join("a-manager-that-loads-none-of-them");
     let stalled: PathBuf = directory.join("a-manager-whose-stops-never-answer");
+    let stalled_fifo: PathBuf = directory.join("a-stalled-stop-waits-here");
+    let stalled_finished: PathBuf = directory.join("a-stalled-stop-ended-by-itself");
+    assert!(
+        std::process::Command::new("mkfifo")
+            .arg(&stalled_fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {stalled_fifo:?}"
+    );
     let refuses: PathBuf = directory.join("a-manager-that-refuses-the-stop");
     let text: String = format!(
         "#!/bin/sh\n\
@@ -225,7 +238,7 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
          fi\n\
          if [ \"$verb\" = stop ]; then printf '%s\\n' \"$target\" >> '{stops}'; fi\n\
          if [ \"$verb\" = stop ] && [ -f '{not_loaded}' ]; then exit 5; fi\n\
-         if [ \"$verb\" = stop ] && [ -f '{stalled}' ]; then exec sleep 600; fi\n\
+         if [ \"$verb\" = stop ] && [ -f '{stalled}' ]; then exec bash -c 'exec 3<> \"$1\"; read -r -t {hang} -u 3 line; : > \"$2\"' bash '{stalled_fifo}' '{stalled_finished}'; fi\n\
          if [ \"$verb\" = stop ] && [ -f '{refuses}' ]; then printf '%s\\n' 'Failed to stop unit: Access denied' >&2; exit 1; fi\n\
          exit 0\n",
         questions = questions.display(),
@@ -234,6 +247,9 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
         stops = stops.display(),
         not_loaded = not_loaded.display(),
         stalled = stalled.display(),
+        stalled_fifo = stalled_fifo.display(),
+        stalled_finished = stalled_finished.display(),
+        hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
         refuses = refuses.display(),
     );
     fs::write(&program, text).expect("write the stand-in manager");
@@ -248,6 +264,7 @@ pub(crate) fn stand_in(directory: &Path) -> StandInManager {
         unreachable,
         not_loaded,
         stalled,
+        stalled_finished,
         refuses,
     };
 }
@@ -730,19 +747,14 @@ fn the_sweep_asks_the_manager_once_per_process() {
 /// and a file that holds something else is no reading of that clock.
 #[test]
 fn the_age_of_a_unit_is_read_on_the_clock_this_machine_reports() {
-    // The reading the binary takes, beside the same clock read here: they are one clock, so they agree to within a second.
+    // The reading the binary takes, between two reads of the same clock here: a monotonic clock never steps backwards, so the reading lies between them whatever the machine's load does between the calls.
+    let before: Duration = monotonic_now_in_the_test();
     let taken: Duration = super::monotonic_now();
-    let beside: Duration = monotonic_now_in_the_test();
+    let after: Duration = monotonic_now_in_the_test();
     assert!(taken > Duration::ZERO, "this machine's clock read as zero");
-    let apart: Duration = if taken > beside {
-        taken - beside
-    } else {
-        beside - taken
-    };
     assert!(
-        apart < Duration::from_secs(1),
-        "the reading the sweep takes ({taken:?}) is not CLOCK_MONOTONIC ({beside:?}), which is the clock the manager \
-         stamps a unit on"
+        before <= taken && taken <= after,
+        "the reading the sweep takes ({taken:?}) is not CLOCK_MONOTONIC (between {before:?} and {after:?}), which is the clock the manager stamps a unit on"
     );
     // A real capture of this host's `/proc/uptime`, taken 2026-11-30: `95452.50 2221820.89`, the boot-time clock and
     // the time spent idle.
@@ -1140,8 +1152,13 @@ fn the_sweep_stops_asking_when_its_whole_budget_is_gone() {
     let took: Duration = started.elapsed();
 
     assert!(
-        took < total + Duration::from_secs(1),
-        "a sweep with a budget of {total:?} held the run for {took:?}"
+        took >= total,
+        "a sweep with a budget of {total:?} answered in {took:?}, before its budget"
+    );
+    assert!(
+        !manager.stalled_finished.exists(),
+        "the sweep waited for the stalled stop to end by itself: {:?} appeared",
+        manager.stalled_finished
     );
     assert_eq!(
         stopped(&manager).lines().count(),

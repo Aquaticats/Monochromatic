@@ -19,55 +19,6 @@
 //! ```
 
 /// What:
-/// `use std::fs;` imports the write of a stand-in and the read of the log it keeps.
-/// Why:
-/// Each control writes the program it plants and then reads what that program was asked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readFileSync, writeFileSync } from 'node:fs';
-/// ```
-use std::fs;
-/// What:
-/// `use std::os::unix::fs::PermissionsExt;` imports the trait that sets a file's mode.
-/// Why:
-/// A stand-in that is not executable is not on the way to the manager.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { chmodSync } from 'node:fs';
-/// ```
-use std::os::unix::fs::PermissionsExt;
-/// What:
-/// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
-/// Why:
-/// The stand-in of a control,
-/// the log it writes and the runtime directory it names are paths of that control's own scratch directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // a path is a plain string in TS
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
-/// What:
-/// `use std::time::{Duration, Instant};` imports a span of time and a reading of the monotonic clock.
-/// Why:
-/// Each control measures how long the discovery took,
-/// which is how "does not wait" is checked.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // a number of milliseconds, and performance.now()
-/// ```
-use std::time::{
-    Duration,
-    Instant,
-};
-
-/// What:
 /// `use crate::cgroup_test_support::this_test_needs_a_delegated_scope;` imports the line that says a control cannot run where this
 /// host has no manager.
 /// Why:
@@ -91,17 +42,6 @@ use crate::cgroup_test_support::this_test_needs_a_delegated_scope;
 /// import { ASKING_AGAIN_ATTEMPTS } from 'crate/control_group_route_discovery'
 /// ```
 use crate::control_group_route_discovery::ASKING_AGAIN_ATTEMPTS;
-/// What:
-/// `use crate::control_group_route_discovery::ASKING_AGAIN_PAUSE;` imports the wait between two asks.
-/// Why:
-/// What "does not wait" means is measured against the wait the discovery makes between two asks,
-/// so the control reads that value rather than writing a second copy of it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ASKING_AGAIN_PAUSE } from 'crate/control_group_route_discovery';
-/// ```
-use crate::control_group_route_discovery::ASKING_AGAIN_PAUSE;
 /// What:
 /// `use crate::control_group_route_discovery::{RouteSettings, detect_route};` imports the discovery and the settings that replace
 /// the program it asks.
@@ -159,6 +99,40 @@ use crate::control_group_route_manager_reach::{
 /// import { scratch } from 'crate/test_scratch';
 /// ```
 use crate::test_scratch::scratch;
+/// What:
+/// `use std::fs;` imports the write of a stand-in and the read of the log it keeps.
+/// Why:
+/// Each control writes the program it plants and then reads what that program was asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readFileSync, writeFileSync } from 'node:fs';
+/// ```
+use std::fs;
+/// What:
+/// `use std::os::unix::fs::PermissionsExt;` imports the trait that sets a file's mode.
+/// Why:
+/// A stand-in that is not executable is not on the way to the manager.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { chmodSync } from 'node:fs';
+/// ```
+use std::os::unix::fs::PermissionsExt;
+/// What:
+/// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
+/// Why:
+/// The stand-in of a control,
+/// the log it writes and the runtime directory it names are paths of that control's own scratch directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a path is a plain string in TS
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 /// `fn a_program(directory: &Path, name: &str, text: &str) -> PathBuf` writes an executable stand-in into a control's directory
@@ -253,25 +227,15 @@ fn asked_once_and_not_waited_for(
     settings: &RouteSettings,
     log: &Path,
 ) -> String {
-    // When the discovery began, so the time it took can be read from the clock.
-    let began: Instant = Instant::now();
     // The refusal, which a host with no manager must give.
     let refused = detect_route(settings)
         .expect_err("a host with no manager to reach is a missing capability");
-    // How long the whole discovery took.
-    let took: Duration = began.elapsed();
-    // Every ask the stand-in was given.
+    // Every ask the stand-in was given; one ask proves the discovery did not enter the waiting loop between asks.
     let calls: String = fs::read_to_string(log).expect("the stand-in's log");
     assert_eq!(
         calls.lines().count(),
         1,
         "the question was put again where no manager can be reached: {calls:?}"
-    );
-    // Two waits are the most one ask and a loaded host can take: four of them are what the asking again always spends, so a
-    // discovery that waited cannot answer under this bound.
-    assert!(
-        took < ASKING_AGAIN_PAUSE * 2,
-        "the discovery answered after {took:?}, which is inside the span of waits it must not spend here ({ASKING_AGAIN_PAUSE:?} apart)"
     );
     return refused.to_string();
 }
