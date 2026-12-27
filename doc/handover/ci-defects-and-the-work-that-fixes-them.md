@@ -219,12 +219,10 @@ Being worked on:
   Since 2026-12-26T17:24:27-05:00 a package's lint tasks that need only Node run with its tests,
   and since 2026-12-26T17:25:58-05:00 five of the root's run in the quick checks:
   and since 2026-12-26T18:30:26-05:00 the lint tasks with a tool of their own and eight inspections of the nested session run too:
-  jobs run 1,240 of the 1,483 test,
+  jobs run 1,244 of the 1,483 test,
   lint and inspection tasks.
   What is left stands in `ci-push-checks-lint-inspect-tasks-no-job-runs.data.ts`:
-  - Three inspections of `ide/app` that need a tool
-    (`ci/ide-app-its-inspections-with-a-tool-run-in-the-push-checks`),
-    and 21 that use a container or a window.
+  - 21 inspections of `ide/app` that use a container or a window.
     Each of those was tried once on a machine with no graphics card,
     and none can go into a job as it is
     ([what each did, and what to try next](../planning/which-inspections-of-the-source-navigator-can-run-in-the-push-checks.md)).
@@ -232,10 +230,6 @@ Being worked on:
     (`fix/ide-app-the-guard-inspections-start-again-with-and-without-a-graphics-card`),
     and `inspect.idle-cost` ends green without measuring
     (`fix/ide-app-the-idle-cost-inspection-never-passes-without-a-measurement`).
-  - `inspect.resize-callbacks` of the nested session,
-    which waits in vain for a window's first size on a Namespace machine and not on GitHub's
-    (run 52025319159,
-    `ci/nested-wayland-session-cli-why-the-resize-inspection-sees-no-configure`).
 - **A whole run over every package took 36 minutes**
   (run 51981811494),
   up to 13 of them waiting for one of GitHub's 20 machines.
@@ -255,7 +249,18 @@ Being worked on:
   681 and 426 with a full one
   (runs 52017248542 and 52018980984);
   whether the split by task still fits is the next question.
-  After them come the TypeScript tests,
+  A usual run of a few packages ends with the TypeScript tests.
+  Since 2026-12-26 it takes up to six shorter legs,
+  which changed nothing by itself:
+  the longest leg took 636 seconds where it had taken 640
+  (runs 52035899599 and 52022474361),
+  because core-exec alone takes 547,
+  214 of them compiling two Rust programs
+  (`perf/monorepo-task-core-exec-its-own-tests-compile-no-rust-program`),
+  and `music-player/design` 197 for 95 seconds of work,
+  because Pants starts once for each small task
+  (`perf/monorepo-task-core-exec-a-packages-small-tasks-run-in-one-pants-call`).
+  In a run over everything come after the Android checks the TypeScript tests,
   whose legs took 9 to 12 minutes in run 52014726012 with the times renewed that day,
   where they had taken 7 to 14 in run 52008228071.
 
