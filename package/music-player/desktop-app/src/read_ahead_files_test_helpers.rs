@@ -3,47 +3,47 @@
 /// Import the parent module's held-file names and helpers.
 use super::*;
 
-/// Lets every held file go.
-/// Put a file that never gets whole in the place of the playing one,
-/// read as a slow drive gives it.
-#[cfg(test)]
-pub(crate) fn play_from_a_slow_drive(
-    &mut self,
-    path: &Path,
-) {
-    let file = HeldFile::start(
-        Box::new(|| {
-            return Ok(
-                Box::new(crate::files_on_the_drive::Counted::new(SlowDrive)) as Box<dyn Drive>
-            );
-        }),
-        PIECE_BYTES * FEWEST_PIECES,
-        Box::new(raise_the_sign_of_what_is_heard),
-    );
-    self.playing = Some(Kept {
-        path: path.to_path_buf(),
-        file,
-    });
-}
-
-/// Keep a real file as the playing one with too little room to ever be whole.
-#[cfg(test)]
-// Its one caller reads the Linux list of open files.
-#[cfg(target_os = "linux")]
-pub(crate) fn play_without_room(
-    &mut self,
-    path: &Path,
-    large: &Path,
-) {
-    let file = start(large, PIECE_BYTES * FEWEST_PIECES);
-    self.playing = Some(Kept {
-        path: path.to_path_buf(),
-        file,
-    });
-}
-
-/// Test-only access to a held file.
+/// Test-only operations on the held files.
 impl ReadAhead {
+    /// Lets every held file go.
+    /// Put a file that never gets whole in the place of the playing one,
+    /// read as a slow drive gives it.
+    #[cfg(test)]
+    pub(crate) fn play_from_a_slow_drive(
+        &mut self,
+        path: &Path,
+    ) {
+        let file = HeldFile::start(
+            Box::new(|| {
+                return Ok(
+                    Box::new(crate::files_on_the_drive::Counted::new(SlowDrive)) as Box<dyn Drive>
+                );
+            }),
+            PIECE_BYTES * FEWEST_PIECES,
+            Box::new(raise_the_sign_of_what_is_heard),
+        );
+        self.playing = Some(Kept {
+            path: path.to_path_buf(),
+            file,
+        });
+    }
+
+    /// Keep a real file as the playing one with too little room to ever be whole.
+    #[cfg(test)]
+    // Its one caller reads the Linux list of open files.
+    #[cfg(target_os = "linux")]
+    pub(crate) fn play_without_room(
+        &mut self,
+        path: &Path,
+        large: &Path,
+    ) {
+        let file = start(large, PIECE_BYTES * FEWEST_PIECES);
+        self.playing = Some(Kept {
+            path: path.to_path_buf(),
+            file,
+        });
+    }
+
     /// The playing and the next held file,
     /// for tests.
     #[cfg(test)]
