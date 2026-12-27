@@ -1,25 +1,40 @@
 # Local music player: full project handoff
 
-## File details dialog variants review (2026-12-26T18:56:39-05:00)
+## File details dialog variants review (2026-12-26T19:26:48-05:00)
 
-The owner asked for real Slint renderings of four proposed File details dialog versions plus one optional fifth,
+The owner asked for real Slint renderings of proposed File details dialog versions
 and for a separate report of what each new row would cost in both apps.
-The [review](questions/file-details-shows-more.html) at `fba517756ab` holds the five built versions.
+The coordinating session read the first page and asked for a sixth version F,
+F as the recommendation,
+correct 200 percent scroll facts,
+a picture viewer,
+a shorter top,
+and edge cases for F.
+The [review](questions/file-details-shows-more.html) at `e26d98de1c5` holds the six built versions.
 Version A uses the production dialog;
-versions B to E use
+versions B to F use
 [the preview definitions](../desktop-app/ui/preview/file_details_variants_preview.slint).
-The 29 pictures sit under `questions/render/file-details-shows-more/`.
+The 34 pictures sit under `questions/render/file-details-shows-more/`.
 Each version appears in light and dark,
 at 1280 by 800 and at the 443 by 994 folded outer screen,
 and once at 200 percent dialog text.
-The recommended version also shows no tags,
+F also shows no tags,
 a very long folder path,
 an unreadable header and an unmeasured file.
+The earlier E edge-case pictures were removed.
+At 200 percent dialog text,
+A,
+B,
+C,
+D and F fit their rows without scrolling;
+E's content is taller than the body,
+so its middle scrolls with the header and Close staying in view.
+A click or Enter on a picture opens it over the page,
+and a click or Escape closes it.
 
 Claude built and checked the page.
 The recommendation and ranking are Written by Claude.
-The page ranks E > D > C > B > A and asks which version,
-where year and track number sit,
+The page ranks F > E > D > C > B > A and asks which version
 and whether Modified stays.
 No production change is authorized and the owner has not answered.
 
@@ -54,7 +69,8 @@ Android playback level derives from the measured peak under the same ceiling
 and is unknown until measurement.
 
 Claude checked the page in `agent-browser` in light and dark modes:
-all 29 pictures loaded with no console errors,
+all 34 pictures loaded with no console errors,
+every picture opened and closed by mouse and by keyboard,
 and the answer form filled its local reply text.
 
 ## Two lines and even slash spacing (2026-12-18T16:07:13-05:00)
