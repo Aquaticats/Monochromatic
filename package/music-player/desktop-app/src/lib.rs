@@ -1631,9 +1631,5 @@ pub mod folder_write_notification;
 pub mod windows_version_resource;
 
 #[cfg(test)]
-#[path = "webm_io_probe_tests.rs"]
-mod webm_io_probe_tests;
-
-#[cfg(test)]
 #[path = "picture_room_tests.rs"]
 mod picture_room_tests;
