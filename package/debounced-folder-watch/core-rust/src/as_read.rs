@@ -40,7 +40,7 @@ use std::path::{
 /// the flag and the channels.
 use std::sync::{
     Arc,
-    OnceLock,
+    Mutex,
     atomic::{
         AtomicBool,
         Ordering,
@@ -179,7 +179,7 @@ impl FolderWatcher {
         return KnownFolders {
             requests: self.requests.clone(),
             opening: self.openings,
-            root_watched: Arc::new(OnceLock::new()),
+            root_watched: Arc::new(Mutex::new(None)),
             refused,
         };
     }
@@ -201,7 +201,7 @@ pub struct KnownFolders {
     pub(crate) opening: u64,
     /// The answer whether the one root watch stands,
     /// kept after the first question on macOS and Windows.
-    pub(crate) root_watched: Arc<OnceLock<bool>>,
+    pub(crate) root_watched: Arc<Mutex<Option<bool>>>,
     /// Set when this watch or a watch below its root was refused.
     pub(crate) refused: Arc<AtomicBool>,
 }
@@ -220,17 +220,24 @@ impl KnownFolders {
         folder: &Path,
     ) -> bool {
         if !ONE_FOLDER_AT_A_TIME {
-            return *self.root_watched.get_or_init(|| {
-                // `mpsc::channel` makes a sender and a receiver; the thread answers whether the root watch stands.
-                let (done_in, done) = mpsc::channel::<bool>();
-                let _sent = self.requests.send(WatchRequest::AboutToList {
-                    opening: self.opening,
-                    folder: folder.to_path_buf(),
-                    done: done_in,
-                });
-                // `recv` fails only when the watcher is gone, and then no folder is watched.
-                return done.recv().unwrap_or(false);
+            let mut answer = self
+                .root_watched
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(kept) = *answer {
+                return kept;
+            }
+            // `mpsc::channel` makes a sender and a receiver; the thread answers whether the root watch stands.
+            let (done_in, done) = mpsc::channel::<bool>();
+            let _sent = self.requests.send(WatchRequest::AboutToList {
+                opening: self.opening,
+                folder: folder.to_path_buf(),
+                done: done_in,
             });
+            // `recv` fails only when the watcher is gone, and then no folder is watched.
+            let watched = done.recv().unwrap_or(false);
+            *answer = Some(watched);
+            return watched;
         }
         // `mpsc::channel` makes a sender and a receiver; the thread answers whether the folder's watch stands.
         let (done_in, done) = mpsc::channel::<bool>();

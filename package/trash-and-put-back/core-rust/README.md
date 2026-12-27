@@ -85,16 +85,24 @@ Linux and Windows refuse through the crate,
 macOS through `renamex_np` with `RENAME_EXCL`.
 When the exclusive rename cannot do it (`ENOTSUP`,
 or on FAT a `NotFound` while the file is still in the trash),
-macOS first makes an empty file under the old name,
+macOS asks again with both paths written through `NSString`'s `fileSystemRepresentation`,
+and if the driver still refuses the exclusive rename,
+makes an empty file under the old name,
 which fails when the name is taken,
 and renames the trashed file over that empty file of its own.
-On macOS 15.8.5 a FAT volume answers `NotFound` when `NSFileManager` put the file in the trash under the decomposed
-name and the old path is the precomposed one (or the reverse),
-and the plain rename answers `NotFound` too ([why](../../../doc/troubleshooting/macos-fat-trash-put-back-rename-answers-not-found.md)).
-Then the empty file is filled by copying,
-the copy is read back byte for byte and synced to the drive,
-and only then is the trashed file removed;
-a failed step removes the incomplete copy and leaves the trashed file.
+On macOS 15.8.5 a FAT volume gives every name decomposed from `read_dir`,
+reading works with that name,
+and both `NSFileManager`'s trash call and `rename(2)` answer "no such file" for it;
+`mv` in a shell fails the same way
+([why](../../../doc/troubleshooting/macos-fat-trash-put-back-rename-answers-not-found.md)).
+The package makes the call with the path as it came,
+and only when the answer is "no such file" while `symlink_metadata` says the file is there,
+it makes the same call once more with the composed Unicode form
+(`NSString precomposedStringWithCanonicalMapping`).
+The same retry is used for the trash call and for the way back with both paths composed;
+no other volume reaches it because its first call succeeds,
+a file that is really gone also fails `symlink_metadata` and stays an error,
+and nothing is copied or checked about the volume kind.
 The old folder is made again when it is gone.
 
 Should macOS move a file and not say where to,

@@ -132,13 +132,21 @@ fn there_and_back(
     kind: &str,
 ) {
     let image = DiskImage::new(tag, kind);
-    let track = image.track("Track ü.flac", "first");
-    if kind == "MS-DOS" {
+    let written = image.track("Track ü.flac", "first");
+    let track = if kind == "MS-DOS" {
         println!("after writing the composed name:");
         show_read_dir(&image.volume.join("music"));
-    }
+        std::fs::read_dir(image.volume.join("music"))
+            .expect("the music folder is listed")
+            .map(|entry| return entry.expect("an entry is read").path())
+            .next()
+            .expect("the written track is listed")
+    } else {
+        written
+    };
+    let same_name = composed_path(&track);
     let trashed = move_to_trash(&track).expect("the track is moved to the trash");
-    assert!(!track.exists(), "the track left its folder");
+    assert!(!same_name.exists(), "the track left its folder");
     let place = trashed
         .place
         .clone()
@@ -150,11 +158,11 @@ fn there_and_back(
             .any(|part| return part.as_os_str() == ".Trashes"),
         "{trashed:?}"
     );
-    std::fs::write(&track, "newer").expect("another file takes the name");
+    std::fs::write(&same_name, "newer").expect("another file takes the name");
     assert_eq!(put_back(&trashed), Err(PutBackFailure::NameTaken));
-    assert_eq!(text_of(&track), "newer", "the newer file is left alone");
+    assert_eq!(text_of(&same_name), "newer", "the newer file is left alone");
     assert_eq!(text_of(&place), "first", "the track stays in the trash");
-    std::fs::remove_file(&track).expect("the newer file is removed");
+    std::fs::remove_file(&same_name).expect("the newer file is removed");
     std::fs::remove_dir(image.volume.join("music")).expect("the old folder is removed");
     let back = put_back(&trashed);
     assert_eq!(
@@ -165,7 +173,7 @@ fn there_and_back(
         image.volume.join("music").exists()
     );
     assert_eq!(
-        text_of(&track),
+        text_of(&same_name),
         "first",
         "the track is back under its old name"
     );
