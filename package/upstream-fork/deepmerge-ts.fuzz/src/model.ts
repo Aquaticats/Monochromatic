@@ -436,7 +436,7 @@ function mergeAt(
   const mismatched = (kind !== 'other') && (bucket.kind === 'mixed');
   if ((!mismatched) && (depth >= maxDepth)) {
     if (onMaxDepth === undefined)
-      throw new ModelMaxDepthError(maxDepth,);
+      return last;
     return onMaxDepth(present,);
   }
   if ((kind === 'other') || (bucket.kind === 'mixed'))
