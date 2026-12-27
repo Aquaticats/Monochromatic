@@ -381,7 +381,8 @@ and an alias or function that runs `systemd-run` is seen only through the `syste
 
 ### Literal deletion path blocking
 
-The guardrail refuses deletion commands whose targets are not written out
+The guardrail refuses deletion commands whose paths are not written out,
+such as one with `$HOME` or `${DIR}` in it
 (`rm`,
 `rmdir`,
 `unlink`,
@@ -476,7 +477,8 @@ which is the same answer.
 #### Globs and the home-folder tilde stay allowed
 
 Globs and `~` stay allowed,
-so `rm -rf build/*` and `rm -rf ~/temp/scratch` are not refused here.
+so `rm -rf build/*` and `rm -rf ~/temp/scratch` are not refused here,
+although an empty `HOME` turns `~/x` into `/x`.
 The owner's answers are under [Globs][globs] and [The home-folder tilde][tilde] in the record.
 
 [the-record]: ../../../doc/decision/literal-rm-guard-in-claude-code-and-pi.md
