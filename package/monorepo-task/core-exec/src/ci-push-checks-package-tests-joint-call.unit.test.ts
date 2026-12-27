@@ -13,6 +13,7 @@ import {
 
 import {
   packageTasksOf,
+  pantsTargetAddressOf,
   targetsIn,
   testPackages,
   type PackageTestOutcome,
@@ -332,6 +333,7 @@ await describe({
             const outcome = onlyOutcome(await testPackages({
               folders: ['package/music-player/design',],
               cwd: '/nowhere',
+              needs: [],
               needsOf: async function nothing() {
                 return NO_NEEDS;
               },
@@ -349,7 +351,7 @@ await describe({
                 return {
                   status: 0,
                   output: admitted.map(function completed(task: string,): string {
-                    return `Completed: Running the \`adhoc_tool\` at ${task.slice('//'.length,)} (0.1s)`;
+                    return `Completed: Running the \`adhoc_tool\` at ${pantsTargetAddressOf({ task, },).slice('//'.length,)} (0.1s)`;
                   },)
                     .join('\n',),
                 };
@@ -430,7 +432,7 @@ await describe({
                 return {
                   status: 0,
                   output: admitted.map(function completed(task: string,): string {
-                    return `Completed: Running the \`adhoc_tool\` at ${task.slice('//'.length,)} (0.2s)`;
+                    return `Completed: Running the \`adhoc_tool\` at ${pantsTargetAddressOf({ task, },).slice('//'.length,)} (0.2s)`;
                   },)
                     .join('\n',),
                 };

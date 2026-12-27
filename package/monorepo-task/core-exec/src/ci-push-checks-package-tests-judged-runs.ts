@@ -200,8 +200,6 @@ async function judgedTestTaskOf({
 
  @returns each task judged, in the order given
 
- @throws When the tools have no joint runner
-
  @example
  ```ts
  await judgedJointTasksOf({ folder: 'package/a/core', tasks: ['//package/a/core:test:scripts'], tools });
@@ -496,11 +494,17 @@ export async function judgedRunsOf({
     },),);
   }
   /* oxlint-enable eslint/no-await-in-loop */
-  if (jointAtLint) runs.push(...await judgedJointTasksOf({
-    folder,
-    tasks: jointTasks,
-    tools,
-  },),);
+  if (jointAtLint) {
+    /**
+     What the one call of the package's other tasks left.
+     */
+    const jointRuns = await judgedJointTasksOf({
+      folder,
+      tasks: jointTasks,
+      tools,
+    },);
+    runs.push(...jointRuns,);
+  }
   if (otherWork && (windowTestTask !== '')) {
     /**
      What the window test left.
@@ -512,11 +516,17 @@ export async function judgedRunsOf({
       task: windowTestTask,
     },),);
   }
-  if (jointAtTest) runs.push(...await judgedJointTasksOf({
-    folder,
-    tasks: jointTasks,
-    tools,
-  },),);
+  if (jointAtTest) {
+    /**
+     What the one call of the package's other tasks left.
+     */
+    const jointRuns = await judgedJointTasksOf({
+      folder,
+      tasks: jointTasks,
+      tools,
+    },);
+    runs.push(...jointRuns,);
+  }
   /* oxlint-disable eslint/no-await-in-loop -- the tasks kept alone share the checkout's build outputs, so they run one after another. */
   for (const task of singleTestTasks) {
     runs.push(await judgedTestTaskOf({

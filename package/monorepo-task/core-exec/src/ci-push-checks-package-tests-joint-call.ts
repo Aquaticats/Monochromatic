@@ -24,12 +24,36 @@ const COMPLETED_MARK = 'Completed: Running the ';
  */
 const DURATION_OPEN = ' (';
 
+/**
+ Milliseconds one second holds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ Milliseconds one minute holds.
+ */
+const MILLISECONDS_PER_MINUTE = 60_000;
+
+/**
+ Milliseconds one hour holds.
+ */
+const MILLISECONDS_PER_HOUR = 3_600_000;
+
+/**
+ Answer of {@link millisecondsOfPantsDuration} for text that is no Pants duration.
+ */
+const NOT_A_DURATION: unique symbol = Symbol('the duration text is not a Pants duration',);
+
 //endregion Constants
 
 //region Parsing one completed line
 
 /**
  One address written without its leading double slash, so Pants' own spelling and a task reference compare.
+
+ @param address - a Pants target address, with or without leading double slash
+
+ @returns the address without its leading double slash
  */
 function normalizedAddressOf(address: string,): string {
   return address.startsWith('//',) ? address.slice('//'.length,) : address;
@@ -40,22 +64,21 @@ function normalizedAddressOf(address: string,): string {
 
  @param text - the duration between the completed line's parentheses
 
- @returns milliseconds, or nothing when the text is no duration
+ @returns milliseconds, or {@link NOT_A_DURATION} when the text is no duration
 
  @example
  ```ts
  millisecondsOfPantsDuration('0.6s'); // 600
  ```
  */
-function millisecondsOfPantsDuration(text: string,): number | undefined {
+function millisecondsOfPantsDuration(text: string,): number | typeof NOT_A_DURATION {
   /**
-   Total milliseconds of the duration's parts.
+   Total milliseconds and whether any part was read.
    */
-  let total = 0;
-  /**
-   Whether any part carried a unit and a number.
-   */
-  let seen = false;
+  const state = {
+    total: 0,
+    seen: false,
+  };
   for (const part of text.trim()
     .split(' ',)) {
     if (part === '') continue;
@@ -67,13 +90,13 @@ function millisecondsOfPantsDuration(text: string,): number | undefined {
      Milliseconds one of the unit holds.
      */
     const unitMilliseconds = unit === 'h'
-      ? 3_600_000
+      ? MILLISECONDS_PER_HOUR
       : unit === 'm'
-        ? 60_000
+        ? MILLISECONDS_PER_MINUTE
         : unit === 's'
-          ? 1_000
-          : undefined;
-    if (unitMilliseconds === undefined) return undefined;
+          ? MILLISECONDS_PER_SECOND
+          : NOT_A_DURATION;
+    if (unitMilliseconds === NOT_A_DURATION) return NOT_A_DURATION;
     /**
      The number before the unit.
      */
@@ -81,11 +104,11 @@ function millisecondsOfPantsDuration(text: string,): number | undefined {
       0,
       (-1),
     ),);
-    if (!Number.isFinite(value,)) return undefined;
-    total += value * unitMilliseconds;
-    seen = true;
+    if (!Number.isFinite(value,)) return NOT_A_DURATION;
+    state.total += value * unitMilliseconds;
+    state.seen = true;
   }
-  return seen ? total : undefined;
+  return state.seen ? state.total : NOT_A_DURATION;
 }
 
 /**
@@ -117,8 +140,12 @@ export function completedTaskMillisecondsOf({
    */
   const taskByAddress = new Map<string, string>();
   for (const task of tasks) {
+    /**
+     The Pants address the task reference names, without its leading double slash.
+     */
+    const address = normalizedAddressOf(pantsTargetAddressOf({ task, },),);
     taskByAddress.set(
-      normalizedAddressOf(pantsTargetAddressOf({ task, },),),
+      address,
       task,
     );
   }
@@ -149,12 +176,16 @@ export function completedTaskMillisecondsOf({
     );
     if (openAt === (-1)) continue;
     /**
-     The task this line names, or nothing for another target.
+     The line's address without its leading double slash.
      */
-    const task = taskByAddress.get(normalizedAddressOf(line.slice(
+    const address = normalizedAddressOf(line.slice(
       addressAt + ' at '.length,
       openAt,
-    ),),);
+    ),);
+    /**
+     The task this line names, or nothing for another target.
+     */
+    const task = taskByAddress.get(address,);
     if (task === undefined) continue;
     /**
      Where the duration ends.
@@ -167,14 +198,17 @@ export function completedTaskMillisecondsOf({
     /**
      Milliseconds the line states for the task.
      */
-    const milliseconds = millisecondsOfPantsDuration(line.slice(
+    const duration = line.slice(
       openAt + DURATION_OPEN.length,
       closeAt,
-    ),);
-    if (milliseconds !== undefined) times.set(
-      task,
-      Math.round(milliseconds,),
     );
+    const milliseconds = millisecondsOfPantsDuration(duration,);
+    if (milliseconds !== NOT_A_DURATION) {
+      times.set(
+        task,
+        Math.round(milliseconds,),
+      );
+    }
   }
   return times;
 }

@@ -348,16 +348,21 @@ export function packageTasksOf({
       target,
     },);
     /**
+     The target's kind, from the package's `BUILD` file.
+     */
+    const targetKind = targets.get(target,)
+      ?.kind;
+    /**
      Why the task must run alone, from the list or from its target kind.
      */
     const reason = SERIAL_TASK_REASONS.get(task,)
-      ?? (targets.get(target,)
-        ?.kind
-        === 'run_shell_command' ? RUN_SHELL_COMMAND_SERIAL_REASON : undefined);
-    if (reason !== undefined) serialTaskReasons.set(
-      task,
-      reason,
-    );
+      ?? (targetKind === 'run_shell_command' ? RUN_SHELL_COMMAND_SERIAL_REASON : undefined);
+    if (reason !== undefined) {
+      serialTaskReasons.set(
+        task,
+        reason,
+      );
+    }
   }
   return {
     unitTestTask: targetNames.includes(UNIT_TEST_TARGET,) ? packageUnitTestTaskOf({ folder, },) : '',
