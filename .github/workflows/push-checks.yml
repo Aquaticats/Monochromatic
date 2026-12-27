@@ -481,6 +481,9 @@ jobs:
         if: ${{ startsWith(runner.name, 'nsc-') }}
         continue-on-error: true
         run: git repack -d --geometric=2 --write-midx
+      - name: TRIAL look at the control group tree of this Namespace machine
+        if: ${{ startsWith(runner.name, 'nsc-') }}
+        run: node package/monorepo-task/core-exec/src/namespace-cgroup-look-trial.ts
       - name: Decide which checks this run needs and where each one starts
         id: plan
         env:
