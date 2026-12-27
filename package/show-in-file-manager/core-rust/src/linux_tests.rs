@@ -168,8 +168,8 @@ mod served {
                         .lock()
                         .expect("the release lock is not poisoned")
                         .take();
-                    if let Some(receiver) = receiver {
-                        let _ = receiver.recv_timeout(A_HANG);
+                    if let Some(held) = receiver {
+                        let _ = held.recv_timeout(A_HANG);
                     }
                 }
                 FileManagerBehaviour::Answers | FileManagerBehaviour::Refuses => {}
@@ -513,8 +513,8 @@ fn the_caller_thread_is_free_while_the_file_manager_holds_the_call() {
                 move |answer| {
                     let _ = answer_tx.send(answer);
                 },
-                move |path, token| {
-                    return show_in_surroundings(&path, token.as_deref(), &surroundings);
+                move |copied_path, token| {
+                    return show_in_surroundings(&copied_path, token.as_deref(), &surroundings);
                 },
             );
         },
