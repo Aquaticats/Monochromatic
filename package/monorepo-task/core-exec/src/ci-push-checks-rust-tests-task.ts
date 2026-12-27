@@ -72,70 +72,9 @@ const PANTS_DIGEST_NOT_IN_LOCAL_STORE = 'Was not present in the local store';
 export const CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST = 'Pants lost a digest before the crate\'s program began; starting this crate\'s test task once more (workaround for Pants 2.34.0)';
 
 /**
- The width of the Pants log line's time field, `HH:MM:SS.ss`.
- */
-const PANTS_LOG_TIME_WIDTH = 11;
-
-/**
- The width of the hours field in a Pants log line's time.
- */
-const PANTS_LOG_HOURS_WIDTH = 2;
-
-/**
- The width of the minutes field in a Pants log line's time.
- */
-const PANTS_LOG_MINUTES_WIDTH = 2;
-
-/**
- The width of the seconds and fraction fields in a Pants log line's time.
- */
-const PANTS_LOG_SECONDS_WIDTH = 5;
-
-/**
- How many colon-separated parts a Pants log line's time has.
+ How many parts the colons cut the time of a Pants log line into, as in `11:19:44.69 [INFO] Waiting`.
  */
 const PANTS_LOG_CLOCK_PARTS = 3;
-
-/**
- The place of the decimal point in a Pants log line's seconds field.
- */
-const PANTS_LOG_DECIMAL_PLACE = 2;
-
-/**
- The character a Pants log line's level starts with.
- */
-const PANTS_LOG_LEVEL_OPEN = '[';
-
-/**
- The decimal point in a Pants log line's time.
- */
-const PANTS_LOG_DECIMAL_POINT = '.';
-
-/**
- The separator between a Pants log line's time fields.
- */
-const PANTS_LOG_CLOCK_SEPARATOR = ':';
-
-/**
- The character Pants log lines separate their time from their level with.
- */
-const PANTS_LOG_FIELD_SEPARATOR = ' ';
-
-/**
- Whether one character is an ASCII digit.
-
- @param character - one character
-
- @returns whether it lies between `0` and `9`
-
- @example
- ```ts
- isAsciiDigit('7'); // true
- ```
- */
-function isAsciiDigit(character: string,): boolean {
-  return (character >= '0') && (character <= '9');
-}
 
 /**
  The line starts Pants writes that belong to Pants itself rather than to the crate's program.
@@ -315,52 +254,17 @@ export function crateRedReasonOf({ run, }: { readonly run: PackageTestRun; },): 
  */
 function hasPantsLogPrefix(line: string,): boolean {
   /**
-   The time and level fields Pants writes at the start of a log line.
+   The first two words, which are a time and a level in brackets on a log line.
    */
-  const [time, level,] = line.split(PANTS_LOG_FIELD_SEPARATOR,);
-  if (time === undefined) return false;
-  if (level === undefined) return false;
+  const [
+    time = '',
+    level = '',
+  ] = line.split(' ',);
   /**
-   Whether the level field starts its bracket.
+   The parts between the colons of the first word.
    */
-  const hasLevel = level.startsWith(PANTS_LOG_LEVEL_OPEN,);
-  if (!hasLevel) return false;
-  if (time.length !== PANTS_LOG_TIME_WIDTH) return false;
-  /**
-   The time's colon-separated fields.
-   */
-  const parts = time.split(PANTS_LOG_CLOCK_SEPARATOR,);
-  if (parts.length !== PANTS_LOG_CLOCK_PARTS) return false;
-  /**
-   The time's hours, minutes and seconds fields.
-   */
-  const [hours, minutes, seconds,] = parts;
-  if (hours === undefined) return false;
-  if (minutes === undefined) return false;
-  if (seconds === undefined) return false;
-  if (hours.length !== PANTS_LOG_HOURS_WIDTH) return false;
-  if (minutes.length !== PANTS_LOG_MINUTES_WIDTH) return false;
-  if (seconds.length !== PANTS_LOG_SECONDS_WIDTH) return false;
-  if (seconds.charAt(PANTS_LOG_DECIMAL_PLACE,) !== PANTS_LOG_DECIMAL_POINT) return false;
-  /**
-   The seconds before their decimal point.
-   */
-  const wholeSeconds = seconds.slice(
-    0,
-    PANTS_LOG_DECIMAL_PLACE,
-  );
-  /**
-   The seconds after their decimal point.
-   */
-  const fractionalSeconds = seconds.slice(PANTS_LOG_DECIMAL_PLACE + 1,);
-  /**
-   The time's digits without its separators.
-   */
-  const digits = `${hours}${minutes}${wholeSeconds}${fractionalSeconds}`;
-  for (const character of digits) {
-    if (!isAsciiDigit(character,)) return false;
-  }
-  return true;
+  const clock = time.split(':',);
+  return (clock.length === PANTS_LOG_CLOCK_PARTS) && level.startsWith('[',);
 }
 
 /**
