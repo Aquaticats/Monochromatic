@@ -928,7 +928,7 @@ fn a_lock_replaced_before_the_publication_does_not_change_the_file_published() {
     );
     assert_eq!(
         std::fs::read(admin.join("index.lock")).expect("lock"),
-        b"theirs",
+        whole_index_bytes(),
         "their lock stays"
     );
     remove(root.as_path());
@@ -1013,7 +1013,7 @@ fn a_refresh_that_published_nothing_removes_its_own_lock_only() {
     let lock: PathBuf = parent.join("tree/index.lock");
     let mut taken_over = || {
         std::fs::remove_file(lock.as_path()).expect("our lock goes");
-        std::fs::write(lock.as_path(), b"theirs").expect("their lock");
+        std::fs::write(lock.as_path(), whole_index_bytes()).expect("their lock");
     };
     let again: String = refresh_index_file_seamed(
         missing.as_path(),
@@ -1028,7 +1028,7 @@ fn a_refresh_that_published_nothing_removes_its_own_lock_only() {
     assert_eq!(again, "no index file");
     assert_eq!(
         std::fs::read(lock.as_path()).expect("lock"),
-        b"theirs",
+        whole_index_bytes(),
         "a lock that is not ours stays"
     );
     remove(parent.as_path());
