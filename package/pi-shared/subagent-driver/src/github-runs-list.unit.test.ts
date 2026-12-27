@@ -874,7 +874,67 @@ await describe({
           },
         },),
         it({
-          name: 'logs a follow-up ask that fails and marks the held line completed unknown',
+          name: 'asks again for a held run after an ask for it failed',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: new Date()
+                .toISOString(),
+              lines: [lineOf({ id: 100, }),],
+            },);
+            await setPlan({
+              fixture,
+              served: {
+                list: [{ json: { workflow_runs: [runOf({
+                  id: 200,
+                  status: 'completed',
+                  conclusion: 'success',
+                },),], }, }],
+                runs: {
+                  100: [
+                    {
+                      status: 1,
+                      stderr: 'gh: Bad Gateway (HTTP 502)',
+                    },
+                    { json: runOf({
+                      id: 100,
+                      status: 'completed',
+                      conclusion: 'success',
+                    },), },
+                  ],
+                },
+              },
+            },);
+            /**
+             The writer process.
+             */
+            await using writer = startWriter({
+              fixture,
+              words: [
+                `--file=${fixture.list}`,
+                '--seconds-between-asks=0.02',
+              ],
+            },);
+            await waitUntil({
+              what: 'the ask after the failed one to say that run 100 succeeded',
+              condition: async () => {
+                /**
+                 The file's text, when it is there.
+                 */
+                const shown = await fileTextOrNothing(fixture.list,);
+                return (shown !== NO_FILE_TEXT) && shown.includes(lineOf({
+                  id: 100,
+                  status: 'completed',
+                  conclusion: 'success',
+                },),);
+              },
+            },);
+            expect(writer.stderr.join('',),).toContain('run 100 could not be read',);
+          },
+        },),
+        it({
+          name: 'marks a held run that GitHub no longer has completed unknown',
           fn: async () => {
             await using fixture = await makeFixture();
             await writeList({
@@ -894,7 +954,7 @@ await describe({
                 runs: {
                   100: [{
                     status: 1,
-                    stderr: 'gh: HTTP 404',
+                    stderr: 'gh: Not Found (HTTP 404)',
                   },],
                 },
               },

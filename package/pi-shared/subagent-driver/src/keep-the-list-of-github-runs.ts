@@ -193,6 +193,11 @@ const secondsBetweenAsks = (secondsBetweenAsksGiven === '')
   },),);
 
 /**
+ What `gh api` prints in its error about a run that GitHub does not have: `gh: Not Found (HTTP 404)`.
+ */
+const NO_SUCH_RUN = 'HTTP 404';
+
+/**
  The API folder of the repository.
  */
 const repositoryPath = `repos/${repository}/`;
@@ -318,19 +323,22 @@ async function oneAsk(): Promise<void> {
         );
       }
       catch (error) {
-        // The run's ask failed, so the line says its conclusion is unknown and the next ask goes on.
-        lines.set(
-          id,
-          githubRunLineWithState({
-            line: previous,
-            status: 'completed',
-            conclusion: 'unknown',
-          },),
-        );
         /**
          The failure's text as the log line carries it.
          */
         const failureText = String(error,);
+        // Only a run GitHub no longer has is told over, since nobody can wait for it. After any other failure the line
+        // stays as it is and the next ask tries again: a wait would take a run that still goes for one that failed.
+        if (failureText.includes(NO_SUCH_RUN,)) {
+          lines.set(
+            id,
+            githubRunLineWithState({
+              line: previous,
+              status: 'completed',
+              conclusion: 'unknown',
+            },),
+          );
+        }
         /**
          The failure's opening that the log line keeps.
          */

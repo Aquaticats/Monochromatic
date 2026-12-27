@@ -6568,7 +6568,7 @@ so a reader never sees half of a list.
   `Aquaticats/Monochromatic` by default.
 - `--file=<file>`:
   the shared list's file,
-  the state file above by default.
+  the one under the user's state folder by default.
 - `--seconds-between-asks=<n>`:
   seconds between two asks of GitHub,
   30 by default.
@@ -6577,19 +6577,21 @@ It asks at once and then every `--seconds-between-asks`.
 An ask that fails is logged on standard error and the next ask goes on,
 so a refusal or an outage delays the list rather than ending its writer.
 
-Start it as a user unit with these caps,
-which are the ones the scratch writer's unit ran with:
+An ask for one run that fails leaves its line as it is,
+and the next ask tries again;
+only a run GitHub no longer has is marked `completed unknown`,
+since nobody can wait for it.
+
+Start it as a user unit with these caps:
 
 ```sh
-# package/pi-shared/subagent-driver
-cd ~/Monochromatic &&
+# run from anywhere
 systemd-run --user --unit=keep-the-list-of-github-runs \
   --slice=agent-work.slice --collect --expand-environment=no \
-  --property=RuntimeMaxUSec=infinity --property=MemoryMax=600M \
-  --property=CPUQuota=50% --property=TasksMax=80 --property=IOWeight=1 \
-  --setenv=HOME=~ --setenv=PATH=~/Monochromatic/.cache/chromapm-bin:/usr/bin \
-  --working-directory=~/Monochromatic \
-  node ~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/keep-the-list-of-github-runs.mjs
+  --property=MemoryMax=600M --property=CPUQuota=50% --property=TasksMax=80 --property=IOWeight=1 \
+  --setenv=HOME="$HOME" --setenv=PATH="$HOME/Monochromatic/.cache/chromapm-bin:/usr/bin" \
+  --working-directory="$HOME/Monochromatic" \
+  node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/keep-the-list-of-github-runs.ts"
 ```
 
 `wait-for-a-github-run` takes:
@@ -6602,7 +6604,7 @@ systemd-run --user --unit=keep-the-list-of-github-runs \
   required.
 - `--file=<file>`:
   the shared list's file,
-  the state file above by default.
+  the one under the user's state folder by default.
 - `--period-seconds=<n>`:
   seconds between two looks at the list,
   5 by default.
@@ -6620,8 +6622,8 @@ it ends `2` and says on standard error since when nobody has written the list an
 When the deadline passes before the run is over it ends `3` and says so.
 
 ```sh
-# package/pi-shared/subagent-driver
-node ~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/wait-for-a-github-run.mjs \
+# run from anywhere
+node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/wait-for-a-github-run.ts" \
   --run=<id> --deadline-seconds=3600
 ```
 

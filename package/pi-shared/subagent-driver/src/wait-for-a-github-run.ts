@@ -263,11 +263,11 @@ const deadline = Date.now() + (deadlineSeconds * MILLISECONDS_PER_SECOND);
  The instruction a stale list prints, naming how to start the writer again.
  */
 const START_WRITER_LINE = 'start it with systemd-run --user --unit=keep-the-list-of-github-runs'
-  + ' --slice=agent-work.slice --collect --expand-environment=no --property=RuntimeMaxUSec=infinity'
+  + ' --slice=agent-work.slice --collect --expand-environment=no'
   + ' --property=MemoryMax=600M --property=CPUQuota=50% --property=TasksMax=80 --property=IOWeight=1'
-  + ' --setenv=HOME=~ --setenv=PATH=~/Monochromatic/.cache/chromapm-bin:/usr/bin'
-  + ' --working-directory=~/Monochromatic'
-  + ' node ~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/keep-the-list-of-github-runs.mjs';
+  + ' --setenv=HOME="$HOME" --setenv=PATH="$HOME/Monochromatic/.cache/chromapm-bin:/usr/bin"'
+  + ' --working-directory="$HOME/Monochromatic"'
+  + ' node "$HOME/Monochromatic/package/pi-shared/subagent-driver/src/keep-the-list-of-github-runs.ts"';
 
 /**
  Looks at the shared list until the run is over, the list goes stale or the deadline passes.
