@@ -89,18 +89,18 @@ await describe({
       name: 'goes on when the notification cannot be shown',
       fn: async function goesOnWhenRefused() {
         /**
-         How many times the stand-in was asked.
+         What the stand-in was handed before it refused.
          */
-        let asked = 0;
+        const asked: Posted[] = [];
         await notifyOwner({
           title: TITLE,
           body: BODY,
-          post: async function refuse(): Promise<void> {
-            asked += 1;
+          post: async function refuse(notification: Posted,): Promise<void> {
+            asked.push(notification,);
             throw new Error('refused on purpose',);
           },
         },);
-        expect(asked,).toBe(1,);
+        expect(asked,).toHaveLength(1,);
       },
     },),
   ],
