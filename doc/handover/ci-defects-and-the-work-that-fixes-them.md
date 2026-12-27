@@ -113,17 +113,6 @@ Being worked on:
   run 52107348207 before it 57.
   Red in run 52135117913 (16:07 UTC of that day),
   each with someone who has it:
-  the Hyper-V tests of `mvm`,
-  quick again on `main` since 2026-12-27T12:00-05:00
-  (23,
-  54,
-  76 and 244 seconds in run 52139041178 for `base-image`,
-  `run-commit`,
-  `windows-base` and `windows-machine`,
-  which took 10,
-  52,
-  36 and 146 before the slowdown;
-  what is left of the difference is open);
   `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
   whose systemd may not make a control group on a Namespace machine
   (`feat/namespace-machine-setup-the-tests-get-a-control-group-of-their-own`);
@@ -134,8 +123,6 @@ Being worked on:
   the lock check of the Git wrapper,
   which calls a lock stale when a package was never downloaded on that machine
   (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`);
-  the format and the placement list of the Git wrapper's newly split files,
-  with the session that split them;
   and the owner's new lint rule on the website's pages.
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:

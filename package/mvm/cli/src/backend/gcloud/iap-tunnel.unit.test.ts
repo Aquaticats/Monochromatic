@@ -32,6 +32,12 @@ import {
   startIapTunnelServer,
 } from './fixture.iap-tunnel-server.ts';
 
+/**
+ Milliseconds that tell a bound a test passed from the 60 seconds that hold without one: half of those.
+ A tighter limit would time the start of a process on a busy machine, which took 2,072 ms once in 50 runs.
+ */
+const WELL_BEFORE_THE_DEFAULT_BOUND_MS = 30_000;
+
 const CLI_PATH = join(
   import.meta.dirname,
   '..',
@@ -205,7 +211,7 @@ await describe({
         expect(String(caught.value,),).toContain('4047',);
         expect(String(caught.value,),).toContain('Failed to lookup instance',);
         expect(elapsedMs,).toBeGreaterThanOrEqual(200,);
-        expect(elapsedMs,).toBeLessThan(2_000,);
+        expect(elapsedMs,).toBeLessThan(WELL_BEFORE_THE_DEFAULT_BOUND_MS,);
         expect(server.connections(),).toBeGreaterThanOrEqual(2,);
       },
     },),
@@ -306,7 +312,7 @@ await describe({
         expect(stderr,).toContain('Failed to lookup instance',);
         expect(stderr,).not.toContain('so gcloud makes it',);
         expect(elapsedMs,).toBeGreaterThanOrEqual(180,);
-        expect(elapsedMs,).toBeLessThan(2_000,);
+        expect(elapsedMs,).toBeLessThan(WELL_BEFORE_THE_DEFAULT_BOUND_MS,);
         expect(stderr,).not.toContain('project-id-secret',);
       },
     },),

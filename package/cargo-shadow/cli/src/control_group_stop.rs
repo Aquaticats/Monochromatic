@@ -157,6 +157,19 @@ pub(crate) mod listing;
 pub(crate) mod report;
 
 /// What:
+/// `mod events_open;` declares the switch that makes this stop's open of `cgroup.events` answer `ENODEV`.
+/// Why:
+/// The kernel removing a group while its events file is opened is a moment no fixture can time,
+/// so the control supplies it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as eventsOpen from './failpoints-events-open.ts';
+/// ```
+#[cfg(test)]
+#[path = "failpoints_events_open.rs"]
+mod events_open;
+/// What:
 /// `mod kill_file_error_tests;` declares the controls of what a stop says when its `cgroup.kill` write answers an error.
 /// Why:
 /// That line was read on a real build while nothing was signalled,
@@ -688,7 +701,7 @@ impl ControlGroup {
 
     /// What:
     /// Read the population once and keep the file for the next change.
-    /// A missing file counts as absence only after checking the cgroup view.
+    /// A missing file or one the kernel has deactivated counts as absence only after checking the cgroup view.
     /// Why:
     /// A kill write can fail while a manager removes an empty scope.
     /// Only this observation can distinguish that race from a live group
@@ -699,12 +712,19 @@ impl ControlGroup {
     /// const observed = await firstPopulation(); // undefined only for verified absence
     /// ```
     fn first_population(&self) -> io::Result<Option<(fs::File, bool)>> {
-        match fs::File::open(self.directory.join("cgroup.events")) {
+        let opening: io::Result<fs::File> = open_events_file(&self.directory);
+        match opening {
             Ok(events) => {
                 let populated = populated_through(&events)?;
                 return Ok(Some((events, populated)));
             }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            // `ENODEV` is the kernel taking a group's own files away on its way to removing it,
+            // which it does only for a group that holds no task (`kernel/cgroup/cgroup.c:6329` to `6334` at v7.3.5),
+            // so the open of a group under removal finds it gone as the name of one that is not there does.
+            Err(error)
+                if error.kind() == io::ErrorKind::NotFound
+                    || error.raw_os_error() == Some(Errno::NODEV.raw_os_error()) =>
+            {
                 self.absence_is_verified()?;
                 return Ok(None);
             }
@@ -811,6 +831,24 @@ fn write_text(
     }
     let mut file = fs::OpenOptions::new().write(true).open(path)?;
     return file.write_all(text.as_bytes());
+}
+
+/// What:
+/// `fn open_events_file(directory: &Path) -> io::Result<fs::File>` opens `cgroup.events` of a group directory once.
+/// Why:
+/// The stop keeps the one descriptor for every later read,
+/// and a test switch supplies `ENODEV` at that open.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function openEventsFile(directory: string): FileHandle
+/// ```
+fn open_events_file(directory: &Path) -> io::Result<fs::File> {
+    #[cfg(test)]
+    if events_open::fires_events_open_no_device() {
+        return Err(io::Error::from_raw_os_error(Errno::NODEV.raw_os_error()));
+    }
+    return fs::File::open(directory.join("cgroup.events"));
 }
 
 /// What:
