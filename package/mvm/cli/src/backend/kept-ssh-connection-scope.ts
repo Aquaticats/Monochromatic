@@ -266,6 +266,14 @@ async function scopeCanBeMade(environment: Readonly<NodeJS.ProcessEnv>,): Promis
       environment,
       key,
     },);
+    if (path !== NO_SCOPE_ANSWER_PATH) {
+      /**
+       Answer read from another process, when one stands.
+       */
+      const onDisk = await rememberedScopeAnswer(path,);
+      if (onDisk !== NO_REMEMBERED_SCOPE_ANSWER)
+        return onDisk;
+    }
     /**
      Whether the user manager made a scope for the question.
      */
