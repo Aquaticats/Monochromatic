@@ -767,7 +767,7 @@ fn flac_768khz_is_refused_with_its_words_and_plays_through_ffmpeg() {
         MetadataOptions::default(),
     ) {
         Ok(_) => panic!("Symphonia refuses 768 kHz FLAC"),
-        Err(error) => error,
+        Err(probe_error) => probe_error,
     };
     let Error::DecodeError(answer) = error else {
         panic!("768 kHz FLAC gave `{error:?}`");
@@ -780,7 +780,7 @@ fn flac_768khz_is_refused_with_its_words_and_plays_through_ffmpeg() {
         tracing::warn!("no FFmpeg is installed, so the 768 kHz FLAC fallback cannot run");
         let refused = match open(&path) {
             Ok(_) => panic!("without FFmpeg the FLAC stays refused"),
-            Err(error) => error,
+            Err(refused_error) => refused_error,
         };
         assert!(matches!(
             refused,
@@ -917,11 +917,11 @@ fn wav_short_riff_answer_is_not_listed_because_a_truncated_wav_gives_it_too() {
     );
     let mut truncated = broken[..broken.len() / 2].to_vec();
     set_riff_size_to_file(&mut truncated);
-    let error = probe_symphonia_bytes(truncated.clone(), "wav")
+    let damaged_error = probe_symphonia_bytes(truncated.clone(), "wav")
         .expect_err("the damaged WAV is refused too");
     assert!(
-        matches!(&error, Error::DecodeError(words) if *words == answer),
-        "the damaged WAV gives the same words: {error:?}"
+        matches!(&damaged_error, Error::DecodeError(words) if *words == answer),
+        "the damaged WAV gives the same words: {damaged_error:?}"
     );
     let damaged = written_file("truncated-short-riff.wav", &truncated);
     assert!(
@@ -970,11 +970,11 @@ fn wav_ima_adpcm_3_bits_is_refused_with_its_words_and_plays_through_ffmpeg() {
         assert!(current.measured_peak.is_finite() && current.measured_peak > 0.0);
     }
     let truncated = bytes[..200].to_vec();
-    let error = probe_symphonia_bytes(truncated.clone(), "wav")
+    let truncated_error = probe_symphonia_bytes(truncated.clone(), "wav")
         .expect_err("the truncated IMA WAV is refused too");
     assert!(
-        matches!(&error, Error::DecodeError(words) if *words == answer),
-        "the truncated IMA WAV gives the same words: {error:?}"
+        matches!(&truncated_error, Error::DecodeError(words) if *words == answer),
+        "the truncated IMA WAV gives the same words: {truncated_error:?}"
     );
     let damaged = written_file("truncated-ima-3-bits.wav", &truncated);
     assert!(
