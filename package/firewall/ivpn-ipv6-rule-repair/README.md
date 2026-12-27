@@ -39,7 +39,7 @@ it names the right interface in the nat chain and adds the group's drop rule to 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-**Known issue**:
+Known issue:
 a pass that changes rules writes its `repaired:` sentence twice,
 once at debug before the commands run and once at info after them,
 rather than the one journal line the text below describes
@@ -57,7 +57,7 @@ and it changes nothing:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 the sentences after `would ` are in the past tense,
 so the line reads `would repaired: ... added ...` when the pass ran nothing
 ([issue 7231](https://github.com/Aquaticats/Monochromatic/issues/7231)).
