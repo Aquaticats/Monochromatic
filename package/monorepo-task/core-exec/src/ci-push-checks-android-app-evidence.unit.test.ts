@@ -39,6 +39,7 @@ import {
   detektEvidenceOf,
   lintReportEvidenceOf,
   nativeTestEvidenceOf,
+  RUST_PART_CACHED_LEAD,
   typeScriptTestEvidenceOf,
   type CapturedRun,
 } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
@@ -177,6 +178,21 @@ await describe({
           fn: async () => {
             expect(clippyEvidenceOf(CLIPPY_LINES,)
               .found,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'accepts its cached-pass line, which the host tests never accept',
+          fn: async () => {
+            /**
+             The line the app's Clippy task prints when its restored key is cached.
+             */
+            const cached = `${RUST_PART_CACHED_LEAD} //package/music-player/android-app:lint.clippy`;
+            expect(clippyEvidenceOf([cached,],),).toStrictEqual({
+              found: true,
+              testsFailed: false,
+              lines: [cached,],
+            },);
+            expect(nativeTestEvidenceOf([cached,],).found,).toBe(false,);
           },
         },),
         it({

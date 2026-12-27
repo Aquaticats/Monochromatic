@@ -2,51 +2,26 @@
  The rules of a "detect version bump" step for one Cargo package: which versions may be released, and whether a run
  releases for real, rehearses, or builds nothing.
 
- Plain `MAJOR.MINOR.PATCH` versions only, since the tag, the archive name and the `--version` check all carry the version
- verbatim and a suffix would make "must increase" ambiguous. A real release runs only on `main`, from a push that
- changed the version or a dispatch with `dry-run` false; everything else is a dry run whatever the input says.
+ A version is `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`, read by the reader the Music Player's releases use. The
+ tag, the archive name and the `--version` check all carry it verbatim. An alpha is older than its own version and newer
+ than the one before it, which GNU `sort --version-sort` gets the wrong way round. A real release runs only on `main`,
+ from a push that changed the version or a dispatch with `dry-run` false; everything else is a dry run whatever the
+ input says.
 
  Pure functions without `node:` or workspace imports.
 
  @module
  */
 
+import {
+  type ProductVersionParts,
+  readProductVersionParts,
+} from './music-player-release-version-formats.ts';
+
 //region Versions
 
 /**
- The number of dot-separated parts a plain version has.
- */
-const VERSION_PART_COUNT = 3;
-
-/**
- The characters a version part is made of.
- */
-const DIGITS = '0123456789';
-
-/**
- Whether text is a decimal number without a leading zero, as each part of a plain version is.
-
- @param text - The text to test
-
- @returns Whether it is `0`, or digits that do not start with `0`
-
- @example
- ```ts
- const plain = isPlainNumber('12',); // true
- ```
- */
-function isPlainNumber(text: string,): boolean {
-  if (text === '')
-    return false;
-  for (const character of text) {
-    if (!DIGITS.includes(character,))
-      return false;
-  }
-  return (text === '0') || (!text.startsWith('0',));
-}
-
-/**
- Whether a version is plain `MAJOR.MINOR.PATCH`.
+ Whether a version is `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`.
 
  @param version - The version text to test
 
@@ -54,17 +29,82 @@ function isPlainNumber(text: string,): boolean {
 
  @example
  ```ts
- const releasable = isPlainVersion('0.2.0',); // true
+ const releasable = isReleasableVersion('0.2.0-alpha.1',); // true
  ```
  */
-export function isPlainVersion(version: string,): boolean {
+export function isReleasableVersion(version: string,): boolean {
+  return readProductVersionParts(version,)
+    .matches;
+}
+
+/**
+ The numbers that order a version, the weightiest first. A version without an alpha number comes after all its alphas.
+
+ @param parts - The version's numbers
+
+ @returns Major, minor, patch and alpha number
+
+ @example
+ ```ts
+ const numbers = orderingNumbers({ matches: true, major: 0, minor: 2, patch: 0, },); // [0, 2, 0, Infinity]
+ ```
+ */
+function orderingNumbers(parts: ProductVersionParts,): readonly number[] {
+  return [
+    parts.major,
+    parts.minor,
+    parts.patch,
+    parts.alphaNumber ?? Number.POSITIVE_INFINITY,
+  ];
+}
+
+/**
+ Whether a version comes after another one, an alpha before its own version.
+
+ @param before - The earlier version text
+
+ @param after - The later version text
+
+ @returns Whether `after` is newer; false for equal versions and for text that is no releasable version
+
+ @example
+ ```ts
+ const grew = isNewerVersion({ before: '0.2.0-alpha.1', after: '0.2.0', },); // true
+ ```
+ */
+export function isNewerVersion(
+  {
+    before,
+    after,
+  }: {
+    readonly before: string;
+    readonly after: string;
+  },
+): boolean {
   /**
-   The version's dot-separated parts.
+   The numbers of the earlier version.
    */
-  const parts = version.split('.',);
-  return (parts.length === VERSION_PART_COUNT) && parts.every(function plain(part: string,): boolean {
-    return isPlainNumber(part,);
-  },);
+  const beforeParts = readProductVersionParts(before,);
+  /**
+   The numbers of the later version.
+   */
+  const afterParts = readProductVersionParts(after,);
+  if ((!beforeParts.matches) || (!afterParts.matches))
+    return false;
+  /**
+   What the later version's numbers are compared with, one by one.
+   */
+  const beforeNumbers = orderingNumbers(beforeParts,);
+  for (const [index, number,] of orderingNumbers(afterParts,)
+    .entries()) {
+    /**
+     The number of the earlier version in the same place.
+     */
+    const earlier = beforeNumbers[index];
+    if ((earlier !== undefined) && (number !== earlier))
+      return number > earlier;
+  }
+  return false;
 }
 
 //endregion Versions

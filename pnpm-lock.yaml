@@ -142,11 +142,11 @@ catalogs:
       specifier: '>=0.7.9'
       version: 0.7.9
     '@inquirer/checkbox':
-      specifier: '>=7.0.2'
-      version: 7.0.2
+      specifier: '>=7.1.0'
+      version: 7.1.0
     '@inquirer/input':
-      specifier: '>=7.0.2'
-      version: 7.0.2
+      specifier: '>=7.0.3'
+      version: 7.0.3
     '@lezer/common':
       specifier: '>=1.5.7'
       version: 1.5.7
@@ -178,7 +178,7 @@ catalogs:
       specifier: '>=1.1.0'
       version: 1.1.0
     '@loaders.gl/core':
-      specifier: '>=5.0.10'
+      specifier: '>=5.0.11'
       version: 5.0.11
     '@luma.gl/core':
       specifier: '>=10.0.7'
@@ -277,8 +277,8 @@ catalogs:
       specifier: '>=7.0.0'
       version: 7.0.0
     deepmerge-ts:
-      specifier: '>=8.0.3'
-      version: 8.0.3
+      specifier: '>=9.0.0'
+      version: 9.0.0
     dot-prop:
       specifier: '>=10.2.0'
       version: 10.2.0
@@ -454,8 +454,8 @@ catalogs:
       specifier: '>=3.0.0-2'
       version: 3.0.0-2
     yuku:
-      specifier: '>=0.30.2'
-      version: 0.30.2
+      specifier: '>=0.31.0'
+      version: 0.31.0
     zeptomatch:
       specifier: '>=2.1.0'
       version: 2.1.0
@@ -3854,7 +3854,7 @@ importers:
         version: 7.3.3
       yuku:
         specifier: 'catalog:'
-        version: 0.30.2
+        version: 0.31.0
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -3916,7 +3916,7 @@ importers:
         version: 3.0.0-2
       yuku:
         specifier: 'catalog:'
-        version: 0.30.2
+        version: 0.31.0
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
@@ -4142,10 +4142,10 @@ importers:
     dependencies:
       '@inquirer/checkbox':
         specifier: 'catalog:'
-        version: 7.0.2(@types/node@26.6.12)
+        version: 7.1.0(@types/node@26.6.12)
       '@inquirer/input':
         specifier: 'catalog:'
-        version: 7.0.2(@types/node@26.6.12)
+        version: 7.0.3(@types/node@26.6.12)
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
@@ -6605,7 +6605,7 @@ importers:
         version: 26.6.12
       deepmerge-ts:
         specifier: 'catalog:'
-        version: 8.0.3
+        version: 9.0.0
       fast-check:
         specifier: 'catalog:'
         version: 5.0.1
@@ -8295,21 +8295,12 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@inquirer/ansi@3.0.0':
-    resolution: {integrity: sha512-8pNussqb3nGqsQsCVy88QFufzJ6rd+S0oVbyGgAEnADlUgUGK2pmZa+jTKGLKLeaklgybN9e28ADhccrT/TAgQ==, tarball: https://registry.npmjs.org/@inquirer/ansi/-/ansi-3.0.0.tgz}
+  '@inquirer/ansi@3.0.1':
+    resolution: {integrity: sha512-eaoeTfNA/fm/klDWxmIj4ceK4UzAZVi4q+lSF7sD+w6FuFoyaqptG5S/McsVVFmFFkPkaYQKwg8NdIEopfrOIw==, tarball: https://registry.npmjs.org/@inquirer/ansi/-/ansi-3.0.1.tgz}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  '@inquirer/checkbox@7.0.2':
-    resolution: {integrity: sha512-y92Kng2iVJ/regRXPJW5ybCCYwl8DGII/H0u4Wo8KbROuaY5ulogrvGKWSNnlMMeANMcqOc4zGnv6Rfsp2VSsg==, tarball: https://registry.npmjs.org/@inquirer/checkbox/-/checkbox-7.0.2.tgz}
-    engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
-    peerDependencies:
-      '@types/node': '>=18'
-    peerDependenciesMeta:
-      '@types/node':
-        optional: true
-
-  '@inquirer/core@14.0.2':
-    resolution: {integrity: sha512-kli7pNyAtLbFd9Yl8cdQ9BTVzLQQgeDmOHUwaV2NCW+6uUp96QPPrvHtceSxH2STeWdMMT2B4acujIQDXXQYZw==, tarball: https://registry.npmjs.org/@inquirer/core/-/core-14.0.2.tgz}
+  '@inquirer/checkbox@7.1.0':
+    resolution: {integrity: sha512-3m8a9t3ALB/90+iFpR9PgySHk02LPOfi/4CT5KM8rN4xrb94q/jBF6N5sGSNAIwhqm9nicCbuawkjR87AEa4zQ==, tarball: https://registry.npmjs.org/@inquirer/checkbox/-/checkbox-7.1.0.tgz}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@types/node': '>=18'
@@ -8317,12 +8308,8 @@ packages:
       '@types/node':
         optional: true
 
-  '@inquirer/figures@3.0.0':
-    resolution: {integrity: sha512-ky0IXEptzTbT/z8OhIbk2L/jl3VMHMsdROXZPgMgsrdZQrMaTumKVA9hydmSt9nJnhBTdDKY3yF5u1/0sBJQ4A==, tarball: https://registry.npmjs.org/@inquirer/figures/-/figures-3.0.0.tgz}
-    engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
-
-  '@inquirer/input@7.0.2':
-    resolution: {integrity: sha512-K1adXCASOvEGEbmWpju+ZRDtZynGH5Eq+zCHJeMF0XanldrkYDIz4kCJd59uVL4uGfAzi1OIsOLY+dwgANdeKQ==, tarball: https://registry.npmjs.org/@inquirer/input/-/input-7.0.2.tgz}
+  '@inquirer/core@14.1.0':
+    resolution: {integrity: sha512-LzQAQm/FIdXrvNsexrOBszx+bnS91bqyrJRkSA9no4oyvHDqs3A+wsrQuVSBw5AHQ0v4xFOFhm9jpKjUPGOWsA==, tarball: https://registry.npmjs.org/@inquirer/core/-/core-14.1.0.tgz}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@types/node': '>=18'
@@ -8330,8 +8317,12 @@ packages:
       '@types/node':
         optional: true
 
-  '@inquirer/type@5.1.0':
-    resolution: {integrity: sha512-6GiRugio+hNwfI5Y+qWSh0zYASS1lIHk375187xFJOQO6YDWOXaJH6ZlG+tVCGeRXL0OdGVpGy1UaG+jqKhVzQ==, tarball: https://registry.npmjs.org/@inquirer/type/-/type-5.1.0.tgz}
+  '@inquirer/figures@3.0.1':
+    resolution: {integrity: sha512-RxwkUHEGbVqyzwwUj3TJAZKtCkE1bLb+uh9iBIJpQMxcT2a0cS5Z5dD1IZRROHApCJbDAq3Nj6bdjcNIXHvzqQ==, tarball: https://registry.npmjs.org/@inquirer/figures/-/figures-3.0.1.tgz}
+    engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
+
+  '@inquirer/input@7.0.3':
+    resolution: {integrity: sha512-jjoxXIvoCfpu1yaOy9229kAiNk3Yi7XFq/rTTOhk6oIavTDwUBn9opn6rHgxOWYVT72nJttscIOdh73rmxppMA==, tarball: https://registry.npmjs.org/@inquirer/input/-/input-7.0.3.tgz}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
     peerDependencies:
       '@types/node': '>=18'
@@ -8339,8 +8330,17 @@ packages:
       '@types/node':
         optional: true
 
-  '@isaacs/nonrecursive-glob-match@1.1.11':
-    resolution: {integrity: sha512-sOusAQgGncjOTVw+B4F9fZOiyW4Azu+iMCg7zGOSCCUE6G3NgYL7FITkl2vb1sKbSTbZq+7vbd9OYqcGi4ls2g==, tarball: https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.11.tgz}
+  '@inquirer/type@5.1.1':
+    resolution: {integrity: sha512-dQWr4BCYf9CUXaYcEdJX79mMFvZpykBtTtXl21CPHA649ZbSnspuTx+JZ3AFmsniYDiQUqmznX9vN0JEBcgXRg==, tarball: https://registry.npmjs.org/@inquirer/type/-/type-5.1.1.tgz}
+    engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
+    peerDependencies:
+      '@types/node': '>=18'
+    peerDependenciesMeta:
+      '@types/node':
+        optional: true
+
+  '@isaacs/nonrecursive-glob-match@1.1.13':
+    resolution: {integrity: sha512-ap2HdFYRGVOtvlEWco4U6rroKG8eFIjVCZPggbCBzctGQ/b/U6AFpfYiQazEkpo7aHxf6e7rJjjuRttbcgCylQ==, tarball: https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.13.tgz}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==, tarball: https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz}
@@ -9597,8 +9597,18 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
+  '@yuku-toolchain/darwin-arm64@0.31.0':
+    resolution: {integrity: sha512-g42UaZYOw5dzgP8qvl42/0tJ807iAzOm4g1S3Xsl2fOhjTAtAt2YteEcW/QP4XRFG5cV8xmZAJdyEndMyYdqxw==, tarball: https://registry.npmjs.org/@yuku-toolchain/darwin-arm64/-/darwin-arm64-0.31.0.tgz}
+    cpu: [arm64]
+    os: [darwin]
+
   '@yuku-toolchain/linux-arm64@0.30.2':
     resolution: {integrity: sha512-/IfXZZCM1Uu9+tjMpba1NUqYsOCXg+4C2L5P8ZurcXK5tsIfsVaHhK9dXStc89GFOHVzNjGuLG1so84kwdp7Mw==, tarball: https://registry.npmjs.org/@yuku-toolchain/linux-arm64/-/linux-arm64-0.30.2.tgz}
+    cpu: [arm64]
+    os: [linux]
+
+  '@yuku-toolchain/linux-arm64@0.31.0':
+    resolution: {integrity: sha512-vzUFG1RkD34BtyHJ0oy6RZyZCPV2NaLqyl1L+pD4c6vH2Yy12P8uvXbRwVn+QhIUaE0vsM01S6Rr2GToBfyrXA==, tarball: https://registry.npmjs.org/@yuku-toolchain/linux-arm64/-/linux-arm64-0.31.0.tgz}
     cpu: [arm64]
     os: [linux]
 
@@ -9607,13 +9617,28 @@ packages:
     cpu: [x64]
     os: [linux]
 
+  '@yuku-toolchain/linux-x64@0.31.0':
+    resolution: {integrity: sha512-EEcqKJ32qWOfWyo7GZzRCczHolZRf7jI5Se6fMBxiaivqemN7dGw9rgQ+2bSDrL2PP9VBkzFyAeOEwBMSuDINg==, tarball: https://registry.npmjs.org/@yuku-toolchain/linux-x64/-/linux-x64-0.31.0.tgz}
+    cpu: [x64]
+    os: [linux]
+
   '@yuku-toolchain/win32-arm64@0.30.2':
     resolution: {integrity: sha512-eGg+ziV9CeHBKuXjfyMQcS6lmvbPiLMXuJ3u6qzqdgMchPWrIlnVFb4N7AZF5LiFLyO651SgL4yrbJ+jXzR+NQ==, tarball: https://registry.npmjs.org/@yuku-toolchain/win32-arm64/-/win32-arm64-0.30.2.tgz}
     cpu: [arm64]
     os: [win32]
 
+  '@yuku-toolchain/win32-arm64@0.31.0':
+    resolution: {integrity: sha512-Izo5jU7k32YITEBcGr6s2HlHDzjlT/TmEYEnDojoqNcnxjQit9hkT7UxHFmE2BgraIp3GbRKEh/jRyhjd/D0Kw==, tarball: https://registry.npmjs.org/@yuku-toolchain/win32-arm64/-/win32-arm64-0.31.0.tgz}
+    cpu: [arm64]
+    os: [win32]
+
   '@yuku-toolchain/win32-x64@0.30.2':
     resolution: {integrity: sha512-VFgy7LafoNyz55BG+7CK0fHTaplhimu4my0GZOKmHFO6p/J0t4KXPwh2dxUKgKsobzrUTANxzGCzyXLYyXjw7A==, tarball: https://registry.npmjs.org/@yuku-toolchain/win32-x64/-/win32-x64-0.30.2.tgz}
+    cpu: [x64]
+    os: [win32]
+
+  '@yuku-toolchain/win32-x64@0.31.0':
+    resolution: {integrity: sha512-98XP7O+EuCthmJMH2jkeViSpfy/WZAYb8MuUfn79lb/yGjerFDrPCDxEYm62500Ks7ESSdojyy4ftwRvf8mqug==, tarball: https://registry.npmjs.org/@yuku-toolchain/win32-x64/-/win32-x64-0.31.0.tgz}
     cpu: [x64]
     os: [win32]
 
@@ -9900,8 +9925,8 @@ packages:
   decode-named-character-reference@1.3.0:
     resolution: {integrity: sha512-GtpQYB283KrPp6nRw50q3U9/VfOutZOe103qlN7BPP6Ad27xYnOIWv4lPzo8HCAL+mMZofJ9KEy30fq6MfaK6Q==, tarball: https://registry.npmjs.org/decode-named-character-reference/-/decode-named-character-reference-1.3.0.tgz}
 
-  deepmerge-ts@8.0.3:
-    resolution: {integrity: sha512-akKjGyLp+T+3Qri8/wwvjtQl6AeQFd2Md9+N0l3Qn0Mf1YjM4GtruoE8ZuF8/KEH1dQJN905XhEFTDd9yAuF/Q==, tarball: https://registry.npmjs.org/deepmerge-ts/-/deepmerge-ts-8.0.3.tgz}
+  deepmerge-ts@9.0.0:
+    resolution: {integrity: sha512-7BQ3Z4lRn/RnUaMYFEr8o8kwpebOwNM/LApISRI8KQSlQ+ofj7oUh0jp4gYOC1sLI/Oy3b9vgAoJ4CeabWtpWQ==, tarball: https://registry.npmjs.org/deepmerge-ts/-/deepmerge-ts-9.0.0.tgz}
     engines: {node: '>=16.9.0'}
 
   dequal@2.0.3:
@@ -10343,8 +10368,8 @@ packages:
     resolution: {integrity: sha512-EMLJS934qwt2MLO/a5o+T/89HGbuXZPwmCpHIhHO+DVrm+y5tHlEHgpZzlC2o4yW/rFPHRFO9xSMafzqH4wH5A==, tarball: https://registry.npmjs.org/lovely-mermaid/-/lovely-mermaid-0.3.3.tgz}
     engines: {node: '>=18'}
 
-  lru-cache@11.6.6:
-    resolution: {integrity: sha512-Heyr7jU6mBSH7OHibrSrq9YqnGbWmIoYpJgGwhht+5bKBRHK1yPNf/OFk+1MnWTewID1IoALBqctcte5zvu/Kw==, tarball: https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.6.tgz}
+  lru-cache@11.6.8:
+    resolution: {integrity: sha512-i5hM0ZXY5JtjWdztpdosleuUR+K6aeGoSVFH/Z7lDjIqUnnBtE/2HtDUvlunLvWM1o/iGRUmjzV6mN1iDgtCyA==, tarball: https://registry.npmjs.org/lru-cache/-/lru-cache-11.6.8.tgz}
     engines: {node: 20 || >=22}
 
   magic-string@0.30.21:
@@ -10548,8 +10573,8 @@ packages:
     resolution: {integrity: sha512-VP79XUPxV2CigYP3jWwAUFSku2aKqBH7uTAapFWCBqutsbmDo96KY5o8uh6U+/YSIn5OxJnXp73beVkpqMIGhA==, tarball: https://registry.npmjs.org/mimic-function/-/mimic-function-5.0.1.tgz}
     engines: {node: '>=18'}
 
-  minimatch@11.0.23:
-    resolution: {integrity: sha512-WHiydKyU5ZyO/Oyu3Cvgzx/P6Gxh8B7Gef9f+AprkOKVyFkCFuxPxvf1zCG1RUiQ1XkKINqazRCtpQSWgAm4Hw==, tarball: https://registry.npmjs.org/minimatch/-/minimatch-11.0.23.tgz}
+  minimatch@11.0.27:
+    resolution: {integrity: sha512-HQaSFmoT5Cy7s1cXEk2XeYHHywac41rzs7TKboATQgUyaXmgEt+V+MEBknUdMkDTSaEdjUm4UPmOCrWUafR9/Q==, tarball: https://registry.npmjs.org/minimatch/-/minimatch-11.0.27.tgz}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -11371,6 +11396,15 @@ packages:
       '@yuku-toolchain/wasm':
         optional: true
 
+  yuku@0.31.0:
+    resolution: {integrity: sha512-CgC0h2rQRz34ppQvGe10rxv6Lp/UR/Q4XY/3f/qL9QBRE/x3SmkQkmRBx1bj3Cufqj4YZ5CV+MAIv665b0Mw4Q==, tarball: https://registry.npmjs.org/yuku/-/yuku-0.31.0.tgz}
+    engines: {node: '>=16.4.0'}
+    peerDependencies:
+      '@yuku-toolchain/wasm': 0.31.0
+    peerDependenciesMeta:
+      '@yuku-toolchain/wasm':
+        optional: true
+
   zeptomatch-escape@1.0.1:
     resolution: {integrity: sha512-kAc5HzvnF66djCYDqpsS46Y/FKi+4pe/KJRmTmm/hwmoaNYzmm6bBY07cdkxmJCdY018S5UeQn4yP+9X2x1MbQ==, tarball: https://registry.npmjs.org/zeptomatch-escape/-/zeptomatch-escape-1.0.1.tgz}
 
@@ -11706,7 +11740,7 @@ snapshots:
       '@noble/hashes': 1.8.0
       acorn: 8.17.0
       acorn-walk: 8.3.5
-      minimatch: 11.0.23
+      minimatch: 11.0.27
       punycode: 2.3.1
       readable-stream: link:package/pnpm-override/shim-readable-stream
       urlpattern-polyfill: 10.1.0
@@ -12351,7 +12385,7 @@ snapshots:
       ignore: 7.0.8
       jiti: 2.7.0
       lovely-mermaid: 0.3.3
-      minimatch: 11.0.23
+      minimatch: 11.0.27
       proper-lockfile: link:package/pnpm-override/shim-proper-lockfile
       quickjs-wasi: 3.6.2
       semver: 7.8.6
@@ -12668,22 +12702,22 @@ snapshots:
   '@img/sharp-win32-x64@0.35.6':
     optional: true
 
-  '@inquirer/ansi@3.0.0': {}
+  '@inquirer/ansi@3.0.1': {}
 
-  '@inquirer/checkbox@7.0.2(@types/node@26.6.12)':
+  '@inquirer/checkbox@7.1.0(@types/node@26.6.12)':
     dependencies:
-      '@inquirer/ansi': 3.0.0
-      '@inquirer/core': 14.0.2(@types/node@26.6.12)
-      '@inquirer/figures': 3.0.0
-      '@inquirer/type': 5.1.0(@types/node@26.6.12)
+      '@inquirer/ansi': 3.0.1
+      '@inquirer/core': 14.1.0(@types/node@26.6.12)
+      '@inquirer/figures': 3.0.1
+      '@inquirer/type': 5.1.1(@types/node@26.6.12)
     optionalDependencies:
       '@types/node': 26.6.12
 
-  '@inquirer/core@14.0.2(@types/node@26.6.12)':
+  '@inquirer/core@14.1.0(@types/node@26.6.12)':
     dependencies:
-      '@inquirer/ansi': 3.0.0
-      '@inquirer/figures': 3.0.0
-      '@inquirer/type': 5.1.0(@types/node@26.6.12)
+      '@inquirer/ansi': 3.0.1
+      '@inquirer/figures': 3.0.1
+      '@inquirer/type': 5.1.1(@types/node@26.6.12)
       cli-width: 4.1.0
       fast-string-width: 3.0.2
       fast-wrap-ansi: 0.2.4
@@ -12692,20 +12726,20 @@ snapshots:
     optionalDependencies:
       '@types/node': 26.6.12
 
-  '@inquirer/figures@3.0.0': {}
+  '@inquirer/figures@3.0.1': {}
 
-  '@inquirer/input@7.0.2(@types/node@26.6.12)':
+  '@inquirer/input@7.0.3(@types/node@26.6.12)':
     dependencies:
-      '@inquirer/core': 14.0.2(@types/node@26.6.12)
-      '@inquirer/type': 5.1.0(@types/node@26.6.12)
+      '@inquirer/core': 14.1.0(@types/node@26.6.12)
+      '@inquirer/type': 5.1.1(@types/node@26.6.12)
     optionalDependencies:
       '@types/node': 26.6.12
 
-  '@inquirer/type@5.1.0(@types/node@26.6.12)':
+  '@inquirer/type@5.1.1(@types/node@26.6.12)':
     optionalDependencies:
       '@types/node': 26.6.12
 
-  '@isaacs/nonrecursive-glob-match@1.1.11': {}
+  '@isaacs/nonrecursive-glob-match@1.1.13': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
@@ -13611,16 +13645,31 @@ snapshots:
   '@yuku-toolchain/darwin-arm64@0.30.2':
     optional: true
 
+  '@yuku-toolchain/darwin-arm64@0.31.0':
+    optional: true
+
   '@yuku-toolchain/linux-arm64@0.30.2':
+    optional: true
+
+  '@yuku-toolchain/linux-arm64@0.31.0':
     optional: true
 
   '@yuku-toolchain/linux-x64@0.30.2':
     optional: true
 
+  '@yuku-toolchain/linux-x64@0.31.0':
+    optional: true
+
   '@yuku-toolchain/win32-arm64@0.30.2':
     optional: true
 
+  '@yuku-toolchain/win32-arm64@0.31.0':
+    optional: true
+
   '@yuku-toolchain/win32-x64@0.30.2':
+    optional: true
+
+  '@yuku-toolchain/win32-x64@0.31.0':
     optional: true
 
   a-sync-waterfall@1.0.1: {}
@@ -13852,7 +13901,7 @@ snapshots:
     dependencies:
       character-entities: 2.0.2
 
-  deepmerge-ts@8.0.3: {}
+  deepmerge-ts@9.0.0: {}
 
   dequal@2.0.3: {}
 
@@ -14221,7 +14270,7 @@ snapshots:
 
   hosted-git-info@9.0.3:
     dependencies:
-      lru-cache: 11.6.6
+      lru-cache: 11.6.8
 
   html2canvas@1.4.1:
     dependencies:
@@ -14352,7 +14401,7 @@ snapshots:
 
   lovely-mermaid@0.3.3: {}
 
-  lru-cache@11.6.6: {}
+  lru-cache@11.6.8: {}
 
   magic-string@0.30.21:
     dependencies:
@@ -14839,9 +14888,9 @@ snapshots:
 
   mimic-function@5.0.1: {}
 
-  minimatch@11.0.23:
+  minimatch@11.0.27:
     dependencies:
-      '@isaacs/nonrecursive-glob-match': 1.1.11
+      '@isaacs/nonrecursive-glob-match': 1.1.13
       brace-expansion: 5.1.6
 
   minimist@1.2.8: {}
@@ -15761,6 +15810,14 @@ snapshots:
       '@yuku-toolchain/linux-x64': 0.30.2
       '@yuku-toolchain/win32-arm64': 0.30.2
       '@yuku-toolchain/win32-x64': 0.30.2
+
+  yuku@0.31.0:
+    optionalDependencies:
+      '@yuku-toolchain/darwin-arm64': 0.31.0
+      '@yuku-toolchain/linux-arm64': 0.31.0
+      '@yuku-toolchain/linux-x64': 0.31.0
+      '@yuku-toolchain/win32-arm64': 0.31.0
+      '@yuku-toolchain/win32-x64': 0.31.0
 
   zeptomatch-escape@1.0.1: {}
 

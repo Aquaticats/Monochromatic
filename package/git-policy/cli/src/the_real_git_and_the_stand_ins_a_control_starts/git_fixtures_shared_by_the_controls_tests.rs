@@ -1137,6 +1137,15 @@ struct PdeathArm {
     ///  Every arm's arguments are literals of this file.
     arguments: &'static [&'static str],
     /// What:
+    ///  `exact_test` is the one test this test binary runs for the arm,
+    ///  when the arm runs this test binary.
+    ///  Its sibling is `arguments`,
+    ///  which cannot add the checks the shared child-test helper makes.
+    /// Why:
+    ///  One arm is this test binary running one named test,
+    ///  so its command comes from the shared helper.
+    exact_test: Option<&'static str>,
+    /// What:
     ///  `forked_by` says which task of the middle starts the arm's child:
     ///  the test body the middle runs (`TheMiddleItself`),
     ///  or a thread of its own that ends at once (`AThreadThatEnds`).
@@ -1204,61 +1213,64 @@ fn the_pdeath_arms(root: &Path) -> Vec<PdeathArm> {
         PdeathArm {
             name: "this-test-binary",
             program: binary,
-            arguments: &[
-                "--exact",
-                PDEATH_PROBE_TEST,
-                "--ignored",
-                "--nocapture",
-                "--test-threads=1",
-            ],
+            arguments: &[],
+            exact_test: Some(PDEATH_PROBE_TEST),
             forked_by: PdeathFork::TheMiddleItself,
         },
         PdeathArm {
             name: "tail",
             program: PathBuf::from("/usr/bin/tail"),
             arguments: &["-f", "/dev/null"],
+            exact_test: None,
             forked_by: PdeathFork::TheMiddleItself,
         },
         PdeathArm {
             name: "sleep",
             program: PathBuf::from("/bin/sleep"),
             arguments: &["600"],
+            exact_test: None,
             forked_by: PdeathFork::TheMiddleItself,
         },
         PdeathArm {
             name: "sh-exec-sleep",
             program: PathBuf::from("/bin/sh"),
             arguments: &["-c", "exec /bin/sleep 600"],
+            exact_test: None,
             forked_by: PdeathFork::TheMiddleItself,
         },
         PdeathArm {
             name: "sleep-copy",
             program: root.join("sleep-copy"),
             arguments: &["600"],
+            exact_test: None,
             forked_by: PdeathFork::TheMiddleItself,
         },
         PdeathArm {
             name: "tail-copy",
             program: root.join("tail-copy"),
             arguments: &["-f", "/dev/null"],
+            exact_test: None,
             forked_by: PdeathFork::TheMiddleItself,
         },
         PdeathArm {
             name: "sleep-by-a-link",
             program: root.join("sleep-link"),
             arguments: &["600"],
+            exact_test: None,
             forked_by: PdeathFork::TheMiddleItself,
         },
         PdeathArm {
             name: "sleep-copy-from-a-thread-that-ends",
             program: root.join("sleep-copy"),
             arguments: &["600"],
+            exact_test: None,
             forked_by: PdeathFork::AThreadThatEnds,
         },
         PdeathArm {
             name: "sleep-from-a-thread-that-ends",
             program: PathBuf::from("/bin/sleep"),
             arguments: &["600"],
+            exact_test: None,
             forked_by: PdeathFork::AThreadThatEnds,
         },
     ];
@@ -1363,25 +1375,10 @@ fn start_the_child_and_remember_its_number(
     directory: &Path,
     arm: &PdeathArm,
 ) {
-    // What: `Command::new(path)` describes a program to start (the equivalent of TS's `{ program, args }`).
-    // Why: `spawn_owned` below takes one of these, and it is filled in from the arm.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const command = commandOf(arm.program);
-    // ```
-    let mut command: std::process::Command = std::process::Command::new(arm.program.as_path());
-    command.args(arm.arguments);
-    // The child of the test-binary arm is a run of this probe that only waits; every other arm ignores both of these.
-    command.env(PDEATH_PROBE_ROLE, PDEATH_ROLE_WAITS);
-    command.env(PDEATH_PROBE_ARM, arm.name);
-    command.env(PDEATH_PROBE_DIRECTORY, directory.as_os_str());
-    // A child must not keep a stream of the test open after the test, and the probe reads no output here.
-    command
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null());
-    let child: Child = spawn_owned(&mut command).expect("the arm's child starts");
+    let child: Child = match arm.exact_test {
+        Some(exact_test) => start_the_test_binary_arm(directory, arm.name, exact_test),
+        None => start_the_arm_program(directory, arm),
+    };
     // What: `child.id()` is the child's process number, as `u32`; `to_string()` makes the owned text a file holds.
     // Why: the probe cannot see this process's children, so the number has to reach it through the fixture.
     //
@@ -1394,6 +1391,127 @@ fn start_the_child_and_remember_its_number(
         child.id().to_string(),
     )
     .expect("the child's number reaches the probe that started this middle");
+}
+
+/// What:
+///  Starts one arm that runs this test binary on the named test.
+/// Why:
+///  One arm's child is this test binary,
+///  and the shared helper builds and owns its command the way every other child of this test binary is started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startTheTestBinaryArm(directory: string, armName: string, exactTest: string): Child { return spawnOwned(testBinary(), exactTest); }
+/// ```
+fn start_the_test_binary_arm(
+    directory: &Path,
+    arm_name: &str,
+    exact_test: &str,
+) -> Child {
+    let environment: [(&str, &OsStr); 3] = [
+        (PDEATH_PROBE_ROLE, OsStr::new(PDEATH_ROLE_WAITS)),
+        (PDEATH_PROBE_ARM, OsStr::new(arm_name)),
+        (PDEATH_PROBE_DIRECTORY, directory.as_os_str()),
+    ];
+    let mut child: Child =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::started(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+                exact_test,
+                ignored: true,
+                environment: environment.as_slice(),
+                standard_input: std::process::Stdio::null(),
+                standard_output: std::process::Stdio::null(),
+                standard_error: std::process::Stdio::null(),
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+            },
+        );
+    let facts: PathBuf = directory.join(format!("{arm_name}-child-facts"));
+    let begun: Instant = Instant::now();
+    while !facts.exists() {
+        if let Some(status) = child.try_wait().expect("the test-binary child's status") {
+            if status.success() {
+                panic!(
+                    "the child test {exact_test} ran no test: it ended with {status:?} before writing its facts"
+                );
+            }
+            panic!("the child test {exact_test} failed with {status:?} before writing its facts");
+        }
+        assert!(
+            begun.elapsed() < PARENT_DEATH_PATIENCE,
+            "the child test {exact_test} wrote no facts within {PARENT_DEATH_PATIENCE:?}, so it ran no test"
+        );
+        std::thread::sleep(PDEATH_LOOK_EVERY);
+    }
+    return child;
+}
+
+/// What:
+///  Starts one arm whose child is another program,
+///  with the environment and streams the measurement needs.
+/// Why:
+///  These arms run `sleep`,
+///  `tail` or a shell,
+///  which the shared child-test helper does not start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startTheArmProgram(directory: string, arm: PdeathArm): Child { return spawnOwned(arm.program, arm.arguments); }
+/// ```
+fn start_the_arm_program(
+    directory: &Path,
+    arm: &PdeathArm,
+) -> Child {
+    // What: `Command::new(path)` describes a program to start (the equivalent of TS's `{ program, args }`).
+    // Why: `spawn_owned` below takes one of these, and it is filled in from the arm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = commandOf(arm.program);
+    // ```
+    let mut command: std::process::Command = std::process::Command::new(arm.program.as_path());
+    command.args(arm.arguments);
+    command.env(PDEATH_PROBE_ROLE, PDEATH_ROLE_WAITS);
+    command.env(PDEATH_PROBE_ARM, arm.name);
+    command.env(PDEATH_PROBE_DIRECTORY, directory.as_os_str());
+    command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    return spawn_owned(&mut command).expect("the arm's child starts");
+}
+
+/// What:
+///  A child test name that matches no test is refused rather than reported as a waiting arm child.
+/// Why:
+///  The child test binary exits successfully when its exact filter matches nothing,
+///  so starting the test-binary arm must fail with the words saying the child test ran no test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => startTheTestBinaryArm(root, 'missing-test', 'the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::no_such_test')).toThrow(/ran no test/);
+/// ```
+#[test]
+fn a_missing_child_test_name_is_refused() {
+    // The missing name is one no test of this binary answers to.
+    let missing: &'static str = "the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::no_such_test";
+    let root: PathBuf = fixture("pdeath-missing-child-test");
+    let arm: PdeathArm = PdeathArm {
+        name: "missing-test",
+        program: PathBuf::new(),
+        arguments: &[],
+        exact_test: Some(missing),
+        forked_by: PdeathFork::TheMiddleItself,
+    };
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        start_the_child_and_remember_its_number(root.as_path(), &arm);
+    }));
+    let payload = outcome.expect_err("a missing child test name is refused");
+    let message: String = what_a_panic_said(payload);
+    assert!(
+        message.contains(&format!("the child test {missing} ran no test")),
+        "the refusal names the test that ran no test: {message}"
+    );
+    remove(root.as_path());
 }
 
 /// What:

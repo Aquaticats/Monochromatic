@@ -387,74 +387,33 @@ real path is not searched through the link either.
 
 ## Which program runs
 
-The lookup walks `PATH` in order and answers the first regular file this user may execute.
-It asks the system for that right with `euidaccess`,
-the form of `access(2)` that asks about the user the process runs as rather than the one that started it,
-and never reads the mode bits itself.
-A reading of the mode bits gives a different answer:
-a file with mode `011` carries execute bits for the file's group and for other users,
-the owner's slot is empty,
-so its owner may not run it,
-and a shell passes it over and runs the next program of that name.
-The shadow does the same,
-for `011`,
-for `411` and for every mode whose execute bits are not this caller's.
+`search-shadow` walks `PATH` in order and chooses the first regular file this account may execute.
+It searches an entry whose bytes are not valid text like any other,
+skips an empty entry,
+and without `PATH` prints one line saying so and ends `127`.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-list-the-search-reads) for how the list is read and what the execute check asks the system.
+This crate's lookup is in `src/real_binary.rs`.
 
-The system's answer also carries what no mode bit says:
-a file of mode `0755` on a file system mounted without execution is one the kernel refuses,
-and the access check says so.
-A file system that records no permission bits is the other way round:
-its modes come from the mount,
-which usually gives every file execute rights,
-and the check answers about the caller's right on that file system.
-
-Three things about the list itself decide what that walk even sees.
-
-With `PATH` not set at all there is no list to walk:
-the shadow prints one line saying so and ends `127`,
-and it keeps no default path of its own.
-A shell does not behave that way:
-`env` and `/bin/sh` fall back to a list of their own and still find `/usr/bin/rg`
-(measured 2026-11-30T21:20:39-05:00 with `env --ignore-environment`,
-which ran `/usr/bin/rg` where the shadow answered with its line and `127`).
-
-An entry holding bytes that are not valid text is read as those bytes:
-the shadow splits the value into entries without decoding them,
-so such an entry is looked up like any other and is skipped when no folder of that name exists,
-and the rest of the list is still searched
-(measured the same minute:
-a `PATH` whose first entry ends in byte `0xFF`;
-the shadow ran `/usr/bin/rg` with the search's own status).
-
-An empty entry is skipped on purpose,
-which is a deliberate difference from a shell.
-A shell and `execvp` read an empty entry as the folder the search stands in,
-so a plain file named `rg` there would become the program that runs the search;
-the shadow's rule would then be chosen by the folder a search was pointed at.
-The one case this loses is a tool reachable only through the empty entry.
+Measured 2026-11-30T21:20:39-05:00 with `env --ignore-environment`:
+with `PATH` not set,
+`env` and `/bin/sh` fall back to a list of their own and still find `/usr/bin/rg`,
+where the shadow answered with its line and `127`.
+Measured the same minute:
+a `PATH` whose first entry ends in byte `0xFF` was read as those bytes,
+and the shadow ran `/usr/bin/rg` with the search's own status.
 Measured the same minute:
 with `PATH=:/usr/bin` in a folder holding a script named `rg`,
 `env` ran the script and the shadow ran `/usr/bin/rg`.
 
-The identity check still wins over that answer:
-a candidate that carries the shadow identity,
-or leads to one through a launcher record,
-is passed over without being started (see "Never starts a shadow").
-A candidate whose bytes cannot be read is another matter:
-an execute-only program cannot be read to look for the identity,
-which is no verdict,
-so it is chosen,
-and the start checks it again while open.
-When that copy cannot read its own file,
-the stop it reaches says so in a sentence of its own:
-that the program's own file cannot be read by the account that ran it,
-that a search meeting a file it cannot read cannot see what that file is,
-and that this is one way to reach the stop,
-with the three repairs that fit.
-It never says a search chose the copy,
-because a wrapper script that narrows `PATH` and starts the tool by name reaches the same stop with no search having
-chosen anything (issue 6766),
-and a copy whose file can be read prints the same parts as any other refused start.
+A candidate that carries the shadow identity,
+or leads to a shadow through a launcher record,
+is passed over without being started.
+A candidate whose bytes cannot be read is chosen,
+and the start checks it again while open;
+when that copy cannot read its own file,
+the stop says so in a sentence of its own that names the repairs,
+and it never says a search chose the copy.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-candidate-whose-identity-cannot-be-read) for that stop and the decision behind it.
 
 When every candidate is passed over,
 the search ends with exit code 127 and the line naming the missing tool.
@@ -488,60 +447,25 @@ and `top` and `ps` showed a digit (finding M1 of `doc/second-pass-read-of-0.2.3-
 
 The start now goes through a symbolic link whose own name is the name the tool was called by,
 pointing at `/proc/self/fd/<n>`.
-The kernel follows the link to the same open file,
-so the program that runs is still the one
-that was checked,
-and it names the process after the link:
-`comm` says `rg` or `grep`,
+The process is named `rg` or `grep`,
+`comm` says that name,
 and `pgrep`,
 `pkill` and `killall` by that name find it.
-The link lives in a folder made for that one start,
-under the first of `$XDG_RUNTIME_DIR`,
-`$TMPDIR`,
-`$HOME/.cache` and `/tmp` that this account may write in
-(`<folder>/monochromatic-shadow-start-names-<account number>/start-<process number>-<n>/<tool>`).
-A start that keeps the shadow alive to add its version or help line removes the folder when the real tool has finished;
-a start that replaces the shadow's own process cannot,
-and the next start removes a folder older than a minute.
-A name in that folder that is a symbolic link is left alone,
-and nothing in the folder it leads to is removed:
-the sweep removes only a real folder this account owns and names like a start folder.
-It reads a name's own record before it opens anything,
-and it never opens a name whose own record is not a folder,
-so a named pipe there is left alone rather than waited on.
-A name that is a folder when its record is read and is swapped for a pipe before the open is still waited on:
-only a process of this same account can make that swap,
-and the doc of `open_start_folder` in `src/shadow_identity/start_name_directory.rs` says why the open does not refuse it.
-Only a folder this account owns is used:
-a folder that another account owns,
-with mode `0700` or any other,
-is passed over as the next candidate is tried,
-because that folder's owner could replace the start folder and the link inside it.
+A script,
+an unreadable program or a launcher is started by its own path,
+and `argv[0]` is the name the tool was called by.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-name-a-started-program-shows) for how the link and its folder are made.
 
-`argv[0]` is the name the tool was called by,
-so the tool's own messages name the program the way a person typed it:
+For example,
 `grep needle no-such-file` prints `grep: no-such-file: No such file or directory`
 through the shadow as it does directly,
 rather than the real tool's path (issue 6779).
-A multi-call program still picks its applet,
-because the last segment of that name is the one the person typed.
 
 ### What the name gives up
 
-The link is a name in a folder this account owns,
-so a process running as the same account could replace it in the instant between its creation and the start.
-That instant was measured at 191 to 299 microseconds for a start that replaces the shadow's own process and
-324 to 491 microseconds for one that starts the tool as a child,
-ten rounds for each under a tracer,
-which stops the traced process at every call and so makes each reading longer than it is
-(`doc/start-names/start-folder-life-arms.txt`).
-The release before this one started the tool through `/proc/self/fd/<n>` itself,
-which no name can change,
-and that is what this route gives up.
-Against another account it gives up nothing:
-a folder that is not this account's own is never used,
-so where the first candidate folder belongs to another account the start falls back to that descriptor path and
-the older name.
+`search-shadow` starts a compiled program through a link in a folder this account owns,
+and falls back to `/proc/self/fd/<n>` when no such folder is available.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#what-the-name-gives-up) for what the route gives up against the release before it and the measurement.
 
 ### When the name cannot be right
 
@@ -592,172 +516,86 @@ and replace themselves with each other without end:
 measured 2026-11-07 at about 105 starts per second under `strace`,
 at a quarter of one CPU
 (`doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md`).
-A path or a version says nothing about what a file is,
-so the rule has three parts that do not depend on either:
+`search-shadow` skips a candidate that carries the shadow identity,
+or leads to a shadow through a launcher record,
+and it checks the open file again before starting it.
+A start that finds another shadow's marker stops before doing anything,
+prints one line on standard error and exits with status 2,
+and that line escapes the paths and names it prints.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#never-starts-a-shadow) for the shared rule,
+its marker and its copies.
 
-- Identity.
-  Every shadow program (`cargo-shadow`,
-  `pnpm-shadow` and this one) carries the same text in an ELF section of its own,
-  `.monochromatic_shadow_identity`:
-  `MONOCHROMATIC-SHADOW-IDENTITY/1 <crate> <version>`.
-  The lookup of the real tool skips a candidate that carries it,
-  whatever its version and whatever name it sits under,
-  without starting it.
-  Every release from `0.2.3-alpha.1` on carries that section;
-  `0.2.2` and the releases before it carry no section at all,
-  so a copy of one on `PATH` is taken for the real tool and started.
-  That copy looks the same name up again and finds this shadow,
-  which stops at the arrival stop below with status 2,
-  so the search does not run.
-  A lone `--version` or `--help` reads worse,
-  because the older copy writes no marker,
-  so the count of starts never reaches the shadow it starts,
-  and each of the two starts the other as a child until the system refuses another process.
-  Measured 2026-11-30 with the released `0.2.2` program under the name `rg`,
-  ahead of this release's link and behind it:
-  a search ended with status 2 and the stop line either way,
-  and `rg --version` ended with status 126 and `Resource temporarily unavailable`
-  once the scope it ran in refused another process,
-  where the same `0.2.2` program alone printed the match.
-  A candidate with a launcher record beside it (`<launcher>.launch`,
-  written by `chromapm`) is judged by the program the record names,
-  through further launchers (at most eight,
-  a longer chain counts as a shadow);
-  the adjacent record identifies the program the launcher starts.
-  The launcher itself is a copy of `chromapm`.
-  A candidate that cannot be read,
-  or a record that names a missing file,
-  is no verdict.
-- The start.
-  The chosen program is opened once and checked while open,
-  and a compiled program is started through that open file (`/proc/self/fd/<n>`),
-  so a path made to name a shadow after the check cannot reach the start.
-  A script,
-  an unreadable program or a launcher is started by its path.
-  The start is `execve` itself and never `execvp`,
-  so no shell stands between the file and the kernel (see "When a start fails").
-- Arrival.
-  Every start of the real tool that the shim makes sets `MONOCHROMATIC_SHADOW_STARTED_BY` to the starter's mode (`exec` or `spawn`),
-  process number,
-  birth identity (the start time in `/proc/<pid>/stat`),
-  crate name and version,
-  the name of the tool that start looked up,
-  and how many shadow starts this chain of starts has made.
-  A shadow that finds the marker left for its own process (after `exec`) or for its direct parent (after a child start)
-  was started by a shadow,
-  and it stops when the name it runs as is the name the marker holds:
-  looking the real tool up again would reach this very program once more.
-  It does nothing,
-  prints one line naming both shadows,
-  the tool,
-  the stopped program by its own path,
-  and every program of that name that the `PATH` it was given holds,
-  and exits with status 2.
-  A chain that keeps changing names stops the same way once it has made eight shadow starts,
-  which is what ends a ring of programs that hand the search to one another with an `exec`.
-  The marker names the process the start began or that process's direct child,
-  and a hand-off that runs the next program as a child of its own is a third process the marker does not name:
-  the name it holds is not that shadow's to stop on.
-  The count is,
-  and every start continues it whoever the marker was written for,
-  so that hand-off ends the ring at the eighth start as well.
-  Measured 2026-11-30 with two stand-in tools that hand `egrep` to `fgrep`:
-  the second start's marker reads `hop=2` through an `exec` and `hop=1` through a child start in the release before this one.
-  Measured 2026-11-30T21:12:58-05:00 against the built shadow:
-  a marker naming no process of this start,
-  with `hop=5`,
-  is written as `hop=6` by the next start on both routes,
-  `exec` under a terminal and the capped child start into a pipe.
-  Measured 2026-11-30T21:12:58-05:00 against the built shadow,
-  in a scope with a process limit so a ring the rule did not end was cut short by the scope:
-  a `grep` script on `PATH` that ran this shadow as its child made the shadow start itself 31 times,
-  every start's marker counting `hop=1`,
-  and with the count carried the same script ends the ring at the eighth start of the program on `PATH`,
-  where the shadow that start began prints one line and exits with status 2:
-  "monochromatic-search-shadow 0.2.3-alpha.3:
-  stopped at once,
-  before doing anything,
-  because a program in between handed it the marker written by monochromatic-search-shadow 0.2.3-alpha.3 (process 3465470) for the real `grep`;
-  a shadow never starts a shadow,
-  and this chain of starts has made as many shadow starts as one chain of starts may,
-  and a program between its shadows handed the marker on."
-  The count that reaches it in a marker handed on through a program in between is the fourth reason a start stops,
-  `TooManyHopsThroughAnotherProcess`,
-  and the first three are the same name,
-  eight starts of a chain that changes its name,
-  and a marker from a release that named no tool.
-  This stops what no check of a file sees (a script that runs a shadow,
-  a launcher with no record).
-  The quote is what `0.2.3-alpha.3` printed;
-  the line has changed since,
-  and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
-  lists the programs of both names,
-  and says that a count of starts reached the cap,
-  that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
-  and what a chain a person meant to run does about it
-  (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
-  A script the real tool runs is further down and passes,
-  so `grep` called from inside `rg`'s own children still works,
-  and a script that reaches another tool of the family passes too.
+Every release from `0.2.3-alpha.1` on carries that section;
+`0.2.2` and the releases before it carry no section at all,
+so a copy of one on `PATH` is taken for the real tool and started.
+That copy looks the same name up again and finds this shadow,
+which stops at the arrival stop with status 2,
+so the search does not run.
+A lone `--version` or `--help` reads worse,
+because the older copy writes no marker,
+so the count of starts never reaches the shadow it starts,
+and each of the two starts the other as a child until the system refuses another process.
+Measured 2026-11-30 with the released `0.2.2` program under the name `rg`,
+ahead of this release's link and behind it:
+a search ended with status 2 and the stop line either way,
+and `rg --version` ended with status 126 and `Resource temporarily unavailable`
+once the scope it ran in refused another process,
+where the same `0.2.2` program alone printed the match.
 
-- Cost.
-  Measured 2026-11-07 with `hyperfine` (500 runs per arm,
-  `rg x` through a link to `true`,
-  run under `env`):
-  mean 2.2 ms for 0.2.2 against 2.3 ms for this change,
-  and 2.1 ms against 2.4 ms in the repeat,
-  so the added work is about 0.2 ms.
-  The program file of every shadow is read in a few small reads whatever its size.
+The start is `execve` itself and never `execvp`,
+so no shell stands between the file and the kernel (see "When a start fails").
 
-The line shows three texts that this program did not write itself,
-and each of them is escaped so that no character of it can reorder the line,
-hide itself in it or end it:
+Measured 2026-11-30 with two stand-in tools that hand `egrep` to `fgrep`:
+the second start's marker reads `hop=2` through an `exec` and `hop=1` through a child start in the release before this one.
+Measured 2026-11-30T21:12:58-05:00 against the built shadow:
+a marker naming no process of this start,
+with `hop=5`,
+is written as `hop=6` by the next start on both routes,
+`exec` under a terminal and the capped child start into a pipe.
+Measured 2026-11-30T21:12:58-05:00 against the built shadow,
+in a scope with a process limit so a ring the rule did not end was cut short by the scope:
+a `grep` script on `PATH` that ran this shadow as its child made the shadow start itself 31 times,
+every start's marker counting `hop=1`,
+and with the count carried the same script ends the ring at the eighth start of the program on `PATH`,
+where the shadow that start began prints one line and exits with status 2:
+"monochromatic-search-shadow 0.2.3-alpha.3:
+stopped at once,
+before doing anything,
+because a program in between handed it the marker written by monochromatic-search-shadow 0.2.3-alpha.3 (process 3465470) for the real `grep`;
+a shadow never starts a shadow,
+and this chain of starts has made as many shadow starts as one chain of starts may,
+and a program between its shadows handed the marker on."
+The count that reaches it in a marker handed on through a program in between is the fourth reason a start stops,
+`TooManyHopsThroughAnotherProcess`,
+and the first three are the same name,
+eight starts of a chain that changes its name,
+and a marker from a release that named no tool.
+This stops what no check of a file sees (a script that runs a shadow,
+a launcher with no record).
+The quote is what `0.2.3-alpha.3` printed;
+the line has changed since,
+and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
+lists the programs of both names,
+and says that a count of starts reached the cap,
+that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
+and what a chain a person meant to run does about it
+(`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
+A script the real tool runs is further down and passes,
+so `grep` called from inside `rg`'s own children still works,
+and a script that reaches another tool of the family passes too.
 
-- The stopped program's own path,
-  and every program of that name the `PATH` it was given holds,
-  are quoted,
-  with the quote and the escape's own backslash escaped,
-  a newline,
-  a carriage return and a tab named,
-  every other character the standard library calls unprintable written as `\u{..}`,
-  and a byte that is no text as `\xNN`.
-  Two paths that differ by one such byte therefore read apart,
-  which is what lets a person find the file the line names.
-- The tool's name is shown between two backticks,
-  escaped by that same rule,
-  with a backtick of the name's own escaped as well,
-  because the backticks around it are what delimits it.
-- The identity text the arriving marker carries is shown unquoted,
-  escaped by that same rule,
-  so the marker is not a way to end the one line or to reorder what follows it.
+The cost was measured 2026-11-07 with `hyperfine` (500 runs per arm,
+`rg x` through a link to `true`,
+run under `env`):
+mean 2.2 ms for 0.2.2 against 2.3 ms for this change,
+and 2.1 ms against 2.4 ms in the repeat,
+so the added work is about 0.2 ms.
+The program file of every shadow is read in a few small reads whatever its size.
 
-The rule is `path_text` in `src/shadow_identity/arrival_stops.rs`,
-which is `format!("{path:?}")`,
-and a name or a marker's text is that rule without the quote characters a path is shown between.
-Measured 2026-12-01 against the built shadow,
-with a `PATH` whose folder was named with a right-to-left override,
-a zero-width space or a newline:
-the sentence that names the stopped program and the list of programs of that name each printed one line,
-with the character escaped rather than reaching the terminal.
-A marker whose starter text held each of the three printed one line as well,
-where before this the newline made it print two and the override reordered the rest of it.
-
-The same text,
-the same check and the same marker are in the other two shadows
-(`package/cargo-shadow/cli` and `package/pnpm-shadow/cli`),
-as byte-identical copies of `src/shadow_identity.rs`,
-`src/shadow_identity_tests.rs`,
-`tests/shadow_identity_copies.rs` and every part under `src/shadow_identity/`:
-the three crates share no dependency,
-and `tests/shadow_identity_copies.rs`,
-itself one of the copies,
-fails when they differ.
-The test reads its own crate's `src/shadow_identity/` rather than a list of that folder's names,
-and compares the folder with the same folder in each other crate,
-so a part added to one crate alone,
-a part renamed there,
-and a part whose bytes differ each fail,
-and a change to any of the three crates' copies fails all three suites.
+`search-shadow` escapes the stopped program's path,
+every program of that name on `PATH`,
+the tool's name and the marker's identity text on the stop line.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-stop-line) for that rule and its measurement.
 
 ### `egrep` and `fgrep` are scripts that run `grep`
 
@@ -1293,10 +1131,14 @@ in place of this crate's parts.
 so the kernel's own answer reaches the parts below
 (issue 6773).
 
-A start this crate cannot make prints three parts on standard error
-and ends with status 126,
-each part on a line of its own,
-in that order:
+A start `search-shadow` cannot make prints three parts on standard error,
+one per line:
+what could not be started and what refused it,
+what to do,
+and what exit status `126` means.
+The command ends with status `126`,
+and nothing of the tool ran.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start) for the shared parts and what the kernel answers.
 
 ```text
 search-shadow: could not start `rg` at /usr/bin/rg: <the system's own words>
@@ -1380,11 +1222,11 @@ as it stood when this crate's was written,
 with this shadow's name in its label and the typed tool's name in the sentence
 (`package/pnpm-shadow/cli/README.md`,
 section "The three parts of a refused start").
-It says that the command reports `126`,
+The third part says that the command reports `126`,
 the shell convention for a program that was found and could not be started,
-rather than a status of the tool's own,
-and that nothing of the tool ran,
-so a person who meets the number in a shell reads what it means.
+rather than an exit status of the tool's own,
+and that nothing of the tool ran.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start) for that status part.
 A fault no sentence knows keeps the system's own words and claims no cause,
 so it prints two parts,
 the cause and the status,
@@ -1708,29 +1550,19 @@ They verify both the command line and the file running under the observed PID.
 A failed lookup names the expected program and command.
 The [process checks](doc/start-names/README.md) include the route for checking an installed binary.
 
-`format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
-and `pants --no-pantsd run //package/search-shadow/cli:format.rust -- --check` prints every file it would rewrite,
-changing nothing.
+`pants --no-pantsd run //package/search-shadow/cli:format.rust -- --check` is this crate's check,
+which prints every file it would rewrite and changes nothing.
 As of d7575e6a7c the crate's Rust is laid out by it:
 that commit holds the formatter's output for 40 files and 231 hunks.
 The check above exits 0 on it.
-The reformat was issue 6877's round,
-which changed no line by hand.
-What the check printed before it is kept,
-at `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md`.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-rust-format-check) for the shared formatter rule and the reformat.
 
 ### No test reads or writes a folder of the account's own
 
-Every folder this crate keeps something in is computed from the process environment,
-and in a test process those variables name the person's own folders,
-so no test of this crate may let it resolve one (issue 6873).
-A test hands its own folders in instead,
-and a test that reaches such a resolution without doing so fails with a sentence naming both calls:
-
-- a start's folder:
-  `use_root_for_test(Some(RootChoice::Use(folder)))` names the folder a start's name is made in,
-  and `Some(RootChoice::Unavailable)` asks for a machine that gives none
-  (`src/shadow_identity/start_name_directory.rs`).
+Tests of `search-shadow` never let a folder path resolve from the test process's environment.
+A test hands in its own folder for a start's name,
+or asks for a machine that gives none.
+See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#no-test-reads-or-writes-a-folder-of-the-accounts-own) for the rule and the calls tests use.
 
 ## Owner answers of 2026-11-10
 

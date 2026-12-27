@@ -169,15 +169,13 @@ assert_eq!(re.is_match_batch(lines), vec![true, false]);
 ```
 
 On `Regex`,
-a table-backed pattern with no required literal and at most 64 states over a large
-batch routes through the Sheng in-register transition kernel:
-one `vpermb`
-(AVX-512VBMI) or `vqtbl4q` (NEON) permute advances the DFA state,
-replacing the dependent transition load,
-and when acceptance is position-independent a composed table advances two bytes per permute.
-It is measured up to ~3.3x the per-line loop on x86 and ~2.2x on arm64,
+a table-backed pattern with no required literal and at most 64 states over a large batch
+routes through the Sheng in-register transition kernel,
 falls back to the per-line scan otherwise,
 and is runtime-detected (no nightly toolchain required).
+[`OPTIMIZATIONS.md`](OPTIMIZATIONS.md#batch-api-across-lines-measured-the-sheng-permute-wins-big-gather-loses)
+describes the kernel
+and records its measurements.
 
 `Regex::is_match_batch_bucketed(&[&[u8]]) -> Vec<bool>` is an opt-in path that groups lines
 by exact length and runs a branchless equal-length kernel;
