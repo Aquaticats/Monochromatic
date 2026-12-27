@@ -73,7 +73,7 @@ which finds the binary.
 The started program is named `cargo`,
 so `pgrep`,
 `pkill` and a process list find it by that name.
-`argv[0]` is the name the caller used,
+`argv[0]` is the tool's own name,
 not the path the search found the program at.
 See [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-name-a-started-program-shows) for how the name is made and what the route gives up.
 
@@ -3614,15 +3614,10 @@ The units pass has its own dry-run notes under "Removal by age".
 
 **The account's twenty-four-hour cleanup of the build folder is suspended,
 and it never ran.**
-The owner allowed it on 2026-11-28 (recorded at 2026-11-28T19:16:37-05:00)
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The 24-hour cleanup of cargo's build folder is allowed its lock")
-and suspended it the same evening at 2026-11-28T20:11:29-05:00,
-before its first run,
-in the answer "Suspend,
-propose it in lean" of the same record
-(section "The 24-hour rule is suspended,
-and age-based removal is to be proposed inside the cleanup tool").
+The owner allowed it
+([the answer of 2026-11-28](../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-24-hour-cleanup-of-cargos-build-folder-is-allowed-its-lock))
+and suspended it the same evening before its first run
+([the next answer](../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-24-hour-rule-is-suspended-and-age-based-removal-is-to-be-proposed-inside-the-cleanup-tool)).
 `~/.config/user-tmpfiles.d/cargo-build.conf` holds only that answer's comment,
 so nothing empties `~/.cargo/build` on a timer.
 Removal by age is behaviour now:
@@ -3660,14 +3655,12 @@ The units pass carries a third planner between the older-compiler sweep and the 
 and it removes a build unit whole,
 `fingerprint/` and `out/` with it,
 once nothing read it for the bar.
-The owner's words asked for this
-("remove a build unit whole (fingerprint and outputs together) once it was not built for a day",
-`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`)
-and then chose what the day reads:
-"Turn on relatime for the dataset.",
+The owner asked for a unit to go whole once it was not built for a day
+([the answer of 2026-11-28](../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-24-hour-rule-is-suspended-and-age-based-removal-is-to-be-proposed-inside-the-cleanup-tool))
+and chose the file system's access time as what that day reads
+([the answer of 2026-11-29](../../../doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#which-time-the-cleanups-day-reads-access-time-with-relatime-on-the-build-folders-dataset)),
 so the time is the file system's own record that something read the unit,
-and no cargo setting and no shadow run has to keep it
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`).
+and no cargo setting and no shadow run has to keep it.
 The rule,
 its evidence and what it cannot see are recorded beside this file in
 [doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md](doc/a-cleanup-removes-a-unit-whole-when-nothing-read-it-for-a-day.md).

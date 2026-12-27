@@ -14,69 +14,21 @@
 /// ```
 use crate::error::PlayerError;
 /// What:
-///     `Seek` is the standard library's interface for moving to a byte position,
-///     and `SeekFrom` says from where.
-/// Why:
-///     The stream of a reader that is opened again starts from its first byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: stream.seek(0)
-/// ```
-use std::io::{
-    Seek,
-    SeekFrom,
-};
-/// What:
-///     `Hint` tells the prober what to expect.
-/// Why:
-///     An empty one is enough:
-///     the contents tell the format.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Hint } from "symphonia/formats/probe";
-/// ```
-use symphonia::core::formats::probe::Hint;
-/// What:
-///     `FORMAT_ID_ISOMP4` is the constant symphonia gives the MP4 (`.m4a`) container.
-/// Why:
-///     Only its reader has to be opened again after it reached the end.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const FORMAT_ID_ISOMP4: FormatId;
-/// ```
-use symphonia::core::formats::well_known::FORMAT_ID_ISOMP4;
-/// What:
 ///     The demuxer types:
-///     its options,
 ///     its interface,
 ///     how exactly to seek and where to.
 /// Why:
-///     These are what a seek and a reopen call.
+///     These are what a seek calls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FormatOptions, FormatReader, SeekMode, SeekTo } from "symphonia/formats";
+/// import { FormatReader, SeekMode, SeekTo } from "symphonia/formats";
 /// ```
 use symphonia::core::formats::{
-    FormatOptions,
     FormatReader,
     SeekMode,
     SeekTo,
 };
-/// What:
-///     The options for reading tags.
-/// Why:
-///     Opening a reader asks for them;
-///     the defaults do.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MetadataOptions } from "symphonia/meta";
-/// ```
-use symphonia::core::meta::MetadataOptions;
 /// What:
 ///     `Duration` is a span of frames and `Timestamp` a frame number,
 ///     each a wrapper around a plain number.
@@ -89,7 +41,13 @@ use symphonia::core::meta::MetadataOptions;
 /// ```
 use symphonia::core::units::{
     Duration,
+    TimeBase,
     Timestamp,
+};
+/// Import the shared Matroska tick conversion helpers.
+use truepeak_core::held_container::{
+    frames_from_ticks,
+    ticks_from_frames,
 };
 /// What:
 ///     Import the step that asks a reader for a frame before the place,
@@ -117,10 +75,34 @@ use truepeak_core::seek_to_the_place::{
 /// ```ts
 /// function formatOf(format?: FormatReader): FormatReader
 /// ```
-pub(super) fn format_of(
+pub(crate) fn format_of(
     format: &Option<Box<dyn FormatReader>>
 ) -> Result<&dyn FormatReader, PlayerError> {
     return match format.as_deref() {
+        Some(reader) => Ok(reader),
+        None => Err(PlayerError::Unsupported(
+            "seek: the file is not open".to_string(),
+        )),
+    };
+}
+
+/// Counts readers opened again after the end,
+/// for tests.
+#[cfg(test)]
+static REOPENS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Number of readers opened again after the end,
+/// for tests.
+#[cfg(test)]
+pub(crate) fn reopens() -> usize {
+    return REOPENS.load(std::sync::atomic::Ordering::Relaxed);
+}
+
+/// [`format_of`] for a reader that is moved.
+pub(crate) fn format_mut_of(
+    format: &mut Option<Box<dyn FormatReader>>
+) -> Result<&mut dyn FormatReader, PlayerError> {
+    return match format.as_deref_mut() {
         Some(reader) => Ok(reader),
         None => Err(PlayerError::Unsupported(
             "seek: the file is not open".to_string(),
@@ -179,11 +161,15 @@ pub(crate) fn place_of(
 /// type ByFrame = { format: FormatReader; trackId: number };
 /// ```
 struct ByFrame<'reader> {
-    /// The demuxer,
+    /// The demuxer holder,
     /// lent changeably.
-    format: &'reader mut dyn FormatReader,
+    format: &'reader mut Option<Box<dyn FormatReader>>,
     /// The track that is played.
     track_id: u32,
+    /// The track's sample rate.
+    rate: u32,
+    /// The track's time base.
+    time_base: Option<TimeBase>,
 }
 
 /// What:
@@ -202,7 +188,7 @@ struct ByFrame<'reader> {
 impl SeeksByFrame for ByFrame<'_> {
     /// The demuxer's own error,
     /// handed on unchanged.
-    type Failure = symphonia::core::errors::Error;
+    type Failure = PlayerError;
 
     /// Asks the demuxer for the packet at or before `frame` and answers where it landed.
     fn seek_to_frame(
@@ -210,21 +196,32 @@ impl SeeksByFrame for ByFrame<'_> {
         frame: i64,
     ) -> Result<i64, Self::Failure> {
         // The trailing `?` hands the demuxer's error on.
-        let landed = self.format.seek(
+        let ticks = ticks_from_frames(self.time_base, self.rate, frame);
+        let landed = format_mut_of(self.format)?.seek(
             SeekMode::Accurate,
             SeekTo::Timestamp {
-                ts: Timestamp::new(frame),
+                ts: Timestamp::new(ticks),
                 track_id: self.track_id,
             },
         )?;
-        return Ok(landed.actual_ts.get());
+        return Ok(frames_from_ticks(
+            self.time_base,
+            self.rate,
+            landed.actual_ts.get(),
+        ));
+    }
+
+    /// Empties a Matroska reader before another try,
+    /// by opening it again.
+    fn prepare_retry(&mut self) -> Result<(), Self::Failure> {
+        truepeak_core::held_container::reopen_matroska_for_another_try(self.format)?;
+        return Ok(());
     }
 }
 
 /// What:
 ///     `seek_format` moves a demuxer to a little before `place`,
 ///     a frame number on the reader's time line.
-///     `&mut dyn FormatReader` is a changeable loan of any demuxer (sibling `Box<dyn FormatReader>` would take it over).
 /// Why:
 ///     A demuxer lands where a packet begins,
 ///     before the place.
@@ -237,25 +234,30 @@ impl SeeksByFrame for ByFrame<'_> {
 /// function seekFormat(format: FormatReader, trackId: number, place: number): void
 /// ```
 pub(crate) fn seek_format(
-    format: &mut dyn FormatReader,
+    holder: &mut Option<Box<dyn FormatReader>>,
     track_id: u32,
     place: i64,
 ) -> Result<(), PlayerError> {
-    // Where the track's frame numbers begin, how long it says it is, and its sample rate.
+    let (_, rate) = place_of(format_of(holder)?, track_id, 0.0, None)?;
+    // Where the track's frame numbers begin, how long it says it is, and its time base.
     let mut start: i64 = 0;
     let mut highest: Option<i64> = None;
-    for track in format.tracks() {
+    let mut time_base: Option<TimeBase> = None;
+    for track in format_of(holder)?.tracks() {
         if track.id == track_id {
+            time_base = track.time_base;
             // `.get()` takes the plain number out of a `Timestamp`.
-            start = track.start_ts.get();
-            // A reader refuses a frame after the end it declares. `Duration::new` wraps the count as a span.
-            if let Some(total) = track.num_frames {
+            start = frames_from_ticks(time_base, rate, track.start_ts.get());
+            // A reader refuses a frame after the end it declares.
+            if let Some(total) = track.duration {
+                let length = frames_from_ticks(time_base, rate, total.get() as i64);
+                highest = Some(start.saturating_add(length));
+            } else if let Some(total) = track.num_frames {
                 let end = Timestamp::new(start).saturating_add(Duration::new(total));
                 highest = Some(end.get());
             }
         }
     }
-    let (_, rate) = place_of(format, track_id, 0.0, None)?;
     // `&mut ByFrame { ... }` lends a freshly built record; `?` hands a refusal on.
     seek_to_before_the_place(
         place,
@@ -263,8 +265,10 @@ pub(crate) fn seek_format(
         start,
         highest,
         &mut ByFrame {
-            format,
+            format: holder,
             track_id,
+            rate,
+            time_base,
         },
     )?;
     return Ok(());
@@ -284,26 +288,15 @@ pub(crate) fn seek_format(
 /// ```ts
 /// function reopenAfterTheEnd(holder: { format?: FormatReader }): void
 /// ```
-pub(super) fn reopen_after_the_end(
+pub(crate) fn reopen_after_the_end(
     holder: &mut Option<Box<dyn FormatReader>>
 ) -> Result<(), PlayerError> {
-    // Other containers can seek after their end.
-    if format_of(holder)?.format_info().format != FORMAT_ID_ISOMP4 {
-        return Ok(());
+    // The helper both apps share opens the reader again and says whether this container needed it.
+    let reopened = truepeak_core::held_container::reopen_after_the_end(holder)?;
+    tracing::debug!(reopened, "a seek after the end of the file");
+    #[cfg(test)]
+    if reopened {
+        REOPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
-    // `take()` moves the reader out and leaves nothing behind.
-    let Some(old) = holder.take() else {
-        return Ok(());
-    };
-    // `into_inner()` ends the reader and gives back the byte stream it read, which is rewound.
-    let mut stream = old.into_inner();
-    stream.seek(SeekFrom::Start(0))?;
-    // The same call that first opened the file. `Some(...)` puts the new reader in place.
-    *holder = Some(symphonia::default::get_probe().probe(
-        &Hint::new(),
-        stream,
-        FormatOptions::default(),
-        MetadataOptions::default(),
-    )?);
     return Ok(());
 }

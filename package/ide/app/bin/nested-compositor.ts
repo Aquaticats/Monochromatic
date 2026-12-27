@@ -278,9 +278,23 @@ export async function endedWithin({
   readonly exited: Promise<unknown>;
   readonly ms: number
 }): Promise<boolean> {
+  /**
+   What: stops the clock once the race is decided.
+
+   Why: a clock left running keeps the program alive for the rest of `ms`, a minute for a session that ended at once.
+   */
+  const clock = new AbortController();
+  using _clockStops = {
+    [Symbol.dispose](): void {
+      clock.abort();
+    }
+  };
   return await Promise.race([
     endedNow(exited),
-    stillRunningAfter(ms)
+    stillRunningAfter({
+      ms,
+      signal: clock.signal
+    })
   ]);
 }
 
@@ -297,15 +311,26 @@ async function endedNow(exited: Promise<unknown>): Promise<boolean> {
 }
 
 /**
- What: false after `ms` milliseconds.
+ What: false after `ms` milliseconds, unless the clock is stopped first.
 
  @param ms - milliseconds to wait
- 
- @returns a promise resolving false
+
+ @param signal - stops the clock
+
+ @returns a promise resolving false, or rejecting when the clock was stopped
  */
-async function stillRunningAfter(ms: number): Promise<boolean> {
-  await delay(ms);
-  return false;
+async function stillRunningAfter({
+  ms,
+  signal
+}: {
+  readonly ms: number;
+  readonly signal: AbortSignal
+}): Promise<boolean> {
+  return await delay(
+    ms,
+    false,
+    { signal }
+  );
 }
 
 /**

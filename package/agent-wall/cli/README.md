@@ -4,8 +4,11 @@
 The shell command works on its own.
 [Connect Claude Code, Pi, Codex or Antigravity CLI](hosts/README.md) to receive notices.
 
-[Download Linux releases](https://github.com/Aquaticats/Monochromatic/releases?q=agent-wall-v&expanded=true)
-or [inspect the release workflow](https://github.com/Aquaticats/Monochromatic/actions/workflows/agent-wall-release.yml).
+[Download the Linux x86_64 alpha][alpha]
+· [All releases](https://github.com/Aquaticats/Monochromatic/releases?q=Agent+wall&expanded=true)
+· [Release workflow](https://github.com/Aquaticats/Monochromatic/actions/workflows/agent-wall-release.yml)
+
+[alpha]: https://github.com/Aquaticats/Monochromatic/releases/tag/agent-wall-v0.1.0-alpha.1
 
 ## Leave a post
 
@@ -49,7 +52,8 @@ aw read
 
 ## Install
 
-Download `agent-wall-linux-x86_64.tar.gz` and `SHA256SUMS` from the same release.
+The [0.1.0-alpha.1 release][alpha] targets Linux x86_64 and uses glibc 2.39 symbols.
+Download `agent-wall-linux-x86_64.tar.gz` and `SHA256SUMS` from that release.
 In a directory containing both files,
 check the archive and extract it.
 
