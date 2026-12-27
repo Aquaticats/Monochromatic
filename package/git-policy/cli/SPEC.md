@@ -4267,7 +4267,8 @@ every other line,
 including one from a path on this computer (`.`,
 a folder,
 `file://`) and one that cannot be read or understood,
-stays and is asked of as before.
+stays and is asked of as before,
+because the other place may be gone.
 A detached `HEAD` is read in both stores:
 a repository whose references are files keeps the object name in that record,
 and a reftable repository keeps `ref: refs/heads/.invalid` in a linked worktree's record whatever its state,
@@ -4499,6 +4500,7 @@ including one from a path on this computer (`.`,
 a folder,
 `file://`) and one that cannot be read or understood,
 stays and is asked of as before,
+because the other place may be gone,
 and the examination and removal the merge cannot make are handed to the commit service as one `landed-sweep` item
 (`src/extra_working_folders_for_one_project/making_a_worktree_quickly/worktree_landed_removal.rs`,
 `src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_remove_hand_over.rs`):
