@@ -87,10 +87,12 @@ use symphonia::core::units::{
 /// ```ts
 /// import { SeeksByFrame, seekToBeforeThePlace } from "truepeak-core/seek-to-the-place";
 /// ```
+/// Import the shared Matroska tick conversion helpers.
 use truepeak_core::held_container::{
     frames_from_ticks,
     ticks_from_frames,
 };
+/// Import the shared seek-by-frame helpers.
 use truepeak_core::seek_to_the_place::{
     SeeksByFrame,
     seek_to_before_the_place,

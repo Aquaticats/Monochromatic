@@ -1630,6 +1630,7 @@ pub mod folder_write_notification;
 /// ```
 pub mod windows_version_resource;
 
+/// Tests of how much of a file with moving pictures is held.
 #[cfg(test)]
 #[path = "picture_room_tests.rs"]
 mod picture_room_tests;

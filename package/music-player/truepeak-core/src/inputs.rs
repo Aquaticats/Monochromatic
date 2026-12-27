@@ -132,6 +132,7 @@ fn after_id3(header: &[u8]) -> Option<u64> {
 /// A prefix reader:
 /// bytes at an offset.
 trait Prefix {
+    /// Reads bytes at an offset into a buffer.
     fn read_prefix(
         &mut self,
         offset: u64,
@@ -140,29 +141,41 @@ trait Prefix {
 }
 
 /// A random-access reader through the prefix interface.
-struct At<'a>(&'a dyn ReadAt);
+/// A random-access reader with a named inner field.
+struct At<'a> {
+    /// The reader calls go to.
+    reader: &'a dyn ReadAt,
+}
 
+/// Prefix operations over a random-access reader.
 impl Prefix for At<'_> {
+    /// Reads bytes at an offset through the reader.
     fn read_prefix(
         &mut self,
         offset: u64,
         into: &mut [u8],
     ) -> io::Result<()> {
-        return read_exact_at(self.0, offset, into);
+        return read_exact_at(self.reader, offset, into);
     }
 }
 
 /// A seekable stream through the prefix interface.
-struct InStream<'a, R: Read + Seek>(&'a mut R);
+/// A seekable stream with a named field.
+struct InStream<'a, R: Read + Seek> {
+    /// The stream to read from.
+    stream: &'a mut R,
+}
 
+/// Prefix operations over a seekable stream.
 impl<R: Read + Seek> Prefix for InStream<'_, R> {
+    /// Reads bytes at an offset through the stream.
     fn read_prefix(
         &mut self,
         offset: u64,
         into: &mut [u8],
     ) -> io::Result<()> {
-        self.0.seek(SeekFrom::Start(offset))?;
-        self.0.read_exact(into)?;
+        self.stream.seek(SeekFrom::Start(offset))?;
+        self.stream.read_exact(into)?;
         return Ok(());
     }
 }
@@ -265,7 +278,9 @@ pub fn probe_inputs_from_stream<R: Read + Seek>(
     length: u64,
     policy: &Policy,
 ) -> io::Result<(TrackProvenance, Option<Vec<usize>>)> {
-    let mut source = InStream(reader);
+    let mut source = InStream {
+        stream: reader,
+    };
     let sniffed = sniff_flac_prefix(length, &mut source)?;
     if !sniffed {
         return Ok((TrackProvenance::unknown(), None));

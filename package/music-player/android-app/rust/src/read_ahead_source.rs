@@ -159,6 +159,7 @@ pub(crate) fn reader_source_that_can_be_interrupted(
     };
 }
 
+/// Operations on a held audio source.
 impl HeldSource {
     /// Gives the held file of this source,
     /// or nothing for a file read from the drive.

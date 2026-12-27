@@ -1,5 +1,6 @@
 //! Random-access file reads for the probe inputs.
 
+/// Import the standard I/O result type.
 use std::io;
 
 /// Random-access file source implemented by platform code (desktop `File`,

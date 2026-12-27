@@ -3,7 +3,7 @@
 //! the room a picture-bearing file gets,
 //! and reopening a reader after its end.
 
-/// Import the held file and its room helpers.
+/// Import the held file type.
 use monochromatic_file_read_ahead::{
     HeldFile,
     picture_room,
@@ -14,9 +14,13 @@ use std::io::{
     SeekFrom,
 };
 /// Import the codec parameter enum and still-picture codec identifiers.
+/// Import the codec parameter type.
 use symphonia::core::codecs::CodecParameters;
+/// Import the video codec identifier type.
 use symphonia::core::codecs::video::VideoCodecId;
+/// Import the MJPEG codec identifier.
 use symphonia::core::codecs::video::well_known::CODEC_ID_MJPEG;
+/// Import the four-character code type.
 /// Import the four-character code type.
 use symphonia::core::common::FourCc;
 /// Import Symphonia's error type.
