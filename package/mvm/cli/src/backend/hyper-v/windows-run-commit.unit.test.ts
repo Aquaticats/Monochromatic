@@ -365,6 +365,17 @@ async function waitFor(condition: () => Promise<boolean>, label: string,): Promi
   }
 }
 
+/**
+ Reads the host notes with the world's stand-in environment installed.
+
+ @param world - stand-in world
+
+ @returns host notes
+ */
+async function notesOf(world: { readonly lockRoot: string; readonly root: string; readonly state: string; },): Promise<Awaited<ReturnType<typeof readHyperVNotes>>> {
+  return await withEnv(envOf(world,), async () => await readHyperVNotes(HOST_ALIAS,));
+}
+
 //endregion Fixtures
 
 await describe({
@@ -747,7 +758,7 @@ await describe({
           },),).toBe(false,);
         },);
         expect(await standInMachines(world.state,),).toEqual([],);
-        expect(await readHyperVNotes(HOST_ALIAS,),).toEqual([],);
+        expect(await notesOf(world,),).toEqual([],);
       },
       timeout: 120_000,
     },),
@@ -778,7 +789,7 @@ await describe({
           expect(outcome.machineGone,).toBe(true,);
         },);
         expect(await standInMachines(world.state,),).toEqual([],);
-        expect(await readHyperVNotes(HOST_ALIAS,),).toEqual([],);
+        expect(await notesOf(world,),).toEqual([],);
       },
       timeout: 120_000,
     },),
@@ -809,7 +820,7 @@ await describe({
           expect(outcome.exitCode,).toBe(125,);
         },);
         expect(await standInMachines(world.state,),).toEqual([],);
-        expect(await readHyperVNotes(HOST_ALIAS,),).toEqual([],);
+        expect(await notesOf(world,),).toEqual([],);
       },
       timeout: 120_000,
     },),
@@ -853,7 +864,7 @@ await mod.runCommitWithPorts({
           await once(child, 'close',);
         },);
         expect(await standInMachines(world.state,),).toEqual([],);
-        expect(await readHyperVNotes(HOST_ALIAS,),).toEqual([],);
+        expect(await notesOf(world,),).toEqual([],);
       },
       timeout: 120_000,
     },),
@@ -889,7 +900,7 @@ await mod.runCommitWithPorts({
           expect(outcome.exitCode,).not.toBe(0,);
         },);
         expect(await standInMachines(world.state,),).toEqual([],);
-        expect(await readHyperVNotes(HOST_ALIAS,),).toEqual([],);
+        expect(await notesOf(world,),).toEqual([],);
       },
       timeout: 120_000,
     },),
