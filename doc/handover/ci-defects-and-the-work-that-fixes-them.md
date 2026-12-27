@@ -130,11 +130,6 @@ Being worked on:
     and a test beside them can take it in between;
     the server then logs `listening on undefined` (run 52071599303);
     `fix/test-servers-listen-on-a-port-the-system-chooses` lets the system choose the port;
-  - the speed test of one very long line in `forbidden-strings/cli` (`scanning_one_very_long_line_is_linear`)
-    measured 9.7 and 8.4 times the time for four times the input in run 52061703067,
-    above its limit of 8,
-    and its cause is not known;
-    `fix/forbidden-strings-cli-the-long-line-speed-test-judges-the-scan-alone` looks for it;
   - a test of `music-player/desktop-app` (`a_deleted_file_leaves_the_list_and_nothing_is_decoded`,
     run 52069167487)
     waits for the third of three songs alone before it counts what was measured;
