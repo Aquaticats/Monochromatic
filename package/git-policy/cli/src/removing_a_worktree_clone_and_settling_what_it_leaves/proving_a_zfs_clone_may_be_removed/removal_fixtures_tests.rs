@@ -57,6 +57,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
+    DatasetReader,
+    ListedChild,
+    ReadFailure,
+};
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::fixtures::{
     origin_properties,
     stats,
@@ -227,6 +232,47 @@ impl ScriptedPool {
             }
         }
         return None;
+    }
+}
+
+impl DatasetReader for ScriptedPool {
+    fn identity(
+        &self,
+        dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        let Some(found) = self.identity_at(dataset) else {
+            return Err(ReadFailure {
+                said: format!("no scripted dataset named `{dataset}`"),
+                errno: Some(libc::ENOENT),
+            });
+        };
+        return Ok(DatasetIdentity {
+            stats: found.stats,
+            properties: found.properties.clone(),
+        });
+    }
+
+    fn next_child(
+        &self,
+        parent: &str,
+        cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        let prefix: String = format!("{parent}/");
+        let children: Vec<&str> = self
+            .identities
+            .iter()
+            .map(|(name, _identity)| name.as_str())
+            .filter(|name| name.starts_with(prefix.as_str()) && !name[prefix.len()..].contains('/'))
+            .collect();
+        let index: usize = cursor as usize;
+        let Some(name) = children.get(index) else {
+            return Ok(None);
+        };
+        return Ok(Some(ListedChild {
+            name: String::from(*name),
+            cursor: index as u64 + 1,
+            identity: None,
+        }));
     }
 }
 

@@ -290,6 +290,98 @@ fn a_removal_refusing_after_moving_files_aside_names_the_kept_folder() {
     fixture.clear_one_slot(name);
 }
 
+/// What:
+///  A removal whose standing plan has the given head,
+///  whose clone the pool no longer has,
+///  finishes without force and takes the slot,
+///  the registration and the records with it.
+/// Why:
+///  A run killed after the pool destroyed the clone and before the plan says gone leaves no request on the clone,
+///  so the removal proves the clone gone from the pool and resumes instead of refusing as unmounted.
+fn a_removal_of_a_plan_whose_clone_is_gone_finishes(
+    name: &str,
+    head: HeadWord,
+) {
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let added = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add finishes: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    let record = fixture.binding(name).expect("the add wrote its binding");
+    let clone: String = fixture.clone(name);
+    assert!(fixture.unmount(name), "the fixture unmounts the clone");
+    let destroyed = fixture.zfs(&["destroy", "-r", clone.as_str()]);
+    assert!(
+        destroyed.status.success(),
+        "the pool destroys the clone: {}",
+        String::from_utf8_lossy(destroyed.stderr.as_slice())
+    );
+    let plan = APlanAControlPlants {
+        clone: ACloneAPlanNames {
+            clone_createtxg: record
+                .clone_createtxg
+                .expect("the binding names its creation group"),
+            origin_dataset: record
+                .origin_dataset
+                .clone()
+                .expect("the binding names its origin"),
+            origin_snapshot: record.origin_snapshot.clone(),
+            ..ACloneAPlanNames::a_fixture_clone(
+                fixture.common().as_path(),
+                record.clone_dataset.as_str(),
+                record.clone_guid.expect("the binding names its clone GUID"),
+            )
+        },
+        head,
+        attempts: Vec::new(),
+    };
+    let _plan_path: PathBuf = plant(&plan);
+    let slot: PathBuf = fixture.slot(name);
+    let removed = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("a text path"),
+        ],
+    );
+    let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
+    assert!(
+        removed.status.success(),
+        "the unforced removal finishes: {said}"
+    );
+    assert!(!slot.exists(), "the removal takes the slot folder: {said}");
+    assert!(
+        !fixture.common().join("worktrees").join(name).exists(),
+        "the removal takes the Git registration: {said}"
+    );
+    assert!(
+        fixture.binding(name).is_none(),
+        "the removal takes the binding record: {said}"
+    );
+}
+
+#[test]
+fn a_removal_whose_requested_head_lost_its_clone_finishes_unforced() {
+    if !guest() {
+        return;
+    }
+    a_removal_of_a_plan_whose_clone_is_gone("slot-gone-requested", HeadWord::Requested);
+}
+
+#[test]
+fn a_removal_whose_unknown_head_lost_its_clone_finishes_unforced() {
+    if !guest() {
+        return;
+    }
+    a_removal_of_a_plan_whose_clone_is_gone("slot-gone-unknown", HeadWord::Unknown);
+}
+
 #[test]
 fn a_second_cancellation_moves_the_files_aside_and_mounts_the_clone_again() {
     if !guest() {

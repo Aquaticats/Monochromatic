@@ -81,6 +81,16 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     slot_mount_of,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_reading::read_an_existing_plan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_clones_absence::{
+    CloneAbsence,
+    the_clone_absence,
+};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
+    DatasetReader,
+    ZfsDatasetReader,
+};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     IntentReading,
     MountOperation,
@@ -125,6 +135,7 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::a_bound_slots_removal_sentences::{
     a_set_aside_clones_unforced_removal_sentence,
     an_unmounted_clones_sentence,
+    an_unproved_clones_absence_sentence,
     unproved_slot_sentence,
     unreadable_record_sentence,
 };
@@ -573,31 +584,74 @@ pub fn the_removal_with(
         && matches!(&at.state, SlotRouteState::PendingRemoval { .. })
         && !mounted_at_slot
     {
-        let standing_is_the_plans_unmount: bool = match &binding {
+        let standing_plan = match &binding {
             BindingReading::Record(record) => match record.clone_guid {
-                Some(guid) => match read_an_existing_plan(request.common_dir, guid) {
-                    Ok(Some(plan)) => match readings
-                        .sources
-                        .intents
-                        .intent_of(record.clone_dataset.as_str())
-                    {
-                        Ok(IntentReading::Request(intent)) => {
-                            intent.operation == MountOperation::Unmount
-                                && intent.nonce == plan.facts.unmount_nonce
-                        }
-                        _ => false,
-                    },
-                    _other => false,
-                },
-                None => false,
+                Some(guid) => read_an_existing_plan(request.common_dir, guid)
+                    .ok()
+                    .flatten(),
+                None => None,
+            },
+            _other => None,
+        };
+        let standing_is_the_plans_unmount: bool = match (&binding, standing_plan.as_ref()) {
+            (BindingReading::Record(record), Some(plan)) => match readings
+                .sources
+                .intents
+                .intent_of(record.clone_dataset.as_str())
+            {
+                Ok(IntentReading::Request(intent)) => {
+                    intent.operation == MountOperation::Unmount
+                        && intent.nonce == plan.facts.unmount_nonce
+                }
+                _ => false,
             },
             _other => false,
         };
-        if !standing_is_the_plans_unmount {
-            return Some(BoundSlotRemovalAnswer {
-                stderr: with_set_aside(an_unmounted_clones_sentence(slot.as_str())),
-                code: REFUSED_EXIT_CODE,
-            });
+        let plan_names_a_head_that_may_be_gone: bool = standing_plan.as_ref().is_some_and(|plan| {
+            matches!(
+                plan.head,
+                HeadWord::Requested | HeadWord::Unknown | HeadWord::Gone
+            )
+        });
+        if !standing_is_the_plans_unmount || plan_names_a_head_that_may_be_gone {
+            let pending: Option<(&str, DatasetGuid)> = match (&at.state, &binding) {
+                (
+                    SlotRouteState::PendingRemoval {
+                        clone_dataset,
+                        ..
+                    },
+                    BindingReading::Record(record),
+                ) => record.clone_guid.map(|guid| (clone_dataset.as_str(), guid)),
+                _other => None,
+            };
+            let absence: ProvedCloneAbsence = match pending {
+                Some((clone_dataset, clone_guid)) => {
+                    proved_clone_absence(&readings.reads, clone_dataset, clone_guid)
+                }
+                None => ProvedCloneAbsence::Unproved(String::from(
+                    "the slot's binding record names no clone GUID to prove the clone gone",
+                )),
+            };
+            match absence {
+                ProvedCloneAbsence::Gone => {}
+                ProvedCloneAbsence::Stands => {
+                    if !standing_is_the_plans_unmount {
+                        return Some(BoundSlotRemovalAnswer {
+                            stderr: with_set_aside(an_unmounted_clones_sentence(slot.as_str())),
+                            code: REFUSED_EXIT_CODE,
+                        });
+                    }
+                }
+                ProvedCloneAbsence::Unproved(reason) => {
+                    return Some(BoundSlotRemovalAnswer {
+                        stderr: with_set_aside(an_unproved_clones_absence_sentence(
+                            slot.as_str(),
+                            reason.as_str(),
+                        )),
+                        code: REFUSED_EXIT_CODE,
+                    });
+                }
+            }
         }
     }
     // Git runs its cleanliness proof only while the command carries no force, and this route answers before Git does, so the
@@ -731,6 +785,76 @@ fn drop_a_set_aside_clones_binding(
             path.display(),
             record.clone_dataset
         )),
+    };
+}
+
+/// What:
+///  What one pool answered about whether the clone a standing plan names still stands.
+/// Why:
+///  A pending removal's request rule holds only while the pool does not prove the clone gone,
+///  and a failed or unreadable answer proves nothing either way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ProvedCloneAbsence = { kind: 'gone' } | { kind: 'stands' } | { kind: 'unproved'; reason: string };
+/// ```
+enum ProvedCloneAbsence {
+    /// The pool answered and the recorded object is absent.
+    Gone,
+    /// The pool answered with the recorded clone or another object under its name.
+    Stands,
+    /// No answer proves the clone gone.
+    Unproved(String),
+}
+
+/// What:
+///  Prove one clone's absence from the pool the command reads.
+/// Why:
+///  A removal may take the slot only when the pool itself answers that the clone is gone;
+///  an absent device,
+///  an unanswered read,
+///  or an exported pool leaves the refusal standing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const absence = provedCloneAbsence(reads, clone, guid);
+/// ```
+fn proved_clone_absence(
+    reads: &RemovalReads<'_>,
+    clone_dataset: &str,
+    clone_guid: DatasetGuid,
+) -> ProvedCloneAbsence {
+    let live: Option<ZfsDatasetReader> = match reads {
+        RemovalReads::Live => match ZfsDatasetReader::open() {
+            Ok(reader) => Some(reader),
+            Err(error) => return ProvedCloneAbsence::Unproved(error.to_string()),
+        },
+        _other => None,
+    };
+    if let RemovalReads::Unreadable(reason) = reads {
+        return ProvedCloneAbsence::Unproved(String::from(*reason));
+    }
+    let probe: &dyn DatasetReader = match reads {
+        RemovalReads::Live => match &live {
+            Some(reader) => reader,
+            None => {
+                return ProvedCloneAbsence::Unproved(String::from("the pool device is not open"));
+            }
+        },
+        RemovalReads::Scripted(pool) => *pool,
+        RemovalReads::Unreadable(reason) => {
+            return ProvedCloneAbsence::Unproved(String::from(*reason));
+        }
+    };
+    return match the_clone_absence(probe, clone_dataset, clone_guid) {
+        Ok(CloneAbsence::Gone) => ProvedCloneAbsence::Gone,
+        Ok(CloneAbsence::There {
+            ..
+        })
+        | Ok(CloneAbsence::Reused {
+            ..
+        }) => ProvedCloneAbsence::Stands,
+        Err(stop) => ProvedCloneAbsence::Unproved(stop.message()),
     };
 }
 
