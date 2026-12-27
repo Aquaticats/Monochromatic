@@ -171,24 +171,21 @@ pub(crate) fn land_group(
             queued.0.git_dir.as_path(),
             queued.0.id.as_str(),
         ) {
-            let objects: std::path::PathBuf = held.common_dir.join("objects");
             let short: String = crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::landed_summary::short_name(
                 &context.git,
                 held.repository.as_path(),
-                objects.as_path(),
+                &held.common_dir.join("objects"),
                 None,
                 commit.as_str(),
             );
-            let waiting_count: usize = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(held.git_dir.as_path()).0.len();
             let words: String = crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_words::answer(
                 &held,
                 short.as_str(),
-                waiting_count,
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::list(held.git_dir.as_path()).0.len(),
                 crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle_what_stands_in_the_way::after_an_earlier(&held),
-                !crate::the_background_commit_helper::landing_commits::held_commit_replay::cannot_be_carried(&context.git, &held),
+                !crate::the_background_commit_helper::landing_commits::held_commit_replay_reads::cannot_be_carried(&context.git, &held),
             );
-            held_details.push((commit, words));
-            held_again.push(queued);
+            held_details.push((commit, words)); held_again.push(queued);
         } else {
             landable.push(queued);
         }

@@ -688,6 +688,12 @@ pub mod held_commit_base_behind;
 /// when that branch moved while the lock stood.
 pub mod held_commit_replay;
 
+/// The reads of Git objects a held commit replay makes:
+/// parents,
+/// ancestry,
+/// raw commit and whether one cannot be carried.
+pub mod held_commit_replay_reads;
+
 /// The records a settlement reads before it decides anything about a held commit.
 pub mod held_commit_settle_the_intent_of_a_batch;
 

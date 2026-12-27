@@ -217,6 +217,28 @@ pub(crate) fn release_pushes_settled_on_branch(
 }
 
 /// What:
+///  Releases the passed held pushes of a worktree on the service's own look.
+/// Why:
+///  The service's look wakes its channel by collecting Git directories,
+///  and a worktree with no own Git directory is left alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (ownGitDir) releasePushesSettledOnBranch(git, ownGitDir, { kind: 'channel', woke })
+/// ```
+pub(crate) fn release_pushes_settled_on_branch_for_look(
+    git: &GitContext,
+    own_git_dir: Option<&Path>,
+    woke: &mut Vec<PathBuf>,
+) {
+    let Some(directory) = own_git_dir else {
+        return;
+    };
+    let mut waker = PushWaker::Channel(woke);
+    release_pushes_settled_on_branch(git, directory, &mut waker);
+}
+
+/// What:
 ///  Releases the held push of a settlement that landed a held commit.
 /// Why:
 ///  Every settlement route has the same three settled outcomes that mean the commit is on the branch,

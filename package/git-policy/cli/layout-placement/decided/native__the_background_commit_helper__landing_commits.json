@@ -34,5 +34,11 @@
     "folder": "landing_commits",
     "file": "held_commit_push_release",
     "why": "It promotes the held push record of a held commit a settlement landed and wakes the service once, so every settlement route releases the push the same way."
+  },
+  "native/the_background_commit_helper/landing_commits/held_commit_replay_reads.rs": {
+    "crate": "cli",
+    "folder": "landing_commits",
+    "file": "held_commit_replay_reads",
+    "why": "It reads the parents, ancestry and raw object of held commits for the replay and decides whether one cannot be carried onto a moved branch, so the replay stays inside the line limit."
   }
 }
