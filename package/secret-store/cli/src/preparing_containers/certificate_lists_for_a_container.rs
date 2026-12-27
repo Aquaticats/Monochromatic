@@ -129,15 +129,18 @@ use crate::keeping_secrets_in_files::writing_a_file_in_one_step::{
 };
 
 /// What:
-/// The removal of old folders nobody holds.
+/// The beginning of a certificate folder's name and the removal of old folders nobody holds.
 /// Why:
 /// The next container removes folders that a container which never started left behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { removeOldFoldersNobodyHolds } from '../certificate_folder_of_a_container/locks_and_stale_folders_of_certificates.ts';
+/// import { CERTIFICATE_FOLDER_NAME_BEGINNING, removeOldFoldersNobodyHolds } from '../certificate_folder_of_a_container/locks_and_stale_folders_of_certificates.ts';
 /// ```
-use crate::certificate_folder_of_a_container::locks_and_stale_folders_of_certificates::remove_old_folders_nobody_holds;
+use crate::certificate_folder_of_a_container::locks_and_stale_folders_of_certificates::{
+    CERTIFICATE_FOLDER_NAME_BEGINNING,
+    remove_old_folders_nobody_holds,
+};
 
 /// What:
 /// The files in which an image keeps its list of certificate authorities,
@@ -467,35 +470,7 @@ pub fn make_folder_for_one_container(
         return Err(format!("{} is not there", base.display()));
     }
     remove_old_folders_nobody_holds(base)?;
-    let folder: PathBuf = folder_for_one_container(base);
-    match fs::symlink_metadata(&folder) {
-        Ok(details) if details.file_type().is_dir() => {
-            if lists_are_there(&folder, lists)? {
-                return Ok(folder);
-            }
-        }
-        Ok(_) => {
-            return Err(format!("{} is not a folder", folder.display()));
-        }
-        Err(problem) if problem.kind() == io::ErrorKind::NotFound => {
-            match fs::DirBuilder::new().mode(0o700).create(&folder) {
-                Ok(()) => {}
-                Err(create_problem) if create_problem.kind() == io::ErrorKind::AlreadyExists => {}
-                Err(create_problem) => {
-                    return Err(format!(
-                        "{} cannot be made: {create_problem}",
-                        folder.display()
-                    ));
-                }
-            }
-        }
-        Err(problem) => {
-            return Err(format!(
-                "{} cannot be looked at: {problem}",
-                folder.display()
-            ));
-        }
-    }
+    let folder: PathBuf = make_a_free_folder(base)?;
     let written: Result<(), String> = write_lists(&folder, lists);
     let made_readable: Result<(), String> = match written {
         Ok(()) => fs::set_permissions(&folder, Permissions::from_mode(0o755)).map_err(|problem| {
@@ -505,6 +480,38 @@ pub fn make_folder_for_one_container(
     };
     made_readable?;
     return Ok(folder);
+}
+
+/// What:
+/// Makes a new empty folder under the next free name.
+/// Why:
+/// A process number can come around again,
+/// so a name that is already taken is passed over instead of sharing its folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeAFreeFolder(base: string): string { while (true) { const folder = folderForOneContainer(base); try { mkdirSync(folder, { mode: 0o700 }); return folder; } catch (e) { if (e.code !== 'EEXIST') throw e; } } }
+/// ```
+fn make_a_free_folder(base: &Path) -> Result<PathBuf, String> {
+    loop {
+        // What:
+        // The next name the counter gives.
+        // Why:
+        // It is tried with an atomic folder creation.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const folder = folderForOneContainer(base);
+        // ```
+        let folder: PathBuf = folder_for_one_container(base);
+        match fs::DirBuilder::new().mode(0o700).create(&folder) {
+            Ok(()) => return Ok(folder),
+            Err(problem) if problem.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(problem) => {
+                return Err(format!("{} cannot be made: {problem}", folder.display()));
+            }
+        }
+    }
 }
 
 /// What:
@@ -530,39 +537,9 @@ fn folder_for_one_container(base: &Path) -> PathBuf {
     // ```
     let number: u64 = NEXT_FOLDER_NUMBER.fetch_add(1, Ordering::Relaxed);
     return base.join(format!(
-        "secret-store-certificates-{}-{number}",
+        "{CERTIFICATE_FOLDER_NAME_BEGINNING}{}-{number}",
         std::process::id()
     ));
-}
-
-/// What:
-/// Whether the folder already has both lists with these bytes.
-/// Why:
-/// A second start with the same image has nothing to write.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function listsAreThere(folder: string, lists: TheTwoLists): boolean
-/// ```
-fn lists_are_there(
-    folder: &Path,
-    lists: &TheTwoLists,
-) -> Result<bool, String> {
-    for (name, expected) in [
-        (OURS_FILE, lists.ours.as_slice()),
-        (ALL_AND_OURS_FILE, lists.all_and_ours.as_slice()),
-    ] {
-        let path: PathBuf = folder.join(name);
-        match fs::read(&path) {
-            Ok(bytes) if bytes == expected => {}
-            Ok(_) => return Ok(false),
-            Err(problem) if problem.kind() == io::ErrorKind::NotFound => return Ok(false),
-            Err(problem) => {
-                return Err(format!("{} cannot be read: {problem}", path.display()));
-            }
-        }
-    }
-    return Ok(true);
 }
 
 /// What:

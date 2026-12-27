@@ -356,6 +356,8 @@ and it closes when the container ends.
 It uses the names and hosts files of the container and leaves no file of its own.
 A container with a network of its own has a folder of certificates for itself,
 and that folder is removed when the container ends.
+No two containers share a folder:
+a name that is already taken is passed over for the next free one.
 If a container never starts,
 or its door is killed,
 its folder stays until the next container is prepared;
