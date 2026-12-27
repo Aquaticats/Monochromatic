@@ -28,6 +28,7 @@ import {
 import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
 import { CheckFailureError, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 
+import { startCaptureEnvironment, } from '../capture-environment.ts';
 import { bytesOf, } from '../capture-files.ts';
 import { androidRecordImages, } from '../capture-record-images.ts';
 import {
@@ -36,9 +37,16 @@ import {
 } from '../capture-run.ts';
 import { writeCaptureList, } from '../captures-document.ts';
 import { galleryPaths, } from '../gallery-paths.ts';
+import {
+  missingPrograms,
+  PROGRAMS,
+} from '../programs.ts';
 import type { AndroidCapturesRecord, } from '../records.ts';
 import { shortCommit, } from '../short-commit.ts';
-import { emulatorSdkRoot, } from './avd.ts';
+import {
+  emulatorSdkRoot,
+  ownedAvdHome,
+} from './avd.ts';
 import { captureAndroidGallery, } from './capture.ts';
 import type { CapturedAndroidPng, } from './capture-types.ts';
 import { expectedAndroidImages, } from './sessions.ts';
@@ -103,6 +111,39 @@ export async function runAndroidCapture({ only, }: { readonly only: string },): 
    The paths this command uses.
    */
   const paths = galleryPaths();
+  /**
+   The SDK the tools and emulator come from, read before the private home replaces the account home.
+   */
+  const sdk = await emulatorSdkRoot();
+  process.env
+    .ANDROID_HOME = sdk;
+  process.env
+    .ANDROID_SDK_ROOT = sdk;
+  /**
+   The owned AVD home, read before the private home replaces the account home.
+   */
+  process.env
+    .ANDROID_AVD_HOME = ownedAvdHome();
+  /**
+   The private addresses of every program this command starts; the emulator unit also receives the host display socket
+   so its window stands on the person's screen.
+   */
+  await using environment = await startCaptureEnvironment({ scratchRoot: paths.scratchRoot, },);
+  environment.apply();
+  /**
+   The programs this command cannot start.
+   */
+  const missing = await missingPrograms([
+    PROGRAMS.magick,
+    PROGRAMS.adb,
+    PROGRAMS.monochromaticLint,
+  ],);
+  if (missing.length > 0)
+    throw new CheckFailureError(
+      `this machine cannot start ${missing.join(', ',)}. Install ImageMagick with the system package manager, the Android SDK `
+        + `with "pants --no-pantsd export-codegen //:prepare.android", and ${PROGRAMS.monochromaticLint} with `
+        + '"pants --no-pantsd run //:chromapm.install".',
+    );
   /**
    The PNGs the capture wrote.
    */

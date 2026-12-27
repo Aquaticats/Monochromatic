@@ -12,4 +12,6 @@ Nobody has accepted them.
   It says "Written by Claude" in two places,
   which is wrong.
 
-The paths in them that begin with `keep/` were in scratch folders that are gone.
+`trial-of-the-precreate-hook-2026-12-27.txt` is by Claude and came a day later.
+
+The paths in the reports that begin with `keep/` were in scratch folders that are gone.

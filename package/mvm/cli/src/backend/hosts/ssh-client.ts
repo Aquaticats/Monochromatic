@@ -142,8 +142,13 @@ export async function runHostSsh({
  @param log - file the messages went to
 
  @returns the messages
+
+ @example
+ ```ts
+ const messages = await messagesIn('/run/user/1000/log-1');
+ ```
  */
-async function messagesIn(log: string,): Promise<string> {
+export async function messagesIn(log: string,): Promise<string> {
   try {
     return await readFile(
       log,

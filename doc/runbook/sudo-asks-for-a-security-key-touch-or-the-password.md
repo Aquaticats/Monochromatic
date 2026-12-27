@@ -61,7 +61,7 @@ The Nitrokey Pro is not used:
 # default=ignore drops every result, and it runs in the background with the rights of whoever called sudo.
 auth [default=ignore] pam_exec.so quiet quiet_log /usr/bin/bash -c [/usr/bin/setsid --fork /usr/bin/node /usr/local/lib/sudo-request-notice/show-sudo-request.mjs $PPID $$]
 # A touch of a key listed in /etc/u2f_mappings is enough. No key, or no touch in time: the password.
-auth		sufficient				pam_u2f.so cue origin=pam://cachyos-pc1 appid=pam://cachyos-pc1 authfile=/etc/u2f_mappings
+auth		sufficient				pam_u2f.so cue [cue_prompt=sudo (pam_u2f): Touch your FIDO key. Do not touch if unexpected. After a short wait, this falls back to password or fails.] origin=pam://cachyos-pc1 appid=pam://cachyos-pc1 authfile=/etc/u2f_mappings
 # The auth lines of system-auth, with one difference: a password prompt nobody could answer (a program
 # without a terminal) ends here and is not counted as a wrong password. Counted, three of them lock the account.
 auth		required				pam_faillock.so preauth
@@ -176,3 +176,12 @@ In a container,
 a notice that crashes,
 never ends or is missing changed nothing about who gets through,
 and a request that nobody answered was refused while the notice ran.
+
+## Prompt wording
+
+The default `pam_u2f` `cue` message (`Please touch the FIDO authenticator.`) is compiled into `pam_u2f.so`.
+`/etc/pam.d/sudo` overrides it with `[cue_prompt=...]`.
+For why each phrase was chosen,
+what was rejected,
+and the backup and check details,
+see [custom `pam_u2f` cue prompt wording](../decision/sudo-pam-u2f-cue-prompt-wording.md).
