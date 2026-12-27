@@ -4257,6 +4257,24 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
     };
     let _record: PathBuf =
         write_merge_intent(repo.join(".git").as_path(), &intent).expect("the saved record");
+    let context = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
+        real_git: PathBuf::from("/usr/bin/git"),
+        overlay: Vec::new(),
+        global_prefix: Vec::new(),
+        common_dir: Some(repo.join(".git")),
+        step_record: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord::nothing(),
+    };
+    let held_asked = git_policy_cli::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::waiting_for_target(
+        &context,
+        repo.join(".git").as_path(),
+        "refs/heads/main",
+        git_policy_cli::whether_a_settlement_may_clear_a_reference_lock::clearing::Clearing::Never,
+    );
+    assert!(
+        held_asked.is_none(),
+        "the conflicted held commit must not wait for a lock: {:?}",
+        held_asked.map(|held| held.locks)
+    );
     let status = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let said: String = String::from_utf8_lossy(status.stderr.as_slice()).into_owned();
     assert_eq!(status.code, Some(0), "the command goes on: {said}");
