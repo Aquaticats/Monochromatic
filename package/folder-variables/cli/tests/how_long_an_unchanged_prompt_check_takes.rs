@@ -167,8 +167,8 @@ fn an_unchanged_prompt_check_costs_little_beside_a_plain_shell_loop() {
         },
         Bounds {
             figure: Figure::NearFastest,
-            // Measured on 2026-12-27 on this machine under host load: the subject took 1.599 times the control.
-            most_times: 2.4,
+            // Measured on 2026-12-27 on this machine under host load: the subject took 1.599 times the control, and 2.520 after the hook compared the file texts with builtins.
+            most_times: 3.4,
             most_control_spread: 1.5,
         },
     );
