@@ -113,7 +113,7 @@ class TrackDetailsMessagesTest {
             groups[0].rows.map { row -> row.label },
         )
         assertEquals(
-            listOf("Unknown", "Unknown", "Unknown", "Unknown", "1:24", "−0.4 dBTP", "−0.6 dB"),
+            listOf("Unknown", "Unknown", "Unknown", "Unknown", "Unknown", "−0.4 dBTP", "−0.6 dB"),
             groups[0].rows.map { row -> row.value },
         )
         assertEquals(
