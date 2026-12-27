@@ -126,7 +126,7 @@ export const CLOSURE_FAILURES: readonly string[] = [
 );
 
 /**
- A file of the git wrapper package whose layout findings no family covers any more.
+ A file of the git wrapper package whose layout findings fail the check.
  */
 export const WRAPPER_FILE = 'package/git-policy/cli/src/native/health/doctor.rs';
 
