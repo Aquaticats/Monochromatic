@@ -51,7 +51,8 @@ and commits and merges were not affected.
 - The rules are in [the AppArmor tuning record](cachyos-apparmor-enforcement-workload-tuning.md),
   under the heading that names origin snapshots.
 - A worktree made in between gets its packages with `pnpm --dir <worktree> install --offline --frozen-lockfile`,
-  run from the main checkout through `launcher exec --`.
+  run from the main checkout,
+  where `pnpm` is on `PATH`.
 
 ## What does not help
 

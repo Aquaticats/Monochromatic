@@ -328,9 +328,9 @@ routing and writing briefs stay on Pi's virtual writer.
 
 ## Start a run
 
-`pi` is in `~/Monochromatic`;
-`command -v pi` finds nothing there without the repository environment,
-and `./node_modules/.bin/launcher exec -- pi` run from `~/Monochromatic` works.
+`pi` is on `PATH` from the checkout;
+`command -v pi` finds it at `package/advisor/core/node_modules/.bin/pi`,
+and `pi --version` run from `~/Monochromatic` prints a version.
 A systemd user unit does not inherit the shell's `PATH`;
 `start-pi-run-in-a-worktree` sets the unit's `PATH` and `HOME` itself,
 and a launch without them fails in seconds with `spawn pi ENOENT`.
@@ -342,7 +342,7 @@ which `pants --no-pantsd run //:chromapm.install` makes.
 `start-pi-run-in-a-worktree` asks the same question before it starts a unit.
 
 1.  From `~/Monochromatic`,
-    check that `./node_modules/.bin/launcher exec -- pi --version` prints a version.
+    check that `pi --version` prints a version.
 2.  Choose the run's name and branch.
     `start-pi-run-in-a-worktree` makes the run folder `<runs-folder>/<name>-<n>`,
     which is `${HOME}/temp/agent/pi-runs/<name>-<n>` unless `--runs-folder` names another,

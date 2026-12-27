@@ -86,6 +86,8 @@ const OUTCOME_KEY_TAIL = '-outcome';
  name with its shard number instead of one name the last leg would override.
  */
 const LEG_OUTCOME_CHECKS: ReadonlySet<string> = new Set([
+  'oxlint-packages',
+  'package-tests',
   'rust-lint',
   'rust-tests',
 ],);
