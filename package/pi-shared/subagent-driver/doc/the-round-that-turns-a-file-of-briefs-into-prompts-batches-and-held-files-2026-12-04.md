@@ -8,7 +8,7 @@ What lives on when that folder goes is the code,
 its tests,
 the README's section and the commits this report names.
 
-**UNAPPROVED AND NON-FINAL.**
+UNAPPROVED AND NON-FINAL.
 The owner declares completion.
 Brief 5 of the seven briefs a session queued for issue 6893.
 
@@ -439,7 +439,7 @@ By `git show --numstat` over this round's four commits (`dec85784e3`,
 summed by a command rather than by hand:
 
 - outside test files:
-  **+2047 -60**
+  +2047 -60
 - test files (`*.unit.test.ts`):
   +1819 -0
 - the fixture `src/a-file-of-briefs-fixture.ts`:

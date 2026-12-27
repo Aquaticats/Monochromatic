@@ -4,8 +4,7 @@ Issue 6991 measured 20 agents on a 61 GiB workstation at 2026-12-15T22:54:
 per run `pi` 233 MB,
 the driver `drive-pi-subagent.ts` 123 MB,
 `mise run` 124 MB,
-and the launcher
-`start-pi-run-in-a-worktree.ts` 50 MB,
+and the launcher `start-pi-run-in-a-worktree.ts` 50 MB,
 and asked for an agent run with a finished start to hold less than 350 MB beside its own commands.
 Parts 1 and 3 landed;
 part 2 was written down and not built
@@ -15,17 +14,14 @@ part 2 was written down and not built
 
 One run was started in a throwaway repository,
 runs folder,
-home and bin folder under the run's own
-scratch folder,
+home and bin folder under the run's own scratch folder,
 with the stand-in programs `mise`,
 `systemctl`,
-`systemd-run` and `pi` of the same shape as
-`check-a-start-after-a-merge-to-the-drivers-source` uses.
+`systemd-run` and `pi` of the same shape as `check-a-start-after-a-merge-to-the-drivers-source` uses.
 The stand-in Pi holds 183 MiB and waits 20 s before its `message_end`,
 so the processes that wait for the model are the ones measured.
 Eight seconds after the start,
-the Pss of every process in the run's process tree was summed from
-`/proc/<pid>/smaps_rollup`.
+the Pss of every process in the run's process tree was summed from `/proc/<pid>/smaps_rollup`.
 
 ## Before and after
 
@@ -63,8 +59,7 @@ all on 2026-12-16 with the same harness:
 
 The driver fell from about 106 MB to about 47 MB of Pss.
 The one import that held 72 MB was `parseArgs` from `@earendil-works/pi-coding-agent`,
-imported only by
-`free-form-arguments-of-pi.ts`;
+imported only by `free-form-arguments-of-pi.ts`;
 reading the free-form words with the package's own option grammar removed it while keeping every refusal and
 the no-session reading.
 A control (`the-driver-imports-no-pi-package.unit.test.ts`) imports the supervisor in a fresh Node and holds it
@@ -81,8 +76,7 @@ where it measured about 360 MB with `mise run` before.
 ## What part 1 changed
 
 `mise run` keeps a mise process as parent for the whole life of the command it started;
-`mise exec -- node ...`
-replaces the mise process with node.
+`mise exec -- node ...` replaces the mise process with node.
 The package's own long-lived starts already used their own Node (`process.execPath`);
 the only documented coordinator start for a long-lived unit was the held-batches pass in `README.md`,
 which now names `mise exec -- node <entry>` and is held by a test.
