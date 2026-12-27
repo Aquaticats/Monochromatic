@@ -108,8 +108,9 @@ pub(crate) fn prepare_base(
 ) -> Result<File, String> {
     if let Err(refusal) = make_and_prove(places.base.as_path(), places.root_owner, BASE_MODE) {
         return Err(format!(
-            "the origin snapshot mount base folder {} cannot be made: {refusal:?}. When this program runs under an AppArmor profile such as `zed`, check its local rules under /etc/apparmor.d/local/ as one thing that can refuse a root write",
-            places.base.display()
+            "the origin snapshot mount base folder {} cannot be made: {}. When this program runs under an AppArmor profile such as `zed`, check its local rules under /etc/apparmor.d/local/ as one thing that can refuse a root write",
+            places.base.display(),
+            refusal.message()
         ));
     }
     let records: PathBuf = places.records();
