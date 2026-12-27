@@ -45,10 +45,12 @@ Two model-facing tools,
 namespaced by the `search-fetch` server name:
 
 - `mcp__search-fetch__web_search` searches with DeepSeek first (up to 50 results with page content)
-  through the shared [provider routing](../core/README.md#provider-routing).
-- `mcp__search-fetch__web_fetch` fetches one page through the same
-  [provider routing](../core/README.md#provider-routing),
-  routing mapped GitHub URLs through the local `gh` CLI first.
+  and falls back to Exa and then Linkup.
+- `mcp__search-fetch__web_fetch` fetches one page:
+  a mapped GitHub URL through the local `gh` CLI,
+  any other through DeepSeek,
+  then Linkup,
+  then Exa.
 
 Truncated output carries the model-visible head plus a `search-fetch://response/<id>` resource URI,
 which a host reads with `resources/read`.
@@ -102,7 +104,9 @@ and `ENV_LOCAL_JSON_PATH` survive the scrub,
 and `PATH` surviving is what makes both the `sops` call and the `gh` CLI route work.
 
 When the store is unavailable,
-the server starts and degrades as [Credentials](../pi-plugin/README.md#credentials) describes.
+the server still starts with the blocklist and GitHub-routed `web_fetch` through `gh`,
+and only calls that need a missing provider key fail
+([Credentials](../pi-plugin/README.md#credentials)).
 
 `loadLinkupConfig()` runs once at startup,
 before `serve()`,

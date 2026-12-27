@@ -168,10 +168,10 @@ the containing repository,
 or the filesystem root.
 `ENV_LOCAL_JSON_PATH` names the explicit path for hosts whose working directory is unrelated to the checkout.
 
-The first consumer is search-fetch;
-its [credential rules](../../package/search-fetch/pi-plugin/README.md#credentials) cover environment precedence,
-the per-key origin,
-degraded startup and the store diagnostic.
+The first consumer is search-fetch.
+A key in the environment wins over the store,
+and without the store only the calls that need the missing key fail
+([its credential rules](../../package/search-fetch/pi-plugin/README.md#credentials)).
 
 mise keeps its `_.file` loader for mise-run commands.
 The direct reader is the no-mise path,

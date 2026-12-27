@@ -74,7 +74,10 @@ The pi extension `@monochromatic-dev/search-fetch-pi-plugin` serves pi hosts and
 `@monochromatic-dev/search-fetch-mcp` serves MCP hosts.
 This package serves humans in a shell and agents invoking it through bash,
 with the identical behavior of the [shared core](../core/README.md):
-the same [provider routing](../core/README.md#provider-routing),
+the same [provider routing](../core/README.md#provider-routing)
+(DeepSeek first,
+then Exa and Linkup,
+and `gh` for mapped GitHub URLs),
 the global host blocklist,
 base64 data-URL image stripping,
 one whole-call deadline,
@@ -217,8 +220,9 @@ The reader returns only keys the environment did not supply,
 and it never mutates `process.env`.
 
 When the store is unavailable,
-the command degrades as [Credentials](../pi-plugin/README.md#credentials) describes
-and exits 1 when a call needs a missing provider key.
+the blocklist and GitHub-routed `web_fetch` through `gh` still work,
+and a call that needs a missing provider key says so and exits 1
+([Credentials](../pi-plugin/README.md#credentials)).
 
 The old `exaApiKey` and `linkupApiKey` config fields are rejected.
 A config still carrying them raises `SearchFetchMigrationRequiredError`,
