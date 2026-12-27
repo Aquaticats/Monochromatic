@@ -297,8 +297,7 @@ pub(crate) fn run_watch_connection(
             }
             last_ping = Instant::now();
         }
-        // PLANTED FAULT (red proof, do not keep): the bounded wait never takes an open writer up.
-        if false && expired_took_up && prefetched.is_none() {
+        if expired_took_up && prefetched.is_none() {
             let blocked = blocked_open_writes(&pending, config_relative.as_deref(), &paths);
             if announce_open_writes(&root, &mut sink, &blocked, &mut announced) {
                 continue;
