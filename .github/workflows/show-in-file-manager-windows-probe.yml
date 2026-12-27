@@ -114,7 +114,6 @@ jobs:
               }
               $path = Join-Path $folder $name
               $forms = @(
-                @{ Label = 'bare'; Text = "/select,$path" },
                 @{ Label = 'quoted'; Text = "/select,`"$path`"" }
               )
               $matched = $false
