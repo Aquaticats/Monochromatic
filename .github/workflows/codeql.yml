@@ -100,6 +100,7 @@ jobs:
               - package/music-player/desktop-app/src/slint_generated.rs
         # The test files are left out; the sibling test crates are outside the paths filter.
         - part: git-policy-cli
+          threat-models: file
           folders: |
             paths:
               - package/git-policy/cli/**
@@ -124,7 +125,7 @@ jobs:
         languages: rust
         build-mode: none
         config: |
-          threat-models: local
+          threat-models: ${{ matrix.threat-models || 'local' }}
           queries:
             - uses: security-extended
           ${{ matrix.folders }}
