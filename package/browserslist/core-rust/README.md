@@ -39,12 +39,9 @@ A query outside the seven supported lines is refused with an error naming the qu
 
 ## Why this crate exists
 
-The user decided on 2026-10-30:
-"for browserslist,
-we retrieve the data and write something conforming to the original browserslist ourselves,
-only supporting the queries we use now,
-throw on everything non-conforming with \"not implemented\"."
-The decision record is `doc/decision/file-enforcer-rust-rewrite.md` (bullet "Browserslist").
+The user decided on 2026-10-30 that this repository would resolve its browserslist config with an implementation of our own;
+[the decision record's Consequences section][decision-consequences] holds the user's words and the reasons,
+under the bullet Browserslist.
 The semantics being matched are specified,
 with source citations,
 in `doc/research/browserslist-subset-semantics.md`.
@@ -110,9 +107,9 @@ such as `27.0.0-alpha.0.0.0`) are dropped from the node-releases data before `la
 npm browserslist with node-releases 2.0.62 resolves that query to only `node 27.0.0-alpha.0.0.0`,
 hiding every `26.x` release;
 this crate resolves it to the `26.x` list.
-The user chose this on 2026-10-30 ("filter pre-releases anyway").
+The user's decision is in [the decision record's Consequences section][decision-consequences].
 The source trace,
-the reproduction and the tradeoff are in `doc/troubleshooting/browserslist-node-major-prerelease.md`.
+the reproduction and the tradeoff are in [the Node.js pre-release note][node-prerelease-note].
 A stable release is unaffected:
 only a dash in the version (after removing any `+build` suffix) marks a pre-release.
 
@@ -311,3 +308,6 @@ The decision record approves `flate2` and `tar` (own registry fetch) and the HTT
 ## License
 
 LGPL-3.0-or-later.
+
+[decision-consequences]: ../../../doc/decision/file-enforcer-rust-rewrite.md#consequences
+[node-prerelease-note]: ../../../doc/troubleshooting/browserslist-node-major-prerelease.md#npm-browserslist-4295-resolves-last-1-node-major-versions-to-a-nodejs-pre-release-once-node-releases-2062-lists-one

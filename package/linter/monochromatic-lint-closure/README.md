@@ -7,13 +7,11 @@ a loop,
 or a `match` cannot replace it.
 The decision and its evidence are in `doc/decision/rust-closure-lint-dylint.md` and `doc/planning/linter-selective-anonymous-functions.md`.
 `monochromatic-lint` runs it for every Rust package as the rule `rust/avoidable-closure`
-(`package/linter/monochromatic-lint/README.md`,
-section "Closure check"),
-so no package has a task of its own for it;
-the IDE's former `lint:closures` task was removed on 2026-10-19.
+([the linter's Closure check](../monochromatic-lint/README.md#closure-check)),
+so no package has a task of its own for it.
 The library path is the rule's `library` option in `monochromatic-lint.config.jsonc`.
-It replaced the syntax-only `rust/no-anonymous-functions` rule of `monochromatic-lint`,
-which was removed on 2026-10-18.
+It replaced the syntax-only `rust/no-anonymous-functions` rule of `monochromatic-lint`;
+that rule's removal and what a configuration that names it gets are in that section.
 
 ## Package name
 
@@ -305,11 +303,11 @@ so no incompatibility showed.
 Only code that compiles under the chosen features,
 `cfg` and targets is linted,
 so pass `--all-targets` (the `run` task does) to reach test sidecars and examples.
-The repository's shared `~/.cargo/config.toml` sets `build.build-dir` outside the package,
-which moves the `lib<name>@<toolchain>.so` copy that `dylint-link` writes out of `target/`.
-`cargo dylint --path <this package>` builds the library itself and finds it under the name Dylint expects,
-so neither the `run` task nor the linter stages a copy (measured on 2026-10-19 under that setting;
+Neither the `run` task nor the linter stages a copy of the library:
+`cargo dylint --path <this package>` builds the library itself and finds it under the name Dylint expects (measured on 2026-10-19 under the shared cargo build directory;
 the IDE task removed on the same day staged one because it set its own `CARGO_BUILD_BUILD_DIR`).
+[The Dylint note][dylint-build-directory] explains where the shared `build.build-dir` in `~/.cargo/config.toml` puts `dylint-link`'s `lib<name>@<toolchain>.so` copy,
+and why `cargo dylint --lib-path target/debug/lib<name>.so` fails with a filename that does not have the required form.
 
 ## Limits
 
@@ -491,3 +489,5 @@ The IDE run reported the same 84 warnings at the same locations as stage 1:
 62 of the 67 listed sites pass and the same five are reported.
 Dylint's driver cache in `~/.dylint_drivers` held 42 MB after the first run.
 The notes on offline fetching and on the IDE build directory are in `doc/troubleshooting/dylint-library-tests-and-shared-build-dir.md`.
+
+[dylint-build-directory]: ../../../doc/troubleshooting/dylint-library-tests-and-shared-build-dir.md#a-separate-cargo-build-directory-moves-the-toolchain-named-library-copy

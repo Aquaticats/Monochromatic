@@ -5,27 +5,18 @@
  @module
  */
 
-import {
-  chmod,
-  mkdir,
-  writeFile,
-} from 'node:fs/promises';
-import {
-  dirname,
-  join,
-} from 'node:path';
-import {
-  fixtureGitEnvironment,
-  standingGitProgram,
-} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import { join, } from 'node:path';
 
-import { run, } from './daily-update-whole-path-programs-fixture.ts';
+import { layOutCheckoutPrograms, } from './daily-update-whole-path-checkout-programs-fixture.ts';
+import {
+  put,
+  runGitStep,
+} from './daily-update-whole-path-files-fixture.ts';
 import {
   CARGO_LOCK,
   CHECK_SCRIPT,
   CLIPPY_SCRIPT,
   crateManifest,
-  FAKE_LAUNCHER,
   CORE_EXEC_STAND_INS,
   MOVE_SCRIPT,
   PANTS_FIXTURE,
@@ -37,120 +28,11 @@ import {
   TIGHTEN_CARGO_SCRIPT,
 } from './daily-update-whole-path-scripts-fixture.ts';
 
-/**
- Writes a file, making its folder first.
-
- @param path - absolute path
-
- @param content - text
-
- @example
- ```ts
- await put({ path: '/r/a/b', content: 'x', },);
- ```
- */
-export async function put({
-  path,
-  content,
-}: {
-  readonly path: string;
-  readonly content: string;
-},): Promise<void> {
-  await mkdir(
-    dirname(path,),
-    { recursive: true, },
-  );
-  await writeFile(
-    path,
-    content,
-  );
-}
-
-/**
- Permission bits of a stand-in program: the owner may read, write and run it, others may read and run it.
- */
-const EXECUTABLE_MODE = 0o755;
-
-/**
- Writes an executable with the given content into a folder.
-
- @param directory - folder
-
- @param name - file name
-
- @param content - script text starting with a shebang
-
- @example
- ```ts
- await putExecutable({ directory: '/r/bin', name: 'gh', content: '#!/usr/bin/env node\n', },);
- ```
- */
-export async function putExecutable({
-  directory,
-  name,
-  content,
-}: {
-  readonly directory: string;
-  readonly name: string;
-  readonly content: string;
-},): Promise<void> {
-  /**
-   Absolute path of the executable.
-   */
-  const path = join(
-    directory,
-    name,
-  );
-  await put({
-    path,
-    content,
-  },);
-  await chmod(
-    path,
-    EXECUTABLE_MODE,
-  );
-}
-
-/**
- Runs one `git` step in the repository.
-
- @param args - arguments after `git`
-
- @param root - absolute path of the repository
-
- @param environment - process environment for `git`
-
- @throws Error when `git` exits with a nonzero status
-
- @example
- ```ts
- await runGitStep({ args: ['init',], root: '/r', environment, },);
- ```
- */
-export async function runGitStep({
-  args,
-  root,
-  environment,
-}: {
-  readonly args: readonly string[];
-  readonly root: string;
-  readonly environment: Readonly<Record<string, string>>;
-},): Promise<void> {
-  /**
-   How the `git` step ended.
-   */
-  const result = await run({
-    program: standingGitProgram,
-    args,
-    directory: root,
-    environment: {
-      ...environment,
-      ...fixtureGitEnvironment(),
-    },
-  },);
-  if (result.exitCode !== 0)
-    throw new Error(`git ${args.join(' ',)} exited with status ${result.exitCode}: ${result.stderr}`,);
-}
+export {
+  put,
+  putExecutable,
+  runGitStep,
+} from './daily-update-whole-path-files-fixture.ts';
 
 /**
  Lays out the repository: update tasks, two crates, one TypeScript package, and a first commit.
@@ -179,18 +61,7 @@ export async function layOutRepository({
       ),
       content: PANTS_FIXTURE,
     },),
-    put({
-      path: join(
-        root,
-        'package',
-        'environment',
-        'launcher',
-        'bundle',
-        'node',
-        'bin.mjs',
-      ),
-      content: FAKE_LAUNCHER,
-    },),
+    layOutCheckoutPrograms({ root, },),
     ...CORE_EXEC_STAND_INS.map(function standInOf(standIn: Readonly<(typeof CORE_EXEC_STAND_INS)[number]>,) {
       return put({
         path: join(

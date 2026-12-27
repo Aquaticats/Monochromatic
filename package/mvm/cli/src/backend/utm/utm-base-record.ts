@@ -421,25 +421,28 @@ async function settleBaseOnce({
     os: 'macos',
   },);
   /**
-   The base's own making note, when one stands.
+   Every base making note standing on the Mac, original or beside-named, so a
+   killed beside-base build is finished by this command too.
    */
-  const baseNote = notes.find(function baseFolder(entry,) {
-    return entry.folder === folder;
+  const baseNotes = notes.filter(function baseNote(entry,) {
+    return entry.name === BASE_NOTE_NAME;
   },);
-  if (baseNote !== undefined) {
+  for (const baseNote of baseNotes) {
     if (baseNote.computer !== computer)
       throw anotherComputerBuild({
         alias,
         note: baseNote,
       },);
+    // oxlint-disable-next-line no-await-in-loop -- one base note at a time
     if (await noteWriterIsAliveHere({
       computer,
       note: baseNote,
     },)) {
+      // oxlint-disable-next-line no-await-in-loop -- wait for the living builder named by this note
       await waitForLiveBuilder({
         alias,
         computer,
-        folder,
+        folder: baseNote.folder,
         note: baseNote,
       },);
       return SETTLE_AGAIN;
@@ -447,6 +450,7 @@ async function settleBaseOnce({
     /**
      What ending the dead build proved.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one base note at a time
     const outcome = await endBaseBuild({
       alias,
       note: baseNote,
@@ -454,7 +458,6 @@ async function settleBaseOnce({
     if (!outcome.gone) {
       throw new Error(`the unfinished base record on host ${alias} for machine ${baseNote.machineId ?? 'unrecorded'} could not be ended: ${outcome.left}; the base record stays`,);
     }
-    return { kind: 'build', };
   }
   /**
    Finished base record, when one stands.

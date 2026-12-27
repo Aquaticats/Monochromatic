@@ -289,7 +289,7 @@ fn the_full_run_never_starts_podman_cargo_or_itself() {
             "unexpected systemctl call: {line}"
         );
     }
-    // Podman's leftovers are removed by `podman-lean` (`package/podman/lean`), not by this program.
+    // Podman's leftovers are removed by `podman-shadow lean` (`package/podman-shadow/cli/src/lean`), not by this program.
     assert!(
         !log.lines().any(|line| {
             return line.starts_with("podman ");

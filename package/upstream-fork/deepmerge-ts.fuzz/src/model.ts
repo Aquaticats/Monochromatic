@@ -11,7 +11,9 @@
  - `undefined` inputs are dropped before merging (default `filterValues`);
    nothing left means `undefined`.
  - One remaining value is returned as-is (same reference).
- - At or beyond `maxDepth` the last value wins, with no signal (Q10).
+ - At or beyond `maxDepth` same-kind values, leaf values included, use
+   `onMaxDepth` when given and otherwise throw `ModelMaxDepthError`; a single
+   value and values of differing container kinds are exempt.
  - Values of differing kinds, or of kind `other`, resolve to the last value.
  - Records merge key-wise over own enumerable string keys, then own
    enumerable symbol keys, in first-seen order; the result is a fresh plain
@@ -28,66 +30,13 @@
  @module
  */
 
-import {
-  expectedKindOf,
-  NO_EXPECTED_KIND,
-} from './expected-kind.ts';
-import {
-  isAnyMap,
-  isAnySet,
-  isObjectPrototype,
-} from './realm.ts';
-
-/**
- Merge category of a value, mirroring the documented type buckets.
- */
-export type ValueKind = 'array' | 'map' | 'other' | 'record' | 'set';
+import { ModelMaxDepthError, } from './model-max-depth-error.ts';
+import { kindOf, } from './model-value-kind.ts';
 
 /**
  Default `maxDepth` documented in `docs/API.md`.
  */
 export const DEFAULT_MAX_DEPTH = 1_000;
-
-/**
- Classify a value into its documented merge bucket. Plain and null-prototype
- objects are records; class instances, dates, and other objects are leaves.
- Buckets are realm-independent (`./realm.ts`): a Set or plain object from
- `node:vm` classifies like a local one. Objects with other prototypes that a
- generator registered (`./expected-kind.ts`) take the registered kind.
-
- @param value - Any merge input or output, inspected by prototype only.
-
- @returns Bucket that decides how the value merges.
-
- @example
- ```ts
- kindOf(Object.create(null)); // 'record'
- ```
- */
-export function kindOf(value: unknown,): ValueKind {
-  if (((typeof value) !== 'object') || (value === null))
-    return 'other';
-  if (Array.isArray(value,))
-    return 'array';
-  /**
-   Kind a generator registered for this object, if any.
-   */
-  const expected = expectedKindOf(value,);
-  if (expected !== NO_EXPECTED_KIND)
-    return expected;
-  /**
-   Prototype deciding whether an object counts as a plain record.
-   */
-  const prototype: unknown = Object.getPrototypeOf(value,);
-  if ((prototype === null) || isObjectPrototype(prototype,))
-    return 'record';
-  if (isAnySet(value,))
-    return 'set';
-  if (isAnyMap(value,))
-    return 'map';
-  return 'other';
-}
-
 
 /**
  Whether a record holds `key` as an own enumerable property, the merge's
@@ -433,13 +382,17 @@ function bucketOf(values: readonly unknown[],): Bucket {
 
  @param depth - Nesting depth of this position; the root is `0`.
 
- @param maxDepth - Depth at which merging stops and the last value wins.
+ @param maxDepth - Depth at which same-kind values stop descending.
+
+ @param onMaxDepth - Handler called at the limit; absent throws {@link ModelMaxDepthError}.
 
  @returns Merged value for this position.
 
+ @throws {@link ModelMaxDepthError} When the limit is reached with no handler.
+
  @example
  ```ts
- mergeAt({ values: [{ a: 1, }, { b: 2, },], depth: 0, maxDepth: 1000, });
+ mergeAt({ values: [{ a: 1, }, { b: 2, },], depth: 0, maxDepth: 1000, onMaxDepth: undefined, });
  ```
  */
 function mergeAt(
@@ -447,10 +400,12 @@ function mergeAt(
     values,
     depth,
     maxDepth,
+    onMaxDepth,
   }: {
     readonly values: readonly unknown[];
     readonly depth: number;
     readonly maxDepth: number;
+    readonly onMaxDepth?: (values: readonly unknown[],) => unknown;
   },
 ): unknown {
   /**
@@ -465,13 +420,26 @@ function mergeAt(
    Last present value, the result whenever merging stops.
    */
   const last = present.at(-1,);
-  if ((depth >= maxDepth) || (present.length === 1))
+  if (present.length === 1)
     return last;
+  /**
+   Kind of the first present value.
+   */
+  const kind = kindOf(present[0],);
   /**
    Shared bucket of every input.
    */
   const bucket = bucketOf(present,);
-  if (bucket.kind === 'mixed')
+  /**
+   Whether mismatched container kinds exempt the position from the cap.
+   */
+  const mismatched = (kind !== 'other') && (bucket.kind === 'mixed');
+  if ((!mismatched) && (depth >= maxDepth)) {
+    if (onMaxDepth === undefined)
+      throw new ModelMaxDepthError(maxDepth,);
+    return onMaxDepth(present,);
+  }
+  if ((kind === 'other') || (bucket.kind === 'mixed'))
     return last;
   /**
    Child merge one level deeper, shared by records and Maps.
@@ -485,6 +453,7 @@ function mergeAt(
       values: childValues,
       depth: depth + 1,
       maxDepth,
+      ...(onMaxDepth === undefined ? {} : { onMaxDepth, }),
     },);
   }
   if (bucket.kind === 'record') {
@@ -519,7 +488,11 @@ function mergeAt(
 
  @param maxDepth - Stop depth; defaults to the documented `1000`.
 
+ @param onMaxDepth - Handler called at the limit instead of throwing.
+
  @returns Predicted merge result.
+
+ @throws {@link ModelMaxDepthError} When the limit is reached with no handler.
 
  @example
  ```ts
@@ -530,14 +503,17 @@ export function modelMerge(
   {
     values,
     maxDepth = DEFAULT_MAX_DEPTH,
+    onMaxDepth,
   }: {
     readonly values: readonly unknown[];
     readonly maxDepth?: number;
+    readonly onMaxDepth?: (values: readonly unknown[],) => unknown;
   },
 ): unknown {
   return mergeAt({
     values,
     depth: 0,
     maxDepth,
+    ...(onMaxDepth === undefined ? {} : { onMaxDepth, }),
   },);
 }

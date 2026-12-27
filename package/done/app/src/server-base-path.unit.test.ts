@@ -37,6 +37,9 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  addressPrintedAfter,
+} from '@monochromatic-dev/test-harness-core/ts/started-server-address-fixture-for-tests.ts';
 
 /**
  Browser-visible prefix the test proxy strips and reports.
@@ -118,42 +121,6 @@ async function stopChild(child: ChildProcess,): Promise<void> {
 }
 
 /**
- Asks for one local port by listening briefly and releasing it.
- 
- @returns Port number the kernel handed out
- 
- @example
- ```ts
- const port = await freePort();
- ```
- */
-async function freePort(): Promise<number> {
-  /**
-   Probe server whose only job is to have the kernel pick a free port.
-   */
-  const probe = createServer();
-  await new Promise<void>(function listen(resolve,) {
-    probe.listen(
-      0,
-      LOOPBACK,
-      resolve,
-    );
-  },);
-  /**
-   Bound address carrying the selected port.
-   */
-  const address = probe.address();
-  if ((address === null) || ((typeof address) === 'string'))
-    throw new Error('the probe server reported no numeric port',);
-  await new Promise<void>(function close(resolve,) {
-    probe.close(function closed() {
-      resolve();
-    },);
-  },);
-  return address.port;
-}
-
-/**
  Reports whether one URL answers at all, swallowing connection failures while
  the process is still starting.
  
@@ -214,7 +181,7 @@ async function waitForListening({
 }
 
 /**
- Starts the built Done server on a free port with an in-memory database.
+ Starts the built Done server on a port the system chooses with an in-memory database.
  
  @returns Running server address and cleanup
  
@@ -225,41 +192,60 @@ async function waitForListening({
  */
 async function startDone(): Promise<RunningDone> {
   /**
-   Port handed to the server process.
-   */
-  const port = await freePort();
-  /**
    Child process running the built server entry.
    */
   const child = spawn(
     process.execPath,
     [
       SERVER_ENTRY,
-      `--port=${String(port,)}`,
+      '--port=0',
       '--db=:memory:',
     ],
     {
       cwd: PACKAGE_ROOT,
-      stdio: 'ignore',
+      env: {
+        ...process.env,
+        HOST: LOOPBACK,
+      },
+      stdio: ['ignore', 'pipe', 'pipe',],
     },
   );
   /**
-   Base URL clients use to reach the server directly.
+   Standard error lines collected to explain a failure to start.
    */
-  const backendUrl = `http://${LOOPBACK}:${String(port,)}`;
+  const errorOutput: string[] = [];
+  child.stderr.on('data', function collectError(chunk: Buffer,) {
+    errorOutput.push(String(chunk,),);
+  },);
   try {
+    /**
+     Address the server printed once its port was bound.
+     */
+    const printed = await addressPrintedAfter({
+      output: child.stdout,
+      words: 'Listening on ',
+    },);
+    if (printed.hostname !== LOOPBACK)
+      throw new Error(`the Done server printed a non-loopback address: ${printed.href}`,);
+    /**
+     Base URL clients use to reach the server directly.
+     */
+    const backendUrl = printed.origin;
     await waitForListening({ url: `${backendUrl}/`, attemptsLeft: READY_ATTEMPTS, },);
+    return {
+      backendUrl,
+      async [Symbol.asyncDispose]() {
+        await stopChild(child,);
+      },
+    };
   }
   catch (error: unknown) {
     await stopChild(child,);
-    throw error;
+    throw new Error(
+      `${String(error,)}; Done server standard error:\n${errorOutput.join('',)}`,
+      { cause: error, },
+    );
   }
-  return {
-    backendUrl,
-    async [Symbol.asyncDispose]() {
-      await stopChild(child,);
-    },
-  };
 }
 
 /**
