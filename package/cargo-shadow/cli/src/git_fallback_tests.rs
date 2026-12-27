@@ -846,15 +846,25 @@ fn a_git_that_outlives_its_bound_is_stopped_and_named() {
     let directory = scratch();
     let started_marker: std::path::PathBuf = directory.path().join("git-started");
     let finished: std::path::PathBuf = directory.path().join("git-finished");
+    let fifo: std::path::PathBuf = directory.path().join("git-fifo");
+    assert!(
+        Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {fifo:?}"
+    );
     let mut limit: Duration = Duration::from_millis(300);
     let mut judged = None;
     for _attempt in 0..6 {
         // Replace the shell so the timeout only needs to reap its own child.
         // `bounded_run_tests` separately checks descendants left by a command.
-        let looks: u128 = (limit + Duration::from_secs(5)).as_millis() / 50;
+        // The stand-in waits inside bash without starting a child, so it shows no sign of work and the quiet window stops it.
         let body: String = format!(
-            ": > {started}; i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}",
+            ": > {started}\nexec bash -c 'exec 3<> \"$1\"; read -r -t 5 -u 3 line; : > \"$2\"' bash '{fifo}' '{finished}'",
             started = started_marker.display(),
+            fifo = fifo.display(),
             finished = finished.display(),
         );
         environment.git.program = script(directory.path(), "slow-git", &body);

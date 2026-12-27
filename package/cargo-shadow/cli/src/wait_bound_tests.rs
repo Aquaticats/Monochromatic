@@ -197,14 +197,15 @@ struct Throttled;
 impl TextFetcher for Throttled {
     /// What:
     /// `fn get(&self, url) -> Result<String, RegistryError>` always answers "too many requests,
-    /// retry in fifteen seconds".
+    /// retry in a little over two minutes".
     /// Why:
     /// The registry must not sleep for what the server asks when that is longer than its own bound;
-    /// fifteen seconds is longer than the bound and short enough for a broken sleep to end the control.
+    /// the request is one second past its own 120-second ceiling,
+    /// so a broken sleep is finite.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// get(url: string): string  // always throws a 429 with Retry-After: 15
+    /// get(url: string): string  // always throws a 429 with Retry-After: 121
     /// ```
     fn get(
         &self,
@@ -230,7 +231,7 @@ impl TextFetcher for Throttled {
         return Err(RegistryError {
             message: format!("{url} answered HTTP 429"),
             status: Some(429),
-            retry_after_seconds: 15,
+            retry_after_seconds: 121,
         });
     }
 }

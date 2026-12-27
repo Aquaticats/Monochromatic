@@ -188,16 +188,6 @@ use crate::control_group::{
 /// import { parseStat } from 'crate/control_group_process_identity';
 /// ```
 use crate::control_group_process_identity::parse_stat;
-/// What:
-/// `use crate::control_group_route_child_runs::KILL_REAP_GRACE;` imports how long a killed short program is given to be reaped.
-/// Why:
-/// The control of the one question's bound counts that grace as part of the answer it allows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { KILL_REAP_GRACE } from 'crate/control_group_route_child_runs';
-/// ```
-use crate::control_group_route_child_runs::KILL_REAP_GRACE;
 /// `use crate::failpoints::retire_reads::{...}` imports the three switches of the last look's own reads,
 /// with the question whether each was reached.
 /// Why:
