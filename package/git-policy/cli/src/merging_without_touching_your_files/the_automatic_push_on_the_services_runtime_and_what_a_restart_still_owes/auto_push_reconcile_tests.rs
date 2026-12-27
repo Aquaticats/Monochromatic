@@ -1578,7 +1578,7 @@ fn the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not
     let seen: PathBuf = root.join("record-seen");
     let shim: PathBuf = root.join("watching-git");
     let script = format!(
-        "#!/bin/sh\nfor argument in \"$@\"; do\n  if [ \"$argument\" = read-tree ]; then\n    if ls .git/{MERGE_INTENT_DIRECTORY}/*.json > /dev/null 2>&1; then echo present > '{seen}'; else echo absent > '{seen}'; fi\n  fi\ndone\nexec /usr/bin/git \"$@\"\n",
+        "#!/bin/sh\nfor argument in \"$@\"; do\n  if [ \"$argument\" = read-tree ]; then\n    if ls .git/{MERGE_INTENT_DIRECTORY}/*.json > /dev/null 2>&1 && ls .git/{MERGE_INTENT_DIRECTORY}/*.installing > /dev/null 2>&1; then echo present > '{seen}'; else echo absent > '{seen}'; fi\n  fi\ndone\nexec /usr/bin/git \"$@\"\n",
         seen = seen.display()
     );
     std::fs::write(&shim, script).expect("stand-in");
@@ -1599,7 +1599,7 @@ fn the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not
     assert_eq!(
         std::fs::read_to_string(seen.as_path()).expect("the stand-in looked"),
         "present\n",
-        "the record is in the worktree's own Git directory"
+        "the record and its install marker are in the worktree's own Git directory before read-tree"
     );
     assert_eq!(text_of(&repo, &["rev-parse", "HEAD"]), target);
     assert!(
@@ -1607,6 +1607,20 @@ fn the_fast_forward_record_is_written_in_the_git_directory_of_a_path_that_is_not
             .expect("listing")
             .is_empty(),
         "the record goes with the settled merge"
+    );
+    let markers_left: usize = std::fs::read_dir(
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::intent_directory(repo.join(".git").as_path()),
+    )
+    .map(|entries| {
+        return entries
+            .flatten()
+            .filter(|entry| return entry.path().extension().is_some_and(|extension| return extension == "installing"))
+            .count();
+    })
+    .unwrap_or(0);
+    assert_eq!(
+        markers_left, 0,
+        "the install marker goes once the move is whole"
     );
     remove(root.as_path());
 }

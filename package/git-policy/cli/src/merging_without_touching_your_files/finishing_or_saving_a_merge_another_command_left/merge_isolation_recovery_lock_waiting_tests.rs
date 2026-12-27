@@ -762,3 +762,265 @@ fn a_live_git_lock_that_stays_at_the_index_write_leaves_the_saved_merge_whole() 
     let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(live_git, Duration::from_secs(30));
     remove(world.parent.as_path());
 }
+
+/// What:
+///  A merged file written before the index,
+///  with the record's install marker standing and the index held by a live process,
+///  makes recovery refuse as partly installed rather than go on as if the merge never began.
+/// Why:
+///  Git's own fast-forward and `read-tree -u` write worktree files before the index;
+///  a killed install leaves the branch and index old,
+///  and a command must not run on the half merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// markInstallStarted(record); write('f.txt', mergeContent); holdLiveLock(); await expect(recover(...)).rejects.toMatch(/partly installed/);
+/// ```
+#[test]
+fn a_marked_merged_file_over_the_old_index_refuses_while_the_index_is_held() {
+    let world: World = world("merge-recovery-marked-file-live-lock");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "41414141-0000-4000-8000-000000000041",
+        "refs/cli-git/kept/41",
+    );
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(record.as_path())
+        .expect("the install marker stands before the write");
+    std::fs::write(world.repo.join("f.txt"), b"f.txt feature\n")
+        .expect("the merged bytes of one path");
+    let lock: PathBuf = world.git_dir.join("index.lock");
+    std::fs::write(lock.as_path(), b"").expect("a live holder's lock");
+    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    std::fs::write(pid_file.as_path(), format!("pid {}\n", std::process::id()))
+        .expect("the PID file names this live process");
+    let mut said: Vec<u8> = Vec::new();
+    let refused = crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::RECOVERY_LOCK_CEILING_FOR_THIS_THREAD.with(|shortened| {
+        shortened.set(Some(Duration::from_millis(100)));
+        return recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said);
+    });
+    let error = refused.expect_err("the half merge stops the command");
+    assert!(
+        error.0.contains("partly installed"),
+        "the refusal says the merge is partly installed: {}",
+        error.0
+    );
+    assert!(record.exists(), "the record is kept");
+    assert!(
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::install_marker_exists(record.as_path()),
+        "the marker stays while the install is not put back"
+    );
+    assert_eq!(
+        std::fs::read(world.repo.join("f.txt")).expect("the written file"),
+        b"f.txt feature\n",
+        "the merged bytes stay in the worktree"
+    );
+    let _removed_lock = std::fs::remove_file(lock.as_path());
+    let _removed_pid = std::fs::remove_file(pid_file.as_path());
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A record left by 0.6.1-alpha.148,
+///  with no marker and no word that its writer places none,
+///  is judged as 148 judged it:
+///  a merged file over the branch's old index entry still counts and the command refuses.
+/// Why:
+///  Such a record must never be read as one whose install did not begin.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// record = writeMergeIntent(...); rewriteSchemaVersion(record, 5); write('f.txt', mergeContent); holdLiveLock(); await expect(recover(...)).rejects.toMatch(/partly installed/);
+/// ```
+#[test]
+fn an_alpha_148_record_without_a_marker_is_still_read_as_that_release_read_it() {
+    let world: World = world("merge-recovery-alpha-148-record");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "42424242-0000-4000-8000-000000000042",
+        "refs/cli-git/kept/42",
+    );
+    let text: String = std::fs::read_to_string(record.as_path()).expect("the record");
+    let earlier: String = text.replace("\"schemaVersion\":6", "\"schemaVersion\":5");
+    assert_ne!(earlier, text, "the record is written at the current schema");
+    std::fs::write(record.as_path(), earlier.as_bytes()).expect("the earlier record");
+    std::fs::write(world.repo.join("f.txt"), b"f.txt feature\n")
+        .expect("the merged bytes of one path");
+    let lock: PathBuf = world.git_dir.join("index.lock");
+    std::fs::write(lock.as_path(), b"").expect("a live holder's lock");
+    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    std::fs::write(pid_file.as_path(), format!("pid {}\n", std::process::id()))
+        .expect("the PID file names this live process");
+    let mut said: Vec<u8> = Vec::new();
+    let refused = crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::RECOVERY_LOCK_CEILING_FOR_THIS_THREAD.with(|shortened| {
+        shortened.set(Some(Duration::from_millis(100)));
+        return recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said);
+    });
+    let error = refused.expect_err("the earlier record is judged as its release judged it");
+    assert!(
+        error.0.contains("partly installed"),
+        "the refusal says the merge is partly installed: {}",
+        error.0
+    );
+    assert!(record.exists(), "the record is kept");
+    let _removed_lock = std::fs::remove_file(lock.as_path());
+    let _removed_pid = std::fs::remove_file(pid_file.as_path());
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A marker made before a kill with nothing written yet does not by itself say the merge began:
+///  a held lock leaves the saved merge whole for the next command.
+/// Why:
+///  The marker's own kill point before the first write must not turn an old entry into an install.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// markInstallStarted(record); holdLiveLock(); const outcomes = await recover(...); expect(outcomes[0].action.kind).toBe('index-held');
+/// ```
+#[test]
+fn a_marker_with_nothing_written_yet_leaves_the_saved_merge_whole() {
+    let world: World = world("merge-recovery-marker-nothing-written");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "43434343-0000-4000-8000-000000000043",
+        "refs/cli-git/kept/43",
+    );
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(record.as_path())
+        .expect("the marker stands");
+    let lock: PathBuf = world.git_dir.join("index.lock");
+    std::fs::write(lock.as_path(), b"").expect("a live holder's lock");
+    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    std::fs::write(pid_file.as_path(), format!("pid {}\n", std::process::id()))
+        .expect("the PID file names this live process");
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("nothing was written, so the command goes on");
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: false
+        }),
+        "the marker alone is not an install"
+    );
+    assert!(record.exists(), "the record stays whole");
+    let _removed_lock = std::fs::remove_file(lock.as_path());
+    let _removed_pid = std::fs::remove_file(pid_file.as_path());
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A real Git killed between writing its first worktree file and writing the index leaves a marked half install,
+///  and recovery refuses while the index is held.
+/// Why:
+///  This is the order Git's own `read-tree -u -m` leaves,
+///  not a hand-written file;
+///  the marker placed before it makes the written file evidence of a begun install.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// markInstallStarted(record); runRealGitKilledBySmudgeOnSecondFile('read-tree','-u','-m',old,new); expect(firstFileWritten).toBe(true); expect(indexUnchanged).toBe(true); holdLiveLock(); await expect(recover(...)).rejects.toMatch(/partly installed/);
+/// ```
+#[test]
+fn a_real_git_killed_between_its_files_and_its_index_leaves_a_refused_half_install() {
+    use std::os::unix::fs::PermissionsExt;
+    let world: World = world("merge-recovery-real-git-killed-between-files-and-index");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "44444444-0000-4000-8000-000000000044",
+        "refs/cli-git/kept/44",
+    );
+    crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started(record.as_path())
+        .expect("the marker stands before Git starts");
+    let before_stage: String = git_text(world.repo.as_path(), &["ls-files", "--stage"]);
+    let filter: PathBuf = world.parent.join("killer-filter");
+    let count_file: PathBuf = world.parent.join("filter-count");
+    let pid_file: PathBuf = world.parent.join("git-pid");
+    std::fs::write(
+        filter.as_path(),
+        b"#!/bin/sh\ncount_file=\"$1\"\npid_file=\"$2\"\ncount=0\nif [ -f \"$count_file\" ]; then count=$(cat \"$count_file\"); fi\ncount=$((count + 1))\necho \"$count\" > \"$count_file\"\nif [ \"$count\" -ge 2 ]; then\n  cat > /dev/null\n  kill -9 \"$(cat \"$pid_file\")\" 2>/dev/null\n  exit 1\nfi\ncat\n",
+    )
+    .expect("the filter script");
+    let mut mode = std::fs::metadata(filter.as_path())
+        .expect("mode")
+        .permissions();
+    mode.set_mode(0o755);
+    std::fs::set_permissions(filter.as_path(), mode).expect("executable filter");
+    std::fs::write(
+        world.repo.join(".gitattributes"),
+        b"f.txt filter=kill\ndir/new.txt filter=kill\n",
+    )
+    .expect("the attributes");
+    git(
+        world.repo.as_path(),
+        &[
+            "config",
+            "filter.kill.smudge",
+            format!(
+                "{} {} {}",
+                filter.display(),
+                count_file.display(),
+                pid_file.display()
+            )
+            .as_str(),
+        ],
+    );
+    let mut command: std::process::Command = std::process::Command::new("/bin/sh");
+    command
+        .current_dir(world.repo.as_path())
+        .args([
+            "-c",
+            format!(
+                "echo $$ > '{}'; exec {} read-tree -u -m {} {}",
+                pid_file.display(),
+                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+                world.old_oid,
+                world.new_oid
+            )
+            .as_str(),
+        ]);
+    let killed = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+        .expect("real Git starts");
+    let ended = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(killed, Duration::from_secs(30));
+    assert!(
+        ended.expect("the Git child is reaped").code().is_none(),
+        "real Git was killed by the signal"
+    );
+    let after_stage: String = git_text(world.repo.as_path(), &["ls-files", "--stage"]);
+    assert_eq!(after_stage, before_stage, "the index is still the old one");
+    let f_written: bool = std::fs::read(world.repo.join("f.txt"))
+        .map(|bytes| return bytes == b"f.txt feature\n")
+        .unwrap_or(false);
+    let new_written: bool = std::fs::read(world.repo.join("dir/new.txt"))
+        .map(|bytes| return bytes == b"new\n")
+        .unwrap_or(false);
+    assert!(
+        f_written || new_written,
+        "real Git wrote one merged file before it was killed"
+    );
+    let lock: PathBuf = world.git_dir.join("index.lock");
+    let _old_lock = std::fs::remove_file(lock.as_path());
+    std::fs::write(lock.as_path(), b"").expect("a live holder's lock");
+    let lock_pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    std::fs::write(
+        lock_pid_file.as_path(),
+        format!("pid {}\n", std::process::id()),
+    )
+    .expect("the PID file names this live process");
+    let mut said: Vec<u8> = Vec::new();
+    let refused = crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_holder_wait::RECOVERY_LOCK_CEILING_FOR_THIS_THREAD.with(|shortened| {
+        shortened.set(Some(Duration::from_millis(100)));
+        return recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said);
+    });
+    let error = refused.expect_err("the real Git half install stops the command");
+    assert!(
+        error.0.contains("partly installed"),
+        "the refusal says the merge is partly installed: {}",
+        error.0
+    );
+    assert!(record.exists(), "the record is kept");
+    let _removed_lock = std::fs::remove_file(lock.as_path());
+    let _removed_pid = std::fs::remove_file(lock_pid_file.as_path());
+    remove(world.parent.as_path());
+}

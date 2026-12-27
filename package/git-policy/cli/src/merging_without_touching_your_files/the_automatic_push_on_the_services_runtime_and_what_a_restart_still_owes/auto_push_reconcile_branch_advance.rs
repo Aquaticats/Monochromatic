@@ -26,6 +26,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// Import the record that says a fast-forward is about to happen,
 /// and the steps that write and remove it.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::mark_install_started;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
     remove_merge_intent,
@@ -133,6 +134,20 @@ pub(crate) async fn fast_forward_recorded(
     let mut recorded: Option<(PathBuf, MergeIntent)> = None;
     if let Some(dir) = git_dir.as_deref() {
         recorded = record_merge_intent(dir, git, branch_ref, local, merge_oid);
+    }
+    let mut marker_failed: Option<PathBuf> = None;
+    if let Some((record, _intent)) = recorded.as_ref()
+        && let Err(error) = mark_install_started(record.as_path())
+    {
+        debug(
+            TAG,
+            &format!("the install marker beside the merge record could not be written: {error}"),
+        );
+        marker_failed = Some(record.clone());
+    }
+    if let Some(failed_record) = marker_failed {
+        let _removed = remove_merge_intent(failed_record.as_path());
+        recorded = None;
     }
     let moved: Result<(), String> = move_branch
         .move_branch(git, branch_ref, local, merge_oid)

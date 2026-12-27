@@ -69,7 +69,13 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 /// What the record's end writes and drops once the carried work has ended,
 /// kept in a file of its own so this one stays inside the code-line limit.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_apply_finishes_the_record::finish_the_record;
-/// The intent record.
+/// The intent record,
+/// its install marker,
+/// and the clear once the install is whole.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::{
+    clear_install_marker,
+    mark_install_started,
+};
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::MergeIntent;
 /// Recovery of records.
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
@@ -220,6 +226,14 @@ pub fn apply(
     } else {
         Vec::new()
     };
+    // Before the first checkout write, leave the record's install marker: Git's fast-forward writes worktree files before the index,
+    //  so recovery counts a merged file over the branch's old entry only while this marker stands.
+    if let Err(error) = mark_install_started(record.as_path()) {
+        return Err(Bail::from(format!(
+            "the install marker beside {} could not be written: {error}",
+            record.display()
+        )));
+    }
     // Git's two-way update refuses a path that holds anything but the branch's content, so the person's paths are put back to
     //  the branch before it runs. Their bytes are the objects the record names, so nothing of theirs is lost by it; a path written
     //  after the capture stops the clear with nothing written, and the round is made again on the newer bytes.
@@ -313,6 +327,8 @@ pub fn apply(
             moved.stderr.as_slice(),
         );
     }
+    // The fast-forward is whole, so the marker it needed before its first write goes.
+    clear_install_marker(record.as_path());
     // The file the file system hands out at every path Git just wrote, read before the marker a control pauses at: a save that
     //  arrives afterwards is a different entry, so the carry after the merge never replaces it with the person's older layer.
     let mut written_paths: Vec<Vec<u8>> = Vec::with_capacity(changes.len());

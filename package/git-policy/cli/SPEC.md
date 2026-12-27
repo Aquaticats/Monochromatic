@@ -29333,12 +29333,25 @@ so the path stops being evidence,
 while an install leaves the branch as it was,
 whatever another command does to the checkout afterwards,
 and a merge that another command touched after the install still counts as installed.
-A worktree file holding the merge's content over the branch's own old index entry is not evidence of an install:
-this program writes every index entry before it writes any file,
-so an install leaves a matching index entry or one another command replaced,
-never the branch's old entry,
-and a held commit's uncommitted file is just such a worktree file
-(`a_worktree_file_over_the_branchs_old_entry_is_not_an_install` in `merge_isolation_recovery_begun_merge_tests.rs`).
+Git's own fast-forward and `read-tree -u` write worktree files before the index,
+so a worktree file holding the merge's content over the branch's own old index entry is evidence of an install only while
+the record's install marker stands:
+the marker is written beside the record before the first write of any install,
+in the commands,
+in recovery and in the service's push,
+and it is taken away when the install is whole or everything is put back.
+A held commit's uncommitted file has no marker beside its record and is not evidence
+(`a_worktree_file_over_the_branchs_old_entry_is_not_an_install` in `merge_isolation_recovery_begun_merge_tests.rs`,
+`a_marked_merged_file_over_the_old_index_refuses_while_the_index_is_held`,
+`a_marker_with_nothing_written_yet_leaves_the_saved_merge_whole` and
+`a_real_git_killed_between_its_files_and_its_index_leaves_a_refused_half_install` in
+`merge_isolation_recovery_lock_waiting_tests.rs`).
+A record left by 0.6.1-alpha.148 has schema version 5 and no install marker,
+and is judged as that release judged it,
+with a merged file over the branch's old entry still evidence
+(`an_alpha_148_record_without_a_marker_is_still_read_as_that_release_read_it` in the same file).
+An index entry that the new head holds still counts as the install's when the file at its path is the old one
+(`an_index_entry_the_new_head_holds_still_counts_when_its_file_is_old` in `merge_isolation_recovery_begun_merge_tests.rs`).
 A record is kept for the next command when anything of the merge is present at all,
 so a half-installed merge is never only discarded.
 A begun merge's refusal still stops it,
