@@ -89,12 +89,12 @@
       "test:integration:shell-quote": {
         "workspace": true,
         "session": true,
-        "binaries": ["bash"]
+        "binaries": ["bash", "fish", "pwsh", "zsh"]
       },
       "test:integration:teardown-manual": {
         "workspace": true,
         "session": true,
-        "binaries": ["bash"]
+        "binaries": ["bash", "fish", "pwsh", "zsh"]
       },
       "test:integration:link-delete": {
         "workspace": true,

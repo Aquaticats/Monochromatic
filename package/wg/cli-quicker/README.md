@@ -29,7 +29,7 @@ it names the programs whose traffic uses the tunnel,
 and ends with the exact key to change that (`ExemptMark = 100`),
 so a person can read it and act on it.
 
-**Known issues**:
+Known issues:
 the lines that start with `logger file sink:` are an internal notice
 ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 The `logger internal error: file sink batch append failed: EACCES` line
@@ -64,7 +64,7 @@ A mistyped interface name is refused before anything runs:
 </picture>
 </a>
 
-**Known issue**:
+A known issue:
 the minified source before the message and the stack trace are
 [issue 7173](https://github.com/Aquaticats/Monochromatic/issues/7173).
 
@@ -1207,13 +1207,23 @@ and the real policy table,
 read from `wg show <interface> fwmark`;
 where a value cannot be read,
 the line says where to read it instead of inventing one.
-Every value that goes into a command is shell-quoted,
-so a path with a space,
+Every value that goes into a command is quoted for the shell of the person who reads it,
+which `wg-quicker` finds from the nearest shell process that started it,
+then from the person's `SHELL` variable,
+and takes as bash and zsh when neither names one of the four shells.
+Bash and zsh get the POSIX single-quoted word with each single quote as `'\''`,
+fish escapes a backslash and a single quote inside single quotes,
+and PowerShell 7 doubles each single-quote character,
+its ASCII apostrophe and its four Unicode single quotation marks,
+and never gets a bare word.
+A path with a space,
 a quote,
 a `;`,
-a `$(...)` or a newline is still one word when the line is pasted into bash,
-zsh or ksh,
-and the printed lines hold no control character or line break (a control character is written as an escape in the `$'...'` form).
+a `$(...)` or a newline is still one word when the line is pasted into that shell,
+and the printed lines hold no control character or line break:
+bash and zsh write such a character in the `$'...'` form,
+fish writes `\xHH` or `\uHHHH` beside single-quoted runs,
+and PowerShell 7 writes a backtick escape in a double-quoted word.
 Remarks stand on lines of their own that begin with `#`,
 so that every command line can be pasted whole.
 Each command is the one `wg-quicker` itself runs for that step,
