@@ -164,10 +164,8 @@ fn no_record_is_an_absence_and_one_nobody_reads_is_unknown() {
 /// and its absence is plainly unsaid.
 #[test]
 fn the_root_folders_record_is_read_beside_the_v1_record() {
-    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_folders_record::{
-        RootFoldersFile,
-        RootFoldersRecord,
-    };
+    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_folders_record::RootFoldersFile;
+    use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_folders_record_text::RootFoldersRecord;
     let reader: ReadinessFile = the_reader("readiness-root-folders");
     reader
         .publish(&the_record())
