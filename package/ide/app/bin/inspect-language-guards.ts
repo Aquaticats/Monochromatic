@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe committed Language regressions failing after guard removal in a disposable package copy.
+// A red case does not stop the script; each selected case gets one JSON verdict line and changed files are restored.
 // Guards: stale-result fencing (file, revision, server process), the readiness gate in front of
 // every helix-lsp call, the refusal of server-initiated workspace edits, the helix-lsp embedder
 // workarounds (root spelling and the stop tombstone), asking again for hints and pull diagnostics a
@@ -14,7 +14,6 @@ import {
   cp,
   mkdir,
   mkdtemp,
-  readFile,
   realpath,
   stat,
   writeFile
@@ -26,7 +25,6 @@ import {
   sep
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
-import { replaceGuardCaseAnchor } from './guard-case-anchor.ts';
 import {
   guardPodmanArguments,
   guardRenderModeLine,
@@ -34,6 +32,13 @@ import {
   hostHasGraphicsCard,
   resolveGuardCache
 } from './guard-inspection-container.ts';
+import {
+  cargoTestObservation,
+  runGuardCases,
+  type GuardCaseRunRecord,
+  type GuardTestObservation,
+  type GuardTestRunRequest
+} from './run-guard-cases.ts';
 import {
   cases,
   type Guard
@@ -157,7 +162,7 @@ type RunResult = {
 };
 
 /**
- An optional comma-separated list reruns only the named guards.
+ An optional comma-separated list reruns only the named guards, for example after adding one.
  */
 const only = ((process.env
   .usage_only
@@ -171,38 +176,57 @@ const only = ((process.env
  The selected value.
  */
 const selected = only ? cases.filter(function filterItem(item) {
-  return only.has(item.name); 
+  return only.has(item.name);
 }) : cases;
 if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name in: ${
    process.env
      .usage_only}`);
+
 /**
  The results value.
  */
 const results: RunResult[] = [];
-/**
- The baselined value.
- */
-const baselined = new Set();
 
 /**
- Runs one guard test in the disposable copy, records the result, and stops the script when it is not the expected one.
-
-
-
- @throws when the run is not the expected result
+ Records one run and writes the aggregate result list.
  
- @param item - guard whose test runs
- 
- @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
+ @param record - run record to append
  */
-async function run({
+async function recordRun(record: GuardCaseRunRecord<Guard>): Promise< void > {
+  results.push({
+    name: record.runName,
+    phase: record.phase,
+    test: record.test,
+    status: record.observation
+      .status,
+    accepted: record.accepted
+  });
+  (await writeFile(
+    join(
+      artifact,
+      'results.json'
+    ),
+    JSON.stringify(
+      results,
+      null,
+      2
+    )
+  ));
+  console.log(
+    JSON.stringify(results.at(-1)),
+  );
+}
+
+/**
+ Runs one test in the disposable copy and reports what came out.
+ 
+ @returns what the test run reported
+ */
+async function executeGuardTest({
   item,
-  phase
-}: {
-  readonly item: Guard;
-  readonly phase: string;
-}): Promise< void > {
+  phase,
+  runName
+}: GuardTestRunRequest<Guard>): Promise<GuardTestObservation> {
   /**
    The command value.
    */
@@ -247,107 +271,31 @@ async function run({
   (await writeFile(
     join(
       artifact,
-      `${item.name  }-${
-         phase
-         }.log`
+      `${runName}-${phase}.log`
     ),
     output
   ));
   if (result.error) throw result.error;
-  /**
-   The failed as expected value.
-   */
-  const failedAsExpected = (result.status !== 0) && output.includes(item.test)
-    && output.includes(item.failure);
-  /**
-   The passed as expected value.
-   */
-  const passedAsExpected = (result.status === 0) && output.includes(item.test)
-    && output.includes('test result: ok. 1 passed');
-  /**
-   The accepted value.
-   */
-  const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
-  results.push({
-    name: item.name,
-    phase,
-    test: item.test,
+  return cargoTestObservation({
     status: result.status,
-    accepted
+    output,
+    test: item.test
   });
-  (await writeFile(
-    join(
-      artifact,
-      'results.json'
-    ),
-    JSON.stringify(
-      results,
-      null,
-      2
-    )
-  ));
-  if (!accepted) throw new Error(`Unexpected ${  phase  } result for ${  item.name  }; inspect ${  artifact}`);
-  console.log(
-    JSON.stringify(results.at(-1)),
-  );
 }
-for (const item of selected) {
-/**
-   A restored run of an earlier case is already this test's unmodified baseline.
-   */
-  const key = `${item.integration ?? 'lib'  }:${  item.test}`;
-  if (!baselined.has(key)) {
-    (await run({
-      item,
-      phase: 'baseline'
-    }));
-    baselined.add(key);
-  }
-  /**
-   The path value.
-   */
-  const path = join(
-    source,
-    item.file
-  );
-  /**
-   The original value.
-   */
-  const original = (await readFile(
-    path,
-    'utf8'
-  ));
-  {
-    /**
-     The  finally cleanup value.
-     */
-    await using _finallyCleanup = {
-      async [Symbol.asyncDispose](): Promise<void> {
-        (await writeFile(
-          path,
-          original
-        )); 
-      }
-    };
 
-    (await writeFile(
-      path,
-      replaceGuardCaseAnchor({
-        text: original,
-        before: item.before,
-        after: item.after
-      })
-    ));
-    (await run({
-      item,
-      phase: 'removed'
-    }));
-  
+/**
+ The result value.
+ */
+const result = await runGuardCases({
+  cases: selected,
+  source,
+  runTest: executeGuardTest,
+  onRun: recordRun,
+  baselineKeyOf: function guardBaselineKey(item: Guard): string {
+    return `${item.integration ?? 'lib'}:${item.test}`;
+  },
+  summary: function guardControlsSummary(): string {
+    return `Language guard controls passed: ${artifact} (${selected.length} of ${cases.length} guards)`;
   }
-  (await run({
-    item,
-    phase: 'restored'
-  }));
-}
-console.log(`Language guard controls passed: ${  artifact  } (${  selected.length  } of ${  cases.length  } guards)`);
-/* oxlint-enable eslint/no-await-in-loop */
+});
+process.exitCode = result.exitStatus;

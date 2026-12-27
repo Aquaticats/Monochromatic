@@ -41,18 +41,15 @@ use crate::remote_prepare_gate_check_lines::{
 /// Import the lines that get the gate's program.
 use crate::remote_prepare_gate_program_lines::gate_program_lines_of;
 /// What:
-/// imports CHECK_END_MARK,
-/// GATE_END_MARK,
-/// GATE_PROGRAM_BUILD_LINE,
-/// GATE_PROGRAM_WORDS,
-/// LAUNCHER_PATH_NODE_SCRIPT,
-/// RE.
+/// imports the gate marks,
+/// check crate manifests,
+/// log paths,
+/// stamp filter and account wrapper this module repeats.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_gate_script_words::{
     CHECK_END_MARK,
     GATE_END_MARK,
-    LAUNCHER_PATH_NODE_SCRIPT,
     RENTED_CHECK_CRATE_MANIFESTS,
     RENTED_GATE_CHECKS_LOG,
     RENTED_GATE_LOG,
@@ -105,26 +102,6 @@ use crate::rented_commit_shell_quote::shell_quote;
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::rented_commit_source::RentedFetchedCommit;
-
-/// What:
-///  `launcher_path_line` returns the line that exports the launcher-computed checkout search path.
-/// Why:
-///  The account runs the Node program and every later Pants call reads this PATH.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function launcherPathLineOf() { return `export PATH="$(${lineAsTheAccount({ line: `node --input-type=module-typescript -e ${shellQuote(LAUNCHER_PATH_NODE_SCRIPT)}` })})"`; }
-/// ```
-fn launcher_path_line() -> String {
-    let node_words: String = format!(
-        "node --input-type=module-typescript -e {}",
-        shell_quote(LAUNCHER_PATH_NODE_SCRIPT)
-    );
-    return format!(
-        "export PATH=\"$({})\"",
-        line_as_the_account(node_words.as_str())
-    );
-}
 
 /// What:
 ///  `check_crates_lines_of` returns the line that writes the account's Cargo settings,
@@ -286,14 +263,10 @@ pub fn gate_script_with(
     // The gate program runs as root and makes build contexts below this folder; the checks run as the account and make theirs
     // there too. Whoever comes first owns the folder, and the account cannot write into one of root, so the account makes it.
     lines.extend(step_here_lines_of(
-        "launcher-build",
-        vec![
-            launcher_path_line(),
-            line_as_the_account(
-                "pants --no-pantsd export-codegen //package/environment/launcher:build",
-            ),
-            line_as_the_account(&format!("mkdir --parents {NATIVE_SCRATCH_RELATIVE_PATH}")),
-        ],
+        "build-context-folder",
+        vec![line_as_the_account(&format!(
+            "mkdir --parents {NATIVE_SCRATCH_RELATIVE_PATH}"
+        ))],
     ));
     // The checks and the gate's program need every crate.
     lines.push(step_wait_line_of("cargo-fetch"));
@@ -416,15 +389,6 @@ fn checks_script_with(
     lines.extend(step_here_lines_of(
         "pnpm-install",
         vec![line_as_the_account("pnpm install --frozen-lockfile")],
-    ));
-    lines.extend(step_here_lines_of(
-        "launcher-build",
-        vec![
-            launcher_path_line(),
-            line_as_the_account(
-                "pants --no-pantsd export-codegen //package/environment/launcher:build",
-            ),
-        ],
     ));
     lines.push(step_wait_line_of("cargo-fetch"));
     lines.push(mark_line_of("checks-start"));

@@ -123,6 +123,12 @@ export {
   zoneNameOf,
 } from './record-fields.ts';
 export * from './exports-of-answer-reading-for-built-artifact-verification.ts';
+export {
+  GCLOUD_ANSWER_PAUSE_ENV,
+  GCLOUD_ANSWER_WAIT_ENV,
+  gcloudAnswerPauseMs,
+  gcloudAnswerWaitMs,
+} from './a-gcloud-call-that-got-no-answer.ts';
 /**
  Google Cloud record shapes, exposed for built-artifact verification.
 
@@ -166,6 +172,7 @@ export {
  */
 export { gcloudSizes, } from './sizes.ts';
 export {
+  deleteGcloudInstance,
   gcloudDestroy,
   gcloudDestroyAll,
   gcloudLeftovers,
@@ -309,8 +316,10 @@ export {
   gcloudRunCommitPort,
 } from './run-commit-port.ts';
 export {
-  templateDiskNameOf,
+  deleteGcloudRunCommitDisk,
   listGcloudRunCommitTemplates,
+  markGcloudRunCommitTemplateDisk,
+  templateDiskNameOf,
 } from './run-commit-templates.ts';
 export {
   RUN_COMMIT_HOST_LABEL,

@@ -43,7 +43,6 @@ use crate::remote_prepare_downloaded_release_constants::{
 use crate::remote_prepare_downloaded_release_lines::{
     git_lfs_lines_of,
     git_manual_pages_lines_of,
-    launcher_lines_of,
     openssh_lines_of,
     pants_lines_of,
     pnpm_lines_of,
@@ -348,7 +347,6 @@ pub fn gate_call_prepare_script_of(
     ));
     lines.extend(step_here_lines_of("git-lfs", git_lfs_lines_of()));
     lines.extend(step_here_lines_of("pnpm", pnpm_lines_of(&pins.pnpm)));
-    lines.extend(launcher_lines_of());
     // Every step started beside is waited for here, before the account's files are handed over.
     lines.extend(beside_steps_wait_lines_of(fetched_commit));
     lines.extend(end_lines_of());

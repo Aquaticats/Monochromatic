@@ -21,12 +21,11 @@ The package declares `"type": "module"` so its unit test loads as ESM,
 and every file a consumer loads (`index.cjs`,
 `lib/*.cjs`) stays CommonJS by its extension.
 The shim uses `Object.defineProperty` instead of upstream's `Object.assign`
-because Node 22+'s legacy `Stream` constructor object
-(the `node:stream` module object,
-and the function prototype `Stream.Readable` inherits from) carries a getter-only own `promises` accessor,
+because Node 22+'s legacy `Stream` constructor object carries a getter-only own `promises` accessor,
 which makes the upstream pattern throw at module load
 with Node's V8 message `Cannot set property promises of function Stream(opts)` and `which has only a getter`;
-see `doc/decision/readable-stream-shim.md` for the full diagnosis.
+[the decision layout](../../../doc/decision/readable-stream-shim.md#packagepnpm-overrideshim-readable-streamindexcjs)
+names the prototype that carries the accessor and why strict mode fails.
 
 `index.d.cts` declares that runtime export as
 `typeof import('node:stream').Readable & typeof import('node:stream')`:
@@ -50,11 +49,9 @@ The substitution removes 3,005 LOC of duplicate stream machinery from `node_modu
 
 No workspace package requests `readable-stream` today:
 `pnpm why readable-stream` resolves nothing,
-so the override is dormant defense in depth.
-The three consumer chains the audit of 2026 enumerated left the workspace with their packages:
-winston and winston-transport through `package-deprecated/mcp/nvim`,
-and isomorphic-git through `package-paused/webapp-forge/server` and `package-paused/webapp-forge/stress`,
-neither of which matches the `package/*/*` workspace glob.
+so the override is dormant defense in depth;
+[the blocklist](../../../doc/dependency-blocklist.md#shim-for-a-multi-class-library-across-two-upstream-versions)
+names the three consumer chains that left the workspace with their packages.
 A future dependency that pulls `readable-stream` back in resolves to this shim without a manifest change.
 
 See `doc/decision/readable-stream-shim.md` for the audit trail and `doc/dependency-blocklist.md` for when to reach

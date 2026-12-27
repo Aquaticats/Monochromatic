@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Observe committed language-navigation regressions failing after guard removal in a disposable package copy.
+// A red case does not stop the script; each selected case gets one JSON verdict line and changed files are restored.
 // Guards: the window's reply checks (request identity, displayed text), repainting accepted hints and
 // diagnostics, the popup staying above its line's virtual rows, virtual rows being over no character,
 // dropping requests overtaken by a reload, a pointer hover answer never replacing the location list,
@@ -15,7 +15,6 @@ import {
   cp,
   mkdir,
   mkdtemp,
-  readFile,
   realpath,
   stat,
   writeFile
@@ -35,8 +34,13 @@ import {
   hostHasGraphicsCard,
   resolveGuardCache
 } from './guard-inspection-container.ts';
-import { replaceGuardCaseAnchor } from './guard-case-anchor.ts';
-import { ranOneTest } from './nextest-run-summary.ts';
+import {
+  nextestObservation,
+  runGuardCases,
+  type GuardCaseRunRecord,
+  type GuardTestObservation,
+  type GuardTestRunRequest
+} from './run-guard-cases.ts';
 import {
   cases,
   type Guard
@@ -182,12 +186,10 @@ if (only && (selected.length !== only.size)) throw new Error(`Unknown guard name
 /**
  The results value.
  */
-const results: RunResult[] = [];
 /**
- The baselined value.
+ The results value.
  */
-const baselined = new Set();
-
+const results: RunResult[] = [];
 /**
  Runs one command in the bounded build container over the disposable copy.
 
@@ -235,23 +237,15 @@ if (server.error) throw server.error;
 if (server.status !== 0) throw new Error(`Cannot build the scripted server; inspect ${  artifact}`);
 
 /**
- Runs one guard test in the disposable copy, records the result, and stops the script when it is not the expected one.
-
-
-
- @throws when the run is not the expected result
+ Runs one test in the disposable copy and reports what came out.
  
- @param item - guard whose test runs
- 
- @param phase - baseline (unmodified), removed (guard removed, must fail), or restored (must pass again)
+ @returns what the test run reported
  */
-async function run({
+async function executeGuardTest({
   item,
-  phase
-}: {
-  readonly item: Guard;
-  readonly phase: string;
-}): Promise< void > {
+  phase,
+  runName
+}: GuardTestRunRequest<Guard>): Promise<GuardTestObservation> {
   /**
    The result value.
    */
@@ -273,33 +267,31 @@ async function run({
   (await writeFile(
     join(
       artifact,
-      `${item.name  }-${
-         phase
-         }.log`
+      `${runName}-${phase}.log`
     ),
     output
   ));
   if (result.error) throw result.error;
-  /**
-   The failed as expected value.
-   */
-  const failedAsExpected = (result.status !== 0) && output.includes(item.test)
-    && output.includes(item.failure);
-  /**
-   The passed as expected value.
-   */
-  const passedAsExpected = (result.status === 0) && output.includes(item.test)
-    && ranOneTest(output);
-  /**
-   The accepted value.
-   */
-  const accepted = phase === 'removed' ? failedAsExpected : passedAsExpected;
-  results.push({
-    name: item.name,
-    phase,
-    test: item.test,
+  return nextestObservation({
     status: result.status,
-    accepted
+    output,
+    test: item.test
+  });
+}
+
+/**
+ Records one run and writes the aggregate result list.
+ 
+ @param record - run record to append
+ */
+async function recordRun(record: GuardCaseRunRecord<Guard>): Promise< void > {
+  results.push({
+    name: record.runName,
+    phase: record.phase,
+    test: record.test,
+    status: record.observation
+      .status,
+    accepted: record.accepted
   });
   (await writeFile(
     join(
@@ -312,71 +304,21 @@ async function run({
       2
     )
   ));
-  if (!accepted) throw new Error(`Unexpected ${  phase  } result for ${  item.name  }; inspect ${  artifact}`);
   console.log(
     JSON.stringify(results.at(-1)),
   );
 }
-for (const item of selected) {
-  // A restored run of an earlier case is already this test's unmodified baseline.
-  if (!baselined.has(item.test)) {
-    (await run({
-      item,
-      phase: 'baseline'
-    }));
-    baselined.add(item.test);
-  }
-  /**
-   The path value.
-   */
-  const path = join(
-    source,
-    item.file
-  );
-  /**
-   The original value.
-   */
-  const original = (await readFile(
-    path,
-    'utf8'
-  ));
-  {
-    /**
-     The  finally cleanup value.
-     */
-    await using _finallyCleanup = {
-      async [Symbol.asyncDispose](): Promise<void> {
-        (await writeFile(
-          path,
-          original
-        )); 
-      }
-    };
 
-    /**
-     The changed value.
-     */
-    const changed = replaceGuardCaseAnchor({
-      text: original,
-      before: item.before,
-      after: item.after,
-      ...(item.occurrence === undefined ? {} : { occurrence: item.occurrence })
-    });
-    if (changed === original) throw new Error(`Mutation did not change ${  item.file}`);
-    (await writeFile(
-      path,
-      changed
-    ));
-    (await run({
-      item,
-      phase: 'removed'
-    }));
-  
+/**
+ The result value.
+ */
+const result = await runGuardCases({
+  cases: selected,
+  source,
+  runTest: executeGuardTest,
+  onRun: recordRun,
+  summary: function guardControlsSummary(): string {
+    return `Language navigation guard controls passed: ${artifact} (${selected.length} of ${cases.length} guards)`;
   }
-  (await run({
-    item,
-    phase: 'restored'
-  }));
-}
-console.log(`Language navigation guard controls passed: ${  artifact  } (${  selected.length  } of ${  cases.length  } guards)`);
-/* oxlint-enable eslint/no-await-in-loop */
+});
+process.exitCode = result.exitStatus;

@@ -69,6 +69,11 @@ const BASE_FIELDS = {
 } as const;
 
 /**
+ Marker returned when no state line matched a wait.
+ */
+const NO_STATE_MATCH = Symbol('wait predicate missed every logged line');
+
+/**
  The keys the walk sends, as a string, so a test can prove which ones the app got and in what order.
  */
 type Key = string;
@@ -99,6 +104,10 @@ type StandIn = {
  
  @param shown - the folder the track pane shows before the walk
  
+ @param staggerFolderListFocus - logs a badge line after Alt+1 and the folder-list focus line only on the next look
+ 
+ @param ignoresAltOne - makes Alt+1 leave the keyboard where it was, as a player that lost the key
+ 
  @returns the stand-in and the keys it receives
  
  @example
@@ -110,9 +119,13 @@ function standIn(
   {
     names,
     shown,
+    staggerFolderListFocus = false,
+    ignoresAltOne = false,
   }: {
+    readonly ignoresAltOne?: boolean;
     readonly names: readonly string[];
     readonly shown: string;
+    readonly staggerFolderListFocus?: boolean;
   },
 ): StandIn {
   /**
@@ -124,6 +137,10 @@ function standIn(
       folder: shown,
     },),
   ];
+  /**
+   State changes that arrive after the first look at the log, as the app's async lines do.
+   */
+  const pending: (() => void)[] = [];
   const keys: Key[] = [];
   /**
    The state the app is in, which is the last one it logged.
@@ -148,14 +165,34 @@ function standIn(
       const movesTheKeyboard = (chord.key === '1')
         && (chord.mods.length === 1)
         && (chord.mods[0] === 'alt');
+      if (movesTheKeyboard && ignoresAltOne)
+        return;
       if (movesTheKeyboard && (current().focus !== 'folder-list')) {
-        log(function folderListFocused(state,) {
-          return {
-            ...state,
-            focus: 'folder-list',
-            zone: 'folder-list',
-          };
-        },);
+        if (staggerFolderListFocus) {
+          pending.push(function folderListFocusedLater(): void {
+            log(function folderListFocused(state,) {
+              return {
+                ...state,
+                focus: 'folder-list',
+                zone: 'folder-list',
+              };
+            },);
+          },);
+          log(function badgesFromHeldAlt(state,) {
+            return {
+              ...state,
+              reason: 'badges',
+            };
+          },);
+        }
+        else
+          log(function folderListFocused(state,) {
+            return {
+              ...state,
+              focus: 'folder-list',
+              zone: 'folder-list',
+            };
+          },);
       }
     },
     async last() {
@@ -173,6 +210,7 @@ function standIn(
           log(function ringOnNext(state,) {
             return {
               ...state,
+              reason: 'key',
               ring_folder: next,
               ring_visible: true,
             };
@@ -184,6 +222,7 @@ function standIn(
           log(function folderOpened(state,) {
             return {
               ...state,
+              reason: 'key',
               focus: 'track-list',
               folder: ring,
               zone: 'track-list',
@@ -197,26 +236,45 @@ function standIn(
             .toLowerCase()
             .startsWith(key,);
         },);
-        if ((first !== undefined) && (first !== ring)) {
-          log(function ringOnFirstOfLetter(state,) {
-            return {
-              ...state,
-              ring_folder: first,
-              ring_visible: true,
-            };
-          },);
-        }
+        log(function letterKey(state,) {
+          return {
+            ...state,
+            reason: 'key',
+            ...(first === undefined) ? {} : { ring_folder: first, ring_visible: true, },
+          };
+        },);
       }
     },
     async waitState({ after, predicate, what, },) {
-      const match = states.find(function newerAndWanted(state,): boolean {
-        return ((after ?? 0) < state.seq) && predicate(state,);
-      },);
-      if (match !== undefined)
-        return match;
-      throw new CheckFailureError(
-        `timed out after ${String(FOLDER_WALK_STEP_TIMEOUT_MS,)} ms waiting for ${what}`,
-      );
+      /**
+       The first state newer than the press that matches the wait, or the marker.
+       
+       @returns that state or the marker
+       */
+      function findWanted(): UiState | typeof NO_STATE_MATCH {
+        return states.find(function matches(state,): boolean {
+          return ((after ?? 0) < state.seq) && predicate(state,);
+        },) ?? NO_STATE_MATCH;
+      }
+      /**
+       Looks again after letting one pending async state line arrive.
+       
+       @returns the matched state
+       
+       @throws CheckFailureError when no state matches
+       */
+      function settlePending(): UiState {
+        const found = findWanted();
+        if (found !== NO_STATE_MATCH)
+          return found;
+        if (pending.length === 0)
+          throw new CheckFailureError(
+            `timed out after ${String(FOLDER_WALK_STEP_TIMEOUT_MS,)} ms waiting for ${what}`,
+          );
+        pending.shift()?.();
+        return settlePending();
+      }
+      return settlePending();
     },
   };
   return {
@@ -314,6 +372,45 @@ await describe({
         expect(caught,).toBeInstanceOf(CheckFailureError,);
         expect((caught as Error).message,).toContain('Nnn Tones',);
         expect((caught as Error).message,).toContain('Aaa Tones',);
+      },
+    },),
+    it({
+      name: 'waits for the folder-list focus when a badge line comes between Alt+1 and the focus change',
+      fn: async ({ expect, },) => {
+        const stand = standIn({
+          names: ['Aaa Tones', 'Mmm Tones',],
+          shown: 'Aaa Tones',
+          staggerFolderListFocus: true,
+        },);
+        const shown = await selectFolderByName({
+          session: stand.session,
+          name: 'Mmm Tones',
+          stepLimit: 3,
+        },);
+        expect(shown.folder,).toBe('Mmm Tones',);
+      },
+    },),
+    it({
+      name: 'fails naming the keyboard position when Alt+1 leaves it on the track list',
+      fn: async ({ expect, },) => {
+        const stand = standIn({
+          names: ['Aaa Tones', 'Mmm Tones',],
+          shown: 'Aaa Tones',
+          ignoresAltOne: true,
+        },);
+        let caught: unknown;
+        try {
+          await selectFolderByName({
+            session: stand.session,
+            name: 'Mmm Tones',
+            stepLimit: 3,
+          },);
+        }
+        catch (error: unknown) {
+          caught = error;
+        }
+        expect(caught,).toBeInstanceOf(CheckFailureError,);
+        expect((caught as Error).message,).toContain('Alt+1 left the keyboard on track-list',);
       },
     },),
     it({

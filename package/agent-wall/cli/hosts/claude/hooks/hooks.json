@@ -1,0 +1,60 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "aw",
+            "args": ["hook", "claude", "SessionStart"]
+          }
+        ]
+      }
+    ],
+    "FileChanged": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "aw",
+            "args": ["hook", "claude", "FileChanged"],
+            "asyncRewake": true
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "aw",
+            "args": ["hook", "claude", "UserPromptSubmit"]
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "aw",
+            "args": ["hook", "claude", "PostToolUse"]
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "aw",
+            "args": ["hook", "claude", "SessionEnd"]
+          }
+        ]
+      }
+    ]
+  }
+}

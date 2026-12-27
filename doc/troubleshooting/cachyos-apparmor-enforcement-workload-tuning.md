@@ -14,6 +14,16 @@ then 2026-12-10 in `783f43efcd`.
 moved 2026-12-08 in `0438c730a8`,
 then 2026-12-10 in `cc9762a824`.
 
+## Repository HTML in Helium at 2026-12-27T04:39:54-05:00
+
+Codex verified [the installed project read rule][helium-project]
+against the agent wall page and the tracked HTML files.
+The owner confirmed the page displayed after a typo.
+The separate launcher profile refused the probe.
+No change to either profile.
+
+[helium-project]: helium-agent-html-reports.md#repository-html-in-helium-02341-at-2026-12-27t043954-0500
+
 ## Confined ZFS worktree events in the guest at 2026-12-13T18:31:47+00:00
 
 Codex tested this local addition with the workstation's packaged `zed` profile in a disposable encrypted guest.

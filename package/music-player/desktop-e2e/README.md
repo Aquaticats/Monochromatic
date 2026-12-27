@@ -53,7 +53,10 @@ it refuses to start while another run of this suite is active.
    `pgrep`,
    ImageMagick (`magick`),
    Tesseract (`tesseract`),
-   and `wl-paste`.
+   `wl-paste`,
+   and an ordinary user for the read-only folder checks:
+   as root those two checks are skipped,
+   because root can write into a folder whose bits forbid writes.
 - The nested compositor `monochromatic-nested-wayland-session`,
   installed by `pants --no-pantsd run //:chromapm.install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
   or any executable named by `E2E_COMPOSITOR`.
@@ -362,6 +365,8 @@ nothing repeats a storage to show their spread.
    `Down` rows,
   `Enter`),
    waiting for the app to report the folder it shows.
+  The waits ask for the focus or the ring move itself,
+  so a badge line or a position tick that arrives between the key and its effect is not taken for the effect.
   Naming the folder keeps a check independent of a row position,
    of the window size and of the font size.
 - `src/wide-interaction.ts` and `src/narrow-interaction.ts` hold the click-through checks:
@@ -406,30 +411,32 @@ nothing repeats a storage to show their spread.
    `music-folder-cache-records.ts`,
    `music-folder-cache-library.ts`) are the music-folder-cache session:
    seven checks on the hidden `.monochromatic-music-player` folder inside the music folder.
+  Reading the row titles waits for the ring to move to another row,
+   so a badge line between a key and the ring change cannot stop the walk early.
   Step 1 opens a fresh five-track library,
    checks the rows,
    that measuring ends,
    that only that hidden folder with this device's facts file appeared,
    and that no music file changed;
    its levels check reads the facts file
-   and fails with `levels-not-in-facts-file-yet` until measured levels are written there.
+   and fails with `levels-not-in-facts-file-yet` when a measured level is missing.
   Step 2 restarts unchanged with an `strace` open trace,
    checks rows and files stand,
    that no music file was opened before Space plays one,
    and that the trace sees the play,
    and that the stored levels stand
-   (the same clear failure until levels land);
+   (the same clear failure when a level is missing);
    its listening-state check says `not connected yet` while no listening-state file exists.
   Step 3 adds,
    replaces and removes files while closed
    and checks the next start shows the new list,
    measures exactly two distinct fingerprints
    and forgets the removed row;
-   its levels check fails clearly until levels land.
+   its levels check fails clearly when a level is missing.
   Step 4 opens the same folder as a second device with its own scratch HOME and XDG folders,
    checks its own facts file and untouched first-device files,
    and checks levels are taken over without measuring or opening music files
-   (fails clearly until levels land).
+   (fails clearly when a level is missing).
   Step 5 uses a chmod-read-only library:
    the list,
    playing,
@@ -437,16 +444,24 @@ nothing repeats a storage to show their spread.
    and Settings opening are checked,
    and the Settings line check says `not connected yet`
    until the app reports the folder-write situation in its state lines.
-  Step 6 kills the app with SIGKILL while it measures a 2,000-track hard-linked library
-   and checks the kept levels
-   and that the restart measures only the rest
-   (fails clearly until levels land).
+   Run as root,
+   both checks are skipped with the reason that root can write into a read-only folder,
+   so they need an ordinary user.
+  Step 6 kills the app with SIGKILL while it measures a 2,000-track hard-linked library:
+   it waits until the facts file holds a measured level,
+   with a bound only against a hang,
+   and kills then,
+   checks the kept levels
+   and that the restart measures only the rest.
   Step 7 deletes the hidden folder while the app runs
    and checks the list,
    playing and the window go on.
   A no-carry-over step opens a fresh library on a device whose config folder holds an earlier version's private-cache files:
    it checks every track is measured anew and the list comes from the music folder,
-   and its levels check fails clearly until re-measured levels land there.
+   and its levels check fails clearly when a re-measured level is missing there.
+  The states reading check waits for the deck to be off while the folder is read:
+   the window shows the reading pane or the streamed rows already found,
+   never "No folder is open".
   Each session gets its own scratch HOME,
    XDG folders and its own device folders,
    and the nested compositor's private bus with its recording notification service;

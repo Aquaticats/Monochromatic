@@ -18,7 +18,6 @@ use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
     CHECK_TASK_PACKAGE_PREFIX,
     GATE_END_MARK,
     GATE_PROGRAM_WORDS,
-    LAUNCHER_PATH_NODE_SCRIPT,
     RENTED_GATE_CHECK_TASKS,
     RENTED_GATE_CHECKS_LOG,
     RENTED_GATE_LOG,
@@ -127,13 +126,11 @@ fn script_constants_and_lines_match_the_committed_fixture() {
         field(downloaded, "RENTED_PANTS_PREFIX"),
         RENTED_PANTS_PREFIX
     );
-    assert_eq!(
-        field(downloaded, "RENTED_LAUNCHER_PATH"),
-        RENTED_LAUNCHER_PATH
-    );
-    assert_eq!(
-        field(downloaded, "RENTED_ENVIRONMENT_LAUNCHER_ENTRY"),
-        RENTED_ENVIRONMENT_LAUNCHER_ENTRY
+    assert!(downloaded.get("RENTED_LAUNCHER_PATH").is_none());
+    assert!(
+        downloaded
+            .get("RENTED_ENVIRONMENT_LAUNCHER_ENTRY")
+            .is_none()
     );
     assert_eq!(
         field(downloaded, "RENTED_OPENSSH_PREFIX"),
@@ -238,10 +235,7 @@ fn script_constants_and_lines_match_the_committed_fixture() {
         string_list(&gate_script["ACCOUNT_WORDS"]),
         ACCOUNT_WORDS.to_vec()
     );
-    assert_eq!(
-        field(gate_script, "LAUNCHER_PATH_NODE_SCRIPT"),
-        LAUNCHER_PATH_NODE_SCRIPT
-    );
+    assert!(gate_script.get("LAUNCHER_PATH_NODE_SCRIPT").is_none());
     assert_eq!(
         string_list(&gate_script["GATE_PROGRAM_WORDS"]),
         GATE_PROGRAM_WORDS.to_vec()
@@ -294,7 +288,7 @@ fn script_constants_and_lines_match_the_committed_fixture() {
         pants_lines_of(&pins.pants),
         string_list(&lines["pantsLines"])
     );
-    assert_eq!(launcher_lines_of(), string_list(&lines["launcherLines"]));
+    assert!(lines.get("launcherLines").is_none());
     assert_eq!(openssh_lines_of(), string_list(&lines["opensshLines"]));
     assert_eq!(prepare_script_of(&pins), field(&fixture, "prepareScript"));
     assert_eq!(
