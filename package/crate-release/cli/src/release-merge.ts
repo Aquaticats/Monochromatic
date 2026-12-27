@@ -22,6 +22,7 @@ import { CrateReleaseError } from './error.ts';
 import {
   type JobResults,
   unpassedJobs,
+  wasCancelledWithoutAFailure,
 } from './release-job-results.ts';
 import { releaseTag } from './publish-legs.ts';
 import { parseCratesIoCheck } from './publish-results.ts';
@@ -240,7 +241,7 @@ async function deleteBranchAt({
 
  @param print - prints one line
 
- @returns zero, or the failure status when the rehearsed merge was refused
+ @returns zero, or the failure status when the rehearsed merge was refused or a job was cancelled and none failed
  */
 async function rehearseMerge({
   merge,
@@ -271,7 +272,7 @@ async function rehearseMerge({
         access,
         branch: target,
       });
-    return 0;
+    return wasCancelledWithoutAFailure(merge.needs) ? failureExitCode : 0;
   }
   if (!existing.found) {
     /**
@@ -319,7 +320,9 @@ async function rehearseMerge({
  Merge the published bump of a release branch into the default branch, or say why not.
 
  Nothing is merged when a job of the run failed: the version may not be out, and the branch stays for failed jobs to be
- run again or for the next release of the version to replace. A version that goes neither to crates.io nor to a GitHub
+ run again or for the next release of the version to replace. When jobs were cancelled and none failed, this job fails,
+ because GitHub does not call such a run failed.
+ A version that goes neither to crates.io nor to a GitHub
  release, such as an alpha of a library whose entry names none, has no publish job to pass, and its release is the bump on
  the default branch.
  A merge that conflicts, or would leave a manifest requiring another version of the crate, leaves the branch and fails
@@ -391,10 +394,14 @@ export async function mergeRelease({
       print,
     });
   if (unpassed.length > 0) {
+    /**
+     Whether this job has to end red, because GitHub would call the run cancelled.
+     */
+    const hasToEndRed = wasCancelledWithoutAFailure(merge.needs);
     print(
-      `::notice::Nothing is merged: ${unpassed.join(', ')}. ${merge.branch} is kept: run the failed jobs again, or release the version anew from a corrected commit.`,
+      `::${hasToEndRed ? 'error' : 'notice'}::Nothing is merged: ${unpassed.join(', ')}. ${merge.branch} is kept: run the failed jobs again, or release the version anew from a corrected commit.`,
     );
-    return 0;
+    return hasToEndRed ? failureExitCode : 0;
   }
   try {
     await assertPublished({

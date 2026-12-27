@@ -8,6 +8,7 @@
 #[path = "support/world.rs"]
 mod world;
 
+use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
@@ -16,6 +17,8 @@ use std::process::{
     Output,
     Stdio,
 };
+
+use podman_shadow::lookup::find_on_path_or_in_the_system;
 
 use crate::world::{
     FAKE_MARKER,
@@ -40,28 +43,43 @@ fn version_answers_as_the_real_program_with_no_words_of_ours() {
 }
 
 /// What:
-/// With nothing at all in its environment the shadow answers as the installed podman does.
+/// Started by its whole path the shadow answers as the installed podman does,
+/// with no `PATH`,
+/// with an empty one,
+/// and with one that names only the shadow's own folder.
 /// Why:
-/// Pants asks each `podman` for its version that way,
-/// and passes over one that does not answer.
+/// Pants asks each `podman` for its version with nothing in the environment
+/// and passes over one that does not answer,
+/// and the driver of an agent hands over the folder it found `podman` in,
+/// which is the shadow's.
 #[test]
-fn version_answers_with_an_empty_environment() {
+fn version_answers_whatever_the_search_path_is() {
     let world: World = make_world();
     let direct: Output = Command::new("/usr/bin/podman")
         .arg("--version")
         .env_clear()
         .output()
         .expect("start the installed podman");
-    let shadowed: Output = Command::new(world.shadow_directory.join("podman"))
-        .arg("--version")
-        .env_clear()
-        .output()
-        .expect("start the shadow");
-
     assert_eq!(direct.status.code(), Some(0));
-    assert_eq!(shadowed.stdout, direct.stdout);
-    assert!(shadowed.stderr.is_empty(), "{:?}", shadowed.stderr);
-    assert_eq!(shadowed.status.code(), Some(0));
+    for search_path in [
+        None,
+        Some(OsString::new()),
+        Some(env_paths(&[&world.shadow_directory])),
+    ] {
+        let mut command: Command = Command::new(world.shadow_directory.join("podman"));
+        command.arg("--version").env_clear();
+        if let Some(folders) = &search_path {
+            command.env("PATH", folders);
+        }
+        let shadowed: Output = command.output().expect("start the shadow");
+        assert_eq!(shadowed.stdout, direct.stdout, "{search_path:?}");
+        assert!(
+            shadowed.stderr.is_empty(),
+            "{search_path:?}: {:?}",
+            shadowed.stderr
+        );
+        assert_eq!(shadowed.status.code(), Some(0), "{search_path:?}");
+    }
 }
 
 #[test]
@@ -151,17 +169,39 @@ fn a_guard_at_its_cap_refuses_to_start_anything() {
     assert!(stderr.contains("126"), "{stderr}");
 }
 
+/// What:
+/// A podman on `PATH` comes before one of the system,
+/// the system's is taken when `PATH` has none or only the shadow,
+/// and nothing is found when neither has one.
+/// Why:
+/// The folders of the system are invented here,
+/// because the computer that runs this test has a podman in the real ones.
 #[test]
-fn missing_real_podman_ends_with_127_and_no_standard_output() {
+fn the_search_ends_in_the_folders_of_the_system() {
     let world: World = make_world();
-    let mut command: Command = shadow_command(&world, &["--version"]);
-    command.env("PATH", env_paths(&[&world.shadow_directory]));
-    let output: Output = command.output().expect("start the shadow");
-    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    let own: PathBuf = fs::canonicalize(SHADOW_BINARY).expect("name the shadow's own file");
+    let system: String = world.fake_directory.display().to_string();
+    let nowhere: String = world.home.display().to_string();
+    let systems_podman: PathBuf = world.fake_directory.join("podman");
+    let other: PathBuf = world.home.join("other");
+    fs::create_dir_all(&other).expect("make another folder");
+    fs::copy(&systems_podman, other.join("podman")).expect("put another podman there");
+    let find = |path: Option<OsString>, folders: &str| -> Option<PathBuf> {
+        return find_on_path_or_in_the_system("podman", path.as_deref(), folders, &own, &[]);
+    };
 
-    assert_eq!(output.status.code(), Some(127));
-    assert!(output.stdout.is_empty());
-    assert!(stderr.contains("no real podman found on PATH"), "{stderr}");
+    assert_eq!(
+        find(Some(env_paths(&[&other])), &system),
+        Some(other.join("podman"))
+    );
+    for path in [
+        None,
+        Some(OsString::new()),
+        Some(env_paths(&[&world.shadow_directory])),
+    ] {
+        assert_eq!(find(path.clone(), &system), Some(systems_podman.clone()));
+        assert_eq!(find(path, &nowhere), None);
+    }
 }
 
 #[test]

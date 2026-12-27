@@ -111,15 +111,18 @@ Being worked on:
 - `main` passed every push check last at 04:27 on 2026-12-27 (run 52086901771).
   Run 52116756598 (13:37 UTC) took 17.5 minutes,
   run 52107348207 before it 57.
-  Red in run 52135117913 (16:07 UTC of that day),
+  Red in run 52146316375 (17:38 UTC of that day),
   each with someone who has it:
   `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
-  whose systemd may not make a control group on a Namespace machine
-  (`feat/namespace-machine-setup-the-tests-get-a-control-group-of-their-own`);
+  mended on `main` since 2026-12-27T13:09-05:00
+  (the Rust jobs on Namespace have a control group of their own,
+  run 52148217996),
+  so the next run of `main` has to show it green;
+  and the owner's new lint rule on the website's pages.
+  Red in other runs of that day:
   the lock check of the Git wrapper,
   which calls a lock stale when a package was never downloaded on that machine
-  (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`);
-  and the owner's new lint rule on the website's pages.
+  (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`).
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
   the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.

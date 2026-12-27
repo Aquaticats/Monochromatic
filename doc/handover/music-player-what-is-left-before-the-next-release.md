@@ -147,7 +147,10 @@ and 4 lost their mend in a later change.
   [the page](../troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md).
   Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
   [Issue 7330](https://github.com/Aquaticats/Monochromatic/issues/7330) reminds the owner to post;
-  the 32-bit FLAC report is added there when its cause is proven.
+  32-bit FLAC needs no report of its own,
+  because others have reported it and proposed the fix;
+  [the facts that could be added there](../troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md)
+  are written down.
 - In 0.2.1-alpha.5:
   UniFFI comes from its makers and no longer from a copy of our own,
   and the daily update follows their `main`
@@ -188,8 +191,10 @@ and the check of the volume never said silent while a volume was up in eight sta
 On the phone itself `cmd audio set-volume 3 0` was not tried yet:
 its two readings are looked at the next time the phone is plugged in,
 before anything plays there.
-0.2.1-alpha.4 is on both,
-and it is what runs on the computer since 2026-12-27 04:06.
+0.2.1-alpha.4 is on the phone.
+0.2.1-alpha.5 is on the computer;
+the player that runs there since 2026-12-27 09:05 is still alpha.4,
+until the owner quits it and starts it again.
 
 - One write of levels opens its file once and comes at most every half minute.
   What that saves there is measured with `measure-9.sh` in the session's folder the next time songs are measured;
