@@ -884,6 +884,49 @@ fn watch_takes_a_rename_onto_a_source_as_closed() {
 }
 
 /// What:
+///  A closed save reaches its generated output well before the bound for a writer that never closes.
+/// Why:
+///  Waiting for close must not put the open-write bound on every ordinary save;
+/// the time from the write to the output is printed so a change that adds delay shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('reaches the output before the open-write bound', () => { ... });
+/// ```
+#[test]
+fn watch_save_reaches_its_output_before_the_open_write_bound() {
+    use crate::watch_pending_writes::OPEN_WRITE_SETTLE_BOUND;
+    let runtime = short_runtime_dir();
+    let dir = scratch_dir();
+    let text = r#"{"rules": [{"kind": "concat", "id": "c", "output": "out.txt", "parts": [{"file": "in.txt"}]}]}"#;
+    write_files(
+        dir.path(),
+        &[("file-enforcer.config.jsonc", text), ("in.txt", "old\n")],
+    );
+    let config = dir.path().join("file-enforcer.config.jsonc");
+    let server = TestServer::start(dir.path(), runtime.path(), Duration::from_secs(60));
+    let watch = WatchClient::start(&server.client(), &config);
+    watch.wait_for("watch-started");
+    watch.wait_for("file-written");
+    std::fs::write(dir.path().join("in.txt"), "ready\n").expect("prepare the source");
+    watch.wait_for("file-written");
+    let written_at = Instant::now();
+    std::fs::write(dir.path().join("in.txt"), "saved\n").expect("save the source");
+    watch.wait_for_step("closed-save-file-written", "file-written");
+    let elapsed = written_at.elapsed();
+    eprintln!("watch save to output took {} ms", elapsed.as_millis());
+    assert_eq!(read_text(dir.path(), "out.txt"), "saved\n");
+    assert!(
+        elapsed < OPEN_WRITE_SETTLE_BOUND,
+        "a closed save waited {} ms, reaching the {} ms bound of a writer that never closes",
+        elapsed.as_millis(),
+        OPEN_WRITE_SETTLE_BOUND.as_millis()
+    );
+    stop(server);
+    assert_eq!(watch.finish(), 0);
+}
+
+/// What:
 ///  A source holding an unresolved Git conflict marker block keeps its copy as it was,
 /// and the watch names the source it waits for until the conflict is resolved.
 /// Why:
