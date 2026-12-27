@@ -392,6 +392,9 @@ export async function outcomeOfCrate({
    rewritten during a task no longer answers PANTS_LOST_DIGEST_ANSWER.
    doc/troubleshooting/pants-loses-a-digest-when-a-file-changes-while-a-task-starts.md
    */
+  /**
+   Whether this crate's task is started once more for Pants's lost-digest answer before the program began.
+   */
   const startsAgain = (firstReason !== '')
     && pantsLostADigestBeforeProgramBegan({ run: firstRun, },);
   if (startsAgain) write(`${CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST}\n`,);

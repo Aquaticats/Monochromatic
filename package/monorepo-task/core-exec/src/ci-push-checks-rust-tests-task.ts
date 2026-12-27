@@ -318,27 +318,46 @@ function hasPantsLogPrefix(line: string,): boolean {
    The time and level fields Pants writes at the start of a log line.
    */
   const [time, level,] = line.split(PANTS_LOG_FIELD_SEPARATOR,);
-  if ((time === undefined) || (level === undefined)) return false;
-  if (!level.startsWith(PANTS_LOG_LEVEL_OPEN,)) return false;
+  if (time === undefined) return false;
+  if (level === undefined) return false;
+  /**
+   Whether the level field starts its bracket.
+   */
+  const hasLevel = level.startsWith(PANTS_LOG_LEVEL_OPEN,);
+  if (!hasLevel) return false;
   if (time.length !== PANTS_LOG_TIME_WIDTH) return false;
   /**
    The time's colon-separated fields.
    */
   const parts = time.split(PANTS_LOG_CLOCK_SEPARATOR,);
   if (parts.length !== PANTS_LOG_CLOCK_PARTS) return false;
+  /**
+   The time's hours, minutes and seconds fields.
+   */
   const [hours, minutes, seconds,] = parts;
-  if ((hours === undefined) || (minutes === undefined) || (seconds === undefined)) return false;
-  if ((hours.length !== PANTS_LOG_HOURS_WIDTH) || (minutes.length !== PANTS_LOG_MINUTES_WIDTH) || (seconds.length !== PANTS_LOG_SECONDS_WIDTH)) {
-    return false;
-  }
+  if (hours === undefined) return false;
+  if (minutes === undefined) return false;
+  if (seconds === undefined) return false;
+  if (hours.length !== PANTS_LOG_HOURS_WIDTH) return false;
+  if (minutes.length !== PANTS_LOG_MINUTES_WIDTH) return false;
+  if (seconds.length !== PANTS_LOG_SECONDS_WIDTH) return false;
   if (seconds.charAt(PANTS_LOG_DECIMAL_PLACE,) !== PANTS_LOG_DECIMAL_POINT) return false;
+  /**
+   The seconds before their decimal point.
+   */
+  const wholeSeconds = seconds.slice(0, PANTS_LOG_DECIMAL_PLACE,);
+  /**
+   The seconds after their decimal point.
+   */
+  const fractionalSeconds = seconds.slice(PANTS_LOG_DECIMAL_PLACE + 1,);
   /**
    The time's digits without its separators.
    */
-  const digits = `${hours}${minutes}${seconds.slice(0, PANTS_LOG_DECIMAL_PLACE,)}${
-    seconds.slice(PANTS_LOG_DECIMAL_PLACE + 1,)
-  }`;
-  return [...digits,].every(isAsciiDigit,);
+  const digits = `${hours}${minutes}${wholeSeconds}${fractionalSeconds}`;
+  for (const character of digits) {
+    if (!isAsciiDigit(character,)) return false;
+  }
+  return true;
 }
 
 /**
@@ -401,8 +420,16 @@ function crateProgramBeganIn({ output, }: { readonly output: string; },): boolea
  ```
  */
 export function pantsLostADigestBeforeProgramBegan({ run, }: { readonly run: PackageTestRun; },): boolean {
-  if (!run.output.includes(PANTS_LOST_DIGEST_ANSWER,)) return false;
-  if (!run.output.includes(PANTS_DIGEST_NOT_IN_LOCAL_STORE,)) return false;
+  /**
+   Whether the output names the process Pants could not find to backtrack to.
+   */
+  const namesLostProcess = run.output.includes(PANTS_LOST_DIGEST_ANSWER,);
+  if (!namesLostProcess) return false;
+  /**
+   Whether the output says the digest was missing from the local store.
+   */
+  const namesLocalStore = run.output.includes(PANTS_DIGEST_NOT_IN_LOCAL_STORE,);
+  if (!namesLocalStore) return false;
   return !crateProgramBeganIn({ output: run.output, },);
 }
 
