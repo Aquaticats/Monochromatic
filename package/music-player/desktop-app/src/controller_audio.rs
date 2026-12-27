@@ -80,7 +80,7 @@ impl Controller {
         &mut self,
         stored: Session,
     ) -> Session {
-        let _ = self.peaks.read_stats();
+        let _ = self.peaks.get_path(std::path::Path::new("a.flac"));
         let position_secs = self.place_to_save();
         let position_written_at_nanos: Option<u64> = Some(
             self.time_of_the_present_place()

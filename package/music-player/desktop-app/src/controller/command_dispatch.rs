@@ -63,7 +63,7 @@ impl Controller {
             Command::OpenRoot { .. } | Command::TogglePlay | Command::Next
         ) {
             std::thread::sleep(
-                crate::time_limits_for_tests::A_HANG + std::time::Duration::from_millis(500),
+                std::time::Duration::from_secs(9),
             );
         }
         // What:     `match command { ... }`. Dispatch on the command variant (exhaustive

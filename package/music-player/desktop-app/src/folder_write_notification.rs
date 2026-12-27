@@ -263,7 +263,7 @@ impl FolderWriteNotifier {
     ) {
         if folder.ends_with("wedged") {
             std::thread::sleep(
-                crate::time_limits_for_tests::A_HANG + std::time::Duration::from_millis(500),
+                std::time::Duration::from_secs(9),
             );
             return;
         }

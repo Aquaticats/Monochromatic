@@ -364,7 +364,7 @@ impl CacheHandle {
         &self,
         paths: Vec<PathBuf>,
     ) {
-        let _ = self.read_stats();
+        let _ = self.get_path(std::path::Path::new("a.flac"));
         if paths.is_empty() {
             return;
         }
