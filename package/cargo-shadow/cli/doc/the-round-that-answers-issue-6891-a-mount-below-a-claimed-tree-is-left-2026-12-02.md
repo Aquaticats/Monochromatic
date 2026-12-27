@@ -206,7 +206,7 @@ and the one taken leaves less code outside test files:
   One question per directory the walk enters,
   and what stays is one directory and its contents,
   named;
-- **the removal keeps the whole tree when a directory the walk would enter is the root of a mount.**
+- the removal keeps the whole tree when a directory the walk would enter is the root of a mount.
   That removes less still,
   but it needs a walk of the whole tree before the claim to find such a directory,
   it gives up a removal that was right for every other directory in the tree,
@@ -444,7 +444,7 @@ The state the page on the window of issue 6856 measured
 How long the hold lasts,
 in the same page's cost of the hold:
 
-> **Cost.**
+> Cost.
 > One `open` and one `close` per mount point per removal,
 > and a file system held busy for as long as one removal's protocol runs,
 > which is from the hold to the claim's rename
@@ -709,39 +709,48 @@ and that machine was gone before the sentence naming it was written.
 
 ## What this round chose that its brief did not decide
 
-- **The shape of the mend.**
-  The section on step 4 names the other one and what it would cost:
-  a walk of the whole tree before the claim,
-  a keep of every other directory in the tree,
-  and a change to the protocol in `src/lean_idle_trees/qualified_tree_removal.rs` instead of the walk.
-- **Where the shared re-execution lives.**
-  `src/test_scratch/in_a_private_mount_namespace.rs` now owns it and the control of the fixture root that must take a
-  name which is not UTF-8 calls it,
-  so that control's file lost its copy.
-  The way not taken is a second copy in the new control's own file,
-  which is about two hundred lines of the same code again.
-- **What a build of the tests answers when a control installed nothing.**
-  The walk's question answers "no mount here" then,
-  which keeps every older control of this crate independent of this machine's mounts and of whether a user namespace is
-  allowed.
-  The way not taken is the answer `is_a_file_system_mounted_there_now` gives a test build with nothing installed,
-  which is "mounted",
-  and that would have made every control of the removal keep every directory.
-- **How the control behaves where no mount may be made.**
-  It mounts inside a user and mount namespace of its own,
-  which the crate already did for the fixture root that must take a name which is not UTF-8,
-  and it is neither skipped nor marked with `#[ignore]`.
-  The ways not taken are the two the brief named:
-  a skip line,
-  which would pass a run in which the control never ran,
-  and an `#[ignore]`d test,
-  which no `mise` task of this crate runs unless a person asks for it by name,
-  so the state the issue is about would have no control that a suite runs at all.
-- **What the README says of the arms.**
-  The list is two arms now and the automount point stands in a paragraph of its own.
-  The way not taken is leaving the sentence that counted three arms and adding the automount paragraph after it,
-  which would have said "three" beside a paragraph saying the third is not one,
-  and the round on issue 6892 rewrites that paragraph anyway.
+### The shape of the mend
+
+The section on step 4 names the other one and what it would cost:
+a walk of the whole tree before the claim,
+a keep of every other directory in the tree,
+and a change to the protocol in `src/lean_idle_trees/qualified_tree_removal.rs` instead of the walk.
+
+### Where the shared re-execution lives
+
+`src/test_scratch/in_a_private_mount_namespace.rs` now owns it and the control of the fixture root that must take a
+name which is not UTF-8 calls it,
+so that control's file lost its copy.
+The way not taken is a second copy in the new control's own file,
+which is about two hundred lines of the same code again.
+
+### What a build of the tests answers when a control installed nothing
+
+The walk's question answers "no mount here" then,
+which keeps every older control of this crate independent of this machine's mounts and of whether a user namespace is
+allowed.
+The way not taken is the answer `is_a_file_system_mounted_there_now` gives a test build with nothing installed,
+which is "mounted",
+and that would have made every control of the removal keep every directory.
+
+### How the control behaves where no mount may be made
+
+It mounts inside a user and mount namespace of its own,
+which the crate already did for the fixture root that must take a name which is not UTF-8,
+and it is neither skipped nor marked with `#[ignore]`.
+The ways not taken are the two the brief named:
+a skip line,
+which would pass a run in which the control never ran,
+and an `#[ignore]`d test,
+which no `mise` task of this crate runs unless a person asks for it by name,
+so the state the issue is about would have no control that a suite runs at all.
+
+### What the README says of the arms
+
+The list is two arms now and the automount point stands in a paragraph of its own.
+The way not taken is leaving the sentence that counted three arms and adding the automount paragraph after it,
+which would have said "three" beside a paragraph saying the third is not one,
+and the round on issue 6892 rewrites that paragraph anyway.
 
 ## What was not run, and why
 

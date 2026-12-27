@@ -16,8 +16,7 @@
 //! The namespace keeps the propagation of the mounts it inherits,
 //! so the copies of worktree clones it holds are shared peers that follow the host's unmounts (issue 6992);
 //! only the mount points the private view mounts over are made private,
-//! one at a time without descending into their
-//! children,
+//! one at a time without descending into their children,
 //! before anything is mounted there,
 //! so no mount of this namespace reaches the host.
 //!
@@ -83,8 +82,7 @@ use std::process::Command;
 /// a folder inside the run folder where the private Cargo state lives.
 /// `&str` is a borrowed text slice (sibling:
 /// `String`,
-/// the owned growable one) and a constant lives for the whole
-/// program.
+/// the owned growable one) and a constant lives for the whole program.
 /// Why:
 /// Naming the variable here keeps the driver's spelling and the shadow's spelling the same.
 ///
@@ -171,8 +169,7 @@ const STAGE_MOUNT: &str = "1";
 /// `vendor`,
 /// `package`,
 /// `publish`,
-/// `info` and the other online or registry-writing
-/// verbs stay on the shared Cargo home and its lock.
+/// `info` and the other online or registry-writing verbs stay on the shared Cargo home and its lock.
 /// A fixed-size array (sibling:
 /// `Vec<&str>`) because the list never grows at run time.
 /// Why:
@@ -239,8 +236,7 @@ pub fn stage_from_environment() -> Option<String> {
 /// Why:
 /// A program Cargo starts inherits this process's environment;
 /// if the marker stayed,
-/// a test or script that ran the `cargo-shadow` command-line tool would be routed into shadow
-/// mode instead.
+/// a test or script that ran the `cargo-shadow` command-line tool would be routed into shadow mode instead.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

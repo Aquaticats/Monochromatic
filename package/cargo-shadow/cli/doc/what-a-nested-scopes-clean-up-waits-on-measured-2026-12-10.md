@@ -1,6 +1,6 @@
 # What a nested scope's clean-up waits on, measured 2026-12-10
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The owner declares completion.
 
 This measurement answers the second part of issue 6650:

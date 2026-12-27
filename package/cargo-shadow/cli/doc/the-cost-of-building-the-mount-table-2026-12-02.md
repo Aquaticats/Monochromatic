@@ -1,6 +1,6 @@
 # What building the mount table costs when many of its lines are binds of one file system
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The owner declares completion.
 Measured on 2026-12-02 on this workstation,
 on the tree of commit `1e7b3756120c4712cdedc93ae04e8eef80cc07d5`

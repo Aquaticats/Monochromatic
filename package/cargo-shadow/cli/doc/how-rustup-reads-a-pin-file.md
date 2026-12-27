@@ -1,6 +1,6 @@
 # How rustup decides a directory's toolchain, and what `lean` therefore treats as a pin
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 This is what the reader in `src/lean_rustup_toolchains/pins.rs` rests on,
 checked against rustup's own source and user guide at one commit,
 fetched on 2026-11-29.
@@ -230,7 +230,7 @@ so a checkout with many keyed folders pays for its lock once.
 The ways it cannot are these,
 and each is a nightly the retirement rule treats as unpinned:
 
-- **`+toolchain` and `RUSTUP_TOOLCHAIN` given to a build.**
+- `+toolchain` and `RUSTUP_TOOLCHAIN` given to a build.
   They are not records:
   a future invocation is not on disk,
   and the only trace of a running one is the process table,
@@ -239,14 +239,14 @@ and each is a nightly the retirement rule treats as unpinned:
   which the owner's page for the tree rule already states as that rule's cost
   (`doc/planning/cargo-shadow-cleanup-removes-a-build-unit-whole-by-age.md`,
   option A).
-- **A pin in a directory no record names.**
+- A pin in a directory no record names.
   No ledger names it,
   it is no registered checkout,
   and the pin set is built before any tree's dependency information is read,
   so nothing tells the pass of the directory.
   The nightly it names may still be retired,
   and the cost is a cold build the first time that directory builds here.
-- **A pin only a build that left no ledger knows.**
+- A pin only a build that left no ledger knows.
   A build with neither `RUSTUP_TOOLCHAIN` nor a `+toolchain` argument is Cargo's own build folder,
   and the shadow leaves no ledger in it
   (`apply_keyed_build_dir`,
@@ -262,13 +262,13 @@ and each is a nightly the retirement rule treats as unpinned:
   Reading it would mean reading every such tree's dependency information before any mechanism runs,
   which is the trees pass's most expensive walk done twice,
   so this round names the state instead.
-- **A pin a `lean run` cannot read at all:**
+- A pin a `lean run` cannot read at all:
   an unreadable file,
   a file past its kind's bound,
   a file that is no TOML or no channel string.
   Every dated nightly is then kept,
   and the line that keeps them names the file and why.
-- **A pin changed while the pass runs.**
+- A pin changed while the pass runs.
   The set is read once,
   before any mechanism runs,
   so a pin written after that read is not in it;
@@ -297,7 +297,7 @@ Each of those directories is read for its four pin files,
 so what remains outside this reading is the following,
 and each entry is a nightly the retirement rule may treat as unpinned:
 
-- **A member reachable only through a symbolic link below a `**` component.**
+- A member reachable only through a symbolic link below a `**` component.
   The `**` walk descends only into a folder that is itself one,
   because a link back to a folder above would make the walk endless.
   A wildcard component other than `**` does count a link to a folder as a member,
@@ -305,7 +305,7 @@ and each entry is a nightly the retirement rule may treat as unpinned:
   The cost of a pin behind such a link:
   that nightly may be retired,
   and its trees go at the seven-day bar with a line that says the toolchain is retired.
-- **A build whose start directory is inside a member's own directory.**
+- A build whose start directory is inside a member's own directory.
   rustup reads a pin in the directory the build runs in and in every folder above it,
   and this reading stops at the member's directory.
   A pin in a folder below a member,
@@ -314,7 +314,7 @@ and each entry is a nightly the retirement rule may treat as unpinned:
   though a build started there would read it.
   The cost is that nightly,
   and the same removal line as above.
-- **A workspace nested inside a member's directory.**
+- A workspace nested inside a member's directory.
   Its own root is read only when a ledger names it,
   which happens when something has built in it through this Cargo home.
   cargo refuses a member that holds its own `[workspace]`
@@ -324,18 +324,18 @@ and each entry is a nightly the retirement rule may treat as unpinned:
   so no cargo build of the outer workspace runs there;
   a nested workspace that people build in has a ledger of its own,
   which is read.
-- **A path dependency outside the workspace root.**
+- A path dependency outside the workspace root.
   cargo adds one outside the root only when its own workspace root is this one,
   which is a directory the `members` list already names,
   so this reading follows only the dependencies that stay inside the root.
   A pin in a path dependency that lives outside the workspace is not read.
-- **A workspace whose member patterns pass the cap of 4,096 folders.**
+- A workspace whose member patterns pass the cap of 4,096 folders.
   The reading stops,
   keeps every dated nightly,
   and the line names the manifest and says what a person does to end it.
   The cap counts the folders the patterns visit or match,
   not the entries of one folder.
-- **A folder under a member pattern that cannot be listed.**
+- A folder under a member pattern that cannot be listed.
   The reading stops,
   keeps every dated nightly,
   and the line names the folder that could not be listed and why.
@@ -344,7 +344,7 @@ The following two are the other direction,
 and they read more than cargo builds rather than less,
 which keeps a nightly rather than retiring one:
 
-- **A directory `exclude` names.**
+- A directory `exclude` names.
   cargo drops an excluded path from the workspace,
   and this reading takes the `members` and `default-members` patterns as they are,
   so a pin in an excluded directory keeps its nightly.
@@ -352,7 +352,7 @@ which keeps a nightly rather than retiring one:
   a person can build in such a directory anyway,
   and rustup then reads the pin there,
   while reading it costs one more pair of file opens.
-- **The directories `[workspace.dependencies]` names without a member using them.**
+- The directories `[workspace.dependencies]` names without a member using them.
   This reading takes every `path` value of a dependency table in a manifest it reaches,
   so a dependency declared there and inherited by nobody still counts as a member.
   cargo makes no member of it,

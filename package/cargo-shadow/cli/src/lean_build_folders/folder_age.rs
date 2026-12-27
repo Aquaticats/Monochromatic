@@ -15,8 +15,7 @@
 //!   and only `-Z mtime-on-use` touches its fingerprint hash (`:2023`);
 //! - every build reads `<tree>/.rustc_info.json`
 //!   (`src/cargo/context/mod.rs:461`,
-//!   `src/cargo/util/rustc.rs:238`)
-//!   and writes it only when its contents changed (`:305`);
+//!   `src/cargo/util/rustc.rs:238`) and writes it only when its contents changed (`:305`);
 //! - the lock files are opened read-write with no write (`src/cargo/compiler/layout.rs:266-276`,
 //!   `src/cargo/util/flock.rs:248`),
 //!   which moves no time.

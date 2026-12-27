@@ -1,6 +1,6 @@
 # What one question about the manager's version costs
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Measured on 2026-11-30 on this workstation,
 in this package's worktree,
 by the round that added the manager-version gate to the route discovery
