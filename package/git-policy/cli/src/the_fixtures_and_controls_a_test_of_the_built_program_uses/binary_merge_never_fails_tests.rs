@@ -1251,7 +1251,13 @@ fn a_merge_waits_whole_while_only_packed_refs_lock_holds_an_earlier_commit() {
     git(
         &fixture,
         repo.as_path(),
-        &["commit", "--quiet", "--message=feature change", "--", "f.txt"],
+        &[
+            "commit",
+            "--quiet",
+            "--message=feature change",
+            "--",
+            "f.txt",
+        ],
     );
     git(&fixture, repo.as_path(), &["switch", "--quiet", "main"]);
     let before: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
@@ -1271,7 +1277,10 @@ fn a_merge_waits_whole_while_only_packed_refs_lock_holds_an_earlier_commit() {
     );
     let held_said: String = String::from_utf8_lossy(&held.stderr).into_owned();
     assert_eq!(held.code, Some(0), "the held commit is made: {held_said}");
-    assert!(held_said.contains("is held"), "the commit is held: {held_said}");
+    assert!(
+        held_said.contains("is held"),
+        "the commit is held: {held_said}"
+    );
     git(&fixture, repo.as_path(), &["pack-refs", "--all"]);
     let packed_lock: PathBuf = repo.join(".git/packed-refs.lock");
     let packed_lock_file: std::fs::File =
@@ -1309,7 +1318,11 @@ fn a_merge_waits_whole_while_only_packed_refs_lock_holds_an_earlier_commit() {
     std::fs::remove_file(packed_lock.as_path()).expect("the packed refs lock goes");
     let after = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
     let after_said: String = String::from_utf8_lossy(&after.stderr).into_owned();
-    assert_eq!(after.code, Some(0), "the next command lands both: {after_said}");
+    assert_eq!(
+        after.code,
+        Some(0),
+        "the next command lands both: {after_said}"
+    );
     let subjects: String = git_text(&fixture, repo.as_path(), &["log", "--format=%s", "-4"]);
     assert!(
         subjects.contains("held change") && subjects.contains("Merge branch 'feature'"),
