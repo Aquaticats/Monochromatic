@@ -118,7 +118,7 @@ export async function readProcessStartId(pid: number,): Promise<string> {
  await readProcessNamespace();
  ```
  */
-export async function readProcessNamespace(pid = process.pid,): Promise<string> {
+export async function readProcessNamespace(pid: number = process.pid,): Promise<string> {
   try {
     return await readlink(`/proc/${String(pid,)}/ns/pid`,);
   }
