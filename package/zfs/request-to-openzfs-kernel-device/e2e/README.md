@@ -156,9 +156,7 @@ A run that names neither is refused there,
 before any step reaches a guest:
 `no backend named: the guest recipe drives libvirt, beam, ovh, gcloud, auto, and MVM_BACKEND or --backend must name one of those`.
 The owner decided on 2026-11-28 that a guest starts only when its backend is named
-(`doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-"The guest recipe refuses to start when no backend is named"),
-after a round whose script had not set the variable made a guest on the project's machine,
+([the record](../../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-guest-recipe-refuses-to-start-when-no-backend-is-named-refuse-to-start-recommended)),
 so neither a local guest nor a rented machine can start by omission.
 
 No task of this package names a backend:
@@ -660,6 +658,9 @@ so a template whose module files are gone ends in words rather than in a bare st
 and nothing is loaded.
 A refusal after a `modprobe` that failed says what the guest is left running,
 because the kernel may have loaded `spl` before refusing `zfs`.
+The step removes nothing,
+so a guest it refuses keeps whatever the template or an earlier step loaded,
+and each refusal names what the guest is left running.
 [`doc/prepare-in-a-prepared-guest-2026-11-27.md`](../doc/prepare-in-a-prepared-guest-2026-11-27.md)
 records the guest runs,
 issue 6644's own,

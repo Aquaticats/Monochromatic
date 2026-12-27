@@ -192,11 +192,11 @@
       "package/xml-edit/core-rust.fuzz"
     ]
   },
-  "monochromatic-podman-lean": {
-    "crateDir": "package/podman/lean",
-    "scope": "podman/lean",
+  "monochromatic-podman-shadow": {
+    "crateDir": "package/podman-shadow/cli",
+    "scope": "podman-shadow/cli",
     "pinFiles": [],
-    "checkBins": ["podman-lean"],
+    "checkBins": ["podman-shadow"],
     "lockDirs": [],
     "githubRelease": {
       "builds": {
@@ -441,6 +441,19 @@
       "checksNoVisualCppRuntime": true,
       "speedCheck": "async-prompt-speed"
     }
+  },
+  "monochromatic-rewrite-template": {
+    "crateDir": "package/rewrite-template/core-rust",
+    "scope": "rewrite-template/core-rust",
+    "pinFiles": [
+      "package/async-prompt/cli/Cargo.toml",
+      "package/before-enter/cli/Cargo.toml"
+    ],
+    "checkBins": [],
+    "lockDirs": [
+      "package/async-prompt/cli",
+      "package/before-enter/cli"
+    ]
   },
   "monochromatic-desktop-notification": {
     "crateDir": "package/desktop-notification/core-rust",

@@ -76,6 +76,19 @@ pub struct Plan {
     /// Declarations in written order,
     /// ids unique.
     pub tools: Vec<Declaration>,
+    /// What:
+    /// Checkout-relative folder patterns from `environment.folders`,
+    /// in the order the person wrote them;
+    /// one whole `/`-separated segment may be `*`.
+    /// Why:
+    /// `install` turns them into the list of folders a shell adds to `PATH` after `cd`,
+    /// and a checkout with no tools still needs a plan that holds only this list.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// folders: string[];
+    /// ```
+    pub folders: Vec<String>,
 }
 
 /// What:
@@ -179,12 +192,114 @@ pub fn jsonc_to_value(
 }
 
 /// What:
-/// Decodes plan text (`{"schemaVersion": 1, "tools": {"<id>": {...}}}`) into a `Plan`.
+/// Checks one `environment.folders` entry:
+/// a relative path inside the checkout whose whole segments are names or `*`.
+/// Why:
+/// The list a shell reads may never hold a folder outside the checkout,
+/// a colon or a line break,
+/// and the star is a whole segment rather than a glob inside a name;
+/// refusing the pattern where the plan is read names the field before an install writes anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkFolderPattern(text: string): string | undefined {
+///   if (text.length === 0) return 'is empty'
+///   if (text.includes(':') || text.includes('\n') || text.includes('\r')) return 'holds a colon or a line break'
+///   for (const segment of text.split('/')) {
+///     if (segment === '' || segment === '.' || segment === '..') return 'is not a relative path inside the checkout'
+///     if (segment.includes('*') && segment !== '*') return 'uses * inside a segment'
+///   }
+/// }
+/// ```
+fn check_folder_pattern(text: &str) -> Option<String> {
+    if text.is_empty() {
+        return Some("is empty".to_string());
+    }
+    if text.contains(':') {
+        return Some("holds a colon".to_string());
+    }
+    if text.contains('\n') || text.contains('\r') {
+        return Some("holds a line break".to_string());
+    }
+    if text.contains('\0') {
+        return Some("holds a NUL character".to_string());
+    }
+    for segment in text.split('/') {
+        if segment.is_empty() || segment == "." || segment == ".." {
+            return Some("is not a relative path inside the checkout".to_string());
+        }
+        if segment.contains('*') && segment != "*" {
+            return Some("uses * inside a segment; * must be a whole segment".to_string());
+        }
+    }
+    return None;
+}
+
+/// What:
+/// Reads the optional `environment` object of the plan:
+/// its one known field `folders`,
+/// a list of folder patterns.
+/// Why:
+/// A plan may hold only this part and no tools,
+/// and any other key beside `folders` is refused by name so a variable cannot be written into the folder list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function decodeEnvironmentFolders(label: string, root: Map<string, unknown>): string[]
+/// ```
+fn decode_environment_folders(
+    label: &str,
+    root: &Map<String, Value>,
+) -> Result<Vec<String>, ToolchainError> {
+    let Some(environment_value) = root.get("environment") else {
+        return Ok(Vec::new());
+    };
+    let Some(environment) = environment_value.as_object() else {
+        return Err(ToolchainError::config(format!(
+            "{label}: $.environment must be an object"
+        )));
+    };
+    for key in environment.keys() {
+        if key != "folders" {
+            return Err(ToolchainError::config(format!(
+                "{label}: $.environment.{key} is not a known field; the known field is folders"
+            )));
+        }
+    }
+    let Some(folders_value) = environment.get("folders") else {
+        return Ok(Vec::new());
+    };
+    let Some(entries) = folders_value.as_array() else {
+        return Err(ToolchainError::config(format!(
+            "{label}: $.environment.folders must be an array of folder paths"
+        )));
+    };
+    let mut folders: Vec<String> = Vec::new();
+    for (index, entry) in entries.iter().enumerate() {
+        let Some(text) = entry.as_str() else {
+            return Err(ToolchainError::config(format!(
+                "{label}: $.environment.folders[{index}] must be a string"
+            )));
+        };
+        if let Some(reason) = check_folder_pattern(text) {
+            return Err(ToolchainError::config(format!(
+                "{label}: $.environment.folders[{index}] {text:?} {reason}"
+            )));
+        }
+        folders.push(text.to_string());
+    }
+    return Ok(folders);
+}
+
+/// What:
+/// Decodes plan text (`{"schemaVersion": 1, "tools": {"<id>": {...}}, "environment": {"folders": [...]}}`)
+/// into a `Plan`.
 /// Why:
 /// Every command starts from the plan;
 /// the checks here (known fields,
 /// unique ids,
-/// each bin name declared once) make a later stage's assumptions true.
+/// each bin name declared once,
+/// each folder pattern relative and plain) make a later stage's assumptions true.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,9 +317,9 @@ pub fn parse_plan(
         )));
     };
     for key in root.keys() {
-        if key != "schemaVersion" && key != "tools" && key != "$schema" {
+        if key != "schemaVersion" && key != "tools" && key != "$schema" && key != "environment" {
             return Err(ToolchainError::config(format!(
-                "{label}: $.{key} is not a known field; the known fields are $schema, schemaVersion, tools"
+                "{label}: $.{key} is not a known field; the known fields are $schema, schemaVersion, tools, environment"
             )));
         }
     }
@@ -213,10 +328,22 @@ pub fn parse_plan(
             "{label}: $.schemaVersion must be 1"
         )));
     }
-    let Some(tools_value) = root.get("tools").and_then(Value::as_object) else {
-        return Err(ToolchainError::config(format!(
-            "{label}: $.tools must be an object keyed by tool id"
-        )));
+    // What: an empty map used when the plan has no `tools` key at all, so a folders-only project still parses.
+    // Why: a project without tools may carry only the `environment` block, and its `tools` key is optional.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const toolsValue: Record<string, unknown> = root.tools ?? {}
+    // ```
+    let empty_tools: Map<String, Value> = Map::new();
+    let tools_value: &Map<String, Value> = match root.get("tools") {
+        Some(Value::Object(map)) => map,
+        Some(_) => {
+            return Err(ToolchainError::config(format!(
+                "{label}: $.tools must be an object keyed by tool id"
+            )));
+        }
+        None => &empty_tools,
     };
     let mut tools: Vec<Declaration> = Vec::new();
     for (id, entry) in tools_value {
@@ -239,8 +366,10 @@ pub fn parse_plan(
             seen.push((tool.id.as_str(), bin.as_str()));
         }
     }
+    let folders: Vec<String> = decode_environment_folders(label, root)?;
     return Ok(Plan {
         tools,
+        folders,
     });
 }
 

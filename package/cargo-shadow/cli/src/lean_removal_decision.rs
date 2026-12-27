@@ -51,6 +51,9 @@ pub struct Removals {
     /// How many units the planner kept unjudged for another reason the pass states once,
     /// such as a file system that has not recorded reads for the whole bar yet.
     pub withheld: usize,
+    /// The first second at which this planner's answer can differ by age alone,
+    /// or nothing when no age changes it.
+    pub next_due: Option<i64>,
 }
 
 /// Something that decides,

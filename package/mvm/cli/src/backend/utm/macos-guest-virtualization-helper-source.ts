@@ -7,17 +7,26 @@
  @module
  */
 
+import { MACOS_GUEST_HELPER_RUN_SWIFT_SOURCE, } from './macos-guest-virtualization-helper-run-source.ts';
+
 //region Helper source
 
 /**
  Swift source of the macOS guest helper: `reid` rewrites a copied bundle with a
  fresh UTM UUID, name, hardware address and macOS machine identifier, and `run`
- starts the bundle, requests a stop on SIGTERM, and forces the stop after thirty
- seconds without a stop.
+ starts the bundle without any visible window, creates an off-screen borderless
+ picture window only when a screenshot is requested and closes it afterwards,
+ answers a screenshot request by capturing its own virtual machine view to a
+ PNG without host screen recording permission, runs without AppKit when no
+ console session is signed in (MVM_MACOS_HELPER_NO_SESSION=1 plays that for
+ tests), requests a stop on SIGTERM, and forces the stop after thirty seconds
+ without a stop.
 
  It is built and signed ad hoc with the virtualization entitlement on the Mac.
  */
-export const MACOS_GUEST_HELPER_SWIFT_SOURCE = `import Foundation
+export const MACOS_GUEST_HELPER_SWIFT_SOURCE: string = `import AppKit
+import CoreGraphics
+import Foundation
 import Virtualization
 
 func fail(_ message: String) -> Never {
@@ -35,6 +44,48 @@ func readConfig(_ bundle: URL) throws -> [String: Any] {
 func writeConfig(_ bundle: URL, _ plist: [String: Any]) throws {
     let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
     try data.write(to: bundle.appendingPathComponent("config.plist"))
+}
+
+func hasConsoleSession() -> Bool {
+    if ProcessInfo.processInfo.environment["MVM_MACOS_HELPER_NO_SESSION"] == "1" {
+        return false
+    }
+    guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+    if let onConsole = session["kCGSSessionOnConsoleKey"] as? Bool {
+        return onConsole
+    }
+    return true
+}
+
+final class PictureWindow: NSWindow {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}
+
+func pngData(from image: CGImage) -> Data? {
+    let rep = NSBitmapImageRep(cgImage: image)
+    return rep.representation(using: .png, properties: [:])
+}
+
+func captureLayer(_ view: NSView) -> Data? {
+    guard let layer = view.layer else { return nil }
+    let scale = view.window?.backingScaleFactor ?? 1.0
+    let width = Int((view.bounds.width * scale).rounded())
+    let height = Int((view.bounds.height * scale).rounded())
+    guard width > 0 && height > 0 else { return nil }
+    guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+    ctx.scaleBy(x: scale, y: scale)
+    layer.render(in: ctx)
+    guard let image = ctx.makeImage() else { return nil }
+    return pngData(from: image)
+}
+
+func captureCache(_ view: NSView) -> Data? {
+    view.layoutSubtreeIfNeeded()
+    view.displayIfNeeded()
+    guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+    view.cacheDisplay(in: view.bounds, to: rep)
+    return rep.representation(using: .png, properties: [:])
 }
 
 func configurationForBundle(_ bundle: URL) throws -> VZVirtualMachineConfiguration {
@@ -113,97 +164,7 @@ func giveIdentity(bundle: URL, uuid: String, name: String, mac: String, cpus: In
     print("MAC \\(mac)")
 }
 
-func runBundle(bundle: URL, deadlineEpoch: Double?) {
-    do {
-        let config = try configurationForBundle(bundle)
-        let vm = VZVirtualMachine(configuration: config)
-        var stopping = false
-        let stateWatcher = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { timer in
-            if stopping { return }
-            if vm.state == .stopped {
-                timer.invalidate()
-                print("STOPPED")
-                fflush(stdout)
-                exit(0)
-            }
-        }
-        RunLoop.main.add(stateWatcher, forMode: .common)
-        func requestStop() {
-            if stopping { return }
-            stopping = true
-            print("STOPPING")
-            fflush(stdout)
-            do {
-                try vm.requestStop()
-            } catch {
-                print("REQUEST_STOP_FAILED \\(error)")
-                fflush(stdout)
-            }
-            var ticks = 0
-            let timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { timer in
-                ticks += 1
-                if vm.state == .stopped {
-                    timer.invalidate()
-                    print("STOPPED")
-                    fflush(stdout)
-                    if deadlineEpoch != nil {
-                        try? FileManager.default.removeItem(at: bundle.deletingLastPathComponent())
-                        print("REMOVED")
-                        fflush(stdout)
-                    }
-                    exit(0)
-                }
-                if ticks >= 30 {
-                    timer.invalidate()
-                    print("FORCED_STOP")
-                    fflush(stdout)
-                    vm.stop { _ in
-                        if deadlineEpoch != nil {
-                            try? FileManager.default.removeItem(at: bundle.deletingLastPathComponent())
-                            print("REMOVED")
-                            fflush(stdout)
-                        }
-                        exit(0)
-                    }
-                }
-            }
-            RunLoop.main.add(timer, forMode: .common)
-        }
-        signal(SIGTERM, SIG_IGN)
-        signal(SIGINT, SIG_IGN)
-        let stopSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
-        stopSource.setEventHandler {
-            requestStop()
-        }
-        stopSource.resume()
-        if let deadline = deadlineEpoch {
-            let deadlineTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { timer in
-                if Date().timeIntervalSince1970 >= deadline {
-                    timer.invalidate()
-                    print("DEADLINE")
-                    fflush(stdout)
-                    requestStop()
-                }
-            }
-            RunLoop.main.add(deadlineTimer, forMode: .common)
-        }
-        vm.start { result in
-            switch result {
-            case .success:
-                print("STARTED")
-                fflush(stdout)
-            case .failure(let error):
-                print("START_FAILED \\(error)")
-                fflush(stdout)
-                exit(1)
-            }
-        }
-        RunLoop.main.run()
-    } catch {
-        fail("run failed: \\(error)")
-    }
-}
-
+${MACOS_GUEST_HELPER_RUN_SWIFT_SOURCE}
 let args = CommandLine.arguments
 guard args.count >= 2 else { fail("usage: macos-guest-helper reid|run ...") }
 

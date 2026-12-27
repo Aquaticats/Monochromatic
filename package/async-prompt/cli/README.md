@@ -232,17 +232,20 @@ Its second line has `jobs`,
   `unmask-account`.
 - `rewrite`:
   `replace` is a pattern and `with` is the text put in every match.
-  `$1`,
-  `${1}`,
-  `${name}` and `${len:name}` expand as they do in `before-enter`,
-  and `$$` writes one literal `$`.
-  `${len:name}` writes,
-  as decimal digits,
-  how many characters (Unicode scalar values) the named group matched,
-  or `0` when it took no part;
-  a group number works there too,
-  as in `${len:1}`,
-  and the `len:` prefix inside braces is reserved.
+  As in `before-enter`,
+  `${name}` inserts a named capture,
+  `${match[0]}` inserts the whole match,
+  `${match[1]}` inserts the first capture and `$$` writes a dollar sign.
+  Use `${name.length}` or `${match[1].length}` for JavaScript string length in UTF-16 code units.
+  An optional capture that did not participate gives empty text and length `0`.
+  When upgrading,
+  change `$name` to `${name}`,
+  `$1` or `${1}` to `${match[1]}` and `${len:name}` to `${name.length}`.
+  The old length counted Unicode scalar values.
+  The template supports these lookups without running JavaScript.
+  We found no use for arrays,
+  spread syntax or `Intl.Segmenter` in rewrites,
+  so the [shared parser](../../rewrite-template/core-rust/README.md) leaves them out.
   A template naming a group the pattern does not hold is refused when the configuration is read,
   with a notice.
   `value` names which value of a multi-value segment the rewrite applies to,
@@ -250,6 +253,11 @@ Its second line has `jobs`,
   any other segment's rewrite names no value.
   Patterns are those of the Rust `regex` library,
   which has no look-around and no backreferences.
+  In both `rewrite.replace` and `output-pattern`,
+  every capture name must also be a valid variable name in a JavaScript module.
+  Rename groups such as `word.length`,
+  `match[1]` and reserved words such as `class`,
+  even if the template never mentions them.
 - `cut`:
   removed,
   because segments wrap instead of being cut.
@@ -303,17 +311,15 @@ The shipped default masks the `gcloud` account with this rewrite:
   "rewrite": {
     "value": "account",
     "replace": "^(?<first>.)(?<middle>.+)(?<last>.)$",
-    "with": "${first}*(x${len:middle})${last}",
+    "with": "${first}*(x${middle.length})${last}",
   },
 }
 ```
 
 For an account of three or more characters it keeps the first and last character
-and writes a star followed by the count of hidden characters in parentheses after `x`,
-so `b` with 20 hidden characters and `m` shows as `b*(x20)m`.
-The count is the number of Unicode scalar values the middle group matched,
-which is how the pattern's `.` counts characters,
-so a multi-byte character counts as one.
+and writes a star followed by the UTF-16 length of the hidden middle in parentheses after `x`.
+For example,
+`aéb` shows as `a*(x1)b` and `a🐈b` shows as `a*(x2)b`.
 An account of fewer than three characters does not match this pattern:
 a one-character account becomes one star,
 and a two-character account keeps its first character and stars the second.

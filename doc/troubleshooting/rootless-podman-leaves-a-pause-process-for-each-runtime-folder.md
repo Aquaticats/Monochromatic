@@ -604,7 +604,7 @@ no container in its user namespace,
 and no other process in its user or mount namespace can be ended by the account owner
 with `kill -9 <pid>` or by ending its unit.
 By hand this was done only in the disposable guest (`kill -9 1367`);
-on the host `cargo-shadow lean run` does it.
+on the host `podman-shadow lean` does it.
 The tradeoff:
 the process is gone and cannot be reused,
 so the check must pass before the signal;
@@ -616,10 +616,12 @@ but the unit name is random and must be read from the process's cgroup.
 
 ### Who should end them, ranked
 
-**Options 1 and 2 are built** and in `cargo-shadow` since `0.1.5-alpha.65`
-(`package/cargo-shadow/cli/src/lean_pause_processes.rs` and its folder).
-`lean run` ends the ones shown to be dead in each pass,
-and `cargo-shadow lean end-pause-process --runtime-folder <folder>` does it for a folder that is about to be deleted.
+**Options 1 and 2 are built**,
+in `podman-shadow lean` since the pause pass moved out of `cargo-shadow`
+(where it entered in `0.1.5-alpha.65`,
+`package/podman-shadow/cli/src/lean/pause_processes.rs` and its folder).
+`podman-shadow lean` ends the ones shown to be dead in each pass,
+and `podman-shadow lean end-pause-process --runtime-folder <folder>` does it for a folder that is about to be deleted.
 Its first pass on this host,
 on 2026-12-24 after 07:36-05:00,
 ended 112 of 114 and kept two:
@@ -635,18 +637,18 @@ and a pause process that shares a namespace with one stays.
 The options as they were ranked before one was chosen,
 by how well they end the processes already here and prevent new ones without harm:
 
-1.  `cargo-shadow lean run` with a new pause-process pass:
+1.  `podman-shadow lean` with a new pause-process pass:
     It is the only option that can end the account-runtime pause processes that no live
     `pause.pid` names and that pass the dead check.
     The Podman mechanism already lists images,
     containers and volumes,
     scans `/proc` for running builds
-    (`package/cargo-shadow/cli/src/lean_podman_cleanup/running_builds.rs`),
+    (`package/podman-shadow/cli/src/lean/podman_cleanup/running_builds.rs`),
     and judges what no container uses
-    (`package/cargo-shadow/cli/src/lean_podman_cleanup/judgement.rs`).
+    (`package/podman-shadow/cli/src/lean/podman_cleanup/judgement.rs`).
     The change named here is a pass beside `run_podman` in
-    `package/cargo-shadow/cli/src/lean_run_steps.rs`,
-    with the checks in `package/cargo-shadow/cli/src/lean_podman_cleanup.rs`:
+    `package/podman-shadow/cli/src/lean/pass.rs`,
+    with the checks in `package/podman-shadow/cli/src/lean/podman_cleanup.rs`:
     collect processes named `catatonit` with `-P` or `podman` named `pause`,
     collect PIDs from every live `pause.pid` under the account's runtime folders,
     scan `/proc/*/ns/user` and `/proc/*/ns/mnt`,
@@ -712,7 +714,7 @@ by how well they end the processes already here and prevent new ones without har
     ([commit f172ff789b14226b51cea39f9373e7de2a35905a][commit_nsfs]).
 
 Ranking:
-`cargo-shadow lean run` > program that made the runtime folder > setting.
+`podman-shadow lean` > program that made the runtime folder > setting.
 The lean run ranks first because only it can end the account-runtime pause processes
 that no live `pause.pid` names and that pass the dead check;
 the owner program ranks above the setting because it ends its own processes

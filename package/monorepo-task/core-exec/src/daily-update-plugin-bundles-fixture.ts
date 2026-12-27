@@ -38,7 +38,7 @@ export {
 /**
  The command whose edit makes the dependency group's commit.
  */
-export const GROUP_COMMAND = 'launcher exec -- cargo-shadow update';
+export const GROUP_COMMAND = 'cargo-shadow update';
 
 /**
  One committed plugin bundle's package folder.
@@ -56,14 +56,14 @@ export const BUNDLE_A: string = `${GUARDRAIL}/bundle/node/index.mjs`;
 export const SOURCE_A: string = `${GUARDRAIL}/src/index.ts`;
 
 /**
- The environment launcher's package folder.
+ The terminal-title plugin's package folder.
  */
-export const LAUNCHER = 'package/environment/launcher';
+export const TERMINAL_TITLE = 'package/claude-code-plugin/terminal-title';
 
 /**
- The launcher's committed bundle file.
+ The terminal-title plugin's committed bundle file.
  */
-export const BUNDLE_B: string = `${LAUNCHER}/bundle/node/bin.mjs`;
+export const BUNDLE_B: string = `${TERMINAL_TITLE}/bundle/node/index.mjs`;
 
 /**
  The committed bundle text of the guardrail plugin before GitHub builds it.
@@ -76,14 +76,14 @@ export const OLD_A = 'export const old = true;\n';
 export const NEW_A = 'export const built = true;\n';
 
 /**
- The committed bundle text of the launcher before GitHub builds it.
+ The committed bundle text of the terminal-title plugin before GitHub builds it.
  */
-export const OLD_B = 'old launcher\n';
+export const OLD_B = 'old terminal-title\n';
 
 /**
- The bundle text GitHub built for the launcher.
+ The bundle text GitHub built for the terminal-title plugin.
  */
-export const NEW_B = 'new launcher\n';
+export const NEW_B = 'new terminal-title\n';
 
 /**
  The tracked files the fixture repository holds.

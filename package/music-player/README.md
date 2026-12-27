@@ -1110,26 +1110,15 @@ The same page provides [checksums](#verify-a-download) and license notices.
 ### Platform testing
 
 The [release record](../../doc/runbook/release-the-music-player.md) lists the devices and checks for each version.
-The three Windows jobs run the automated tests under MSVC,
+[Limits of platform testing](../../doc/runbook/release-the-music-player.md#limits-of-platform-testing)
+lists what the Windows,
+macOS,
+Alpine and Flatpak checks run and what they leave unverified.
+CI runs automated tests on Windows under MSVC,
 GNU and arm64,
-and each builds its setup file,
-installs it silently,
-starts the installed program once,
-removes it and checks that the shortcut,
-the registry entries and the settings and cache left behind are as documented.
-An installer window,
-SmartScreen and the Start menu,
-Open with and Default apps dialogs are not clicked through in that check.
-macOS runs the desktop tests and verifies the disk image.
-The Alpine builds run automated tests and a window and sound check in containers.
-The Flatpak job builds the file,
-runs the desktop tests on the Flatpak runtime,
-installs the file in a throwaway installation and opens its window on a compositor without a screen;
-it does not prove sound,
-a graphics card,
-the desktop's portals or keyring,
-notifications,
-a real desktop or another distribution than the runner's Ubuntu 24.04.
+runs the desktop tests and disk image check on macOS,
+runs the Alpine tests and a window and sound check in containers,
+and runs the desktop tests and a headless window check on the Flatpak.
 Interactive playback on Windows,
 macOS,
 Linux arm64 and physical Alpine machines is outside these automated checks.
@@ -1148,6 +1137,7 @@ Your settings and cache stay when you remove it under Installed apps.
 While Music Player runs,
 setup and removal ask you to close it first.
 The setup stores the program under `%LOCALAPPDATA%\Programs\Music Player`,
+an uninstaller beside it,
 a shortcut and registry entries under your account;
 the plain programs named in this section store none of that.
 

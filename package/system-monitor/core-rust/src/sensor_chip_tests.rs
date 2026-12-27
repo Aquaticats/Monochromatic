@@ -55,10 +55,10 @@ fn known_chips_have_plain_names_and_others_keep_the_kernels() {
         ("k10temp", "Processor"),
         ("amdgpu", "Graphics card"),
         ("spd5118", "Memory"),
-        ("nct6687", "Motherboard"),
-        ("nct6799", "Motherboard"),
-        ("it8689", "Motherboard"),
-        ("asusec", "Motherboard"),
+        ("nct6687", "Board"),
+        ("nct6799", "Board"),
+        ("it8689", "Board"),
+        ("asusec", "Board"),
         ("ath12k_hwmon", "Wi-Fi"),
         ("iwlwifi_1", "Wi-Fi"),
         ("mt7921_phy0", "Wi-Fi"),
@@ -70,6 +70,9 @@ fn known_chips_have_plain_names_and_others_keep_the_kernels() {
         // The kernel's name stays within reach.
         assert!(about.contains(name), "{about}");
     }
+    // A title that was shortened to fit is written out in the longer text.
+    let (_title, about) = known_as("nct6687", &[]);
+    assert!(about.contains("motherboard"), "{about}");
 }
 
 /// A disk's temperature goes by the same name as its speed.

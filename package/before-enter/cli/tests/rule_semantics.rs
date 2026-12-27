@@ -136,7 +136,7 @@ fn parallel_overlapping_rewrites_hold_and_warn_both() {
 /// A rule that changed only the first match would leave a line that is half right.
 #[test]
 fn rewrite_replaces_every_match_and_expands_named_and_numbered_groups() {
-    let rules = r#"{"rules":[{"name":"double","when":"^echo","rewrite":{"replace":"(?<digits>[0-9]+)","with":"${digits}-${1}$$"}}]}"#;
+    let rules = r#"{"rules":[{"name":"double","when":"^echo","rewrite":{"replace":"(?<digits>[0-9]+)","with":"${digits}-${match[1]}$$"}}]}"#;
     assert_eq!(bash("echo 1 2", rules).line, "echo 1-1$ 2-2$");
 }
 
@@ -213,7 +213,7 @@ fn a_condition_only_rule_reports_match_without_warning_or_holding() {
 /// so it is found before any line is typed.
 #[test]
 fn a_named_group_that_does_not_exist_turns_the_rule_off() {
-    let rules = r#"{"rules":[{"name":"bad-group","when":"^echo","rewrite":{"replace":"(a)","with":"$2"}}]}"#;
+    let rules = r#"{"rules":[{"name":"bad-group","when":"^echo","rewrite":{"replace":"(a)","with":"${match[2]}"}}]}"#;
     let (home, folder) = common::home_with_rules(&[("bad.jsonc", rules)]);
     let program: CompiledProgram = common::compile_rules(&folder);
     let joined: String = program

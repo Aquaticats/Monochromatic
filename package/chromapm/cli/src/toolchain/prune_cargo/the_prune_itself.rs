@@ -63,6 +63,8 @@ use crate::constants::OWN_CRATE_PREFIX;
 
 /// The `current` link and the empty crate directory the prune removes.
 mod the_current_link_and_the_empty_crate_directory;
+/// The `current` links beside the versions that the prune settles before deleting any version.
+mod the_current_links_that_must_not_dangle;
 /// The hidden installs this prune removes,
 /// and the ones it names and leaves.
 mod the_hidden_installs_it_names;
@@ -77,6 +79,8 @@ use self::the_current_link_and_the_empty_crate_directory::{
     remove_crate_directory,
     remove_current_link,
 };
+/// Imports the settlement of the links beside the versions that must not dangle.
+use self::the_current_links_that_must_not_dangle::settle_current_links;
 /// Imports that pass,
 /// which the prune runs after the versions and the release archives,
 /// on the tool directories listed before any lock was read.
@@ -457,6 +461,15 @@ pub(crate) fn prune_toolchain_report(
         planned.push((crate_name, version, directory));
     }
     if !dry_run {
+        // What: every tool's `current` link beside its versions is settled before anything is deleted.
+        // Why: an account's environment names these links, so a link must keep leading to the version it names
+        //  or be repaired to a kept finished version, and never be left leading nowhere.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // settleCurrentLinks(listed, names, planned);
+        // ```
+        settle_current_links(&listed, &names, &planned)?;
         // What: every repository-published crate's `current` is settled before anything is deleted.
         // Why: the version chosen below is the newest finished one among the versions the plan keeps,
         // so it is never one of the deletions, and the link is moved to it;

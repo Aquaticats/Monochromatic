@@ -33,7 +33,7 @@ import {
 import {
   kindOf,
   type ValueKind,
-} from './model.ts';
+} from './model-value-kind.ts';
 
 /**
  Own `isPrototypeOf` for hand-built prototypes; the record heuristic only
