@@ -184,7 +184,11 @@ await describe({
                 return target.deepmergeCustom(options,)(...values,);
               },);
               const expected = outcomeOf(function runModel() {
-                return modelMerge({ values, maxDepth, onMaxDepth, },);
+                return modelMerge({
+                  values,
+                  maxDepth,
+                  ...(onMaxDepth === undefined ? {} : { onMaxDepth, }),
+                },);
               },);
               if (expected.threw) {
                 expect(expected.error instanceof ModelMaxDepthError,).toBe(true,);

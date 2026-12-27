@@ -30,7 +30,10 @@ import {
   NO_EXPECTED_KIND,
   withExpectedKind,
 } from './expected-kind.ts';
-import { kindOf, type ValueKind, } from './model-value-kind.ts';
+import {
+  kindOf,
+  type ValueKind,
+} from './model-value-kind.ts';
 
 /**
  Own `isPrototypeOf` for hand-built prototypes; the record heuristic only

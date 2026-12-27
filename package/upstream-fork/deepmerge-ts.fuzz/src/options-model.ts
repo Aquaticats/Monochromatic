@@ -147,11 +147,13 @@ function applyRootWriteBack(
     readonly result: unknown;
   },
 ): unknown {
-  if (
-    (result === target)
-    || ((typeof result) !== 'object')
-    || (result === null)
-  )
+  if (((typeof target) !== 'object') || (target === null))
+    return target;
+  /**
+   Whether the replacement is an object.
+   */
+  const resultIsObject = (result !== null) && ((typeof result) === 'object');
+  if ((result === target) || (!resultIsObject))
     return target;
   /**
    Kind of the target, which decides whether a replacement can apply.
@@ -168,8 +170,14 @@ function applyRootWriteBack(
      Fresh record with the target's prototype and the result's own keys.
      */
     const copy: Record<PropertyKey, unknown> = {};
-    Reflect.setPrototypeOf(copy, prototype,);
+    Reflect.setPrototypeOf(
+      copy,
+      prototype,
+    );
     for (const key of Reflect.ownKeys(result,)) {
+      /**
+       Value copied to the key.
+       */
       const value = Reflect.get(
         result,
         key,
@@ -192,17 +200,23 @@ function applyRootWriteBack(
      Fresh array with the target's prototype, holes, and extra properties.
      */
     const copy: unknown[] = [];
-    Reflect.setPrototypeOf(copy, prototype,);
+    Reflect.setPrototypeOf(
+      copy,
+      prototype,
+    );
     for (const key of Reflect.ownKeys(result,)) {
       if (key === 'length')
         continue;
+      /**
+       Value copied to the key.
+       */
       const value = Reflect.get(
         result,
         key,
       );
       if (
         ((typeof key) === 'string')
-        && (String(Number(key,),) === key)
+          && (String(Number(key,),) === key)
       ) {
         copy[Number(key,)] = value;
       } else {
@@ -218,6 +232,9 @@ function applyRootWriteBack(
         );
       }
     }
+    /**
+     Result array length.
+     */
     const length = Reflect.get(
       result,
       'length',
@@ -231,7 +248,10 @@ function applyRootWriteBack(
      Fresh Set with the result's elements and the target's prototype.
      */
     const copy = new Set(result,);
-    Reflect.setPrototypeOf(copy, prototype,);
+    Reflect.setPrototypeOf(
+      copy,
+      prototype,
+    );
     return copy;
   }
   if ((targetKind === 'map') && (result instanceof Map)) {
@@ -239,7 +259,10 @@ function applyRootWriteBack(
      Fresh Map with the result's entries and the target's prototype.
      */
     const copy = new Map(result,);
-    Reflect.setPrototypeOf(copy, prototype,);
+    Reflect.setPrototypeOf(
+      copy,
+      prototype,
+    );
     return copy;
   }
   return target;

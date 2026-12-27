@@ -31,55 +31,57 @@ export type ActionUtils = {
 type IntoSlot = { value: unknown; };
 
 /**
- Standard `onMaxDepth` handler requesting last-wins merging.
+ Build a standard `onMaxDepth` handler for a plan's non-absent choice.
 
- @param _values - Values at the cap, ignored.
+ @param choice - Cap handler choice.
 
- @param utils - Utils carrying the action symbols.
-
- @returns The default-merge action.
+ @returns Handler function for the standard entry points.
  */
-function defaultAtCap(_values: readonly unknown[], utils: ActionUtils,): symbol {
-  return utils.actions
-    .defaultMerge;
+function standardCapHandler(
+  choice: 'defaultMerge' | 'replacement',
+): (values: readonly unknown[], utils: ActionUtils,) => unknown {
+  if (choice === 'defaultMerge') {
+    return function defaultAtCap(_values: readonly unknown[], utils: ActionUtils,): symbol {
+      return utils.actions
+        .defaultMerge;
+    };
+  }
+  return function replaceAtCap(): Record<PropertyKey, unknown> {
+    return maxDepthReplacement();
+  };
 }
 
 /**
- Standard `onMaxDepth` handler replacing the capped position.
+ Build an into `onMaxDepth` handler for a plan's non-absent choice.
 
- @returns Fresh replacement marker.
+ @param choice - Cap handler choice.
+
+ @returns Handler function for the into entry points.
  */
-function replaceAtCap(): Record<PropertyKey, unknown> {
-  return maxDepthReplacement();
-}
-
-/**
- Into `onMaxDepth` handler requesting last-wins merging.
-
- @param _slot - Target slot, ignored.
-
- @param _values - Values at the cap, ignored.
-
- @param utils - Utils carrying the action symbols.
-
- @returns The default-merge action.
- */
-function defaultAtCapInto(
-  _slot: Readonly<IntoSlot>,
-  _values: readonly unknown[],
+function intoCapHandler(
+  choice: 'defaultMerge' | 'replacement',
+): (
+  slot: Readonly<IntoSlot>,
+  values: readonly unknown[],
   utils: ActionUtils,
-): symbol {
-  return utils.actions
-    .defaultMerge;
-}
-
-/**
- Into `onMaxDepth` handler replacing the target slot.
-
- @param slot - Target slot to write.
- */
-function replaceAtCapInto(slot: Readonly<IntoSlot>,): void {
-  Reflect.set(slot, 'value', maxDepthReplacement(),);
+) => unknown {
+  if (choice === 'defaultMerge') {
+    return function defaultAtCapInto(
+      _slot: Readonly<IntoSlot>,
+      _values: readonly unknown[],
+      utils: ActionUtils,
+    ): symbol {
+      return utils.actions
+        .defaultMerge;
+    };
+  }
+  return function replaceAtCapInto(slot: Readonly<IntoSlot>,): void {
+    Reflect.set(
+      slot,
+      'value',
+      maxDepthReplacement(),
+    );
+  };
 }
 
 /**
@@ -325,10 +327,8 @@ export function buildOptions(plan: OptionsPlan,): Record<string, unknown> {
     options.maxDepth = INVALID_MAX_DEPTH[plan.maxDepth];
   if (plan.metaUpdater === 'tagging')
     options.metaDataUpdater = taggingUpdater();
-  if (plan.onMaxDepth === 'defaultMerge')
-    options.onMaxDepth = defaultAtCap;
-  else if (plan.onMaxDepth === 'replacement')
-    options.onMaxDepth = replaceAtCap;
+  if (plan.onMaxDepth !== 'absent')
+    options.onMaxDepth = standardCapHandler(plan.onMaxDepth,);
   return options;
 }
 
@@ -450,9 +450,7 @@ export function buildIntoOptions(plan: OptionsPlan,): Record<string, unknown> {
     else if (choice !== 'absent')
       options[name] = customIntoFunction(choice,);
   }
-  if (plan.onMaxDepth === 'defaultMerge')
-    options.onMaxDepth = defaultAtCapInto;
-  else if (plan.onMaxDepth === 'replacement')
-    options.onMaxDepth = replaceAtCapInto;
+  if (plan.onMaxDepth !== 'absent')
+    options.onMaxDepth = intoCapHandler(plan.onMaxDepth,);
   return options;
 }

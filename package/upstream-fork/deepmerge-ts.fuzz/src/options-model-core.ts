@@ -6,7 +6,10 @@
 
 import { DEFAULT_MAX_DEPTH, } from './model.ts';
 import { ModelMaxDepthError, } from './model-max-depth-error.ts';
-import { kindOf, type ValueKind, } from './model-value-kind.ts';
+import {
+  kindOf,
+  type ValueKind,
+} from './model-value-kind.ts';
 import {
   applyFilter,
   customResult,
