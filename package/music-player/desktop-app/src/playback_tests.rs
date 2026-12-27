@@ -511,7 +511,16 @@ fn linux_desktop_and_flatpak_list_the_same_audio_mime_types() {
         .find(|line| return line.starts_with("MimeType="))
         .expect("the Flatpak desktop entry lists MIME types");
     assert_eq!(flatpak_line, desktop_line);
-    for mime in ["audio/webm", "audio/x-matroska"] {
+    for mime in [
+        "audio/webm",
+        "audio/x-matroska",
+        "video/webm",
+        "video/x-matroska",
+    ] {
         assert!(desktop_line.contains(mime), "missing {mime}");
     }
+    assert!(
+        !desktop_line.contains("video/mp4"),
+        "a phone camera's video type stays out of the desktop entry"
+    );
 }
