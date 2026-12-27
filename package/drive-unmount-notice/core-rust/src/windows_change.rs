@@ -70,8 +70,7 @@ pub(crate) fn change_of(
 
 /// What one `WM_DEVICECHANGE` message means for the watched volume,
 /// after checking which kind of device record it carries.
-/// A volume broadcast (`DBT_DEVTYP_VOLUME`) and a device-interface announcement
-/// both describe the computer,
+/// A volume broadcast (`DBT_DEVTYP_VOLUME`) and a device-interface announcement both describe the computer,
 /// not our registered handle;
 /// a drive letter changed sends only the volume broadcast.
 ///
