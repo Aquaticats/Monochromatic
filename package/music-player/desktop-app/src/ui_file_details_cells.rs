@@ -141,10 +141,10 @@ fn flush_cells(
     let mut row = empty_row(CELLS);
     let mut cells: Vec<FactCell> = Vec::with_capacity(columns);
     for index in 0..columns {
-        let (label, value) = batch
-            .get(index)
-            .map(|(label, value)| return (label.as_str(), value.as_str()))
-            .unwrap_or(("", ""));
+        let (label, value) = match batch.get(index) {
+            Some((label, value)) => (label.as_str(), value.as_str()),
+            None => ("", ""),
+        };
         cells.push(FactCell {
             label: label.into(),
             value: value.into(),

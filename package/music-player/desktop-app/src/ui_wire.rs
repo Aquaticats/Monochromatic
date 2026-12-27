@@ -467,6 +467,7 @@ pub(crate) fn select_folder(
     engine: &dyn Host,
     label: &str,
 ) {
+    crate::ui_file_details::cancel_pending();
     let chosen: bool = select_folder_label(&mut write_screen(), label).is_some();
     if chosen {
         send_shown_page(engine);

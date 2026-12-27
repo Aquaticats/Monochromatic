@@ -3347,6 +3347,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-show-in-file-manager"
+version = "0.1.0"
+dependencies = [
+ "futures-util",
+ "tracing",
+ "zbus 6.8.0",
+ "zruntime",
+]
+
+[[package]]
 name = "monochromatic-sound-engine"
 version = "0.1.0"
 dependencies = [
@@ -3417,7 +3427,7 @@ dependencies = [
 
 [[package]]
 name = "music-player"
-version = "0.2.1-alpha.3"
+version = "0.2.1-alpha.4"
 dependencies = [
  "anyhow",
  "arboard",
@@ -3446,6 +3456,7 @@ dependencies = [
  "monochromatic-mounted-volumes",
  "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "monochromatic-opened-files",
+ "monochromatic-show-in-file-manager",
  "monochromatic-sound-engine",
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",

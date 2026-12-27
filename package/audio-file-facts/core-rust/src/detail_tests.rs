@@ -302,6 +302,25 @@ fn tempo_and_key_raw_names_stand_under_release() {
     assert_eq!(find_row(&groups, "Other tags", "KEY").map(row_text), None);
 }
 
+/// The Vorbis name URL is an address and stands under Links and numbers,
+/// not Other tags.
+#[test]
+fn url_raw_name_stands_under_links_and_numbers() {
+    let tags = vec![symphonia::core::meta::Tag::new(
+        symphonia::core::meta::RawTag::new("URL", "https://example.org/song"),
+    )];
+    let mut facts = empty_facts();
+    facts.format_name = "FLAC".to_string();
+    crate::tags::collect_tags(&tags, false, &mut facts.tag_records);
+    finalize_facts(&mut facts);
+    let groups = ordered_groups(Some(&facts), &app());
+    assert_eq!(
+        find_row(&groups, "Links and numbers", "Link").map(row_text),
+        Some("https://example.org/song")
+    );
+    assert_eq!(find_row(&groups, "Other tags", "URL").map(row_text), None);
+}
+
 /// The same cue sheet with no whole-number duration still drops its lead-out.
 #[test]
 fn lead_out_at_a_fractional_end_is_left_out() {

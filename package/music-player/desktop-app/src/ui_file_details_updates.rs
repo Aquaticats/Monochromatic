@@ -13,7 +13,6 @@ use super::cells::{
 };
 /// Imports the app wording of the playback level.
 use super::text::format_playback_level;
-/// Imports the dialog state and its dialog builder.
 /// Imports the test counters of the parent module.
 #[cfg(test)]
 use super::{
@@ -151,13 +150,11 @@ pub(crate) fn layout_changed(window: &AppWindow) {
     build_model(window, window.get_file_details().reading);
 }
 
-/// Drops the read facts and target when the dialog closes.
+/// Drops the read facts and target when the dialog closes,
+/// and stops any opening still waiting.
 pub(crate) fn dialog_closed(window: &AppWindow) {
-    {
-        let mut state = state_cell().borrow_mut();
-        state.awaited = None;
-        state.loaded = None;
-    }
+    super::cancel_pending();
+    state_cell().borrow_mut().loaded = None;
     {
         let mut screen = write_screen();
         screen.details_target = None;

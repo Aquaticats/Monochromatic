@@ -62,7 +62,7 @@ pub(crate) fn raw_key_standards(
         "ACOUSTID_ID" | "ACOUSTIDID" | "ACOUSTID" => {
             vec![StandardTag::AcoustIdId(text.into())]
         }
-        "PURL" => vec![StandardTag::Url(text.into())],
+        "PURL" | "URL" => vec![StandardTag::Url(text.into())],
         "SYNOPSIS" => vec![StandardTag::Synopsis(text.into())],
         "TIT2" => vec![StandardTag::TrackTitle(text.into())],
         "TPE1" => vec![StandardTag::Artist(text.into())],

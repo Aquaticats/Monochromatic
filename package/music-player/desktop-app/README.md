@@ -2858,7 +2858,7 @@ In a focused list:
   and Undo puts it back;
   `package/trash-and-put-back/core-rust` does both),
   Ctrl+Shift+C copies the file name,
-  Ctrl+Shift+E shows the file in the file manager.
+  Ctrl+Shift+E shows the file selected in the file manager.
   File details has no key of its own;
   it is a menu row.
   While the menu is open Up,
@@ -3731,10 +3731,17 @@ The playback level is how much the player turns the song down,
 from the same true-peak decision playback uses,
 and is `Not measured yet` before that decision exists.
 
-A quick drive answers within the menu's two-frame wait,
-so the dialog opens with every row already there.
-A slow drive opens as tall as the window allows and says the file is being read,
+The click starts the read on its own thread and the window keeps running.
+The dialog opens when the facts arrive or after 120 ms,
+whichever is first:
+in a library of 4,428 files 99.8 of 100 were read within 66 ms,
+so nearly every dialog opens with its facts.
+When the facts arrive first the dialog opens with every row already there.
+When the wait ends first it opens as tall as the window allows and says the file is being read,
 then fills the rows without moving the card.
+A second click on another song wins;
+closing,
+a new folder or a quit before it opens leaves no dialog opening later.
 A late read belongs only to the dialog that requested it.
 Marks from the background analysis and the playback level change only their own rows
 and keep the scroll place.

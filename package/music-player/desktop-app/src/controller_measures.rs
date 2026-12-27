@@ -193,9 +193,7 @@ impl Controller {
                 if ours.is_empty() {
                     return;
                 }
-                if self.watched_details.as_ref().is_some_and(|watched| {
-                    return ours.iter().any(|(path, _)| return path == watched);
-                }) {
+                if self.watched_is_measured(&ours) {
                     self.music_folder_start.record_measured();
                 }
                 let watched = self.watched_level_in(&ours);

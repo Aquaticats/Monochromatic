@@ -48,6 +48,7 @@ use crate::ui_test_support::{
     file_details_rows,
     file_details_value,
     fresh_window_at,
+    logged_by,
     settle,
     tap,
 };
@@ -84,6 +85,8 @@ use super::{
     DETAILS_REFRESHES,
     Loaded,
     deliver,
+    dialog_closed,
+    open_reading,
     replace_reader,
     show_details,
     state_cell,
@@ -93,6 +96,8 @@ use super::{
 const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 /// How many tags the many-tag song carries.
 const MANY_TAGS: usize = 4096;
+/// How many facts the fifty-fact song carries.
+const FIFTY_FACTS: usize = 50;
 /// How many bytes the long lyrics carry.
 const LONG_LYRICS_BYTES: usize = 256 * 1024;
 /// The frame bar for one window-thread layout step.
@@ -166,6 +171,23 @@ impl HeldDrive {
             .send(())
             .expect("the read is waiting");
     }
+
+    /// How many reads have started.
+    fn started(&self) -> usize {
+        return self.gates.lock().expect("not poisoned").len();
+    }
+}
+
+/// Calls `deliver` until the dialog is open with its rows,
+/// whether facts opened it or the wait did.
+fn deliver_until_shown(app: &AppWindow) {
+    let end = Instant::now() + PATIENCE;
+    while !app.get_details_open() || app.get_file_details().reading {
+        assert!(Instant::now() < end, "the facts never arrived");
+        deliver(app);
+        std::thread::yield_now();
+    }
+    settle();
 }
 
 /// The box of the first element with the qualified id.
@@ -357,6 +379,27 @@ fn facts_of_bytes(
     let facts = music_player::audio_file_facts::read_from_file(&path);
     let _ = std::fs::remove_file(&path);
     return facts;
+}
+
+/// Loaded facts of a song with fifty tags.
+fn fifty_fact_loaded() -> Loaded {
+    let mut comments = vec![
+        "TITLE=Fifty Facts Song".to_owned(),
+        "ARTIST=Invented Player".to_owned(),
+        "ALBUM=Kitchen Sink".to_owned(),
+    ];
+    for index in comments.len()..FIFTY_FACTS {
+        comments.push(format!("TAG{index:02}=Value {index}"));
+    }
+    assert_eq!(comments.len(), FIFTY_FACTS);
+    let facts = facts_of_bytes("fifty-facts", &flac_bytes(&comments));
+    assert!(facts.is_some(), "the invented fifty-fact FLAC reads");
+    return Loaded {
+        facts,
+        size_bytes: Some(1_000_000),
+        modified: Some("17 Mar 2024, 14:05".to_owned()),
+        created: None,
+    };
 }
 
 /// Loaded facts of a song with many tags.
@@ -618,7 +661,7 @@ fn headings_and_chapters_are_their_own_rows() {
 }
 
 #[test]
-fn a_quick_drive_opens_with_every_row_at_once() {
+fn a_quick_drive_opens_with_every_row_when_the_facts_arrive() {
     let (app, host) = fresh_window_at(1200.0, 800.0);
     replace_reader(
         Arc::new(|_path: &Path| return sample_loaded(2048)),
@@ -630,6 +673,11 @@ fn a_quick_drive_opens_with_every_row_at_once() {
         "01 Song.flac",
         Path::new("/music/Artist/01 Song.flac"),
     );
+    assert!(
+        !app.get_details_open(),
+        "the click opens no dialog before the facts or the wait"
+    );
+    deliver_until_shown(&app);
     assert!(app.get_details_open());
     let details = app.get_file_details();
     assert!(!details.reading);
@@ -648,7 +696,7 @@ fn a_quick_drive_opens_with_every_row_at_once() {
 }
 
 #[test]
-fn a_slow_drive_opens_tall_and_fills_without_moving_the_card() {
+fn a_wait_first_opening_is_tall_and_late_facts_fill_it_without_moving_the_card() {
     let (app, host) = fresh_window_at(443.0, 600.0);
     let drive = HeldDrive::install(Duration::from_millis(1), sample_loaded(4096));
     let started = Instant::now();
@@ -662,6 +710,12 @@ fn a_slow_drive_opens_tall_and_fills_without_moving_the_card() {
         started.elapsed() < PATIENCE,
         "the window did not wait for the slow drive"
     );
+    assert!(
+        !app.get_details_open(),
+        "the dialog waits for facts or the timer"
+    );
+    open_reading(&app);
+    settle();
     let details = app.get_file_details();
     assert!(details.reading);
     assert!(details.tall);
@@ -674,13 +728,11 @@ fn a_slow_drive_opens_tall_and_fills_without_moving_the_card() {
         "a slow opening is as tall as the window allows: {card_before:?}"
     );
     drive.answer(0);
-    let end = Instant::now() + PATIENCE;
-    while app.get_file_details().reading {
-        assert!(Instant::now() < end, "the facts never arrived");
-        deliver(&app);
-        std::thread::sleep(Duration::from_millis(1));
-    }
-    settle();
+    let log: String = logged_by(|| return deliver_until_shown(&app));
+    assert!(
+        log.contains("file details shown"),
+        "late facts log that they are shown: {log}"
+    );
     assert!(app.get_details_open());
     assert!(app.get_file_details().tall);
     assert_eq!(
@@ -692,6 +744,107 @@ fn a_slow_drive_opens_tall_and_fills_without_moving_the_card() {
 }
 
 #[test]
+fn a_second_request_before_opening_wins() {
+    let (app, host) = fresh_window_at(1200.0, 800.0);
+    let drive = HeldDrive::install(Duration::from_millis(1), sample_loaded(4096));
+    show_details(
+        &app,
+        host.as_ref(),
+        "01 First.flac",
+        Path::new("/music/01 First.flac"),
+    );
+    let end = Instant::now() + PATIENCE;
+    while drive.started() < 1 {
+        assert!(Instant::now() < end, "the first read started");
+        std::thread::yield_now();
+    }
+    show_details(
+        &app,
+        host.as_ref(),
+        "02 Second.flac",
+        Path::new("/music/02 Second.flac"),
+    );
+    while drive.started() < 2 {
+        assert!(Instant::now() < end, "both reads started");
+        std::thread::yield_now();
+    }
+    drive.answer(0);
+    std::thread::sleep(Duration::from_millis(30));
+    deliver(&app);
+    assert!(
+        !app.get_details_open(),
+        "the earlier answer opens no dialog after the second request"
+    );
+    drive.answer(1);
+    deliver_until_shown(&app);
+    assert_eq!(app.get_file_details().name, "02 Second.flac");
+    assert_eq!(app.get_file_details().folder, "/music");
+}
+
+#[test]
+fn closing_before_opening_leaves_no_dialog_opening_later() {
+    let (app, host) = fresh_window_at(1200.0, 800.0);
+    let drive = HeldDrive::install(Duration::from_millis(1), sample_loaded(4096));
+    show_details(
+        &app,
+        host.as_ref(),
+        "01 Song.flac",
+        Path::new("/music/Artist/01 Song.flac"),
+    );
+    dialog_closed(&app);
+    assert!(!app.get_details_open());
+    {
+        let state = state_cell().borrow();
+        assert!(state.pending.is_none(), "the pending opening is gone");
+        assert!(state.loaded.is_none(), "the read facts are gone");
+    }
+    drive.answer(0);
+    std::thread::sleep(Duration::from_millis(30));
+    deliver(&app);
+    assert!(
+        !app.get_details_open(),
+        "a closed opening opens nothing later"
+    );
+    assert!(file_details_rows(&app).is_empty());
+}
+
+#[test]
+fn a_new_folder_or_quit_before_opening_leaves_no_dialog_opening_later() {
+    for cancel in ["folder", "quit"] {
+        let (app, host) = fresh_window_at(1200.0, 800.0);
+        let drive = HeldDrive::install(Duration::from_millis(1), sample_loaded(4096));
+        show_details(
+            &app,
+            host.as_ref(),
+            "01 Song.flac",
+            Path::new("/music/Artist/01 Song.flac"),
+        );
+        if cancel == "folder" {
+            crate::ui_screen::apply_update(
+                &app,
+                &music_player::command::Update::SourceRoot(Some("Other".to_owned())),
+            );
+        } else {
+            let context = crate::ui_keys::context_of(&app);
+            crate::ui_keys_actions::run(
+                &app,
+                host.as_ref(),
+                music_player::keymap::ShortcutAction::Quit,
+                &context,
+            );
+        }
+        drive.answer(0);
+        std::thread::sleep(Duration::from_millis(30));
+        deliver(&app);
+        assert!(
+            !app.get_details_open(),
+            "{cancel}: a cancelled opening opens nothing later"
+        );
+        assert!(file_details_rows(&app).is_empty(), "{cancel}");
+    }
+}
+
+#[test]
 fn a_late_level_changes_only_its_cell_and_keeps_scroll_and_other_boxes() {
     let (app, host) = fresh_window_at(443.0, 360.0);
     replace_reader(
@@ -700,6 +853,7 @@ fn a_late_level_changes_only_its_cell_and_keeps_scroll_and_other_boxes() {
     );
     let path = PathBuf::from("/music/Artist/01 Song.flac");
     show_details(&app, host.as_ref(), "01 Song.flac", &path);
+    deliver_until_shown(&app);
     let measure = music_player::track_measure::TrackMeasure {
         duration_secs: Some(125.0),
         peak_dbtp: Some(-1.5),
@@ -777,6 +931,7 @@ fn an_unreadable_file_still_lists_sound_and_file_as_unknown() {
         "Broken.flac",
         Path::new("/music/Broken.flac"),
     );
+    deliver_until_shown(&app);
     let known = KnownByTheApp {
         size_bytes: None,
         modified: None,
@@ -803,6 +958,7 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
     let long_folder =
         "/music/Field Recordings/2019/Autumn/Coastal Anthology/Volume Two/Quiet Machines";
     show_details(&app, host.as_ref(), long_name, Path::new(long_folder));
+    deliver_until_shown(&app);
     assert!(app.get_details_open());
     let (card_x, card_y, card_w, card_h) = box_of(&app, "FileDetailsDialog::card");
     assert!(
@@ -910,6 +1066,7 @@ fn large_text_scale_factor_puts_one_cell_per_row() {
         "01 Song.flac",
         Path::new("/music/Artist/01 Song.flac"),
     );
+    deliver_until_shown(&app);
     assert_eq!(app.get_file_fact_columns(), 1);
     let cell_rows: Vec<crate::FileFact> = file_details_rows(&app)
         .into_iter()
@@ -934,12 +1091,13 @@ fn closing_drops_the_facts_the_awaited_answer_and_the_target() {
         "01 Song.flac",
         Path::new("/music/Artist/01 Song.flac"),
     );
+    open_reading(&app);
     tap(&app, "Escape");
     assert!(!app.get_details_open());
     {
         let state = state_cell().borrow();
         assert!(state.loaded.is_none(), "the read facts are gone");
-        assert!(state.awaited.is_none(), "the awaited answer is gone");
+        assert!(state.pending.is_none(), "the awaited answer is gone");
     }
     assert!(
         read_state(|state| return state.details_target.is_none()),
@@ -961,6 +1119,7 @@ fn only_the_inspected_measure_or_level_refreshes_the_dialog() {
     );
     let path = PathBuf::from("/music/Artist/01 Song.flac");
     show_details(&app, host.as_ref(), "01 Song.flac", &path);
+    deliver_until_shown(&app);
     DETAILS_REFRESHES.store(0, std::sync::atomic::Ordering::Relaxed);
     DETAILS_LEVEL_UPDATES.store(0, std::sync::atomic::Ordering::Relaxed);
     crate::ui_screen::apply_update(
@@ -1056,7 +1215,7 @@ fn many_tags_and_long_lyrics_open_a_window_through_few_built_rows() {
             "01 Song.flac",
             Path::new("/music/Artist/01 Song.flac"),
         );
-        settle();
+        deliver_until_shown(&app);
         let built = ElementHandle::find_by_element_id(&app, "FileDetailsDialog::fact-line").count();
         let open_ms = started.elapsed().as_millis();
         let rows = file_details_rows(&app);
@@ -1128,6 +1287,12 @@ fn file_details_many_tags_opens_levels_and_scrolls_within_the_frame_bar() {
 
 /// Reads the timer fixture for the limits profile.
 #[test]
+fn file_details_fifty_facts_opens_levels_and_scrolls_within_the_frame_bar() {
+    measure_open_level_scroll(fifty_fact_loaded(), "fifty facts");
+}
+
+/// Reads the timer fixture for the limits profile.
+#[test]
 fn file_details_long_lyrics_opens_levels_and_scrolls_within_the_frame_bar() {
     measure_open_level_scroll(long_lyrics_loaded(), "long lyrics");
 }
@@ -1150,7 +1315,7 @@ fn measure_open_level_scroll(
         "01 Song.flac",
         Path::new("/music/Artist/01 Song.flac"),
     );
-    settle();
+    deliver_until_shown(&app);
     let layout_probe =
         ElementHandle::find_by_element_id(&app, "FileDetailsDialog::fact-line").count();
     let open_time = open_started.elapsed();
