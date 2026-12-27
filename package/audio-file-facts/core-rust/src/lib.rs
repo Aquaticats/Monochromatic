@@ -59,6 +59,22 @@ pub use reading::read_facts;
 /// Re-export the row orderer.
 pub use ordering::ordered_groups;
 
+/// The UniFFI surface the Android app binds to,
+/// behind the `uniffi` feature.
+#[cfg(feature = "uniffi")]
+pub mod uniffi_ffi;
+
+// What: `uniffi::setup_scaffolding!()` declares the crate's UniFFI namespace and buffer helpers.
+// Why: The JNI backend reads the namespace and generated scaffolding from this crate's exports,
+//      so the macro runs exactly when the surface is compiled.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No direct equivalent: the binding generator reads the module's exported metadata instead.
+// ```
+#[cfg(feature = "uniffi")]
+uniffi::setup_scaffolding!();
+
 /// Builders of small invented sound files for the tests.
 #[cfg(test)]
 mod invented_file_builders;
