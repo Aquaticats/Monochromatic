@@ -119,7 +119,7 @@ function processOverrides({
        */
       const start = starts.get(pid,);
       return (start === undefined)
-        ? { found: false as const, }
+        ? { found: false as const, gone: true, }
         : { found: true as const, start, };
     },
   };
