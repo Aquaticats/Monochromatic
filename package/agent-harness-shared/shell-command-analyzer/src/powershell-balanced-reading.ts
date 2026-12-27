@@ -7,6 +7,13 @@
  @module
  */
 
+import {
+  continuesPowerShellQuote,
+  isPowerShellDoubleQuote,
+  isPowerShellQuote,
+  isPowerShellSingleQuote,
+} from './powershell-quote-characters.ts';
+
 //region Helpers
 
 /**
@@ -89,7 +96,7 @@ export function readBalancedPowerShellGroup({
       state.offset += 2;
       continue;
     }
-    if (character === '\'') {
+    if ((character !== undefined) && isPowerShellSingleQuote(character,)) {
       /**
        Offset just past the closing single quote.
        */
@@ -105,7 +112,7 @@ export function readBalancedPowerShellGroup({
       state.offset = singleEnd;
       continue;
     }
-    if (character === '"') {
+    if ((character !== undefined) && isPowerShellDoubleQuote(character,)) {
       /**
        Offset just past the closing double quote.
        */
@@ -122,7 +129,7 @@ export function readBalancedPowerShellGroup({
       continue;
     }
     if ((character === '@')
-      && ((source[state.offset + 1] === '\'') || (source[state.offset + 1] === '"'))) {
+      && isPowerShellQuote(source[state.offset + 1] ?? '',)) {
       /**
        Offset just past the closing line of a here-string, or -1 when it never closes.
        */
@@ -200,8 +207,20 @@ function readSingleQuotedEnd({
    */
   const state = { offset: quoteOffset + 1 };
   while (state.offset < source.length) {
-    if (source[state.offset] === '\'') {
-      if (source[state.offset + 1] === '\'') {
+    /**
+     Character inspected inside the single-quoted string.
+     */
+    const character = source[state.offset] ?? '';
+    if (isPowerShellSingleQuote(character,)) {
+      /**
+       Character following the quote, which escapes it when it is also a single quote.
+       */
+      const next = source[state.offset + 1];
+      if ((next !== undefined)
+        && continuesPowerShellQuote({
+          quote: character,
+          next,
+        },)) {
         state.offset += 2;
         continue;
       }
@@ -242,8 +261,20 @@ function readDoubleQuotedEnd({
       state.offset += 2;
       continue;
     }
-    if (source[state.offset] === '"') {
-      if (source[state.offset + 1] === '"') {
+    /**
+     Character inspected inside the double-quoted string.
+     */
+    const character = source[state.offset] ?? '';
+    if (isPowerShellDoubleQuote(character,)) {
+      /**
+       Character following the quote, which escapes it when it is also a double quote.
+       */
+      const next = source[state.offset + 1];
+      if ((next !== undefined)
+        && continuesPowerShellQuote({
+          quote: character,
+          next,
+        },)) {
         state.offset += 2;
         continue;
       }
@@ -293,7 +324,9 @@ export function readHereStringEnd({
   /**
    Quote character the here-string uses.
    */
-  const quote = source[atOffset + 1];
+  const quote = source[atOffset + 1] ?? '';
+  if (!isPowerShellQuote(quote,))
+    return (-1);
   /**
    Offset of the line break ending the opening line.
    */
@@ -315,7 +348,11 @@ export function readHereStringEnd({
    */
   state.lineStart = state.openingEnd;
   while (state.lineStart <= source.length) {
-    if ((source[state.lineStart] === quote) && (source[state.lineStart + 1] === '@'))
+    if (continuesPowerShellQuote({
+      quote,
+      next: source[state.lineStart] ?? '',
+    },)
+      && (source[state.lineStart + 1] === '@'))
       return state.lineStart + 2;
     /**
      Offset of the next line break.

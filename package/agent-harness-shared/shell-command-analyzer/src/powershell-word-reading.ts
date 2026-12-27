@@ -9,6 +9,11 @@
 
 import type { PowerShellWordToken, } from './powershell-token-types.ts';
 import { readBalancedPowerShellGroup, } from './powershell-balanced-reading.ts';
+import {
+  continuesPowerShellQuote,
+  isPowerShellDoubleQuote,
+  isPowerShellSingleQuote,
+} from './powershell-quote-characters.ts';
 import { readVariableSource, } from './powershell-variable-reading.ts';
 
 //region Character classes
@@ -75,10 +80,18 @@ function readDoubleQuotedIntoWord({
      Character at the inspected offset.
      */
     const character = source[state.index];
-    if (character === '"') {
-      if (source[state.index + 1] === '"') {
-        state.value += '"';
-        state.literalText += '"';
+    if ((character !== undefined) && isPowerShellDoubleQuote(character,)) {
+      /**
+       Character following the double quote, which escapes it when it is also a double quote.
+       */
+      const doubled = source[state.index + 1];
+      if ((doubled !== undefined)
+        && continuesPowerShellQuote({
+          quote: character,
+          next: doubled,
+        },)) {
+        state.value += doubled;
+        state.literalText += doubled;
         state.index += 2;
         continue;
       }
@@ -196,17 +209,29 @@ export function readPowerShellWord({
      */
     const character = source[state.index] ?? '';
     if (WORD_BOUNDARY_CHARACTERS.has(character,)) break;
-    if (character === '\'') {
+    if (isPowerShellSingleQuote(character,)) {
       state.index += 1;
       /**
        Whether the closing single quote was found.
        */
       let closed = false;
       while (state.index < source.length) {
-        if (source[state.index] === '\'') {
-          if (source[state.index + 1] === '\'') {
-            state.value += '\'';
-            state.literalText += '\'';
+        /**
+         Character inspected inside the single-quoted string.
+         */
+        const literal = source[state.index] ?? '';
+        if (isPowerShellSingleQuote(literal,)) {
+          /**
+           Character following the single quote, which escapes it when it is also a single quote.
+           */
+          const doubled = source[state.index + 1];
+          if ((doubled !== undefined)
+            && continuesPowerShellQuote({
+              quote: literal,
+              next: doubled,
+            },)) {
+            state.value += doubled;
+            state.literalText += doubled;
             state.index += 2;
             continue;
           }
@@ -214,10 +239,6 @@ export function readPowerShellWord({
           closed = true;
           break;
         }
-        /**
-         Character copied from inside the single-quoted string.
-         */
-        const literal = source[state.index] ?? '';
         state.value += literal;
         state.literalText += literal;
         state.index += 1;
@@ -230,7 +251,7 @@ export function readPowerShellWord({
       }
       continue;
     }
-    if (character === '"') {
+    if (isPowerShellDoubleQuote(character,)) {
       if (!readDoubleQuotedIntoWord({
         source,
         state,

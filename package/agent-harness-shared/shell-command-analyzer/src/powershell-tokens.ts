@@ -17,6 +17,11 @@ import {
   readHereStringEnd,
   skipPowerShellComment,
 } from './powershell-balanced-reading.ts';
+import {
+  isPowerShellDoubleQuote,
+  isPowerShellQuote,
+  isPowerShellSingleQuote,
+} from './powershell-quote-characters.ts';
 import { readPowerShellWord, } from './powershell-word-reading.ts';
 
 
@@ -105,7 +110,7 @@ export function readPowerShellTokens({ source, }: { readonly source: string; },)
       continue;
     }
     if ((character === '@')
-      && ((source[state.index + 1] === '\'') || (source[state.index + 1] === '"'))) {
+      && isPowerShellQuote(source[state.index + 1] ?? '',)) {
       /**
        Offset past the here-string's closing quote.
        */
@@ -128,7 +133,7 @@ export function readPowerShellTokens({ source, }: { readonly source: string; },)
       /**
        Quote character that opens the here-string.
        */
-      const quote = source[state.index + 1];
+      const quote = source[state.index + 1] ?? '';
       /**
        Here-string body between its opening line and closing quote line.
        */
@@ -146,13 +151,14 @@ export function readPowerShellTokens({ source, }: { readonly source: string; },)
             firstNewline + 1,
             closingQuoteOffset,
           ),
-          literalText: (quote === '\'')
+          literalText: isPowerShellSingleQuote(quote,)
             ? hereSource.slice(
               firstNewline + 1,
               closingQuoteOffset,
             )
             : '',
-          expands: (quote === '"') && hereSource.includes('$',),
+          expands: isPowerShellDoubleQuote(quote,)
+            && hereSource.includes('$',),
           nestedSources: [],
           start: state.index,
           end: hereEnd,

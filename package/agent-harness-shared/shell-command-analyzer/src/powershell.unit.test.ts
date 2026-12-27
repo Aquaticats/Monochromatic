@@ -37,6 +37,40 @@ const VIOLATING_SCRIPT = join(fixtureRoot, 'deploy.ps1',);
 
 await writeFile(VIOLATING_SCRIPT, 'Remove-Item -Recurse $target\n',);
 
+/**
+ Typographic single quote characters PowerShell 7.7.1 reads as an apostrophe, measured with `pwsh -NoProfile`.
+ */
+const TYPOGRAPHIC_SINGLE_QUOTES: readonly { readonly character: string; readonly name: string; }[] = [
+  { character: '\u2018', name: 'left single quotation mark U+2018', },
+  { character: '\u2019', name: 'right single quotation mark U+2019', },
+  { character: '\u201A', name: 'single low-9 quotation mark U+201A', },
+  { character: '\u201B', name: 'single high-reversed-9 quotation mark U+201B', },
+];
+
+/**
+ Typographic double quote characters PowerShell 7.7.1 reads as a double quote, measured with `pwsh -NoProfile`.
+ */
+const TYPOGRAPHIC_DOUBLE_QUOTES: readonly { readonly character: string; readonly name: string; }[] = [
+  { character: '\u201C', name: 'left double quotation mark U+201C', },
+  { character: '\u201D', name: 'right double quotation mark U+201D', },
+  { character: '\u201E', name: 'double low-9 quotation mark U+201E', },
+];
+
+/**
+ Drives whose `Remove-Item` targets are variables, functions, aliases or environment entries, never files.
+ */
+const DRIVES_WITHOUT_FILES: readonly string[] = [
+  'Alias:',
+  'Env:',
+  'Function:',
+  'Variable:',
+];
+
+/**
+ Home folder the literal deletion fixtures are judged against.
+ */
+const FIXTURE_HOME = '/fixture/homedir';
+
 //endregion Fixtures
 
 await describe({
@@ -210,6 +244,115 @@ await describe({
             expect(result.violation,).toBeUndefined();
             expect(result.unreadReasons.length,).toBeGreaterThan(0,);
           },
+        },),
+        it({
+          name: 'refuses a deletion with the shortened -Rec switch',
+          fn: async function testShortenedSwitchParameter(): Promise<void> {
+            /**
+             Deletion check result for a shortened switch parameter.
+             */
+            const result = await checkPowerShellCommand({
+              command: 'Remove-Item -Rec $target',
+              cwd: fixtureRoot,
+            },);
+            expect(result.violation?.kind,).toBe('literal-rm-path',);
+          },
+        },),
+        it({
+          name: 'allows a deletion whose shortened -Exc value parameter holds a variable',
+          fn: async function testShortenedValueParameter(): Promise<void> {
+            /**
+             Deletion check result for a shortened value parameter.
+             */
+            const result = await checkPowerShellCommand({
+              command: `Remove-Item -Exc $pattern ${FIXTURE_HOME}/temp/agent/scratch`,
+              cwd: fixtureRoot,
+              homeFolder: FIXTURE_HOME,
+            },);
+            expect(result.violation,).toBeUndefined();
+          },
+        },),
+        it({
+          name: 'leaves a command alone when a parameter is unknown',
+          fn: async function testUnknownParameter(): Promise<void> {
+            /**
+             Deletion check result for an unknown parameter.
+             */
+            const result = await checkPowerShellCommand({
+              command: 'Remove-Item -NoParameterLikeThis $target',
+              cwd: fixtureRoot,
+            },);
+            expect(result.violation,).toBeUndefined();
+          },
+        },),
+        ...DRIVES_WITHOUT_FILES.map(function driveCase(drive,) {
+          return it({
+            name: `allows Remove-Item on the ${drive} drive`,
+            fn: async function testDriveWithoutFiles(): Promise<void> {
+              /**
+               Deletion check result for a computed name on a drive without files.
+               */
+              const result = await checkPowerShellCommand({
+                command: `Remove-Item ${drive}$name`,
+                cwd: fixtureRoot,
+              },);
+              expect(result.violation,).toBeUndefined();
+            },
+          },);
+        },),
+        ...TYPOGRAPHIC_SINGLE_QUOTES.map(function singleQuoteCase({ character, name, },) {
+          return it({
+            name: `treats ${name} as a single quote`,
+            fn: async function testTypographicSingleQuote(): Promise<void> {
+              /**
+               Read of a word wrapped in the typographic quote.
+               */
+              const read = readPowerShellCommands({
+                source: `Write-Output ${character}$target${character}`,
+              },);
+              /**
+               First command of the read.
+               */
+              const event = read.events.at(0,);
+              expect(event?.kind === 'command' ? event.command.words[1]?.value : '',).toBe('$target',);
+              expect(event?.kind === 'command' ? event.command.words[1]?.expands : true,).toBe(false,);
+              /**
+               Deletion check result for the literal target.
+               */
+              const result = await checkPowerShellCommand({
+                command: `Remove-Item -Recurse ${character}$target${character}`,
+                cwd: fixtureRoot,
+              },);
+              expect(result.violation,).toBeUndefined();
+            },
+          },);
+        },),
+        ...TYPOGRAPHIC_DOUBLE_QUOTES.map(function doubleQuoteCase({ character, name, },) {
+          return it({
+            name: `treats ${name} as a double quote`,
+            fn: async function testTypographicDoubleQuote(): Promise<void> {
+              /**
+               Read of a word wrapped in the typographic quote.
+               */
+              const read = readPowerShellCommands({
+                source: `Write-Output ${character}a $name b${character}`,
+              },);
+              /**
+               First command of the read.
+               */
+              const event = read.events.at(0,);
+              expect(event?.kind === 'command' ? event.command.words[1]?.value : '',).toBe('a $name b',);
+              expect(event?.kind === 'command' ? event.command.words[1]?.expands : false,).toBe(true,);
+              /**
+               Deletion check result for the expanding target.
+               */
+              const result = await checkPowerShellCommand({
+                command: `Remove-Item -Recurse ${character}$target${character}`,
+                cwd: fixtureRoot,
+              },);
+              expect(result.violation?.kind,).toBe('literal-rm-path',);
+            },
+          },);
         },),
       ],
     },),

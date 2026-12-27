@@ -1,8 +1,8 @@
 /**
  Reads why a PowerShell deletion target collapsed to a broader path.
  
- Windows drive roots and drive-level top-level folders are checked here
- alongside the shared collapse rules, with both separator kinds normalized.
+ Windows drive roots are checked here alongside the shared collapse rules,
+ with both separator kinds normalized.
  
  @module
  */
@@ -11,7 +11,6 @@ import {
   type CollapsedTargetReason,
   collapsedTargetReason,
   NOT_COLLAPSED,
-  withoutTrailingSeparators,
 } from './deletion-target-collapse.ts';
 
 //region Target collapse
@@ -40,11 +39,6 @@ const DRIVE_ROOT_LENGTH = 'C:'.length;
  Length of a Windows drive root with its separator such as `C:/`.
  */
 const DRIVE_ROOT_WITH_SEPARATOR_LENGTH = 'C:/'.length;
-
-/**
- Shortest Windows drive path that names a folder below the drive root.
- */
-const DRIVE_TOP_LEVEL_MINIMUM_LENGTH = 'C:/x'.length;
 
 /**
  Reports whether one character is an ASCII drive letter.
@@ -93,32 +87,6 @@ function isWindowsDriveRoot(value: string,): boolean {
 }
 
 /**
- Reports whether a normalized path is one folder directly under a drive root.
- 
- @param value - path without trailing separators
- 
- @returns whether the path is such a drive-level folder
- 
- @example
- ```ts
- isWindowsDriveTopLevelFolder('C:/Users'); // true
- ```
- */
-function isWindowsDriveTopLevelFolder(value: string,): boolean {
-  if ((value.length < DRIVE_TOP_LEVEL_MINIMUM_LENGTH)
-    || (!isWindowsDriveRoot(value.slice(
-      0,
-      DRIVE_ROOT_WITH_SEPARATOR_LENGTH,
-    ),)))
-    return false;
-  /**
-   Path text after the drive and its separator.
-   */
-  const belowDrive = value.slice(DRIVE_ROOT_WITH_SEPARATOR_LENGTH,);
-  return (belowDrive.length > 0) && (!belowDrive.includes(SEPARATOR,));
-}
-
-/**
  Reads why a PowerShell deletion target names more than the path it looks like.
  
  @param value - target value after quote removal
@@ -164,8 +132,6 @@ export function powerShellCollapsedTargetReason({
   },);
   if (sharedReason !== NOT_COLLAPSED)
     return sharedReason;
-  if (isWindowsDriveTopLevelFolder(withoutTrailingSeparators(normalized,),))
-    return 'a top-level folder';
   return NOT_COLLAPSED;
 }
 

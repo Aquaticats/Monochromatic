@@ -9,6 +9,7 @@
  */
 
 import type { PowerShellWordToken, } from './powershell-token-types.ts';
+import { isPowerShellQuote, } from './powershell-quote-characters.ts';
 import { readPowerShellTokens, } from './powershell-tokens.ts';
 import type {
   ReadSink,
@@ -89,10 +90,10 @@ export function powerShellProgramName(word: string,): string {
  ```
  */
 export function startsQuoted(source: string,): boolean {
-  return source.startsWith('\'',)
-    || source.startsWith('"',)
-    || source.startsWith('@\'',)
-    || source.startsWith('@"',);
+  if (isPowerShellQuote(source.charAt(0,),))
+    return true;
+  return (source.charAt(0,) === '@')
+    && isPowerShellQuote(source.charAt(1,),);
 }
 
 /**

@@ -21,12 +21,18 @@ import {
 import { lastPathSegment, } from './executable-path-words.ts';
 import type { LiteralRmPathFinding, } from './literal-rm-path-finding.ts';
 import { NOT_COLLAPSED, } from './deletion-target-collapse.ts';
+import { isOnADriveWithoutFiles, } from './powershell-drives-without-files.ts';
 import { powerShellCollapsedTargetReason, } from './powershell-deletion-collapse.ts';
 
 /**
  Sentinel returned when a deletion target breaks no rule.
  */
 const NO_TARGET_FINDING: unique symbol = Symbol('deletion target breaks no literal-path rule',);
+
+/**
+ Sentinel returned when a Remove-Item parameter is one this table does not know.
+ */
+const UNKNOWN_REMOVE_ITEM_TARGETS: unique symbol = Symbol('an unknown Remove-Item parameter leaves the command alone',);
 
 //region Constants
 
@@ -40,39 +46,65 @@ const REMOVE_ITEM_NAMES: ReadonlySet<string> = new Set([
   'del',
   'erase',
   'rd',
-  'rm',
-  'rmdir',
 ]);
 
 /**
- Remove-Item parameters whose next word is a path the command deletes.
+ Remove-Item switch parameters that take no value, without their dashes, lower-cased.
  */
-const REMOVE_ITEM_PATH_PARAMETERS: ReadonlySet<string> = new Set([
-  '-literalpath',
-  '-lp',
-  '-path',
-]);
+const REMOVE_ITEM_SWITCH_PARAMETERS: readonly string[] = [
+  'confirm',
+  'debug',
+  'force',
+  'recurse',
+  'verbose',
+  'whatif',
+];
 
 /**
- Remove-Item parameters whose next word is a value but not a path to delete.
+ Remove-Item aliases that name a deleted path, lower-cased.
  */
-const REMOVE_ITEM_VALUE_PARAMETERS: ReadonlySet<string> = new Set([
-  '-credential',
-  '-erroraction',
-  '-errorvariable',
-  '-exclude',
-  '-filter',
-  '-include',
-  '-informationaction',
-  '-informationvariable',
-  '-outbuffer',
-  '-outvariable',
-  '-pipelinevariable',
-  '-progressaction',
-  '-stream',
-  '-warningaction',
-  '-warningvariable',
-]);
+const REMOVE_ITEM_PATH_PARAMETER_ALIASES: readonly string[] = [
+  'lp',
+];
+
+/**
+ Remove-Item parameters whose next word is a path the command deletes, without their dashes.
+ */
+const REMOVE_ITEM_PATH_PARAMETERS: readonly string[] = [
+  'literalpath',
+  'path',
+];
+
+/**
+ Remove-Item parameters whose next word is a value but not a path to delete, without their dashes.
+ */
+const REMOVE_ITEM_VALUE_PARAMETERS: readonly string[] = [
+  'credential',
+  'erroraction',
+  'errorvariable',
+  'exclude',
+  'filter',
+  'include',
+  'informationaction',
+  'informationvariable',
+  'outbuffer',
+  'outvariable',
+  'pipelinevariable',
+  'progressaction',
+  'stream',
+  'warningaction',
+  'warningvariable',
+];
+
+/**
+ Every Remove-Item parameter name this table knows, for unambiguous prefix matching.
+ */
+const REMOVE_ITEM_PARAMETER_NAMES: readonly string[] = [
+  ...REMOVE_ITEM_SWITCH_PARAMETERS,
+  ...REMOVE_ITEM_PATH_PARAMETERS,
+  ...REMOVE_ITEM_VALUE_PARAMETERS,
+  ...REMOVE_ITEM_PATH_PARAMETER_ALIASES,
+];
 
 /**
  Word that ends a command's own options, after which every word is a target.
@@ -80,6 +112,82 @@ const REMOVE_ITEM_VALUE_PARAMETERS: ReadonlySet<string> = new Set([
 const OPTIONS_TERMINATOR = '--';
 
 //endregion Constants
+
+//region Parameters
+
+/**
+ What one Remove-Item parameter name selects.
+ */
+type RemoveItemParameter =
+  | {
+    /**
+     A switch that takes no value.
+     */
+    readonly kind: 'switch';
+  }
+  | {
+    /**
+     A parameter that takes a value.
+     */
+    readonly kind: 'value';
+    /**
+     Whether its value names a deleted path.
+     */
+    readonly isPath: boolean;
+  };
+
+/**
+ Resolves one Remove-Item parameter name, including an unambiguous shortened prefix.
+
+ @param rawName - parameter name without its leading dash, lower-cased
+
+ @returns what the parameter selects, or undefined when the table does not know it
+
+ @example
+ ```ts
+ resolveRemoveItemParameter('rec'); // switch
+ resolveRemoveItemParameter('exc'); // value, not a path
+ ```
+ */
+function resolveRemoveItemParameter(rawName: string,): RemoveItemParameter | undefined {
+  if (rawName.length === 0)
+    return undefined;
+  if (REMOVE_ITEM_SWITCH_PARAMETERS.includes(rawName,))
+    return { kind: 'switch', };
+  if (REMOVE_ITEM_PATH_PARAMETER_ALIASES.includes(rawName,)
+    || REMOVE_ITEM_PATH_PARAMETERS.includes(rawName,))
+    return {
+      kind: 'value',
+      isPath: true,
+    };
+  if (REMOVE_ITEM_VALUE_PARAMETERS.includes(rawName,))
+    return {
+      kind: 'value',
+      isPath: false,
+    };
+  /**
+   Known parameter names that start with the written prefix.
+   */
+  const matches = REMOVE_ITEM_PARAMETER_NAMES
+    .filter(function startsWithPrefix(name,): boolean {
+      return name.startsWith(rawName,);
+    },);
+  if (matches.length !== 1)
+    return undefined;
+  /**
+   The one parameter name the prefix resolved to.
+   */
+  const matched = matches[0] ?? '';
+  if (REMOVE_ITEM_SWITCH_PARAMETERS.includes(matched,))
+    return { kind: 'switch', };
+  return {
+    kind: 'value',
+    isPath: REMOVE_ITEM_PATH_PARAMETERS.includes(matched,)
+      || REMOVE_ITEM_PATH_PARAMETER_ALIASES.includes(matched,),
+  };
+}
+
+//endregion Parameters
 
 //region Command reads
 
@@ -124,17 +232,20 @@ function innermostWordTokens(words: readonly PowerShellWordToken[],): readonly P
 
 /**
  Reads the path words one Remove-Item call names.
- 
+
+ A parameter this table does not know leaves the whole command alone,
+ because the reader cannot tell which word is a path.
+
  @param arguments_ - words after the program word
- 
- @returns path tokens the call would delete
- 
+
+ @returns path tokens the call would delete, or the unknown sentinel
+
  @example
  ```ts
  removeItemTargets([{ value: '-Recurse', source: '-Recurse', ... }]);
  ```
  */
-function removeItemTargets(arguments_: readonly PowerShellWordToken[],): readonly PowerShellWordToken[] {
+function removeItemTargets(arguments_: readonly PowerShellWordToken[],): readonly PowerShellWordToken[] | typeof UNKNOWN_REMOVE_ITEM_TARGETS {
   /**
    Path tokens collected so far.
    */
@@ -161,22 +272,32 @@ function removeItemTargets(arguments_: readonly PowerShellWordToken[],): readonl
         continue;
       }
       if (lowerValue.startsWith('-',) && (lowerValue.length > 1)) {
-        if (REMOVE_ITEM_PATH_PARAMETERS.has(lowerValue,)) {
-          /**
-           Path word following a path parameter.
-           */
-          const valueWord = arguments_[index + 1];
-          if (valueWord !== undefined) {
-            targets.push(valueWord,);
-            index += 1;
-          }
+        /**
+         Offset of the colon separating parameter from value, or -1 when absent.
+         */
+        const colonOffset = lowerValue.indexOf(':',);
+        /**
+         Parameter name without its leading dash and colon value.
+         */
+        const rawName = (colonOffset === (-1))
+          ? lowerValue.slice(1,)
+          : lowerValue.slice(
+            1,
+            colonOffset,
+          );
+        /**
+         What the parameter selects, when this table knows it.
+         */
+        const parameter = resolveRemoveItemParameter(rawName,);
+        if (parameter === undefined)
+          return UNKNOWN_REMOVE_ITEM_TARGETS;
+        if (parameter.kind === 'switch')
           continue;
-        }
-        if ((lowerValue.startsWith('-path:',)
-          || lowerValue.startsWith('-literalpath:',)
-          || lowerValue.startsWith('-lp:',))) {
+        if (colonOffset !== (-1)) {
+          if (!parameter.isPath)
+            continue;
           /**
-           Offset of the colon separating parameter from value in source and value.
+           Offset of the colon in the source spelling.
            */
           const sourceColon = word.source
             .indexOf(':',);
@@ -185,24 +306,30 @@ function removeItemTargets(arguments_: readonly PowerShellWordToken[],): readonl
            */
           const valueColon = word.value
             .indexOf(':',);
-          /**
-           Parameter prefix length for the literal text slice.
-           */
-          const colonIndex = valueColon;
           targets.push({
             ...word,
             source: sourceColon === (-1) ? word.source : word.source
               .slice(sourceColon + 1,),
             value: valueColon === (-1) ? word.value : word.value
               .slice(valueColon + 1,),
-            literalText: (colonIndex === (-1)) ? '' : word.literalText
-              .slice(colonIndex + 1,),
+            literalText: (valueColon === (-1)) ? '' : word.literalText
+              .slice(valueColon + 1,),
             expands: word.expands,
           },);
           continue;
         }
-        if (REMOVE_ITEM_VALUE_PARAMETERS.has(lowerValue,))
+        if (!parameter.isPath) {
           index += 1;
+          continue;
+        }
+        /**
+         Path word following a path parameter.
+         */
+        const valueWord = arguments_[index + 1];
+        if (valueWord !== undefined) {
+          targets.push(valueWord,);
+          index += 1;
+        }
         continue;
       }
     }
@@ -391,7 +518,16 @@ export function findPowerShellDeletionFindings({
      */
     let targets: readonly PowerShellWordToken[] = [];
     if (REMOVE_ITEM_NAMES.has(programName,)) {
-      targets = removeItemTargets(arguments_,);
+      /**
+       Remove-Item targets read from the command, or the unknown sentinel.
+       */
+      const removeTargets = removeItemTargets(arguments_,);
+      if (removeTargets === UNKNOWN_REMOVE_ITEM_TARGETS)
+        continue;
+      targets = removeTargets
+        .filter(function canBeAFile(target,): boolean {
+          return !isOnADriveWithoutFiles(target.value,);
+        },);
     }
     else {
       /**
