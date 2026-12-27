@@ -60,6 +60,9 @@ const { scratchRoot, } = await import(
   '../../../test-harness/core/src/scratch-root.ts',
 );
 
+// The suite starts this program; the import keeps a change to it or a file it imports selecting this package's scan tests.
+await import('../../../monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts',);
+
 export type {
   GitlinkRequest,
   LinkRequest,
