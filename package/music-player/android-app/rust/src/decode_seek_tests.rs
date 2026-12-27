@@ -374,7 +374,7 @@ fn every_place_in_halves_aac_lands_on_its_tone() {
         } else {
             in_order_crossings as f64 * rate / in_order_window.len() as f64 / 2.0
         };
-        if (hz - expected).abs() > 80.0 {
+        if (hz - expected).abs() > 30.0 {
             bad.push(format!(
                 "at {place} s: {hz:.1} Hz instead of {expected:.0} Hz (in order: {in_order_hz:.1} Hz)"
             ));
