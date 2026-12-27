@@ -15,7 +15,7 @@ use super::{
     UnmountedCloneSeams,
     standing_at_an_unmounted_clone,
 };
-use super::super::refusing_a_command_in_the_folder_of_an_unfinished_add::Standing;
+use super::super::unfinished_add_recovery_slots::Standing;
 use crate::converting_the_main_checkout::single_owner_claim::BusyOwner;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
