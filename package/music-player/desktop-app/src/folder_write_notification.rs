@@ -284,7 +284,6 @@ impl FolderWriteNotifier {
         // ```ts
         // const copy = folder;
         // ```
-        std::thread::sleep(std::time::Duration::from_secs(9));
         let copied = folder.to_path_buf();
         // What:     `thread.send(Input::Report { ... })` queues the folder and cloned notice.
         // Why:      `notice.clone()` copies the decided text into the worker's message.
