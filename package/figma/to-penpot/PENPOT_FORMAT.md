@@ -165,7 +165,7 @@ This is the core data model.
 
 ### Type-specific fields
 
-**frame**:
+frame:
 `shapes` (child IDs),
 `hideFillOnExport`,
 `showContent`,
@@ -186,37 +186,37 @@ layout fields (`layout`,
 constraints (`constraintsH`,
 `constraintsV`)
 
-**group**:
+group:
 `shapes` (child IDs),
 `maskedGroup` (bool)
 
-**bool**:
+bool:
 `shapes` (child IDs),
 `boolType` ("union"|"difference"|"exclude"|"intersection"),
 `content` (SVG path data string)
 
-**rect**:
+rect:
 `r1`-`r4` (individual corner radii)
 
-**circle**:
+circle:
 no extra fields (x/y/width/height + selrect suffice)
 
-**path**:
+path:
 `content` (SVG path data string),
 `growType` ("auto-width"|"auto-height"|"fixed"),
 `strokeCapStart`,
 `strokeCapEnd`
 
-**text**:
+text:
 `content` (rich text tree),
 `growType`,
 `positionData` (array),
 text layout fields
 
-**image**:
+image:
 `metadata` object with `{ name, width, height, mtype, id }`
 
-**svg-raw**:
+svg-raw:
 `content` (parsed XML tree `{tag, attrs, content}`),
 `svgAttrs`,
 `svgViewbox`,
