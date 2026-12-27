@@ -64,6 +64,16 @@ export const ZED_DISKS_READ_SHA256 =
 export const ZED_SUITE_START_FILE = '/root/zed-apparmor-since';
 
 /**
+ The variable that selects the red control: the local rules without the two origin snapshot folder lines.
+ */
+export const ZED_CONTROL_VARIABLE = 'CLI_GIT_ZFS_APPARMOR_CONTROL';
+
+/**
+ The value naming the control that takes the origin snapshot folder lines out, as the incident of 2026-12-26 had them.
+ */
+export const ZED_CONTROL_WITHOUT_ORIGIN_SNAPSHOT_RULES = 'without-origin-snapshot-rules';
+
+/**
  Fill the local rules for one guest's checkout and account.
 
  @param rules - the repository template text with `__CHECKOUT_PATH__` and `__ACCOUNT_HOME__`
@@ -87,6 +97,29 @@ export function fillZedLocalRules({
 }
 
 /**
+ Take the two origin snapshot folder lines out of rules text for the control that must be red without them.
+
+ @param rules - filled local rules
+ @param control - value of the control variable, or empty text
+
+ @returns the rules with both folder lines dropped when the control names it, otherwise unchanged
+ */
+export function applyZedControl(
+  rules: string,
+  control: string = process.env[ZED_CONTROL_VARIABLE] ?? '',
+): string {
+  if (control !== ZED_CONTROL_WITHOUT_ORIGIN_SNAPSHOT_RULES)
+    return rules;
+  return rules
+    .split('\n',)
+    .filter(function keeps(line: string,): boolean {
+      return (!line.includes('git-worktree-clone-mount-sweeps/origin-snapshots/{,**} rwlk,'))
+        && (!line.includes('git-worktree-origin-snapshot-mount-results/{,**} rwlk,'));
+    },)
+    .join('\n',);
+}
+
+/**
  The guest shell lines that install the packaged `zed` profile with the filled-in local rules in enforce mode.
  They write only inside the guest, under `/etc/apparmor.d`, and refuse if the profile does not answer `enforce`.
 
@@ -95,6 +128,7 @@ export function fillZedLocalRules({
  @returns shell lines for one guest script
  */
 export function installZedProfileLines(rulesText: string,): readonly string[] {
+  const rules = applyZedControl(rulesText,);
   return [
     'set -eu',
     'mkdir --parents /etc/apparmor.d/local /etc/apparmor.d/abstractions',
@@ -109,7 +143,7 @@ export function installZedProfileLines(rulesText: string,): readonly string[] {
     // Ubuntu's AppArmor tunables lack these variables that the apparmor.d profile and its abstraction use.
     'grep --quiet "^@{bin}=" /etc/apparmor.d/tunables/multiarch.d/site.local 2>/dev/null || printf \'%s\\n\' \'@{bin}=/{,usr/}bin\' \'@{tmp}=/tmp/ /tmp/user/@{uid}/\' \'@{pci}=pci@{hex4}:@{hex2}/**/\' >> /etc/apparmor.d/tunables/multiarch.d/site.local',
     'cat > /etc/apparmor.d/local/zed <<\'ZED_LOCAL_EOF\'',
-    rulesText.trimEnd(),
+    rules.trimEnd(),
     'ZED_LOCAL_EOF',
     'apparmor_parser --replace --skip-cache /etc/apparmor.d/zed',
     'grep --line-regexp \'zed (enforce)\' /sys/kernel/security/apparmor/profiles',

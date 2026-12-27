@@ -53,6 +53,8 @@ import {
   ZED_DISKS_READ_URL,
   ZED_PROFILE_SHA256,
   ZED_PROFILE_URL,
+  ZED_CONTROL_WITHOUT_ORIGIN_SNAPSHOT_RULES,
+  applyZedControl,
   fillZedLocalRules,
   installZedProfileLines,
   refuseZedDenialsLines,
@@ -517,6 +519,11 @@ function writeDevToolsImageFiles(trees: { readonly devToolsRoot: string; readonl
   ok(check.includes('apparmor="DENIED".*profile="zed"'), 'the check reads only zed refusals',);
   ok(check.includes('AppArmor refused'), 'a refusal is printed in words',);
   ok(!check.includes('--since'), 'the check does not read from a fixed date',);
+  const minus = applyZedControl(rules, ZED_CONTROL_WITHOUT_ORIGIN_SNAPSHOT_RULES,);
+  ok(!minus.includes('git-worktree-clone-mount-sweeps/origin-snapshots/{,**} rwlk,'), 'the control takes the origin snapshots folder line out',);
+  ok(!minus.includes('git-worktree-origin-snapshot-mount-results/{,**} rwlk,'), 'the control takes the results folder line out',);
+  ok(minus.includes('mount -> @{run}/git-worktree-clone-mount-sweeps/origin-snapshots/**,'), 'the control keeps the mount line',);
+  strictEqual(rules.trim(), applyZedControl(rules, 'other',).trim(), 'no control leaves the rules unchanged',);
 }
 
 //endregion The claims
