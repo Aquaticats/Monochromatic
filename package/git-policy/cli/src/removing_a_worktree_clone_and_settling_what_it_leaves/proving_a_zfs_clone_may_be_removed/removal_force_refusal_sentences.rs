@@ -28,6 +28,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     WhatThePlanCouldNotDo,
     WhatThisRunDidToTheClone,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_slot_identity_stop_sentence::the_slot_identity_stop_sentence;
 
 /// What:
 ///  The sentence one refusal prints when a force count decided it.
@@ -42,6 +43,13 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 /// ```
 pub(super) fn forced_refusal_sentence(stop: &RemovalStop) -> Option<String> {
     return match stop {
+        RemovalStop::UnmountFailed {
+            step,
+            said,
+        } if step == "slot-identity" => Some(the_slot_identity_stop_sentence(
+            step.as_str(),
+            said.as_str(),
+        )),
         // What: a plan whose own bytes refuse offers one force, and a folder this run could not make or a plan it could not publish offers none.
         // Why: one force goes past a plan it cannot read, and no force count passes this route's own write of one, so a sentence that
         //  offered a force there would send a person to the command they just ran (issue 6671).

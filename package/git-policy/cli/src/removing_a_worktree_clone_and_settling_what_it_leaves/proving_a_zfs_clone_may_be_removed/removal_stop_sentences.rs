@@ -334,12 +334,6 @@ impl RemovalStop {
             RemovalStop::UnmountFailed {
                 step,
                 said,
-            } if step == "slot-identity" => format!(
-                "the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan and before the forced act is asked. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: run the removal again, or run `git monochromatic-git-policy-cli cancel-worktree-removal <slot>` to request the mount back."
-            ),
-            RemovalStop::UnmountFailed {
-                step,
-                said,
             } => format!(
                 "the unmount step `{step}` did not prove the clone absent ({said}), so the removal stops before it records a destruction plan and before the forced act is asked. Nothing was destroyed, every snapshot and bookmark stands, and the clone either stays where the step left it or stands at its slot again. Ways forward: find what holds the clone, release it, and run the removal again. The commonest holder is a process of this command's own mount namespace whose working directory or open file is inside the clone, such as a shell standing in the slot: no read of this release names one, and no force count ends one, so leaving that folder or ending that job is what frees this unmount. Two forces end the holders a fresh all-namespace scan names in another mount namespace, and that act runs only after this step has proved the clone unmounted, so no force count reaches the holder that stopped this unmount."
             ),

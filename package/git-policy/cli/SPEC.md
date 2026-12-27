@@ -8391,7 +8391,9 @@ and `README.md`'s passage says the same in a person's words):
   plan or no plan,
   because a Git command can mount a clone back after an earlier removal was killed.
   An unmounted resume goes on when the clone's standing desired-state request is an unmount request,
-  loss or no loss;
+  loss or no loss:
+  any unmount request proves no mount request asked for the clone back while the standing plan still records the removal's unmount,
+  so a kill on either side of the plan and request writes leaves the next repeat able to finish;
   when the standing request is a mount
   or cannot be read,
   the clone may hold work nobody has read and the removal refuses with the sentence of an unmounted clone.
@@ -13371,8 +13373,7 @@ mount of the clone or at the slot,
 or when the clone is mounted nowhere and a destruction plan for it stands;
 the plan is read only through descriptors root opened itself under the account's owner and mode
 rules (a private `0700` folder and `0600` file of the checkout's account,
-no link and no mount
-boundary followed),
+no link and no mount boundary followed),
 parsed by the plan grammar and naming the verified clone's dataset name,
 GUID and canonical slot,
 and it answers `done` only while the clone is mounted nowhere so it never authorizes an unmount a

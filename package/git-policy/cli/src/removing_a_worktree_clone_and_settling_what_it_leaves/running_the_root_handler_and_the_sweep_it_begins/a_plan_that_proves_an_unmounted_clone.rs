@@ -75,10 +75,14 @@ fn an_owned_private_plan_folder(
     held: &std::fs::File,
     account_owner: u32,
 ) -> bool {
-    return an_owned_directory(held, account_owner)
-        && held
-            .metadata()
-            .is_ok_and(|facts| facts.mode() & 0o7777 == PRIVATE_DIRECTORY_MODE);
+    return match held.metadata() {
+        Ok(facts) => {
+            facts.is_dir()
+                && facts.uid() == account_owner
+                && facts.mode() & 0o7777 == PRIVATE_DIRECTORY_MODE
+        }
+        Err(_error) => false,
+    };
 }
 
 /// What:
