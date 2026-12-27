@@ -26,6 +26,10 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `store status` checks a downloaded archive against the lock,
   `store prune` deletes what a store keeps no more,
   and `cache delete` cleans cargo's registry cache.
+- `allow` shows the folders a checkout's list adds to `PATH`,
+  asks,
+  and records that this computer allows the list,
+  while `forbid` takes that allowance back.
 - `setup` writes the two user units that start one store's cleanup pass.
 
 Every command that reads a plan,
@@ -174,6 +178,72 @@ The same applies to macOS,
 project releases,
 SDKs and tools with environment or setup requirements.
 See the [selection rules](../../../doc/decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500).
+
+## Folders a checkout adds to PATH
+
+`chromapm install` writes one list of folders for a checkout,
+`<checkout>/.chromapm/environment.list`.
+It is plain text:
+one folder to a line,
+relative to the checkout,
+in `PATH` order.
+A shell reads it line by line without `jq`,
+without a regular expression and without starting a program,
+and the lines hold no comments and no blank lines.
+The writer replaces the file in one step,
+through a temporary beside it and a rename,
+only when its bytes change.
+It never writes a folder outside the checkout,
+a folder holding a line break,
+or one holding a colon.
+
+A checkout's plan names folders that are not chromapm's own in `environment.folders`,
+a list of checkout-relative paths.
+One whole `/`-separated segment may be `*`,
+which stands for the existing folders at that position,
+sorted by name.
+`package/*/*/node_modules/.bin` names this repository's package command folders.
+
+```jsonc
+// chromapm.plan.jsonc
+{
+  "schemaVersion": 1,
+  "tools": {},
+  "environment": {
+    "folders": ["scripts", "package/*/*/node_modules/.bin"],
+  },
+}
+```
+
+A project without tools may hold only the `environment` part,
+and may leave `tools` out.
+When the plan declares at least one tool,
+chromapm's own command folder,
+`.cache/chromapm-bin`,
+stands first in the list without the plan naming it.
+A folder named literally is left out while it does not exist;
+a `*` matches only existing folders.
+
+What this computer allows is kept in the person's state folder,
+`${XDG_STATE_HOME:-$HOME/.local/state}/monochromatic-dev/allowed-lists`.
+Each line of that file holds the SHA-256 hash of the list's exact bytes,
+a tab,
+and the physical path of the checkout:
+`<hash><tab><absolute checkout path>`.
+`chromapm install` records the list it just wrote,
+so running `install` in a checkout allows that checkout's list.
+A list that came with a downloaded project and was not written by `install` here is not recorded,
+so its folders do not follow `cd` until a person allows it.
+`chromapm allow` shows every folder in the list in plain words,
+asks for a yes or no answer,
+and records the hash and the checkout path on a yes;
+`chromapm allow --yes` answers for a script without asking.
+`chromapm forbid` removes every record of this checkout,
+whatever hash its list had when it was allowed.
+pnpm has no verb for allowing or forbidding a folder list,
+so these two names stand outside the pnpm-named verbs.
+This does not protect against a program that already runs as the person,
+which can change the list or this record itself.
 
 ## The C library the Linux archive needs
 
