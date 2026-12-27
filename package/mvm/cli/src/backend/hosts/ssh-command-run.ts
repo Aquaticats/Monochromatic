@@ -373,7 +373,7 @@ export async function runOnHostLines({
    Folder sockets and message files stand in, when one can be used.
    */
   const folder = await hostSocketFolder();
-  if (folder === NO_HOST_SOCKET_FOLDER) {
+  if ((typeof folder) !== 'string') {
     throw new Error('no runtime folder can hold SSH message files: set XDG_RUNTIME_DIR to an absolute path',);
   }
   /**

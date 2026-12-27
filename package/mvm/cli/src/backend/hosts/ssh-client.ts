@@ -284,11 +284,20 @@ export async function runHostSshStream({
     child.stdin.end(input,);
   }
   /**
+   Closes this call's local stream ends and kills its ssh process.
+   */
+  function stopReading(): void {
+    child.stdin?.destroy();
+    child.stdout?.destroy();
+    child.stderr?.destroy();
+  }
+  /**
    Turns this call around when the abort signal fires.
    */
   function onAbort(): void {
     aborted.flag = true;
     child.kill('SIGKILL',);
+    stopReading();
   }
   signal?.addEventListener(
     'abort',
@@ -301,16 +310,50 @@ export async function runHostSshStream({
    Exit status Node reports when ssh closes.
    */
   const closed = await new Promise<number | undefined>(function closedPromise(resolve,) {
+    /**
+     Whether this promise already answered.
+     */
+    const settled = { flag: false, };
+    /**
+     Timer that stops waiting for a stream a kept connection's master process
+     still holds open after ssh itself exited or was stopped.
+     */
+    let exitTimer: ReturnType<typeof setTimeout> | undefined;
+    /**
+     Answers this promise once.
+
+     @param code - exit status ssh reported, when any
+     */
+    function settle(code: number | undefined,): void {
+      if (settled.flag)
+        return;
+      settled.flag = true;
+      if (exitTimer !== undefined)
+        clearTimeout(exitTimer,);
+      resolve(code,);
+    }
     child.once(
       'close',
       function onClose(code: number | null,): void {
-        resolve(code ?? undefined,);
+        settle(code ?? undefined,);
+      },
+    );
+    child.once(
+      'exit',
+      function onExit(code: number | null,): void {
+        exitTimer = setTimeout(
+          function stopWaitingForPipes(): void {
+            stopReading();
+            settle(code ?? undefined,);
+          },
+          300,
+        );
       },
     );
     child.once(
       'error',
       function onError(): void {
-        resolve(undefined,);
+        settle(undefined,);
       },
     );
   },);

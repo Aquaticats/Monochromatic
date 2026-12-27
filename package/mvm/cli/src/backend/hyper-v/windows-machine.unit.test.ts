@@ -1121,7 +1121,7 @@ await describe({
               root: world.root,
               state: world.state,
             },),
-            MVM_HOST_COMMAND_TIMEOUT_MS: '300',
+            MVM_HOST_COMMAND_TIMEOUT_MS: '1000',
           },
           async () => {
             await makeBase();
@@ -1151,7 +1151,7 @@ await describe({
                   text: 'err: ü\n',
                 },
               ],
-              windowsExecSilentMs: 600,
+              windowsExecSilentMs: 1500,
             },);
             const arrivals: {
               readonly at: number;

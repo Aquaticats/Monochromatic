@@ -273,7 +273,7 @@ export function windowsMachineStopScript({
     '$ErrorActionPreference = \'Stop\'',
     ...windowsSessionOpenStatements({ machineId, },),
     'try {',
-    `  Invoke-Command -Session $mvmSession -ArgumentList ${String(pid,)} -ScriptBlock { param($mvmPid) Stop-Process -Id $mvmPid -Force -ErrorAction SilentlyContinue } -ErrorAction Stop | Out-Null`,
+    `  Invoke-Command -Session $mvmSession -ArgumentList ${String(pid,)} -ScriptBlock { param($mvmPid) & taskkill.exe /PID $mvmPid /T /F 2>$null | Out-Null; Stop-Process -Id $mvmPid -Force -ErrorAction SilentlyContinue } -ErrorAction Stop | Out-Null`,
     '  Write-Output \'STOPPED\'',
     '} finally {',
     `  ${sessionCloseStatement()}`,
