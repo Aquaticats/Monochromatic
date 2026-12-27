@@ -113,22 +113,38 @@ jobs:
                 }
               }
               $path = Join-Path $folder $name
-              Start-Explorer "/select,`"$path`""
-              $selected = @()
-              for ($i = 0; $i -lt 40; $i++) {
-                $selected = @(Get-Selected $folder)
-                if ($selected.Count -gt 0) { break }
-                Start-Sleep -Milliseconds 250
+              $forms = @(
+                @{ Label = 'bare'; Text = "/select,$path" },
+                @{ Label = 'quoted'; Text = "/select,`"$path`"" }
+              )
+              $matched = $false
+              foreach ($form in $forms) {
+                Close-Explorer
+                if ($case -eq 'other') {
+                  Start-Explorer "`"$other`""
+                  Start-Sleep -Milliseconds 800
+                }
+                Start-Explorer $form.Text
+                $selected = @()
+                for ($i = 0; $i -lt 40; $i++) {
+                  $selected = @(Get-Selected $folder)
+                  if ($selected.Count -gt 0) { break }
+                  Start-Sleep -Milliseconds 250
+                }
+                $shellAll = New-Object -ComObject Shell.Application
+                $shownPaths = @()
+                foreach ($w in @($shellAll.Windows())) { try { $shownPaths += [string]$w.Document.Folder.Self.Path } catch {} }
+                Write-Output "CASE=$case FORM=$($form.Label) NAME=$name SELECTED=$($selected -join '|') FOLDERS=$($shownPaths -join '|')"
+                if ($selected.Count -eq 1 -and $selected[0] -eq $path) {
+                  $matched = $true
+                  if ($name -in @('song 000 space.mp3', 'song,000,comma.mp3', '日本語の歌 000.mp3')) {
+                    $label = if ($name -like '*space*') { 'space' } elseif ($name -like '*comma*') { 'comma' } else { 'japanese' }
+                    Take-Shot "$case-$($form.Label)-$label.png"
+                  }
+                  break
+                }
               }
-              $shellAll = New-Object -ComObject Shell.Application
-              $shownPaths = @()
-              foreach ($w in @($shellAll.Windows())) { try { $shownPaths += [string]$w.Document.Folder.Self.Path } catch {} }
-              Write-Output "CASE=$case NAME=$name SELECTED=$($selected -join '|') FOLDERS=$($shownPaths -join '|')"
-              if ($selected.Count -ne 1 -or $selected[0] -ne $path) { throw "not selected: $case $name -> $($selected -join '|')" }
-              if ($name -in @('song 000 space.mp3', 'song,000,comma.mp3', '日本語の歌 000.mp3')) {
-                $label = if ($name -like '*space*') { 'space' } elseif ($name -like '*comma*') { 'comma' } else { 'japanese' }
-                Take-Shot "$case-$label.png"
-              }
+              if (-not $matched) { throw "not selected: $case $name" }
             }
           }
           Close-Explorer
