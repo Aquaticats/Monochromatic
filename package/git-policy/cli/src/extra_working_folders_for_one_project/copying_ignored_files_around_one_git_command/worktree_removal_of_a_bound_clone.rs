@@ -595,9 +595,7 @@ pub fn the_removal_with(
         };
         if !standing_is_the_plans_unmount {
             return Some(BoundSlotRemovalAnswer {
-                stderr: with_set_aside(format!(
-                    "the removal of `{slot}` did not resume its standing plan, because the clone's standing request is a mount, cannot be read, or belongs to another run, so the clone may hold new work nobody has read. Nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` from the main checkout to mount the clone back and inspect it, then run this removal again, or use `git worktree remove --force -- {slot}` to discard the clone's contents."
-                )),
+                stderr: with_set_aside(an_unmounted_clones_sentence(slot.as_str())),
                 code: REFUSED_EXIT_CODE,
             });
         }

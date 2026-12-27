@@ -8409,7 +8409,7 @@ and `README.md`'s passage says the same in a person's words):
   when the standing request is a mount,
   cannot be read,
   or belongs to another run,
-  the clone may hold work nobody has read and the removal refuses.
+  the clone may hold work nobody has read and the removal refuses with the sentence of an unmounted clone.
   Whoever mounts a clone back takes a plan that witnessed nothing out of effect first,
   so a later removal starts fresh;
   a plan that records a loss stays,

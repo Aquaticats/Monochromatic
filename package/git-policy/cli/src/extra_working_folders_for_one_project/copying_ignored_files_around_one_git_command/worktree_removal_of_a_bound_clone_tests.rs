@@ -2428,8 +2428,10 @@ fn a_plan_that_records_a_loss_does_not_resume_while_unmounted() {
     .expect("the unmounted loss plan refuses without force");
     assert_eq!(refusal.code, REFUSED_EXIT_CODE);
     assert!(
-        refusal.stderr.contains("did not resume its standing plan"),
-        "the refusal names the standing request: {}",
+        refusal
+            .stderr
+            .contains("nothing reads whether its worktree holds modified or untracked files"),
+        "the refusal says why nothing was removed: {}",
         refusal.stderr
     );
     assert!(plan.exists(), "the plan stands");
