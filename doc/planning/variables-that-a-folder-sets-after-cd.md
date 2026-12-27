@@ -1,0 +1,83 @@
+# Variables that a folder sets after `cd`
+
+## Status
+
+Being built since 2026-12-27,
+as `package/folder-variables/cli`.
+The owner wrote:
+"Build also a dedicated small cd env var manager anyway.
+In the user wide config file,
+the user specifies which env vars and values (as pairs of regexes) are allowed."
+Everything else here was chosen by Claude.
+
+This changes one sentence of
+[the decision about chromapm and the launcher](../decision/chromapm-adds-folders-to-path-after-cd-and-the-environment-launcher-goes.md):
+"Nothing of ours sets other variables in a terminal."
+Folders on `PATH` stay with chromapm,
+and this program never touches `PATH`.
+
+## What a person sees
+
+A project says what it wants,
+in `.folder-variables.jsonc`:
+
+```jsonc
+// ~/work/some-project/.folder-variables.jsonc
+{
+  "HCLOUD_LOCATION": "nbg1"
+}
+```
+
+The person says once what any project may set,
+in one file for the whole account:
+
+```jsonc
+// ~/.config/folder-variables/allowed.jsonc
+{
+  // Both are regexes, and each has to fit the whole text.
+  "allowed": [
+    { "name": "HCLOUD_LOCATION", "value": "[a-z]{3}[0-9]" },
+    { "name": "NODE_ENV", "value": "development|test" }
+  ]
+}
+```
+
+After `cd` into the project the variable is set,
+and after leaving it is what it was before.
+
+## How it decides
+
+- A variable is set when one pair fits both its name and its value.
+  Nobody is asked about a project,
+  and there is no list of trusted ones:
+  a downloaded project can set only what the person allows to every project.
+- What no pair allows is not set.
+  The terminal says so once and shows the line that would allow exactly this name and this value.
+  The program never writes that line itself.
+- Without the file of the person nothing is ever set.
+  With a mistake in it nothing is set either,
+  and the terminal says where the mistake is.
+- **Some names make programs run other code,**
+  such as `LD_PRELOAD`,
+  `NODE_OPTIONS`,
+  `BASH_ENV`,
+  `EDITOR` and `GIT_SSH_COMMAND`.
+  A pair counts for one of them only when it names it letter by letter.
+  So `.*` does not open that door by accident,
+  and a person who wants it can still say so.
+- `PATH` is not set,
+  and the message says that chromapm adds folders.
+- The nearest file from the current folder upwards counts,
+  and only that one.
+  So a worktree has its own.
+
+## What must hold
+
+- `cd project && command` works in fish,
+  bash and zsh.
+- A variable that the person changed meanwhile stays as they left it.
+- It works beside the hooks of chromapm and of `secret`,
+  whatever order they are loaded in.
+- A prompt without a change starts no program.
+- A program that already runs as the person can change the file of the person.
+  That is not something this protects against.
