@@ -68,9 +68,11 @@ const JOB_CONTROLLERS: readonly string[] = [
 /**
  What writes to `cgroup.subtree_control` enable those controllers.
  */
-const CONTROLLERS_TEXT = `${JOB_CONTROLLERS.map(function enable(controller: string,): string {
-  return `+${controller}`;
-},).join(' ',)}\n`;
+const CONTROLLERS_TEXT = `${JOB_CONTROLLERS
+  .map(function enable(controller: string,): string {
+    return `+${controller}`;
+  },)
+  .join(' ',)}\n`;
 
 /**
  How many passes the step makes over the processes left in the root group: a process can start or exit between reading
@@ -250,6 +252,53 @@ async function rootGroupPids({ cwd }: { readonly cwd: string; },): Promise<reado
 }
 
 /**
+ Moves every process of the root control group into the job's worker child, reading the group's process list afresh
+ after each pass and refusing by name one that still holds processes after {@link MOVE_PASSES} passes.
+
+ @param workerGroup - The child of the job's group that holds the job's processes
+
+ @param cwd - The checkout the step runs in
+
+ @throws {@link StepExitError} With status 1 when a process stays in the root group
+
+ @example
+ ```ts
+ await moveRootProcessesInto({ workerGroup: '/sys/fs/cgroup/github-job/worker', cwd: process.cwd(), },);
+ ```
+ */
+async function moveRootProcessesInto({
+  workerGroup,
+  cwd,
+}: {
+  readonly workerGroup: string;
+  readonly cwd: string;
+},): Promise<void> {
+  /* oxlint-disable eslint/no-await-in-loop, no-restricted-syntax/no-function-root-let -- each process is moved by one write and the list is re-read after each pass, so the remaining processes are one binding updated across passes. */
+  let remaining = await rootGroupPids({ cwd, },);
+  for (let pass = 0; (remaining.length > 0) && (pass < MOVE_PASSES); pass += 1) {
+    for (const pid of remaining) {
+      await asRootQuietly({
+        file: 'tee',
+        args: [join(
+          workerGroup,
+          'cgroup.procs',
+        ),],
+        cwd,
+        input: `${pid}\n`,
+      },);
+    }
+    remaining = await rootGroupPids({ cwd, },);
+  }
+  /* oxlint-enable eslint/no-await-in-loop, no-restricted-syntax/no-function-root-let */
+  if (remaining.length > 0) {
+    failWith({
+      message: `::error::namespace-machine-setup: the processes ${remaining.join(' ',)} could not be moved out of the root control group ${CGROUP_MOUNT} into ${workerGroup} after ${String(MOVE_PASSES,)} passes, and the kernel turns controllers on at the root only while it holds no process. The machine must allow moving the runner's processes there (it needs the namespace-features:container.privileged=true label).`,
+      status: 1,
+    },);
+  }
+}
+
+/**
  Creates the job's control group and gives it to the job's account, then moves every process of the root group into the
  job's worker child and turns on the controllers at the root and for the job's group.
 
@@ -311,32 +360,7 @@ export async function giveControlGroup({
     ],
     cwd,
   },);
-  /**
-   The processes of the root group still to move, read afresh on every pass.
-   */
-  let remaining = await rootGroupPids({ cwd, },);
-  for (let pass = 0; (remaining.length > 0) && (pass < MOVE_PASSES); pass += 1) {
-    /* oxlint-disable eslint/no-await-in-loop -- each process is moved by one write, and a failed write is retried against a fresh list of what the root group still holds. */
-    for (const pid of remaining) {
-      await asRootQuietly({
-        file: 'tee',
-        args: [join(
-          workerGroup,
-          'cgroup.procs',
-        ),],
-        cwd,
-        input: `${pid}\n`,
-      },);
-    }
-    /* oxlint-enable eslint/no-await-in-loop */
-    remaining = await rootGroupPids({ cwd, },);
-  }
-  if (remaining.length > 0) {
-    failWith({
-      message: `::error::namespace-machine-setup: the processes ${remaining.join(' ',)} could not be moved out of the root control group ${CGROUP_MOUNT} into ${workerGroup} after ${String(MOVE_PASSES,)} passes, and the kernel turns controllers on at the root only while it holds no process. The machine must allow moving the runner's processes there (it needs the namespace-features:container.privileged=true label).`,
-      status: 1,
-    },);
-  }
+  await moveRootProcessesInto({ workerGroup, cwd, },);
   await enableControllers({
     path: join(
       CGROUP_MOUNT,
@@ -351,17 +375,26 @@ export async function giveControlGroup({
     ),
     cwd,
   },);
-  for (const group of [jobGroup, workerGroup,]) {
+  for (const group of [
+    jobGroup,
+    workerGroup,
+  ]) {
     /* oxlint-disable eslint/no-await-in-loop -- the paths are one list of sibling entries of the group the kernel refuses to share, and each is one `chown`. */
     await asRoot({
       file: 'chown',
-      args: [owner, group,],
+      args: [
+        owner,
+        group,
+      ],
       cwd,
     },);
     for (const file of WRITABLE_GROUP_FILES) {
       await asRoot({
         file: 'chown',
-        args: [owner, join(group, file,),],
+        args: [
+          owner,
+          join(group, file,),
+        ],
         cwd,
       },);
     }

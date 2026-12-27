@@ -1553,7 +1553,7 @@ await describe({
         expect(run.stderr,).toBe('',);
         const calls = await commandCalls(fixture,);
         expect(calls.filter(function isMove(call: CommandCall,): boolean {
-          return (call.program === 'tee') && call.args[0]?.endsWith('/cgroup.procs',) === true;
+          return (call.program === 'tee') && (call.args[0]?.endsWith('/cgroup.procs',) === true);
         },),).toStrictEqual([],);
         expect(hasCall({
           calls,
