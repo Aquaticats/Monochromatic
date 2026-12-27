@@ -1,6 +1,6 @@
 //! What:
 //! `chromapm allow` and `chromapm forbid`:
-//! show the folders of a checkout's list and ask before recording that this computer allows it,
+//! show the folders of a checkout's list and ask before copying it as allowed on this computer,
 //! or take that allowance back.
 //! Why:
 //! A list that came with a downloaded project is never allowed by itself,
@@ -28,13 +28,13 @@ use super::super::scope::{
     Scope,
     ScopeKind,
 };
-/// Imports the two record writes from `super::super::the_lists_a_person_allowed`.
+/// Imports the checked list read from `super::super::the_folders_a_checkout_adds_to_path`.
+use super::super::the_folders_a_checkout_adds_to_path::read_list;
+/// Imports the allowed copy write and removal from `super::super::the_lists_a_person_allowed`.
 use super::super::the_lists_a_person_allowed::{
     allow_list,
     forbid_list,
 };
-/// Imports the checked list read from `super::super::the_folders_a_checkout_adds_to_path`.
-use super::super::the_folders_a_checkout_adds_to_path::read_list;
 /// Imports the error printer from `super::what_every_verb_prints`.
 use super::what_every_verb_prints::report;
 
@@ -70,7 +70,7 @@ fn refuse_global(
 /// Runs `chromapm allow`:
 /// shows the folders in the list,
 /// asks unless `--yes` was given,
-/// and records the list's hash with the checkout's place in the person's state folder.
+/// and copies the list bytes to the checkout's allowed copy in the person's state folder.
 /// Why:
 /// The person sees what they are allowing,
 /// a no answer writes nothing,
@@ -83,7 +83,7 @@ fn refuse_global(
 ///   const list = readList(scope)
 ///   printFolders(list)
 ///   if (!matches.getFlag('yes') && !answerIsYes()) return 1
-///   const outcome = allowList(env, scope.home, scope.root, list.hash)
+///   const outcome = allowList(env, scope.home, scope.root, list.bytes)
 ///   reportLine(...)
 ///   return 0
 /// }
@@ -134,7 +134,7 @@ pub(super) fn allow_verb(
             return 1;
         }
     }
-    return match allow_list(env, &scope.home, &scope.root, &list.hash) {
+    return match allow_list(env, &scope.home, &scope.root, &list.bytes) {
         Ok(outcome) => {
             if outcome.changed {
                 crate::notices::report_line(&format!(
@@ -155,18 +155,19 @@ pub(super) fn allow_verb(
 
 /// What:
 /// Runs `chromapm forbid`:
-/// removes every allowed record of this checkout from the person's state folder.
+/// removes this checkout's allowed copy from the person's state folder,
+/// and the folders that are empty then.
 /// Why:
 /// Taking an allowance back must work even when the list changed after it was allowed,
-/// so the removal matches the checkout's place and not one hash.
+/// so the removal names the checkout's own copy and not one list text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function forbidVerb(matches: ParsedArgs, scope: Scope, env: EnvMap): number {
 ///   if (scope.kind === 'global') return report(refuseGlobal('forbid', scope))
 ///   const outcome = forbidList(env, scope.home, scope.root)
-///   if (outcome.removed === 0) reportLine('was not allowed')
-///   else reportLine(`removed ${outcome.removed} record(s)`)
+///   if (!outcome.removed) reportLine('was not allowed')
+///   else reportLine('took back the allowed folders list')
 ///   return 0
 /// }
 /// ```
@@ -181,7 +182,7 @@ pub(super) fn forbid_verb(
     return match forbid_list(env, &scope.home, &scope.root) {
         Ok(outcome) => {
             let root_label: String = shown_in_a_sentence(&scope.root);
-            if outcome.removed == 0 {
+            if !outcome.removed {
                 crate::notices::report_line(&format!(
                     "chromapm forbid: the folders list of {root_label} was not allowed"
                 ));

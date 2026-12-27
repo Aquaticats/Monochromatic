@@ -3,13 +3,22 @@
 
 /// Arguments accepted for the selected command.
 use clap::ArgMatches;
+/// Imports the borrowed path type the scope finder reads.
+use std::path::Path;
 
+/// Imports `ToolchainError` from `super::error`,
+/// the failure type a scope finder returns when no checkout is found.
+use super::error::ToolchainError;
 /// Imports what this module uses from `super::scope`.
 use super::scope::{
     EnvMap,
     Scope,
+    repo_scope,
     resolve_scope,
 };
+/// Imports the folder list finder from `super::the_folders_a_checkout_adds_to_path`,
+/// which finds a downloaded checkout that has only a list and no plan.
+use super::the_folders_a_checkout_adds_to_path::find_checkout_holding_a_list;
 
 /// Expose the parser alongside its handlers for callers that need help or parsing alone.
 pub use super::verb_grammar::build_command;
@@ -60,6 +69,33 @@ use self::what_every_verb_prints::{
     start_directory,
 };
 
+/// What:
+/// Resolves the scope a command works in,
+/// finding `allow` and `forbid`'s checkout from the current folder upward by its folders list.
+/// Why:
+/// A downloaded project may bring only `.chromapm/environment.list` and no plan,
+/// so those two verbs find their checkout the way the shell hook does rather than requiring a plan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolveScopeForVerb(name: string, global: boolean, start: string, env: EnvMap): Scope {
+///   if (!global && (name === 'allow' || name === 'forbid')) return repoScope(findCheckoutHoldingAList(start), env)
+///   return resolveScope(global, start, env)
+/// }
+/// ```
+fn resolve_scope_for_verb(
+    name: &str,
+    global: bool,
+    start: &Path,
+    env: &EnvMap,
+) -> Result<Scope, ToolchainError> {
+    if !global && (name == "allow" || name == "forbid") {
+        let root = find_checkout_holding_a_list(start)?;
+        return repo_scope(&root, env);
+    }
+    return resolve_scope(global, start, env);
+}
+
 /// Resolve the scope once for each command that reads the plan or the store.
 /// Scope failures must precede any writes.
 pub fn dispatch(
@@ -71,7 +107,7 @@ pub fn dispatch(
         env = env.with("HOME", &home);
     }
     let global: bool = matches.get_flag("global");
-    let scope: Scope = match resolve_scope(global, &start_directory(), &env) {
+    let scope: Scope = match resolve_scope_for_verb(name, global, &start_directory(), &env) {
         Ok(found) => found,
         Err(error) => return Some(report(&error)),
     };
