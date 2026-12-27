@@ -69,7 +69,7 @@ fn a_folder_that_is_away_is_told_once_and_found_when_it_comes_back() {
     let mut waiting = Waiting::start(
         move || return look_at_saved_folder(&looked_at, true),
         Duration::from_millis(10),
-        Duration::from_millis(50),
+        crate::time_limits_for_tests::A_HANG,
         thread::current(),
     );
     assert_eq!(next(&mut waiting), Heard::Answered(Looked::Away));
