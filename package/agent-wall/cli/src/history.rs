@@ -1,8 +1,16 @@
 //! Read-only inbox pages,
 //! delivery status,
 //! and explicit history removal.
-use anyhow::{Context, Result, ensure};
-use rusqlite::{Connection, OptionalExtension, params};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
+use rusqlite::{
+    Connection,
+    OptionalExtension,
+    params,
+};
 use serde::Serialize;
 
 // Display default for a terminal page. --limit changes it without changing retention.
@@ -26,7 +34,10 @@ struct Post {
 // C0, DEL, C1 and directional overrides must not change the reader's terminal.
 // The same escapes are valid in JSON, where the original data must round-trip.
 // serde_json already escapes ASCII controls but leaves C1 characters intact.
-fn visible(text: &str, keep_newlines: bool) -> String {
+fn visible(
+    text: &str,
+    keep_newlines: bool,
+) -> String {
     let mut output = String::with_capacity(text.len());
     for ch in text.chars() {
         if keep_newlines && ch == '\n' {
@@ -148,7 +159,10 @@ pub fn read(
     return Ok(page);
 }
 
-pub fn status(db: &Connection, id: i64) -> Result<String> {
+pub fn status(
+    db: &Connection,
+    id: i64,
+) -> Result<String> {
     let raw: String = db
         .query_row("SELECT missing FROM posts WHERE id=?", [id], |row| {
             return row.get(0);
@@ -201,7 +215,12 @@ pub fn status(db: &Connection, id: i64) -> Result<String> {
     return Ok(report);
 }
 
-pub fn clear(db: &Connection, before: i64, preview: bool, confirm: bool) -> Result<String> {
+pub fn clear(
+    db: &Connection,
+    before: i64,
+    preview: bool,
+    confirm: bool,
+) -> Result<String> {
     ensure!(before > 0, "Use a positive ID with --before");
     ensure!(
         preview != confirm,
@@ -235,7 +254,10 @@ pub fn clear(db: &Connection, before: i64, preview: bool, confirm: bool) -> Resu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::{Value, json};
+    use serde_json::{
+        Value,
+        json,
+    };
 
     fn inbox() -> Result<Connection> {
         let db = Connection::open_in_memory()?;
@@ -243,7 +265,10 @@ mod tests {
         return Ok(db);
     }
 
-    fn save(db: &Connection, body: &str) -> Result<i64> {
+    fn save(
+        db: &Connection,
+        body: &str,
+    ) -> Result<i64> {
         return Ok(db.query_row(
             "INSERT INTO posts(sender,body,targets) VALUES('shell',?,'[]') RETURNING id",
             [body],

@@ -53,6 +53,42 @@ const TESTS_WORD = 'test';
 const ESCAPE = '\u001B';
 
 /**
+ The answer Pants 2.34.0 gives when a process input digest is absent from the local store and no process node
+ produced it. A task that ends with this answer before the crate's own program starts is not a red crate:
+ `ByteStore::store` in Pants 2.34.0 discards the error from storing a file changed after Pants hashed it
+ (doc/troubleshooting/pants-loses-a-digest-when-a-file-changes-while-a-task-starts.md).
+ */
+export const PANTS_LOST_DIGEST_ANSWER = 'Could not identify a process to backtrack to for: Missing digest:';
+
+/**
+ The part of the same answer that says the digest was absent locally.
+ */
+const PANTS_DIGEST_NOT_IN_LOCAL_STORE = 'Was not present in the local store';
+
+/**
+ The line this check prints when it starts a crate's test task once more after Pants lost a digest before its program
+ began.
+ */
+export const CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST = 'Pants lost a digest before the crate\'s program began; starting this crate\'s test task once more (workaround for Pants 2.34.0)';
+
+/**
+ How many parts the colons cut the time of a Pants log line into, as in `11:19:44.69 [INFO] Waiting`.
+ */
+const PANTS_LOG_CLOCK_PARTS = 3;
+
+/**
+ The line starts Pants writes that belong to Pants itself rather than to the crate's program.
+ */
+const PANTS_OWN_LINE_STARTS: readonly string[] = [
+  '    ..',
+  '  in ',
+  'Engine traceback:',
+  'IntrinsicError:',
+  'ProcessExecutionFailure:',
+  'Traceback (most recent call last):',
+];
+
+/**
  The words that mark a line of a Rust test run as saying what failed, the surest first.
  */
 const CRATE_FAILING_LINE_MARK_TIERS: readonly (readonly string[])[] = [
@@ -202,6 +238,110 @@ export function crateRedReasonOf({ run, }: { readonly run: PackageTestRun; },): 
   if (counts.length === 0) return 'its test task printed no nextest summary, so no test is known to have run';
   if (counts.includes(0,)) return 'a nextest run of its test task ran no test';
   return '';
+}
+
+/**
+ Whether one line of a task's output has the timestamp prefix Pants writes to every log line.
+
+ @param line - one line without color codes
+
+ @returns whether it starts with `HH:MM:SS.ss [`
+
+ @example
+ ```ts
+ hasPantsLogPrefix('11:19:44.69 [INFO] Waiting'); // true
+ ```
+ */
+function hasPantsLogPrefix(line: string,): boolean {
+  /**
+   The first two words, which are a time and a level in brackets on a log line.
+   */
+  const [
+    time = '',
+    level = '',
+  ] = line.split(' ',);
+  /**
+   The parts between the colons of the first word.
+   */
+  const clock = time.split(':',);
+  return (clock.length === PANTS_LOG_CLOCK_PARTS) && level.startsWith('[',);
+}
+
+/**
+ Whether one line of a task's output belongs to Pants rather than to the crate's own program.
+
+ @param line - one line of output
+
+ @returns whether the line is Pants's own log or exception text
+
+ @example
+ ```ts
+ isPantsOwnOutputLine('11:19:44.69 [INFO] Waiting'); // true
+ ```
+ */
+function isPantsOwnOutputLine(line: string,): boolean {
+  /**
+   The line without color codes.
+   */
+  const plain = withoutColorCodes(line,);
+  /**
+   The line without color codes and trailing spaces.
+   */
+  const text = plain.trimEnd();
+  if (text.trim() === '') return true;
+  if (hasPantsLogPrefix(text,)) return true;
+  return PANTS_OWN_LINE_STARTS.some(function startsLikePants(start: string,): boolean {
+    return text.startsWith(start,);
+  },);
+}
+
+/**
+ Whether the crate's own program printed anything in one task run.
+
+ @param output - everything the task printed
+
+ @returns whether any line does not belong to Pants
+
+ @example
+ ```ts
+ crateProgramBeganIn({ output: '    Finished `test` profile' }); // true
+ ```
+ */
+function crateProgramBeganIn({ output, }: { readonly output: string; },): boolean {
+  return output.split('\n',)
+    .some(function notPants(line: string,): boolean {
+      return !isPantsOwnOutputLine(line,);
+    },);
+}
+
+/**
+ Whether a task run ended with Pants's lost-digest answer before the crate's own program had printed anything.
+
+ @param run - the task's status and output
+
+ @returns whether the task should be started once more
+
+ @example
+ ```ts
+ pantsLostADigestBeforeProgramBegan({ run: { status: 1, output: PANTS_LOST_DIGEST_ANSWER } });
+ ```
+ */
+export function pantsLostADigestBeforeProgramBegan({ run, }: { readonly run: PackageTestRun; },): boolean {
+  /**
+   The task's output.
+   */
+  const { output } = run;
+  /**
+   Whether the output names the process Pants could not find to backtrack to.
+   */
+  const namesLostProcess = output.includes(PANTS_LOST_DIGEST_ANSWER,);
+  if (!namesLostProcess) return false;
+  /**
+   Whether the output says the digest was missing from the local store.
+   */
+  const namesLocalStore = output.includes(PANTS_DIGEST_NOT_IN_LOCAL_STORE,);
+  if (!namesLocalStore) return false;
+  return !crateProgramBeganIn({ output, },);
 }
 
 /**

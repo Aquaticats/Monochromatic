@@ -284,18 +284,18 @@ export async function endedWithin({
    Why: a clock left running keeps the program alive for the rest of `ms`, a minute for a session that ended at once.
    */
   const clock = new AbortController();
-  try {
-    return await Promise.race([
-      endedNow(exited),
-      stillRunningAfter({
-        ms,
-        signal: clock.signal
-      })
-    ]);
-  }
-  finally {
-    clock.abort();
-  }
+  using _clockStops = {
+    [Symbol.dispose](): void {
+      clock.abort();
+    }
+  };
+  return await Promise.race([
+    endedNow(exited),
+    stillRunningAfter({
+      ms,
+      signal: clock.signal
+    })
+  ]);
 }
 
 /**
