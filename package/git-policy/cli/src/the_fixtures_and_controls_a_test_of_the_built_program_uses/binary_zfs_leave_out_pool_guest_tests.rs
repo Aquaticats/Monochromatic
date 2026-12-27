@@ -2029,6 +2029,7 @@ fn a_busy_pool_still_lets_the_kept_list_serve_the_add() {
     let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let stop_writer = std::sync::Arc::clone(&stop);
     let busy_path: PathBuf = fixture.root.join(".git").join("cli-busy-writer.tmp");
+    let busy_for_writer: PathBuf = busy_path.clone();
     let writer = std::thread::spawn(move || {
         use std::io::Write as _;
         let block: Vec<u8> = vec![7u8; 1 << 20];
@@ -2037,7 +2038,7 @@ fn a_busy_pool_still_lets_the_kept_list_serve_the_add() {
                 .create(true)
                 .write(true)
                 .truncate(true)
-                .open(busy_path.as_path())
+                .open(busy_for_writer.as_path())
             {
                 let _ = file.write_all(block.as_slice());
                 let _ = file.sync_all();
