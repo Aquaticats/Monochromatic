@@ -100,7 +100,7 @@ void test(
     },);
     assert.ok(!args.includes('--device',),);
     assert.ok(!args.includes('/dev/dri',),);
-    assert.ok(args.includes('VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json',),);
+    assert.ok(args.includes('VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json',),);
     assert.ok(args.slice(args.indexOf('localhost/monochromatic/ide',)).includes('cpu-vulkan-for-tests',),);
     assert.ok(guardRenderModeLine(mode,).includes('cpu-vulkan-for-tests',),);
   }

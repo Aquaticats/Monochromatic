@@ -24,7 +24,7 @@ import { gpuArguments } from './gpu-arguments.ts';
 /**
  The Vulkan driver file Mesa's CPU rasterizer installs in the container image.
  */
-const CPU_VULKAN_DRIVER = 'VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json';
+const CPU_VULKAN_DRIVER = 'VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json';
 
 /**
  The cache folder the default cache uses under the package's `target` folder.
