@@ -84,14 +84,18 @@ and 4 lost their mend in a later change.
   (D184,
   `a84bb32c485`).
   The package that starts and watches programs is left to the Git tool's session (7329).
+- The helpers those tests wait with are one package for tests,
+  `package/waiting-in-tests/core-rust`
+  (`8c1b140453a`).
 - Being worked on (**Written by Claude**):
-  the run on Windows and the Mac tests only the app,
-  so the changed Windows and Mac tests of those packages are on `main` and have run on neither system.
-  `ci/music-player-tests-on-windows-and-mac-the-packages-of-the-app-too` lets that run test the packages too;
-  its first green run proves them.
-- Being worked on (**Written by Claude**):
-  the helpers those tests wait with move from their copies into one package for tests,
-  on `refactor/waiting-in-tests-one-package-for-the-waits-of-rust-tests`.
+  `ci/music-player-tests-on-windows-and-mac-the-packages-of-the-app-too` lets the run on Windows and the Mac
+  test the packages the app is built from as well.
+  All eighteen pass on Windows.
+  On the Mac one fails:
+  on a FAT drive a song does not come back from the trash (`package/trash-and-put-back`);
+  it stays in the trash,
+  and its cause is being looked for.
+  The branch also mends an answer of `package/debounced-folder-watch` that the player does not use.
 - Being worked on:
   File details shows every tag and every fact of a song
   ([D188](../../package/music-player/design/decisions.md)).
