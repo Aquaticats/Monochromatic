@@ -853,15 +853,16 @@ await describe({
               namedChecks: [WINDOWS_CRATE_TESTS_CHECK_ID,],
               namedPackages: OTHER_CRATES,
             },);
-            expect(decisions.filter(function runs(decision,): boolean {
+            /**
+             The checks the plan starts.
+             */
+            const running = decisions.filter(function runs(decision,): boolean {
               return decision.run;
-            },)
-              .map(function named(decision,): readonly [string, string | undefined] {
-                return [decision.id, decision.packages,];
-              },),).toStrictEqual([[
-              WINDOWS_CRATE_TESTS_CHECK_ID,
-              OTHER_CRATES.join(' ',),
-            ],],);
+            },);
+            expect(running.map(function named(decision,): string {
+              return decision.id;
+            },),).toStrictEqual([WINDOWS_CRATE_TESTS_CHECK_ID,],);
+            expect(running[0]?.packages,).toBe(OTHER_CRATES.join(' ',),);
           },
         },),
         it({
