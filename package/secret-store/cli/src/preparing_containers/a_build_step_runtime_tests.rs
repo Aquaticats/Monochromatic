@@ -294,9 +294,9 @@ fn a_step_without_a_stand_in_is_untouched() {
     assert_eq!(fs::read(&bundle.config).expect("reads"), original);
 }
 
-/// A failure while changing the settings leaves them unchanged and writes to the log.
+/// A strange image list is passed over and the list of this computer counts.
 #[test]
-fn a_strange_list_leaves_the_step_alone() {
+fn a_strange_list_falls_back_to_the_computer_list() {
     let bundle = bundle("step-bad-list");
     fs::create_dir_all(&bundle.around.folder_base).expect("makes a folder");
     let outside: PathBuf = fixture("step-outside").join("outside.pem");
@@ -304,7 +304,6 @@ fn a_strange_list_leaves_the_step_alone() {
     let list: PathBuf = bundle.folder.join("rootfs/etc/ssl/certs/ca-certificates.crt");
     fs::remove_file(&list).expect("removes");
     std::os::unix::fs::symlink(&outside, &list).expect("links");
-    let original: Vec<u8> = fs::read(&bundle.config).expect("reads");
     let mut port = || return Ok(5555);
     let mut log: Vec<String> = Vec::new();
     change_bundle_if_needed(
@@ -315,9 +314,23 @@ fn a_strange_list_leaves_the_step_alone() {
         &mut |line| log.push(line.to_owned()),
     )
     .expect("does not stop the step");
-    assert_eq!(fs::read(&bundle.config).expect("reads"), original);
-    assert!(!log.is_empty(), "the failure is logged");
-    assert!(log[0].contains("ordinary file"), "{log:?}");
+    assert!(log.is_empty(), "{log:?}");
+    let config: Value =
+        serde_json::from_slice(&fs::read(&bundle.config).expect("reads")).expect("is JSON");
+    let folder = PathBuf::from(
+        config["mounts"]
+            .as_array()
+            .expect("has mounts")
+            .iter()
+            .find(|one| return one["destination"] == "/dev/secret-store")
+            .expect("has the certificate mount")["source"]
+            .as_str()
+            .expect("is a path"),
+    );
+    assert_eq!(
+        fs::read(folder.join("all-and-ours.pem")).expect("reads"),
+        b"COMPUTER\nOURS\n"
+    );
 }
 
 /// A step of a build never has a path in its network namespace,

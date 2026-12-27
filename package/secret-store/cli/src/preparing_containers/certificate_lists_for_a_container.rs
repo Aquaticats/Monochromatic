@@ -262,11 +262,11 @@ fn joined_with_ours(
 }
 
 /// What:
-/// Reads the first list that an image holds.
-/// `None` means that the image has none of the usual ones.
+/// Reads the first usable list that an image holds.
+/// `None` means that the image has none of the usual ones that can be read.
 /// Why:
-/// Anything strange at a list's name is an error,
-/// and then the settings of the container stay as they were.
+/// A strange place at one name is passed over,
+/// and without any the list of this computer counts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -285,7 +285,7 @@ fn list_of_the_image(root: &Path) -> Result<Option<Vec<u8>>, String> {
         );
     })?;
     for relative in LISTS_IN_AN_IMAGE {
-        if let Some(list) = read_inside(&root_folder, root, relative)? {
+        if let Some(list) = read_inside(&root_folder, relative) {
             return Ok(Some(list));
         }
     }
@@ -294,87 +294,85 @@ fn list_of_the_image(root: &Path) -> Result<Option<Vec<u8>>, String> {
 
 /// What:
 /// Reads one file inside the image with `openat2` and `RESOLVE_IN_ROOT`.
-/// `None` means that the file is not there.
+/// `None` means that the place is missing,
+/// is not an ordinary file,
+/// is too large or cannot be read.
 /// Why:
-/// Linux resolves the whole path inside the image folder,
-/// so no link can lead out of the image or to a magic file such as `/proc/self/mem`.
+/// Linux resolves the whole path and every link inside the image folder,
+/// so no link can lead out of the image or to a magic file such as `/proc/self/mem`,
+/// and a strange place lets the next name be tried.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readInside(rootFd: number, root: string, relative: string): Uint8Array | undefined
+/// function readInside(rootFd: number, relative: string): Uint8Array | undefined
 /// ```
 fn read_inside(
     root_fd: &OwnedFd,
-    root: &Path,
     relative: &str,
-) -> Result<Option<Vec<u8>>, String> {
+) -> Option<Vec<u8>> {
+    // What:
+    // `openat2` takes the folder and the relative name,
+    // and `ResolveFlags` makes Linux follow links only inside that folder.
+    // Why:
+    // The usual lists are links in images of Arch, CachyOS and Fedora.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const opened = openat2(rootFd, relative, { resolve: RESOLVE_IN_ROOT | RESOLVE_NO_MAGICLINKS });
+    // ```
     let opened: OwnedFd = match openat2(
         root_fd,
         relative,
-        OFlags::RDONLY | OFlags::NONBLOCK | OFlags::CLOEXEC | OFlags::NOFOLLOW,
+        OFlags::RDONLY | OFlags::NONBLOCK | OFlags::CLOEXEC,
         Mode::empty(),
         ResolveFlags::IN_ROOT | ResolveFlags::NO_MAGICLINKS,
     ) {
         Ok(opened) => opened,
-        Err(problem) if is_missing(problem) => return Ok(None),
-        Err(problem) => {
-            return Err(format!(
-                "the list {relative} in the image {} is not an ordinary file: {problem}",
-                root.display()
-            ));
-        }
+        Err(_) => return None,
     };
-    let details = fstat(&opened).map_err(|problem| {
-        return format!(
-            "the list {relative} in the image {} cannot be looked at: {problem}",
-            root.display()
-        );
-    })?;
+    // What:
+    // `fstat` reads the type and size of the already opened file.
+    // Why:
+    // Checking the opened file avoids a second look at a name that changed in between.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const details = fstatSync(opened);
+    // ```
+    let details = match fstat(&opened) {
+        Ok(details) => details,
+        Err(_) => return None,
+    };
     if FileType::from_raw_mode(details.st_mode) != FileType::RegularFile {
-        return Err(format!(
-            "the list {relative} in the image {} is not an ordinary file",
-            root.display()
-        ));
+        return None;
     }
     let size: u64 = u64::try_from(details.st_size).unwrap_or(u64::MAX);
     if size > IMAGE_LIST_LIMIT {
-        return Err(format!(
-            "the list {relative} in the image {} is {size} bytes, more than the {IMAGE_LIST_LIMIT} bytes allowed",
-            root.display()
-        ));
+        return None;
     }
     let mut list_file: File = File::from(opened);
     let mut bytes: Vec<u8> = Vec::new();
-    list_file
+    if list_file
         .by_ref()
         .take(IMAGE_LIST_LIMIT + 1)
         .read_to_end(&mut bytes)
-        .map_err(|problem| {
-            return format!(
-                "the list {relative} in the image {} cannot be read: {problem}",
-                root.display()
-            );
-        })?;
-    if bytes.len() as u64 > IMAGE_LIST_LIMIT {
-        return Err(format!(
-            "the list {relative} in the image {} grew past the {IMAGE_LIST_LIMIT} bytes allowed",
-            root.display()
-        ));
+        .is_err()
+    {
+        return None;
     }
-    return Ok(Some(bytes));
-}
-
-/// What:
-/// Whether Linux says that the name is not there.
-/// Why:
-/// A missing list is ordinary and lets the next name be tried.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isMissing = (problem: Errno) => problem === ENOENT;
-/// ```
-fn is_missing(problem: rustix::io::Errno) -> bool {
-    return io::Error::from(problem).kind() == io::ErrorKind::NotFound;
+    if bytes.len() as u64 > IMAGE_LIST_LIMIT {
+        return None;
+    }
+    // What:
+    // `Some(bytes)` wraps the read list as present; no trailing semicolon returns it.
+    // Why:
+    // The caller takes the first list that is present.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return bytes;
+    // ```
+    return Some(bytes);
 }
 
 /// What:

@@ -482,11 +482,10 @@ fn a_file_under_run_secrets_counts_for_a_build_step() {
 /// a link to a file of this computer,
 /// a link to a folder,
 /// a folder instead of a list and a list that is too large
-/// leave the settings unchanged,
-/// write a line to the log,
-/// and leave no folder of certificates behind.
+/// are passed over,
+/// and the list of this computer counts.
 #[test]
-fn a_strange_list_leaves_the_settings_alone() {
+fn a_strange_list_falls_back_to_the_computer_list() {
     let outside: PathBuf = fixture("settings-outside").join("outside.pem");
     fs::write(&outside, b"OUTSIDE\n").expect("writes");
     let outside_folder: PathBuf = fixture("settings-outside-folder");
@@ -520,17 +519,14 @@ fn a_strange_list_leaves_the_settings_alone() {
         }
         let input: String = settings(&trial, ITS_OWN);
         let (output, log) = change(&trial, &input);
-        assert_eq!(output, None, "{kind}");
-        assert!(!log.is_empty(), "{kind}");
-        assert!(
-            log[0].contains("ordinary file") || log[0].contains("more than"),
-            "{kind}: {log:?}"
-        );
+        assert!(log.is_empty(), "{kind}: {log:?}");
+        let config: Value =
+            serde_json::from_slice(&output.expect("is changed")).expect("is JSON");
+        let mount = mount_at(&config, "/dev/secret-store").expect("is mounted");
+        let folder = PathBuf::from(mount["source"].as_str().expect("is a path"));
         assert_eq!(
-            fs::read_dir(&trial.around.folder_base)
-                .expect("reads")
-                .count(),
-            0,
+            fs::read(folder.join("all-and-ours.pem")).expect("reads"),
+            b"COMPUTER\nOURS\n",
             "{kind}"
         );
     }

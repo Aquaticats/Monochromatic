@@ -105,9 +105,10 @@ fn the_image_list_counts_when_there_is_one() {
 /// A link to a magic file,
 /// a link to a file of this computer,
 /// a link to a folder,
-/// a folder and a list that is too large are refused.
+/// a folder and a list that is too large are passed over,
+/// and without another list the list of this computer counts.
 #[test]
-fn a_strange_list_is_refused() {
+fn a_strange_list_is_passed_over() {
     let (ours, computer) = the_files();
     let outside_folder: PathBuf = fixture("certificate-lists-outside-folder");
     for kind in [
@@ -127,11 +128,8 @@ fn a_strange_list_is_refused() {
             _ => fs::write(&path, vec![b'x'; usize::try_from(IMAGE_LIST_LIMIT).expect("fits") + 1])
                 .expect("writes"),
         }
-        let problem = lists_for_an_image(&root, &ours, &computer).expect_err("is refused");
-        assert!(
-            problem.contains("ordinary file") || problem.contains("more than"),
-            "{kind}: {problem}"
-        );
+        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(lists.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
     }
 }
 
@@ -170,6 +168,110 @@ fn the_folder_holds_both_lists() {
     .expect("can be made");
     assert_ne!(other, folder);
     assert_eq!(fs::read_dir(&base).expect("reads").count(), 2);
+}
+
+/// The real layouts of Arch,
+/// Fedora,
+/// Debian and Alpine are read through their links.
+#[test]
+fn the_real_layouts_of_arch_fedora_debian_and_alpine_are_read() {
+    let (ours, computer) = the_files();
+    for (distro, expected) in [
+        ("arch", b"ARCH\n".as_slice()),
+        ("fedora", b"FEDORA\n".as_slice()),
+        ("debian", b"DEBIAN\n".as_slice()),
+        ("alpine", b"ALPINE\n".as_slice()),
+    ] {
+        let root: PathBuf = fixture(&format!("certificate-lists-{distro}"));
+        match distro {
+            "arch" => {
+                let target: PathBuf = root.join("etc/ca-certificates/extracted/tls-ca-bundle.pem");
+                fs::create_dir_all(target.parent().expect("has a folder")).expect("makes folders");
+                fs::write(&target, expected).expect("writes");
+                let link: PathBuf = a_list_path(&root);
+                symlink("../../ca-certificates/extracted/tls-ca-bundle.pem", &link).expect("links");
+            }
+            "fedora" => {
+                let target: PathBuf = root.join("etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem");
+                fs::create_dir_all(target.parent().expect("has a folder")).expect("makes folders");
+                fs::write(&target, expected).expect("writes");
+                let link: PathBuf = root.join("etc/pki/tls/certs/ca-bundle.crt");
+                fs::create_dir_all(link.parent().expect("has a folder")).expect("makes folders");
+                symlink("/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem", &link).expect("links");
+            }
+            "debian" => {
+                let bundle: PathBuf = a_list_path(&root);
+                fs::write(&bundle, expected).expect("writes");
+                let hash_link: PathBuf = root.join("etc/ssl/certs/4a0a...0");
+                symlink("/usr/share/ca-certificates/mozilla/ISRG_Root_X1.pem", &hash_link)
+                    .expect("links");
+            }
+            _ => {
+                let bundle: PathBuf = a_list_path(&root);
+                fs::write(&bundle, expected).expect("writes");
+                let alpine_link: PathBuf = root.join("etc/ssl/cert.pem");
+                symlink("certs/ca-certificates.crt", &alpine_link).expect("links");
+            }
+        }
+        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        let mut wanted: Vec<u8> = expected.to_vec();
+        wanted.extend_from_slice(b"OURS\n");
+        assert_eq!(lists.all_and_ours, wanted, "{distro}");
+    }
+}
+
+/// A link that leads out of the image or to a magic file is passed over for the next list.
+#[test]
+fn a_link_out_of_the_image_is_passed_over() {
+    let (ours, computer) = the_files();
+    let outside: PathBuf = fixture("certificate-lists-outside");
+    let outside_file: PathBuf = outside.join("secret.pem");
+    fs::write(&outside_file, b"OUTSIDE\n").expect("writes");
+    for kind in ["outside", "magic", "loop"] {
+        let root: PathBuf = fixture(&format!("certificate-lists-skip-{kind}"));
+        let first: PathBuf = a_list_path(&root);
+        match kind {
+            "outside" => symlink(&outside_file, &first).expect("links"),
+            "magic" => symlink("/proc/self/mem", &first).expect("links"),
+            _ => symlink(&first, &first).expect("links"),
+        }
+        let second: PathBuf = root.join("etc/pki/tls/certs/ca-bundle.crt");
+        fs::create_dir_all(second.parent().expect("has a folder")).expect("makes folders");
+        fs::write(&second, b"SECOND\n").expect("writes");
+        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(lists.all_and_ours, b"SECOND\nOURS\n", "{kind}");
+        fs::remove_file(&second).expect("removes");
+        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(lists.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
+    }
+}
+
+/// A place that is not an ordinary file,
+/// is too large or cannot be read is passed over.
+#[test]
+fn a_place_that_is_no_ordinary_list_is_passed_over() {
+    let (ours, computer) = the_files();
+    for kind in ["folder", "large", "dangling"] {
+        let root: PathBuf = fixture(&format!("certificate-lists-pass-{kind}"));
+        let first: PathBuf = a_list_path(&root);
+        match kind {
+            "folder" => fs::create_dir(&first).expect("makes a folder"),
+            "large" => fs::write(
+                &first,
+                vec![b'x'; usize::try_from(IMAGE_LIST_LIMIT).expect("fits") + 1],
+            )
+            .expect("writes"),
+            _ => symlink("missing-target.pem", &first).expect("links"),
+        }
+        let second: PathBuf = root.join("etc/pki/tls/certs/ca-bundle.crt");
+        fs::create_dir_all(second.parent().expect("has a folder")).expect("makes folders");
+        fs::write(&second, b"SECOND\n").expect("writes");
+        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(lists.all_and_ours, b"SECOND\nOURS\n", "{kind}");
+        fs::remove_file(&second).expect("removes");
+        let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
+        assert_eq!(lists.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
+    }
 }
 
 /// The folder lies under the runtime folder of the person.

@@ -177,41 +177,6 @@ fn precreate_keeps_the_settings_byte_for_byte() {
     }
 }
 
-/// What:
-/// A link at the image's list to a magic file,
-/// to a file of this computer or to a folder,
-/// and a folder instead of a list,
-/// each leave the settings byte for byte and the hook ends with 0.
-#[test]
-fn precreate_keeps_the_settings_on_a_strange_image_list() {
-    let outside: PathBuf = fixture("precreate-outside").join("outside.pem");
-    fs::write(&outside, b"OUTSIDE\n").expect("writes");
-    let outside_folder: PathBuf = fixture("precreate-outside-folder");
-    for kind in ["magic", "computer", "link-folder", "folder"] {
-        let root: PathBuf = fixture(&format!("precreate-image-{kind}"));
-        let certs: PathBuf = root.join("etc/ssl/certs");
-        fs::create_dir_all(&certs).expect("makes folders");
-        let list: PathBuf = certs.join("ca-certificates.crt");
-        match kind {
-            "magic" => std::os::unix::fs::symlink("/proc/self/mem", &list).expect("links"),
-            "computer" => std::os::unix::fs::symlink("/etc/passwd", &list).expect("links"),
-            "link-folder" => {
-                std::os::unix::fs::symlink(&outside_folder, &list).expect("links")
-            }
-            _ => fs::create_dir(&list).expect("makes a folder"),
-        }
-        let input: Vec<u8> = format!(
-            r#"{{ "process": {{ "env": ["GH_TOKEN={}"] }}, "root": {{ "path": "{}" }}, "linux": {{ "namespaces": [{{ "type": "pid" }}] }} }}"#,
-            stand_in(),
-            root.display()
-        )
-        .into_bytes();
-        let output: Output = secret_with_input(&["precreate"], &input);
-        assert!(output.status.success(), "{kind}: {:?}", output.status);
-        assert_eq!(output.stdout, input, "{kind}");
-    }
-}
-
 /// Started under another name,
 /// the program changes the bundle of a creation and then becomes the runtime of the computer.
 #[test]
