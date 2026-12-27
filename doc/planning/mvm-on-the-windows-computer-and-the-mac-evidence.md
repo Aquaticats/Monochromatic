@@ -3287,3 +3287,41 @@ each patch was restored after:
 - `truncate -s` in the base build script changed to `echo no-truncate`:
   `links the qemu-img helper to UTM frameworks` failed with
   `expected 'set -e\nmkdir -p \'/Volumes/MacData/m…' to include 'truncate -s "$wanted_bytes" "$disk"'`.
+
+### Separate recipes, base removal race and bake wait line, 2026-12-27
+
+On a rented Beam machine from commit `bc9425c5c97`:
+`//package/mvm/cli:build` BUILD=0,
+`//package/mvm/cli:lint.types` TYPES=0,
+oxlint 0 warnings and 0 errors,
+OXLINT=0,
+utm-base-freshness 9 tests,
+utm-base 16 tests and utm 30 tests all passed.
+No real Mac run was made because no script sent to the Mac changed:
+only local hold handling,
+base selection and removal changed.
+
+Old-base removal now takes bases past a day and older bases of the kept recipe,
+leaving a younger base of another recipe until its day ends.
+Removal runs under the Mac's hold once the candidate list is nonempty,
+and a call with nothing to remove takes no hold wait.
+A machine checks its chosen base folder again under the same hold before the copy,
+choosing a standing base again when it left.
+A call that starts while a bake note stands waits up to four minutes on the hold
+and prints a line naming the base bake and the about four minutes.
+
+Four controls failed red when patched inside the rented machine,
+then rebuilt and rerun:
+
+- removal condition changed to `return true`:
+  `removes bases of the kept recipe and bases past a day, keeping a younger base of another recipe` failed with
+  `expected false to equal true` on the younger other-recipe base folder.
+- hold wrapper around removal bypassed:
+  `waits for the Mac hold before removing old bases, leaving them when the hold stays taken` failed with
+  `expected 'REMOVED' to include 'held by another maker'`.
+- `standingBaseForCopy` call in create replaced by the first base:
+  `chooses a standing base again when its chosen base leaves before the copy` failed with
+  `ENOENT: no such file or directory, lstat '.../host-root/base/mvm-base.utm'`.
+- waiting line removed:
+  `waits for another living process building here, says why and how long, and never ends it` failed with
+  `expected '' to include 'waiting for the Mac's hold for up to four minutes: a base bake holds it'`.
