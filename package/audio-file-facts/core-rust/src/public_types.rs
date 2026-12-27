@@ -88,6 +88,10 @@ pub struct AudioFileFacts {
     pub(crate) bits_per_sample: Option<u32>,
     /// Whether the bit depth is floating point PCM.
     pub(crate) float_bits: bool,
+    /// Whether a video track carries moving pictures.
+    pub(crate) has_moving_picture: bool,
+    /// Bit rate of the sound track in bits per second when the header tells it without reading the track.
+    pub(crate) sound_bit_rate_bps: Option<u64>,
     /// Sample rate in hertz.
     pub(crate) sample_rate: Option<u32>,
     /// Channel count before any app mixing.
