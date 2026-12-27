@@ -234,12 +234,19 @@ fn a_worktrees_own_list_counts_and_the_outer_one_does_not() {
     )
     .expect("write the inner list");
     shell_hooks::write_allowed_copy(&fixture.state, &inner);
+    let bare = fixture.project.join("worktree-without-a-list");
+    fs::create_dir_all(bare.join("sub")).expect("make a folder inside the empty worktree");
+    fs::write(bare.join(".git"), "gitdir: somewhere\n").expect("write the empty worktree's git file");
     let inner_sub = inner.join("sub").display().to_string();
+    let bare_sub = bare.join("sub").display().to_string();
     let outer = fixture.project.display().to_string();
     for shell in SHELLS {
         let inner_line: String = shell_hooks::print_path(shell, "inner");
+        let bare_line: String = shell_hooks::print_path(shell, "bare");
         let outer_line: String = shell_hooks::print_path(shell, "outer");
-        let commands: String = format!("cd {inner_sub}\n{inner_line}\ncd {outer}\n{outer_line}\n");
+        let commands: String = format!(
+            "cd {inner_sub}\n{inner_line}\ncd {bare_sub}\n{bare_line}\ncd {outer}\n{outer_line}\n"
+        );
         let output: String = shell_hooks::run_shell(&fixture, shell, &[], "", &commands);
         let inner_path: Vec<String> = shell_hooks::printed_path(&output, "inner");
         assert!(
@@ -250,6 +257,11 @@ fn a_worktrees_own_list_counts_and_the_outer_one_does_not() {
             !inner_path.contains(&fixture.project.join("outer-scripts").display().to_string()),
             "{shell}: the outer checkout's folder leaked into the worktree:\n{output}"
         );
+        let bare_path: Vec<String> = shell_hooks::printed_path(&output, "bare");
+        assert!(
+            !bare_path.contains(&fixture.project.join("outer-scripts").display().to_string()),
+            "{shell}: the outer checkout's folder leaked into a worktree with no list:\n{output}"
+        );
         let outer_path: Vec<String> = shell_hooks::printed_path(&output, "outer");
         assert!(
             outer_path.contains(&fixture.project.join("outer-scripts").display().to_string()),
@@ -258,20 +270,6 @@ fn a_worktrees_own_list_counts_and_the_outer_one_does_not() {
     }
 }
 
-/// What:
-/// An unallowed list adds nothing,
-/// warns once with `chromapm allow`,
-/// and a file written or removed in the terminal counts at the next command.
-/// Why:
-/// A downloaded project asks first,
-/// the warning must not repeat at every prompt,
-/// and a person's answer must take effect without another `cd`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const output = runShell(fixtureWithoutCopy, shell, [], '', `cd ${project}\n... cp ... \nproject-tool\n... rm ...\ncommand -v project-tool || echo GONE`);
-/// expect(output.match(/chromapm allow/g)).toHaveLength(1);
-/// ```
 /// What:
 /// An unallowed list adds nothing and warns once with `chromapm allow`,
 /// not at every prompt.
