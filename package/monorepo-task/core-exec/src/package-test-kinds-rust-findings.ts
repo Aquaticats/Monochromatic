@@ -302,7 +302,6 @@ export async function rustForeignReadFindingsOf({
      */
     const candidates = rustReadCandidatesOf({
       testFile,
-      folder,
       crateFolder,
       tracked,
       directories,

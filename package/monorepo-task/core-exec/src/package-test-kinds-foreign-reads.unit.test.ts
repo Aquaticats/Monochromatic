@@ -125,7 +125,7 @@ function plantedForeignRead({
 
  @example
  ```ts
- crateBuildWith(['package/c/d/src/foreign.txt']);
+ crateBuildWith(['../../c/d/src/foreign.txt']);
  ```
  */
 function crateBuildWith(sources: readonly string[],): string {

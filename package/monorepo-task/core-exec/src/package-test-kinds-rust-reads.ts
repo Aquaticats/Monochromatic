@@ -38,10 +38,6 @@ type CandidateSources = {
    */
   readonly testFile: string;
   /**
-   The test's package folder.
-   */
-  readonly folder: string;
-  /**
    The crate's folder, where relative paths from `CARGO_MANIFEST_DIR` start.
    */
   readonly crateFolder: string;
@@ -232,12 +228,11 @@ function addFromRoot({
 
  @example
  ```ts
- rustReadCandidatesOf({ testFile, folder, crateFolder, tracked, directories, facts });
+ rustReadCandidatesOf({ testFile, crateFolder, tracked, directories, facts });
  ```
  */
 export function rustReadCandidatesOf({
   testFile,
-  folder,
   crateFolder,
   tracked,
   directories,
