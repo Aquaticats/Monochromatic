@@ -114,6 +114,8 @@ fn record(checkout: &Path) -> ReadinessRecord {
         pool_state: ReadyState::Ready,
         checkout_path: checkout.display().to_string(),
         checkout_state: ReadyState::Ready,
+        folders_state: ReadyState::Ready,
+        folders_detail: String::new(),
         sweep_nonce: RequestNonce::parse("3".repeat(32).as_str()).ok(),
         sweep_state: SweepState::Finished,
         time: String::from("2026-11-27T20:00:00-05:00"),

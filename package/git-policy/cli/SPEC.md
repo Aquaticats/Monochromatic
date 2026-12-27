@@ -12257,16 +12257,19 @@ a root-owned directory of mode `0755` that the writer makes itself when a fresh 
 published atomically the same way a receipt is,
 and refused by the writer when its own reader would not read it back.
 Its file bound is derived from its field bounds the same way a receipt's is,
-and is 4,547 bytes.
+and is 5,077 bytes.
 It records the kernel's own boot identifier,
 the pool's name and whether it is `ready`,
 `not-ready` or `unknown`,
 the checkout's path and the same three states,
+whether the installed root half could make and use every folder this release needs with the same three states and its detail,
 the sweep's state (`finished`,
 `running`,
 `failed` or `never`) and its nonce
 where one applies,
 and the time with its offset.
+`doctor` reports a record whose folder state is not ready as a finding under `folders`,
+and one whose folder state is `unknown` as unknown.
 
 An attach is admitted only when the record names this boot,
 the caller's pool and the caller's checkout,

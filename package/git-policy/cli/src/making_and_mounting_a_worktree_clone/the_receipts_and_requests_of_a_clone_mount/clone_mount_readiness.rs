@@ -50,7 +50,9 @@ pub const READINESS_DIRECTORY_MODE: u32 = 0o755;
 pub const READINESS_MODE: u32 = 0o644;
 
 /// The record's keys in the order the file holds them.
-pub const READINESS_KEYS: &[&str] = &["v1", "kind", "boot", "pool", "checkout", "sweep", "time"];
+pub const READINESS_KEYS: &[&str] = &[
+    "v1", "kind", "boot", "pool", "checkout", "folders", "sweep", "time",
+];
 
 /// The bound one pool name may use.
 pub const MAXIMUM_POOL_NAME_BYTES: usize = 255;
@@ -68,6 +70,9 @@ pub const MAXIMUM_READY_STATE_BYTES: usize = 9;
 
 /// The bound one sweep state word may use.
 pub const MAXIMUM_SWEEP_STATE_BYTES: usize = 8;
+
+/// The bound the folder-readiness detail text may use.
+pub const MAXIMUM_FOLDERS_DETAIL_BYTES: usize = 512;
 
 /// The bound one sweep nonce may use.
 pub const MAXIMUM_SWEEP_NONCE_BYTES: usize = NONCE_HEX_DIGITS;
@@ -109,10 +114,15 @@ pub const MAXIMUM_READINESS_BYTES: usize = READINESS_KEYS[0].len()
     + MAXIMUM_CHECKOUT_PATH_BYTES
     + READINESS_KEYS[5].len()
     + 1
+    + MAXIMUM_READY_STATE_BYTES
+    + 1
+    + MAXIMUM_FOLDERS_DETAIL_BYTES
+    + READINESS_KEYS[6].len()
+    + 1
     + MAXIMUM_SWEEP_STATE_BYTES
     + 1
     + MAXIMUM_SWEEP_NONCE_BYTES
-    + READINESS_KEYS[6].len()
+    + READINESS_KEYS[7].len()
     + 1
     + MAXIMUM_TIME_BYTES
     + READINESS_KEYS.len();
@@ -233,6 +243,11 @@ pub struct ReadinessRecord {
     pub checkout_path: String,
     /// Whether the checkout is mounted and ready.
     pub checkout_state: ReadyState,
+    /// Whether the installed root half could make and use every folder this release needs.
+    pub folders_state: ReadyState,
+    /// Why the folders could not be made or used,
+    /// empty when they could.
+    pub folders_detail: String,
     /// The sweep's nonce,
     /// where a sweep was involved.
     pub sweep_nonce: Option<RequestNonce>,
@@ -251,7 +266,12 @@ impl ReadinessRecord {
             Some(value) => String::from(value.as_str()),
             None => String::from("none"),
         };
-        let lines: [String; 7] = [
+        let folders_detail: String = if self.folders_detail.is_empty() {
+            String::from("none")
+        } else {
+            self.folders_detail.clone()
+        };
+        let lines: [String; 8] = [
             String::from(READINESS_VERSION),
             format!("kind {READINESS_KIND}"),
             format!("boot {}", self.boot),
@@ -261,6 +281,7 @@ impl ReadinessRecord {
                 self.checkout_state.word(),
                 self.checkout_path
             ),
+            format!("folders {} {}", self.folders_state.word(), folders_detail),
             format!("sweep {} {nonce}", self.sweep_state.word()),
             format!("time {}", self.time),
         ];

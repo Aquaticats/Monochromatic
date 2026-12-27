@@ -205,7 +205,28 @@ fn run_at_with_the_step(
         Ok(()) => {}
         Err(reason) => return Err(format!("{said}\n{reason}")),
     }
-    match readiness.publish(&record_of(&facts, SweepState::Running)) {
+    let (folders_state, folders_detail): (
+        crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState,
+        String,
+    ) = match crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_folders::prepare_base(
+        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::OriginSnapshotMountPlaces::live(),
+        None,
+    ) {
+        Ok(_folders) => (
+            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState::Ready,
+            String::new(),
+        ),
+        Err(said) => (
+            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState::NotReady,
+            said,
+        ),
+    };
+    match readiness.publish(&record_of(
+        &facts,
+        SweepState::Running,
+        folders_state,
+        folders_detail.clone(),
+    )) {
         Ok(()) => {}
         Err(refusal) => return Err(format!("{said}\n{}", refusal.message())),
     }
@@ -224,7 +245,7 @@ fn run_at_with_the_step(
     if state == SweepState::Failed {
         warn(TAG, run.summary().as_str());
     }
-    match readiness.publish(&record_of(&facts, state)) {
+    match readiness.publish(&record_of(&facts, state, folders_state, folders_detail)) {
         Ok(()) => {}
         Err(refusal) => return Err(format!("{opening}\n{}", refusal.message())),
     }
@@ -293,6 +314,8 @@ fn record_or_check_the_parent(
 fn record_of(
     facts: &BootFacts,
     sweep_state: SweepState,
+    folders_state: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState,
+    folders_detail: String,
 ) -> ReadinessRecord {
     return ReadinessRecord {
         boot: facts.boot.clone(),
@@ -300,6 +323,8 @@ fn record_of(
         pool_state: facts.pool_state,
         checkout_path: facts.checkout.display().to_string(),
         checkout_state: facts.checkout_state,
+        folders_state,
+        folders_detail,
         sweep_nonce: None,
         sweep_state,
         time: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),

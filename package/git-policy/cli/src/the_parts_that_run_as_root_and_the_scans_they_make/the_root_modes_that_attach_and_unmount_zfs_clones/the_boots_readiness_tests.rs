@@ -86,6 +86,8 @@ fn record() -> ReadinessRecord {
         pool_state: ReadyState::Ready,
         checkout_path: String::from(CHECKOUT),
         checkout_state: ReadyState::Ready,
+        folders_state: ReadyState::Ready,
+        folders_detail: String::new(),
         sweep_nonce: RequestNonce::parse("2".repeat(32).as_str()).ok(),
         sweep_state: SweepState::Finished,
         time: String::from("2026-11-27T20:00:00-05:00"),
@@ -186,6 +188,8 @@ fn a_pool_or_a_checkout_that_was_not_ready_proves_nothing() {
         (
             ReadinessRecord {
                 checkout_state: ReadyState::Unknown,
+                folders_state: ReadyState::Ready,
+                folders_detail: String::new(),
                 ..record()
             },
             "says the checkout was `unknown` and not ready",

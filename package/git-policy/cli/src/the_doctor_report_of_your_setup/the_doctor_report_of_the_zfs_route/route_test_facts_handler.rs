@@ -102,6 +102,8 @@ pub(crate) fn healthy_readiness() -> ReadinessFacts {
         boot: String::from(LIVE_BOOT),
         pool: ReadyState::Ready,
         checkout: ReadyState::Ready,
+        folders: ReadyState::Ready,
+        folders_detail: String::new(),
         sweep: String::from("finished"),
     };
 }

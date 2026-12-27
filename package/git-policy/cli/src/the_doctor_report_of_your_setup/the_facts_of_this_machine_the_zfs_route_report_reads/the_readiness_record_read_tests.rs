@@ -46,6 +46,8 @@ fn the_record() -> ReadinessRecord {
         pool_state: ReadyState::Ready,
         checkout_path: String::from(control_home("user", "Monochromatic")),
         checkout_state: ReadyState::Ready,
+        folders_state: ReadyState::Ready,
+        folders_detail: String::new(),
         sweep_nonce: None,
         sweep_state: SweepState::Finished,
         time: String::from("2026-11-27T00:00:00+00:00"),
@@ -88,6 +90,7 @@ fn a_published_record_answers_its_boot_and_its_states() {
         pool,
         checkout,
         sweep,
+        ..
     } = facts
     else {
         panic!("a published record is read: {facts:?}");

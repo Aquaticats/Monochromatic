@@ -268,6 +268,8 @@ fn publish_readiness(
         pool_state: ReadyState::Ready,
         checkout_path: checkout.display().to_string(),
         checkout_state: ReadyState::Ready,
+        folders_state: ReadyState::Ready,
+        folders_detail: String::new(),
         sweep_nonce: None,
         sweep_state: SweepState::Finished,
         time: now_iso(),

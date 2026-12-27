@@ -645,6 +645,8 @@ fn publish_the_records() {
         pool_state: ReadyState::Ready,
         checkout_path: String::from(CHECKOUT),
         checkout_state: ReadyState::Ready,
+        folders_state: ReadyState::Ready,
+        folders_detail: String::new(),
         sweep_nonce: None,
         sweep_state: SweepState::Finished,
         time: String::from("2026-11-23T00:00:00+00:00"),
@@ -1185,6 +1187,8 @@ fn handler_facts() -> (
                         boot: record.boot,
                         pool: record.pool_state,
                         checkout: record.checkout_state,
+                        folders: record.folders_state,
+                        folders_detail: record.folders_detail,
                         sweep: record.sweep_state.word().to_string(),
                     },
                     Err(refusal) => ReadinessFacts::Unreadable {

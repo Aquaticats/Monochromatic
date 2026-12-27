@@ -49,6 +49,8 @@ fn record() -> ReadinessRecord {
         pool_state: ReadyState::Ready,
         checkout_path: String::from(control_home("user", "Mono")),
         checkout_state: ReadyState::Ready,
+        folders_state: ReadyState::Ready,
+        folders_detail: String::new(),
         sweep_nonce: RequestNonce::parse("0".repeat(NONCE_HEX_DIGITS).as_str()).ok(),
         sweep_state: SweepState::Finished,
         time: String::from("2026-11-21T15:00:00Z"),

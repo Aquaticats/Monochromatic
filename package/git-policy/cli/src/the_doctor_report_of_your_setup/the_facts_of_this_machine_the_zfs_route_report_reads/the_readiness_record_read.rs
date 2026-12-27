@@ -72,6 +72,8 @@ pub(crate) fn the_readiness_facts(readiness: &ReadinessFile) -> ReadinessFacts {
         boot: filed.boot,
         pool: filed.pool_state,
         checkout: filed.checkout_state,
+        folders: filed.folders_state,
+        folders_detail: filed.folders_detail,
         sweep: String::from(filed.sweep_state.word()),
     };
 }

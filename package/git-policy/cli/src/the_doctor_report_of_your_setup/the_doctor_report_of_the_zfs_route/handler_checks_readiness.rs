@@ -46,6 +46,10 @@ pub enum ReadinessFacts {
         pool: ReadyState,
         /// Whether the checkout was ready.
         checkout: ReadyState,
+        /// Whether the installed root half could make and use every folder this release needs.
+        folders: ReadyState,
+        /// Why the folders could not be made or used.
+        folders_detail: String,
         /// What the sweep was doing,
         /// which gates no attach.
         sweep: String,
@@ -95,6 +99,8 @@ pub fn check_readiness(
             boot,
             pool,
             checkout,
+            folders,
+            folders_detail,
             sweep,
         } => {
             if boot != live_boot {
@@ -133,8 +139,21 @@ pub fn check_readiness(
                     ),
                 );
             }
+            if *folders == ReadyState::Unknown {
+                return unknown(format!(
+                    "the record says the installed root half could not tell whether it can make and use every folder this release needs ({folders_detail})"
+                ));
+            }
+            if *folders != ReadyState::Ready {
+                return finding(
+                    "folders",
+                    format!(
+                        "the record says the installed root half could not make and use every folder this release needs ({folders_detail})"
+                    ),
+                );
+            }
             pass(format!(
-                "this boot's record says the pool and checkout are ready (sweep: {sweep})"
+                "this boot's record says the pool, checkout and required folders are ready (sweep: {sweep})"
             ))
         }
     };

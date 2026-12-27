@@ -973,6 +973,8 @@ fn publish_the_readiness(
         pool_state: ReadyState::Ready,
         checkout_path: checkout.display().to_string(),
         checkout_state: ReadyState::Ready,
+        folders_state: ReadyState::Ready,
+        folders_detail: String::new(),
         sweep_nonce: None,
         sweep_state: SweepState::Never,
         time: git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),

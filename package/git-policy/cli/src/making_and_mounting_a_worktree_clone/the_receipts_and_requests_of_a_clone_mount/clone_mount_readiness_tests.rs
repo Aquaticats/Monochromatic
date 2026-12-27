@@ -59,6 +59,8 @@ fn ready() -> ReadinessRecord {
         pool_state: ReadyState::Ready,
         checkout_path: String::from(CHECKOUT),
         checkout_state: ReadyState::Ready,
+        folders_state: ReadyState::Ready,
+        folders_detail: String::new(),
         sweep_nonce: RequestNonce::parse("0".repeat(NONCE_HEX_DIGITS).as_str()).ok(),
         sweep_state: SweepState::Finished,
         time: String::from(TIME),
@@ -83,7 +85,7 @@ fn the_record_lives_at_the_designed_path() {
     );
     assert_eq!(READINESS_NAME, "result");
     assert_eq!(READINESS_KIND, "clone-mount-readiness");
-    assert_eq!(READINESS_KEYS.len(), 7);
+    assert_eq!(READINESS_KEYS.len(), 8);
     assert_eq!(super::READINESS_DIRECTORY_MODE, 0o755);
     assert_eq!(super::READINESS_MODE, 0o644);
 }
