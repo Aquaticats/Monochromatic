@@ -84,8 +84,9 @@ Being worked on:
     a run of somebody else's fork stays on GitHub's machines,
     and a release reads no cache a branch can write.
 - The container and fuzz checks ran a whole night on 2026-12-27 (run 52099269565):
-  24 of the 27 tasks of the legs that hold a red one passed,
-  and the other legs were green.
+  42 of the 44 container tasks passed,
+  `git-policy/cli:native.test.container` among them,
+  and one fuzz task was red.
   Two of the red ones failed at a Podman call mended at 07:25 that day.
   The third is open:
   `//package/music-player/desktop-app:test.alpine`,
