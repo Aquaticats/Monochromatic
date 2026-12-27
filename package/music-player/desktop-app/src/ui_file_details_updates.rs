@@ -13,6 +13,12 @@ use super::cells::{
 /// Imports the app wording of the playback level.
 use super::text::format_playback_level;
 /// Imports the dialog state and its dialog builder.
+/// Imports the test counters of the parent module.
+#[cfg(test)]
+use super::{
+    DETAILS_LEVEL_UPDATES,
+    DETAILS_REFRESHES,
+};
 use super::{
     build_model,
     current_groups,

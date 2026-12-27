@@ -429,11 +429,11 @@ fn cells_fill_the_row_left_to_right_then_downwards() {
     assert_eq!(narrow_cells[3].cell1_label.as_str(), "File size");
     let format_at = narrow_rows
         .iter()
-        .position(|row| return row.kind == CELLS && row.cell1_label == "Format")
+        .position(|row| return row.kind == CELLS && row.cell1_label.as_str() == "Format")
         .expect("Format row");
     let sample_at = narrow_rows
         .iter()
-        .position(|row| return row.kind == CELLS && row.cell1_label == "Sample rate")
+        .position(|row| return row.kind == CELLS && row.cell1_label.as_str() == "Sample rate")
         .expect("Sample rate row");
     assert!(
         sample_at > format_at,
@@ -477,16 +477,16 @@ fn a_long_value_takes_a_whole_row_and_long_text_splits_into_paragraphs() {
     let (_, rows) = dialog_rows("Song.flac", "/music", false, groups, 700.0, &mut measure);
     let below: Vec<&crate::FileFact> = rows
         .iter()
-        .filter(|row| return row.kind == BELOW && row.label == "Label")
+        .filter(|row| return row.kind == BELOW && row.label.as_str() == "Label")
         .collect();
     assert_eq!(below.len(), 1);
     assert_eq!(below[0].value.as_str(), long_value);
     let lyric_rows: Vec<&crate::FileFact> = rows
         .iter()
         .filter(|row| {
-            return (row.kind == BELOW && row.label == "Lyrics")
+            return (row.kind == BELOW && row.label.as_str() == "Lyrics")
                 || (row.kind == BELOW
-                    && row.label == ""
+                    && row.label.as_str() == ""
                     && row
                         .value
                         .as_str()
@@ -548,7 +548,7 @@ fn headings_and_chapters_are_their_own_rows() {
     assert_eq!(chapters[0].label_width, chapters[1].label_width);
     assert!(
         rows.iter()
-            .any(|row| return row.kind == HEADING && row.heading == "Other tags")
+            .any(|row| return row.kind == HEADING && row.heading.as_str() == "Other tags")
     );
 }
 
