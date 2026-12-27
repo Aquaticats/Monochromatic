@@ -115,15 +115,15 @@ adhoc_tool(
 
 adhoc_tool(
     name="lint.clippy",
-    runnable="//:cargo",
-    args=["clippy", "--release", "--all-targets", "--", "--deny", "warnings"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:podman",
+    args=_container + ["cargo", "clippy", "--offline", "--locked", "--all-targets", "--", "--deny", "warnings"],
+    execution_dependencies=[":test.image", ":lint.types"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Cargo.toml", "Cargo.lock", "src/**", "tests/**"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    workspace_invalidation_sources=["src/**", "tests/**", "hosts/**"],
+    extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR"],
     log_output=True,
 )
 
