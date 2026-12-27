@@ -212,8 +212,54 @@ export function bakeMachineWatchScript({
     .join('\n',);
 }
 
+
 /**
- Parses what {@link bakeMachineWatchScript} printed.
+ PowerShell that mounts the finished base disk, reads the EFI status file the
+ guest wrote, removes that file and dismounts the disk.
+
+ @param file - base disk path
+
+ @param accessFolder - empty host folder used as the partition mount point
+
+ @returns PowerShell statements
+
+ @example
+ ```ts
+ bakeStatusScript({ accessFolder: 'C:\\m\\result', file: 'C:\\m\\base.vhdx' });
+ ```
+ */
+export function bakeStatusScript({
+  accessFolder,
+  file,
+}: {
+  readonly accessFolder: string;
+  readonly file: string;
+},): string {
+  return [
+    '# mvm-hyper-v-bake-result',
+    "$ErrorActionPreference = 'Stop'",
+    `$mvmDisk = Mount-VHD -Path ${powerShellSingleQuoted(file,)} -PassThru`,
+    'try {',
+    "  $mvmPart = Get-Partition -DiskNumber $mvmDisk.DiskNumber | Where-Object { $_.Type -eq 'System' } | Select-Object -First 1",
+    `  $mvmAccess = ${powerShellSingleQuoted(accessFolder,)}`,
+    '  New-Item -ItemType Directory -Force -Path $mvmAccess | Out-Null',
+    '  Add-PartitionAccessPath -DiskNumber $mvmDisk.DiskNumber -PartitionNumber $mvmPart.PartitionNumber -AccessPath $mvmAccess',
+    '  try {',
+    "    $mvmFile = Join-Path $mvmAccess 'mvm-bake-status'",
+    "    if (Test-Path -LiteralPath $mvmFile) { [Console]::Out.Write([IO.File]::ReadAllText($mvmFile)); Remove-Item -LiteralPath $mvmFile -Force } else { Write-Output 'MVM_BAKE_RESULT MISSING' }",
+    '  } finally {',
+    '    Remove-PartitionAccessPath -DiskNumber $mvmDisk.DiskNumber -PartitionNumber $mvmPart.PartitionNumber -AccessPath $mvmAccess -ErrorAction SilentlyContinue',
+    '  }',
+    '} finally {',
+    '  Dismount-VHD -Path $mvmDisk.Path -ErrorAction SilentlyContinue',
+    '  Remove-Item -LiteralPath $mvmAccess -Force -ErrorAction SilentlyContinue',
+    '}',
+  ]
+    .join('\n',);
+}
+
+/**
+ Parses what the bake status says.
 
  @param stdout - script output
 
@@ -239,18 +285,25 @@ export function parseBakeWatchAnswer(stdout: string,): {
    Log lines collected from the serial console.
    */
   const lines = trimmed
-    .filter(function logLine(line,) {
-      return line.startsWith('LOG ',);
+    .map(function logLine(line,) {
+      if (line.startsWith('LOG '))
+        return line.slice(LOG_PREFIX_LENGTH,);
+      if (line.startsWith('MVM_BAKE_LOG '))
+        return line.slice('MVM_BAKE_LOG '.length,);
+      return '';
     },)
-    .map(function lineText(line,) {
-      return line.slice(LOG_PREFIX_LENGTH,);
+    .filter(function hasText(line,) {
+      return line !== '';
     },);
   /**
    Result word, timeout when none printed.
    */
   const result: 'FAILED' | 'OK' | 'TIMEOUT' = trimmed.includes('RESULT OK',)
+    || trimmed.includes('MVM_BAKE_RESULT OK',)
     ? 'OK'
-    : (trimmed.includes('RESULT FAILED',) ? 'FAILED' : 'TIMEOUT');
+    : ((trimmed.includes('RESULT FAILED',) || trimmed.includes('MVM_BAKE_RESULT FAILED',))
+      ? 'FAILED'
+      : 'TIMEOUT');
   return {
     lines,
     result,

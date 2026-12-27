@@ -5,7 +5,10 @@
  */
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
-import { MS_PER_HOUR, } from '@monochromatic-dev/const-core/ts';
+import {
+  MS_PER_DAY,
+  MS_PER_HOUR,
+} from '@monochromatic-dev/const-core/ts';
 
 import { hostsForBackend, } from '../hosts/config.ts';
 import {
@@ -116,11 +119,13 @@ export async function removeOldBasesForBake({
   alias,
   fresh,
   older,
+  keepingDigest,
   onLine,
   root,
 }: {
   readonly alias: string;
   readonly fresh: string;
+  readonly keepingDigest?: string;
   readonly older: readonly FoundBase[];
   readonly onLine: (line: string,) => void;
   readonly root: string;
@@ -171,6 +176,21 @@ export async function removeOldBasesForBake({
       continue;
     if (old.fileName === newestPlain?.fileName) {
       onLine(`kept the newest plain Hyper-V base ${old.fileName} on host ${alias}`,);
+      continue;
+    }
+    /**
+     Record of the old base, when it has one.
+     */
+    const oldRecord = old.record;
+    /**
+     Whether the old base is a tool base of another recipe younger than a day.
+     */
+    const otherRecipeYoung = (oldRecord?.digest !== undefined)
+      && (keepingDigest !== undefined)
+      && (oldRecord.digest !== keepingDigest)
+      && ((Date.now() - Date.parse(oldRecord.madeAt,)) < MS_PER_DAY);
+    if (otherRecipeYoung) {
+      onLine(`kept the young Hyper-V base ${old.fileName} of another recipe on host ${alias}`,);
       continue;
     }
     if (parents.includes(old.path,)) {

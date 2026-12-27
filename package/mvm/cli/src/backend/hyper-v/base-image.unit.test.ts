@@ -709,14 +709,31 @@ await describe({
             bytes: 'old tool bytes',
             fileName: oldTool,
             folder,
-            madeAt: new Date(Date.now() - 3_600_000).toISOString(),
+            madeAt: new Date(Date.now() - 25 * 3_600_000).toISOString(),
           },);
           await writeFile(`${oldToolPath}.json`, JSON.stringify({
             digest: 'b'.repeat(32,),
             fileName: oldTool,
-            madeAt: new Date(Date.now() - 3_600_000).toISOString(),
+            madeAt: new Date(Date.now() - 25 * 3_600_000).toISOString(),
             sha256: sha256Of('old tool bytes',),
             size: Buffer.byteLength('old tool bytes',),
+          },),);
+          /**
+           Young tool base of another recipe, kept despite the newer current one.
+           */
+          const youngOther = 'ubuntu-24.04-amd64-20261227T000000Z-cccccccccccc.vhdx';
+          const youngOtherPath = await seedBase({
+            bytes: 'young other bytes',
+            fileName: youngOther,
+            folder,
+            madeAt: new Date(Date.now() - 3_600_000).toISOString(),
+          },);
+          await writeFile(`${youngOtherPath}.json`, JSON.stringify({
+            digest: 'c'.repeat(32,),
+            fileName: youngOther,
+            madeAt: new Date(Date.now() - 3_600_000).toISOString(),
+            sha256: sha256Of('young other bytes',),
+            size: Buffer.byteLength('young other bytes',),
           },),);
           /**
            Fresh base of the current recipe.
@@ -747,6 +764,7 @@ await describe({
           expect(names.includes(newPlain,),).toBe(true,);
           expect(names.includes(oldPlain,),).toBe(false,);
           expect(names.includes(oldTool,),).toBe(false,);
+          expect(names.includes(youngOther,),).toBe(true,);
           expect(oldPlainPath,).not.toBe(newPlain,);
           expect(lines.some(function kept(line,) {
             return line.includes('kept the newest plain Hyper-V base',)

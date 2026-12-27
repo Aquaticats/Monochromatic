@@ -70,6 +70,7 @@ export {
   bakeMachineCreateScript,
   bakeMachineStateScript,
   bakeMachineWatchScript,
+  bakeStatusScript,
   baseLengthScript,
   parseBakeWatchAnswer,
 } from './base-image-dev-tools-scripts.ts';

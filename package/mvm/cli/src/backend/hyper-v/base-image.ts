@@ -355,6 +355,7 @@ export async function hyperVBaseOf({
         await removeOldBases({
           alias,
           fresh: newest.fileName,
+          ...(((typeof digest) === 'symbol') ? {} : { keepingDigest: digest, }),
           older: whole,
           onLine,
           root,
@@ -433,6 +434,7 @@ export async function hyperVBaseOf({
       await removeOldBases({
         alias,
         fresh: madeName,
+        ...(((typeof digest) === 'symbol') ? {} : { keepingDigest: digest, }),
         older: remaining,
         onLine,
         root,

@@ -454,7 +454,9 @@ async function readWorld({
       ...((typeof parsed.windowsStartFails) === 'string' ? { windowsStartFails: parsed.windowsStartFails, } : {}),
       ...(parsed.windowsCorruptTransfer === true ? { windowsCorruptTransfer: true, } : {}),
       ...((typeof parsed.buildFailAt) === 'string' ? { buildFailAt: parsed.buildFailAt, } : {}),
-      ...((stringArrayOf(parsed.bakeFailLines,).length > 0) ? { bakeFailLines: stringArrayOf(parsed.bakeFailLines,), } : {}),
+      ...((stringArrayOf(parsed.bakeFailLines,)
+        .length
+        > 0) ? { bakeFailLines: stringArrayOf(parsed.bakeFailLines,), } : {}),
       ...((typeof parsed.execStatus) === 'number' ? { execStatus: parsed.execStatus, } : {}),
       ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
       ...((typeof parsed.execStderrBase64) === 'string' ? { execStderrBase64: parsed.execStderrBase64, } : {}),
@@ -2122,6 +2124,37 @@ async function runPowerShellScript({
       ...guestAnswer,
       stderr: (script.startsWith('$ProgressPreference = \'SilentlyContinue\'\n',) ? '' : WINDOWS_GUEST_PROGRESS_TEXT)
         + guestAnswer.stderr,
+    };
+  }
+  if (script.includes('# mvm-hyper-v-bake-result')) {
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    if (world.bakeFailLines !== undefined) {
+      /**
+       Lines the failed recipe log reports.
+       */
+      const lines = world.bakeFailLines
+        .map(function logLine(line,) {
+          return `MVM_BAKE_LOG ${line}`;
+        },)
+        .join('\n',);
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `MVM_BAKE_RESULT FAILED\n${lines}\n`,
+      };
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'MVM_BAKE_RESULT OK\n',
     };
   }
   if (script.includes('# mvm-hyper-v-bake-watch')) {

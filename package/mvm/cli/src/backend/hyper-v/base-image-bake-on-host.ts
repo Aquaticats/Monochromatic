@@ -30,15 +30,15 @@ import { hyperVBaseRecipeOf, } from './base-image-dev-tools-recipe.ts';
 import { baseBakeSeedBytes, } from './base-image-dev-tools-seed.ts';
 import {
   bakeMachineCreateScript,
-  bakeMachineWatchScript,
+  bakeStatusScript,
   parseBakeWatchAnswer,
 } from './base-image-dev-tools-scripts.ts';
 import {
-  BASE_BAKE_TIMEOUT_HOURS,
   ignoreLine,
   oneHyperVHost,
   removeHostText,
   removeOldBasesForBake,
+  waitBakeMachineOff,
 } from './base-image-bake-on-host-helpers.ts';
 import {
   cloudImageUrl,
@@ -53,7 +53,13 @@ import { registerDeadlineTaskScript, } from './scheduled-task.ts';
 import {
   deadlineDestroyScript,
   parseCreatedMachineId,
+  startMachineScript,
 } from './create-scripts.ts';
+
+/**
+ Minutes the host may take to read the EFI bake status.
+ */
+const STATUS_READ_MINUTES = 5;
 
 //region Bake
 
@@ -322,27 +328,50 @@ export async function bakeHyperVDevToolsBase({
       throw new Error(`registering the base bake deadline task on host ${alias} failed: ${output}`,);
     }
     /**
-     What the serial watch of the bake machine answered.
+     What starting the temporary machine answered.
      */
-    const watched = await runPowerShell({
+    const started = await runPowerShell({
       alias,
-      deadlineMs: (BASE_BAKE_TIMEOUT_HOURS * MS_PER_HOUR) + MS_PER_MINUTE,
-      script: bakeMachineWatchScript({
-        machineId,
-        pipeName: `mvm-bake-${machineId}`,
-        timeoutMs: BASE_BAKE_TIMEOUT_HOURS * MS_PER_HOUR,
-      },),
+      deadlineMs: MS_PER_MINUTE,
+      script: startMachineScript({ machineId, },),
     },);
+    if (started.status !== 0) {
+      /**
+       Trimmed start output for the failure sentence.
+       */
+      const output = started.stdout
+        .trim();
+      throw new Error(`starting the Hyper-V base bake machine on host ${alias} failed with status ${String(started.status,)}: ${output}`,);
+    }
+    if (!await waitBakeMachineOff({
+      alias,
+      machineId,
+    },))
+      throw new Error(`the Hyper-V base bake machine on host ${alias} vanished before it powered off`,);
     await runPowerShell({
       alias,
       script: destroyScript,
     },);
     /**
-     Parsed serial result and last log lines.
+     What the status file read from the base disk answered.
      */
-    const outcome = parseBakeWatchAnswer(watched.stdout,);
-    if ((watched.status !== 0) || (outcome.result === 'TIMEOUT'))
-      throw new Error(`the Hyper-V base bake machine on host ${alias} did not report a bake result: ${watched.stdout
+    const statusAnswer = await runPowerShell({
+      alias,
+      deadlineMs: STATUS_READ_MINUTES * MS_PER_MINUTE,
+      script: bakeStatusScript({
+        accessFolder: hostPath({
+          parts: [`bake-result-${String(now,)}`,],
+          root,
+        },),
+        file: basePath,
+      },),
+    },);
+    /**
+     Parsed result and last recipe log lines.
+     */
+    const outcome = parseBakeWatchAnswer(statusAnswer.stdout,);
+    if ((statusAnswer.status !== 0) || (outcome.result === 'TIMEOUT'))
+      throw new Error(`the Hyper-V base bake machine on host ${alias} did not report a bake result: ${statusAnswer.stdout
         .trim()}`,);
     if (outcome.result === 'FAILED')
       throw new Error(`the dev-tools recipe failed in the Hyper-V base bake on host ${alias}: ${outcome.lines
@@ -374,6 +403,7 @@ export async function bakeHyperVDevToolsBase({
     await removeOldBasesForBake({
       alias,
       fresh: fileName,
+      keepingDigest: chosen.digest,
       older: olderNow,
       onLine,
       root,

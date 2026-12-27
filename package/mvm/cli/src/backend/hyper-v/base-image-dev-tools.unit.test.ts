@@ -15,6 +15,7 @@ import {
   bakeMachineCreateScript,
   bakeMachineStateScript,
   bakeMachineWatchScript,
+  bakeStatusScript,
   baseBakeUserData,
   baseFileNameAt,
   baseLengthScript,
@@ -97,9 +98,9 @@ await describe({
         expect(userData,).toContain('mvm_git_tar_gz',);
         expect(userData,).toContain('poweroff',);
         expect(userData,).toContain('/root/mvm-bake-run.sh',);
-        expect(userData,).toContain('MVM_BAKE_FAILED',);
-        expect(userData,).toContain('MVM_BAKE_OK',);
-        expect(userData,).toContain('/dev/ttyS0',);
+        expect(userData,).toContain('MVM_BAKE_RESULT FAILED',);
+        expect(userData,).toContain('MVM_BAKE_RESULT OK',);
+        expect(userData,).toContain('/boot/efi/mvm-bake-status',);
       },
     },),
     it({
@@ -143,6 +144,9 @@ await describe({
           lines: ['last line',],
           result: 'FAILED',
         },);
+        const status = bakeStatusScript({ accessFolder: String.raw`C:\m\result`, file: String.raw`C:\m\base.vhdx`, },);
+        expect(status,).toContain('Mount-VHD',);
+        expect(status,).toContain('Add-PartitionAccessPath',);
         expect(parseBakeWatchAnswer('RESULT TIMEOUT\n'),).toEqual({
           lines: [],
           result: 'TIMEOUT',
