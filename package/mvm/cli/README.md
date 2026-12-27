@@ -2832,6 +2832,8 @@ its start time and this computer,
 as a `run-commit` record does,
 and the record stands before the first request to the provider goes out,
 so a create killed in the middle leaves a machine the sweep can find.
+A create that failed leaves its record too,
+and the next create of that name for the same process goes on from it.
 While that process runs,
 later commands keep the machine.
 Once it is gone,

@@ -17,6 +17,7 @@ import type {
 import {
   createProviderRecordStore,
   NO_PROVIDER_RECORD,
+  type ProviderRecord,
   type ProviderRecordStore,
   type RecordProviderName,
 } from './provider-records.ts';
@@ -145,6 +146,36 @@ export function endWithProcessArgOfCreate(args: {
 //region Backends
 
 /**
+ Whether the record standing under a machine's name is the one an earlier create
+ of the same process left when it failed. The process still lives, so no sweep
+ takes that record away, and a second try under the same name goes on from it.
+
+ @param creating - record the new create wants to write
+
+ @param records - record store to look in
+
+ @returns whether the new create may take the standing record's place
+ */
+async function holdsAFailedCreateOf({
+  creating,
+  records,
+}: {
+  readonly creating: ProviderRecord;
+  readonly records: ProviderRecordStore;
+},): Promise<boolean> {
+  /**
+   Record under this name, when one stands.
+   */
+  const standing = await records.read(creating.name,);
+  return (standing !== NO_PROVIDER_RECORD)
+    && (standing.state === 'creating')
+    && (standing.provider === creating.provider)
+    && (standing.computer === creating.computer)
+    && (standing.pid === creating.pid)
+    && (standing.processStart === creating.processStart);
+}
+
+/**
  Refuses `--end-with-process` on a backend that keeps no provider record and has
  no sweep, before its create is called.
 
@@ -233,7 +264,13 @@ export function processOwnedBackend({
         providerName: `${VM_PREFIX}${args.name}`,
         state: 'creating',
       },);
-      await records.writeCreating(creating,);
+      if (await holdsAFailedCreateOf({
+        creating,
+        records,
+      },))
+        await records.writeReplacing(creating,);
+      else
+        await records.writeCreating(creating,);
       // A failed create may have left a machine behind, so the record stays for
       // the sweep of a later command of this provider.
       /**

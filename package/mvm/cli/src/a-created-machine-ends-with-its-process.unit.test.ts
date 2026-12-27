@@ -426,6 +426,55 @@ await describe({
       },
     },),
     it({
+      name: 'makes the machine on a second try of the same process and name after the first create failed',
+      fn: async () => {
+        await using world = await recordWorld();
+        /**
+         Stand-in provider without room for the first create.
+         */
+        const gcloud = createStandIn('gcloud',);
+        gcloud.onCreate = async function refuseTheFirst(): Promise<void> {
+          if (gcloud.calls.create.length === 1)
+            throw new Error('no room for the machine',);
+        };
+        /**
+         Backend with the process-owned record in front of it.
+         */
+        const backend = processOwnedBackend({
+          backend: gcloud.backend,
+          kind: 'gcloud',
+          records: world.records,
+        },);
+        /**
+         What every try asks for.
+         */
+        const asked = {
+          endWithProcess: GIVEN_PID,
+          name: 'dev-01',
+        };
+        let first: unknown;
+        try {
+          await backend.create(asked,);
+        }
+        catch (error: unknown) {
+          first = error;
+        }
+        expect(String(first,),).toContain('no room for the machine',);
+        await backend.create(asked,);
+        expect(gcloud.machines.has('dev-01',),).toBe(true,);
+        expect(recordOf(await world.records.read('dev-01',),).state,).toBe('ready',);
+        let third: unknown;
+        try {
+          await backend.create(asked,);
+        }
+        catch (error: unknown) {
+          third = error;
+        }
+        expect(String(third,),).toContain('a provider record already stands for dev-01',);
+        expect(recordOf(await world.records.read('dev-01',),).state,).toBe('ready',);
+      },
+    },),
+    it({
       name: 'ends the machine and its record after the given process is gone and leaves the one-line sweep message',
       fn: async () => {
         await using world = await recordWorld();
