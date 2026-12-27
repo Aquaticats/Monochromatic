@@ -1,13 +1,30 @@
 [package]
 name = "monochromatic-duplicate-prose"
-version = "0.1.0"
-license = "LGPL-3.0-or-later"
-publish = false
-description = "Lists the prose passages of tracked Markdown and embeds them with Voyage so duplicate-prose can compare them later."
-repository = "https://github.com/Aquaticats/Monochromatic.git"
+version = "0.1.0-alpha.1"
+authors = ["Aquaticat"]
+categories = ["command-line-utilities", "development-tools"]
 edition = "2024"
-readme = "README.md"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/duplicate-prose/cli"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["duplicate", "prose", "markdown", "documentation", "embeddings"]
+license = "LGPL-3.0-or-later"
+# No new crate name goes to the registry until the owner registers it, so no release can publish it before then.
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "Finds prose in a repository's Markdown that says the same thing twice, also in other words."
+
+# Tells cargo-binstall where the release archives are: its default paths fit neither the tag nor the archive names here.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/{ name }-v{ version }/{ name }-{ version }-{ target }{ archive-suffix }"
+bin-dir = "{ name }-{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
 
 [lib]
 name = "monochromatic_duplicate_prose"
