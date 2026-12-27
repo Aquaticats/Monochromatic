@@ -999,6 +999,8 @@ fn the_menu_card_fades_in_when_the_menu_opens() {
 struct FakeEffects {
     /// Whether both effects fail.
     fail: bool,
+    /// Whether the file manager reports only its folder opened.
+    folder_only: bool,
     /// The texts written to the clipboard.
     copied: std::cell::RefCell<Vec<String>>,
     /// How many times the file manager was asked for.
@@ -1024,18 +1026,28 @@ impl crate::ui_menu::FileEffects for FakeEffects {
     }
 
     /// What:
-    /// `show_in_file_manager` counts the request,
-    /// or fails.
+    /// `show_in_file_manager` counts the request and answers at once,
+    /// or answers a failure.
     fn show_in_file_manager(
         &self,
         _path: &std::path::Path,
+        _activation_token: Option<&str>,
+        answer: Box<dyn FnOnce(monochromatic_show_in_file_manager::Answer) + Send + 'static>,
     ) -> Result<(), crate::ui_files::FileActionError> {
         if self.fail {
-            return Err(crate::ui_files::FileActionError::Spawn(
-                "no file manager here".to_string(),
+            answer(Err(
+                monochromatic_show_in_file_manager::ShowError::CouldNotStart(
+                    "no file manager here".to_string(),
+                ),
             ));
+            return Ok(());
         }
         self.shown.set(self.shown.get() + 1);
+        answer(Ok(if self.folder_only {
+            monochromatic_show_in_file_manager::Shown::FolderOpened
+        } else {
+            monochromatic_show_in_file_manager::Shown::Selected
+        }));
         return Ok(());
     }
 }
@@ -1075,12 +1087,23 @@ fn run_menu_action(
     fail: bool,
     action: music_player::track_menu::TrackMenuAction,
 ) -> (AppWindow, std::rc::Rc<RecordingHost>, FakeEffects) {
+    return run_menu_action_with_outcome(fail, false, action);
+}
+
+/// What:
+/// `run_menu_action_with_outcome` is `run_menu_action` with a folder-only file manager answer too.
+fn run_menu_action_with_outcome(
+    fail: bool,
+    folder_only: bool,
+    action: music_player::track_menu::TrackMenuAction,
+) -> (AppWindow, std::rc::Rc<RecordingHost>, FakeEffects) {
     let (app, host) = library_window(1200.0, 800.0);
     let (_x, y) = row_point(&app, true);
     click(&app, 700.0, y, PointerEventButton::Right);
     advance(32);
     let effects = FakeEffects {
         fail,
+        folder_only,
         copied: std::cell::RefCell::new(Vec::new()),
         shown: std::cell::Cell::new(0),
     };
@@ -1115,9 +1138,23 @@ fn copy_filename_says_what_it_copied() {
 }
 
 #[test]
-fn show_in_file_manager_says_it_opened_the_folder() {
+fn show_in_file_manager_says_it_showed_the_song() {
     let (app, _host, effects) = run_menu_action(
         false,
+        music_player::track_menu::TrackMenuAction::ShowInFileManager,
+    );
+    assert_eq!(effects.shown.get(), 1);
+    assert_eq!(
+        toast_texts(&app),
+        ["Shown 01 Waterloo.mp3 in your file manager"]
+    );
+}
+
+#[test]
+fn show_in_file_manager_says_the_folder_opened_when_only_the_folder_did() {
+    let (app, _host, effects) = run_menu_action_with_outcome(
+        false,
+        true,
         music_player::track_menu::TrackMenuAction::ShowInFileManager,
     );
     assert_eq!(effects.shown.get(), 1);

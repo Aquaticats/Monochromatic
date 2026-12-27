@@ -2858,7 +2858,7 @@ In a focused list:
   and Undo puts it back;
   `package/trash-and-put-back/core-rust` does both),
   Ctrl+Shift+C copies the file name,
-  Ctrl+Shift+E shows the file in the file manager.
+  Ctrl+Shift+E shows the file selected in the file manager.
   File details has no key of its own;
   it is a menu row.
   While the menu is open Up,

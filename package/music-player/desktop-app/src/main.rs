@@ -179,7 +179,6 @@ mod media_controls_feed;
 mod media_controls_start;
 
 /// Platform file actions behind the track menu:
-/// show in the file manager,
 /// copy the file name,
 /// move to the trash,
 /// and restore from the trash for Undo.

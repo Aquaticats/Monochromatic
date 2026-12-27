@@ -163,6 +163,8 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 truepeak-core = { path = "../truepeak-core", features = ["service", "fingerprint"], version = "=0.4.0" }
 # Moves a track to the system's trash and puts it back under its old name, on every system, without asking the Finder.
 monochromatic-trash-and-put-back = { path = "../../trash-and-put-back/core-rust", version = "=0.1.0" }
+# Opens a track's folder in the system file manager with the track selected (D189).
+monochromatic-show-in-file-manager = { path = "../../show-in-file-manager/core-rust", version = "=0.1.0" }
 arboard = { workspace = true }
 
 # Linux-only native backends. PipeWire (audio) and zbus (KDE taskbar progress)
