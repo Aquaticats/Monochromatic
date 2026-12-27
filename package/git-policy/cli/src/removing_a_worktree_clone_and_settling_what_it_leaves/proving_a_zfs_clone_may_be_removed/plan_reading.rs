@@ -199,6 +199,8 @@ pub fn read_the_plan(
     let name: String = clone_guid.file_name();
     let path: PathBuf = folder.join(name.as_str());
     check_the_record_owner(path.as_path(), folder_owner)?;
+    #[cfg(test)]
+    play_between_the_record_check_and_its_read(path.as_path());
     return read_the_plan_at(path.as_path(), Some(name.as_str()));
 }
 
@@ -364,6 +366,80 @@ pub fn split_the_header(bytes: &[u8]) -> Result<(&[u8], &[u8]), PlanRefusal> {
 /// which is the clone's canonical GUID and nothing else.
 pub fn is_a_plan_entry(name: &str) -> bool {
     return is_canonical_guid_name(name);
+}
+
+// What: a control may run one step on its own thread in the instant after a plan record was checked
+//       and before its bytes are read.
+// Why: a record whose name is swapped after the check and before the read must not be the record read,
+//      which no fixture can guarantee without holding that instant.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// let BETWEEN_THE_RECORD_CHECK_AND_ITS_READ: ((path: string) => void) | undefined;
+// ```
+#[cfg(test)]
+thread_local! {
+    /// The step the control on this thread runs in that instant.
+    static BETWEEN_THE_RECORD_CHECK_AND_ITS_READ: std::cell::RefCell<Option<Box<dyn FnOnce(&Path)>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// What:
+///  The guard that ends a control's step when it drops.
+/// Why:
+///  A step that stayed set after its test would swap the record of the next test on the same thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class BetweenTheRecordCheckAndItsReadGuard { /* restores the hook on dispose */ }
+/// ```
+#[cfg(test)]
+pub(crate) struct BetweenTheRecordCheckAndItsReadGuard;
+
+#[cfg(test)]
+impl Drop for BetweenTheRecordCheckAndItsReadGuard {
+    fn drop(&mut self) {
+        BETWEEN_THE_RECORD_CHECK_AND_ITS_READ.with(|slot| {
+            *slot.borrow_mut() = None;
+        });
+    }
+}
+
+/// What:
+///  Set `step` to run on this thread between a plan record's check and its read.
+/// Why:
+///  A control's subject is the record it reads when the name changes after the check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guard = inAControlBetweenTheRecordCheckAndItsRead((path) => replace(path));
+/// ```
+#[cfg(test)]
+pub(crate) fn in_a_control_between_the_record_check_and_its_read(
+    step: impl FnOnce(&Path) + 'static
+) -> BetweenTheRecordCheckAndItsReadGuard {
+    BETWEEN_THE_RECORD_CHECK_AND_ITS_READ.with(|slot| {
+        *slot.borrow_mut() = Some(Box::new(step));
+    });
+    return BetweenTheRecordCheckAndItsReadGuard;
+}
+
+/// What:
+///  Run the step a control set for this thread,
+///  if any.
+/// Why:
+///  Every read of one plan in its folder calls it so the control's swap lands in the instant it means to test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function playBetweenTheRecordCheckAndItsRead(path: string) { const step = BETWEEN_THE_RECORD_CHECK_AND_ITS_READ; BETWEEN_THE_RECORD_CHECK_AND_ITS_READ = undefined; step?.(path); }
+/// ```
+#[cfg(test)]
+fn play_between_the_record_check_and_its_read(path: &Path) {
+    let step: Option<Box<dyn FnOnce(&Path)>> =
+        BETWEEN_THE_RECORD_CHECK_AND_ITS_READ.with(|slot| return slot.borrow_mut().take());
+    if let Some(run) = step {
+        run(path);
+    }
 }
 
 /// Controls stay out of the release executable.
