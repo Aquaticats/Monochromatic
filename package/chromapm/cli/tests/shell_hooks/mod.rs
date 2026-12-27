@@ -15,6 +15,8 @@
 //! export function runShell(fixture: Fixture, shell: string, env: Env, prelude: string, commands: string): string
 //! ```
 
+pub mod pwsh_terminal;
+
 /// What:
 /// `std::fs` is the standard library's file and directory functions.
 /// Why:
@@ -77,6 +79,16 @@ use std::process::{
     Output,
     Stdio,
 };
+/// What:
+/// `Duration` is a span of time used for bounded waits.
+/// Why:
+/// Every wait for a pwsh prompt has a deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: setTimeout takes milliseconds.
+/// ```
+use std::time::Duration;
 
 /// What:
 /// A disposable checkout with a home,
@@ -314,6 +326,104 @@ pub fn base_path(fixture: &Fixture) -> String {
 /// ```ts
 /// function programPath(name: string): string { return execFileSync('sh', ['-c', `command -v ${name}`]).toString().trim(); }
 /// ```
+pub fn pwsh_binary() -> String {
+    if let Ok(found) = std::panic::catch_unwind(|| return program_path("pwsh")) {
+        return found;
+    }
+    if let Some(checkout_root) = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3) {
+        let candidate: PathBuf = checkout_root
+            .join(".cache")
+            .join("chromapm-bin")
+            .join("pwsh");
+        if candidate.is_file() {
+            return candidate.display().to_string();
+        }
+    }
+    return program_path("pwsh");
+}
+
+/// What:
+/// Answers a shell's line that does nothing,
+/// used where a test only writes a new prompt.
+/// Why:
+/// Each shell spells the no-op differently,
+/// and pwsh has no `:` command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noopLine(shell: string): string { return shell === 'pwsh' ? '$null = $true' : 'true'; }
+/// ```
+pub fn noop_line(shell: &str) -> &'static str {
+    if shell == "pwsh" {
+        return "$null = $true";
+    }
+    return "true";
+}
+
+/// What:
+/// Answers a shell's line that prints the @GONE marker when a command is not on PATH.
+/// Why:
+/// The tests prove a folder left PATH after leaving a checkout in every shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function absentCommand(shell: string, name: string): string {
+///   return shell === 'pwsh'
+///     ? `if (-not (Get-Command ${name} -ErrorAction SilentlyContinue)) { Write-Output ("@@" + "GONE") }`
+///     : `command -v ${name} || echo "@@"GONE`;
+/// }
+/// ```
+pub fn absent_command(
+    shell: &str,
+    name: &str,
+) -> String {
+    if shell == "pwsh" {
+        return format!(
+            "if (-not (Get-Command {name} -ErrorAction SilentlyContinue)) {{ Write-Output (\"@@\" + \"GONE\") }}"
+        );
+    }
+    return format!("command -v {name} || echo \"@@\"GONE");
+}
+
+/// What:
+/// Answers a shell's spelling of an environment variable reference.
+/// Why:
+/// A path with spaces or tabs reaches the shell as one value through its environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function envReference(shell: string, name: string): string {
+///   return shell === 'pwsh' ? `$env:${name}` : `"$${name}"`;
+/// }
+/// ```
+pub fn env_reference(
+    shell: &str,
+    name: &str,
+) -> String {
+    if shell == "pwsh" {
+        return format!("$env:{name}");
+    }
+    return format!("\"${name}\"");
+}
+
+/// What:
+/// Answers a shell's spelling of a call to the built chromapm binary named by `CHROMAPM`.
+/// Why:
+/// The allow and forbid tests run the program from the environment path in every shell.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function chromapmInvocation(shell: string): string {
+///   return shell === 'pwsh' ? '& $env:CHROMAPM' : '"$CHROMAPM"';
+/// }
+/// ```
+pub fn chromapm_invocation(shell: &str) -> String {
+    if shell == "pwsh" {
+        return "& $env:CHROMAPM".to_string();
+    }
+    return "\"$CHROMAPM\"".to_string();
+}
+
 pub fn program_path(name: &str) -> String {
     let answer: Output = Command::new("sh")
         .args(["-c", &format!("command -v {name}")])
@@ -377,6 +487,9 @@ pub fn print_path(
     shell: &str,
     label: &str,
 ) -> String {
+    if shell == "pwsh" {
+        return format!("Write-Output (\"@@\" + \"PATH_{label}:\" + $env:PATH)");
+    }
     if shell == "fish" {
         return format!("echo \"@@\"PATH_{label}:(string join : $PATH)");
     }
@@ -488,6 +601,67 @@ pub fn run_shell_arm(
     );
 }
 
+/// Builds the environment one interactive pwsh session receives.
+/// Why:
+/// Every pwsh session starts with the same disposable home,
+/// state folder and base PATH.
+fn pwsh_environment(
+    fixture: &Fixture,
+    extra_env: &[(&str, &str)],
+) -> Vec<(String, String)> {
+    let mut environment: Vec<(String, String)> = vec![
+        ("HOME".to_string(), fixture.home.display().to_string()),
+        (
+            "XDG_STATE_HOME".to_string(),
+            fixture.state.display().to_string(),
+        ),
+        ("PATH".to_string(), base_path(fixture)),
+        ("SHELL".to_string(), "/bin/sh".to_string()),
+        ("TERM".to_string(), "xterm-256color".to_string()),
+        ("LANG".to_string(), "C.UTF-8".to_string()),
+        ("LC_ALL".to_string(), "C.UTF-8".to_string()),
+    ];
+    for (name, value) in extra_env {
+        environment.retain(|entry| return entry.0 != *name);
+        environment.push((name.to_string(), value.to_string()));
+    }
+    return environment;
+}
+
+/// Starts one interactive pwsh session with the chosen prelude and hook and waits for its first prompt.
+/// Why:
+/// A key-binding control sends raw keys,
+/// which the line-based runner cannot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startPwshSession(fixture, startDir, env, prelude, withHook): PwshSession { ... }
+/// ```
+pub fn start_pwsh_session(
+    fixture: &Fixture,
+    start_dir: &Path,
+    extra_env: &[(&str, &str)],
+    prelude: &str,
+    with_hook: bool,
+) -> pwsh_terminal::PwshSession {
+    let text: String = if with_hook {
+        hook_text("pwsh")
+    } else {
+        String::new()
+    };
+    let _profile: PathBuf = pwsh_terminal::write_profile(&fixture.home, prelude, &text);
+    let environment: Vec<(String, String)> = pwsh_environment(fixture, extra_env);
+    let mut session: pwsh_terminal::PwshSession =
+        pwsh_terminal::PwshSession::start(&pwsh_binary(), &environment, start_dir, 120);
+    session.wait_for_bytes(
+        "initial pwsh prompt",
+        b"@@PWSH_READY@@",
+        Duration::from_secs(20),
+    );
+    session.wait_until_quiet(Duration::from_millis(10), Duration::from_secs(2));
+    return session;
+}
+
 /// What:
 /// Runs one interactive shell from a chosen folder with or without the hook text.
 /// Why:
@@ -545,6 +719,23 @@ fn run_shell_arm_from(
         write_input(&mut child, &input);
         let output = child.wait_with_output().expect("wait for zsh");
         return combined(&output);
+    }
+    if shell == "pwsh" {
+        let mut session: pwsh_terminal::PwshSession =
+            start_pwsh_session(fixture, start_dir, extra_env, prelude, with_hook);
+        for line in commands.lines() {
+            session.wait_until_quiet(Duration::from_millis(10), Duration::from_secs(2));
+            let start: usize = session.collected_len();
+            session.send_line(line);
+            session.wait_for_bytes_after(
+                "pwsh prompt after a typed line",
+                start,
+                b"@@PWSH_READY@@",
+                Duration::from_secs(20),
+            );
+        }
+        let output: Vec<u8> = session.finish();
+        return String::from_utf8_lossy(&output).into_owned();
     }
     assert_eq!(shell, "fish");
     let config_folder: PathBuf = fixture.home.join(".config").join("fish");
