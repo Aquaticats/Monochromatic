@@ -573,6 +573,8 @@ and a test scenario records in it.
 and `--features=no-query-term,no-mark-prompt` stops fish waiting for terminal
 answers the recording pseudo-terminal never sends and keeps OSC 133 prompt
 markers out of the cast.
+The fish start file also turns autosuggestions off,
+so the recording shows no dim ghost text from the image's filesystem.
 
 Before writing the final `.cast`,
 the recorder scans it for private data.

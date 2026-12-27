@@ -68,6 +68,8 @@ function fishStartupFileContent(): string {
     '# so it stores no history in the throwaway home.',
     'function fish_greeting',
     'end',
+    '# Autosuggestions print dim ghost text from the image filesystem.',
+    'set -g fish_autosuggestion_enabled 0',
     'function fish_prompt',
     `  echo -n "${INVENTED_IDENTITY.user}@${INVENTED_IDENTITY.hostname}:"(string replace -- "$HOME" "~" "$PWD")\\$" "`,
     'end',
