@@ -141,9 +141,9 @@ click outside the popup or choose **Close** to return to the list.
 
 ![The desktop File details dialog in the dark theme, showing the tagged song's facts in columns.](https://monochromatic-lfs.aquaticat.workers.dev/f8e4560c3b9462f7c14348a75efa45ac6c6efcb70461c84dc8b1e2abd0e0028c/package/music-player/asset/readme/desktop-details-two-pane-dark.avif)
 
-![The desktop File details dialog scrolled to the song's levels, lyrics and links in the light theme.](https://monochromatic-lfs.aquaticat.workers.dev/a32ced221a73537f10d4790b1d14c0185dcbd37feabe1a2a4bc6aabf21906ce2/package/music-player/asset/readme/desktop-details-scrolled-two-pane-light.avif)
+![The desktop File details dialog scrolled to the song's levels, lyrics and links in the light theme.](https://monochromatic-lfs.aquaticat.workers.dev/3016d6491b63584ba2f379dffdad34958ae07eb02c9e0e8bb4a770ee5199d5f7/package/music-player/asset/readme/desktop-details-scrolled-two-pane-light.avif)
 
-![The desktop File details dialog scrolled to the song's levels, lyrics and links in the dark theme.](https://monochromatic-lfs.aquaticat.workers.dev/5cd24731828cb6c67ee36fce2d4787c86b6dac244b569726275c32e84bea04a9/package/music-player/asset/readme/desktop-details-scrolled-two-pane-dark.avif)
+![The desktop File details dialog scrolled to the song's levels, lyrics and links in the dark theme.](https://monochromatic-lfs.aquaticat.workers.dev/8e49e3da9c62cdd31abc9e4e090ed2cb0d2bf1f4e545433d0296666347d4b829/package/music-player/asset/readme/desktop-details-scrolled-two-pane-dark.avif)
 
 Move to trash moves the file to the system's trash (the Trash on macOS,
 the Recycle Bin on Windows,

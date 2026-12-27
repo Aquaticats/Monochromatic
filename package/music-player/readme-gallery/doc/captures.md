@@ -1,7 +1,7 @@
 # What the gallery captures
 
 Unapproved and non-final.
-Captured with the gallery at commit `cc429dcbf4a3` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
+Captured with the gallery at commit `791bc5acb68b` in the nested Wayland compositor (monochromatic-nested-wayland-session 0.7.1),
 headless,
 with a private appearance portal and a private PipeWire null sink.
 Every desktop image below was written by `pants --no-pantsd run //package/music-player/readme-gallery:capture.desktop`,
@@ -1345,10 +1345,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-scrolled-two-pane-light.png`,
-  379126 bytes
+  379164 bytes
 - AVIF:
-  68132 bytes,
-  SSIMULACRA 2 85.10 at `q60 s6 420 ssim`
+  69757 bytes,
+  SSIMULACRA 2 85.24 at `q60 s6 422 ssim`
 
 ### `desktop-mode-repeat-two-pane-light.avif`
 
@@ -1746,10 +1746,10 @@ drawn from the same session and cropped to the app's own card
   which the image fills without a width attribute
 - PNG capture:
   `desktop-details-scrolled-two-pane-dark.png`,
-  382641 bytes
+  382764 bytes
 - AVIF:
-  73194 bytes,
-  SSIMULACRA 2 86.16 at `q60 s6 422 ssim`
+  72393 bytes,
+  SSIMULACRA 2 86.26 at `q60 s6 422 ssim`
 
 ### `desktop-mode-repeat-two-pane-dark.avif`
 
