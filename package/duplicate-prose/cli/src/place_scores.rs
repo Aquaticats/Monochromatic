@@ -179,3 +179,152 @@ impl ScoreSource for StoredPlaceScores {
         return Ok(table.get(&key).copied());
     }
 }
+
+/// What:
+///     How many pairs make it worth reading every stored score into memory.
+/// Why:
+///     Looking a score up in the file costs a few reads in random places.
+///     On 2026-12-27 a follow-up run over 203412 pairs did two million of them,
+///     read 9 GB from a file of 314 MB and spent more than four minutes on a busy disk,
+///     about ten reads for each pair at 1400 reads a second.
+///     Reading all scores in order took 11 seconds there,
+///     which is what about a thousand pairs cost one by one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PAIRS_WORTH_READING_EVERY_SCORE = 1_000;
+/// ```
+pub(crate) const PAIRS_WORTH_READING_EVERY_SCORE: usize = 1_000;
+
+/// What:
+///     One stored score table in memory with the model and instruction it belongs to.
+/// Why:
+///     A step looks up scores of at most three such tables,
+///     so a short list finds the right one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ScoreTable = { model: string; instruction: string; scores: Map<string, number> };
+/// ```
+struct ScoreTable {
+    /// The reranker that gave the scores.
+    model: String,
+    /// The instruction the reranker was asked with.
+    instruction: String,
+    /// The scores by the hash of the query text and the hash of the place text.
+    scores: HashMap<([u8; 32], [u8; 32]), f64>,
+}
+
+/// What:
+///     A score source that reads a whole table on the first question about it and answers from memory after that.
+/// Why:
+///     The first step needs one table and the last needs three,
+///     and a table nobody asks about takes no memory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ScoresReadAtOnce implements ScoreSource { constructor(private store: VectorStore) {} }
+/// ```
+struct ScoresReadAtOnce<'store> {
+    /// The open database the tables are read from.
+    store: &'store VectorStore,
+    /// The tables read so far.
+    tables: Vec<ScoreTable>,
+}
+
+/// What:
+///     Answers directional lookups from the tables in memory,
+///     reading a table when it is asked about for the first time.
+/// Why:
+///     The planners take any score source,
+///     so they do not know whether an answer came from the file or from memory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class ScoresReadAtOnce implements ScoreSource { ... }
+/// ```
+impl ScoreSource for ScoresReadAtOnce<'_> {
+    /// What:
+    ///     Looks up one stored directional score under the asked model and instruction.
+    /// Why:
+    ///     A missing entry means that the question was never answered.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// storedScore(model, instruction, querySha256, documentSha256): number | undefined
+    /// ```
+    fn stored_score(
+        &mut self,
+        model: &str,
+        instruction: &str,
+        query_sha256: &[u8; 32],
+        document_sha256: &[u8; 32],
+    ) -> Result<Option<f64>, String> {
+        let known: Option<usize> = self
+            .tables
+            .iter()
+            .position(|table| return table.model == model && table.instruction == instruction);
+        let position: usize = match known {
+            Some(found) => found,
+            None => {
+                self.tables.push(ScoreTable {
+                    model: model.to_string(),
+                    instruction: instruction.to_string(),
+                    scores: self.store.load_scores(model, instruction)?,
+                });
+                self.tables.len() - 1
+            }
+        };
+        return Ok(self.tables[position]
+            .scores
+            .get(&(*query_sha256, *document_sha256))
+            .copied());
+    }
+}
+
+/// What:
+///     Chooses how the stored scores of `pairs` pairs are read:
+///     all at once into memory for many pairs,
+///     one by one from the file for a few,
+///     and `None` when the file is older than stored scores of this kind.
+/// Why:
+///     `score` plans every pair of the repository and `check` a handful,
+///     and each is slow with the way that suits the other.
+///
+/// # Errors
+///
+/// Returns a message naming the database when the lookup cannot be prepared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scoreSourceFor(store: VectorStore, pairs: number): ScoreSource | undefined
+/// ```
+pub(crate) fn score_source_for<'store>(
+    store: &'store VectorStore,
+    pairs: usize,
+) -> Result<Option<Box<dyn ScoreSource + 'store>>, String> {
+    if pairs >= PAIRS_WORTH_READING_EVERY_SCORE {
+        // `Box` holds either kind of source behind one type.
+        return Ok(Some(Box::new(ScoresReadAtOnce {
+            store,
+            tables: Vec::new(),
+        })));
+    }
+    let Some(lookup) = store.prepare_score_lookup()? else {
+        return Ok(None);
+    };
+    return Ok(Some(Box::new(lookup)));
+}
+
+/// What:
+///     The unit controls of the choice between file and memory.
+/// Why:
+///     Both ways must give the same answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // place_scores.test.ts
+/// ```
+#[cfg(test)]
+#[path = "place_scores_tests.rs"]
+mod tests;

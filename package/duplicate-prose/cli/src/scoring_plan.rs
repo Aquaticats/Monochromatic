@@ -14,6 +14,18 @@
 //! // planStatementPhase(databaseFile, index, statements, pairs, includeUnknown, command): PhasePlan
 //! ```
 
+/// Import what answers stored scores.
+/// What:
+///     `ScoreSource` is anything that answers a stored directional score or `None`,
+///     the database file or a table read into memory.
+/// Why:
+///     The plan asks which scores are missing and does not care where they are read from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScoreSource } from './placeResult.ts';
+/// ```
+use crate::place_result::ScoreSource;
 /// Import the rule threshold that lets a step 3 pair reach step 4.
 /// What:
 ///     `PLACE_RULE_FIRST_PASS_LITE_AT_LEAST` is 0.62 from the worked rule;
@@ -26,6 +38,18 @@
 /// import { PLACE_RULE_FIRST_PASS_LITE_AT_LEAST } from './placeRule.ts';
 /// ```
 use crate::place_rule::PLACE_RULE_FIRST_PASS_LITE_AT_LEAST;
+/// Import the choice of how stored scores are read.
+/// What:
+///     `score_source_for` answers from memory for many pairs and from the file for a few.
+/// Why:
+///     A plan over the whole repository asks for hundreds of thousands of scores,
+///     and one for a small change asks for a handful.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { scoreSourceFor } from './placeScores.ts';
+/// ```
+use crate::place_scores::score_source_for;
 /// Import the rerank model names and instructions of all three steps.
 /// What:
 ///     `RERANK_LITE_MODEL` and `RERANK_INSTRUCTED_MODEL` name the models,
@@ -45,18 +69,6 @@ use crate::rerank_api::{
     RERANK_INSTRUCTION_SAYS,
     RERANK_LITE_MODEL,
 };
-/// Import the score lookup type.
-/// What:
-///     `ScoreLookup::score` answers one stored directional score or `None`;
-///     its sibling `VectorStore` owns the connection.
-/// Why:
-///     Each phase planner checks which directions are missing before sending any request.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ScoreLookup } from './rerankStore.ts';
-/// ```
-use crate::rerank_store::ScoreLookup;
 /// Import the place and candidate pair records.
 /// What:
 ///     `PlaceIndex` holds the listed places and `CandidatePair` names two place indexes;
@@ -123,7 +135,7 @@ use crate::statement_plan::{
 /// Import the open store for read-only score planning.
 /// What:
 ///     `VectorStore::open_existing_read_only` opens the shared database without writing it;
-///     its sibling `prepare_score_lookup` prepares one directional score query.
+///     its sibling `open_for_writing` also upgrades an older file.
 /// Why:
 ///     An estimate leaves the database unchanged,
 ///     and a real run reads committed scores on a fresh connection after each phase.
@@ -232,11 +244,17 @@ pub(crate) fn plan_lite_phase(
     let store: Option<VectorStore> = VectorStore::open_existing_read_only(database_file, command)?;
     let plan = match store.as_ref() {
         Some(open) => {
-            let mut lookup: Option<ScoreLookup<'_>> = open.prepare_score_lookup()?;
+            // `Box` owns the chosen source and `as_mut` lends it to the plan.
+            let mut source: Option<Box<dyn ScoreSource + '_>> =
+                score_source_for(open, pairs.len())?;
+            let lookup: Option<&mut dyn ScoreSource> = match source.as_mut() {
+                Some(active) => Some(active.as_mut()),
+                None => None,
+            };
             plan_lite_directions(
                 index,
                 pairs,
-                lookup.as_mut(),
+                lookup,
                 RERANK_LITE_MODEL,
                 RERANK_INSTRUCTION_ONCE,
             )?
@@ -288,11 +306,17 @@ pub(crate) fn plan_instructed_phase(
     let store: Option<VectorStore> = VectorStore::open_existing_read_only(database_file, command)?;
     let plan = match store.as_ref() {
         Some(open) => {
-            let mut lookup: Option<ScoreLookup<'_>> = open.prepare_score_lookup()?;
+            // `Box` owns the chosen source and `as_mut` lends it to the plan.
+            let mut source: Option<Box<dyn ScoreSource + '_>> =
+                score_source_for(open, pairs.len())?;
+            let lookup: Option<&mut dyn ScoreSource> = match source.as_mut() {
+                Some(active) => Some(active.as_mut()),
+                None => None,
+            };
             plan_instructed_directions(
                 index,
                 pairs,
-                lookup.as_mut(),
+                lookup,
                 RERANK_LITE_MODEL,
                 RERANK_INSTRUCTED_MODEL,
                 RERANK_INSTRUCTION_ONCE,

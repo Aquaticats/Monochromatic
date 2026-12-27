@@ -297,7 +297,7 @@ fn a_stored_statement_score_is_not_planned_again() {
         VectorStore::open_existing_read_only(database_path.as_path(), "score")
             .expect("open the fixture read-only")
             .expect("the fixture database exists");
-    let mut lookup: ScoreLookup<'_> = read_only
+    let mut lookup: crate::rerank_store::ScoreLookup<'_> = read_only
         .prepare_score_lookup()
         .expect("prepare the fixture lookup")
         .expect("the version 3 lookup exists");

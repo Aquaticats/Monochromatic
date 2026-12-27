@@ -37,6 +37,18 @@ use std::collections::{
     HashSet,
 };
 
+/// Import what answers stored scores.
+/// What:
+///     `ScoreSource` is anything that answers a stored directional score or `None`,
+///     the database file or a table read into memory.
+/// Why:
+///     The plan asks which scores are missing and does not care where they are read from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScoreSource } from './placeResult.ts';
+/// ```
+use crate::place_result::ScoreSource;
 /// Import the rerank request limits.
 /// What:
 ///     `MAX_RERANK_DOCUMENTS_PER_REQUEST` is 1000 and `MAX_RERANK_TOKENS_PER_REQUEST` is 600000.
@@ -54,17 +66,6 @@ use crate::rerank_api::{
     MAX_RERANK_QUERY_TOKENS,
     MAX_RERANK_TOKENS_PER_REQUEST,
 };
-/// Import the stored-score lookup type.
-/// What:
-///     `ScoreLookup::score` answers one stored directional score or `None`.
-/// Why:
-///     The direction plans ask the database only for keys of candidate pairs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ScoreLookup } from './rerank_store.ts';
-/// ```
-use crate::rerank_store::ScoreLookup;
 /// Import the place index and candidate pair types.
 /// What:
 ///     `PlaceIndex` supplies positions,
@@ -143,7 +144,7 @@ pub(crate) struct InstructedPlan {
 pub(crate) fn plan_lite_directions(
     index: &PlaceIndex,
     pairs: &[CandidatePair],
-    mut lookup: Option<&mut ScoreLookup<'_>>,
+    mut lookup: Option<&mut dyn ScoreSource>,
     lite_model: &str,
     instruction: &str,
 ) -> Result<LitePlan, String> {
@@ -161,11 +162,15 @@ pub(crate) fn plan_lite_directions(
             continue;
         }
         let forward: Option<f64> = match lookup.as_deref_mut() {
-            Some(active) => active.score(lite_model, instruction, &first_hash, &second_hash)?,
+            Some(active) => {
+                active.stored_score(lite_model, instruction, &first_hash, &second_hash)?
+            }
             None => None,
         };
         let backward: Option<f64> = match lookup.as_deref_mut() {
-            Some(active) => active.score(lite_model, instruction, &second_hash, &first_hash)?,
+            Some(active) => {
+                active.stored_score(lite_model, instruction, &second_hash, &first_hash)?
+            }
             None => None,
         };
         if forward.is_none() || backward.is_none() {
@@ -198,7 +203,7 @@ pub(crate) fn plan_lite_directions(
 pub(crate) fn plan_instructed_directions(
     index: &PlaceIndex,
     pairs: &[CandidatePair],
-    mut lookup: Option<&mut ScoreLookup<'_>>,
+    mut lookup: Option<&mut dyn ScoreSource>,
     lite_model: &str,
     instructed_model: &str,
     instruction: &str,
@@ -220,11 +225,15 @@ pub(crate) fn plan_instructed_directions(
             continue;
         }
         let forward_lite: Option<f64> = match lookup.as_deref_mut() {
-            Some(active) => active.score(lite_model, instruction, &first_hash, &second_hash)?,
+            Some(active) => {
+                active.stored_score(lite_model, instruction, &first_hash, &second_hash)?
+            }
             None => None,
         };
         let backward_lite: Option<f64> = match lookup.as_deref_mut() {
-            Some(active) => active.score(lite_model, instruction, &second_hash, &first_hash)?,
+            Some(active) => {
+                active.stored_score(lite_model, instruction, &second_hash, &first_hash)?
+            }
             None => None,
         };
         let lite_pass: Option<bool> = match (forward_lite, backward_lite) {
@@ -242,13 +251,13 @@ pub(crate) fn plan_instructed_directions(
         }
         let forward_instructed: Option<f64> = match lookup.as_deref_mut() {
             Some(active) => {
-                active.score(instructed_model, instruction, &first_hash, &second_hash)?
+                active.stored_score(instructed_model, instruction, &first_hash, &second_hash)?
             }
             None => None,
         };
         let backward_instructed: Option<f64> = match lookup.as_deref_mut() {
             Some(active) => {
-                active.score(instructed_model, instruction, &second_hash, &first_hash)?
+                active.stored_score(instructed_model, instruction, &second_hash, &first_hash)?
             }
             None => None,
         };

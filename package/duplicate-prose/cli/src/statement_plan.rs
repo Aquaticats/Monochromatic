@@ -33,6 +33,18 @@ use std::collections::{
     HashSet,
 };
 
+/// Import what answers stored scores.
+/// What:
+///     `ScoreSource` is anything that answers a stored directional score or `None`,
+///     the database file or a table read into memory.
+/// Why:
+///     The plan asks which scores are missing and does not care where they are read from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScoreSource } from './placeResult.ts';
+/// ```
+use crate::place_result::ScoreSource;
 /// Import the rule cut-offs that decide which pairs reach step 5.
 /// What:
 ///     `PLACE_RULE_FIRST_PASS_LITE_AT_LEAST` is 0.62 and `PLACE_RULE_SECOND_PASS_AT_LEAST` is 0.54.
@@ -47,6 +59,18 @@ use crate::place_rule::{
     PLACE_RULE_FIRST_PASS_LITE_AT_LEAST,
     PLACE_RULE_SECOND_PASS_AT_LEAST,
 };
+/// Import the choice of how stored scores are read.
+/// What:
+///     `score_source_for` answers from memory for many pairs and from the file for a few.
+/// Why:
+///     A plan over the whole repository asks for hundreds of thousands of scores,
+///     and one for a small change asks for a handful.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { scoreSourceFor } from './placeScores.ts';
+/// ```
+use crate::place_scores::score_source_for;
 /// Import the rerank contract constants used by statement questions.
 /// What:
 ///     `MAX_RERANK_QUERY_TOKENS` marks a too-long query,
@@ -67,18 +91,6 @@ use crate::rerank_api::{
     RERANK_INSTRUCTION_SAYS,
     RERANK_LITE_MODEL,
 };
-/// Import the prepared stored-score lookup.
-/// What:
-///     `ScoreLookup::score` answers one stored directional score or `None`;
-///     its sibling `VectorStore` owns the connection the lookup borrows.
-/// Why:
-///     The statement plan asks whether each required score is already stored.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ScoreLookup } from './rerankStore.ts';
-/// ```
-use crate::rerank_store::ScoreLookup;
 /// Import the place and candidate pair records.
 /// What:
 ///     `PlaceIndex` holds each place text and hash,
@@ -199,7 +211,7 @@ pub(crate) fn plan_statement_directions(
     index: &PlaceIndex,
     statements: &StatementIndex,
     pairs: &[CandidatePair],
-    mut lookup: Option<&mut ScoreLookup<'_>>,
+    mut lookup: Option<&mut dyn ScoreSource>,
     include_unknown: bool,
 ) -> Result<StatementPlan, String> {
     // `Vec::new()` collects each missing (statement id, document place index) direction.
@@ -218,7 +230,7 @@ pub(crate) fn plan_statement_directions(
             continue;
         }
         let lite_forward: Option<f64> = match lookup.as_deref_mut() {
-            Some(active) => active.score(
+            Some(active) => active.stored_score(
                 RERANK_LITE_MODEL,
                 RERANK_INSTRUCTION_ONCE,
                 &first_hash,
@@ -227,7 +239,7 @@ pub(crate) fn plan_statement_directions(
             None => None,
         };
         let lite_backward: Option<f64> = match lookup.as_deref_mut() {
-            Some(active) => active.score(
+            Some(active) => active.stored_score(
                 RERANK_LITE_MODEL,
                 RERANK_INSTRUCTION_ONCE,
                 &second_hash,
@@ -245,7 +257,7 @@ pub(crate) fn plan_statement_directions(
             continue;
         }
         let second_forward: Option<f64> = match lookup.as_deref_mut() {
-            Some(active) => active.score(
+            Some(active) => active.stored_score(
                 RERANK_INSTRUCTED_MODEL,
                 RERANK_INSTRUCTION_ONCE,
                 &first_hash,
@@ -254,7 +266,7 @@ pub(crate) fn plan_statement_directions(
             None => None,
         };
         let second_backward: Option<f64> = match lookup.as_deref_mut() {
-            Some(active) => active.score(
+            Some(active) => active.stored_score(
                 RERANK_INSTRUCTED_MODEL,
                 RERANK_INSTRUCTION_ONCE,
                 &second_hash,
@@ -292,7 +304,7 @@ pub(crate) fn plan_statement_directions(
         for statement_id in statements.by_place[shorter].iter() {
             let statement_hash: [u8; 32] = statements.statements[*statement_id].text_sha256;
             let stored: Option<f64> = match lookup.as_deref_mut() {
-                Some(active) => active.score(
+                Some(active) => active.stored_score(
                     RERANK_LITE_MODEL,
                     RERANK_INSTRUCTION_SAYS,
                     &statement_hash,
@@ -310,7 +322,7 @@ pub(crate) fn plan_statement_directions(
         for statement_id in statements.by_place[longer].iter() {
             let statement_hash: [u8; 32] = statements.statements[*statement_id].text_sha256;
             let stored: Option<f64> = match lookup.as_deref_mut() {
-                Some(active) => active.score(
+                Some(active) => active.stored_score(
                     RERANK_LITE_MODEL,
                     RERANK_INSTRUCTION_SAYS,
                     &statement_hash,
@@ -358,14 +370,14 @@ pub(crate) fn plan_statement_reading(
     let store: Option<VectorStore> = VectorStore::open_existing_read_only(database_file, command)?;
     match store.as_ref() {
         Some(open) => {
-            let mut lookup = open.prepare_score_lookup()?;
-            return plan_statement_directions(
-                index,
-                statements,
-                pairs,
-                lookup.as_mut(),
-                include_unknown,
-            );
+            // `Box` owns the chosen source and `as_mut` lends it to the plan.
+            let mut source: Option<Box<dyn ScoreSource + '_>> =
+                score_source_for(open, pairs.len())?;
+            let lookup: Option<&mut dyn ScoreSource> = match source.as_mut() {
+                Some(active) => Some(active.as_mut()),
+                None => None,
+            };
+            return plan_statement_directions(index, statements, pairs, lookup, include_unknown);
         }
         None => {
             return plan_statement_directions(index, statements, pairs, None, include_unknown);
