@@ -354,6 +354,7 @@ export async function windowsBaseOf({
       await removeOldBases({
         alias,
         fresh: madeName,
+        freshIsPlain: true,
         older: remaining,
         onLine,
         root,

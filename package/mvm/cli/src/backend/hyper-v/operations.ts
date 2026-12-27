@@ -35,6 +35,7 @@ import {
   hostBackend,
 } from '../hosts/host-backend.ts';
 import { hyperVBaseOf, } from './base-image.ts';
+import { bakeHyperVDevToolsBaseFromEnvironment, } from './base-image-bake-command.ts';
 import {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
@@ -607,6 +608,7 @@ export const hyperVBackend: Backend = (function assembled(): Backend {
   },);
   return {
     ...shared,
+    bakeDevToolsTemplate: bakeHyperVDevToolsBaseFromEnvironment,
     create: createBackendMachine,
     destroy: destroyBackendMachine,
     destroyAll: destroyAllBackendMachines,
