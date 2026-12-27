@@ -74,12 +74,12 @@ it is already the system's selection call and shorter than reaching
 
 ## Windows
 
-Windows uses the shell's own selection call,
-which takes the path as a UTF-16 string instead of parsing an Explorer command line,
+Windows opens Explorer with the file selected.
+Explorer takes its command line apart by itself,
 so names with spaces,
 commas,
 equals signs,
-allowed quotes and Japanese letters are kept whole.
+allowed quotes and Japanese letters need the shell's own selection call rather than one quoted `/select,...` argument.
 
 ## Other systems
 
