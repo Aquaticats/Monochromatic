@@ -12,7 +12,9 @@
 //! the track menu calls one package action;
 //! its answer arrives on a worker thread and needs the window's own plain words.
 
-/// Imports the component handle trait that reaches the window behind the component.
+/// Imports the component handle trait that reaches the window behind the component,
+/// which only the Wayland token on Linux asks for.
+#[cfg(target_os = "linux")]
 use slint::ComponentHandle;
 /// Imports the window handle type the answer queue borrows.
 use slint::Weak;

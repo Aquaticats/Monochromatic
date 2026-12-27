@@ -398,11 +398,19 @@ fn selection_argument_quotes_only_the_path_for_every_invented_name() {
         let path: PathBuf = PathBuf::from("C:\\music folder, equals=日本語").join(name);
         let argument: std::ffi::OsString = super::selection_argument(&path);
         let expected: String = format!("/select,\"{}\"", path.display());
-        assert_eq!(argument, expected, "command line for {}", path.display());
+        assert_eq!(
+            argument.to_str(),
+            Some(expected.as_str()),
+            "command line for {}",
+            path.display()
+        );
     }
     let quote_path: PathBuf = PathBuf::from("C:\\music\\song'000'quote.mp3");
     let quote_argument: std::ffi::OsString = super::selection_argument(&quote_path);
-    assert_eq!(quote_argument, "/select,\"C:\\music\\song'000'quote.mp3\"");
+    assert_eq!(
+        quote_argument.to_str(),
+        Some("/select,\"C:\\music\\song'000'quote.mp3\"")
+    );
     return;
 }
 
