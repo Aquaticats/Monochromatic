@@ -277,6 +277,8 @@ fn memory_line(
 
 /// What:
 ///     A line in the graph that shows how busy a card is.
+///     No line has the key of the graph,
+///     because the settings file has to tell the two apart when the graph is split.
 fn use_line(
     address: &str,
     name: &str,
@@ -349,7 +351,7 @@ fn put(
     let (name, about): (String, String) = names.get(&address).cloned().unwrap_or_default();
     if let Some(usage) = card.usage() {
         sheet.put(
-            use_line(&address, &name, about.clone(), "use", "In use"),
+            use_line(&address, &name, about.clone(), "busy", "In use"),
             Reading {
                 value: f64::from(usage),
                 top: Some(WHOLE),

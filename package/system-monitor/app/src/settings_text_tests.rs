@@ -18,230 +18,274 @@ use super::*;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { graph, merged } from './lines_for_tests.ts';
+/// import { AGREED_FILE, about_graphs, agreed_settings, names } from './lines_for_tests.ts';
 /// ```
 use crate::lines_for_tests::{
-    graph,
-    merged,
+    AGREED_FILE,
+    about_graphs,
+    agreed_settings,
+    names,
 };
-/// Reading what was written.
+/// What a person changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readSettings } from './settings.ts';
+/// import { type Changes } from './what_was_changed.ts';
 /// ```
-use crate::settings::read_settings;
+use crate::what_was_changed::Changes;
+/// Fails when time grows much faster than the input.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { assertTimeGrowsLinearly } from '@monochromatic-dev/time-growth-with-input-size';
+/// ```
+use monochromatic_time_growth_with_input_size::assert_time_grows_linearly;
 
-/// Settings with these graphs.
-fn with(graphs: Vec<Graph>) -> Settings {
+/// Settings with nothing but these changes.
+fn with(changes: Changes) -> Settings {
     return Settings {
-        graphs,
+        changes,
         ..Settings::default()
     };
 }
 
-/// `#[test]` marks a test.
-/// `assert_eq!` fails when the two differ,
-/// like `expect(a).toEqual(b)`.
-#[test]
-fn a_new_file_explains_itself() {
-    let text: String = settings_text(&Settings::default(), "");
-    assert_eq!(text, NEW_FILE);
-    assert_eq!(read_settings(&text), Ok(Settings::default()));
+/// The settings in a text without a mistake.
+fn read(text: &str) -> Settings {
+    return read_settings(text).expect("the text has no mistake");
 }
 
-#[test]
-fn what_is_written_can_be_read_again() {
-    let settings: Settings = Settings {
-        span: 90,
-        is_space_in_percent: false,
-        graphs: vec![
-            Graph {
-                is_stacked: true,
-                is_hidden: true,
-                span: Some(3_600),
-                ..graph(0, &["memory/programs", "a key with \"quotes\""])
-            },
-            graph(1, &["load/one"]),
-        ],
+/// A graph with this width.
+fn wide(width: u8) -> GraphChanges {
+    return GraphChanges {
+        width: Some(width),
+        ..GraphChanges::default()
     };
-    let text: String = settings_text(&settings, "");
-    assert_eq!(read_settings(&text), Ok(settings.clone()));
-    assert_eq!(settings_text(&settings, &text), text);
+}
+
+/// The same content as the agreed file,
+/// with one value in each line.
+#[test]
+fn a_new_file_says_what_was_changed_and_nothing_else() {
+    let text: String = settings_text(&agreed_settings(), "");
+    assert_eq!(
+        text,
+        r#"// Settings of Monochromatic System Monitor.
+// Change them here or in the window. The window follows as soon as this file is saved.
+// Anything left out is as it was at the first start.
+{
+  "span_seconds": 600,
+  "used_space": "amount",
+  // These come first, all other graphs follow in their usual order.
+  "order": [
+    "space",
+    "merged/1",
+    "processor",
+  ],
+  "hidden": [
+    "pressure/cpu",
+  ],
+  "graphs": {
+    "processor": {
+      "width_twelfths": 4,
+      "height_twelfths": 2,
+      "stacked": false,
+    },
+    "processor#2": {
+      "span_seconds": 3600,
+    },
+    "merged/1": {
+      "made_of": [
+        "thread/0",
+        "thread/1",
+      ],
+      "total": true,
+    },
+    "load": {
+      "split": true,
+    },
+  },
+}
+"#
+    );
+    assert_eq!(read(&text), agreed_settings());
+    assert_eq!(settings_text(&Settings::default(), ""), NEW_FILE);
+}
+
+/// Not even a blank line of a person goes while nothing is different.
+#[test]
+fn a_text_that_says_the_same_stays_as_it_is() {
+    assert_eq!(settings_text(&agreed_settings(), AGREED_FILE), AGREED_FILE);
 }
 
 #[test]
-fn remarks_of_a_person_stay_with_what_they_stand_beside() {
-    let old: &str = r#"# mine
-span_seconds = 300 # short
+fn taking_everything_back_leaves_an_empty_file() {
+    let full: String = settings_text(&agreed_settings(), "");
+    assert_eq!(settings_text(&Settings::default(), &full), NEW_FILE);
+}
 
-# the first one
-[[graph]]
-lines = [
-  "a", # the best one
-  "b",
-]
-width_twelfths = 2
-height_twelfths = 1
-stacked = false
-
-# the second one
-[[graph]]
-lines = ["c"]
-width_twelfths = 2 # wide enough
-height_twelfths = 1
-span_seconds = 60
+#[test]
+fn remarks_go_and_move_with_what_they_are_about() {
+    let old: &str = r#"// mine
+{
+  // about the span
+  "span_seconds": 60, // a minute
+  "order": [
+    "a", // first
+    "b", // second
+  ],
+  "graphs": {
+    // about a
+    "a": { "width_twelfths": 4 /* wide */ },
+    // about b
+    "b": { "height_twelfths": 2 },
+  },
+}
 "#;
-    let settings: Settings = Settings {
-        span: 600,
-        ..with(vec![
-            Graph {
-                width: 5,
-                ..graph(0, &["c"])
-            },
-            graph(1, &["a", "b"]),
-            graph(2, &["d"]),
-        ])
-    };
+    let mut settings: Settings = read(old);
+    settings.span = 90;
+    settings.changes.order = names(&["b", "c", "a"]);
+    settings.changes.graphs = about_graphs(&[("a", wide(5))]).graphs;
+    assert_eq!(
+        settings_text(&settings, old),
+        r#"// mine
+{
+  // about the span
+  "span_seconds": 90, // a minute
+  "order": [
+    "b", // second
+    "c",
+    "a", // first
+  ],
+  "graphs": {
+    // about a
+    "a": {
+      "width_twelfths": 5, // wide 
+    },
+  },
+}
+"#
+    );
+}
+
+#[test]
+fn a_setting_of_the_first_start_stays_only_when_a_person_wrote_it() {
+    let old: &str = "{ \"span_seconds\": 300, \"used_space\": \"percent\" }";
+    let mut settings: Settings = read(old);
+    settings.changes.hidden = names(&["a"]);
     let text: String = settings_text(&settings, old);
-    assert_eq!(
-        text,
-        r#"# mine
-span_seconds = 600 # short
-used_space = "percent"
-
-# the second one
-[[graph]]
-lines = ["c"]
-width_twelfths = 5 # wide enough
-height_twelfths = 1
-
-# the first one
-[[graph]]
-lines = [
-  "a", # the best one
-  "b",
-]
-width_twelfths = 2
-height_twelfths = 1
-stacked = false
-
-[[graph]]
-lines = ["d"]
-width_twelfths = 2
-height_twelfths = 1
-"#
+    assert!(
+        text.contains("\"span_seconds\": 300,") && text.contains("\"percent\""),
+        "{text}"
+    );
+    settings.span = 60;
+    settings.is_space_in_percent = false;
+    let changed: String = settings_text(&settings, &text);
+    assert_eq!(read(&changed), settings);
+    settings.span = Settings::default().span;
+    settings.is_space_in_percent = true;
+    let back: String = settings_text(&settings, &changed);
+    assert!(
+        !back.contains("span_seconds") && !back.contains("used_space"),
+        "{back}"
     );
 }
 
+/// A person can write the settings in any order,
+/// and new ones go in front of those that come later in a new file.
 #[test]
-fn graphs_can_be_written_in_one_line_too() {
-    let old: &str = "graph = [{ lines = [\"a\"], width_twelfths = 2, height_twelfths = 1 }]\n";
-    let settings: Settings = with(vec![Graph {
-        width: 3,
-        ..graph(0, &["a"])
-    }]);
-    assert_eq!(read_settings(&settings_text(&settings, old)), Ok(settings));
+fn a_new_setting_finds_its_place() {
+    let old: &str = "{ \"graphs\": { \"a\": { \"total\": true } }, \"span_seconds\": 60 }";
+    let mut settings: Settings = read(old);
+    settings.changes.hidden = names(&["b"]);
+    settings.changes.graphs[0].1.width = Some(4);
+    let text: String = settings_text(&settings, old);
+    let mut places: Vec<Option<usize>> = Vec::new();
+    for name in [
+        "hidden",
+        "graphs",
+        "width_twelfths",
+        "total",
+        "span_seconds",
+    ] {
+        places.push(text.find(name));
+    }
+    assert!(places.is_sorted() && places[0].is_some(), "{text}");
+    assert_eq!(read(&text), settings);
 }
 
+/// Names come from the computer:
+/// a folder can be called anything.
 #[test]
-fn the_page_of_the_first_start_has_no_graphs_in_the_file() {
-    let old: String = settings_text(&with(vec![graph(0, &["a"])]), "");
-    assert!(old.contains("[[graph]]\nlines"));
-    assert!(!settings_text(&Settings::default(), &old).contains("[[graph]]\nlines"));
-}
-
-#[test]
-fn a_merged_graph_remembers_what_it_was_made_of() {
-    let settings: Settings = with(vec![
-        Graph {
-            width: 6,
-            is_total: true,
-            ..merged(
-                0,
-                vec![
-                    Graph {
-                        is_total: true,
-                        is_stacked: true,
-                        span: Some(60),
-                        ..graph(0, &["thread/0/user", "thread/0/system"])
-                    },
-                    merged(1, vec![graph(0, &["a"]), graph(1, &["b", "c"])]),
-                ],
-            )
-        },
-        graph(1, &["load/one"]),
-    ]);
+fn any_name_can_be_written_and_read() {
+    let mut changes: Changes = Changes::default();
+    for name in [
+        "a \"quoted\" one",
+        "back\\slash\\",
+        "line\nbreak\r\n\ttab",
+        "*/ // /* {[,]}",
+        "\u{0}\u{1f}\u{7f}\u{2028}",
+        "é 漢 🖥",
+        "#2",
+        "",
+        "${HOME} $(id) `id`",
+    ] {
+        changes.order.push(name.to_string());
+        changes.graphs.push((name.to_string(), wide(3)));
+    }
+    let settings: Settings = with(changes);
     let text: String = settings_text(&settings, "");
-    assert_eq!(read_settings(&text), Ok(settings.clone()));
-    // A second save changes nothing.
-    assert_eq!(settings_text(&settings, &text), text);
+    assert_eq!(read(&text), settings);
+    // The second time, the names are looked for in the text.
+    let mut next: Settings = settings.clone();
+    next.changes.order.reverse();
+    assert_eq!(read(&settings_text(&next, &text)), next);
 }
 
+/// What the menu copies can be put into the file as it is.
 #[test]
-fn a_merged_graph_is_easy_to_read_in_the_file() {
-    let settings: Settings = with(vec![merged(
-        0,
-        vec![
-            Graph {
-                is_total: true,
-                ..graph(0, &["thread/0/user", "thread/0/system"])
-            },
-            graph(0, &["thread/1/user"]),
-        ],
-    )]);
-    let text: String = settings_text(&settings, "used_space = \"percent\"\n");
+fn copied_names_fit_into_the_file() {
+    let all: Vec<String> = names(&[
+        "processor",
+        "space//mnt/a \"b\" \\ c",
+        "line\nbreak",
+        "chip#2",
+    ]);
+    assert_eq!(names_for_the_file(&all[..1]), "\"processor\"");
+    assert_eq!(names_for_the_file(&[]), "");
+    let copied: String = names_for_the_file(&all);
     assert_eq!(
-        text,
-        r#"used_space = "percent"
-span_seconds = 300
-
-[[graph]]
-width_twelfths = 2
-height_twelfths = 1
-
-[[graph.merged]]
-lines = ["thread/0/user", "thread/0/system"]
-width_twelfths = 2
-height_twelfths = 1
-total = true
-
-[[graph.merged]]
-lines = ["thread/1/user"]
-width_twelfths = 2
-height_twelfths = 1
-"#
+        read(&format!("{{ \"hidden\": [{copied}] }}"))
+            .changes
+            .hidden,
+        all
     );
+    let one: String = names_for_the_file(&all[1..2]);
+    let about: Settings = read(&format!(
+        "{{ \"graphs\": {{ {one}: {{ \"total\": true }} }} }}"
+    ));
+    assert_eq!(about.changes.graphs[0].0, all[1]);
 }
 
-/// A graph and its copy have the same lines,
-/// so a remark goes with the one that has the other settings beside it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// test('remarks stay with their copy', () => ...);
-/// ```
 #[test]
-fn remarks_stay_with_the_copy_they_stand_beside() {
-    let small: Graph = graph(0, &["a"]);
-    let large: Graph = Graph {
-        width: 9,
-        is_stacked: true,
-        span: Some(60),
-        ..graph(1, &["a"])
-    };
-    let text: String = settings_text(&with(vec![small.clone(), large.clone()]), "").replacen(
-        "\n[[graph]]",
-        "\n# the small one\n[[graph]]",
-        1,
+fn writing_grows_with_the_number_of_graphs() {
+    assert_time_grows_linearly(
+        "a settings file with something about every graph",
+        100,
+        |count: usize| {
+            let mut changes: Changes = Changes::default();
+            for number in 0..count {
+                changes.order.push(format!("thread/{number}"));
+                changes.graphs.push((format!("thread/{number}"), wide(3)));
+            }
+            let settings: Settings = with(changes);
+            let old: String = settings_text(&settings, "");
+            let mut next: Settings = settings;
+            next.changes.order.reverse();
+            return (next, old);
+        },
+        |(settings, old): &mut (Settings, String)| {
+            // `black_box` keeps the compiler from leaving out work whose result nobody uses.
+            std::hint::black_box(settings_text(settings, old));
+        },
     );
-    let turned: String = settings_text(&with(vec![large.clone(), small.clone()]), &text);
-    let (before, after): (&str, &str) = turned
-        .split_once("# the small one")
-        .expect("the remark is still there");
-    assert!(before.contains("width_twelfths = 9") && !after.contains("width_twelfths = 9"));
-    // A copy that was just made is written behind its original.
-    let with_a_third: String = settings_text(&with(vec![small.clone(), small, large]), &text);
-    assert_eq!(with_a_third.matches("lines = [\"a\"]").count(), 3);
-    assert_eq!(with_a_third.matches("# the small one").count(), 1);
 }

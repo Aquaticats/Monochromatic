@@ -327,6 +327,7 @@ type AliasWorld = {
   readonly windowsExecSilentMs?: number;
   readonly windowsNeverAnswers?: boolean;
   readonly windowsStartFails?: string;
+  readonly windowsRejectsTrue?: boolean;
   readonly windowsCorruptTransfer?: boolean;
   readonly windowsRunCommitSetupFails?: boolean;
   readonly buildFailAt?: string;
@@ -486,6 +487,7 @@ async function readWorld({
       ...((typeof parsed.directMode) === 'string' ? { directMode: parsed.directMode, } : {}),
       ...(parsed.windowsNeverAnswers === true ? { windowsNeverAnswers: true, } : {}),
       ...((typeof parsed.windowsStartFails) === 'string' ? { windowsStartFails: parsed.windowsStartFails, } : {}),
+      ...(parsed.windowsRejectsTrue === true ? { windowsRejectsTrue: true, } : {}),
       ...(parsed.windowsExecFailAfterChunks === true ? { windowsExecFailAfterChunks: true, } : {}),
       ...(parsed.windowsExecHang === true ? { windowsExecHang: true, } : {}),
       ...((typeof parsed.windowsExecSessionFailures) === 'number'
@@ -6313,7 +6315,18 @@ async function main(): Promise<number> {
    */
   const mayOpenKept = (parsed.controlPath !== '') && (parsed.controlPath !== 'none')
     && (parsed.controlMaster === 'auto');
-  if (mayOpenKept && (!await pathStands(parsed.controlPath,))) {
+  /**
+   Whether a kept connection's socket already stood before this call opened one.
+   */
+  const keptSocketStood = (parsed.controlPath !== '') && (parsed.controlPath !== 'none')
+    && await pathStands(parsed.controlPath,);
+  if (mayOpenKept && keptSocketStood) {
+    await writeMessage({
+      message: `ControlSocket ${parsed.controlPath} already exists, disabling multiplexing`,
+      messagesFile: parsed.messagesFile,
+    },);
+  }
+  if (mayOpenKept && (!keptSocketStood)) {
     if (world.holder === true) {
       /**
        Seconds the connection stays idle when its last client leaves.
@@ -6428,6 +6441,17 @@ async function main(): Promise<number> {
    Remote words of this invocation.
    */
   const { remoteWords, } = parsed;
+  if ((world.windowsRejectsTrue === true)
+    && (remoteWords.length === 1)
+    && (remoteWords[0] === 'true')) {
+    // Captured on 2026-12-27 from a Windows host over OpenSSH: Windows cmd.exe
+    // does not know `true`, so an opener that ran it answered status 1.
+    process.stderr
+      .write("'true' is not recognized as an internal or external command,\r\n");
+    process.stderr
+      .write('operable program or batch file.\r\n');
+    return 1;
+  }
   /**
    Remote words joined for the pause check.
    */

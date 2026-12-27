@@ -64,6 +64,10 @@ and the C code builds the pause PID path from that state directory
 A different runtime folder gives a different `pause.pid` and a different pause process.
 Changing `--root`,
 `--runroot` or `--tmpdir` alone keeps the same one.
+A call from a nested user namespace can delete the `pause.pid` of a live pause
+process and fail with status 125 while the old pause process stays alive,
+as shown in [the pause.pid deletion page][pause-pid-deletion];
+whether that left any pause process counted here is not established.
 
 On rootless setup,
 `SetupRootless` tries to join the pause process,
@@ -871,6 +875,8 @@ or a deleted runtime folder does not leave a live pause process.
 Unapproved and non-final;
 the owner declares completion.
 No host process was ended and no unit was stopped.
+
+[pause-pid-deletion]: rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace.md
 
 [podman_cannot_see]: podman-cannot-see-a-zfs-worktree-mounted-after-its-pause-process-started.md
 [utils_supported]: https://github.com/podman-container-tools/podman/blob/3471162efb28760529d852706c493c29245def6d/pkg/util/utils_supported.go#L30-L38

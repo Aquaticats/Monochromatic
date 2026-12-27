@@ -1654,3 +1654,105 @@ fi
         "the folder refresh did not follow the second hook loaded last:\n{after_output}"
     );
 }
+
+/// What:
+/// A checkout reached through a link adds its real folders.
+/// Why:
+/// The list was allowed for the real place,
+/// and two names for one folder would stand on PATH twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// symlinkSync(project, link); expect(pathAfter(`cd ${link}`)).toContain(`${project}/scripts`);
+/// ```
+#[test]
+fn a_checkout_behind_a_link_adds_its_real_folders() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let link = fixture.directory.path().join("linked");
+    std::os::unix::fs::symlink(&fixture.project, &link).expect("make the link");
+    let real: String = fs::canonicalize(&fixture.project)
+        .expect("resolve the checkout")
+        .join("scripts")
+        .display()
+        .to_string();
+    for shell in SHELLS {
+        let commands: String = format!(
+            "cd {}\n{}\n",
+            link.display(),
+            shell_hooks::print_path(shell, "linked")
+        );
+        let output: String = shell_hooks::run_shell(&fixture, shell, &[], "", &commands);
+        let path: Vec<String> = shell_hooks::printed_path(&output, "linked");
+        assert!(path.contains(&real), "{shell}: {path:?}");
+        assert!(
+            !path.contains(&link.join("scripts").display().to_string()),
+            "{shell}: {path:?}"
+        );
+    }
+}
+
+/// What:
+/// A star in a list stays a star,
+/// and the shell goes on replacing stars afterwards.
+/// Why:
+/// The list was allowed as it is written.
+/// A star that stood for other folders would add what nobody saw,
+/// and a shell that stopped replacing them would be broken for the person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(path).toContain(`${project}/*`); expect(output).toContain('@@STAR:scripts');
+/// ```
+#[test]
+fn a_star_in_a_list_stands_for_nothing_else() {
+    let fixture = shell_hooks::fixture("*\nscripts\n", true);
+    let project: String = fs::canonicalize(&fixture.project)
+        .expect("resolve the checkout")
+        .display()
+        .to_string();
+    for shell in SHELLS {
+        let commands: String =
+            format!("cd {project}\n{}\n", shell_hooks::print_path(shell, "star"));
+        let output: String = shell_hooks::run_shell(&fixture, shell, &[], "", &commands);
+        let path: Vec<String> = shell_hooks::printed_path(&output, "star");
+        assert!(path.contains(&format!("{project}/*")), "{shell}: {path:?}");
+        assert!(
+            path.contains(&format!("{project}/scripts")),
+            "{shell}: {path:?}"
+        );
+        let ending: String = format!("ls {project}/script*\n");
+        let listed: String =
+            shell_hooks::run_shell(&fixture, shell, &[], "", &format!("cd {project}\n{ending}"));
+        assert!(listed.contains("project-tool"), "{shell}: {listed}");
+    }
+}
+
+/// What:
+/// A list with a NUL byte in it adds nothing.
+/// Why:
+/// A shell may stop reading there,
+/// and then two different lists would look the same to it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(pathAfter('cd project')).not.toContain(`${project}/scripts`);
+/// ```
+#[test]
+fn a_list_with_a_nul_byte_adds_nothing() {
+    let fixture = shell_hooks::fixture("scripts\n\0other\n", true);
+    for shell in SHELLS {
+        let commands: String = format!(
+            "cd {}\n{}\n",
+            fixture.project.display(),
+            shell_hooks::print_path(shell, "nul")
+        );
+        let output: String = shell_hooks::run_shell(&fixture, shell, &[], "", &commands);
+        let path: Vec<String> = shell_hooks::printed_path(&output, "nul");
+        assert!(
+            !path
+                .iter()
+                .any(|folder| return folder.ends_with("/scripts")),
+            "{shell}: {path:?}"
+        );
+    }
+}

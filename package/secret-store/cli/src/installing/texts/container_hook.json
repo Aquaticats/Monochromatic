@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "hook": {
+    "path": "{COMMAND}",
+    "args": ["secret", "precreate"]
+  },
+  "when": {
+    "always": true
+  },
+  "stages": ["precreate"]
+}

@@ -160,8 +160,8 @@ pub struct LeanArguments {
     /// Start no removal after this many minutes (default 300).
     #[arg(long)]
     deadline_minutes: Option<u64>,
-    /// A folder of the repository whose sources name the images and volumes to keep (default:
-    /// the current folder).
+    /// A folder of the repository whose sources name the images and volumes to keep,
+    /// in addition to every remembered checkout.
     #[arg(long)]
     repository: Option<PathBuf>,
     /// A command other than the pass.
@@ -336,9 +336,7 @@ pub fn run_lean(arguments: LeanArguments) -> i32 {
     let pass: Pass = Pass {
         dry_run: arguments.dry_run,
         limit: Duration::from_secs(seconds),
-        repository: arguments
-            .repository
-            .unwrap_or_else(|| return PathBuf::from(".")),
+        repository: arguments.repository,
         state: state_directory(),
     };
     return i32::from(run_pass(

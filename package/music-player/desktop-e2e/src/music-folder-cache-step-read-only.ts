@@ -44,6 +44,27 @@ import { expectTrackTitles, } from './music-folder-cache-titles.ts';
 import { press, } from './press.ts';
 
 /**
+ The check id and title of the list, playback and responsiveness check of the read-only folder.
+ */
+const READ_ONLY_LIST_CHECK = {
+  id: 'music-folder-cache/step-5-readonly-list-play-and-responsive',
+  title: 'on a read-only music folder the list shows, playing works, the window keeps answering keys and the failed facts write is logged',
+} as const;
+
+/**
+ The check id and title of the Settings line check of the read-only folder.
+ */
+const READ_ONLY_SETTINGS_LINE_CHECK = {
+  id: 'music-folder-cache/step-5-readonly-settings-line',
+  title: 'Settings states the read-only folder in one line once the app reports the situation, and says not connected yet while no such report exists',
+} as const;
+
+/**
+ Why the read-only folder checks cannot run as root: root can write into a folder whose bits forbid writes.
+ */
+const ROOT_SKIP_REASON = 'the run is root, and root can write into a read-only folder, so the app never sees a failed facts write; run the package as an ordinary user';
+
+/**
  Step 5: opens a read-only music folder, checks the list shows, playing works and the window does not block, then checks
  that Settings states the situation once the app exposes such a report.
  
@@ -65,6 +86,25 @@ export async function runReadOnlyFolderStep(
     readonly deviceC: DeviceFolders;
   },
 ): Promise<void> {
+  /**
+   Effective user id of the process, or undefined where the runtime has none.
+   */
+  const effectiveUid = process.geteuid?.() ?? process.getuid?.();
+  context.recorder
+    .setGroup('music-folder-cache',);
+  if (effectiveUid === 0) {
+    context.recorder
+      .skip({
+        ...READ_ONLY_LIST_CHECK,
+        reason: ROOT_SKIP_REASON,
+      },);
+    context.recorder
+      .skip({
+        ...READ_ONLY_SETTINGS_LINE_CHECK,
+        reason: ROOT_SKIP_REASON,
+      },);
+    return;
+  }
   /**
    Read-only library folder built for this step.
    */
@@ -193,8 +233,7 @@ export async function runReadOnlyFolderStep(
       .setGroup('music-folder-cache',);
     await context.recorder
       .check({
-        id: 'music-folder-cache/step-5-readonly-list-play-and-responsive',
-        title: 'on a read-only music folder the list shows, playing works, the window keeps answering keys and the failed facts write is logged',
+        ...READ_ONLY_LIST_CHECK,
         body: async function readOnlyWorks(): Promise<string> {
           expectTrackTitles({
             titles,
@@ -225,8 +264,7 @@ export async function runReadOnlyFolderStep(
       });
     await context.recorder
       .check({
-        id: 'music-folder-cache/step-5-readonly-settings-line',
-        title: 'Settings states the read-only folder in one line once the app reports the situation, and says not connected yet while no such report exists',
+        ...READ_ONLY_SETTINGS_LINE_CHECK,
         body: async function settingsLine(): Promise<string> {
         /**
          Report field names the app exposed.

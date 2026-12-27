@@ -75,12 +75,11 @@ fn the_listing_names_the_options_each_rule_reads() {
 /// Markdown rules without a fixer:
 ///  their remedy is structural,
 ///  so no grouped edit can repair them.
-const UNFIXABLE_MARKDOWN: [&str; 6] = [
+const UNFIXABLE_MARKDOWN: [&str; 5] = [
     "markdown/no-pipe-tables",
     "markdown/heading-increment",
     "markdown/no-duplicate-heading",
     "markdown/single-h1",
-    "markdown/no-emphasis-as-heading",
     "markdown/non-closing-fence-delimiter",
 ];
 
