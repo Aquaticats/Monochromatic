@@ -42,7 +42,7 @@ const MILLISECONDS_PER_HOUR = 3_600_000;
 /**
  Answer of {@link millisecondsOfPantsDuration} for text that is no Pants duration.
  */
-const NOT_A_DURATION: unique symbol = Symbol('the duration text is not a Pants duration',);
+const NOT_A_DURATION: unique symbol = Symbol('an unrecognised time format printed on a Pants target line',);
 
 //endregion Constants
 
@@ -202,6 +202,9 @@ export function completedTaskMillisecondsOf({
       openAt + DURATION_OPEN.length,
       closeAt,
     );
+    /**
+     Milliseconds the duration names, or the sentinel for text that is no duration.
+     */
     const milliseconds = millisecondsOfPantsDuration(duration,);
     if (milliseconds !== NOT_A_DURATION) {
       times.set(

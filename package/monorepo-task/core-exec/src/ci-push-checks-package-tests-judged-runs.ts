@@ -230,11 +230,15 @@ async function judgedJointTasksOf({
     tasks,
   },);
   /**
+   Whether the call printed Pants' line that it ran no target.
+   */
+  const ranNothing = run.output.includes(PANTS_RAN_NOTHING,);
+  /**
    Whether every task printed a completed line and the call passed.
    */
   const passed = (run.stoppedAfterMilliseconds === undefined)
     && (run.status === 0)
-    && (!run.output.includes(PANTS_RAN_NOTHING,))
+    && (!ranNothing)
     && tasks.every(function ran(task: string,): boolean {
       return times.has(task,);
     },);
@@ -454,22 +458,34 @@ export async function judgedRunsOf({
   }
   if (testsFirst) await checkTypes();
   /**
-   The lint tasks and other test tasks this run works through.
+   The lint tasks this run works through.
    */
   const workLints = otherWork ? (lintTasks ?? []) : [];
+  /**
+   The other test tasks this run works through.
+   */
   const workTests = otherWork ? testTasks : [];
   /**
-   The tasks kept out of the joint call, and those it may run beside each other.
+   The lint tasks kept out of the joint call.
    */
   const serialLintTasks = workLints.filter(function isSerial(task: string,): boolean {
     return serialTaskReasons.has(task,);
   },);
+  /**
+   The other test tasks kept out of the joint call.
+   */
   const serialTestTasks = workTests.filter(function isSerial(task: string,): boolean {
     return serialTaskReasons.has(task,);
   },);
+  /**
+   The lint tasks the joint call may run beside each other.
+   */
   const parallelLintTasks = workLints.filter(function isParallel(task: string,): boolean {
     return !serialTaskReasons.has(task,);
   },);
+  /**
+   The other test tasks the joint call may run beside each other.
+   */
   const parallelTestTasks = workTests.filter(function isParallel(task: string,): boolean {
     return !serialTaskReasons.has(task,);
   },);
@@ -477,13 +493,25 @@ export async function judgedRunsOf({
    The tasks one Pants call runs together, at the lint position when it holds a lint task, or after the window test when
    only test tasks may share a call.
    */
-  const jointTasks = [...parallelLintTasks, ...parallelTestTasks,];
+  const jointTasks = [
+    ...parallelLintTasks,
+    ...parallelTestTasks,
+  ];
+  /**
+   Whether the joint call runs at the lint position.
+   */
   const jointAtLint = (jointTasks.length >= 2) && (parallelLintTasks.length > 0);
+  /**
+   Whether the joint call runs at the test position.
+   */
   const jointAtTest = (jointTasks.length >= 2) && (parallelLintTasks.length === 0);
   /**
-   The tasks run one at a time.
+   The lint tasks that run one at a time.
    */
   const singleLintTasks = jointAtLint ? serialLintTasks : workLints;
+  /**
+   The other test tasks that run one at a time.
+   */
   const singleTestTasks = (jointAtLint || jointAtTest) ? serialTestTasks : workTests;
   /* oxlint-disable eslint/no-await-in-loop -- the tasks kept alone share the checkout's build outputs, so they run one after another. */
   for (const task of singleLintTasks) {
