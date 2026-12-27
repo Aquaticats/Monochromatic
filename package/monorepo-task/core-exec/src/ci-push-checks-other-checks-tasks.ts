@@ -11,7 +11,7 @@ import { ANDROID_APP_TASKS, } from './ci-push-checks-android-app-tasks.ts';
 import {
   CHECK_CATALOGUE,
 } from './ci-push-checks-catalogue.ts';
-import { GUARD_INSPECTION_TASK_ADDRESSES, } from './ci-push-checks-guard-inspections.ts';
+import { GUARD_INSPECTION_TASK_ADDRESSES, } from './ci-push-checks-guard-inspections-cases.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
 
 /**

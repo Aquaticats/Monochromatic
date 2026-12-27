@@ -15,13 +15,15 @@ export {
   GUARD_INSPECTIONS_CASES_PER_LEG,
   GUARD_INSPECTIONS_CHECK_ID,
   GUARD_INSPECTIONS_SHARED_INPUT_PATTERNS,
+  type GuardInspection,
+  type GuardInspectionCase,
+} from './ci-push-checks-guard-inspections-cases.ts';
+export {
   guardInspectionCaseToken,
   isGuardInspectionCaseToken,
   loadGuardInspectionCases,
   parseGuardInspectionCaseToken,
-  type GuardInspection,
-  type GuardInspectionCase,
-} from './ci-push-checks-guard-inspections-cases.ts';
+} from './ci-push-checks-guard-inspections-load.ts';
 export {
   decideGuardInspectionsCheck,
   selectGuardInspectionCases,
@@ -34,10 +36,12 @@ export {
   guardInspectionsShardTasksOf,
 } from './ci-push-checks-guard-inspections-shards.ts';
 export {
-  GUARD_INSPECTION_SETUP_TASKS,
   completedGuardCasesIn,
   guardFailingLinesOf,
   guardInspectionsSummaryLinesOf,
-  runGuardInspectionsLeg,
   type GuardCaseOutcome,
+} from './ci-push-checks-guard-inspections-summary.ts';
+export {
+  GUARD_INSPECTION_SETUP_TASKS,
+  runGuardInspectionsLeg,
 } from './ci-push-checks-guard-inspections-run.ts';

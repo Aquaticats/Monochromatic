@@ -11,7 +11,10 @@ import {
   type PackageDecision,
 } from './ci-push-checks-per-package-decision.ts';
 import type { RunKind, } from './ci-push-checks-decision.ts';
-import type { CommitTextReader, CommitTextsReader, } from './ci-push-checks-package-tests-check.ts';
+import type {
+  CommitTextReader,
+  CommitTextsReader,
+} from './ci-push-checks-package-tests-check.ts';
 import {
   isAmongSharedPaths,
   type PackageSelection,
@@ -22,33 +25,21 @@ import {
   type RecordState,
 } from './ci-push-checks-types.ts';
 import {
-  changedCaseTokensOfList,
-  functionNamesIn,
   GUARD_INSPECTION_SHARED_RUNNER,
   GUARD_INSPECTIONS,
   GUARD_INSPECTIONS_CHECK_ID,
   GUARD_INSPECTIONS_SHARED_INPUT_PATTERNS,
   type GuardInspection,
   type GuardInspectionCase,
+} from './ci-push-checks-guard-inspections-cases.ts';
+import {
+  changedCaseTokensOfList,
+  functionNamesIn,
   isGuardInspectionCaseToken,
   loadGuardInspectionCases,
   testFunctionNameOf,
-} from './ci-push-checks-guard-inspections-cases.ts';
+} from './ci-push-checks-guard-inspections-load.ts';
 import { resolveGuardInspectionCases, } from './ci-push-checks-guard-inspections-manual.ts';
-
-export {
-  GUARD_INSPECTION_SHARED_RUNNER,
-  GUARD_INSPECTION_TASK_ADDRESSES,
-  GUARD_INSPECTIONS,
-  GUARD_INSPECTIONS_CASES_PER_LEG,
-  GUARD_INSPECTIONS_CHECK_ID,
-  guardInspectionCaseToken,
-  isGuardInspectionCaseToken,
-  loadGuardInspectionCases,
-  parseGuardInspectionCaseToken,
-  type GuardInspection,
-  type GuardInspectionCase,
-} from './ci-push-checks-guard-inspections-cases.ts';
 
 //region Selecting the cases of one night
 
@@ -311,7 +302,8 @@ export async function decideGuardInspectionsCheck({
   readonly textAt: CommitTextReader;
   readonly textsAt?: CommitTextsReader;
 },): Promise<PackageDecision> {
-  if ((kind === 'push-main') || (kind === 'push-other') || (kind === 'request')) {
+  if ((kind === 'push-main') || (kind === 'push-other')
+    || (kind === 'request')) {
     return notStartedDecisionOf('it runs at night, and in a manual run that names it',);
   }
   if ((kind === 'dispatch') && (!isNamed)) {

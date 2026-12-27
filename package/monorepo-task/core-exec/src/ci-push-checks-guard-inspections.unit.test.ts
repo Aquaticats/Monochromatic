@@ -402,12 +402,14 @@ await describe({
             expect(guardFailingLinesOf({
               output: 'noise\nError: Unexpected removed result for a; inspect /tmp/x\nmore noise\n',
             },),).toStrictEqual(['Error: Unexpected removed result for a; inspect /tmp/x',],);
-            expect(completedGuardCasesIn([
-              '{"name":"unmodified","phase":"baseline","accepted":true}',
-              '{"name":"a","phase":"restored","accepted":true}',
-              '{"name":"b-removed","accepted":false}',
-              '{"name":"c-restored","accepted":true}',
-            ].join('\n',),),).toBe(2,);
+            expect(
+              completedGuardCasesIn([
+                '{"name":"unmodified","phase":"baseline","accepted":true}',
+                '{"name":"a","phase":"restored","accepted":true}',
+                '{"name":"b-removed","accepted":false}',
+                '{"name":"c-restored","accepted":true}',
+              ].join('\n',),),
+            ).toBe(2,);
           },
         },),
         it({

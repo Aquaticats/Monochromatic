@@ -18,7 +18,7 @@ import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import { CONTAINER_TEST_EXEMPTIONS, } from './ci-push-checks-container-tests.data.ts';
 import { testableContainerTasksOf, } from './ci-push-checks-container-tests-targets.ts';
 import { FUZZ_TASK_EXEMPTIONS, } from './ci-push-checks-fuzz.data.ts';
-import { GUARD_INSPECTION_TASK_ADDRESSES, } from './ci-push-checks-guard-inspections.ts';
+import { GUARD_INSPECTION_TASK_ADDRESSES, } from './ci-push-checks-guard-inspections-cases.ts';
 import { lintTasksClippyCovers, } from './ci-push-checks-lint-tasks-clippy-covers.ts';
 import { lintTasksOxlintWrapperCovers, } from './ci-push-checks-lint-tasks-other-checks-cover.ts';
 import { toolsNeededBy, } from './ci-push-checks-package-tests-runner-needs.ts';

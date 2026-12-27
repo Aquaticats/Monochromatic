@@ -17,10 +17,8 @@ import { CONTAINER_TESTS_CHECK_ID, } from './ci-push-checks-container-tests-chec
 import { isContainerTaskAddress, } from './ci-push-checks-container-tests-targets.ts';
 import { FUZZ_CHECK_ID, } from './ci-push-checks-fuzz-check.ts';
 import { isFuzzTaskAddress, } from './ci-push-checks-fuzz-targets.ts';
-import {
-  GUARD_INSPECTIONS_CHECK_ID,
-  isGuardInspectionCaseToken,
-} from './ci-push-checks-guard-inspections.ts';
+import { GUARD_INSPECTIONS_CHECK_ID, } from './ci-push-checks-guard-inspections-cases.ts';
+import { isGuardInspectionCaseToken, } from './ci-push-checks-guard-inspections-load.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
 import { PACKAGE_TESTS_CHECK_ID, } from './ci-push-checks-package-tests-check.ts';
 import { mergePackageRecordStates, } from './ci-push-checks-per-package-record-state.ts';

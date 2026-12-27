@@ -66,9 +66,11 @@ function matchesOfWord({
    */
   const inspection = GUARD_INSPECTIONS.find(function isNamed(candidate: GuardInspection,): boolean {
     return (candidate.task === script)
-      || candidate.task.endsWith(`:${script}`,)
+      || candidate.task
+        .endsWith(`:${script}`,)
       || (candidate.scriptFile === script)
-      || candidate.scriptFile.endsWith(`/${script}`,);
+      || candidate.scriptFile
+        .endsWith(`/${script}`,);
   },);
   if (inspection === undefined) throw new SelectionError(`the manual run names no guard inspection script: ${word}`,);
   return cases.filter(function isNamed(item: GuardInspectionCase,): boolean {
