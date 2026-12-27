@@ -39,7 +39,6 @@ use symphonia::core::io::{
 use symphonia::core::meta::MetadataOptions;
 
 /// Probes the stream and picks the decoder.
-/// Probes the stream and picks the decoder.
 pub(super) fn open_from(
     path: &Path,
     media: Box<dyn MediaSource>,

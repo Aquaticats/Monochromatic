@@ -23,6 +23,8 @@ mod refusals;
 /// Probing a stream and picking its decoder.
 #[path = "decode_open_from.rs"]
 mod open_from;
+/// Use the probe and decoder picker at this module's path.
+use open_from::open_from;
 
 /// Reading a track's audio codec parameters.
 #[path = "decode_audio_params.rs"]
