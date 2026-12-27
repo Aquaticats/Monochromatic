@@ -346,6 +346,11 @@ pub(crate) fn file_says_wrongly_decoded(
     return None;
 }
 
+/// The D190 decision for one file's facts read.
+#[path = "decode_refusals_file.rs"]
+mod file;
+/// Pass the decision on at this module's path.
+pub(crate) use file::path_goes_to_ffmpeg;
 /// The FFmpeg opening steps for proven refusals and wrongly decoded files.
 #[path = "decode_refusals_open.rs"]
 mod open;

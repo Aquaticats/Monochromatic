@@ -19,6 +19,13 @@ mod ffmpeg;
 /// The proven refusals of Symphonia that go to the installed FFmpeg.
 #[path = "decode_refusals.rs"]
 mod refusals;
+/// Use the proven refusal decision for File details at this module's path.
+pub(crate) use refusals::path_goes_to_ffmpeg;
+/// Use the installed program lookup at this module's path.
+pub(crate) use ffmpeg::{
+    installed_ffmpeg,
+    installed_ffprobe,
+};
 
 /// Probing a stream and picking its decoder.
 #[path = "decode_open_from.rs"]
