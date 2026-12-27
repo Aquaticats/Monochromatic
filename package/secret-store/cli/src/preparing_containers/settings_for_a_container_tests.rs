@@ -617,8 +617,7 @@ fn a_file_under_run_secrets_counts_for_a_build_step() {
 /// A link to a magic file,
 /// a link to a file of this computer,
 /// a link to a folder,
-/// a folder instead of a list and a list that is too large
-/// are passed over,
+/// a folder instead of a list and a list that is too large are passed over,
 /// and the list of this computer counts.
 #[test]
 fn a_strange_list_falls_back_to_the_computer_list() {

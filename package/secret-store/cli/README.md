@@ -351,8 +351,7 @@ that is the one that starts.
 ## In a container
 
 When a container uses stand-ins,
-its own door listens on `127.0.0.1`
-at the port of the service,
+its own door listens on `127.0.0.1` at the port of the service,
 inside the network of the container.
 Programs in there reach websites through it,
 and it closes when the container ends.
