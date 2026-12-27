@@ -22,8 +22,6 @@ use symphonia::core::formats::probe::Hint;
 use symphonia::core::io::MediaSource;
 /// Import the buffered media source stream.
 use symphonia::core::io::MediaSourceStream;
-/// Import the metadata revision type collected from every revision.
-use symphonia::core::meta::MetadataRevision;
 /// Import the metadata options type carrying the memory caps.
 use symphonia::core::meta::MetadataOptions;
 /// Import the duration type for header lengths.
@@ -34,6 +32,8 @@ use symphonia::core::units::TimeBase;
 use crate::public_types::AudioFileFacts;
 /// Import the chapter collector.
 use crate::chapter_facts::collect_chapters;
+/// Import the ordering finalizer.
+use crate::ordering::finalize_facts;
 /// Import the picture facts and collector.
 use crate::picture_facts::{
     PictureFacts,
@@ -45,8 +45,13 @@ use crate::tags::{
     TagRecord,
     collect_tags,
 };
+/// Import the header recording wrapper.
+use crate::wave_info::RecordingSource;
+/// Import the WAV header capture parser.
+use crate::wave_info::collect_captured_wave_info;
 /// Import the format and codec name helpers.
 use crate::words::{
+    codec_bit_depth_kind,
     codec_display_name,
     format_display_name,
 };
@@ -70,12 +75,11 @@ pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Opti
     if let Some(ext) = extension {
         hint.with_extension(ext);
     }
-    // MetadataOptions carries the two caps the readers offer: limit_tag_bytes skips any tag whose decoded text
-    // is over 256 KiB, and limit_visual_bytes skips any picture over 16 MiB. Both stay bounded for long tags.
+    let (recording, captured) = RecordingSource::new(source);
     let metadata_options: MetadataOptions = MetadataOptions::default()
         .limit_tag_bytes(Limit::Maximum(TAG_BYTES_LIMIT))
         .limit_visual_bytes(Limit::Maximum(VISUAL_BYTES_LIMIT));
-    let stream = MediaSourceStream::new(source, Default::default());
+    let stream = MediaSourceStream::new(Box::new(recording), Default::default());
     let mut format = symphonia::default::get_probe()
         .probe(&hint, stream, FormatOptions::default(), metadata_options)
         .ok()?;
@@ -86,13 +90,10 @@ pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Opti
     let chapters = format.chapters().cloned();
     let mut pictures: Vec<PictureFacts> = Vec::new();
     collect_image_attachments(format.attachments(), &mut pictures);
-    let revisions = collect_revisions(format.as_mut());
 
-    let audio_track = tracks
-        .iter()
-        .find(|track| {
-            return track.track_type() == Some(TrackType::Audio);
-        });
+    let audio_track = tracks.iter().find(|track| {
+        return track.track_type() == Some(TrackType::Audio);
+    });
     let audio_params = audio_track.and_then(|track| {
         return match &track.codec_params {
             Some(CodecParameters::Audio(params)) => Some(params),
@@ -106,9 +107,16 @@ pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Opti
         .filter(|name| {
             return !name.is_empty();
         });
+    let bit_kind = audio_params.and_then(|params| {
+        return codec_bit_depth_kind(params.codec);
+    });
     let bits_per_sample = audio_params.and_then(|params| {
+        if bit_kind.is_none() {
+            return None;
+        }
         return params.bits_per_sample.or(params.bits_per_coded_sample);
     });
+    let float_bits = bit_kind.unwrap_or(false);
     let sample_rate = audio_params.and_then(|params| {
         return params.sample_rate;
     });
@@ -137,16 +145,25 @@ pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Opti
     let audio_id = audio_track.map(|track| {
         return u64::from(track.id);
     });
-    for revision in revisions.iter() {
-        collect_tags(&revision.media.tags, &mut tag_records);
-        collect_pictures(&revision.media.visuals, &mut pictures);
-        for per_track in revision.per_track.iter() {
-            if Some(per_track.track_id) == audio_id {
-                collect_tags(&per_track.metadata.tags, &mut tag_records);
-                collect_pictures(&per_track.metadata.visuals, &mut pictures);
+    let mut metadata = format.metadata();
+    loop {
+        if let Some(revision) = metadata.current() {
+            let from_id3v1 = revision.info.short_name == "id3v1";
+            collect_tags(&revision.media.tags, from_id3v1, &mut tag_records);
+            collect_pictures(&revision.media.visuals, &mut pictures);
+            for per_track in revision.per_track.iter() {
+                if Some(per_track.track_id) == audio_id {
+                    collect_tags(&per_track.metadata.tags, from_id3v1, &mut tag_records);
+                    collect_pictures(&per_track.metadata.visuals, &mut pictures);
+                }
             }
         }
+        if metadata.is_latest() {
+            break;
+        }
+        metadata.pop();
     }
+    collect_captured_wave_info(&captured, &mut tag_records);
 
     let mut chapter_facts = Vec::new();
     if let Some(group) = chapters.as_ref() {
@@ -156,34 +173,20 @@ pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Opti
         return left.start_secs.total_cmp(&right.start_secs);
     });
 
-    return Some(AudioFileFacts {
+    let mut facts = AudioFileFacts {
         format_name,
         bits_per_sample,
+        float_bits,
         sample_rate,
         channels,
         duration_secs,
         tag_records,
         pictures,
         chapters: chapter_facts,
-    });
-}
-
-/// Takes every metadata revision,
-/// media and per-track,
-/// in log order.
-fn collect_revisions(format: &mut dyn FormatReader) -> Vec<MetadataRevision> {
-    let mut revisions: Vec<MetadataRevision> = Vec::new();
-    let mut metadata = format.metadata();
-    loop {
-        if let Some(revision) = metadata.current() {
-            revisions.push(revision.clone());
-        }
-        if metadata.is_latest() {
-            break;
-        }
-        metadata.pop();
-    }
-    return revisions;
+        prepared: Default::default(),
+    };
+    finalize_facts(&mut facts);
+    return Some(facts);
 }
 
 /// Adds image attachments as pictures,

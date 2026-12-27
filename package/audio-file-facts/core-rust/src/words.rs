@@ -50,7 +50,7 @@ pub(crate) fn format_time(secs: f64) -> String {
     return format!("{}:{:02}", whole / 60, whole % 60);
 }
 
-/// Writes the average bit rate in kbit/s from bytes and seconds.
+/// Writes the average bit rate in kbps from bytes and seconds.
 pub(crate) fn average_bit_rate(bytes: u64, seconds: f64) -> Option<String> {
     if !seconds.is_finite() || seconds <= 0.0 {
         return None;
@@ -60,7 +60,59 @@ pub(crate) fn average_bit_rate(bytes: u64, seconds: f64) -> Option<String> {
     if !rate.is_finite() || rate < 0.0 {
         return None;
     }
-    return Some(format!("{rate:.0} kbit/s"));
+    return Some(format!("{} kbps", group_thousands(rate as u64)));
+}
+
+/// Writes a whole number with commas every three digits.
+pub(crate) fn group_thousands(value: u64) -> String {
+    let digits = value.to_string();
+    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+    let first = digits.len() % 3;
+    if first > 0 {
+        out.push_str(&digits[..first]);
+    }
+    let mut index = first;
+    while index < digits.len() {
+        if !out.is_empty() {
+            out.push(',');
+        }
+        out.push_str(&digits[index..index + 3]);
+        index += 3;
+    }
+    return out;
+}
+
+/// Writes a sample rate with commas and Hz.
+pub(crate) fn frequency_text(rate: u32) -> String {
+    return format!("{} Hz", group_thousands(u64::from(rate)));
+}
+
+/// Writes a bit depth phrase for codecs that have one.
+pub(crate) fn bit_depth_text(bits: u32, is_float: bool) -> String {
+    if is_float {
+        return format!("{bits}-bit float");
+    }
+    return format!("{bits}-bit");
+}
+
+/// Says whether a codec carries a real bit depth,
+/// and whether it is floating point PCM.
+pub(crate) fn codec_bit_depth_kind(codec: AudioCodecId) -> Option<bool> {
+    if codec == CODEC_ID_FLAC || codec == CODEC_ID_ALAC {
+        return Some(false);
+    }
+    let registered = symphonia::default::get_codecs().get_audio_decoder(codec)?;
+    let short = registered.codec.info.short_name;
+    if !short.starts_with("pcm") {
+        return None;
+    }
+    if short.contains("f32") || short.contains("f64") {
+        return Some(true);
+    }
+    if short == "pcm_alaw" || short == "pcm_mulaw" {
+        return None;
+    }
+    return Some(false);
 }
 
 /// Writes the channel count with a word for one and for two.
@@ -70,6 +122,11 @@ pub(crate) fn channels_text(channels: usize) -> String {
         2 => "2 (stereo)".to_string(),
         other => other.to_string(),
     };
+}
+
+/// Collapses line breaks into spaces for a row that does not stand below its label.
+pub(crate) fn single_line(text: &str) -> String {
+    return clean_text(text).replace('\n', " ");
 }
 
 /// Keeps line breaks and drops every other control character from text shown in a dialog.
@@ -129,31 +186,19 @@ fn yes_or_no(value: bool) -> String {
 /// Names a container and codec as people know them.
 pub(crate) fn format_display_name(container_short: &str, codec_name: Option<&str>) -> String {
     let container = container_name(container_short);
-    return match container_short {
-        "wave" | "wav" => "WAV".to_string(),
-        "aiff" => "AIFF".to_string(),
-        "flac" => "FLAC".to_string(),
-        "mp1" => "MP1".to_string(),
-        "mp2" => "MP2".to_string(),
-        "mp3" => "MP3".to_string(),
-        "ogg" => match codec_name {
-            Some("Opus") => "Opus".to_string(),
-            Some("Vorbis") => "Vorbis".to_string(),
-            Some(codec) => format!("{codec} in Ogg"),
-            None => "Ogg".to_string(),
-        },
-        "matroska" | "mkv" => match codec_name {
-            Some(codec) => format!("{codec} in Matroska"),
-            None => "Matroska".to_string(),
-        },
-        "isomp4" | "mp4" => match codec_name {
-            Some(codec) => format!("{codec} in MP4"),
-            None => "MP4".to_string(),
-        },
-        _ => match codec_name {
-            Some(codec) if !codec.is_empty() => format!("{codec} in {container}"),
-            _ => container.to_string(),
-        },
+    let codec = codec_name.filter(|name| {
+        return !name.is_empty();
+    });
+    return match codec {
+        Some(name) if name.eq_ignore_ascii_case(&container) => container,
+        Some(name) if matches!(container_short, "wave" | "wav" | "aiff" | "flac" | "mp1" | "mp2" | "mp3") => {
+            container
+        }
+        Some(name) if container_short == "ogg" && matches!(name, "Opus" | "Vorbis") => {
+            name.to_string()
+        }
+        Some(name) => format!("{name} in {container}"),
+        None => container,
     };
 }
 
@@ -163,10 +208,16 @@ fn container_name(container_short: &str) -> String {
         "ogg" => "Ogg".to_string(),
         "isomp4" | "mp4" => "MP4".to_string(),
         "matroska" | "mkv" => "Matroska".to_string(),
+        "wave" | "wav" => "WAV".to_string(),
+        "aiff" => "AIFF".to_string(),
+        "flac" => "FLAC".to_string(),
+        "mp1" => "MP1".to_string(),
+        "mp2" => "MP2".to_string(),
+        "mp3" => "MP3".to_string(),
         "caf" => "CAF".to_string(),
         "aac" => "AAC".to_string(),
         "ape" => "APE".to_string(),
-        other => other.to_string(),
+        other => other.to_ascii_uppercase(),
     };
 }
 

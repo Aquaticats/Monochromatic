@@ -233,3 +233,11 @@ pub(crate) fn mp3_frame() -> Vec<u8> {
     frame.resize(417, 0);
     return frame;
 }
+
+/// Builds two MPEG frames,
+/// the second one needed by Symphonia's probe to confirm the sync word.
+pub(crate) fn mp3_frames() -> Vec<u8> {
+    let mut frames = mp3_frame();
+    frames.extend_from_slice(&mp3_frame());
+    return frames;
+}

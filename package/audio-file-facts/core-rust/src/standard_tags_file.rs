@@ -5,16 +5,16 @@ use crate::standard_tag_entry::{
     Section,
     StandardEntry,
     entry,
+    plain,
 };
+use symphonia::core::meta::StandardTag;
 /// Standard tags whose home is the file part;
 /// others return `None`.
-pub(crate) fn standard_tag_in_file(
-    standard: &symphonia::core::meta::StandardTag,
-) -> Option<StandardEntry> {
+pub(crate) fn standard_tag_in_file(standard: &StandardTag) -> Option<StandardEntry> {
     return match standard {
-        symphonia::core::meta::StandardTag::EncodedBy(v) => Some(entry(Section::File, "Encoded by", v.to_string(), false, Part::Plain)),
-        symphonia::core::meta::StandardTag::Encoder(v) => Some(entry(Section::File, "Encoder", v.to_string(), false, Part::Plain)),
-        symphonia::core::meta::StandardTag::EncoderSettings(v) => Some(entry(Section::File, "Encoder settings", v.to_string(), false, Part::Plain)),
+        StandardTag::EncodedBy(v) => plain(Section::File, "Encoded by", v.to_string()),
+        StandardTag::Encoder(v) => plain(Section::File, "Encoder", v.to_string()),
+        StandardTag::EncoderSettings(v) => plain(Section::File, "Encoder settings", v.to_string()),
         _ => None,
     };
 }
