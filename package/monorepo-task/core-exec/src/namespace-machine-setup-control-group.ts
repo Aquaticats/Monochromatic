@@ -61,7 +61,6 @@ const WRITABLE_GROUP_FILES: readonly string[] = [
 const JOB_CONTROLLERS: readonly string[] = [
   'cpu',
   'io',
-  'memory',
   'pids',
 ];
 
