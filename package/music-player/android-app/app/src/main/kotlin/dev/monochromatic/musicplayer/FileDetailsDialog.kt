@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -104,7 +105,7 @@ private const val FILE_DETAILS_LOG_TAG: String = "FileDetails"
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const fileDetailsDialog = (track, measure, crease, unfolded, onDismiss) => {
+ * const fileDetailsDialog = (track, measure, crease, onDismiss) => {
  *   const info = useFileInfo(track);
  *   return <Dialog onClose={onDismiss} groups={fileDetailRows(info, measure)} />;
  * }
@@ -114,9 +115,8 @@ internal val fileDetailsDialog: @Composable (
     Track,
     TrackMeasure?,
     CreaseState,
-    Boolean,
     () -> Unit,
-) -> Unit = { track, measure, crease, unfolded, onDismiss ->
+) -> Unit = { track, measure, crease, onDismiss ->
     /** Context holding the existing library grant. */
     val context = LocalContext.current
     /** File facts for this row only, initially pending even if a different row just finished loading. */
@@ -210,7 +210,7 @@ internal val fileDetailsDialog: @Composable (
                  * horizontal hinge band. */
                 val placement = fileDetailsPlacement(
                     windowWidthDp = maxWidth.value,
-                    unfolded = unfolded || crease.present,
+                    creasePresent = crease.present,
                     tabletopBandPresent = crease.tabletopBand != null,
                     creaseWidthPx = crease.widthPxOrNull,
                     density = density.density,
@@ -403,10 +403,15 @@ private fun fileDetailsSurface(
                     top = 8.dp,
                     bottom = 8.dp + with(density) { listHop.heightPx.toDp() },
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.Top,
             ) {
                 item(key = "file-name") {
-                    Box(Modifier.fillMaxWidth().tabletopRowOffset(child = 0, hop = listHop)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .tabletopRowOffset(child = 0, hop = listHop)
+                            .padding(bottom = 6.dp),
+                    ) {
                         Text(
                             text = trackFileNameOf(track.displayPath),
                             style = MaterialTheme.typography.titleMedium,
@@ -423,9 +428,24 @@ private fun fileDetailsSurface(
                         )
                     }
                 }
+                item(key = "folder-divider") {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .tabletopRowOffset(child = 2, hop = listHop)
+                            .padding(top = 8.dp, bottom = 8.dp),
+                    ) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                }
                 if (!answered) {
                     item(key = "reading-file") {
-                        Box(Modifier.fillMaxWidth().tabletopRowOffset(child = 2, hop = listHop)) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .tabletopRowOffset(child = 3, hop = listHop)
+                                .padding(bottom = 12.dp),
+                        ) {
                             Text(
                                 text = FILE_DETAILS_READING_TEXT,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -435,7 +455,12 @@ private fun fileDetailsSurface(
                     }
                 } else if (packedLayouts.isEmpty()) {
                     item(key = "unreadable-file") {
-                        Box(Modifier.fillMaxWidth().tabletopRowOffset(child = 2, hop = listHop)) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .tabletopRowOffset(child = 3, hop = listHop)
+                                .padding(bottom = 12.dp),
+                        ) {
                             Text(
                                 text = FILE_DETAILS_UNREADABLE_TEXT,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -445,18 +470,23 @@ private fun fileDetailsSurface(
                     }
                 } else {
                     /** Item index assigned to the next list row, matching the list's own layout order. */
-                    var itemIndex = 2
+                    var itemIndex = 3
                     for ((groupIndex, group) in packedLayouts.withIndex()) {
                         if (group.heading.isNotEmpty()) {
                             /** Child index of this heading row for the hinge strip. */
                             val headingChild = itemIndex
                             item(key = "group-$groupIndex-heading") {
-                                Box(Modifier.fillMaxWidth().tabletopRowOffset(child = headingChild, hop = listHop)) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .tabletopRowOffset(child = headingChild, hop = listHop)
+                                        .padding(bottom = 8.dp),
+                                ) {
                                     Text(
                                         text = group.heading,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(top = 8.dp),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
                                     )
                                 }
                             }
@@ -465,8 +495,24 @@ private fun fileDetailsSurface(
                         for ((rowIndex, rowLayout) in group.rows.withIndex()) {
                             /** Child index of this fact row for the hinge strip. */
                             val rowChild = itemIndex
+                            /** Row following this one inside the same group, or null at the group's end. */
+                            val nextInGroup: FileDetailsRow? = group.rows.getOrNull(rowIndex + 1)
+                            /** Whether a later group carries a heading, so this row leaves 16 dp above it. */
+                            val headingFollows: Boolean = nextInGroup == null &&
+                                packedLayouts.drop(groupIndex + 1).any { later -> later.heading.isNotEmpty() }
+                            /** Gap below this row: 0 inside one long text, 12 between rows, 16 before a heading. */
+                            val gapAfter: Dp = when {
+                                nextInGroup is FileDetailsRow.Wide && nextInGroup.continuesAbove -> 0.dp
+                                nextInGroup == null && headingFollows -> 16.dp
+                                else -> 12.dp
+                            }
                             item(key = "group-$groupIndex-row-$rowIndex") {
-                                Box(Modifier.fillMaxWidth().tabletopRowOffset(child = rowChild, hop = listHop)) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .tabletopRowOffset(child = rowChild, hop = listHop)
+                                        .padding(bottom = gapAfter),
+                                ) {
                                     when (rowLayout) {
                                         is FileDetailsRow.Cells -> factCellsRow(rowLayout.cells, cellWidthDp)
                                         is FileDetailsRow.Wide -> factWideRow(
