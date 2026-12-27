@@ -196,11 +196,22 @@ pub fn offer_to_every_shell(
                 continue;
             }
         };
+        let has_any: bool = match file.has_any_line(tool) {
+            Ok(answer) => answer,
+            Err(problem) => {
+                remark(&format!(
+                    "{}: {} is left out: {problem}",
+                    tool.name,
+                    file.shown(home)
+                ));
+                continue;
+            }
+        };
         let was_offered: bool = offered.lines().any(|line| return line == file.shell.name());
         entries.push(Entry {
             name: file.shell.name().to_owned(),
             about: file.shown(home),
-            ticked: has_it || !was_offered,
+            ticked: has_it || has_any || !was_offered,
         });
         files.push((file, has_it));
     }
@@ -297,6 +308,38 @@ pub fn every_shell(
 }
 
 /// What:
+/// The shells of this computer whose start file has no current line of the tool.
+/// Why:
+/// A tool's `doctor` names every such shell and the command that adds the line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function shellsWhoseFileHasNoLine(tool: Tool, home: string, variable: (name: string) => string | undefined): SettingsFile[]
+/// ```
+pub fn shells_whose_file_has_no_line(
+    tool: &Tool,
+    home: &Path,
+    variable: &impl Fn(&str) -> Option<OsString>,
+) -> Result<Vec<SettingsFile>, String> {
+    let mut missing: Vec<SettingsFile> = Vec::new();
+    for file in files_of_installed_shells(tool, home, variable) {
+        let has_it: bool = match file.has_the_line(tool) {
+            Ok(answer) => answer,
+            Err(problem) => {
+                return Err(format!(
+                    "{} cannot be read: {problem}",
+                    file.shown(home)
+                ));
+            }
+        };
+        if !has_it {
+            missing.push(file);
+        }
+    }
+    return Ok(missing);
+}
+
+/// What:
 /// Takes the line out of every start file of the tool's shells.
 /// Why:
 /// `--no-shell` and removing the tool leave no line behind.
@@ -313,7 +356,7 @@ pub fn no_shell(
     let mut failed: usize = 0;
     for shell in &tool.shells {
         let file: SettingsFile = SettingsFile::of(*shell, home, variable);
-        let removed: io::Result<bool> = match file.has_the_line(tool) {
+        let removed: io::Result<bool> = match file.has_any_line(tool) {
             Ok(true) => file.remove_the_line(tool).map(|()| return true),
             other => other,
         };
@@ -379,7 +422,7 @@ pub fn take_the_lines_back(
 ) {
     for shell in &tool.shells {
         let file: SettingsFile = SettingsFile::of(*shell, home, variable);
-        let removed: io::Result<bool> = match file.has_the_line(tool) {
+        let removed: io::Result<bool> = match file.has_any_line(tool) {
             Ok(true) => file.remove_the_line(tool).map(|()| return true),
             other => other,
         };

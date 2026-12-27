@@ -39,25 +39,47 @@ use crate::the_shells::Shell;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { isABeforeEnterLine, isALineOfTool, lineFor } from './the_line_of_a_shell.ts';
+/// import { isABeforeEnterLine, isALineOfTool, isTheCurrentLineOfTool, lineFor } from './the_line_of_a_shell.ts';
 /// ```
 use crate::the_line_of_a_shell::{
     is_a_before_enter_line,
     is_a_line_of_tool,
+    is_the_current_line_of_tool,
     line_for,
 };
 
 /// What:
-/// Whether the line of this tool is already in the text.
+/// Whether the current line of this tool is already in the text.
 /// Why:
 /// Adding it twice leaves the same bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const isThere = (tool: Tool, shell: Shell, text: string): boolean =>
-///   text.split('\n').some((line) => isALineOfTool(tool, shell, line));
+///   text.split('\n').some((line) => isTheCurrentLineOfTool(tool, shell, line));
 /// ```
 pub fn is_the_line_there(
+    tool: &Tool,
+    shell: Shell,
+    text: &str,
+) -> bool {
+    return text
+        .lines()
+        .any(|line| return is_the_current_line_of_tool(tool, shell, line));
+}
+
+/// What:
+/// Whether any line of this tool is in the text,
+/// in its current form or an earlier one.
+/// Why:
+/// Removing and replacing have to see an old line too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isAnyThere = (tool: Tool, shell: Shell, text: string): boolean =>
+///   text.split('\n').some((line) => isALineOfTool(tool, shell, line));
+/// ```
+pub fn is_any_line_of_tool_there(
     tool: &Tool,
     shell: Shell,
     text: &str,
@@ -102,40 +124,6 @@ fn before_enter_block_start(
         index -= 1;
     }
     return starts.get(index).copied();
-}
-
-/// What:
-/// The text with the tool's comment and line added.
-/// It adds nothing when the line is already there.
-/// Why:
-/// The block goes in front of before-enter,
-/// and otherwise at the end of the file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function addTheLine(tool: Tool, shell: Shell, text: string): string
-/// ```
-pub fn add_the_line(
-    tool: &Tool,
-    shell: Shell,
-    text: &str,
-) -> String {
-    if is_the_line_there(tool, shell, text) {
-        return text.to_owned();
-    }
-    let block: String = format!("{}\n{}\n", tool.comment, line_for(tool, shell));
-    if let Some(offset) = before_enter_block_start(shell, text) {
-        let before: &str = &text[..offset];
-        let after: &str = &text[offset..];
-        if before.is_empty() {
-            return format!("{block}{after}");
-        }
-        return format!("{before}\n{block}{after}");
-    }
-    if text.is_empty() {
-        return block;
-    }
-    return format!("{text}\n{block}");
 }
 
 /// What:
@@ -220,4 +208,44 @@ pub fn remove_the_line(
         result.pop();
     }
     return result;
+}
+
+/// What:
+/// The text with the tool's comment and line added.
+/// It adds nothing when the current line is already there,
+/// and replaces an earlier command's line with the current one.
+/// Why:
+/// The block goes in front of before-enter,
+/// and otherwise at the end of the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addTheLine(tool: Tool, shell: Shell, text: string): string
+/// ```
+pub fn add_the_line(
+    tool: &Tool,
+    shell: Shell,
+    text: &str,
+) -> String {
+    if is_the_line_there(tool, shell, text) {
+        return text.to_owned();
+    }
+    let cleaned: String = if is_any_line_of_tool_there(tool, shell, text) {
+        remove_the_line(tool, shell, text)
+    } else {
+        text.to_owned()
+    };
+    let block: String = format!("{}\n{}\n", tool.comment, line_for(tool, shell));
+    if let Some(offset) = before_enter_block_start(shell, &cleaned) {
+        let before: &str = &cleaned[..offset];
+        let after: &str = &cleaned[offset..];
+        if before.is_empty() {
+            return format!("{block}{after}");
+        }
+        return format!("{before}\n{block}{after}");
+    }
+    if cleaned.is_empty() {
+        return block;
+    }
+    return format!("{cleaned}\n{block}");
 }

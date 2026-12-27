@@ -223,7 +223,7 @@ pub(crate) fn sentence_record(
 /// ```ts
 /// function filesOfInstalledShells(tool: Tool, home: string, variable: (name: string) => string | undefined): SettingsFile[]
 /// ```
-pub(crate) fn files_of_installed_shells(
+pub fn files_of_installed_shells(
     tool: &Tool,
     home: &Path,
     variable: &impl Fn(&str) -> Option<OsString>,
