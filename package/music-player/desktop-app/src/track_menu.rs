@@ -58,8 +58,7 @@ const TRACK_MENU_ACTIONS: [TrackMenuAction; 6] = [
 ///      `TRACK_MENU_ACTIONS_FOR_LENT_SONG` lists the four actions offered for a song the document portal lent.
 /// Why:
 ///      Nothing is written beside a lent song and its host folder cannot be shown,
-///      so Move to trash and
-///      Show in file manager are not offered;
+///      so Move to trash and Show in file manager are not offered;
 ///      Play,
 ///      Start shuffle from here,
 ///      File details and Copy filename stay.

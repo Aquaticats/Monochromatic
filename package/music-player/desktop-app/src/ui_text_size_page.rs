@@ -4,8 +4,7 @@
 //! `open_text_size_page`,
 //! `close_text_size_page`,
 //! `back`,
-//! `wire_callbacks` and the typed-size handler
-//! move between the Settings list,
+//! `wire_callbacks` and the typed-size handler move between the Settings list,
 //! the Text size page and the player,
 //! and apply a typed whole number through the same save as the buttons.
 //! Why:

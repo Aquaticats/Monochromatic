@@ -965,8 +965,7 @@ impl Output {
 ///     `#[path = "output_cpal_windows.rs"] mod windows;` loads the Windows-only reads and notification.
 /// Why:
 ///     The concrete default endpoint,
-///     the service's process id and Windows' own default-change
-///     notice need the Win32 bindings,
+///     the service's process id and Windows' own default-change notice need the Win32 bindings,
 ///     which only Windows builds have.
 ///
 /// In TS you'd write (pseudocode):

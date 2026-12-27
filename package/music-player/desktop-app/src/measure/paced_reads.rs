@@ -2,8 +2,7 @@
 //! one small piece at a time.
 //!
 //! `decode::open` and the length probe wrap every file with [`source`].
-//! On a thread that
-//! measures,
+//! On a thread that measures,
 //! each read first waits;
 //! on every other thread the file is handed back unchanged.
 

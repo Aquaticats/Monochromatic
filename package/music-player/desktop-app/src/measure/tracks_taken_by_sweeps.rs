@@ -24,8 +24,7 @@ use std::collections::HashMap;
 ///     `Mutex<T>` wraps a value so that only one thread at a time can touch it.
 /// Why:
 ///     Workers of several sweeps share the one table.
-/// A lock is needed because
-///     "is it taken,
+/// A lock is needed because "is it taken,
 /// and if not take it" is one step.
 ///
 /// In TS you'd write (pseudocode):

@@ -26,8 +26,7 @@ use super::{
     UpdateDelivery,
 };
 /// What:
-///     `Command` is the enum of every command the UI or another thread sends to the engine
-///     worker.
+///     `Command` is the enum of every command the UI or another thread sends to the engine worker.
 /// Why:
 ///     `what_a_command_ends` matches on every command to say whether it leaves a wait alone,
 ///     ends an opening,
@@ -40,8 +39,7 @@ use super::{
 use crate::command::Command;
 /// What:
 ///     `Update` is the enum of messages the engine sends back to the window;
-///     this file builds
-///     `Update::DriveNotAnswering` from a folder name.
+///     this file builds `Update::DriveNotAnswering` from a folder name.
 /// Why:
 ///     The watchdog tells the window once that a wait lasted longer than the threshold.
 ///
@@ -62,15 +60,13 @@ use crate::command::Update;
 /// ```
 use crate::waiting_for_a_folder::SILENCE_WORTH_TELLING;
 /// What:
-///     `Arc` shares the update delivery with the watchdog thread (sibling `Rc` is
-///     single-threaded);
+///     `Arc` shares the update delivery with the watchdog thread (sibling `Rc` is single-threaded);
 ///     `MutexGuard` is the lock guard type named in the watchdog's wait result annotation;
 ///     `PoisonError` recovers a lock after a panicking thread;
 ///     `Weak` is a non-owning reference to the shared `Inner` that does not keep it alive.
 /// Why:
 ///     The watchdog stops when `DriveWait` is dropped,
-///     which `Weak::upgrade` reports as
-///     `None`,
+///     which `Weak::upgrade` reports as `None`,
 ///     and it must recover the lock after a panic elsewhere.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,8 +81,7 @@ use std::sync::{
 };
 /// What:
 ///     `Instant` is a point on a monotonically increasing clock;
-///     sibling `Duration` is a span
-///     of time.
+///     sibling `Duration` is a span of time.
 /// Why:
 ///     The watchdog compares the active wait's start point plus the threshold with `Instant::now`
 ///     to know when the notice is due.

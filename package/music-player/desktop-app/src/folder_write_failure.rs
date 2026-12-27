@@ -5,8 +5,7 @@
 //! `decide_folder_write_failure` turns them into a situation without guessing,
 //! and `folder_write_failure_notice` is the one call a caller needs.
 //! Why:
-//! [the design](../../../../doc/planning/music-player-cache-in-the-music-folder.md)
-//! says only what the system's error,
+//! [the design](../../../../doc/planning/music-player-cache-in-the-music-folder.md) says only what the system's error,
 //! the file system,
 //! the connection and the device settle,
 //! and falls back to the system's own reason otherwise.
