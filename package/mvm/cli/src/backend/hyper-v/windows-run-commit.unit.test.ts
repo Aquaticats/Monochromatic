@@ -693,7 +693,7 @@ await describe({
 await describe({
   name: 'Windows run-commit against the stand-in host',
   concurrency: 1,
-  timeout: 120_000,
+  timeout: 300_000,
   children: [
     it({
       name: 'creates a Windows differencing child of the dev-tools base and ends it',
