@@ -32,14 +32,6 @@ export const SCRIPT_FOLDERS: ReadonlyMap<string, readonly string[]> = new Map<st
     'src/build-image.ts',
     [],
   ],
-  [
-    'package/done/variant-postcss:build.css',
-    ['dist/css',],
-  ],
-  [
-    'package/done/variant-postcss:_build.js_step_0',
-    ['dist/css',],
-  ],
 ],);
 
 /**

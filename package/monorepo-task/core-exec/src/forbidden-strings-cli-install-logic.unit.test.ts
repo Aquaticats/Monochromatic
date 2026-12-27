@@ -29,6 +29,7 @@ import {
   type ProgramAnswer,
   type ProgramRequest,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { collect, } from './github-actions-step-fixture-process.ts';
 
 //region The words the fixtures use
 
@@ -66,6 +67,74 @@ const FAILED_STATUS = 1;
  The HTTP status a release serves for an asset it does not hold yet.
  */
 const NOT_FOUND = 404;
+
+/**
+ The standard error and status of a child that runs the install with a throwing download.
+
+ @param options - Disposable runner folders and which download throws
+
+ @returns The child's status and standard error
+ */
+async function downloadFailureOf({
+  runnerTemp,
+  cwd,
+  mode,
+  fallbackTag,
+}: {
+  readonly runnerTemp: string;
+  readonly cwd: string;
+  readonly mode: 'first' | 'fallback';
+  readonly fallbackTag: string;
+},): Promise<{ readonly status: number; readonly stderr: string; }> {
+  /**
+   Path of the child's program.
+   */
+  const probePath = join(
+    runnerTemp,
+    `download-failure-${mode}.ts`,
+  );
+  /**
+   The install logic the child imports.
+   */
+  const logicUrl = new URL('forbidden-strings-cli-install-logic.ts', import.meta.url,).href;
+  await writeFile(
+    probePath,
+    `import { installScanner } from ${JSON.stringify(logicUrl,)};
+const mode = ${JSON.stringify(mode,)};
+const downloads = { count: 0 };
+const noProgram = async function noProgram() { return { status: ${String(OK_STATUS,)}, stdout: '' }; };
+const list = async function list(request) {
+  return request.file === 'gh' ? { status: ${String(OK_STATUS,)}, stdout: ${JSON.stringify(`${fallbackTag}\n`,)} } : { status: ${String(OK_STATUS,)}, stdout: '' };
+};
+await installScanner({
+  repository: ${JSON.stringify(REPOSITORY,)},
+  runnerTemp: process.argv[2],
+  cwd: process.argv[3],
+  download: async function download() {
+    downloads.count += 1;
+    if (mode === 'fallback' && downloads.count === 1) return { status: ${String(NOT_FOUND,)} };
+    throw new Error(mode === 'fallback' ? 'fallback network down' : 'network down');
+  },
+  run: mode === 'fallback' ? list : noProgram,
+  runCaptured: noProgram,
+  appendPath: async function append() {},
+});
+`,
+  );
+  return await collect({
+    command: [
+      process.execPath,
+      probePath,
+      runnerTemp,
+      cwd,
+    ],
+    env: {
+      PATH: process.env.PATH ?? '',
+      HOME: process.env.HOME ?? '',
+    },
+    cwd,
+  },);
+}
 
 /**
  The HTTP status a release serves for an asset it holds.
@@ -543,6 +612,45 @@ await describe({
               expect(caught,).toBeInstanceOf(Error,);
               expect((caught as { status?: number }).status,).toBe(FAILED_STATUS,);
             }
+          },
+        },),
+        it({
+          name: 'ends the step naming the download when the first download is refused or a fallback download throws',
+          fn: async () => {
+            /**
+             The fixture checkout.
+             */
+            await using checkout = await createCheckout({},);
+            /**
+             The archive this checkout names.
+             */
+            const named = archiveOf({ version: VERSION, },);
+            /**
+             A fallback release whose download throws after the checkout's version answered 404.
+             */
+            const fallback = archiveOf({ version: VERSION, },);
+            /**
+             What the child printed and answered for the first download.
+             */
+            const firstFailure = await downloadFailureOf({
+              runnerTemp: checkout.runnerTemp,
+              cwd: checkout.cwd,
+              mode: 'first',
+              fallbackTag: fallback.tag,
+            },);
+            expect(firstFailure.status,).not.toBe(0,);
+            expect(firstFailure.stderr,).toContain(`Downloading ${named.archive} from ${REPOSITORY} failed`,);
+            /**
+             What the child printed and answered for the fallback download.
+             */
+            const fallbackFailure = await downloadFailureOf({
+              runnerTemp: checkout.runnerTemp,
+              cwd: checkout.cwd,
+              mode: 'fallback',
+              fallbackTag: fallback.tag,
+            },);
+            expect(fallbackFailure.status,).not.toBe(0,);
+            expect(fallbackFailure.stderr,).toContain(`Downloading ${fallback.archive} from ${REPOSITORY} failed`,);
           },
         },),
         it({

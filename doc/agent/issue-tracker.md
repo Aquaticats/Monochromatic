@@ -106,3 +106,12 @@ A paused package gets no work:
 answered 2026-11-10T08:04:14-05:00.
 The issue sweep skips anything whose code now lives under `package-paused`,
 and those issues wait for an unpause.
+
+## Quiet packages
+
+A package whose README says that it is quiet gets no work that nobody asked for:
+its open issues wait,
+and the issue sweep skips them.
+What a shared change breaks in it is repaired.
+[When a package is active, quiet, paused or deprecated](../decision/when-a-package-is-active-quiet-paused-or-deprecated.md)
+has the conditions.

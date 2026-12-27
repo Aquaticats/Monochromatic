@@ -50,6 +50,14 @@ pub struct Moment {
     pub missing: Option<String>,
     /// How many seconds passed without a reading before this one.
     pub skipped: u64,
+    /// What:
+    ///     Whether this is the last moment once more,
+    ///     with numbers that were missing in it.
+    /// Why:
+    ///     The very first look knows no speeds.
+    ///     The second one follows long before the first second is over,
+    ///     and is no second of its own.
+    pub is_the_last_once_more: bool,
 }
 
 /// What:
@@ -102,7 +110,11 @@ impl WhatWasRead {
             }
             values.push(value);
         }
-        self.history.push(values);
+        if moment.is_the_last_once_more {
+            self.history.replace_the_newest(values);
+        } else {
+            self.history.push(values);
+        }
         // `resize` makes the list as long as the readings and fills new places with `None`.
         self.tops
             .resize(self.tops.len().max(moment.readings.len()), None);

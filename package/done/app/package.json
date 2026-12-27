@@ -20,9 +20,6 @@
     "@types/node": "catalog:"
   },
   "pants": {
-    "inputs": [
-      "package/done/variant-postcss/src"
-    ],
     "tasks": {
       "serve:site": {
         "workspace": true,
