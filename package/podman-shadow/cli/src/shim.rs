@@ -38,6 +38,7 @@ use crate::constants::{
     HTTP_PROXY_FALSE_OPTION,
     NOT_FOUND_EXIT_CODE,
     OWN_NAME,
+    PODMAN_GENERIC_ERROR_EXIT_CODE,
     REFUSED_EXIT_CODE,
     RUNTIME_OPTION,
     SECRET_SHELL_VARIABLE,
@@ -71,6 +72,11 @@ use crate::lookup::find_in_path;
 use crate::lost_conmon_pid::{
     LostConmonCheck,
     repair,
+};
+/// Import the pause note guard that refuses a call from a user namespace that cannot reach the pause process.
+use crate::pause_process_out_of_reach::{
+    PauseNoteCheck,
+    refusal_if_call_would_lose_pause_note,
 };
 /// Import command reading.
 use crate::podman_words::{
@@ -190,6 +196,19 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         .as_ref()
         .and_then(|words| return read_command(words));
     let runtime: PathBuf = runtime_dir();
+    if let Some(words) = &text_refs
+        && let Some(message) = refusal_if_call_would_lose_pause_note(
+            &PauseNoteCheck {
+                proc_root: PathBuf::from("/proc"),
+                state_dir: state_dir(&runtime),
+                own_uid: own_uid(),
+            },
+            words,
+        )
+    {
+        eprintln!("{OWN_NAME}: {message}");
+        return PODMAN_GENERIC_ERROR_EXIT_CODE;
+    }
     let mut notices: Vec<String> = Vec::new();
     let lost_check: LostConmonCheck = LostConmonCheck {
         proc_root: PathBuf::from("/proc"),
