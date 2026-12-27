@@ -854,7 +854,7 @@ fn double_text_in_the_narrowest_window_keeps_rows_and_close_in_view_and_scrolls(
     tap(&app, "Home");
     advance(16);
     assert_eq!(scroll_value(&app), 0.0, "Home scrolls back up");
-    let (body_x, body_y, body_w, body_h) = box_of(&app, "FileDetailsDialog::body");
+    let (body_x, body_y, body_w, body_h) = box_of(&app, "FileDetailsDialog::short-body");
     let center_x = body_x + body_w / 2.0;
     let center_y = body_y + body_h / 2.0;
     move_pointer(&app, center_x, center_y);

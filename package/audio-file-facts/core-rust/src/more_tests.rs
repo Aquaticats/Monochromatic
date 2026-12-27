@@ -243,3 +243,22 @@ fn sort_and_moved_tags_find_their_sections() {
         Some("1 of 3")
     );
 }
+
+/// A picture whose kind says only Other leaves the word out and keeps its format and size.
+#[test]
+fn other_picture_kind_is_left_out() {
+    let mut facts = empty_facts();
+    facts.pictures.push(PictureFacts {
+        kind: "Other".to_string(),
+        format: "PNG".to_string(),
+        width: Some(600),
+        height: Some(600),
+        bytes: 2355,
+    });
+    finalize_facts(&mut facts);
+    let groups = ordered_groups(Some(&facts), &app());
+    assert_eq!(
+        find_row(&groups, "File", "Picture").map(row_text),
+        Some("PNG, 600 × 600, 2.3 KB")
+    );
+}

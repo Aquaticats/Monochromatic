@@ -57,6 +57,7 @@ component FactCellView inherits VerticalLayout {
 component FactLine inherits Rectangle {
     in property <FileFact> fact;
     in property <length> cell-width: 0px;
+    in property <bool> after-divider: false;
     height: line.preferred-height;
     line := VerticalLayout {
         x: 24px;
@@ -64,13 +65,13 @@ component FactLine inherits Rectangle {
         spacing: 0px;
         alignment: start;
         if root.fact.kind == 0 : VerticalLayout {
-            padding-top: 10px;
-            padding-bottom: 4px;
+            padding-top: 16px;
+            padding-bottom: 6px;
             Text {
                 text: root.fact.heading;
-                font-size: Theme.body-small;
+                font-size: Theme.body-large;
                 font-weight: 700;
-                color: Theme.on-surface-variant;
+                color: Theme.primary;
                 wrap: word-wrap;
                 accessible-role: text;
             }
@@ -78,6 +79,7 @@ component FactLine inherits Rectangle {
         if root.fact.kind == 1 : HorizontalLayout {
             spacing: 16px;
             alignment: start;
+            padding-top: root.after-divider ? 16px : 0px;
             padding-bottom: 10px;
             for cell in root.fact.cells : FactCellView {
                 cell-label: cell.label;
@@ -86,7 +88,7 @@ component FactLine inherits Rectangle {
             }
         }
         if root.fact.kind == 2 || root.fact.kind == 8 : VerticalLayout {
-            spacing: 4px;
+            spacing: 2px;
             padding-bottom: 10px;
             alignment: start;
             if root.fact.label != "" : Text {
@@ -117,12 +119,15 @@ component FactLine inherits Rectangle {
             wrap: char-wrap;
             accessible-role: text;
         }
-        if root.fact.kind == 4 : folder := Text {
-            text: root.fact.value;
-            color: Theme.on-surface-variant;
-            font-size: Theme.body-medium;
-            wrap: char-wrap;
-            accessible-role: text;
+        if root.fact.kind == 4 : VerticalLayout {
+            padding-bottom: 8px;
+            folder := Text {
+                text: root.fact.value;
+                color: Theme.on-surface-variant;
+                font-size: Theme.body-medium;
+                wrap: char-wrap;
+                accessible-role: text;
+            }
         }
         if root.fact.kind == 5 : Rectangle {
             height: 1px;
@@ -168,11 +173,27 @@ export component FileDetailsDialog inherits Rectangle {
     in property <length> cell-width: 0px;
     callback dismiss();
     property <bool> keyboard;
+    // Lists longer than this build rows lazily in a full-height list;
+    // shorter lists lay out every row and take their content height.
+    property <bool> long-list: root.facts.length > 80;
+    property <[FileFact]> long-facts: root.long-list ? root.facts : [];
+    property <[FileFact]> short-facts: root.long-list ? [] : root.facts;
+    property <length> scroll-y: root.long-list ? long-body.content-y : short-body.content-y;
+    property <length> scroll-height: root.long-list ? long-body.height : short-body.height;
+    property <length> scroll-content-height: root.long-list ? long-body.content-height : short-content.preferred-height;
     background: #00000052;
+
+    function scroll-to(y: length) {
+        if (root.long-list) {
+            long-body.content-y = y;
+        } else {
+            short-body.content-y = y;
+        }
+    }
 
     public function reset(by-key: bool) {
         root.keyboard = by-key;
-        body.content-y = 0px;
+        root.scroll-to(0px);
     }
 
     // The enclosing window captures these before any shortcut or list navigation.
@@ -181,10 +202,10 @@ export component FileDetailsDialog inherits Rectangle {
         if (key == Key.Escape || key == Key.Return || key == " ") {
             root.dismiss();
         } else if (key == Key.UpArrow || key == Key.PageUp || key == Key.Home) {
-            body.content-y = key == Key.Home ? 0px : min(0px, body.content-y + (key == Key.PageUp ? body.height : Theme.touch-target));
+            root.scroll-to(key == Key.Home ? 0px : min(0px, root.scroll-y + (key == Key.PageUp ? root.scroll-height : Theme.touch-target)));
         } else if (key == Key.DownArrow || key == Key.PageDown || key == Key.End) {
-            let bottom = min(0px, body.height - body.content-height);
-            body.content-y = key == Key.End ? bottom : max(bottom, body.content-y - (key == Key.PageDown ? body.height : Theme.touch-target));
+            let bottom = min(0px, root.scroll-height - root.scroll-content-height);
+            root.scroll-to(key == Key.End ? bottom : max(bottom, root.scroll-y - (key == Key.PageDown ? root.scroll-height : Theme.touch-target)));
         }
     }
 
@@ -194,7 +215,9 @@ export component FileDetailsDialog inherits Rectangle {
     }
     card := Rectangle {
         width: min(840px, root.width - 32px);
-        height: max(0px, root.height - 32px);
+        height: root.details.tall || root.long-list
+            ? max(0px, root.height - 32px)
+            : min(max(0px, root.height - 32px), header.height + short-content.preferred-height + Theme.touch-target + 24px);
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         border-radius: 24px;
@@ -214,25 +237,47 @@ export component FileDetailsDialog inherits Rectangle {
             font-size: Theme.title-large;
             accessible-role: text;
         }
-        body := ListView {
+        long-body := ListView {
+            visible: root.long-list;
             vertical-scrollbar-policy: ScrollBarPolicy.always-off;
             horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
             y: header.height;
             width: parent.width;
             height: max(0px, footer.y - self.y);
-            for fact in root.facts : fact-line := FactLine {
-                width: body.width;
+            for fact[index] in root.long-facts : fact-line := FactLine {
+                width: long-body.width;
                 fact: fact;
                 cell-width: root.cell-width;
+                after-divider: index == 3;
+            }
+        }
+        short-body := Flickable {
+            visible: !root.long-list;
+            y: header.height;
+            width: parent.width;
+            height: max(0px, footer.y - self.y);
+            content-width: self.width;
+            content-height: short-content.preferred-height;
+            short-content := VerticalLayout {
+                x: 0px;
+                width: short-body.width;
+                spacing: 0px;
+                alignment: start;
+                for fact[index] in root.short-facts : FactLine {
+                    width: parent.width;
+                    fact: fact;
+                    cell-width: root.cell-width;
+                    after-divider: index == 3;
+                }
             }
         }
         details-scrollbar := Scrollbar {
             x: parent.width - self.width - 4px;
-            y: body.y;
-            height: body.height;
-            content-y: body.content-y;
-            content-height: body.content-height;
-            scroll-to(y) => { body.content-y = y; }
+            y: header.height;
+            height: max(0px, footer.y - header.height);
+            content-y: root.scroll-y;
+            content-height: root.scroll-content-height;
+            scroll-to(y) => { root.scroll-to(y); }
         }
         footer := Rectangle {
             y: parent.height - self.height;
@@ -240,7 +285,7 @@ export component FileDetailsDialog inherits Rectangle {
             close-button := Rectangle {
                 width: max(Theme.touch-target, close-label.preferred-width + 40px);
                 height: Theme.touch-target;
-                x: parent.width - self.width - 16px;
+                x: parent.width - self.width - 24px;
                 y: 12px;
                 StateLayer {
                     tint: Theme.primary;
