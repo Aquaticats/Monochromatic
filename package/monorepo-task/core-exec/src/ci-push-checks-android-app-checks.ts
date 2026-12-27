@@ -225,7 +225,7 @@ await runStep(async function androidAppChecks(): Promise<void> {
   /**
    The lock rows the two cached tasks start that the cache keys do not read.
    */
-  const uncoveredRows = uncoveredRustToolRowsOf({ repositoryRoot: checkout, },);
+  const uncoveredRows = await uncoveredRustToolRowsOf({ repositoryRoot: checkout, },);
   if (uncoveredRows.length > 0) {
     for (const row of uncoveredRows) {
       sayOnStandardError(`::error::ANDROID_APP_RUST_TOOL_LOCK_ROWS does not read ${row}, which the Android app's cached Rust tasks start`,);

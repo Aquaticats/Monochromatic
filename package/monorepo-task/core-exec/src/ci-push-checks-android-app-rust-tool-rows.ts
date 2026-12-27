@@ -7,8 +7,8 @@
 
 import { createHash, } from 'node:crypto';
 import {
-  readFileSync,
-} from 'node:fs';
+  readFile,
+} from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -82,7 +82,9 @@ const ENV_READ = /process\.env\.(?<name>[A-Za-z_][A-Za-z0-9_]*)/gu;
  ```
  */
 function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
-  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && (!Array.isArray(value,));
 }
 
 /**
@@ -100,7 +102,13 @@ function isRecord(value: unknown,): value is Readonly<Record<string, unknown>> {
  ```
  */
 function toolsOfLockText({ lockText, }: { readonly lockText: string; },): Readonly<Record<string, unknown>> {
+  /**
+   The parsed lock.
+   */
   const lock: unknown = JSON.parse(lockText,);
+  /**
+   The lock's tools object, when it has one.
+   */
   const tools = isRecord(lock,) ? lock.tools : undefined;
   if (!isRecord(tools,)) throw new Error('chromapm.lock.json holds no tools object',);
   return tools;
@@ -121,6 +129,9 @@ function toolsOfLockText({ lockText, }: { readonly lockText: string; },): Readon
  ```
  */
 function androidAppRustToolRowsTextOf({ lockText, }: { readonly lockText: string; },): string {
+  /**
+   The rows read out of the lock.
+   */
   const rows = toolRowsOf({
     text: lockText,
     names: ANDROID_APP_RUST_TOOL_LOCK_ROWS,
@@ -172,21 +183,40 @@ function lockRowMapsOf({ tools, }: { readonly tools: Readonly<Record<string, unk
   readonly rowsOfEnv: ReadonlyMap<string, string>;
 } {
   /**
-   The row each program and environment variable belongs to.
+   The row each program belongs to.
    */
   const rowsOfBin = new Map<string, string>();
+  /**
+   The row each environment variable belongs to.
+   */
   const rowsOfEnv = new Map<string, string>();
   for (const [row, value,] of Object.entries(tools,)) {
     if (!isRecord(value,)) continue;
-    const bins = value.bins;
+    /**
+     The programs the row installs.
+     */
+    const { bins, } = value;
     if (Array.isArray(bins,)) {
       for (const bin of bins) {
-        if ((typeof bin) === 'string') rowsOfBin.set(bin, row,);
+        if ((typeof bin) === 'string') {
+          rowsOfBin.set(
+            bin,
+            row,
+          );
+        }
       }
     }
-    const env = value.env;
+    /**
+     The environment variables the row declares.
+     */
+    const { env, } = value;
     if (isRecord(env,)) {
-      for (const name of Object.keys(env,)) rowsOfEnv.set(name, row,);
+      for (const name of Object.keys(env,)) {
+        rowsOfEnv.set(
+          name,
+          row,
+        );
+      }
     }
   }
   return {
@@ -218,9 +248,23 @@ function scriptOfTask({
   readonly targets: ReadonlyMap<string, BuildTarget>;
   readonly name: string;
 },): string {
+  /**
+   The target the name names.
+   */
   const target = targets.get(name,);
   if (target === undefined) throw new Error(`${APP_BUILD_PATH} declares no ${name} target`,);
-  const script = givenByBlock({ block: target.text, },).scripts[0];
+  /**
+   What the target is given.
+   */
+  const given = givenByBlock({ block: target.text, },);
+  /**
+   The target's inline scripts.
+   */
+  const { scripts, } = given;
+  /**
+   The target's first script.
+   */
+  const [script,] = scripts;
   if (script === undefined) throw new Error(`${APP_BUILD_PATH}'s ${name} target runs no inline script`,);
   return script;
 }
@@ -237,52 +281,85 @@ function scriptOfTask({
 
  @example
  ```ts
- uncoveredRustToolRowsOf({ repositoryRoot: '/repo' }); // []
+ await uncoveredRustToolRowsOf({ repositoryRoot: '/repo' }); // []
  ```
  */
-export function uncoveredRustToolRowsOf({ repositoryRoot, }: { readonly repositoryRoot: string; },): readonly string[] {
-  const lockText = readFileSync(
-    join(
-      repositoryRoot,
-      LOCK_PATH,
+export async function uncoveredRustToolRowsOf({ repositoryRoot, }: { readonly repositoryRoot: string; },): Promise<readonly string[]> {
+  /**
+   The tool lock and the app's `BUILD` read together.
+   */
+  const [lockText, buildText,] = await Promise.all([
+    readFile(
+      join(
+        repositoryRoot,
+        LOCK_PATH,
+      ),
+      'utf8',
     ),
-    'utf8',
-  );
+    readFile(
+      join(
+        repositoryRoot,
+        APP_BUILD_PATH,
+      ),
+      'utf8',
+    ),
+  ],);
+  /**
+   The lock's tools object.
+   */
   const tools = toolsOfLockText({ lockText, },);
+  /**
+   The row of each program and environment variable.
+   */
   const {
     rowsOfBin,
     rowsOfEnv,
   } = lockRowMapsOf({ tools, },);
-  const targets = targetsIn(readFileSync(
-    join(
-      repositoryRoot,
-      APP_BUILD_PATH,
-    ),
-    'utf8',
-  ),);
+  /**
+   The app package's targets.
+   */
+  const targets = targetsIn(buildText,);
   /**
    The rows the cached tasks start.
    */
   const started = new Set<string>();
   for (const name of CACHED_TASK_NAMES) {
+    /**
+     The task's inline script.
+     */
     const script = scriptOfTask({
       targets,
       name,
     },);
     for (const group of scriptGroupsOf({ script, },)) {
       for (const word of group) {
+        /**
+         The row whose programs include the word.
+         */
         const row = rowsOfBin.get(word,);
         if (row !== undefined) started.add(row,);
       }
     }
     for (const match of script.matchAll(CARGO_SUBCOMMAND,)) {
-      const row = rowsOfBin.get(`cargo-${match.groups?.subcommand
-        ?? ''}`,);
+      /**
+       The Cargo subcommand the script starts.
+       */
+      const subcommand = match.groups?.subcommand ?? '';
+      /**
+       The row of the Cargo subcommand the script starts.
+       */
+      const row = rowsOfBin.get(`cargo-${subcommand}`,);
       if (row !== undefined) started.add(row,);
     }
     for (const match of script.matchAll(ENV_READ,)) {
-      const row = rowsOfEnv.get(match.groups?.name
-        ?? '',);
+      /**
+       The environment variable the script reads.
+       */
+      const name = match.groups?.name ?? '';
+      /**
+       The row whose environment declares the variable the script reads.
+       */
+      const row = rowsOfEnv.get(name,);
       if (row !== undefined) started.add(row,);
     }
   }

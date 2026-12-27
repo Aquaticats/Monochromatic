@@ -23,10 +23,16 @@ import {
 } from './github-actions-step-support.ts';
 
 await runStep(async function androidAppRustToolRowsKey(): Promise<void> {
+  /**
+   The text of the tool lock.
+   */
   const lockText = await readFile(
     'chromapm.lock.json',
     'utf8',
   );
+  /**
+   The digest of the rows the two tasks use.
+   */
   const digest = androidAppRustToolRowsDigestOf({ lockText, },);
   say(`Android app Rust tool lock rows digest: ${digest}`,);
   await appendToRunnerFile({

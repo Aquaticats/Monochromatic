@@ -148,7 +148,7 @@ await describe({
         it({
           name: 'reads the lock rows of every locked tool the two cached tasks start',
           fn: async () => {
-            expect(uncoveredRustToolRowsOf({ repositoryRoot: REPOSITORY_ROOT, },),).toStrictEqual([],);
+            expect(await uncoveredRustToolRowsOf({ repositoryRoot: REPOSITORY_ROOT, },),).toStrictEqual([],);
           },
         },),
         it({
@@ -259,7 +259,7 @@ await describe({
                 },
               },),
             },);
-            expect(uncoveredRustToolRowsOf({ repositoryRoot: fixture.checkout, },),).toStrictEqual([
+            expect(await uncoveredRustToolRowsOf({ repositoryRoot: fixture.checkout, },),).toStrictEqual([
               'cargo:cargo-nextest',
               'custom-sdk',
             ],);
