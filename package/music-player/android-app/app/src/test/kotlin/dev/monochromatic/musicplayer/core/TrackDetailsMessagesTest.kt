@@ -109,6 +109,10 @@ class TrackDetailsMessagesTest {
             listOf("a", emoji, "b"),
             longTextChunks("a${emoji}b", maxChars = 2),
         )
+        assertEquals(
+            listOf(emoji, emoji),
+            longTextChunks("${emoji}${emoji}", maxChars = 1),
+        )
     }
 
     /** Each long-text chunk becomes its own row, with the label kept on the first chunk only. */
@@ -131,7 +135,7 @@ class TrackDetailsMessagesTest {
             listOf(
                 FileFactRow(label = "Title", value = "Song", standsBelowItsLabel = false),
                 FileFactRow(label = "Lyrics", value = firstChunk, standsBelowItsLabel = true),
-                FileFactRow(label = "", value = "second line", standsBelowItsLabel = true),
+                FileFactRow(label = "", value = "second line", standsBelowItsLabel = true, continuesAbove = true),
                 FileFactRow(label = "Comment", value = "note", standsBelowItsLabel = false),
             ),
             split.single().rows,
