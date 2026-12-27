@@ -348,8 +348,14 @@ fn a_group_removed_while_its_events_file_is_opened_counts_as_gone() {
 #[test]
 fn another_error_at_the_open_of_the_events_file_still_refuses_the_stop() {
     if is_the_child() {
-        let refused =
-            stop_in_child(false).expect_err("a link loop is not a group the kernel removed");
+        let refused = match stop_in_child(false) {
+            Err(error) => error,
+            Ok(_report) => {
+                panic!(
+                    "a link loop is not a group the kernel removed, and the stop answered it empty"
+                )
+            }
+        };
         assert_eq!(
             refused.raw_os_error(),
             Some(Errno::LOOP.raw_os_error()),
