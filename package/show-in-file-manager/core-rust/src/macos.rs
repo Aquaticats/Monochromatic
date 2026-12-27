@@ -10,6 +10,12 @@ use crate::{
 /// Imports the borrowed path type.
 use std::path::Path;
 
+/// Tests of the reveal call on a Mac runner,
+/// in `macos_tests.rs`.
+#[cfg(test)]
+#[path = "macos_tests.rs"]
+mod tests;
+
 /// What:
 ///     `show` asks macOS to open Finder on `path`'s folder with `path` selected,
 ///     waits for `open` to end,
