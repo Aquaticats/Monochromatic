@@ -23,6 +23,7 @@ fn graph(
 ) -> Graph {
     return Graph {
         id,
+        name: id.to_string(),
         lines: Vec::new(),
         merged: Vec::new(),
         is_total: false,
