@@ -8,17 +8,17 @@ and whose SessionStart hook warns when native background tasks are disabled.
 
 Bash tool outputs contain patterns that waste tokens without providing value to the model:
 
-- **Git commit boilerplate**:
+- Git commit boilerplate:
    `create mode 100644` lines repeated per file (~5% of all Bash output)
-- **Git transport progress**:
+- Git transport progress:
    `Enumerating objects`,
    `Counting objects`,
    `Writing objects` counters
-- **Long lines**:
+- Long lines:
    minified JS/CSS lines thousands of chars long (~5% of output)
-- **Repeated diagnostics**:
+- Repeated diagnostics:
    linters emitting the same message for every violation (~2%)
-- **Trailing whitespace**:
+- Trailing whitespace:
    spaces and tabs at end of lines
 
 Combined,
@@ -34,25 +34,24 @@ set -o pipefail && original_command 2>&1 | node '.../filter.mjs' && true
 ```
 
 The filter script path is quoted for the shell,
-so an install path with spaces or other
-metacharacters still runs the filter.
+so an install path with spaces or other metacharacters still runs the filter.
 
-**Key design decisions:**
+### Key design decisions
 
-- **Allowlist gate with denylist**:
+- Allowlist gate with denylist:
    commands whose first character is not ASCII alphanumeric or one of `_/.~"'-` are left alone;
    the rest are filtered unless they match a denylist (binary tools,
    file redirects,
    background processes,
    state-changing builtins,
    double-wrapping)
-- **Runs inside the sandbox**:
+- Runs inside the sandbox:
    the filter executes as the right side of a pipe,
   inheriting the sandbox's filesystem and network restrictions
-- **Preserves exit codes**:
+- Preserves exit codes:
    `set -o pipefail` makes the pipeline report the original command's status rather than the filter's,
    so a failure still reaches Claude Code while the filter reads the stream
-- **Works with the pipe bug**:
+- Works with the pipe bug:
    the sandbox's `< /dev/null` redirect lands on `true` (the last simple command),
    not the filter
 
@@ -65,13 +64,13 @@ The retired wrapper replayed `PIPESTATUS[0]` after a `;` boundary instead;
 Each line first has trailing whitespace removed,
 then these transformations run in order:
 
-1. **Git file mode lines**:
+1. Git file mode lines:
     strips `create mode`,
     `delete mode`,
     `copy mode`,
    `rename mode`,
     `mode change` lines from commit output
-2. **Git transport progress**:
+2. Git transport progress:
     strips `Enumerating objects`,
     `Counting objects`,
    `Compressing objects`,
@@ -81,15 +80,15 @@ then these transformations run in order:
    `Unpacking objects`,
     `Delta compression`,
     and their `remote:` prefixed variants
-3. **Repeated character collapsing**:
+3. Repeated character collapsing:
     runs of 10 or more identical non-word,
     non-whitespace characters become three copies of the character followed by `(xN repeated characters)`
-4. **Path collapsing**:
+4. Path collapsing:
     a line-initial path under the working directory becomes relative,
     and a line-initial path under the user's home directory becomes `~/...`
-5. **Long line truncation**:
+5. Long line truncation:
     lines over 500 characters are truncated with a `... [N chars]` marker
-6. **Consecutive duplicate collapsing**:
+6. Consecutive duplicate collapsing:
     3+ identical consecutive lines become `line (xN repeated lines)` notation
 
 ## Denylist
