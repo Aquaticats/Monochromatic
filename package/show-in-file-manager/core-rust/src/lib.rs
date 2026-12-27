@@ -36,7 +36,10 @@ use std::path::PathBuf;
 
 /// The Linux implementation.
 #[cfg(target_os = "linux")]
-mod linux;
+pub(crate) mod linux;
+/// The one hang limit every test waits under.
+#[cfg(test)]
+pub(crate) mod time_limits_for_tests;
 /// The macOS implementation.
 #[cfg(target_os = "macos")]
 mod macos;
@@ -146,12 +149,29 @@ pub fn show_in_file_manager(
     activation_token: Option<&str>,
     answer: impl FnOnce(Answer) + Send + 'static,
 ) -> Result<(), ShowError> {
+    return in_background(path, activation_token, answer, |path, token| {
+        return system::show(&path, token.as_deref());
+    });
+}
+
+/// What:
+///     `in_background` copies `path` and the token,
+///     starts the worker thread that runs `work`,
+///     and hands `work`'s answer to `answer` on that thread.
+/// Why:
+///     the tests run the same worker with a private bus and a recording folder opener in place of the system's.
+pub(crate) fn in_background(
+    path: &Path,
+    activation_token: Option<&str>,
+    answer: impl FnOnce(Answer) + Send + 'static,
+    work: impl FnOnce(PathBuf, Option<String>) -> Answer + Send + 'static,
+) -> Result<(), ShowError> {
     let path: PathBuf = path.to_path_buf();
     let token: Option<String> = activation_token.map(str::to_owned);
     let started = std::thread::Builder::new()
         .name("show-in-file-manager".to_owned())
         .spawn(move || {
-            answer(system::show(&path, token.as_deref()));
+            answer(work(path, token));
         });
     return match started {
         Ok(_thread) => Ok(()),
