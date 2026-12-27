@@ -569,17 +569,52 @@ fn start_the_tool(exposed: &Path) -> Output {
 ///   }).status;
 /// }
 /// ```
-fn run_the_run_a_control_kills(rig: &Rig) -> ExitStatus {
-    return Command::new(std::env::current_exe().expect("the test binary's own path"))
-        .arg("--exact")
-        .arg(THE_RUN_A_CONTROL_KILLS)
-        .arg("--ignored")
-        .arg("--test-threads=1")
-        .env(HOME_VARIABLE, &rig.scope.home)
-        .env(TREE_VARIABLE, &rig.scope.root)
-        .output()
-        .expect("start the run this control kills")
-        .status;
+fn run_the_run_a_control_kills(
+    rig: &Rig,
+    exact_test: &str,
+) -> ExitStatus {
+    let environment: [(&str, &std::ffi::OsStr); 2] = [
+        (HOME_VARIABLE, rig.scope.home.as_os_str()),
+        (TREE_VARIABLE, rig.scope.root.as_os_str()),
+    ];
+    let output: Output =
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::finished(
+            monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
+                exact_test,
+                ignored: true,
+                environment: environment.as_slice(),
+                ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
+            },
+        )
+        .expect("the run this control kills ended within its deadline");
+    return output.status;
+}
+
+/// What:
+///  A child test name that matches no test is refused rather than reported as a killed run.
+/// Why:
+///  The child test binary exits successfully when its exact filter matches nothing,
+///  so the helper must fail with the words saying the child test ran no test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => runTheRunAControlKills(rig, 'toolchain::a_recovery_moves_current_before_it_removes_an_older_version_tests::no_such_test')).toThrow(/ran no test/);
+/// ```
+#[test]
+fn a_missing_child_test_name_is_refused() {
+    // A fixture rig gives the helper the two paths its environment names.
+    let rig = Rig::new();
+    // The missing name is one no test of this binary answers to.
+    let missing: &str = "toolchain::a_recovery_moves_current_before_it_removes_an_older_version_tests::no_such_test";
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        return run_the_run_a_control_kills(&rig, missing);
+    }));
+    let payload = outcome.expect_err("a missing child test name is refused");
+    let message: String = crate::test_scratch::what_a_panic_said(payload);
+    assert!(
+        message.contains(&format!("the child test {missing} ran no test")),
+        "the refusal names the test that ran no test: {message}"
+    );
 }
 
 /// What:
@@ -774,7 +809,7 @@ fn a_run_killed_between_the_two_steps_leaves_a_link_that_resolves() {
         THE_VERSION_INSTALLED_BEFORE,
         THE_VERSION_A_KILL_LEFT_FINISHED,
     );
-    let ended: ExitStatus = run_the_run_a_control_kills(&rig);
+    let ended: ExitStatus = run_the_run_a_control_kills(&rig, THE_RUN_A_CONTROL_KILLS);
     assert_eq!(
         ended.signal(),
         Some(SIGKILL_NUMBER),

@@ -169,15 +169,10 @@ which in winit 0.30.13 has no such method.
 
 Shown on a GitHub `macos-15` runner (2026-12-25,
 Written by Claude):
-Launch Services sent `open -a` opens while the player was closed and while it ran,
-with one song,
-three songs at once,
-a folder,
-one song from each of two folders,
-a name with spaces,
-an umlaut and CJK letters,
-and `open <song>` without `-a` as the default WAV handler;
-the added method logged every path and the player took each open.
+Launch Services sent `open -a` opens while the player was closed and while it ran
+and the default WAV handler's opens to the added method;
+[the music player's macOS trial](../../music-player/design/plan-songs-opened-from-a-file-manager.md#macos)
+lists the cases and pictures.
 Not shown on the Mac:
 Finder itself with a signed and notarized bundle,
 a drop on the Dock icon,

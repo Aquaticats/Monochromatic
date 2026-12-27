@@ -26,6 +26,10 @@ By the owner on 2026-12-27.
 2.  **Nothing of ours sets other variables in a terminal.**
     The owner wrote:
     "Shouldn't whatever we do only manage PATH and let Pants handle other env vars?"
+    Later that day the owner asked for a program of its own for other variables,
+    within what a person allows:
+    [Variables that a folder sets after `cd`](../planning/variables-that-a-folder-sets-after-cd.md).
+    chromapm still sets none.
 3.  **`package/environment/launcher` is deleted,
     with its command.**
     The owner wrote:
