@@ -15,7 +15,6 @@ use common::{
     world,
     write_project,
 };
-use folder_variables::shells::Shell;
 
 const ALLOWED: &str = r#"{
   "allowed": [
@@ -25,7 +24,7 @@ const ALLOWED: &str = r#"{
 
 #[test]
 fn doctor_says_the_hook_is_loaded_in_its_shell_and_not_in_a_child_without_it() {
-    for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
+    for shell in common::shells() {
         let world: World = world(Some(ALLOWED));
         let project: PathBuf = folder(&world, "work/proj");
         write_project(&project, r#"{ "HCLOUD_LOCATION": "nbg1" }"#);

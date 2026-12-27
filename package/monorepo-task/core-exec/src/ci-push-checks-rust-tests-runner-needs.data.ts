@@ -130,8 +130,9 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'apt:fish',
       'apt:zsh',
+      'tool:pwsh',
     ],
-    reason: 'its tests type into fish and zsh',
+    reason: 'its tests type into fish, zsh and pwsh',
   },
   {
     folder: 'package/fs-id/cli',
@@ -252,6 +253,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/search-shadow/cli',
     needs: ['tool:ripgrep',],
     reason: 'its tests hold its ripgrep flag lists against the installed ripgrep’s manual and a table measured on the version the lock names',
+  },
+  {
+    folder: 'package/secret-store/cli',
+    needs: ['apt:fish', 'apt:zsh', 'tool:pwsh',],
+    reason: 'its tests start fish, zsh and pwsh',
   },
   {
     folder: 'package/show-in-file-manager/core-rust',

@@ -36,9 +36,9 @@ const MISSING_FILE_CODE = 'ENOENT';
  262,144 bytes is the next power of two above the largest gap measured there,
  and one size for every bounded read keeps a hook call's largest text cost in one order of magnitude.
 
- This repository's own largest shell script is 21,207 bytes,
- measured on 2026-12-04 with
- `git ls-files '*.sh' '*.bash' '*.bats' '*.dash' '*.ksh' '*.zsh' -z | xargs -0 stat --format=%s | sort --numeric-sort | tail -1`,
+ This repository's own largest shell script is 35,142 bytes,
+ measured on 2026-12-27 with
+ `git ls-files '*.sh' '*.bash' '*.bats' '*.dash' '*.ksh' '*.zsh' '*.fish' '*.ps1' '*.psm1' -z | xargs -0 stat --format=%s | sort --numeric-sort | tail -1`,
  so every script this tree holds is still read whole and judged exactly as before.
  A shell file past a quarter of a megabyte is a generated artefact
  rather than one a line-by-line judgement serves.
