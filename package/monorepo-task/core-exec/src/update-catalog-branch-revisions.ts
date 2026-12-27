@@ -82,6 +82,7 @@ export type LsRemoteRequest = {
   readonly git: string;
   readonly branch: string;
   readonly repository: string;
+  readonly log: (message: string,) => void;
 };
 
 /**
@@ -94,18 +95,6 @@ export type MoveOptions = {
   readonly lsRemote?: (request: LsRemoteRequest,) => Promise<LookupResult>;
   readonly log: (message: string,) => void;
 };
-
-/**
- Keeps a failed lookup as the no-answer sentinel.
-
- @param failure - caught error value
-
- @returns the no-answer sentinel
- */
-function noAnswerFrom(failure: unknown,): typeof NO_ANSWER {
-  if (Error.isError(failure,)) return NO_ANSWER;
-  return NO_ANSWER;
-}
 
 /**
  Says whether a lookup returned the no-answer sentinel.
@@ -180,13 +169,13 @@ function entriesForRepository({
 /**
  Asks a Git server for the newest commit of one branch.
 
- @param request - repository URL, branch and working folder
+ @param request - repository URL, branch, working folder and log sink for the reason of a failed ask
 
  @returns the commit hash, or the no-answer sentinel
 
  @example
  ```ts
- await newestCommitOf({ git: 'file:///repo', branch: 'main', repository: '.', },);
+ await newestCommitOf({ git: 'file:///repo', branch: 'main', repository: '.', log: console.log, },);
  ```
  */
 export async function newestCommitOf(request: LsRemoteRequest,): Promise<LookupResult> {
@@ -217,7 +206,8 @@ export async function newestCommitOf(request: LsRemoteRequest,): Promise<LookupR
     if (!/^[0-9a-f]{40}$/u.test(commit,)) return NO_ANSWER;
     return commit;
   } catch (error) {
-    return noAnswerFrom(error,);
+    request.log(`git ls-remote ${request.git} refs/heads/${request.branch} failed: ${String(error,)}`,);
+    return NO_ANSWER;
   }
 }
 
@@ -296,6 +286,7 @@ export async function moveBranchRevisions(options: MoveOptions,): Promise<{
       git: repository.git,
       branch: repository.branch,
       repository: options.repository,
+      log: options.log,
     },);
     return {
       repository,
