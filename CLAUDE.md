@@ -220,20 +220,22 @@ never a bare "when X allows",
 nor a blind wakeup timer when an event exists.
 
 DCK:
-After a correction,
+Correction,
 decision,
-answer or check,
-and before compaction,
-update canonical docs that turn:
+answer,
+check,
+pre-compact:
+update canonical docs that turn
+(why/rejections:
+[`doc/decision/`](doc/decision/)):
 meanings,
 requirements,
 evidence,
 assumptions,
 limits,
-rejections,
 unknowns,
 commits,
-next step.
+next.
 
 1ST:
 Read all user first-person wording,
