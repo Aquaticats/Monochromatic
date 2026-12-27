@@ -71,6 +71,8 @@
 //!   the person's switches,
 //!   what the process offers,
 //!   and the request that holds both.
+//! - `package_repair_tree_clone_open_files.rs`:
+//!   the share of the process open-file limit every tree clone holds together.
 //! - `package_repair_tree_clone_entries_and_places.rs`:
 //!   what a walk of the source finds,
 //!   what a clone made,
@@ -248,6 +250,9 @@ pub mod package_repair_report;
 /// what the process offers,
 /// and the request that holds both.
 pub mod package_repair_request;
+
+/// The share of the process open-file limit every tree clone holds together.
+pub mod package_repair_tree_clone_open_files;
 
 /// What a walk of the source finds,
 /// what a clone made,

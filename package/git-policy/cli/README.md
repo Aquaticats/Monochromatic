@@ -14979,6 +14979,19 @@ each prefixed `monochromatic-git-policy-cli-service:` on standard error and iden
   `published` counts workspaces whose cloned copy was renamed to their build directory;
   `kept` counts workspaces whose build directory already existed,
   so the build kept what it made;
+  A filling's tree clone takes room from one budget of the whole process,
+  half the soft limit of open files read when it holds,
+  and at most 256 descriptors,
+  and waits for room rather than failing.
+  A copy that meets `EMFILE` or `ENFILE` reads the source whole,
+  closes it,
+  and creates the destination afterwards,
+  holding one file open at a time.
+  A filling still told the process is out of open files waits and tries the workspace again for up to 30 s,
+  and its record stays pending when it is still out of open files,
+  so the next round finishes it.
+  The commit service raises its soft open-file limit to its hard one at its start,
+  and every child program it starts gets the old soft limit back.
   `failed` counts workspaces whose filling failed;
   `entries` and `bytes` count what the clone placed in its staging copy (directories,
   files and links for entries;

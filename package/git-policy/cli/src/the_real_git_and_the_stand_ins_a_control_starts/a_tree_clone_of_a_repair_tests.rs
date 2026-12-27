@@ -23,6 +23,14 @@ use std::os::unix::fs::{
 };
 use std::path::PathBuf;
 use std::time::Duration;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::descriptor_limit_child_test_support::{
+    child_directory,
+    leave_free,
+    open_descriptors,
+    restore_limit,
+    set_soft_limit,
+    started_this_test_in_a_child,
+};
 
 /// More files than any single worker slice,
 /// so the parallel path really splits the work.
@@ -513,5 +521,322 @@ fn a_named_pipe_at_the_source_is_refused_without_waiting() {
     );
     reader.join().expect("the copying thread ends");
     assert!(!destination.exists(), "nothing was written for the pipe");
+    remove(root.as_path());
+}
+
+/// The clone function a control records:
+/// whether it was called,
+/// and whether the filesystem cloned.
+static RECORDED_CLONE_CALLED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+static RECORDED_CLONE_SHARED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+/// A clone function that records it was asked and answers what the filesystem's clone does.
+fn recording_clone(
+    source: &std::fs::File,
+    destination: &std::fs::File,
+) -> bool {
+    RECORDED_CLONE_CALLED.store(true, std::sync::atomic::Ordering::SeqCst);
+    let shared: bool =
+        crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::try_clone(
+            source,
+            destination,
+        );
+    RECORDED_CLONE_SHARED.store(shared, std::sync::atomic::Ordering::SeqCst);
+    return shared;
+}
+
+/// What:
+///  A filling's clone finishes while the test process has one descriptor left free,
+///  once another thread gives it back,
+///  and the placed file keeps the source's modification time.
+/// Why:
+///  The process's soft open-file limit is lowered to one descriptor beyond the ones this child holds,
+///  and the gaps below it are filled so exactly one descriptor is free,
+///  which a helper thread holds for a moment and gives back.
+///  A copy that opens its source and its destination together meets `EMFILE` there;
+///  the copy closes what it opened,
+///  gives its room back,
+///  waits and opens both again,
+///  so the filling finishes once the descriptor is free.
+///  The placed file has the source's time because Cargo rebuilds what looks newer.
+///  The limit is lowered in a child process of this test's own.
+#[test]
+fn a_filling_clones_under_a_low_open_file_limit() {
+    let Some(root) = child_directory() else {
+        started_this_test_in_a_child(
+            module_path!(),
+            "a_filling_clones_under_a_low_open_file_limit",
+            Some(fixture("filling-low-open").as_path()),
+        );
+        return;
+    };
+    // What: one warm clone before the limit is lowered, so the runtime and its blocking thread already stand.
+    // Why:  a runtime built after the limit is lowered opens no descriptor room is left for.
+    let warm_source: PathBuf = root.join("warm-source");
+    std::fs::create_dir_all(warm_source.as_path()).expect("warm folder");
+    std::fs::write(warm_source.join("file"), b"warm").expect("warm file");
+    let _warm = clone_tree(
+        warm_source.as_path(),
+        root.join("warm-destination").as_path(),
+        1,
+        the_programs_copy(),
+    )
+    .expect("warm clone");
+    let source: PathBuf = root.join("source");
+    for d in 0..20 {
+        let folder: PathBuf = source.join(format!("dir-{d}"));
+        std::fs::create_dir_all(folder.as_path()).expect("dir");
+        for f in 0..20 {
+            std::fs::write(folder.join(format!("file-{f}")), b"x").expect("file");
+        }
+    }
+    let timed_file: PathBuf = source.join("dir-0/file-0");
+    let old: std::time::SystemTime =
+        std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+    let timed: std::fs::File = std::fs::File::options()
+        .write(true)
+        .open(timed_file.as_path())
+        .expect("open for time");
+    timed.set_modified(old).expect("set modified");
+    drop(timed);
+    // What: one descriptor held open before the limit is lowered, and freed by a helper thread after a moment.
+    // Why:  the limit leaves exactly one descriptor free, so the clone's second open meets `EMFILE`
+    //       until the helper gives the descriptor back.
+    let drain: std::fs::File = std::fs::File::open(timed_file.as_path()).expect("drain file");
+    let room: u64 = 1;
+    let before =
+        set_soft_limit(u64::try_from(open_descriptors()).expect("a count of descriptors") + room);
+    let held_for_a_moment = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(300));
+        drop(drain);
+    });
+    let made = clone_tree(
+        source.as_path(),
+        root.join("destination").as_path(),
+        1,
+        the_programs_copy(),
+    );
+    held_for_a_moment.join().expect("helper thread");
+    restore_limit(before);
+    assert!(
+        made.is_ok(),
+        "a filling's clone finishes once a descriptor is free: {made:?}"
+    );
+    let placed: std::fs::Metadata =
+        std::fs::metadata(root.join("destination/dir-0/file-0")).expect("placed file");
+    assert_eq!(
+        placed.modified().expect("placed time"),
+        old,
+        "the placed file keeps the source's modification time when descriptors were short"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A copy that met the open-file limit clones its file,
+///  keeps the source's bytes and times,
+///  and the cloning function was the one asked to write the destination.
+/// Why:
+///  The copy makes one file open at a time impossible without holding its bytes in memory,
+///  so it retries the two opens instead of copying bytes by hand;
+///  a retry that fell back to another writer would lose the clone and with it the shared blocks.
+///  The limit is lowered in a child process of this test's own and a helper thread frees a descriptor.
+#[test]
+fn a_copy_under_short_descriptors_still_clones_and_keeps_times() {
+    let Some(root) = child_directory() else {
+        started_this_test_in_a_child(
+            module_path!(),
+            "a_copy_under_short_descriptors_still_clones_and_keeps_times",
+            Some(fixture("filling-copy-clones").as_path()),
+        );
+        return;
+    };
+    let source: PathBuf = root.join("source");
+    std::fs::write(source.as_path(), b"dry-run bytes").expect("source file");
+    let old: std::time::SystemTime =
+        std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+    let timed: std::fs::File = std::fs::File::options()
+        .write(true)
+        .open(source.as_path())
+        .expect("open for time");
+    timed.set_modified(old).expect("set modified");
+    drop(timed);
+    let destination: PathBuf = root.join("destination");
+    let drain: std::fs::File = std::fs::File::open(source.as_path()).expect("drain file");
+    let room: u64 = 1;
+    let before =
+        set_soft_limit(u64::try_from(open_descriptors()).expect("a count of descriptors") + room);
+    let held_for_a_moment = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(300));
+        drop(drain);
+    });
+    let copied = crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive_with(
+        source.as_path(),
+        destination.as_path(),
+        recording_clone,
+    );
+    held_for_a_moment.join().expect("helper thread");
+    restore_limit(before);
+    copied.expect("the copy finishes once a descriptor is free");
+    assert_eq!(
+        std::fs::read(destination.as_path()).expect("destination bytes"),
+        b"dry-run bytes"
+    );
+    let placed: std::fs::Metadata =
+        std::fs::metadata(destination.as_path()).expect("destination metadata");
+    assert_eq!(
+        placed.modified().expect("destination time"),
+        old,
+        "the copied file keeps the source's modification time"
+    );
+    assert!(
+        RECORDED_CLONE_CALLED.load(std::sync::atomic::Ordering::SeqCst),
+        "the function that clones was the one asked to write the destination"
+    );
+    let shared: bool = RECORDED_CLONE_SHARED.load(std::sync::atomic::Ordering::SeqCst);
+    if !shared {
+        assert_eq!(
+            std::fs::read(destination.as_path()).expect("destination bytes"),
+            b"dry-run bytes",
+            "where the filesystem cannot clone, the byte copy wrote the same bytes"
+        );
+    }
+    remove(root.as_path());
+}
+
+/// What:
+///  A copy that stays short of descriptors gives its own error once its wait bound ends.
+/// Why:
+///  The wait is bounded and never holds the room or the source file;
+///  when no descriptor comes free the error goes up to the filling's retry and its pending record.
+///  The limit is lowered in a child process of this test's own.
+#[test]
+fn a_copy_still_short_gives_its_error_after_its_bound() {
+    let Some(root) = child_directory() else {
+        started_this_test_in_a_child(
+            module_path!(),
+            "a_copy_still_short_gives_its_error_after_its_bound",
+            Some(fixture("filling-copy-short").as_path()),
+        );
+        return;
+    };
+    let source: PathBuf = root.join("source");
+    std::fs::write(source.as_path(), b"bytes").expect("source file");
+    let destination: PathBuf = root.join("destination");
+    let room: u64 = 1;
+    let before =
+        set_soft_limit(u64::try_from(open_descriptors()).expect("a count of descriptors") + room);
+    let filled_gaps: Vec<std::fs::File> =
+        leave_free(usize::try_from(room).expect("a count of descriptors"));
+    let began: std::time::Instant = std::time::Instant::now();
+    let copied = crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive_with_waits(
+        source.as_path(),
+        destination.as_path(),
+        recording_clone,
+        Duration::from_millis(60),
+        Duration::from_millis(10),
+        Duration::from_millis(20),
+    );
+    let took: Duration = began.elapsed();
+    drop(filled_gaps);
+    restore_limit(before);
+    let failed = copied.expect_err("a copy that stays short of descriptors fails");
+    assert!(
+        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::is_out_of_open_files(&failed.error),
+        "the error is the open-file limit: {}",
+        failed.error
+    );
+    assert!(
+        took >= Duration::from_millis(50),
+        "the copy waited its bound before it gave the error (took {took:?})"
+    );
+    assert!(!failed.made_the_destination);
+    remove(root.as_path());
+}
+
+/// What:
+///  Ten clones beside each other keep the process's open files at the bound the soft limit gives the clones,
+///  and all ten finish.
+/// Why:
+///  The soft limit is lowered to 32 descriptors,
+///  a twentieth of the service's,
+///  and the budget bounds what every clone of the process holds together to half of it.
+///  A clone that opens without the bound takes its descriptors from the same room,
+///  and the peak of open files passes the bound or a clone fails with `EMFILE`.
+///  The limit is lowered in a child process of this test's own.
+#[test]
+fn several_fillings_hold_open_files_under_the_bound() {
+    let Some(root) = child_directory() else {
+        started_this_test_in_a_child(
+            module_path!(),
+            "several_fillings_hold_open_files_under_the_bound",
+            Some(fixture("filling-open-bound").as_path()),
+        );
+        return;
+    };
+    let warm_source: PathBuf = root.join("warm-source");
+    std::fs::create_dir_all(warm_source.as_path()).expect("warm folder");
+    std::fs::write(warm_source.join("file"), b"warm").expect("warm file");
+    let _warm = clone_tree(
+        warm_source.as_path(),
+        root.join("warm-destination").as_path(),
+        1,
+        the_programs_copy(),
+    )
+    .expect("warm clone");
+    let source: PathBuf = root.join("source");
+    for d in 0..10 {
+        let folder: PathBuf = source.join(format!("dir-{d}"));
+        std::fs::create_dir_all(folder.as_path()).expect("dir");
+        for f in 0..20 {
+            std::fs::write(folder.join(format!("file-{f}")), b"x").expect("file");
+        }
+    }
+    let soft: u64 = 16;
+    let before = set_soft_limit(soft);
+    let bound: usize = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::bound_from_soft_open_file_limit(soft);
+    let baseline: usize = open_descriptors();
+    let peak: std::sync::Arc<std::sync::atomic::AtomicUsize> =
+        std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let stop: std::sync::Arc<std::sync::atomic::AtomicBool> =
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let sampler_peak = std::sync::Arc::clone(&peak);
+    let sampler_stop = std::sync::Arc::clone(&stop);
+    let sampler = std::thread::spawn(move || {
+        while !sampler_stop.load(std::sync::atomic::Ordering::SeqCst) {
+            let open: usize = std::fs::read_dir("/proc/self/fd")
+                .map(|it| return it.count())
+                .unwrap_or(0);
+            let old: usize = sampler_peak.load(std::sync::atomic::Ordering::SeqCst);
+            if open > old {
+                sampler_peak.store(open, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+    });
+    let mut handles = Vec::new();
+    for clone in 0..10 {
+        let from: PathBuf = source.clone();
+        let to: PathBuf = root.join(format!("destination-{clone}"));
+        handles.push(std::thread::spawn(move || {
+            let made: usize = clone_tree(from.as_path(), to.as_path(), 1, the_programs_copy())
+                .expect("clone")
+                .made;
+            assert!(made > 200, "made {made}");
+        }));
+    }
+    for handle in handles {
+        handle.join().expect("clone thread");
+    }
+    stop.store(true, std::sync::atomic::Ordering::SeqCst);
+    sampler.join().expect("sampler");
+    restore_limit(before);
+    let seen: usize = peak.load(std::sync::atomic::Ordering::SeqCst);
+    assert!(
+        seen <= baseline + bound + 1,
+        "ten clones beside each other held {seen} open files, above the bound {} plus the baseline {baseline}",
+        bound
+    );
     remove(root.as_path());
 }
