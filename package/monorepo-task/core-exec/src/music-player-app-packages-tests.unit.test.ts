@@ -1,6 +1,6 @@
 /**
  Exercises the step that tests every package the desktop player is built from: the list comes from the app's Cargo
- metadata for the target, one failing package does not stop the others, a package without a test is no failure, and the
+ metadata for the target, one failing package does not stop the others, a package without a test is a failure, and the
  app's target directory is shared.
 
  @module
@@ -354,7 +354,8 @@ await describe({
         expect(run.stdout,).toContain('monochromatic-opened-files',);
         expect(run.stderr,).toContain('::error::monochromatic-media-controls (package/media-controls/core-rust) failed: cargo nextest ended with status 101',);
         expect(run.stderr,).toContain('::error::monochromatic-opened-files (package/opened-files/core-rust) failed: cargo nextest ended with status 100',);
-        expect(run.stderr,).toContain('package test suites failed: monochromatic-media-controls (package/media-controls/core-rust), monochromatic-opened-files (package/opened-files/core-rust)',);
+        expect(run.stderr,).toContain('::error::monochromatic-no-tests (package/no-tests/core-rust) has no test for x86_64-pc-windows-msvc, so nothing says whether it works there: write one',);
+        expect(run.stderr,).toContain('package test suites failed: monochromatic-media-controls (package/media-controls/core-rust), monochromatic-no-tests (package/no-tests/core-rust), monochromatic-opened-files (package/opened-files/core-rust)',);
         const records = await cargoRecordsOf(fixture,);
         expect(records[0]?.args,).toStrictEqual([
           'metadata',
@@ -382,7 +383,7 @@ await describe({
             'run',
             '--locked',
             '--no-fail-fast',
-            '--no-tests=pass',
+            '--no-tests=fail',
             '--target',
             WINDOWS_TARGET,
           ],);
@@ -392,8 +393,8 @@ await describe({
       },
     }),
     it({
-      name: 'passes on macOS when every package passes or has no test for the system',
-      fn: async function macosPackages() {
+      name: 'fails on macOS when the only thing wrong is a package without a test for the system',
+      fn: async function macosPackageWithoutTests() {
         await using fixture = await createStepFixture();
         const run = await runPackagesStep({
           fixture,
@@ -407,8 +408,27 @@ await describe({
           },
           target: MACOS_TARGET,
         },);
+        expect(run.status,).toBe(1,);
+        expect(run.stderr,).toContain('::error::monochromatic-no-tests (package/no-tests/core-rust) has no test for aarch64-apple-darwin, so nothing says whether it works there: write one',);
+      },
+    }),
+    it({
+      name: 'passes on macOS when every package passes',
+      fn: async function macosPackages() {
+        await using fixture = await createStepFixture();
+        const run = await runPackagesStep({
+          fixture,
+          program: PROGRAMS.macos,
+          metadata: metadataTextOf(fixture.checkout,),
+          statuses: {
+            'desktop-notification': 0,
+            'media-controls': 0,
+            'no-tests': 0,
+            'opened-files': 0,
+          },
+          target: MACOS_TARGET,
+        },);
         expect(run.status,).toBe(0,);
-        expect(run.stdout,).toContain('monochromatic-no-tests has no test for aarch64-apple-darwin; not a failure',);
         const records = await cargoRecordsOf(fixture,);
         expect(records.length,).toBe(5,);
         expect(records.slice(1,)

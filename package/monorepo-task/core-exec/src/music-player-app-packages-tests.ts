@@ -5,7 +5,8 @@
  through the resolved graph, so a new path dependency joins by itself and development dependencies are included. Each
  package runs in its own folder with its locked manifest, into the app's target directory so the app's compiled
  dependencies are reused, and one failing package does not stop the ones after it. A package without a test for the
- system is not a failure, and ignored tests stay ignored.
+ system is a failure like a red test: its code for that system would otherwise go out with nobody having seen it work.
+ Ignored tests stay ignored.
 
  Imports only `node:` modules and sibling files that do, because a step runs on the runner's own Node.
 
@@ -29,12 +30,12 @@ import {
 import { appPathPackagesOf, } from './music-player-app-packages-tests-path-packages.ts';
 
 /**
- The exit status cargo-nextest gives a run that found no test, which is not a failure here.
+ The exit status cargo-nextest gives a run that found no test.
  */
 const NEXTEST_NO_TESTS_STATUS = 4;
 
 /**
- The arguments of cargo-nextest for one package: locked, every test whatever fails first, and no failure when the
+ The arguments of cargo-nextest for one package: locked, every test whatever fails first, and a failure when the
  package has no test on this system. No option asks for ignored tests.
  */
 const NEXTEST_ARGUMENTS = [
@@ -42,7 +43,7 @@ const NEXTEST_ARGUMENTS = [
   'run',
   '--locked',
   '--no-fail-fast',
-  '--no-tests=pass',
+  '--no-tests=fail',
 ] as const;
 
 /**
@@ -136,16 +137,18 @@ export async function testAppPathPackages(): Promise<void> {
     say('::endgroup::',);
     if (result.status === 0)
       continue;
-    if (result.status === NEXTEST_NO_TESTS_STATUS) {
-      say(`${packageEntry.name} has no test for ${target}; not a failure`,);
-      continue;
-    }
     failures.push({
       name: packageEntry.name,
       folder: packageEntry.folder,
       status: result.status,
     },);
-    sayOnStandardError(`::error::${annotationDataOf({ text: `${packageEntry.name} (${packageEntry.folder}) failed: cargo nextest ended with status ${String(result.status,)}`, },)}`,);
+    /**
+     What is wrong with this package, for the annotation.
+     */
+    const problem = result.status === NEXTEST_NO_TESTS_STATUS
+      ? `has no test for ${target}, so nothing says whether it works there: write one`
+      : `failed: cargo nextest ended with status ${String(result.status,)}`;
+    sayOnStandardError(`::error::${annotationDataOf({ text: `${packageEntry.name} (${packageEntry.folder}) ${problem}`, },)}`,);
   }
   /* oxlint-enable eslint/no-await-in-loop */
   if (failures.length > 0) {

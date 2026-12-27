@@ -427,8 +427,7 @@ both systems run the tests of every package the app is built from,
 with the list read from `cargo metadata --filter-platform` of the app (development dependencies included).
 The app's target directory is shared,
 one failing package does not stop the others,
-a package with no test for the
-system is no failure,
+a package with no test for the system fails like one with a red test,
 ignored tests stay ignored,
 and the step ends naming every failed package.
 In run 52041179051 (2026-12-27) all 18 packages ran on both systems;
