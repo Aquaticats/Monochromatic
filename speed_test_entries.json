@@ -413,6 +413,12 @@
   "package/pnpm-override/stub-throwing": {
     "nothing-takes-time": "it is a workspace stub that only throws, so nothing in it takes time."
   },
+  "package/rewrite-template/core-rust": {
+    "covered-by": {
+      "package": "package/before-enter/cli",
+      "reason": "its cost is the caller's: the speed test of package/before-enter/cli runs the owner's rules, which rewrite a line through it, and fails when the line is not rewritten."
+    }
+  },
   "package/scratch/parent": {
     "covered-by": {
       "package": "package/mcp/mvm",
