@@ -78,6 +78,15 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests wrap a caption document with monochromatic-lint',
   },
   {
+    folder: 'package/pi-plugin/bash-poke',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+      'tool:pwsh',
+    ],
+    reason: 'its tests start bash, fish, zsh and pwsh',
+  },
+  {
     folder: 'package/plasma/systemtray-two-rows',
     needs: [
       'apt:qml-qt6',
