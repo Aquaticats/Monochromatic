@@ -5747,6 +5747,11 @@ A call starting while a base bake holds the Mac's hold waits up to four minutes 
 Only a missing,
 damaged or other-recipe base makes a call wait,
 with a line saying why and that making a base takes about four minutes.
+A base build killed in the middle,
+original or beside-named,
+is finished by the next command that needs a base:
+UTM stops and forgets its machine before the attempt folder goes,
+so a leftover row cannot outlive its folder.
 The Mac holds the maker's base and a run's machine together,
 and the fixed unit name and the host hold let only one base be made at a time.
 `mvm --backend utm run-commit` prepares its guest with the Arm recipe so it skips the install when the base's manifest matches.
