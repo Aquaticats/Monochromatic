@@ -59,7 +59,7 @@ impl ObjectsOfTwoSnapshots for FakeFacts {
         self.batch_calls += 1;
         return asks
             .iter()
-            .map(|&(later, object)| self.facts(later, object))
+            .map(|&(later, object)| return self.facts(later, object))
             .collect();
     }
 
