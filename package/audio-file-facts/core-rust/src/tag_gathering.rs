@@ -194,8 +194,8 @@ fn push_unique(values: &mut Vec<String>, value: &str) {
 /// Adds a pair row such as Track or Disc when either side has a value.
 fn add_pair_row(bag: &mut RowBag, label: &str, numbers: &[String], totals: &[String]) {
     let value = pair_text(numbers, totals);
-    if let Some(value) = value {
-        bag.add_value(label, &value, false);
+    if let Some(pair_value) = value {
+        bag.add_value(label, &pair_value, false);
     }
 }
 
@@ -230,16 +230,18 @@ pub(crate) fn release_rows(gathered: &Gathered) -> Vec<FactRow> {
     let names: Vec<String> = gathered
         .movement_names
         .iter()
-        .map(|name| clean_text(name))
+        .map(|name| {
+            return clean_text(name);
+        })
         .collect();
     let pair = pair_text(&gathered.movement_numbers, &gathered.movement_totals);
     let movement_value = match (names.is_empty(), pair) {
         (true, None) => None,
-        (true, Some(pair)) => Some(pair),
+        (true, Some(pair_value)) => Some(pair_value),
         (false, None) => Some(names.join("; ")),
-        (false, Some(pair)) => {
+        (false, Some(pair_value)) => {
             let mut parts = names;
-            parts.push(pair);
+            parts.push(pair_value);
             Some(parts.join("; "))
         }
     };
@@ -250,10 +252,13 @@ pub(crate) fn release_rows(gathered: &Gathered) -> Vec<FactRow> {
             stands_below_its_label: false,
         });
         rows.sort_by_key(|row| {
-            RELEASE_ORDER
+            let rank = RELEASE_ORDER
                 .iter()
-                .position(|label| *label == row.label)
-                .unwrap_or(RELEASE_ORDER.len())
+                .position(|label| {
+                    return *label == row.label;
+                })
+                .unwrap_or(RELEASE_ORDER.len());
+            return rank;
         });
     }
     return rows;

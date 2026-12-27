@@ -95,22 +95,26 @@ pub(crate) fn clean_text(text: &str) -> String {
 /// data that is no text says only how much of it there is.
 pub(crate) fn raw_value_text(value: &RawValue) -> String {
     return match value {
-        RawValue::Binary(data) => return format!("{} bytes", data.len()),
-        RawValue::Boolean(flag) => return yes_or_no(*flag),
-        RawValue::Flag => return "Yes".to_string(),
-        RawValue::Float(number) => return clean_text(&format!("{number}")),
-        RawValue::SignedInt(number) => return number.to_string(),
-        RawValue::UnsignedInt(number) => return number.to_string(),
-        RawValue::String(text) => return clean_text(text),
+        RawValue::Binary(data) => format!("{} bytes", data.len()),
+        RawValue::Boolean(flag) => yes_or_no(*flag),
+        RawValue::Flag => "Yes".to_string(),
+        RawValue::Float(number) => clean_text(&format!("{number}")),
+        RawValue::SignedInt(number) => number.to_string(),
+        RawValue::UnsignedInt(number) => number.to_string(),
+        RawValue::String(text) => clean_text(text),
         RawValue::StringList(list) => {
             let parts: Vec<String> = list
                 .iter()
-                .map(|item| clean_text(item))
-                .filter(|item| !item.is_empty())
+                .map(|item| {
+                    return clean_text(item);
+                })
+                .filter(|item| {
+                    return !item.is_empty();
+                })
                 .collect();
-            return parts.join("; ");
+            parts.join("; ")
         }
-        _ => return clean_text(&value.to_string()),
+        _ => clean_text(&value.to_string()),
     };
 }
 

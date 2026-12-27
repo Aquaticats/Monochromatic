@@ -12,6 +12,14 @@ use crate::words::{
     raw_value_text,
 };
 
+/// Most tag records kept from one file;
+/// more tags beyond this are left out to keep rows bounded.
+pub(crate) const MAX_TAG_RECORDS: usize = 4096;
+/// Longest tag text kept,
+/// matching the 256 KiB metadata cap;
+/// longer values are left out.
+pub(crate) const MAX_TAG_TEXT_BYTES: usize = 256 * 1024;
+
 /// One tag as the file gave it,
 /// with its standard meaning when symphonia names one.
 #[derive(Clone, Debug)]
@@ -30,8 +38,14 @@ pub(crate) struct TagRecord {
 /// in file order.
 pub(crate) fn collect_tags(tags: &[Tag], records: &mut Vec<TagRecord>) {
     for tag in tags {
+        if records.len() >= MAX_TAG_RECORDS {
+            return;
+        }
         let raw_key = clean_text(&tag.raw.key);
         let raw_text = raw_value_text(&tag.raw.value);
+        if raw_text.len() > MAX_TAG_TEXT_BYTES {
+            continue;
+        }
         if raw_text.is_empty() && tag.std.is_none() {
             continue;
         }
@@ -42,8 +56,11 @@ pub(crate) fn collect_tags(tags: &[Tag], records: &mut Vec<TagRecord>) {
         });
         if let Some(sub_fields) = tag.raw.sub_fields.as_deref() {
             for field in sub_fields {
+                if records.len() >= MAX_TAG_RECORDS {
+                    return;
+                }
                 let sub_value = raw_value_text(&field.value);
-                if sub_value.is_empty() {
+                if sub_value.is_empty() || sub_value.len() > MAX_TAG_TEXT_BYTES {
                     continue;
                 }
                 records.push(TagRecord {

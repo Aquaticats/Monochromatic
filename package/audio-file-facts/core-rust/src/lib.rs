@@ -57,8 +57,22 @@ pub use reading::read_facts;
 /// Re-export the row orderer.
 pub use ordering::ordered_groups;
 
+/// Builders of small invented sound files for the tests.
+#[cfg(test)]
+mod invented_file_builders;
+/// Builders of invented MP4 and Matroska files for the tests.
+#[cfg(test)]
+mod invented_container_builders;
 /// Tests of the package,
 /// in the sidecar file `lib_tests.rs`.
 #[cfg(test)]
 #[path = "lib_tests.rs"]
 mod tests;
+/// Tests over small invented sound files.
+#[cfg(test)]
+#[path = "file_fixtures_tests.rs"]
+mod file_fixtures_tests;
+/// Speed test over a file with a thousand tags.
+#[cfg(test)]
+#[path = "speed_tests.rs"]
+mod speed_tests;

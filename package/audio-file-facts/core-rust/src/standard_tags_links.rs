@@ -4,9 +4,7 @@ use crate::standard_tag_entry::{
     Part,
     Section,
     StandardEntry,
-    content_advisory_text,
     entry,
-    yes_no,
 };
 /// Standard tags whose home is the links part;
 /// others return `None`.
