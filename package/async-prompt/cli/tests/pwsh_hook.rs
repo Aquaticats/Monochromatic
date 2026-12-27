@@ -942,7 +942,6 @@ fn a_plain_prompt_is_left_when_start_fails() {
 /// this test could only skip,
 /// and a skipped body reported as a pass checks nothing.
 #[test]
-#[ignore = "before-enter has no PowerShell hook yet"]
 fn both_hooks_work_in_either_loading_order() {
     // `pwsh_binary()` fails here when pwsh is missing, before the optional before-enter check can skip.
     let _pwsh_path: PathBuf = pwsh_binary();
