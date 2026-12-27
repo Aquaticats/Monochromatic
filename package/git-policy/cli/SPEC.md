@@ -6663,7 +6663,7 @@ and every step reads the state a kill at the step before it leaves:
   (owner's words,
   2026-12-25).
   Under the workstation's `zed` AppArmor profile its local rules are the repository file
-  `asset/apparmor/zed.local`
+  `doc/apparmor-zed-local-rules`
   with the checkout and account paths filled in;
   the ZFS guest suite installs the apparmor.d `zed` profile with those rules in enforce mode,
   starts every handler it runs through `aa-exec --profile zed`,

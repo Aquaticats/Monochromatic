@@ -30,7 +30,7 @@ import type {
  */
 const RULES_SOURCE = join(
   import.meta.dirname,
-  '../../../git-policy/cli/asset/apparmor/zed.local',
+  '../../../git-policy/cli/doc/apparmor-zed-local-rules',
 );
 
 /**
