@@ -114,8 +114,3 @@ fn optional_fields_are_skipped_and_a_broken_line_is_an_error() {
     // `is_err` is true for the failure side of a result.
     assert!(volumes_in_the_mount_table(b"36 2 0:32 / /\n").is_err());
 }
-
-#[test]
-fn planted_failure_on_the_first_leg() {
-    panic!("planted failure in package/mounted-volumes/core-rust for the first leg");
-}
