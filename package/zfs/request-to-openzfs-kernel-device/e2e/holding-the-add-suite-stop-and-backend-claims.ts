@@ -5,13 +5,19 @@
 //        backend the account share is given, and runs the stop-signal claims.
 // Why a stand-in: a real rented machine bills and takes minutes; no claim about real `mvm` rests on this file.
 
+import { existsSync, } from 'node:fs';
 import {
   mkdir,
   readFile,
-  readdir,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  join,
+  resolve,
+} from 'node:path';
 
+import {
+  PULLED_ADD_TESTS_FILE_NAMES,
+} from './building-the-add-tests-on-a-rented-machine.ts';
 import {
   ZFS_ADD_TESTS_ARCHIVE_NAME,
 } from './fixture.build-the-zfs-add-tests-outside-the-guest.ts';
@@ -238,15 +244,11 @@ export async function holdTheAddSuiteStopAndBackendClaims({
     { recursive: true, },
   );
   /**
-   The temporary checkout the archive command runs in, where --pull would write its files.
+   The wrapper checkout the archive command runs in, where --pull writes its files before the suite moves them.
    */
-  const archiveFailureCheckout = join(
-    archiveFailureWorld,
-    'checkout',
-  );
-  await mkdir(
-    archiveFailureCheckout,
-    { recursive: true, },
+  const wrapperCheckout = resolve(
+    import.meta.dirname,
+    '../../../..',
   );
   /**
    The stand-in world that makes the archive command write its pulled files and then fail.
@@ -283,16 +285,17 @@ export async function holdTheAddSuiteStopAndBackendClaims({
       'archive-failed',
       '--log-dir',
       archiveFailureLogs,
-      '--wrapper-repository',
-      archiveFailureCheckout,
       '--suite-guests',
       '1',
     ],
   },);
   /**
-   The files left in the checkout root after the failed archive command, which must be none.
+   Whether any fetched file was left in the checkout root, which must be none.
    */
-  const archiveFailureCheckoutFiles = await readdir(archiveFailureCheckout,);
+  const archiveFailureLeftFetchedFiles = PULLED_ADD_TESTS_FILE_NAMES
+    .filter(function leftInCheckout(name: string,): boolean {
+      return existsSync(join(wrapperCheckout, name,),);
+    },);
   /**
    The combined log the failed archive suite wrote.
    */
@@ -326,7 +329,7 @@ export async function holdTheAddSuiteStopAndBackendClaims({
       && (!archiveFailureCombinedLog.includes('144 failed',))
       && archiveFailureRun.said
         .includes('Error: the add suite archive build failed: mvm run-commit exited 1: mvm: the worktree has changes that are not committed',)
-      && (archiveFailureCheckoutFiles.length === 0)
+      && (archiveFailureLeftFetchedFiles.length === 0)
       && movedArchive.includes('stand-in nextest archive bytes',),
   },);
   /**
@@ -345,14 +348,6 @@ export async function holdTheAddSuiteStopAndBackendClaims({
    The machine name the suite gives its archive machine.
    */
   const statusThreeMachine = 'status-three-archive';
-  const statusThreeCheckout = join(
-    statusThreeWorld,
-    'checkout',
-  );
-  await mkdir(
-    statusThreeCheckout,
-    { recursive: true, },
-  );
   /**
    The cleanup sentence produced by package/mvm/cli/src/machine-may-still-stand.ts:75, built with this stand-in's
    machine and backend words.
@@ -394,8 +389,6 @@ export async function holdTheAddSuiteStopAndBackendClaims({
       'status-three',
       '--log-dir',
       statusThreeLogs,
-      '--wrapper-repository',
-      statusThreeCheckout,
       '--suite-guests',
       '1',
     ],
