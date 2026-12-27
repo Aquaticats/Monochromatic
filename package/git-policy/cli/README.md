@@ -8122,9 +8122,14 @@ while nothing of the merge is installed and that held commit or a lock that can 
 a held commit whose lock still stands holds the merge whole,
 while one that conflicts or whose lock is gone waits for no lock and holds nothing back.
 A branch write a lock refuses puts back only paths still holding the merge's content,
+by mode and object,
 leaves and names any newer save,
 restores the person's captured work and waits;
-its install marker lets the next command finish a kill in the middle.
+a merge with no side ref gets one before the first byte is put back,
+the line names the reference lock,
+and the put-back runs only while the branch still names the old commit.
+Its putting-back marker lets the next command finish a kill in the middle
+and restore captured edits before any reference lock wait.
 Which held commit waits is asked again at the start of every round of the merge.
 A merge saved behind another program's held index lock is made again from the commit that was typed,
 the second parent of the saved merge,

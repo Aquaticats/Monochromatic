@@ -17497,6 +17497,9 @@ on the commit path:
   while an earlier held commit of the merged branch still waits for a lock,
   the merge is saved on a side ref as a merge that meets a held index lock is,
   and its line names that held commit.
+  A merge that meets a reference lock,
+  and the pull or killed merge recovery finishes under one,
+  keeps its commit on a side ref before its install is put back and lands when the lock goes.
   The question which held commit of the branch waits is asked at the start of every round of that merge,
   because another command can land the held commit between two rounds.
   Recovery asks that same question after the command has settled the held commits:
@@ -29308,11 +29311,19 @@ recovery leaves the merge waiting whole and the command goes on.
 A branch write that a reference lock refuses after the install puts back only the index entries and files
 still holding the merge's content,
 judging the index and the file of each path on its own,
+by mode and object,
 leaves every other path as it is and names it,
 restores the person's captured work,
 and answers a wait rather than a partly-installed stop.
-The record's install marker stands before the first write of that putting back and goes after the last,
-so a kill in the middle is finished by the next command.
+The put-back runs only while the branch still names the old commit;
+when the branch moved it settles the moved branch instead.
+A record without a side ref gets one before the first byte is put back,
+and the line names the reference lock and says nothing of the merge stands in the checkout and it lands later.
+Each index entry is judged after the lock look,
+under which another program may stage a new version.
+The record's putting-back marker stands before the first write of that putting back and goes after the last,
+so a kill or a held index lock in the middle is finished by the next command,
+and the captured edits come back before any reference lock wait.
 What Git's own update left at each path the merge writes is read once,
 after the checkout moved and before the carry,
 and written beside the record as `<transaction id>.landed`,
