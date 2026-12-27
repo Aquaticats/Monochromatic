@@ -518,15 +518,23 @@ await describe({
     it({
       name: 'wants the limit of a Scorecard workflow on its checkout step, and no env at its top level',
       fn: async () => {
-        expect(reportedFor(`${CLEAN_HEADER}${scorecardJobs('',)}`,),).toStrictEqual([
+        /**
+         A Scorecard workflow with the two lines at its top level, as every other workflow has them.
+         */
+        const atTheTop = `${CLEAN_HEADER}${scorecardJobs('',)}`;
+        expect(reportedFor(atTheTop,),).toStrictEqual([
           '.github/workflows/a.yml runs the Scorecard action and sets a top-level env, so the Scorecard API refuses its results',
           '.github/workflows/a.yml job analysis has a checkout step without GIT_HTTP_LOW_SPEED_LIMIT and GIT_HTTP_LOW_SPEED_TIME',
         ],);
         /**
          The two lines on the checkout step.
          */
-        const onTheStep = `        env:\n          GIT_HTTP_LOW_SPEED_LIMIT: ${LIMIT_WITHOUT_INPUT}\n          GIT_HTTP_LOW_SPEED_TIME: '60'\n`;
-        expect(reportedFor(scorecardJobs(onTheStep,),),).toStrictEqual([],);
+        const linesOnTheStep = `        env:\n          GIT_HTTP_LOW_SPEED_LIMIT: ${LIMIT_WITHOUT_INPUT}\n          GIT_HTTP_LOW_SPEED_TIME: '60'\n`;
+        /**
+         The workflow the Scorecard API takes.
+         */
+        const onTheStep = scorecardJobs(linesOnTheStep,);
+        expect(reportedFor(onTheStep,),).toStrictEqual([],);
       },
     },),
     it({
