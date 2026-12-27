@@ -1679,27 +1679,9 @@ and `package/cpu-temperature/cli/README.md:82` to `84` (a unit config file).
   no probe shell,
   container or transient unit of this run remained after it.
 
-## Open questions and limits
+## Limits
 
-- F11 to F13 ask whether Claude Code's PowerShell tool should get full checks,
-  filtering and titles,
-  or an explicit refusal while the Bash tools are adapted.
-- F2 asks whether `before-enter` should parse PowerShell typed lines with its own grammar,
-  or accept fewer checks there;
-  the owner's decision asks for all four shells.
-- F20 asks whether `task-command --shell` should gain shell selection
-  or keep the POSIX `/bin/sh` and `cmd.exe` contract and say so.
-- F21 asks which shell printed `wg-quicker` teardown commands should target,
-  or whether the tool should print both a POSIX and a PowerShell form.
-- F1 fish background handling needs either a fish wrapper for rule programs
-  or an owner limit recorded in the README.
-- F17 and the Windows parts of F11 to F14 were not run because the rules in the brief put Windows out of scope,
-  and this run chose not to rent a Windows guest through `mvm`;
-  they rest on source reading and need a Windows check.
-- The recordings for the five hooked tools will grow when each shell is added;
-  the owner may choose which recordings stay in the READMEs.
-- The probes and their measurements are in this run's keep folder beside the report at `keep/shell-syntax-probe.txt`,
-  `keep/tool-probe.txt`,
-  `keep/tool-probe-more.txt`,
-  `keep/extra-probes-2026-12-27T06-15.txt` and `keep/check-files.txt`;
-  they are not cited as evidence in place of the source lines and real-shell results stated here.
+- F17 rests on reading the source.
+  It needs a check on Windows.
+- What F11 to F13 changed for Windows was read and tested on Linux,
+  not run on Windows.
