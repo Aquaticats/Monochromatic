@@ -170,7 +170,7 @@ export async function unpackPackedProgram(
   if ((printed.status !== 0) || (withoutTrailingLineBreaks(printed.stdout,) !== `music-player ${version}`)) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the unpacked program',
-      reason: `${program} printed "${withoutTrailingLineBreaks(printed.stdout,)}" for --version (exit ${String(printed.status,)}), not "music-player ${version}"; the packed file does not hold this release's program.`,
+      reason: `${program} printed "${withoutTrailingLineBreaks(printed.stdout,)}" for --version (exit ${String(printed.status,)}${printed.stderr.trim() === '' ? '' : `: ${printed.stderr.trim()}`}), not "music-player ${version}"; the packed file does not hold this release's program.`,
     },),);
   }
   return program;

@@ -122,12 +122,12 @@ async function runDesktopE2e(): Promise<void> {
    */
   let verdictLines: readonly string[] = [];
   try {
+    await installSuitePackages();
     /**
      The unpacked program, from the packed file this job built.
      */
     const program = await unpackPackedProgram({ version, extracted: folders.extracted, },);
     say(`testing the packed program ${program} from ${archiveNameOf(version,)}`);
-    await installSuitePackages();
     /**
      The locked compositor, by absolute path.
      */
