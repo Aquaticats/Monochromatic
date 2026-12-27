@@ -19,6 +19,11 @@ import { parseToolCommand, } from '../../libvirt-tools.ts';
 import { HOST_SCP_COMMAND_ENV, } from './base-image-facts.ts';
 import { hostKeptOptions, } from '../hosts/ssh-command.ts';
 import {
+  folderOf,
+  powerShellQuote,
+} from '../hosts/host-files.ts';
+import { runOnHost, } from '../hosts/ssh-command-run.ts';
+import {
   hostSocketFolder,
   hostSocketPath,
   NO_HOST_SOCKET_FOLDER,
@@ -204,6 +209,29 @@ export async function writeHostBytes({
     localPath,
     bytes,
   );
+  /**
+   Folder on the host holding the file, made before the copy.
+   */
+  const remoteFolder = folderOf(path,);
+  /**
+   What making the folder answered.
+   */
+  const made = await runOnHost({
+    alias,
+    words: [
+      'powershell',
+      '-NoProfile',
+      '-NonInteractive',
+      '-EncodedCommand',
+      Buffer.from(
+        `New-Item -ItemType Directory -Force -Path ${powerShellQuote(remoteFolder,)} | Out-Null`,
+        'utf16le',
+      )
+        .toString('base64',),
+    ],
+  },);
+  if (made.status !== 0)
+    throw new Error(`making ${remoteFolder} on host ${alias} failed with status ${String(made.status,)}`,);
   await uploadBaseFile({
     alias,
     localPath,
