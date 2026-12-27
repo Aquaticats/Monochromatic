@@ -196,23 +196,7 @@ fn window_information(window: &IDispatch) -> Option<ExplorerWindow> {
         Ok(document) => document,
         Err(_) => return None,
     };
-    let shell_folder: Folder = match unsafe { document.Folder() } {
-        Ok(found) => found,
-        Err(_) => return None,
-    };
-    let folder2: Folder2 = match shell_folder.cast() {
-        Ok(found) => found,
-        Err(_) => return None,
-    };
-    let folder_item: FolderItem = match unsafe { folder2.Self_() } {
-        Ok(item) => item,
-        Err(_) => return None,
-    };
-    // SAFETY: the folder item is a live shell item.
-    let folder_path: BSTR = match unsafe { folder_item.Path() } {
-        Ok(path) => path,
-        Err(_) => return None,
-    };
+    let folder_path: Option<String> = folder_path(&document);
     let items: FolderItems = match unsafe { document.SelectedItems() } {
         Ok(items) => items,
         Err(_) => return None,
@@ -238,9 +222,35 @@ fn window_information(window: &IDispatch) -> Option<ExplorerWindow> {
     }
     return Some(ExplorerWindow {
         handle,
-        folder: Some(folder_path.display().to_string()),
+        folder: folder_path,
         selected,
     });
+}
+
+/// What:
+///     `folder_path` reads a folder window's path from its document when the shell offers it.
+/// Why:
+///     the selection check needs the selected items alone,
+///     so a failing folder path does not hide a window.
+fn folder_path(document: &IShellFolderViewDual) -> Option<String> {
+    let shell_folder: Folder = match unsafe { document.Folder() } {
+        Ok(found) => found,
+        Err(_) => return None,
+    };
+    let folder2: Folder2 = match shell_folder.cast() {
+        Ok(found) => found,
+        Err(_) => return None,
+    };
+    let folder_item: FolderItem = match unsafe { folder2.Self_() } {
+        Ok(item) => item,
+        Err(_) => return None,
+    };
+    // SAFETY: the folder item is a live shell item.
+    let path: BSTR = match unsafe { folder_item.Path() } {
+        Ok(path) => path,
+        Err(_) => return None,
+    };
+    return Some(path.display().to_string());
 }
 
 /// What:
@@ -356,9 +366,12 @@ fn wait_for_selection(
             return Ok(selected);
         }
         if Instant::now() >= deadline {
+            let new_windows: usize = windows
+                .iter()
+                .filter(|window| !baseline.contains(&window.handle))
+                .count();
             return Err(format!(
-                "no new Explorer window selected {}; seen selection={selected:?}",
-                expected
+                "no new Explorer window selected {expected}; new_windows={new_windows} seen selection={selected:?}"
             ));
         }
         std::thread::sleep(POLL_INTERVAL);
@@ -437,9 +450,13 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
         })
         .expect("the worker thread starts");
         let answer: Answer = receiver.recv().expect("the answer arrives");
+        if answer != Ok(Shown::Selected) {
+            let direct: Result<(), String> = super::select_item(&file);
+            close_windows_outside(&shell, &baseline);
+            panic!("answer {answer:?} direct {direct:?} for {}", file.display());
+        }
         let selected: Result<Vec<String>, String> = wait_for_selection(&shell, &baseline, &file);
         close_windows_outside(&shell, &baseline);
-        assert_eq!(answer, Ok(Shown::Selected), "answer for {}", file.display());
         let selected_paths: Vec<String> = match selected {
             Ok(paths) => paths,
             Err(reason) => panic!("{reason}"),
