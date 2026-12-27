@@ -46,7 +46,7 @@ use std::time::Duration;
 /// ```ts
 /// export const A_HANG = 300_000; // milliseconds
 /// ```
-pub(crate) const A_HANG: Duration = Duration::from_secs(300);
+pub(crate) const A_HANG: Duration = Duration::from_secs(8);
 
 /// The shared flag and channel the guard thread of `returns_while_held` uses.
 use std::sync::{
