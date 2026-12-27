@@ -71,7 +71,6 @@ pub(crate) fn installed_name_for(
     return link;
 }
 
-
 /// What:
 ///  The path the product installs the root half at,
 ///  which the `zed` profile's local rules allow to execute.

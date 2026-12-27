@@ -928,7 +928,8 @@ struct ARemovalToRun<'a> {
 /// The sweeper that could not start.
 fn beside_a_sweeper(run: impl FnOnce() -> Output) -> Output {
     let sweeper_binary: PathBuf = super::support_installed_name::installed_name("sweep");
-    let sweeper_words: Vec<String> = super::support_installed_name::handler_words(sweeper_binary.as_path());
+    let sweeper_words: Vec<String> =
+        super::support_installed_name::handler_words(sweeper_binary.as_path());
     let mut sweeper_command: Command = Command::new("sh");
     sweeper_command
         .args([
@@ -1700,8 +1701,7 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     let replaced_log_error: std::fs::File = replaced_log_file
         .try_clone()
         .expect("the handler log clone");
-    let replaced_binary: PathBuf =
-        super::support_installed_name::installed_name("sweep");
+    let replaced_binary: PathBuf = super::support_installed_name::installed_name("sweep");
     let mut replaced_handler: Command =
         super::support_installed_name::handler_command(replaced_binary.as_path());
     replaced_handler

@@ -72,10 +72,7 @@ fn findings() -> Vec<String> {
         if !file.test_only {
             continue;
         }
-        if STAYS
-            .iter()
-            .any(|(named, _)| return *named == file.path)
-        {
+        if STAYS.iter().any(|(named, _)| return *named == file.path) {
             continue;
         }
         let Ok(text) = std::fs::read_to_string(source_root().join(file.path.as_str())) else {
@@ -122,5 +119,9 @@ fn every_exempt_file_is_a_source_of_this_crate() {
         })
         .map(|(named, why)| return format!("{named}: {why}"))
         .collect();
-    assert!(stale.is_empty(), "these entries name no source of this crate, so remove them:\n{}", stale.join("\n"));
+    assert!(
+        stale.is_empty(),
+        "these entries name no source of this crate, so remove them:\n{}",
+        stale.join("\n")
+    );
 }

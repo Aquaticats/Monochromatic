@@ -1450,15 +1450,16 @@ fn reduced_capability_scan(
         return None;
     }
     let binary: PathBuf = crate::support_installed_name::installed_name("holder-scan");
-    let handler_words: Vec<String> =
-        crate::support_installed_name::handler_words(binary.as_path());
+    let handler_words: Vec<String> = crate::support_installed_name::handler_words(binary.as_path());
     let path: String =
         format!("{sbin}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
     // What: the reduced-capability handler, built as the command the bounded wait takes.
     // Why:  the scan reads every task of the guest under a bounding set that lacks `CAP_SYS_PTRACE`, and a scan that
     //  never answers must fail this arm at the ceiling.
     let mut command: Command = Command::new("setpriv");
-    command.arg("--bounding-set=-sys_ptrace").args(handler_words.iter())
+    command
+        .arg("--bounding-set=-sys_ptrace")
+        .args(handler_words.iter())
         .args(crate::support_installed_name::root_mode_words())
         .args(["holder-scan", "--dataset", clone])
         .env("PATH", path)
