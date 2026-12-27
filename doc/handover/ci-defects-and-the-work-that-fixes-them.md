@@ -167,17 +167,16 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- Windows or macOS code is not linted where its dependencies need a compiler of that system.
-  On `main` since 2026-12-25T05:08-05:00 the Rust lint reads it for each crate whose dependencies allow it from Linux.
-  The rest are named with their reason in `unit_test_exempt_packages.json`
-  (`rust-windows-clippy`,
-  `rust-macos-clippy`);
-  `chromapm` and `monochromatic-lint` need a runner of that system,
-  and the others name a dependency that compiles only for one system,
-  or a session changing the crate.
-  The macOS code of the music player is linted by the macOS leg of
-  `.github/workflows/music-player-tests-on-windows-and-mac.yml`.
-  Open for the rest.
+- Two crates have code for another system that Clippy does not read:
+  `chromapm/cli` for macOS and `linter/monochromatic-lint` for Windows.
+  In each it is a few lines,
+  which the release build for that system compiles.
+  Decided by Claude on 2026-12-27:
+  no runner of that system is taken for them.
+  Every other crate in `unit_test_exempt_packages.json` under `rust-windows-clippy` or `rust-macos-clippy`
+  is released for Linux only,
+  or its release leg lints it
+  (`.github/workflows/music-player-tests-on-windows-and-mac.yml`).
 
 ## Packages without the right kinds of tests
 
