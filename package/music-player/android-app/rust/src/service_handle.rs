@@ -300,6 +300,26 @@ impl TruePeakService {
     /// ```ts
     /// holdActorForTest(): () => void { /* queue Hold; await started; return release */ }
     /// ```
+    /// How many read requests wait in the actor's queue in a test build.
+    /// What:
+    ///     `queued_reads_for_test` counts the reads queued for the held actor.
+    /// Why:
+    ///     The walk test waits until its registration or walk end is queued behind the reported folders.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// queuedReadsForTest(): number { return lock(this.state).reads.length; }
+    /// ```
+    #[cfg(test)]
+    pub(crate) fn queued_reads_for_test(&self) -> usize {
+        let guard = self
+            .shared
+            .state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        return guard.reads.len();
+    }
+
     #[cfg(test)]
     pub(crate) fn hold_actor_for_test(&self) -> mpsc::SyncSender<()> {
         // What:     Build the started and release channels the hold read uses to signal and wait.

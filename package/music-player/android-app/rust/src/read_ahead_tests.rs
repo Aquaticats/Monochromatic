@@ -40,10 +40,12 @@ use std::time::{
 };
 
 /// How long a test waits for something that has to come.
-use crate::music_folder_cache_tests::A_HANG;
+use crate::time_limits_for_tests::A_HANG;
 
 /// How long a look between two waits is.
 const LOOK: Duration = Duration::from_millis(2);
+/// How long a check that nothing more comes watches.
+const QUIET: Duration = Duration::from_millis(50);
 
 /// Waits until `done` answers true;
 /// a test that would hang fails instead.
@@ -576,6 +578,13 @@ fn the_room_is_kept_and_short_memory_lets_the_next_one_go_first() {
         let [_, next] = player.held();
         return next.is_some_and(|kept| return kept.1.held_bytes() >= next_held);
     });
+    let reads_when_full = big_reads.load(Ordering::SeqCst);
+    std::thread::sleep(QUIET);
+    assert_eq!(
+        big_reads.load(Ordering::SeqCst),
+        reads_when_full,
+        "the next track read on past its room"
+    );
     let held_next = player.held()[1].clone().expect("the next track is held");
     assert!(
         !held_next.1.is_whole(),

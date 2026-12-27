@@ -314,7 +314,7 @@ fn a_seek_into_a_part_that_cannot_be_read_ends() {
         return playing;
     });
     done_rx
-        .recv_timeout(crate::music_folder_cache_tests::A_HANG)
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the seek into the unreadable part ends");
     let _playing = seek.join().expect("the seek thread ends");
 }

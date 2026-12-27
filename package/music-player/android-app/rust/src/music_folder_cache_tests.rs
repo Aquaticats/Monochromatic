@@ -832,15 +832,6 @@ fn non_utf8_names_are_refused_by_every_folder_call() {
     assert_eq!(delete_error.kind(), io::ErrorKind::InvalidInput);
 }
 
-/// What:
-///     `A_HANG` is how long a test waits for something that has to come
-///     before it says that it never came.
-/// Why:
-///     it only ends a test that would wait for ever,
-///     and says nothing about how fast the player is.
-///     A test that checks that nothing comes keeps its own short wait.
-pub(crate) const A_HANG: Duration = Duration::from_secs(300);
-
 /// Names each test owner's folder apart,
 /// unless a test wants one folder twice.
 static NEXT_FOLDER: AtomicUsize = AtomicUsize::new(0);

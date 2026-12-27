@@ -51,7 +51,7 @@ fn wait_for<T>(
             return found;
         }
         assert!(
-            start.elapsed() < crate::music_folder_cache_tests::A_HANG,
+            start.elapsed() < crate::time_limits_for_tests::A_HANG,
             "never saw {what}"
         );
         std::thread::sleep(LOOK);
@@ -358,7 +358,7 @@ impl Drive for Hanging {
         self.entered.store(true, Ordering::SeqCst);
         let (lock, signalled) = &*self.released;
         let mut open = lock.lock().expect("gate");
-        let end = Instant::now() + crate::music_folder_cache_tests::A_HANG;
+        let end = Instant::now() + crate::time_limits_for_tests::A_HANG;
         while !*open && Instant::now() < end {
             let wait = Duration::from_millis(10).min(end.saturating_duration_since(Instant::now()));
             open = signalled.wait_timeout(open, wait).expect("gate").0;
@@ -441,7 +441,7 @@ fn a_drive_that_hangs_at_the_next_track_does_not_hold_up_the_playing_one() {
     let start = Instant::now();
     while !entered.load(Ordering::SeqCst) {
         assert!(
-            start.elapsed() < crate::music_folder_cache_tests::A_HANG,
+            start.elapsed() < crate::time_limits_for_tests::A_HANG,
             "the next track was never read from its drive"
         );
         std::thread::sleep(LOOK);

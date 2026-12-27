@@ -39,6 +39,17 @@ use super::{
 /// import type { Opened } from '../lib';
 /// ```
 use crate::Opened;
+/// Imports the crate's hang limit.
+/// What:
+///     `A_HANG` is how long a test waits for something that has to come.
+/// Why:
+///     The tests share the crate's limit for waits that have to come.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../time_limits_for_tests';
+/// ```
+use crate::time_limits_for_tests::A_HANG;
 /// Imports the crate's step bound.
 /// What:
 ///     `STEP_BOUND` is the three-second longest step a start waits.
@@ -120,10 +131,6 @@ use std::time::{
     Duration,
     Instant,
 };
-
-/// How long a test waits for something that has to come.
-/// It only ends a test that would wait for ever.
-pub(crate) const A_HANG: Duration = Duration::from_secs(300);
 
 /// What:
 ///     `test_app_id` makes a fresh application id for one test run.

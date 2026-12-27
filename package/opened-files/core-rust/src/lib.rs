@@ -57,6 +57,9 @@ use std::path::PathBuf;
 /// ```
 use std::time::Duration;
 
+/// The one hang limit every test waits under.
+#[cfg(test)]
+pub mod time_limits_for_tests;
 /// What:
 ///     `delivery` holds the queue and callback used by Linux,
 ///     macOS and Windows.

@@ -127,7 +127,7 @@ use std::time::{
 };
 
 /// How long a test waits for something that has to come.
-use crate::music_folder_cache_tests::A_HANG;
+use crate::time_limits_for_tests::A_HANG;
 
 /// Songs the set holds.
 const SONGS: usize = 8;
@@ -707,27 +707,56 @@ impl Drive for HangingDrive {
 }
 
 /// A reader that reads `songs` on its own thread;
-/// its receiver says when it ends.
+/// its receiver answers its wait time and processor time.
 fn one_reader(
     card: &Arc<Card>,
     file: &Arc<File>,
     turns: &Arc<ReadingTurns>,
     songs: Vec<usize>,
-) -> mpsc::Receiver<()> {
+) -> mpsc::Receiver<(Duration, Duration)> {
     let reader_card = Arc::clone(card);
     let reader_file = Arc::clone(file);
     let reader_turns = Arc::clone(turns);
     let (sender, receiver) = mpsc::channel();
-    // What:     `move ||` runs the reader's songs on the new thread and says it ended.
-    // Why:      the hang test shows a waiting reader does not hold the others back.
+    // What:     `move ||` runs the reader's songs on the new thread and sends back the two measured times.
+    // Why:      the hang test shows a waiting reader costs no processor time worth naming.
     let _detached = std::thread::spawn(move || {
+        let wall_start = Instant::now();
+        let cpu_start = thread_cpu_time();
         for song in songs {
             let mut drive = reader_of(&reader_card, &reader_file, song, &reader_turns, false);
             read_one_song(drive.as_mut());
         }
-        let _ignored = sender.send(());
+        let _ignored = sender.send((wall_start.elapsed(), thread_cpu_time() - cpu_start));
     });
     return receiver;
+}
+
+/// Processor time this thread has used so far.
+fn thread_cpu_time() -> Duration {
+    // What:     `timespec { ... }` is a C record of whole seconds and nanoseconds the clock fills in.
+    // Why:      `clock_gettime` writes the thread's processor time into it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const time = { sec: 0, nsec: 0 };
+    // ```
+    let mut time = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // What:     `unsafe { libc::clock_gettime(...) }` calls the C clock for this thread's processor time.
+    // Why:      a sleeping or waiting thread's processor time stays near zero while a spinning one grows.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // No direct equivalent: performance.now() measures wall time, not this thread's CPU time.
+    // ```
+    let called = unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut time) };
+    assert_eq!(called, 0, "the thread's processor time is readable");
+    let seconds = u64::try_from(time.tv_sec).expect("seconds are not negative");
+    let nanos = u32::try_from(time.tv_nsec).expect("nanoseconds fit in 32 bits");
+    return Duration::new(seconds, nanos);
 }
 
 #[test]
@@ -882,10 +911,16 @@ fn a_hanging_reader_keeps_nobody_from_reading() {
             vec![song],
         ));
     }
+    let mut most_cpu = Duration::ZERO;
+    let mut most_wall = Duration::ZERO;
     // What:     `for handle in handles` waits for each of the other readers to finish.
     // Why:      the hanging reader must not keep them from reading their songs.
     for handle in handles {
-        handle.recv_timeout(A_HANG).expect("a reader ends");
+        let (wall, cpu) = handle
+            .recv_timeout(A_HANG)
+            .expect("a reader ends");
+        most_cpu = most_cpu.max(cpu);
+        most_wall = most_wall.max(wall);
     }
     assert!(
         !*gate.open.lock().expect("gate"),
@@ -899,13 +934,19 @@ fn a_hanging_reader_keeps_nobody_from_reading() {
         "the others changed file {} times against {one_reader_changes} with one reader",
         card.changes(),
     );
+    assert!(
+        most_cpu * 4 <= most_wall,
+        "a waiting reader used {most_cpu:?} of processor time over {most_wall:?}",
+    );
 }
 
 #[test]
 fn a_reader_that_ends_early_lets_the_others_go_on() {
     let file = invented_song();
     let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(A_HANG).with_moment(A_HANG));
+    let turns = Arc::new(
+        ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(A_HANG.saturating_mul(2)),
+    );
 
     let baseline_card = Card::counting();
     let baseline_turns = Arc::new(ReadingTurns::new(A_HANG));
@@ -947,10 +988,10 @@ fn a_reader_that_ends_early_lets_the_others_go_on() {
         ));
     }
     early_done_rx
-        .recv_timeout(crate::music_folder_cache_tests::A_HANG)
+        .recv_timeout(crate::time_limits_for_tests::A_HANG)
         .expect("the early reader ends");
     for handle in handles {
-        handle.recv_timeout(A_HANG).expect("a reader ends");
+        let _ignored = handle.recv_timeout(A_HANG).expect("a reader ends");
     }
     assert!(
         card.changes() <= one_reader_changes + 1,
@@ -963,7 +1004,9 @@ fn a_reader_that_ends_early_lets_the_others_go_on() {
 fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
     let file = invented_song();
     let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(A_HANG).with_moment(Duration::from_millis(10)));
+    let turns = Arc::new(
+        ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(Duration::from_millis(10)),
+    );
     let full_gate = Gate::closed();
     let (paused_sender, paused_receiver) = mpsc::channel();
     let (full_done_tx, full_done_rx) = mpsc::channel();
@@ -1017,7 +1060,7 @@ fn a_reader_whose_memory_is_full_lets_the_others_go_on() {
         ));
     }
     for handle in handles {
-        handle.recv_timeout(A_HANG).expect("a reader ends");
+        let _ignored = handle.recv_timeout(A_HANG).expect("a reader ends");
     }
     full_gate.open();
     full_done_rx
@@ -1068,7 +1111,9 @@ fn the_card_costs_no_more_with_four_readers_than_with_one_after() {
 fn a_fast_drive_with_a_slow_decoder_lets_others_go_on_and_keeps_pieces_together() {
     let file = invented_song();
     let card = Card::counting();
-    let turns = Arc::new(ReadingTurns::new(A_HANG).with_moment(Duration::from_millis(10)));
+    let turns = Arc::new(
+        ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(Duration::from_millis(10)),
+    );
     let gate = Gate::closed();
     let (paused_sender, paused_receiver) = mpsc::channel();
     let (done_sender, done_receiver) = mpsc::channel();
@@ -1095,7 +1140,7 @@ fn a_fast_drive_with_a_slow_decoder_lets_others_go_on_and_keeps_pieces_together(
         .recv_timeout(A_HANG)
         .expect("the paused reader started");
     let other = one_reader(&card, &file, &turns, vec![0]);
-    other
+    let _ignored = other
         .recv_timeout(A_HANG)
         .expect("another reader reads while one decodes");
     gate.open();
@@ -1104,7 +1149,8 @@ fn a_fast_drive_with_a_slow_decoder_lets_others_go_on_and_keeps_pieces_together(
         .expect("the paused reader ends");
 
     let grouping_card = Card::counting();
-    let grouping_turns = Arc::new(ReadingTurns::new(A_HANG).with_moment(A_HANG));
+    let grouping_turns =
+        Arc::new(ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(A_HANG));
     read_songs_with(
         &grouping_card,
         &file,
