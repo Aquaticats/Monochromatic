@@ -14,15 +14,12 @@ use std::sync::atomic::{
     AtomicU32,
     Ordering,
 };
-use std::time::Duration;
 
 use crate::linux::Poster;
 use crate::linux::channel_folders::ChannelFolders;
-use crate::linux::dbus_step_bound::{
-    DBUS_STEP_BOUND,
-    connect,
-};
+use crate::linux::dbus_step_bound::connect;
 use crate::linux::recording_server::PrivateBus;
+use crate::time_limits_for_tests::A_HANG;
 use crate::what_every_system_shares::notice::{
     AfterPress,
     AppIdentity,
@@ -32,10 +29,6 @@ use crate::what_every_system_shares::notice::{
     Sound,
     Urgency,
 };
-
-/// Longer than any wait of a test that is not about the wait,
-/// so that a busy computer does not fail a test about what is written.
-pub(super) const PATIENT: Duration = Duration::from_secs(60);
 
 /// How many persons this test process has made.
 static MADE: AtomicU32 = AtomicU32::new(0);
@@ -72,7 +65,7 @@ impl APerson {
             data: self.folder.join("data"),
             config: self.folder.join("config"),
             system_configs: vec![self.folder.join("system")],
-            longest_wait: PATIENT,
+            longest_wait: A_HANG,
         };
     }
 
@@ -206,10 +199,7 @@ pub(super) fn poster(
     return Poster::on_bus(
         identity,
         Box::new(move || {
-            return connect(
-                zbus::connection::Builder::address(address.as_str()),
-                DBUS_STEP_BOUND,
-            );
+            return connect(zbus::connection::Builder::address(address.as_str()), A_HANG);
         }),
     )
     .with_channel_folders(folders);

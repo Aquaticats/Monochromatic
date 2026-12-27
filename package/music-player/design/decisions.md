@@ -6652,6 +6652,11 @@ the words and how it is built.
       whatever has no place so far,
       under the name it has in the file.
       Data that is no text says only how much it is.
+- Everything stands in one list that scrolls,
+  and nothing hides behind a "show more".
+  The owner:
+  "people can scroll,
+  so that's why we can get away with putting everything in there."
 - Playback level says by how much the player turns the song down.
   It never turns one up.
 - A picture in the file is told as a line of text.

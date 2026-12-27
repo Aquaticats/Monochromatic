@@ -658,7 +658,7 @@ fn the_next_start_shows_the_chosen_place_although_a_visit_wrote_the_shared_recor
     songs.named_paths_how = Some(crate::named_paths::HowToLook {
         mount_points: vec![rig.tree.path("music"), rig.tree.path("other")],
         ask: Arc::new(crate::named_paths::kind_of) as crate::named_paths::Ask,
-        wait: Duration::from_secs(5),
+        wait: crate::time_limits_for_tests::A_HANG,
     });
     songs.handle_command(Command::OpenNamed {
         paths: vec![rig.tree.path("other/p.flac"), rig.tree.path("music/b.flac")],

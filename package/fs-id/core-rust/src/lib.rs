@@ -122,3 +122,6 @@ pub use the_answer_about_mount_points::{
     MountPointsError,
     Unanswered,
 };
+/// The one hang limit every test waits under.
+#[cfg(test)]
+mod time_limits_for_tests;
