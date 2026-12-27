@@ -942,9 +942,8 @@ fn a_hanging_reader_keeps_nobody_from_reading() {
 fn a_reader_that_ends_early_lets_the_others_go_on() {
     let file = invented_song();
     let card = Card::counting();
-    let turns = Arc::new(
-        ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(A_HANG.saturating_mul(2)),
-    );
+    let turns =
+        Arc::new(ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(A_HANG.saturating_mul(2)));
 
     let baseline_card = Card::counting();
     let baseline_turns = Arc::new(ReadingTurns::new(A_HANG));
@@ -1147,8 +1146,7 @@ fn a_fast_drive_with_a_slow_decoder_lets_others_go_on_and_keeps_pieces_together(
         .expect("the paused reader ends");
 
     let grouping_card = Card::counting();
-    let grouping_turns =
-        Arc::new(ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(A_HANG));
+    let grouping_turns = Arc::new(ReadingTurns::new(A_HANG.saturating_mul(2)).with_moment(A_HANG));
     read_songs_with(
         &grouping_card,
         &file,

@@ -35,17 +35,6 @@ use std::thread;
 /// ```
 use std::time::Duration;
 
-/// Imports the crate's hang limit.
-/// What:
-///     `A_HANG` is how long a test waits for something that has to come.
-/// Why:
-///     The test shares the crate's limit for waits that have to come.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { A_HANG } from '../time_limits_for_tests';
-/// ```
-use crate::time_limits_for_tests::A_HANG;
 /// Imports the readiness wait under test.
 /// What:
 ///     `wait_for_registration` is the bounded wait whose timeout must not join the thread.
@@ -57,6 +46,17 @@ use crate::time_limits_for_tests::A_HANG;
 /// import { waitForRegistration } from './drop_target_server';
 /// ```
 use super::wait_for_registration;
+/// Imports the crate's hang limit.
+/// What:
+///     `A_HANG` is how long a test waits for something that has to come.
+/// Why:
+///     The test shares the crate's limit for waits that have to come.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../time_limits_for_tests';
+/// ```
+use crate::time_limits_for_tests::A_HANG;
 
 /// What:
 ///     `a_thread_that_does_not_answer_does_not_hold_the_start` checks that a silent thread

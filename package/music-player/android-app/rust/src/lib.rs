@@ -287,12 +287,12 @@ mod music_folder_cache_tests;
 /// Host test of the write the owner makes while measuring runs.
 #[cfg(test)]
 mod music_folder_writes_while_measuring_tests;
-/// The one hang limit every host test waits under.
-#[cfg(test)]
-mod time_limits_for_tests;
 /// Whether an opened file is one the engine can start (`opening_probe.rs`).
 #[cfg(any(target_os = "android", test))]
 mod opening_probe;
+/// The one hang limit every host test waits under.
+#[cfg(test)]
+mod time_limits_for_tests;
 
 /// The check that no test of this crate is left out of the host's test run.
 #[cfg(test)]
