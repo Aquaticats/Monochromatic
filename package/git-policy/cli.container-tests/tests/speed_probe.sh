@@ -4,8 +4,8 @@ set -euo pipefail
 ROOT=$(pwd)
 WRAPPER="$ROOT/package/git-policy/cli/target/debug/monochromatic-git-policy-cli"
 COUNTER="$ROOT/package/test-harness/core/src/count-disk-work-for-a-test-in-another-language.ts"
-NODE_BIN=$(command -v node)
 PARSER="$ROOT/package/git-policy/cli.container-tests/tests/speed_parse_counts.py"
+NODE_BIN=$(command -v node)
 SCRATCH="${HOME}/temp/agent/speed-probe-$$"
 RUNROOT="/run/gp-$$"
 mkdir -p "$SCRATCH" "$RUNROOT"
@@ -15,6 +15,13 @@ cargo fetch --locked --manifest-path package/git-policy/cli.container-tests/Carg
 pants --no-pantsd export-codegen //package/git-policy/cli:native.build >/dev/null
 
 printf '[maintenance]\n\tauto = false\n' > "$SCRATCH/gitconfig"
+
+instance_of() {
+  python3 -c 'import os,sys; p=os.path.realpath(sys.argv[1]).encode(); h=0x6c62272e07bb014262b821756295c58d; prime=0x0000000001000000000000000000013b
+for b in p:
+    h ^= b; h = (h * prime) & ((1 << 128) - 1)
+print(f"{h:032x}")' "$1"
+}
 
 make_repo() {
   local repo="$1" files="$2" branches="$3" worktrees="$4"
@@ -51,8 +58,10 @@ count_run() {
       "$NODE_BIN" "$COUNTER" --what "$label" --folder "$repo" --must-open "$repo/.git/HEAD" -- "$@" \
       >"$SCRATCH/counter-$label.out" 2>"$err" || true
   )
-  echo "$label $(python3 "$PARSER" < "$err")"
-  sed -n '1,8p' "$err" | sed 's/^/  ERR /'
+  local result
+  result=$(python3 "$PARSER" < "$err")
+  echo "$label $result"
+  if [[ "$result" == *"opens=0 "* ]]; then sed -n '1,10p' "$err" | sed 's/^/  ERR /'; fi
 }
 
 run_case() {
@@ -75,9 +84,14 @@ run_case() {
         fi
       else
         if [ "$arm" = wrapper ]; then
-          count_run "$command-$name-$arm" "$repo" "$runtime" "$home" bash -ec 'cd "$1"; "$2" commit --quiet --message=update -- file-00001; rc=$?; "$2" monochromatic-git-policy-cli service stop >/dev/null 2>&1 || true; exit $rc' _ "$repo" "$WRAPPER"
+          local instance socket journal
+          instance=$(instance_of "$repo/.git")
+          socket="$runtime/monochromatic-git-policy-cli/$instance.sock"
+          journal="$SCRATCH/journal-$command-$name-$arm"
+          mkdir -p "$journal"
+          count_run "$command-$name-$arm" "$repo" "$runtime" "$home" /bin/bash -ec 'cd "$1"; "$2" monochromatic-git-policy-cli service run --journal "$4" --instance "$5" --path "$3" --idle-seconds 60 >/dev/null 2>&1 & svc=$!; for _ in $(seq 1 100); do test -S "$3" && break; sleep 0.05; done; sleep 0.2; "$2" commit --quiet --message=update -- file-00001; rc=$?; "$2" monochromatic-git-policy-cli service stop >/dev/null 2>&1 || true; wait $svc || true; exit $rc' _ "$repo" "$WRAPPER" "$socket" "$journal" "$instance"
         else
-          count_run "$command-$name-$arm" "$repo" "$runtime" "$home" bash -ec 'cd "$1"; exec /usr/bin/git commit --quiet --message=update -- file-00001' _ "$repo"
+          count_run "$command-$name-$arm" "$repo" "$runtime" "$home" /usr/bin/git commit --quiet --message=update -- file-00001
         fi
       fi
     done
