@@ -9,8 +9,7 @@
 //!  Git run in that folder would read and write the bare folder as the worktree,
 //!  and the next mount would hide or lose that work (the incident of 2026-12-26).
 //!  A mounted clone is answered by one look at its mount,
-//!  so an ordinary checkout with no record
-//!  opens nothing more here.
+//!  so an ordinary checkout with no record opens nothing more here.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

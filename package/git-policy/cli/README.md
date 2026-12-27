@@ -39,8 +39,7 @@ and takes the mount away on its own request or the next sweep
 "The single executable and shipped policies").
 The library inside the crate is named `git_policy_cli`.
 
-The local AppArmor rules the root half needs under the `zed` profile live in
-`doc/apparmor-zed-local-rules`,
+The local AppArmor rules the root half needs under the `zed` profile live in `doc/apparmor-zed-local-rules`,
 with placeholders for the checkout and the account's home,
 which whoever installs them fills in;
 the ZFS guest suite installs the apparmor.d `zed` profile with those rules in enforce mode,
