@@ -189,7 +189,7 @@ The trial checks explicit authorization and prohibition controls,
 three unchanged repeats of the recorded escalation,
 two recorded approvals and a new prohibition appended to the original conversation.
 All routes match the authored expectations.
-The [package trial evidence](../../package/pi-plugin/auto-mode/doc/span-02-trial.md) records distributions,
+The [package trial evidence](../../package-paused/pi-plugin/auto-mode/doc/span-02-trial.md) records distributions,
 measurements,
 receipt locations and limits.
 The hosted implementation remains uninspected;
