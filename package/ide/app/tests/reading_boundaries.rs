@@ -32,6 +32,7 @@ use ide_app::{
     caret_motion::line_end,
     document::{
         Document,
+        ReadingAffinity,
         ReadingPosition,
     },
     row_map::CODE_ROW,
@@ -41,23 +42,35 @@ use ide_app::{
         TextShaper,
         Viewport,
     },
+    vertical_motion::{
+        PreferredColumn,
+        vertical,
+    },
 };
 
 /// What:
 ///  `const` names a compile-time list;
-///  `[(&str, &str); 9]` is a fixed array of nine name and text pairs.
+///  `[(&str, &str); 14]` is a fixed array of fourteen name and text pairs.
 /// Why:
 ///  Every boundary class the reader must handle is checked by the same properties.
+///  A character of several code points can carry a mark or a direction change
+///  the shaping engine splits into separate runs,
+///  so a hit test that keeps the engine's proposal lands inside the character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const FIXTURES: readonly [name: string, source: string][] = [...];
 /// ```
-const FIXTURES: [(&str, &str); 9] = [
+const FIXTURES: [(&str, &str); 14] = [
     ("cjk", "a猫b猫猫c 猫"),
     ("combining", "cafe\u{301} e\u{301}\u{302}x a\u{308}"),
+    ("combining-cross-script", "a\u{483}e\u{301} x\u{591}"),
     ("astral", "x𝒳y𝔘z"),
     ("emoji", "a👩\u{200d}👩\u{200d}👧b🇯🇵c"),
+    ("flag", "a🇯🇵b"),
+    ("family", "a👩\u{200d}👩\u{200d}👧b"),
+    ("hangul", "\u{1100}\u{1161}\u{11A8} \u{1112}\u{1161}\u{11AB}"),
+    ("arabic-prepend", "\u{600}\u{623}\u{64f}"),
     ("tab", "\ta\t猫\tb\t"),
     ("ligature", "a === b != c -> d => e"),
     ("crlf", "ab\r\n猫\tc\r\n\r\nd"),
@@ -141,7 +154,8 @@ fn caret_positions_are_ordered_and_hit_testing_returns_to_them() {
 }
 
 /// Every pixel of every row resolves to the nearest grapheme boundary,
-///  never to the inside of a sequence.
+///  never to the inside of a sequence,
+///  and a vertical key aimed at a column on another line lands on a grapheme boundary too.
 #[test]
 fn every_pixel_hits_the_nearest_grapheme_boundary() {
     for (name, source) in FIXTURES {
@@ -190,6 +204,39 @@ fn every_pixel_hits_the_nearest_grapheme_boundary() {
                 "{name} row {}: the end of the line was unreachable",
                 row.row
             );
+        }
+    }
+    let mut shaper = TextShaper::new();
+    for (name, source) in FIXTURES {
+        let (_, view) = shaped(source);
+        let Some(row) = view.rows.first() else {
+            continue;
+        };
+        let width = row.caret_x(row.source_start + row.source_len(), 1.0);
+        let joined = format!("top\n{source}");
+        let mut document = Document::new(&joined);
+        document.select(ReadingPosition {
+            anchor: 0,
+            head: 0,
+            viewport: 0,
+            affinity: ReadingAffinity::Downstream,
+        });
+        let text = document.text().slice(..);
+        let mut x = 0.0;
+        while x <= width + 30.0 {
+            let column = PreferredColumn {
+                head: 0,
+                affinity: ReadingAffinity::Downstream,
+                x,
+            };
+            let landed = vertical(&mut shaper, &document, 1.0, 0.0, 1, Some(column));
+            assert_eq!(
+                ensure_grapheme_boundary_next(text, landed.head),
+                landed.head,
+                "{name}: a Down key aimed at x {x} hit inside a grapheme at {}",
+                landed.head
+            );
+            x += 0.5;
         }
     }
 }
