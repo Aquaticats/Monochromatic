@@ -1,6 +1,6 @@
 # Which public test files Symphonia 0.6.1 refuses or decodes differently
 
-State of 2026-12-26T23:07:00-05:00.
+State of 2026-12-26T23:45:27-05:00.
 **Written by Claude**.
 
 This page records a search for files that Symphonia refuses or decodes wrongly
@@ -225,9 +225,15 @@ One file changed result:
 No other file in the 342 changed its answer,
 frame count,
 or skipped-packet count.
-The 32-bit FLAC file still decodes to different samples on main
-(maximum absolute difference 1.01677,
-RMS difference 0.07745 against the reference decode).
+The 32-bit FLAC file still decodes to different samples on main:
+303,502 of 1,031,154 interleaved samples differ from the reference decode,
+maximum absolute difference 1.01677,
+RMS difference 0.07745.
+Open upstream issue #692,
+issue #585,
+and pull request #587 cover that 32-bit stereo FLAC fault;
+[the FLAC troubleshooting page][flac-page] records the two faults and a
+prototype patch.
 
 ## Symphonia is wrong or lacks a valid feature
 
@@ -294,6 +300,11 @@ open issue #678 reports the header-stripping half on 0.6.1 and `main`,
 with `test3.mkv` as its reproduction,
 and open pull request #691 is the fix under review.
 No issue was found for algorithm 2 or for the FLAC channel-layout file.
+A free-format MP3 in Matroska also answers
+`decode error: unsupported feature: mpa: free bit-rate is not supported`
+without any ContentEncoding,
+and FFmpeg 6.1.1 exits 69 with `Header missing` and writes 0 frames on it;
+so that answer alone is not safe as a refusal-list key.
 The web page for this case is
 [the ContentEncodings troubleshooting page](../troubleshooting/symphonia-ignores-matroska-content-encodings.md).
 
@@ -304,29 +315,52 @@ File:
 Symphonia reports success,
 515,577 frames at 44.1 kHz stereo,
 and writes different PCM from FFmpeg and from the reference decoder.
-Maximum absolute difference is 1.01677,
-RMS difference is 0.07745,
+Of 1,031,154 interleaved samples,
+303,502 differ from the reference on `main` at `a0fded45`;
+maximum absolute difference is 1.01677,
+RMS difference 0.07745,
 with no length difference.
+Only 97 differ by exactly 2^31.
 The reference `flac` 1.4.3 decoder and FFmpeg agree bit for bit.
-The first wrong sample is frame 16384,
+The first wrong frame is 16384,
 where the file switches from `INDEPENDENT` to `MID_SIDE` stereo with LPC
 order 5.
-Symphonia 0.6.1 reads the side subframe with `bits_per_sample + 1`
-([`decoder.rs:202`][flac-dec-side]),
-reconstructs mid-side in 32-bit integers at
-[`decoder.rs:38-77`][flac-midside],
-and adds each LPC prediction to the sample in `i32` at
-[`decoder.rs:716-735`][flac-lpc].
-For 32-bit samples with predictors whose intermediate sums leave the 32-bit
-range,
-those additions wrap.
+
+**Written by Claude**:
+there are two independent faults in the decoder,
+not the predictor wrapping an earlier reading blamed.
+First,
+`decorrelate_mid_side` at
+[`decoder.rs:71-74` on main][flac-decorrelate-main]
+computes `(*m << 1)` and the two additions in `i32`,
+so 32-bit mid samples at or beyond half full scale lose the top bit.
+A patch that only widens that combine to `i64` changes 1,331 samples of
+`uncommon/05` by exactly 2^31 and leaves 303,405 wrong.
+Second,
+the side subframe is 33 bits wide for a 32-bit stream,
+as RFC 9639 Section 4.2 requires one extra bit
+([RFC 9639, section 4.2][rfc9639-decorrelation]),
+but it is read with `bits_per_sample + 1` into `i32` at
+[`decoder.rs:201-215` on main][flac-side-main]
+through `read_bits_leq32`.
+In a debug build that panics at `bit.rs:569`;
+in release it truncates side samples.
+The full prototype patch on
+[the FLAC troubleshooting page][flac-page]
+decodes the side channel in `i64`,
+makes `uncommon/05` and the invented 32-bit mid-side fixture bit-exact,
+leaves all other FLAC testbench files unchanged,
+and keeps 16-bit and 24-bit decode speed inside run-to-run noise.
 RFC 9639 allows 4 to 32 bits per sample in Section 1 and lists 32 bits in
 Section 9.1.4
 ([RFC 9639, section 9.1.4][rfc9639-bitdepth]),
 and its Appendix A says decoders must choose data types large enough not to
 overflow
 ([RFC 9639, appendix A.1][rfc9639-numerics]).
-The file stays wrong on `main` at `a0fded45`.
+The file stays wrong on `main` at `a0fded45`;
+open issue #692,
+issue #585,
+and pull request #587 report and fix the 32-bit side channel.
 The reference testbench README lists it as a 32-bit uncommon file.
 
 ### FLAC STREAMINFO sample rates above 655350 Hz are refused
@@ -771,30 +805,41 @@ D190 requires the format,
 the exact words Symphonia answers with,
 and a page that proves the file is valid or that the missing entry is not
 needed.
+The owner on 2026-12-26 added that the FLAC 32-bit wrong decode sits on the
+list keyed by what the file says of itself
+(format FLAC,
+32 bits per sample)
+and not by an error,
+because Symphonia reports success while writing wrong samples.
 **Written by Claude**:
 the following entries meet that bar for the player's installed FFmpeg path
 and are recommended for its list:
 
-1. Format FLAC.
+1. Format FLAC,
+   32 bits per sample.
+   Answer:
+   none;
+   Symphonia reports success with wrong samples on 0.6.1 and `main`
+   at `a0fded45`.
+   File:
+   `flac-test-files/uncommon/05 - 32bps audio.flac`,
+   and the invented companion fixture on the FLAC page.
+   Proof:
+   [the FLAC troubleshooting page][flac-page].
+   Note:
+   the player has to check the file's own format and bit depth before or
+   after decoding;
+   there is no error answer to key on.
+2. Format FLAC.
    Answer:
    `decode error: malformed stream: flac: stream sample rate out of bounds`.
    File:
    `uncommon/06 - samplerate 768kHz.flac`.
    Proof:
-   the FLAC page named under "FLAC STREAMINFO sample rates".
+   the FLAC troubleshooting page.
    Note:
    mended on Symphonia `main` at `a0fded45`,
    so this entry is for 0.6.1 only.
-2. Format Matroska.
-   Answer:
-   `decode error: unsupported feature: mpa: free bit-rate is not supported`.
-   File:
-   `matroska-test-files/test_files/test3.mkv`.
-   Proof:
-   the ContentEncodings page named under
-   "Matroska ContentEncodings are ignored".
-   The MP3 track uses Matroska header stripping;
-   FFmpeg exits 0 with no error.
 3. Format Matroska.
    Answer:
    `decode error: malformed stream: mkv: missing Tracks element`.
@@ -824,17 +869,23 @@ and are recommended for its list:
 **Written by Claude**:
 these areas do not belong on the refusal list:
 
-- The FLAC 32-bit wrong decode:
-  there is no error answer to key on,
-  so D190's error-word list cannot route it to FFmpeg.
-  It needs an upstream Symphonia fix or a player check of bit depth 32.
+- Matroska answer
+  `decode error: unsupported feature: mpa: free bit-rate is not supported`:
+  a free-format MP3 in Matroska gives the same words,
+  and FFmpeg 6.1.1 exits 69 with `Header missing` and writes 0 frames on that
+  file.
+  That answer would send a valid file to FFmpeg that FFmpeg cannot read,
+  so `matroska-test-files/test_files/test3.mkv` must not use that entry.
+  The finding is on
+  [the ContentEncodings page](../troubleshooting/symphonia-ignores-matroska-content-encodings.md).
 - The Matroska ContentEncoding LZO file and the FLAC channel-layout file:
   the first decodes silently wrong with no error,
   and the second's player answer
   `unsupported: no packet of the track could be decoded`
   is generic and cannot distinguish it from other silent files.
-  The header-stripping entry above is the safe keys-entry,
-  and upstream pull request #691 fixes all three at the reader.
+  Upstream pull request #691 and issue #678 cover all three header-stripping
+  files at the reader;
+  no error answer from this family is a safe list entry on its own today.
 - Codec features Symphonia lacks:
   AAC Program Config Element,
   ER AAC ELD,
@@ -868,15 +919,19 @@ The raw results are in the task scratch folder,
 `analyze.py`,
 `final_checks.py`,
 `oggcheck.py`,
-and `check_wav.py`.
+`check_wav.py`,
+`make-invented-32bit-flac.py`,
+`invented-32bit-midside.flac`,
+and `make_mp3_mka.py`.
+The prototype 32-bit FLAC patch is beside the FLAC page at
+`doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.patch`.
 
 Links to Symphonia 0.6.1 source use commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`;
 links to `main` use commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a`.
 
 [flac-rate-061]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-common/src/xiph/audio/flac/mod.rs#L147-L151
-[flac-dec-side]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-bundle-flac/src/decoder.rs#L202
-[flac-midside]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-bundle-flac/src/decoder.rs#L38-L77
-[flac-lpc]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-bundle-flac/src/decoder.rs#L716-L735
+[flac-decorrelate-main]: https://github.com/pdeljanov/Symphonia/blob/a0fded45fa47152393f544ce1a65fa56c9b3a46a/symphonia-bundle-flac/src/decoder.rs#L71-L74
+[flac-side-main]: https://github.com/pdeljanov/Symphonia/blob/a0fded45fa47152393f544ce1a65fa56c9b3a46a/symphonia-bundle-flac/src/decoder.rs#L201-L215
 [flac-resync]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-bundle-flac/src/demuxer.rs#L181
 [flac-resync-fn]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-bundle-flac/src/parser.rs#L514-L552
 [mkv-schema]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-format-mkv/src/schema.rs#L521-L528
@@ -900,6 +955,7 @@ links to `main` use commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a`.
 [aac-channels]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-codec-aac/src/aac/mod.rs#L87
 [codec-unsupported]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-core/src/codecs/registry.rs#L339
 [isomp4-probe]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-format-isomp4/src/demuxer.rs#L599-L604
+[rfc9639-decorrelation]: https://www.rfc-editor.org/rfc/rfc9639.html#section-4.2
 [rfc9639-bitdepth]: https://www.rfc-editor.org/rfc/rfc9639.html#section-9.1.4
 [rfc9639-streaminfo]: https://www.rfc-editor.org/rfc/rfc9639.html#section-8.2
 [rfc9639-numerics]: https://www.rfc-editor.org/rfc/rfc9639.html#appendix-A.1

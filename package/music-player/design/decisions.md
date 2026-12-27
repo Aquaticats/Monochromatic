@@ -6752,6 +6752,13 @@ What this means in the player (**Written by Claude**):
   Only an answer on this list sends a file to FFmpeg.
   Any other error stays what it is today:
   a damaged file is told as one that cannot be played.
+- Update from the owner on 2026-12-26:
+  "the FLAC 32-bit case moves to the cases for the player's list,
+  keyed by what the file says of itself (format FLAC,
+  32 bits per sample)
+  and not by an error"
+  because Symphonia reports success while writing wrong samples
+  ([the FLAC proof](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md)).
 - It happens without a setting and without a message,
   as with HE-AAC.
 - FFmpeg is the one installed on the computer,
