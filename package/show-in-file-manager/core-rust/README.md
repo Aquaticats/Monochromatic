@@ -44,6 +44,14 @@ the one that already owns the name on the session bus answers,
 and when none does the session bus's activation picks among the installed `.service` files,
 so the player never chooses.
 
+Nautilus 1:46.4-0ubuntu0.2 on a private session bus under a headless Wayland compositor,
+with a folder of two hundred files and one chosen whose name has spaces,
+commas,
+`#` and Japanese signs,
+opened the folder with that hundred-and-first file selected and in view when it was not running.
+With a Nautilus window already open on another folder,
+the same `ShowItems` call opened the song's folder in a focused window with the same file selected and in view.
+
 Inside a Flatpak (`/.flatpak-info` exists) the sandbox may not call `org.freedesktop.FileManager1`.
 The crate instead calls `org.freedesktop.portal.OpenURI.OpenDirectory` on `org.freedesktop.portal.Desktop` with a descriptor to the file,
 the empty parent-window string,
