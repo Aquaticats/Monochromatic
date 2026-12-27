@@ -470,6 +470,23 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
     for name in &names {
         std::fs::write(folder.join(name), b"").expect("a fixture file is written");
     }
+    let debug_file: PathBuf = folder.join(&names[0]);
+    let debug_baseline: Vec<isize> = handles_of(&explorer_windows(&shell));
+    let direct: Result<(), String> = super::select_item(&debug_file);
+    std::thread::sleep(Duration::from_secs(1));
+    let debug_windows: Vec<ExplorerWindow> = explorer_windows(&shell);
+    let mut debug_selected: Vec<String> = Vec::new();
+    for window in &debug_windows {
+        if debug_baseline.contains(&window.handle) {
+            continue;
+        }
+        for path in &window.selected {
+            debug_selected.push(path.clone());
+        }
+    }
+    close_windows_outside(&shell, &debug_baseline);
+    panic!("direct staying thread: {direct:?} selected={debug_selected:?}");
+    #[allow(unreachable_code)]
     let mut chosen: Vec<&String> = Vec::new();
     for kind in 0..NAME_KINDS {
         let first: usize = kind * FILES_PER_NAME_KIND;
