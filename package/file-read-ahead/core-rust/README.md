@@ -64,7 +64,8 @@ fn first_bytes(path: std::path::PathBuf) -> std::io::Result<[u8; 4]> {
   `Failing` that a read of them answers an error at once.
   It never waits for the drive.
   `wake_on_news` names one thread to unpark when a piece arrives or a read fails.
-- `allow` changes the room and whether to read ahead at all.
+- `allow` changes the room and whether to read ahead at all;
+  `set_room_bytes` changes the room alone.
 - `is_whole`,
   `is_spent`,
   `held_bytes` and `stamp` tell what is held,
