@@ -33,8 +33,12 @@
  */
 
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
+import {
+  legShardsOf,
+  MATRIX_KEY_TAIL,
+  RUNS_KEY_LEAD,
+} from './ci-push-checks-status-namespace-legs.ts';
 import type { PushCheck, } from './ci-push-checks-types.ts';
-import { MOST_NAMESPACE_LEGS, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 
 //region The words the answer is written in
 
@@ -62,10 +66,6 @@ const THROUGH_JOB_RESULTS: ReadonlySet<string> = new Set([
 ],);
 
 /**
- The key the plan's answers name one check's decision under.
- */
-const RUNS_KEY_LEAD = 'check-';
-/**
  The key the plan's answers name one check's decision under, as its last part.
  */
 const RUNS_KEY_TAIL = '-runs';
@@ -82,11 +82,7 @@ const REASON_KEY_TAIL = '-reason';
  */
 const OUTCOME_KEY_TAIL = '-outcome';
 /**
- The key the plan's answers name a sharded check's matrix under, as its last part.
- */
-const MATRIX_KEY_TAIL = '-matrix';
-/**
- The checks whose job keeps its last step green on a Namespace machine, so every matrix leg publishes its outcome under a
+ The checks whose job keeps its last step green on a Namespace machine, so each Namespace leg publishes its outcome under a
  name with its shard number instead of one name the last leg would override.
  */
 const LEG_OUTCOME_CHECKS: ReadonlySet<string> = new Set([
@@ -343,100 +339,6 @@ function legOutcomesOf({
 }
 
 /**
- What reading a check's matrix answered: the shard numbers of its Namespace legs, or what could not be read.
- */
-type NamespaceLegsRead =
-  | {
-    readonly read: true;
-    readonly shards: readonly number[];
-  }
-  | {
-    readonly read: false;
-    readonly problem: string;
-  };
-
-/**
- The shard numbers the plan's matrix marks as Namespace legs for a check.
-
- @param input - the plan's answers and every job's own answer
-
- @param id - the check's id
-
- @returns each Namespace leg's shard number, or what could not be read
-
- @example
- ```ts
- legShardsOf({ input, id: 'rust-tests' }); // { read: true, shards: [1, 2] }
- ```
- */
-function legShardsOf({
-  input,
-  id,
-}: {
-  readonly input: StatusInput;
-  readonly id: string;
-},): NamespaceLegsRead {
-  /**
-   The plan's matrix text for this check.
-   */
-  const text = input.plan[`${RUNS_KEY_LEAD}${id}${MATRIX_KEY_TAIL}`];
-  if (text === undefined) return {
-    read: false,
-    problem: `the plan wrote no check-${id}-matrix`,
-  };
-  try {
-    /**
-     The matrix as the plan wrote it.
-     */
-    const parsed: unknown = JSON.parse(text,);
-    if (!Array.isArray(parsed,)) return {
-      read: false,
-      problem: `the plan's check-${id}-matrix is not a JSON list`,
-    };
-    /**
-     The Namespace legs' shard numbers read so far.
-     */
-    const shards: number[] = [];
-    for (const leg of parsed as readonly unknown[]) {
-      if (((typeof leg) !== 'object')
-        || (leg === null)
-        || (!('namespace' in leg))
-        || (!('shard' in leg))) continue;
-      /**
-       Whether this leg runs on a Namespace machine, as the matrix wrote it.
-       */
-      const namespace: unknown = leg.namespace;
-      if (namespace !== true) continue;
-      /**
-       The shard number this leg names, as the matrix wrote it.
-       */
-      const shard: unknown = leg.shard;
-      if (((typeof shard) !== 'number')
-        || (!Number.isSafeInteger(shard,))
-        || (shard < 1)) return {
-        read: false,
-        problem: `a Namespace leg of check-${id}-matrix names no shard number`,
-      };
-      shards.push(shard,);
-    }
-    if (shards.length > MOST_NAMESPACE_LEGS) return {
-      read: false,
-      problem: `its matrix names ${String(shards.length,)} Namespace legs, more than the ${String(MOST_NAMESPACE_LEGS,)} the workflow publishes outcomes for`,
-    };
-    return {
-      read: true,
-      shards,
-    };
-  }
-  catch (error) {
-    return {
-      read: false,
-      problem: `the plan's check-${id}-matrix could not be read: ${String(error,)}`,
-    };
-  }
-}
-
-/**
  The conclusion the job that carries one check reported, or an empty string when the input names no such job.
 
  @param input - the plan's answers and every job's own answer
@@ -521,7 +423,7 @@ export function reportOf({
      The plan's matrix read for this check's Namespace legs.
      */
     const legs = legShardsOf({
-      input,
+      plan: input.plan,
       id: check.id,
     },);
     if (!legs.read) {
