@@ -213,9 +213,9 @@ fn matroska_seek_probe() {
                 )
                 .expect("the film opens");
             let mut holder: Option<Box<dyn FormatReader>> = Some(opened);
-            let duration = container_duration_secs(holder.as_ref().expect("a reader"))
+            let duration = container_duration_secs(holder.as_ref().expect("a reader").as_ref())
                 .expect("a film duration");
-            let format = holder.as_ref().expect("a reader");
+            let format = holder.as_ref().expect("a reader").as_ref();
             let track = format
                 .tracks()
                 .iter()
