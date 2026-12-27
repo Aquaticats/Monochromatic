@@ -729,7 +729,6 @@ object SessionStore {
                     session = session,
                     keepLockedSelection = keepLockedSelection,
                     sealedEncoded = null,
-                    sealingFailed = false,
                 )
                 saveAwait.signalAll()
                 return
@@ -746,7 +745,6 @@ object SessionStore {
                     session = session,
                     keepLockedSelection = keepLockedSelection,
                     sealedEncoded = cached.sealedText,
-                    sealingFailed = false,
                 )
                 saveAwait.signalAll()
                 return
@@ -911,19 +909,18 @@ object SessionStore {
     // ```ts
     // function processCapturedSave(capture: CapturedSave): void {
     //   try {
-    //     let sealedEncoded = null; let sealingFailed = false;
+    //     let sealedEncoded = null;
     //     if (capture.session.selected !== null || capture.session.selectedDisplay !== null) {
     //       const payload = selectionPayload(
     //         capture.session.selected, capture.session.selectedDisplay, capture.session.selectedGain,
     //       );
     //       const bytes = sealBytes(capture.context, utf8(payload));
     //       sealedEncoded = bytes === null ? null : base64(bytes);
-    //       sealingFailed = sealedEncoded === null;
     //     }
     //     saveLock.lock();
     //     try {
     //       if (capture.sequence !== latestSaveSequence) return;
-    //       writeSession(capture.context, capture.session, capture.keepLockedSelection, sealedEncoded, sealingFailed);
+    //       writeSession(capture.context, capture.session, capture.keepLockedSelection, sealedEncoded);
     //     } finally { saveLock.unlock(); }
     //   } catch (error) {
     //     Log.w(LOG_TAG, "session save failed", error);
@@ -946,8 +943,6 @@ object SessionStore {
         val failure: Throwable? = runCatching {
             /** Base64 sealed selection with its optional gain, or null when nothing is selected or sealing failed. */
             var sealedEncoded: String? = null
-            /** Whether the capture named a track that could not be sealed, so the stored selection stays. */
-            var sealingFailed: Boolean = false
             /**
              * What: `val needsSeal: Boolean` checks whether this capture names a track whose selection must be
              * sealed into the stored record.
@@ -968,9 +963,7 @@ object SessionStore {
                 )
                 /** Sealed bytes from the cache actor, or null when no unlocked generation can seal them. */
                 val sealedBytes: ByteArray? = sealBytes(capture.context, payload.toByteArray(Charsets.UTF_8))
-                if (sealedBytes == null) {
-                    sealingFailed = true
-                } else {
+                if (sealedBytes != null) {
                     sealedEncoded = android.util.Base64.encodeToString(sealedBytes, android.util.Base64.NO_WRAP)
                     cachedSealedSelection = SealedSelection(payload = payload, sealedText = sealedEncoded)
                 }
@@ -985,7 +978,6 @@ object SessionStore {
                     session = capture.session,
                     keepLockedSelection = capture.keepLockedSelection,
                     sealedEncoded = sealedEncoded,
-                    sealingFailed = sealingFailed,
                 )
             } finally {
                 saveLock.unlock()
@@ -996,15 +988,16 @@ object SessionStore {
         }
     }
 
-    // What:     `private fun writeSession(context, session, keepLockedSelection, sealedEncoded, sealingFailed)` writes
+    // What:     `private fun writeSession(context, session, keepLockedSelection, sealedEncoded)` writes
     //           the captured values to the preference file with `apply()`.
     // Why:      `apply()` updates the in-memory map at once and lets Android finish the disk write before a lifecycle
     //           transition completes, so no calling thread waits for the disk; caller holds `saveLock`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function writeSession(context, session, keepLockedSelection, sealedEncoded, sealingFailed): void {
-    //   const keepStored = sealedEncoded === null && (keepLockedSelection || sealingFailed)
+    // function writeSession(context, session, keepLockedSelection, sealedEncoded): void {
+    //   const keepStored = sealedEncoded === null && keepLockedSelection
+    //     && session.selected === null && session.selectedDisplay === null
     //     && prefs(context).contains(KEY);
     //   prefs(context).edit { /* session keys only */ }.apply();
     // }
@@ -1015,17 +1008,17 @@ object SessionStore {
         session: Session,
         keepLockedSelection: Boolean,
         sealedEncoded: String?,
-        sealingFailed: Boolean,
     ) {
-        // What:     `val keepStored: Boolean` keeps the stored sealed selection and its saved position when
-        //           no new selection could be sealed.
-        // Why:      A locked cache cannot open its saved selection, and a save of the plain values must not overwrite
-        //           the selected track's saved second with the empty engine position.
+        // What:     `val keepStored: Boolean` keeps the stored sealed selection and its saved position only when
+        //           this save names no track and a locked cache could not open the saved selection.
+        // Why:      A save of plain values after a locked load must not overwrite the stored track and its second;
+        //           a track that could not be sealed must not bring back an older stored track instead.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const keepStored = sealedEncoded === null && prefs.contains("selected_sealed")
-        //   && (keepLockedSelection || sealingFailed);
+        // const keepStored = sealedEncoded === null && keepLockedSelection
+        //   && session.selected === null && session.selectedDisplay === null
+        //   && prefs.contains("selected_sealed");
         // ```
         // What:     `val hasStoredSelection: Boolean` checks whether the preferences hold a sealed selection record.
         // Why:      the stored record must stay untouched when this save keeps an unresolved stored selection.
@@ -1038,11 +1031,10 @@ object SessionStore {
         val hasStoredSelection: Boolean = prefs(context).contains(KEY_SELECTED_SEALED)
         /** Whether the store holds a selection this save must leave in place. */
         val keepStored: Boolean = sealedEncoded == null &&
-            (keepLockedSelection || sealingFailed) &&
+            keepLockedSelection &&
+            session.selected == null &&
+            session.selectedDisplay == null &&
             hasStoredSelection
-        if (sealingFailed) {
-            Log.w(LOG_TAG, "could not seal the selected track; keeping the stored selection")
-        }
         prefs(context).edit {
             if (sealedEncoded != null) {
                 putString(KEY_SELECTED_SEALED, sealedEncoded)

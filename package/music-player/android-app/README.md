@@ -1027,7 +1027,8 @@ locked for now,
 or unusable because an unlocked cache has no secret opening the bytes.
 `SessionStore.read` keeps the sealed selection bytes apart from the plain values,
 and `SessionStore.save` captures the values on the calling thread and returns at once;
-it keeps a stored sealed selection when the cache stayed locked or sealing failed.
+it keeps a stored sealed selection only when the cache stayed locked and the save names no track,
+while a track whose seal fails drops the older stored selection and saves its own place.
 A locked selection waits off the main thread in `SavedSessionResume.answerAsync`,
 which logs `play request waits for the cached selection to unlock`,
 and ends when the cache unlocks or when the keystore's final answer or shared retry schedule ends it.
@@ -1057,7 +1058,7 @@ Other keys and other start commands post nothing.
 so the library load finishes and `sessionRestored` flips even when the cache stays locked for the retry window or
 the keystore call never returns.
 When the selection is still locked at that moment,
-`SessionStore.save` keeps both the stored sealed selection and its saved position across saves.
+`SessionStore.save` keeps both the stored sealed selection and its saved position across saves that name no track.
 After unlock,
 the saved selection is restored paused at its saved second unless a newer choice or playback exists,
 which logs `library load restored the saved track after the cache unlocked` or
