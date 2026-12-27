@@ -14,6 +14,8 @@
 //! export function callWorksOnThePersonsOwnStorage(arguments: string[]): boolean
 //! ```
 
+/// Import the argument scanner for options that move storage or name a remote.
+use crate::arguments_that_move_storage::arguments_move_storage;
 /// Import the reader of a configuration file named by `CONTAINERS_CONF` or `CONTAINERS_CONF_OVERRIDE`.
 use crate::containers_conf_file_that_moves_storage::containers_conf_moves_storage;
 /// Import the four manager XDG folders and the question that asks the manager.
@@ -41,23 +43,6 @@ const FORBIDDEN_ENVIRONMENT_NAMES: [&str; 4] = [
     "CONTAINER_CONNECTION",
     "STORAGE_DRIVER",
     "STORAGE_OPTS",
-];
-
-/// The long options that move or change storage or choose a remote Podman.
-const STORAGE_OPTIONS: [&str; 13] = [
-    "--root",
-    "--runroot",
-    "--imagestore",
-    "--volumepath",
-    "--storage-driver",
-    "--storage-opt",
-    "--tmpdir",
-    "--transient-store",
-    "--module",
-    "--remote",
-    "--url",
-    "--connection",
-    "--identity",
 ];
 
 /// What:
@@ -144,43 +129,6 @@ fn environment_moves_storage(facts: &StorageFacts) -> bool {
                 .any(|name| return bytes == name.as_bytes())
         {
             return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-/// `fn arguments_move_storage(arguments: &[&str]) -> bool` says whether any word is an option that moves
-/// or changes storage or names a remote Podman.
-/// Why:
-/// Podman accepts long options as `--name` and `--name=value`,
-/// and its remote and connection options as the short `-r` and `-c` too;
-/// rejecting an extra call only forgets a checkout,
-/// while missing one could make a pass clean another storage.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function argumentsMoveStorage(arguments: string[]): boolean {
-///   for (const word of arguments) {
-///     if (STORAGE_OPTIONS.some((name) => word === name || word.startsWith(`${name}=`))) return true;
-///     if (word.startsWith('-') && !word.startsWith('--') && /[rc]/.test(word.slice(1))) return true;
-///   }
-///   return false;
-/// }
-/// ```
-fn arguments_move_storage(arguments: &[&str]) -> bool {
-    for word in arguments {
-        for name in STORAGE_OPTIONS {
-            if *word == name || word.starts_with(&format!("{name}=")) {
-                return true;
-            }
-        }
-        if word.starts_with('-') && !word.starts_with("--") && *word != "-" {
-            for character in word.chars().skip(1) {
-                if character == 'r' || character == 'c' {
-                    return true;
-                }
-            }
         }
     }
     return false;
@@ -479,3 +427,8 @@ mod storage_of_the_person_tests;
 #[cfg(test)]
 #[path = "storage_of_the_person_containers_conf_tests.rs"]
 mod storage_of_the_person_containers_conf_tests;
+
+/// The tests of the option words that move storage or name a remote.
+#[cfg(test)]
+#[path = "storage_of_the_person_arguments_tests.rs"]
+mod storage_of_the_person_arguments_tests;

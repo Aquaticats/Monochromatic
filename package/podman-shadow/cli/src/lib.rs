@@ -19,6 +19,8 @@
 #[cfg(not(target_os = "linux"))]
 compile_error!("podman-shadow supports Linux only; other systems are a later change");
 
+/// Reads the argument words of a call and says whether they move storage or name a remote.
+pub mod arguments_that_move_storage;
 /// Runs one program requested by a quirk under a deadline and keeps its answer.
 pub mod bounded_program;
 /// The build stand-in decision and where its global option goes.
