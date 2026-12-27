@@ -9,7 +9,7 @@
  */
 
 import { createHash, } from 'node:crypto';
-import { execFile, } from 'node:child_process';
+import { execFileSync, } from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
@@ -20,7 +20,6 @@ import { homedir, } from 'node:os';
 import {
   join,
 } from 'node:path';
-import { promisify, } from 'node:util';
 
 import {
   describe,
@@ -538,7 +537,7 @@ await describe({
         },);
         const unpushedWorld = await worldOf({},);
         const unpushed = await copyGitRepository({ root: join(ROOT, 'unpushed-git',), },);
-        await promisify(execFile,)(`git`, ['-C', unpushed.work, 'commit', '--allow-empty', '--quiet', '--message', 'local only',], {
+        execFileSync(`git`, ['-C', unpushed.work, 'commit', '--allow-empty', '--quiet', '--message', 'local only',], {
           env: {
             ...process.env,
             GIT_CONFIG_GLOBAL: '/dev/null',
@@ -600,12 +599,11 @@ await describe({
           expect(text,).toContain('mvm-hyper-v-windows-base-bake',);
           expect(text,).toContain('no Windows dev-tools base bake runs',);
           expect(await standInMachines(world.state,),).toEqual([],);
-          let runningBake: unknown;
           await writeFile(
             join(world.baseFolder, 'making-tools.json',),
             JSON.stringify({ fileName: 'x.vhdx', startedAt: new Date().toISOString(), },),
           );
-          runningBake = await runOnce();
+          const runningBake = await runOnce();
           expect(String(runningBake,),).toContain('runs already',);
         },);
       },

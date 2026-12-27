@@ -16,12 +16,12 @@ import type { CommitSource, } from '../run-commit/commit-source.ts';
 /**
  Folder inside a Windows machine a `run-commit` checkout lives in.
  */
-export const WINDOWS_RUN_COMMIT_REPOSITORY_DIR = String.raw`C:\mvm-run-commit\repository`;
+export const WINDOWS_RUN_COMMIT_REPOSITORY_DIR: string = String.raw`C:\mvm-run-commit\repository`;
 
 /**
  Empty global Git configuration file one run gives its checkout and command.
  */
-export const WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH = String.raw`C:\mvm-run-commit\gitconfig`;
+export const WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH: string = String.raw`C:\mvm-run-commit\gitconfig`;
 
 //endregion Constants
 

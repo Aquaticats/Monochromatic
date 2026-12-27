@@ -420,8 +420,58 @@ so a failed recipe ends the bake at once with those lines instead of waiting for
 `run-commit` installs the workspace dependencies only when its command names a package or a pinned tool,
 as the other backends do;
 a command that names neither starts no workspace install.
-`run-commit` boots a Linux machine;
-`--image windows` is not accepted by it.
+`run-commit` without `--image` boots a Linux machine;
+with `--image windows` it boots a Windows machine,
+as the next section says.
+
+#### Windows `run-commit` on Hyper-V
+
+With the `hyper-v` backend and `--image windows`,
+`mvm --backend hyper-v --host <alias> run-commit --image windows [--vcpus N] [--memory GIB] [--pull <file>] -- '<command>'`
+runs one command line in a checkout of the worktree's pushed commit on a fresh Windows machine made from the Windows dev-tools base.
+Before any machine is made it refuses uncommitted changes,
+an unpushed commit,
+an empty `--pull` name,
+`--location`,
+`--needs-vm` and `--quota-wait-seconds`,
+another `--image` value,
+and `--image windows` on a backend other than `hyper-v`,
+which it says runs only there.
+`--pull` maps a Windows guest path to its Windows basename in the caller's folder.
+A base without this checkout's Windows dev-tools recipe is refused before a machine is made,
+with a line naming the background unit `mvm-hyper-v-windows-base-bake.service`,
+the manual command `MVM_HYPER_V_WINDOWS_BASE_BAKE_HOST=<alias> mvm --backend hyper-v bake-dev-tools-template`,
+and whether a bake runs already.
+The guest runs a PowerShell setup script that does `git init`,
+`remote add`,
+`fetch --depth=1`,
+`checkout --force --detach`,
+`reset --hard`,
+`clean` and checks that `HEAD` is the named commit,
+with `core.longpaths=true`,
+`core.symlinks=true`,
+`core.autocrlf=false`,
+an empty `GIT_CONFIG_GLOBAL`,
+`GIT_CONFIG_NOSYSTEM=1`,
+`GIT_TERMINAL_PROMPT=0`,
+`GIT_LFS_SKIP_SMUDGE=1` and an empty `GIT_ASKPASS`,
+printing one line with each step's seconds on standard error while it runs,
+and native programs go through the `Invoke-MvmNative` wrapper so PowerShell 5.1 judges them by exit code alone.
+The command phase runs in the checkout with the same Git environment:
+one word is a whole PowerShell line,
+several words are a program with its literal arguments,
+both streams arrive live and its exit status is returned.
+A connection that breaks during the command reports the result as unknown with status 123,
+never 0.
+The machine ends on success,
+failure,
+`Ctrl-C` and a setup refusal,
+and a setup refusal ends with status 125.
+No metrics file is written yet,
+so no run report is emitted from a Windows run,
+and no template is kept between runs.
+Its stand-in tests are in `src/backend/hyper-v/windows-run-commit.unit.test.ts`;
+the latest real-computer state is in `doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
 
 ### Linux machines on the Mac
 
