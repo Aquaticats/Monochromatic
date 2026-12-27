@@ -44,7 +44,7 @@ export const cases: Guard[] = [
   // Stale snapshots: hints and diagnostics are painted only for the displayed file generation and revision.
   {
     name: 'hint-stamp',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/assemble.rs',
     before: 'let labelled = self.labelled == Some(displayed);',
     after: 'let labelled = self.labelled.is_some();',
     integration: 'annotation',
@@ -53,7 +53,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hint-stamp-native',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/assemble.rs',
     before: 'let labelled = self.labelled == Some(displayed);',
     after: 'let labelled = self.labelled.is_some();',
     native: true,
@@ -127,7 +127,7 @@ export const cases: Guard[] = [
   // Hints of one revision accumulate by the line range each answer asked about.
   {
     name: 'hint-range-replaced',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '        for line in stale {\n            self.labels.remove(&line);\n            self.placed.remove(&line);\n        }\n',
     after: '',
     integration: 'annotation',
@@ -136,7 +136,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hint-revision-dropped',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '            self.labels.clear();\n            self.placed.clear();\n',
     after: '',
     integration: 'annotation',
@@ -146,7 +146,7 @@ export const cases: Guard[] = [
   // Space held across a reload: for one text only, hint space until hints for the line arrive, all of it until its time.
   {
     name: 'held-text-only',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/assemble.rs',
     before: 'if self.held_for == Some(displayed) {',
     after: 'if self.held_for.is_some() {',
     integration: 'annotation',
@@ -155,7 +155,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hint-space-released',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: '            if asked.contains(&part.line) {\n                part.hints = 0.0;\n            }\n',
     after: '',
     integration: 'annotation',
@@ -164,7 +164,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hold-expiry',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/hints.rs',
     before: 'let due = match self.held_until {\n            Some(until) => now >= until,\n            None => false,\n        };',
     after: 'let due = false;',
     integration: 'annotation',
@@ -230,8 +230,8 @@ export const cases: Guard[] = [
   {
     name: 'message-cap',
     file: 'src/virtual_row.rs',
-    before: 'if total > MESSAGE_ROWS && index + 1 == MESSAGE_ROWS {',
-    after: 'if false {',
+    before: 'if rows.len() <= MESSAGE_ROWS {',
+    after: 'if true {',
     integration: 'virtual_row',
     test: 'a_runaway_message_is_cut_and_counts_what_is_left_out',
     failure: equality
@@ -285,8 +285,8 @@ export const cases: Guard[] = [
   {
     name: 'rebase-frame',
     file: 'src/native/render.rs',
-    before: '            shaped, row_map, ..\n        } = &mut *current;\n        if let Some(view) = shaped.as_mut()\n            && view.rebase(row_map)\n        {\n            matches_changed = true;\n        }\n    } else if measured_here.is_none() && same_inputs',
-    after: '            shaped, row_map, ..\n        } = &mut *current;\n        if let Some(view) = shaped.as_mut()\n            && false\n        {\n            matches_changed = true;\n        }\n    } else if measured_here.is_none() && same_inputs',
+    before: '        let State {\n            shaped,\n            row_map,\n            ..\n        } = &mut *current;\n        if let Some(view) = shaped.as_mut()\n            && view.rebase(row_map)\n        {\n            matches_changed = true;\n        }\n    } else if measured_here.is_none() && same_inputs && current.scroll_wanted == Some(requested) {',
+    after: '        let State {\n            shaped,\n            row_map,\n            ..\n        } = &mut *current;\n        if let Some(view) = shaped.as_mut()\n            && false\n        {\n            matches_changed = true;\n        }\n    } else if measured_here.is_none() && same_inputs && current.scroll_wanted == Some(requested) {',
     native: true,
     test: 'rows_arriving_above_the_view_move_no_visible_pixel',
     failure: 'a visible pixel moved when'
@@ -394,7 +394,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'blocks-take-their-height',
-    file: 'src/native/rows.rs',
+    file: 'src/native/rows/rebuild.rs',
     before: 'raised.push((block.line, block.height()));',
     after: 'raised.push((block.line, 0.0));',
     native: true,
@@ -432,7 +432,7 @@ export const cases: Guard[] = [
   // Soft wrap: hints are packed against the broken line and held inside the text area, messages break to it.
   {
     name: 'hint-broken-line',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/assemble.rs',
     before: 'Some(width) => shaper.wrapped_row(document, line, scale, width),',
     after: 'Some(_) => shaper.row(document, line, scale),',
     integration: 'wrap_annotations',
@@ -441,7 +441,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'hint-width-repack',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/assemble.rs',
     before: '                let repack = match self.placed.get(&line) {\n                    None => true,\n                    Some(known) => known.wrap != wrap && focus.contains(&line),',
     after: '                let repack = match self.placed.get(&line) {\n                    None => true,\n                    Some(_) => false,',
     integration: 'wrap_annotations',
@@ -468,7 +468,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'message-break',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/message_rows.rs',
     before: 'if !(own + widths[index] <= limit) {',
     after: 'if false {',
     integration: 'wrap_annotations',
@@ -477,7 +477,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'message-rebreak',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/assemble.rs',
     before: '                        let refit = match self.wrapped.get(&line) {\n                            None => true,\n                            Some(known) => known.wrap != wrap && focus.contains(&line),',
     after: '                        let refit = match self.wrapped.get(&line) {\n                            None => true,\n                            Some(_) => false,',
     integration: 'wrap_annotations',
@@ -486,7 +486,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'message-measured-once',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/assemble.rs',
     before: 'let widths = match self.natural.entry(line) {',
     after: 'self.natural.remove(&line);\n                            let widths = match self.natural.entry(line) {',
     integration: 'wrap_annotations',
@@ -495,9 +495,9 @@ export const cases: Guard[] = [
   },
   {
     name: 'message-cap-broken',
-    file: 'src/annotation/blocks.rs',
-    before: 'if end - first > MESSAGE_ROWS {',
-    after: 'if false {',
+    file: 'src/virtual_row.rs',
+    before: 'if rows.len() <= MESSAGE_ROWS {',
+    after: 'if true {',
     integration: 'wrap_annotations',
     test: 'a_message_keeps_its_row_cap_at_a_narrow_width',
     failure: 'the cap holds after the rows are broken'
@@ -522,7 +522,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'discarded-tile-asked-again',
-    file: 'src/native/tile.rs',
+    file: 'src/native/tile/applied.rs',
     before: '        if remapped || wanted {',
     after: '        if remapped {',
     native: true,
@@ -531,7 +531,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'repack-in-focus-only',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/assemble.rs',
     before: 'if repack {',
     after: 'if repack || self.placed.get(&line).is_some_and(|known| return known.wrap != wrap) {',
     integration: 'wrap_annotations',
@@ -540,7 +540,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'refit-in-focus-only',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/assemble.rs',
     before: 'if refit {',
     after: 'if refit || self.wrapped.get(&line).is_some_and(|known| return known.wrap != wrap) {',
     integration: 'wrap_annotations',
@@ -549,7 +549,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'stale-packing-dropped',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/assemble.rs',
     before: '        if !labelled {\n            self.placed.clear();\n        }\n',
     after: '',
     integration: 'wrap_annotations',
@@ -558,7 +558,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'stale-flag-in-key',
-    file: 'src/native/rows.rs',
+    file: 'src/native/rows/rebuild.rs',
     before: '        current\n            .annotations\n            .stale_in(wrap_of(current), &focus_of(current)),\n',
     after: '        false,\n',
     native: true,
@@ -567,7 +567,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'message-line-rejoined',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/message_rows.rs',
     before: 'while to < rows.len() && rows[to].gap.is_some() {',
     after: 'while false {',
     integration: 'wrap_annotations',
@@ -576,7 +576,7 @@ export const cases: Guard[] = [
   },
   {
     name: 'cut-word-joined-whole',
-    file: 'src/annotation/blocks.rs',
+    file: 'src/annotation/blocks/message_rows.rs',
     before: 'joined.push_str(row.gap.unwrap_or(" "));',
     after: 'joined.push_str(" ");',
     integration: 'wrap_annotations',
