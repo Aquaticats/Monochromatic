@@ -177,9 +177,31 @@ the others that of 2026-12-25 13:20.
   and adds are ZFS clones again
   ([the record](../troubleshooting/git-worktree-add-makes-a-plain-checkout-because-apparmor-stops-the-root-helper.md)).
   An add at 19:47 took 16 seconds,
-  with `node_modules` in 256 packages,
-  and used the leave-out list (task 254);
+  with `node_modules` in 256 packages;
   removing one took 3 seconds.
+- **Real use of alpha.148 until 2026-12-26 23:44**
+  ([the page](../../package/git-policy/cli/doc/which-repairs-real-use-of-0.6.1-alpha.148-has-shown-2026-12-26.md)):
+  a build folder is filled in 23 s at the median after a wait of 9 s
+  (before:
+  367 s in all),
+  an add takes 47.6 s at the median over 98 adds,
+  and seven repairs are shown at work.
+  Two things failed:
+  - the leave-out list (task 254) was used by no add,
+    and asking the pool for it cost each one a second;
+    it becomes quicker for real or goes
+    (`perf/git-policy-cli-the-list-of-leave-outs-pays-or-goes`).
+    An earlier version of this page said an add had used it;
+    that was wrong;
+  - two fillings ended with "Too many open files" at 22:33 and nobody came back to them
+    (`fix/git-policy-cli-the-service-never-runs-out-of-open-files`).
+
+  Where an add spends its time:
+  walking the folders 16%,
+  the Cargo part 14 to 17%,
+  `git ls-files` 13%
+  (`keep/add-shares.ts` in this work's scratch folder prints it from the timing records).
+- **What the first adds of alpha.148 showed.**
   Three changes close what that showed,
   for the next release:
   - the plain way brings the ignored files too (task 305,
