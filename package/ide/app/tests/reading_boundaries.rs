@@ -73,7 +73,10 @@ const FIXTURES: [(&str, &str); 13] = [
     ("emoji", "a👩\u{200d}👩\u{200d}👧b🇯🇵c"),
     ("flag", "a🇯🇵b"),
     ("family", "a👩\u{200d}👩\u{200d}👧b"),
-    ("hangul", "\u{1100}\u{1161}\u{11A8} \u{1112}\u{1161}\u{11AB}"),
+    (
+        "hangul",
+        "\u{1100}\u{1161}\u{11A8} \u{1112}\u{1161}\u{11AB}",
+    ),
     ("tab", "\ta\t猫\tb\t"),
     ("ligature", "a === b != c -> d => e"),
     ("crlf", "ab\r\n猫\tc\r\n\r\nd"),
