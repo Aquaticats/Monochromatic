@@ -308,6 +308,11 @@ type StandInWorld = {
    */
   readonly holdBefore?: string;
   /**
+   Command line whose next answer is held back after its effect is recorded,
+   once, modelling a delete whose answer was lost after Google applied it.
+   */
+  readonly lostAnswerAfterOnce?: string;
+  /**
    Text of a command line whose next invocation a signal ends before it does
    anything, as a signal sent while the command starts would.
    */
@@ -315,6 +320,11 @@ type StandInWorld = {
   readonly attachedDiskNames?: readonly string[];
   readonly graphicsCardQuotas?: readonly StandInGraphicsCardQuota[];
   readonly snapshotDeleteFails?: string;
+  /**
+   Whether deleting a snapshot the world no longer holds fails as not found,
+   as the real command does.
+   */
+  readonly snapshotDeleteNotFoundWhenAbsent?: boolean;
   readonly snapshotFails?: string;
   readonly snapshots?: readonly { readonly name: string }[];
   readonly spotCapacityZones?: readonly string[];
@@ -2636,6 +2646,15 @@ async function snapshotCommand({
    Snapshot name after the action.
    */
   const name = argv[3] ?? '';
+  if (action === 'list') {
+    answerJson((world.snapshots ?? []).map(function oneSnapshot(snapshot,) {
+      return {
+        name: snapshot.name,
+        status: 'READY',
+      };
+    },),);
+    return;
+  }
   if (action === 'create') {
     if (world.snapshotFails !== undefined) {
       fail(`(gcloud.compute.snapshots.create) Could not fetch resource: - ${world.snapshotFails}`,);
@@ -2659,6 +2678,13 @@ async function snapshotCommand({
   if (action === 'delete') {
     if (world.snapshotDeleteFails !== undefined) {
       fail(`(gcloud.compute.snapshots.delete) Could not fetch resource: - ${world.snapshotDeleteFails}`,);
+      return;
+    }
+    if ((world.snapshotDeleteNotFoundWhenAbsent === true)
+      && ((world.snapshots ?? []).every(function other(snapshot,) {
+        return snapshot.name !== name;
+      },))) {
+      fail(`(gcloud.compute.snapshots.delete) Could not fetch resource: - The resource was not found: ${name}`,);
       return;
     }
     await editWorld(function removeSnapshot(current,) {
@@ -3309,6 +3335,19 @@ const heldFirst = (worldAtStart.holdBefore !== undefined) && commandLine.include
 if (heldFirst)
   await heldUntilReleased(stateDirectory,);
 /**
+ Whether this invocation is the one whose answer after its effect is lost.
+ */
+const lostAnswer = { after: false, };
+if (((worldAtStart.lostAnswerAfterOnce ?? '') !== '') && commandLine.includes(worldAtStart.lostAnswerAfterOnce ?? '')) {
+  await editWorld(function clearLostAnswerWord(current,) {
+    return {
+      ...current,
+      lostAnswerAfterOnce: '',
+    };
+  },);
+  lostAnswer.after = true;
+}
+/**
  The world this invocation answers from: read again after a hold, because the
  case may have changed it meanwhile.
  */
@@ -3501,7 +3540,7 @@ else if ((argv[0] === 'compute')
 else {
   fail(`the stand-in does not answer: ${argv.join(' ',)}`,);
 }
-if ((world.holdAfter !== undefined) && commandLine.includes(world.holdAfter,))
+if (lostAnswer.after || ((world.holdAfter !== undefined) && commandLine.includes(world.holdAfter,)))
   await heldUntilReleased(stateDirectory,);
 
 //endregion Main

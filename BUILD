@@ -6683,7 +6683,7 @@ system_binary(name="pandoc", binary_name="pandoc", fingerprint_args=["--version"
 system_binary(name="pants", binary_name="pants", fingerprint_args=["--version"])
 system_binary(name="pi", binary_name="pi", fingerprint_args=["--version"])
 system_binary(name="pnpm", binary_name="pnpm", fingerprint_args=["--version"])
-system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])
+system_binary(name="podman", binary_name="podman", fingerprint_args=["version"])
 system_binary(name="ps", binary_name="ps", fingerprint_args=["--version"])
 system_binary(name="python3", binary_name="python3", fingerprint_args=["--version"])
 system_binary(name="qdbus6", binary_name="qdbus6", fingerprint_args=["--version"])
@@ -7160,6 +7160,7 @@ adhoc_tool(
         "//package/plasma/systemtray-two-rows:build",
         "//package/pnpm-shadow/cli:build",
         "//package/podman-shadow/cli:build",
+        "//package/putting-a-hook-into-every-shell/core-rust:build",
         "//package/repository-link/check:build",
         "//package/repository-move/cli:build",
         "//package/rgffplay/cli:build",
@@ -7753,6 +7754,7 @@ adhoc_tool(
         "//package/pattern-for-the-whole-text/core-rust:test",
         "//package/pnpm-shadow/cli:test",
         "//package/podman-shadow/cli:test",
+        "//package/putting-a-hook-into-every-shell/core-rust:test",
         "//package/search-shadow/cli:test",
         "//package/rewrite-template/core-rust:test",
         "//package/speed-comparison-in-turns/core-rust:test",
@@ -8397,6 +8399,7 @@ adhoc_tool(
         "//package/pnpm-override/stub-throwing:lint",
         "//package/pnpm-shadow/cli:lint",
         "//package/podman-shadow/cli:lint",
+        "//package/putting-a-hook-into-every-shell/core-rust:lint",
         "//package/repository-link/check:lint",
         "//package/repository-move/cli:lint",
         "//package/rgffplay/cli:lint",

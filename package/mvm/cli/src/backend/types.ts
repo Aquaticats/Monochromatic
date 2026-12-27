@@ -627,6 +627,7 @@ export type Backend = {
    Google Cloud, Hyper-V, UTM, libvirt and virtual backends implement it.
    */
   readonly runCommit?: (args: {
+    readonly image?: string;
     readonly name?: string;
     readonly host?: string;
     readonly location?: string;

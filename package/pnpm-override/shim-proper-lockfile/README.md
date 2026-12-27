@@ -57,19 +57,10 @@ A later caller reads that record and asks the kernel whether the named process s
 A lock whose recorded process is gone is taken over by the caller that finds it;
 a lock whose recorded process is alive is never taken over,
 however old the lock file looks.
-That is the proof,
-and it is why a holder blocked on this machine's stalled home drive for minutes keeps its lock:
-its process still exists,
-so nothing about the lock's age matters.
-
-There are exactly two proofs,
-and both are about the process the record names:
-
-- the record was written in an earlier boot,
-  so that process cannot exist now;
-- the record names a process of this PID namespace that no longer exists,
-  has exited,
-  or whose number now belongs to a process started at another tick.
+[The decision](../../../doc/decision/proper-lockfile-removal.md#the-two-proofs) states the two proofs,
+one from an earlier boot and one from a process of this PID namespace that is gone
+or whose number now has another start tick,
+and why the lock's age and a stalled drive change nothing.
 
 ## A lock a live process holds
 
@@ -124,19 +115,15 @@ that finds it.
 
 ## A lock taken away from its holder
 
-`release()` reads the record in the lock before removing it.
+`release()` reads the record in the lock before removing it,
+so it removes the lock only while that record still names the releasing process.
 When the record is another holding's,
 the lock belongs to someone else and is left alone;
 the caller's `onCompromised` callback is given an error with `code === 'ECOMPROMISED'`.
-Each holding carries a nonce of its own,
-so a release callback kept from an earlier holding of the same file by the same process removes nothing either.
-While the lock is held,
-the same check runs every `stale / 2` milliseconds when the caller passed a callback,
-so a holder learns that its lock is no longer its own before it writes.
-A read that fails is not a lost lock:
-the watch says nothing,
-and the release rethrows the read's error and stays un-released,
-so a later call retries rather than a live holder being told its lock is gone.
+[The decision](../../../doc/decision/proper-lockfile-removal.md#a-lock-taken-away-from-its-holder)
+states the holding nonce,
+the check every `stale / 2` milliseconds while a callback is passed,
+and that a failed read of the record rethrows and leaves the release un-released.
 
 ## Simplifications versus upstream
 

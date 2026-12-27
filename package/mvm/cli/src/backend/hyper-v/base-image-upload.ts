@@ -17,6 +17,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { CACHE_DIR, } from '../../config.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
 import { HOST_SCP_COMMAND_ENV, } from './base-image-facts.ts';
+import { hostCommandFailureDetail, } from '../hosts/host-command-failure-detail.ts';
 import {
   openHostConnection,
   hostConnectionStands,
@@ -264,7 +265,7 @@ export async function writeHostBytes({
     ],
   },);
   if (made.status !== 0)
-    throw new Error(`making ${remoteFolder} on host ${alias} failed with status ${String(made.status,)}`,);
+    throw new Error(`making ${remoteFolder} on host ${alias} failed with status ${String(made.status,)}${hostCommandFailureDetail(made,)}`,);
   await uploadBaseFile({
     alias,
     localPath,
