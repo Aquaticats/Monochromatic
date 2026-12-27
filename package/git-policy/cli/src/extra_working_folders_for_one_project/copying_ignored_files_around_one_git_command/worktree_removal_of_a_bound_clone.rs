@@ -312,7 +312,7 @@ pub fn the_removal_with(
         } => {
             unmounted_clone = still_unmounted;
             set_aside_line = Some(line);
-            after
+            *after
         }
         SetAsideStep::Refused(answer) => return Some(answer),
     };

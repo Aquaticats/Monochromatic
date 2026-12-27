@@ -59,7 +59,7 @@ pub(super) enum SetAsideStep {
     /// The entries moved aside and the slot was read again.
     Changed {
         /// The slot's reading after the mount request answered.
-        at: SlotAtTheCommand,
+        at: Box<SlotAtTheCommand>,
         /// Whether the slot still reads as an unmounted clone.
         unmounted_clone: bool,
         /// The line naming the folder the entries moved to,
@@ -249,7 +249,7 @@ pub(super) fn set_aside_unmounted_slots_entries(
                 });
             }
             return SetAsideStep::Changed {
-                at: at_after,
+                at: Box::new(at_after),
                 unmounted_clone,
                 set_aside_line,
             };
