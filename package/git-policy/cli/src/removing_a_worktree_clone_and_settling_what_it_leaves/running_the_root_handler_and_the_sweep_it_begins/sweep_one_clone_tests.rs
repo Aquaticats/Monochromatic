@@ -989,7 +989,11 @@ fn a_plan_answers_done_when_the_slot_record_and_done_receipt_are_gone() {
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::fixtures::sample_facts();
     facts.clone_guid = DatasetGuid::parse(GUID.to_string().as_str()).expect("canonical GUID");
     facts.clone_dataset = String::from(CLONE);
-    facts.target = fixture.checkout.join(".claude").join("worktrees").join("one");
+    facts.target = fixture
+        .checkout
+        .join(".claude")
+        .join("worktrees")
+        .join("one");
     let plan =
         crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan::first_write(
             facts,
@@ -1012,7 +1016,13 @@ fn a_plan_answers_done_when_the_slot_record_and_done_receipt_are_gone() {
         None,
     );
     assert!(
-        matches!(outcome, CloneOutcome::Unmounted { mount_id: 0, .. }),
+        matches!(
+            outcome,
+            CloneOutcome::Unmounted {
+                mount_id: 0,
+                ..
+            }
+        ),
         "root answers done from the plan when the clone is mounted nowhere: {outcome:?}"
     );
     let filed: CloneMountReceipt = receipts

@@ -184,12 +184,7 @@ fn a_link_under_the_plans_name_is_refused() {
 fn a_wrong_guid_dataset_or_slot_is_refused() {
     let fixture: APlanFixture = a_plan_fixture("hostile-identity");
     let other_guid = DatasetGuid::parse((GUID + 1).to_string().as_str()).expect("canonical GUID");
-    let _other_clone: PathBuf = plant_a_plan(
-        &fixture,
-        other_guid,
-        DATASET,
-        fixture.slot.as_path(),
-    );
+    let _other_clone: PathBuf = plant_a_plan(&fixture, other_guid, DATASET, fixture.slot.as_path());
     assert!(
         !a_plan_proves_this_clone_for_root(
             fixture.checkout.as_path(),
@@ -241,7 +236,12 @@ fn a_wrong_guid_dataset_or_slot_is_refused() {
         &fixture,
         fixture.verified.dataset,
         DATASET,
-        fixture.checkout.join(".claude").join("worktrees").join("two").as_path(),
+        fixture
+            .checkout
+            .join(".claude")
+            .join("worktrees")
+            .join("two")
+            .as_path(),
     );
     assert!(
         !a_plan_proves_this_clone_for_root(

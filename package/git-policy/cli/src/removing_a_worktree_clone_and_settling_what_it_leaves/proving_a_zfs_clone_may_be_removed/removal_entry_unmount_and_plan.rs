@@ -528,8 +528,7 @@ fn the_steps_of_a_resumed_plan(
         request.common_dir,
         WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
     )?;
-    let proof: UnmountProof =
-        the_resumed_unmount_proof(request, clone_guid, &folder, &mut plan)?;
+    let proof: UnmountProof = the_resumed_unmount_proof(request, clone_guid, &folder, &mut plan)?;
     a_stop_after_the_unmount_for(
         prove_the_adds_registration(request.common_dir, &prepared.recorded),
         request.slot,

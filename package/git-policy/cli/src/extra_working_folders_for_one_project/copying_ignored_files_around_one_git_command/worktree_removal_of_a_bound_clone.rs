@@ -606,9 +606,7 @@ pub fn the_removal_with(
                 .intents
                 .intent_of(record.clone_dataset.as_str())
             {
-                Ok(IntentReading::Request(intent)) => {
-                    intent.operation == MountOperation::Unmount
-                }
+                Ok(IntentReading::Request(intent)) => intent.operation == MountOperation::Unmount,
                 _ => false,
             },
             _other => false,

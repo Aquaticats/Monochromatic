@@ -209,7 +209,10 @@ fn a_resumed_removal_killed_before_or_after_its_unmount_request_finishes_by_the_
     }
     for (point, name) in [
         ("after-resumed-plan-published", "slot-entries-resumed-plan"),
-        ("after-resumed-unmount-answered", "slot-entries-resumed-request"),
+        (
+            "after-resumed-unmount-answered",
+            "slot-entries-resumed-request",
+        ),
     ] {
         let fixture: Fixture = Fixture::prepare();
         fixture.prepare_the_real_handler();

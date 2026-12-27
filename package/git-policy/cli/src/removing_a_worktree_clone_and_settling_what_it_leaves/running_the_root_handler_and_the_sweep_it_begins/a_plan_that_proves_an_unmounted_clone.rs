@@ -140,23 +140,18 @@ pub(super) fn a_plan_proves_this_clone_for_root(
     if !an_owned_directory(&common, account_owner) {
         return false;
     }
-    let wrapper: std::fs::File = match open_directory_at(
-        &common,
-        OsStr::new(DATA_FOLDER.current),
-    ) {
+    let wrapper: std::fs::File = match open_directory_at(&common, OsStr::new(DATA_FOLDER.current)) {
         Ok(held) => held,
         Err(_error) => return false,
     };
     if !an_owned_directory(&wrapper, account_owner) {
         return false;
     }
-    let plans: std::fs::File = match open_directory_at(
-        &wrapper,
-        OsStr::new(CLONE_DESTRUCTION_PLANS_FOLDER),
-    ) {
-        Ok(held) => held,
-        Err(_error) => return false,
-    };
+    let plans: std::fs::File =
+        match open_directory_at(&wrapper, OsStr::new(CLONE_DESTRUCTION_PLANS_FOLDER)) {
+            Ok(held) => held,
+            Err(_error) => return false,
+        };
     if !an_owned_private_plan_folder(&plans, account_owner) {
         return false;
     }
