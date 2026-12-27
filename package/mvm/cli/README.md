@@ -6680,22 +6680,21 @@ the project's listing and the machine's own record,
 and it calls a machine gone only when two reads an interval apart both find no machine in the listing,
 and no machine in its record.
 One read is not proof:
-on 2026-12-01 a machine of this project that the provider had accepted a delete for was listed as `DELETING`,
-was listed as `ACTIVE` again 66.1 s later,
-and was gone 85.7 s after the delete;
-that machine's earlier delete was still `DELETING` 301.3 s after it was accepted.
+a machine the provider has accepted a delete for can be listed as `DELETING`,
+then as `ACTIVE` again,
+and only later leave the listing.
 `destroy` reads both every three seconds and says each status once,
 `destroy --all` sends every delete before it waits for all of them,
 and the wait gives up after fifteen minutes,
-1.8 times the longest of those measured waits,
 with one line that says the machine still stands,
 by what name,
 and the command that ends it,
 `mvm --backend ovh destroy <name>`,
 and with a status no caller can read as done.
-The readings,
-each with the provider's own status word and this host's clock,
-are in `doc/what-an-ovhcloud-destroy-waits-for.md`.
+The [record of a destroy answered done while the machine stood](../../../doc/troubleshooting/mvm-ovh-destroy-answered-done-while-the-machine-stood.md#why-it-happened)
+gives the measured times and the ratio behind the bound,
+and [the readings behind that bound](doc/what-an-ovhcloud-destroy-waits-for.md#the-readings-each-with-the-providers-own-word)
+hold each status.
 
 A read of the listing that OVHcloud does not answer is not the destroy's answer:
 the wait says it at `warn` with OVHcloud's own words,
