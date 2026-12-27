@@ -26,6 +26,11 @@ use std::process::{
     Command,
     Stdio,
 };
+use std::sync::Arc;
+use std::sync::atomic::{
+    AtomicU64,
+    Ordering,
+};
 use std::sync::mpsc::{
     self,
     Receiver,
@@ -59,6 +64,7 @@ pub struct PwshSession {
     receiver: Receiver<Vec<u8>>,
     collected: Vec<u8>,
     waited: bool,
+    last_query_offset: Arc<AtomicU64>,
 }
 
 impl PwshSession {
@@ -116,20 +122,45 @@ impl PwshSession {
         let child: Child = command.spawn().expect("start pwsh on a pseudo-terminal");
         std::mem::drop(controlling_slave);
         let (sender, receiver): (mpsc::Sender<Vec<u8>>, Receiver<Vec<u8>>) = mpsc::channel();
+        let last_query_offset: Arc<AtomicU64> = Arc::new(AtomicU64::new(0));
+        let offsets_for_reader: Arc<AtomicU64> = Arc::clone(&last_query_offset);
         thread::spawn(move || {
             let mut reader: fs::File = master_file;
             let mut responder: TerminalResponder = TerminalResponder::new(columns);
             let mut buffer: [u8; 4096] = [0; 4096];
+            let mut stream_offset: u64 = 0;
+            let mut carry: Vec<u8> = Vec::new();
             loop {
                 match reader.read(&mut buffer) {
                     Ok(0) => break,
                     Ok(count) => {
                         let chunk: Vec<u8> = buffer[..count].to_vec();
+                        let chunk_start: u64 = stream_offset;
+                        let carry_len: u64 = carry.len() as u64;
+                        let mut scanned: Vec<u8> = carry.clone();
+                        scanned.extend_from_slice(&chunk);
+                        let base: u64 = chunk_start.saturating_sub(carry_len);
+                        let mut last_query_end: u64 = 0;
+                        if scanned.len() >= 4 {
+                            for index in 0..=(scanned.len() - 4) {
+                                if &scanned[index..index + 4] == b"\x1b[6n" {
+                                    let query_end: u64 = base + (index + 4) as u64;
+                                    if query_end > last_query_end {
+                                        last_query_end = query_end;
+                                    }
+                                }
+                            }
+                        }
+                        carry = scanned[scanned.len().saturating_sub(3)..].to_vec();
+                        stream_offset += chunk.len() as u64;
                         let reply: Vec<u8> = responder.feed(&chunk);
                         if !reply.is_empty() {
                             let mut writer = &reply_writer;
                             let _ = writer.write_all(&reply);
                             let _ = writer.flush();
+                        }
+                        if last_query_end > 0 {
+                            offsets_for_reader.fetch_max(last_query_end, Ordering::Relaxed);
                         }
                         if sender.send(chunk).is_err() {
                             break;
@@ -145,6 +176,7 @@ impl PwshSession {
             receiver,
             collected: Vec::new(),
             waited: false,
+            last_query_offset,
         };
     }
 
@@ -260,6 +292,31 @@ impl PwshSession {
         return &self.collected;
     }
 
+    /// Waits for a cursor-position query that ends after `position` in the output stream,
+    /// then for the terminal to be quiet.
+    /// Why:
+    /// PSReadLine sends a cursor-position query right after a prompt;
+    /// typed input sent before that query is answered can be read as its answer.
+    pub fn wait_for_query_after_position(
+        &mut self,
+        position: usize,
+        limit: Duration,
+    ) {
+        let deadline: Instant = Instant::now() + limit;
+        let position_number: u64 = position as u64;
+        while self.last_query_offset.load(Ordering::Relaxed) <= position_number {
+            if Instant::now() >= deadline {
+                break;
+            }
+            match self.receiver.recv_timeout(Duration::from_millis(2)) {
+                Ok(chunk) => self.collected.extend_from_slice(&chunk),
+                Err(RecvTimeoutError::Timeout) => continue,
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+        }
+        self.wait_until_quiet(Duration::from_millis(15), Duration::from_millis(200));
+    }
+
     /// Borrows the number of bytes collected so far.
     pub fn collected_len(&self) -> usize {
         return self.collected.len();
@@ -269,7 +326,7 @@ impl PwshSession {
     /// or kills it after the deadline,
     /// and returns its bytes.
     pub fn finish(mut self) -> Vec<u8> {
-        self.wait_until_quiet(Duration::from_millis(10), Duration::from_secs(2));
+        self.wait_until_quiet(Duration::from_millis(15), Duration::from_millis(300));
         self.send_line("exit");
         let deadline: Instant = Instant::now() + Duration::from_secs(5);
         let mut exited: bool = false;

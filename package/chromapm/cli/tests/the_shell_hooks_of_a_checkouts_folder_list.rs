@@ -2044,22 +2044,13 @@ fn pwsh_key_bindings_go_on_working_with_the_hook_loaded_before_and_after() {
             b"@@TOOL:project",
             std::time::Duration::from_secs(10),
         );
-        let prompt_mark: usize = session.collected_len();
-        session.wait_until_quiet(
-            std::time::Duration::from_millis(10),
-            std::time::Duration::from_secs(2),
-        );
-        session.send_line("$null = $true");
-        session.wait_for_bytes_after(
+        let prompt_end: usize = session.wait_for_bytes_after(
             "the prompt after the hook command",
-            prompt_mark,
+            mark,
             b"@@PWSH_READY@@",
             std::time::Duration::from_secs(10),
         );
-        session.wait_until_quiet(
-            std::time::Duration::from_millis(10),
-            std::time::Duration::from_secs(2),
-        );
+        session.wait_for_query_after_position(prompt_end, std::time::Duration::from_secs(2));
         session.send("\u{7}");
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         while !log.exists() {
@@ -2075,7 +2066,15 @@ fn pwsh_key_bindings_go_on_working_with_the_hook_loaded_before_and_after() {
             "KEY",
             "order {order}: the key handler wrote another text"
         );
+        let cancel_mark: usize = session.collected_len();
         session.send("\u{3}");
+        let cancel_end: usize = session.wait_for_bytes_after(
+            "the prompt after Ctrl+C",
+            cancel_mark,
+            b"@@PWSH_READY@@",
+            std::time::Duration::from_secs(10),
+        );
+        session.wait_for_query_after_position(cancel_end, std::time::Duration::from_secs(2));
         let _output: Vec<u8> = session.finish();
     }
 }

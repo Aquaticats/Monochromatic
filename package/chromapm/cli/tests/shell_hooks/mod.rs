@@ -653,12 +653,12 @@ pub fn start_pwsh_session(
     let environment: Vec<(String, String)> = pwsh_environment(fixture, extra_env);
     let mut session: pwsh_terminal::PwshSession =
         pwsh_terminal::PwshSession::start(&pwsh_binary(), &environment, start_dir, 120);
-    session.wait_for_bytes(
+    let prompt_end: usize = session.wait_for_bytes(
         "initial pwsh prompt",
         b"@@PWSH_READY@@",
         Duration::from_secs(20),
     );
-    session.wait_until_quiet(Duration::from_millis(10), Duration::from_secs(2));
+    session.wait_for_query_after_position(prompt_end, Duration::from_secs(2));
     return session;
 }
 
@@ -724,15 +724,15 @@ fn run_shell_arm_from(
         let mut session: pwsh_terminal::PwshSession =
             start_pwsh_session(fixture, start_dir, extra_env, prelude, with_hook);
         for line in commands.lines() {
-            session.wait_until_quiet(Duration::from_millis(10), Duration::from_secs(2));
             let start: usize = session.collected_len();
             session.send_line(line);
-            session.wait_for_bytes_after(
+            let prompt_end: usize = session.wait_for_bytes_after(
                 "pwsh prompt after a typed line",
                 start,
                 b"@@PWSH_READY@@",
                 Duration::from_secs(20),
             );
+            session.wait_for_query_after_position(prompt_end, Duration::from_secs(2));
         }
         let output: Vec<u8> = session.finish();
         return String::from_utf8_lossy(&output).into_owned();
