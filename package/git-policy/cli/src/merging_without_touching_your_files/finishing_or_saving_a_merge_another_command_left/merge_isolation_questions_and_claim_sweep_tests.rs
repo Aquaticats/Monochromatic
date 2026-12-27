@@ -364,11 +364,15 @@ fn claim_files_are_not_records_and_orphan_claims_are_removed() {
 #[tokio::test]
 async fn a_saved_pull_waits_while_another_program_holds_the_index() {
     let world: World = world("saved-pull-waits-behind-index-lock");
-    let head: String = another_merge(&world);
+    std::fs::write(world.repo.join("m.txt"), b"m.txt moved\n").expect("the moved branch file");
+    git(world.repo.as_path(), &["add", "--", "m.txt"]);
     git(
         world.repo.as_path(),
-        &["update-ref", "refs/heads/main", head.as_str()],
+        &["commit", "--quiet", "--message=moved"],
     );
+    let head: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
     let side_ref: &str = "refs/cli-git/kept/12";
     git(
         world.repo.as_path(),
@@ -430,11 +434,15 @@ async fn a_saved_pull_waits_while_another_program_holds_the_index() {
 #[test]
 fn recovery_reads_a_record_again_under_its_claim() {
     let world: World = world("recovery-rereads-record-under-claim");
-    let head: String = another_merge(&world);
+    std::fs::write(world.repo.join("m.txt"), b"m.txt moved\n").expect("the moved branch file");
+    git(world.repo.as_path(), &["add", "--", "m.txt"]);
     git(
         world.repo.as_path(),
-        &["update-ref", "refs/heads/main", head.as_str()],
+        &["commit", "--quiet", "--message=moved"],
     );
+    let head: String = git_text(world.repo.as_path(), &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
     let side_ref: &str = "refs/cli-git/kept/13";
     git(
         world.repo.as_path(),
