@@ -282,14 +282,14 @@ and about two thirds of a second lie between its announcement and that.
   whichever comes first,
   on a thread of its own and with the app in the background too
   ([`LeavingVolumeWatch.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LeavingVolumeWatch.kt)).
-- **Every file of the app on that volume is let go of**,
+- Every file of the app on that volume is let go of,
   whoever opened it:
   each open file's number is pointed at a stand-in that can be neither read nor written
   ([`files_on_a_leaving_volume.rs`](rust/src/files_on_a_leaving_volume.rs)),
   at once and again within half a second.
   A card is matched under `/storage` and under `/mnt`,
   since Android lists a file of the app under either.
-- **Less is open in the first place:**
+- Less is open in the first place:
   the playing track and,
   once it is whole,
   the track that follows are read ahead into memory and
@@ -351,7 +351,7 @@ and about two thirds of a second lie between its announcement and that.
   74.0 and 74.7 ms before and 3.2,
   3.3 and 6.4 ms after,
   three runs each.
-- **What is heard:**
+- What is heard:
   a track that is whole in memory goes on to its end.
   Any other pauses at the last sound heard and keeps its place,
   with no message:
@@ -367,7 +367,7 @@ and about two thirds of a second lie between its announcement and that.
   the player goes on to the next track and tells the file,
   as for one that cannot be opened.
   An announcement that comes later still finds the walk already gone on.
-- **When the card is back**,
+- When the card is back,
   the provider is asked until it answers,
   with growing waits of about twelve seconds in all;
   the track is loaded again at its place,
@@ -375,7 +375,7 @@ and about two thirds of a second lie between its announcement and that.
   and pressing Play asks again should the provider have stayed silent.
   Facts that could not be written are written,
   and tracks passed over are measured.
-- **An eject that does not happen**
+- An eject that does not happen
   (the volume is still mounted a few seconds later) opens the track again and goes on playing if it was playing.
 - **A track still opening** when the card leaves fails as the folder's,
   and the track that was playing keeps its place.

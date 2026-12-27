@@ -6,7 +6,7 @@ Shared [dprint](https://dprint.dev/) configuration for Monochromatic repositorie
 
 ## What it configures
 
-- **Line width**:
+- Line width:
    90 characters,
    LF line endings,
    2-space indentation
@@ -17,15 +17,15 @@ Shared [dprint](https://dprint.dev/) configuration for Monochromatic repositorie
 - **Markup** (HTML/Astro/Vue):
    single quotes,
    1 attribute per line
-- **YAML**:
+- YAML:
    single quotes,
    no indented block sequences
-- **TOML**:
+- TOML:
    default settings with optional leading spaces in comments,
    using the plugin's TOML 1.1 parser for multi-line inline tables and trailing commas
-- **JSON**:
+- JSON:
    trailing commas in `tsconfig.json` and editor settings
-- **Post-format linting**:
+- Post-format linting:
    handled by the root `format` Pants targets,
    not a dprint Exec plugin
 
