@@ -63,14 +63,14 @@ jobs:
         category: /language:${{ matrix.language }}
 
   analyze-rust:
-    # The Rust crates are read in two parts, each on its own machine: in one part the extractor filled the machine's memory
+    # The Rust crates are read in three parts, each on its own machine: in one part the extractor filled the machine's memory
     # and GitHub shut the machine down (doc/audit/codeql-loses-its-machine-on-the-rust-crates-2026-12-24.md).
-    # No part reads package/git-policy: its crate alone does that to a machine, with its test files left out too.
     name: Analyze (rust, ${{ matrix.part }})
     # Nightly and by hand. A pull request does not wait an hour for it.
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    # The longer part took 59 minutes in run 51705971074 on 2026-12-24, the desktop app 11.
+    # The two longer parts took 59 minutes each: most of the crates in run 51705971074 on 2026-12-24 and the Git wrapper in
+    # run 52160610096 on 2026-12-27. The desktop app took 11.
     timeout-minutes: 90
     permissions:
       actions: read
@@ -95,6 +95,19 @@ jobs:
               - package/music-player/desktop-app/**
             paths-ignore:
               - package/music-player/desktop-app/src/slint_generated.rs
+        # The Git wrapper without its tests. Only what comes from a file or the network counts as untrusted here, because the
+        # command line and the environment of the person who runs it are what the program is told to act on.
+        - part: git-policy-cli
+          threat-models: file
+          folders: |
+            paths:
+              - package/git-policy/cli/**
+            paths-ignore:
+              - "**/*_tests.rs"
+              - "**/*_test_support.rs"
+              - "**/*_test_cases.rs"
+              - "**/tests/**"
+              - package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/**
 
     steps:
     - name: Checkout
@@ -103,13 +116,20 @@ jobs:
         persist-credentials: false
         fetch-depth: 1
 
+    # The source folders of this crate link to each other in their `uses/` folders. CodeQL's extractor follows every link and
+    # the links behind it: that filled 121 GiB in six minutes, and without the links the same step stays under 12 GiB
+    # (doc/troubleshooting/rust-analyzer-vfs-walk-follows-uses-symlinks.md).
+    - name: Take the uses links out of the checkout
+      if: ${{ matrix.part == 'git-policy-cli' }}
+      run: find package/git-policy/cli -type l -path '*/uses/*' -delete
+
     - name: Initialize CodeQL
       uses: github/codeql-action/init@ff2f1c621b7f889edc0d3c761ac2e6a3f8cdb0dd
       with:
         languages: rust
         build-mode: none
         config: |
-          threat-models: local
+          threat-models: ${{ matrix.threat-models || 'local' }}
           queries:
             - uses: security-extended
           ${{ matrix.folders }}
