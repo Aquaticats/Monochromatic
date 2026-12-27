@@ -717,12 +717,11 @@ pub fn settings_for_one_container(
     } else {
         None
     };
+    // The folder is shared by every container with these lists,
+    // so a failure here leaves it for another container to use.
     return match changed_settings(&config, &wanted, &folder, hook) {
         Ok(bytes) => Ok(Some(bytes)),
-        Err(problem) => {
-            let _ignored = fs::remove_dir_all(&folder);
-            Err(problem)
-        }
+        Err(problem) => Err(problem),
     };
 }
 

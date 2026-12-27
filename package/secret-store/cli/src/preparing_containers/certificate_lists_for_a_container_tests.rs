@@ -21,7 +21,9 @@
 /// ```
 use std::{
     fs,
+    io::Read,
     os::unix::fs::{
+        MetadataExt,
         PermissionsExt,
         symlink,
     },
@@ -57,6 +59,7 @@ use super::{
     IMAGE_LIST_LIMIT,
     lists_for_an_image,
     make_folder_with_lists,
+    write_lists,
 };
 
 /// What:
@@ -272,6 +275,37 @@ fn a_place_that_is_no_ordinary_list_is_passed_over() {
         let lists = lists_for_an_image(&root, &ours, &computer).expect("can be read");
         assert_eq!(lists.all_and_ours, b"COMPUTER\nOURS\n", "{kind}");
     }
+}
+
+/// Each list is replaced in one step,
+/// so a reader sees the old list or the new one.
+#[test]
+fn each_list_is_replaced_in_one_step() {
+    let folder: PathBuf = fixture("certificate-lists-one-step");
+    let before = TheTwoLists {
+        ours: vec![b'o'; 4096],
+        all_and_ours: vec![b'a'; 4096],
+    };
+    write_lists(&folder, &before).expect("writes");
+    let old_ours: PathBuf = folder.join("ours.pem");
+    let old_inode: u64 = fs::metadata(&old_ours).expect("exists").ino();
+    let mut still_old = fs::File::open(&old_ours).expect("opens");
+    let after = TheTwoLists {
+        ours: vec![b'O'; 4096],
+        all_and_ours: vec![b'A'; 4096],
+    };
+    write_lists(&folder, &after).expect("writes");
+    let new_inode: u64 = fs::metadata(&old_ours).expect("exists").ino();
+    assert_ne!(old_inode, new_inode, "the file was replaced, not overwritten");
+    let mut old_bytes: Vec<u8> = Vec::new();
+    still_old.read_to_end(&mut old_bytes).expect("can be read");
+    assert_eq!(old_bytes, before.ours);
+    assert_eq!(fs::read(&old_ours).expect("reads"), after.ours);
+    assert_eq!(
+        fs::read(folder.join("all-and-ours.pem")).expect("reads"),
+        after.all_and_ours
+    );
+    assert_eq!(fs::read_dir(&folder).expect("reads").count(), 2);
 }
 
 /// The folder lies under the runtime folder of the person.

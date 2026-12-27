@@ -52,6 +52,20 @@ use std::io::{
 use std::os::fd::OwnedFd;
 
 /// What:
+/// One number for each temporary file of this process.
+/// Why:
+/// Two containers that start at once must not write the same temporary file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let nextTemporaryNumber = 0;
+/// ```
+use std::sync::atomic::{
+    AtomicU64,
+    Ordering,
+};
+
+/// What:
 /// A number of a file and its permissions.
 /// Why:
 /// The folder is private while the lists are written,
@@ -113,6 +127,20 @@ use rustix::fs::{
 use sha2::{
     Digest,
     Sha256,
+};
+
+/// What:
+/// Replacing a file at once.
+/// Why:
+/// A second container that starts at the same moment must read a whole list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeInOneStep } from '../keeping_secrets_in_files/writing_a_file_in_one_step.ts';
+/// ```
+use crate::keeping_secrets_in_files::writing_a_file_in_one_step::{
+    Access,
+    write_in_one_step,
 };
 
 /// What:
@@ -189,6 +217,17 @@ pub const ALL_AND_OURS_IN_THE_CONTAINER: &str = "/dev/secret-store/all-and-ours.
 /// ```
 const OURS_FILE: &str = "ours.pem";
 const ALL_AND_OURS_FILE: &str = "all-and-ours.pem";
+
+/// What:
+/// The counter that gives each temporary file of this process its own name.
+/// Why:
+/// A name already used by another write would fail while that write is in progress.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let nextTemporaryNumber = 0n;
+/// ```
+static NEXT_TEMPORARY_NUMBER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
 /// The two lists as bytes.
@@ -507,7 +546,8 @@ fn lists_are_there(
 /// What:
 /// Writes both lists with permissions that every program in the container can read.
 /// Why:
-/// The container may run as somebody other than its administrator.
+/// A second container that starts at the same moment must read a whole list,
+/// so each file is written under a temporary name and moved into place at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -522,10 +562,28 @@ fn write_lists(
         (ALL_AND_OURS_FILE, lists.all_and_ours.as_slice()),
     ] {
         let path: PathBuf = folder.join(name);
-        fs::write(&path, contents)
-            .map_err(|problem| return format!("{} cannot be written: {problem}", path.display()))?;
-        fs::set_permissions(&path, Permissions::from_mode(0o644))
-            .map_err(|problem| return format!("{} cannot be made readable: {problem}", path.display()))?;
+        // What:
+        // `fetch_add` takes one number for this file and leaves the next for another write.
+        // Why:
+        // The temporary file must not collide with one that another container is writing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const number = nextTemporaryNumber++;
+        // ```
+        let number: u64 = NEXT_TEMPORARY_NUMBER.fetch_add(1, Ordering::Relaxed);
+        let temporary_name: String = format!(".{name}.new-{}-{number}", std::process::id());
+        let temporary: PathBuf = folder.join(temporary_name);
+        write_in_one_step(
+            &path,
+            &temporary,
+            contents,
+            Access {
+                mode: 0o644,
+                group: None,
+            },
+        )
+        .map_err(|problem| return format!("{} cannot be written: {problem}", path.display()))?;
     }
     return Ok(());
 }

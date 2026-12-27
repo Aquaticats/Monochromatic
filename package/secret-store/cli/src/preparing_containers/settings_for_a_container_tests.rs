@@ -454,6 +454,31 @@ fn the_list_of_the_image_or_of_this_computer() {
     );
 }
 
+/// A later failure of one container keeps the folder shared with another.
+#[test]
+fn a_later_failure_keeps_the_shared_folder() {
+    let trial = trial("settings-shared-folder-failure");
+    let (output, log) = change(&trial, &settings(&trial, HOST));
+    assert!(log.is_empty(), "{log:?}");
+    let config: Value = serde_json::from_slice(&output.expect("is changed")).expect("is JSON");
+    let mount = mount_at(&config, "/dev/secret-store").expect("is mounted");
+    let folder = PathBuf::from(mount["source"].as_str().expect("is a path"));
+    assert!(folder.is_dir());
+    let failing: String = format!(
+        r#"{{ "process": {{ "env": ["GH_TOKEN={}"] }}, "root": {{ "path": "rootfs" }}, "mounts": "not a list", "linux": {{ "namespaces": [{HOST}] }} }}"#,
+        stand_in(),
+    );
+    let (none, failed_log) = change(&trial, &failing);
+    assert_eq!(none, None);
+    assert!(!failed_log.is_empty());
+    assert!(folder.is_dir(), "the shared folder stays");
+    assert_eq!(fs::read(folder.join("ours.pem")).expect("reads"), b"OURS\n");
+    assert_eq!(
+        fs::read(folder.join("all-and-ours.pem")).expect("reads"),
+        b"IMAGE\nOURS\n"
+    );
+}
+
 /// A stand-in in a file under `/run/secrets` counts for a build step.
 #[test]
 fn a_file_under_run_secrets_counts_for_a_build_step() {
