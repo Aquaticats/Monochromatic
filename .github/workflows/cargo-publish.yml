@@ -406,7 +406,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      id-token: write
     steps:
     # Tracked files of this repository have paths longer than Windows' default limit
     # (doc/troubleshooting/depot-windows-long-path-checkout.md).
@@ -556,7 +555,7 @@ jobs:
   # publish of one crate therefore does not stop another crate's release.
   create-release:
     needs: [detect, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, build-binary, attest-binary, async-prompt-speed]
-    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases != '[]' && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]' || needs.attest-binary.result == 'success') }}
+    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases != '[]' && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]') }}
     strategy:
       fail-fast: false
       matrix:
