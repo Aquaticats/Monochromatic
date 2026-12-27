@@ -210,6 +210,32 @@ await describe({
     },),
 
     it({
+      name: 'refuses a folder holding only the launcher\'s bin folder, naming the folder and saying it is a folder',
+      fn: async () => {
+        await using folder = await makeFolder();
+        /**
+         The run folder this arm wrote, which the launcher gave its `bin` folder before the driver died.
+         */
+        const runFolder = await runFolderHolding({
+          folder: folder.path,
+          files: {},
+        },);
+        await mkdir(join(runFolder, 'bin',), { recursive: true, },);
+
+        /**
+         What the decision answered.
+         */
+        const verdict = await verdictOfARunFolder({ runFolder, },);
+
+        expect(verdict.started,).toBe(false,);
+        expect(verdict.started ? '' : verdict.refusal,).toContain(join(runFolder, 'bin',),);
+        expect(verdict.started ? '' : verdict.refusal,).toContain('is a folder',);
+        expect(verdict.started ? '' : verdict.refusal,).toContain(RUN_FEED_FILE_NAME,);
+        expect(verdict.started ? '' : verdict.refusal,).toContain(SUMMARY_FILE_NAME,);
+      },
+    },),
+
+    it({
       name: 'refuses a summary whose end reason names a failed start, naming the summary and the reason it held',
       fn: async () => {
         await using folder = await makeFolder();

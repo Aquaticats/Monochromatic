@@ -12,8 +12,12 @@
 //! // import { sidecarLockProblems, describeProblem, pantsTaskCommandOf } from './native-sidecar-lock-check.ts';
 //! ```
 
-/// Import Cargo resolution reading with an explicit environment.
-use crate::sidecar_locks_cargo::read_resolution_with_program_and_environment;
+/// Import Cargo resolution reading and the missing-package refusal test.
+use crate::sidecar_locks_cargo::{
+    read_resolution_with_program_and_environment,
+    read_sidecar_resolution_with_program_and_environment,
+    refusal_names_missing_download,
+};
 /// Import package and stale-dependency comparison.
 use crate::sidecar_locks_packages::stale_dependencies;
 /// Import path resolution,
@@ -60,10 +64,12 @@ pub fn sidecar_lock_problems(
 ///
 /// What:
 ///  reads the subject and each sidecar through the given Cargo program and explicit environment,
+///  fetches a sidecar's locked packages without changing its lock when the offline read finds one missing,
 ///  and reports refusals and stale dependencies in sidecar order.
 /// Why:
 ///  the workflow supplies its local closed PATH so its Cargo stand-in answers
-///  the preparation check without the calling process's environment.
+///  the preparation check without the calling process's environment,
+///  and the check gets its own sidecar packages rather than depending on another task's downloads.
 ///
 pub fn sidecar_lock_problems_with_program_and_environment(
     package_directory: &Path,
@@ -88,9 +94,8 @@ pub fn sidecar_lock_problems_with_program_and_environment(
     }
     let mut problems: Vec<SidecarLockProblem> = Vec::new();
     for directory in sidecars {
-        let sidecar = read_resolution_with_program_and_environment(
+        let sidecar = read_sidecar_resolution_with_program_and_environment(
             directory.as_path(),
-            false,
             cargo_program,
             environment,
         )?;
@@ -138,12 +143,26 @@ pub fn pants_task_command_of(
     return format!("pants --no-pantsd export-codegen //package/{relative}:{task}");
 }
 
+/// The command that downloads one sidecar's locked packages.
+/// Why:
+///  The diagnostic names the sidecar's own manifest from the repository root,
+///  so a person copies the command without naming their checkout path.
+///
+pub fn cargo_fetch_command_of(directory: &str) -> String {
+    let marker: &str = "/package/";
+    let manifest: String = match directory.rfind(marker) {
+        Some(index) => format!("{}/Cargo.toml", &directory[index + 1..]),
+        None => format!("{directory}/Cargo.toml"),
+    };
+    return format!("cargo fetch --locked --manifest-path {manifest}");
+}
+
 /// What:
 ///  The diagnostic lines for one sidecar's disagreement.
 /// Why:
 ///  Each line names the subject version,
 ///  the sidecar's versions or Cargo's refusal,
-///  and the task that refreshes the sidecar lock.
+///  and the task that refreshes the sidecar lock or the command that downloads its packages.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,10 +177,20 @@ pub fn describe_problem(
         Some(name) => name.to_string_lossy().into_owned(),
         None => String::new(),
     };
-    let mut lines: Vec<String> = vec![format!(
-        "{}: its Cargo.lock no longer agrees with {}/Cargo.lock",
-        problem.sidecar, subject
-    )];
+    let missing_download: bool =
+        !problem.refusal.is_empty() && refusal_names_missing_download(problem.refusal.as_str());
+    let header: String = if missing_download {
+        format!(
+            "{}: its locked packages are not all on this computer",
+            problem.sidecar
+        )
+    } else {
+        format!(
+            "{}: its Cargo.lock no longer agrees with {}/Cargo.lock",
+            problem.sidecar, subject
+        )
+    };
+    let mut lines: Vec<String> = vec![header];
     for dependency in &problem.stale {
         let found: String = match &dependency.found {
             Some(versions) => format!("where it locks {}", versions.join(", ")),
@@ -176,10 +205,15 @@ pub fn describe_problem(
         lines.push(format!("  cargo refused the lock: {}", problem.refusal));
     }
     let directory_text: String = problem.directory.to_string_lossy().into_owned();
-    let command: String = pants_task_command_of(directory_text.as_str(), "lock.members");
-    lines.push(format!(
-        "Run `{command}` to record these versions, then commit its Cargo.lock."
-    ));
+    if missing_download {
+        let command: String = cargo_fetch_command_of(directory_text.as_str());
+        lines.push(format!("Run `{command}` to download its locked packages."));
+    } else {
+        let command: String = pants_task_command_of(directory_text.as_str(), "lock.members");
+        lines.push(format!(
+            "Run `{command}` to record these versions, then commit its Cargo.lock."
+        ));
+    }
     return Ok(lines.join("\n"));
 }
 

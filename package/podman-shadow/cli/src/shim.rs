@@ -35,7 +35,7 @@ use crate::build_stand_in::runtime_insertion_index;
 use crate::constants::{
     BUILD_STEP_RUNTIME_PATH,
     EXEC_FAILED_EXIT_CODE,
-    FOLDERS_WITHOUT_A_PATH,
+    FOLDERS_OF_THE_SYSTEM,
     HTTP_PROXY_FALSE_OPTION,
     NOT_FOUND_EXIT_CODE,
     OWN_NAME,
@@ -68,7 +68,7 @@ use crate::local_proxy::{
     read_settings,
 };
 /// Import the real podman lookup.
-use crate::lookup::find_in_path;
+use crate::lookup::find_on_path_or_in_the_system;
 /// Import the conmon pid repair.
 use crate::lost_conmon_pid::{
     LostConmonCheck,
@@ -179,10 +179,17 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         return EXEC_FAILED_EXIT_CODE;
     }
     let own: PathBuf = own_real_path();
-    let path_value: OsString =
-        env::var_os("PATH").unwrap_or_else(|| return OsString::from(FOLDERS_WITHOUT_A_PATH));
-    let Some(real) = find_in_path(SHADOWED_NAME, &path_value, &own, &skipped) else {
-        eprintln!("{SHADOWED_NAME}-shadow: no real {SHADOWED_NAME} found on PATH");
+    let path_value: Option<OsString> = env::var_os("PATH");
+    let Some(real) = find_on_path_or_in_the_system(
+        SHADOWED_NAME,
+        path_value.as_deref(),
+        FOLDERS_OF_THE_SYSTEM,
+        &own,
+        &skipped,
+    ) else {
+        eprintln!(
+            "{SHADOWED_NAME}-shadow: no real {SHADOWED_NAME} found on PATH or in {FOLDERS_OF_THE_SYSTEM}"
+        );
         return NOT_FOUND_EXIT_CODE;
     };
     let text_strings: Option<Vec<String>> = arguments

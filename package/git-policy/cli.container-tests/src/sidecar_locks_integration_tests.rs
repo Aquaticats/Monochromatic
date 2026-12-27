@@ -254,3 +254,36 @@ fn integration_cases_match_captured_cargo_results() {
     }
     assert!(seen > 0, "captured integration cases ran");
 }
+
+#[test]
+fn a_planted_stale_sidecar_lock_is_reported_as_stale_with_lock_members_advice() {
+    let target: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+    std::fs::create_dir_all(&target).expect("target folder exists");
+    let scratch = tempfile::tempdir_in(&target).expect("scratch folder is created");
+    let tree_root: PathBuf = scratch.path().join("crates/stale-lock");
+    copy_fixture_directory(
+        fixture_root().join("crates/stale-lock").as_path(),
+        tree_root.as_path(),
+    );
+    let package_directory: PathBuf = tree_root.join("cli");
+    let report = sidecar_locks_report(package_directory.as_path()).expect("report runs");
+    assert_eq!(report.exit_code, 1);
+    assert_eq!(report.diagnostics.len(), 1);
+    let diagnostic: &str = report.diagnostics[0].as_str();
+    assert!(
+        diagnostic.starts_with("cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n"),
+        "{diagnostic}"
+    );
+    assert!(
+        diagnostic.contains("because --locked was passed to prevent this"),
+        "{diagnostic}"
+    );
+    assert!(
+        diagnostic.contains(":lock.members` to record these versions"),
+        "{diagnostic}"
+    );
+    assert!(
+        !diagnostic.contains("locked packages are not all on this computer"),
+        "{diagnostic}"
+    );
+}

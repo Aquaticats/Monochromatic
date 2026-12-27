@@ -267,8 +267,9 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:fish',
       'apt:zsh',
       'tool:pwsh',
+      'user-namespaces',
     ],
-    reason: 'its tests start fish, zsh and pwsh',
+    reason: 'its tests start fish, zsh and pwsh, and tests that stand for a container start unshare with a user namespace',
   },
   {
     folder: 'package/show-in-file-manager/core-rust',

@@ -58,6 +58,11 @@ concurrency:
   group: ${{ github.ref == 'refs/heads/main' && 'system-monitor-release' || format('system-monitor-release-{0}', github.run_id) }}
   cancel-in-progress: false
 
+env:
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   detect:
     if: ${{ !github.event.repository.fork }}
@@ -330,6 +335,8 @@ jobs:
       attestations: write
     env:
       VERSION: ${{ needs.detect.outputs.version }}
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     # The step programs live in this repository, and a job that only downloads artifacts has no checkout; only the folder
     # the programs import from is checked out. It comes first, because the checkout empties the workspace.
@@ -401,6 +408,8 @@ jobs:
       REF: ${{ github.ref }}
       REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     # The step programs live in this repository, and a job that only downloads artifacts has no checkout; only the folder
     # the programs import from is checked out. It comes first, because the checkout empties the workspace.

@@ -302,6 +302,12 @@ The job merges nothing when a job of the run failed or was cancelled,
 or when the version is not out,
 or when the release tag points at another commit than the bump the run published,
 and keeps the release branch.
+When jobs were cancelled and none failed,
+such as one that reached its time limit,
+the job ends red:
+GitHub calls such a run cancelled,
+not failed,
+so nothing else would show that the release is not out.
 The bump can conflict with what `main` gained since the named commit,
 and only in version lines and lock files,
 for example when two releases edited adjacent pins of one manifest.
@@ -1226,7 +1232,9 @@ only when all of these hold:
 - the run concluded `failure`,
   so a run a person canceled (conclusion `cancelled`) is left alone,
   also when one of its jobs was still waiting for a machine;
-- every job that did not pass either was cancelled,
+- every job that did not pass,
+  a failed `merge-release` aside,
+  either was cancelled,
   reports no step,
   and has GitHub's annotation `The job was not acquired by Runner of type hosted even after multiple attempts`
   (`gh api repos/{owner}/{repo}/check-runs/<job>/annotations`),

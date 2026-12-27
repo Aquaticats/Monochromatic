@@ -1,6 +1,6 @@
 /**
- Cases for which crates the Windows firewall tests check tests: from the repository's own manifests and workflow, what a
- changed file selects, what stays red, and what the job's own parts are.
+ Cases for which crates the Windows crate-test checks test: from the repository's own manifests and workflow, what a
+ changed file selects, what stays red, and what each job's own parts are.
 
  @module
  */
@@ -23,21 +23,28 @@ import {
 
 import {
   cargoClosureOf,
-  decideWindowsFirewallCheck,
+  CRATE_TEST_EXTRA_READS,
+  decideWindowsCrateTestsCheck,
   isCrateTestInputPath,
   jobBlockOf,
   jobToolsOf,
   PUSH_CHECKS_WORKFLOW_PATH,
-  selectWindowsFirewallCrates,
+  selectWindowsCrateTests,
+  WINDOWS_CRATE_TESTS_CHECK_ID,
+  WINDOWS_CRATE_TESTS_JOB_INPUT_PATTERNS,
+  WINDOWS_FIREWALL_CHECK_ID,
   WINDOWS_FIREWALL_FOLDER,
-  WINDOWS_FIREWALL_JOB_ID,
-  WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
-  windowsFirewallCratesOf,
+  windowsCrateTestGroupOf,
   type ChangedPaths,
   type CommitTextReader,
   type PackageDecision,
   type RecordState,
-} from '../dist/final/node/ci-push-checks-windows-firewall-testing.mjs';
+  type WindowsCrateTestGroup,
+} from '../dist/final/node/ci-push-checks-windows-crate-tests-testing.mjs';
+import {
+  CHECK_CATALOGUE,
+  planOf,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
 
 /**
  The repository root, which a test file does not run from.
@@ -73,23 +80,51 @@ function textOf(path: string,): string {
 }
 
 /**
+ One configured crate-test check.
+
+ @param id - the check's id
+
+ @returns its group
+
+ @throws Error when the table holds no such check
+
+ @example
+ ```ts
+ groupOf('windows-firewall-tests');
+ ```
+ */
+function groupOf(id: string,): WindowsCrateTestGroup {
+  /**
+   The group the table holds for this id.
+   */
+  const group = windowsCrateTestGroupOf({ id, },);
+  if (!group.present) throw new Error(`the Windows crate tests name no ${id} check`,);
+  return group.value;
+}
+
+/**
+ The Windows firewall crate-test check.
+ */
+const FIREWALL_GROUP = groupOf(WINDOWS_FIREWALL_CHECK_ID,);
+/**
+ The Windows crate-test check outside the firewall.
+ */
+const CRATE_GROUP = groupOf(WINDOWS_CRATE_TESTS_CHECK_ID,);
+/**
  Every crate folder of the Windows firewall in this checkout.
  */
-const CRATES: readonly string[] = windowsFirewallCratesOf({
-  cargoFolders: new Set(readdirSync(
-    join(
-      REPOSITORY_ROOT,
-      WINDOWS_FIREWALL_FOLDER,
-    ),
-    { withFileTypes: true, },
-  )
-    .filter(function isFolder(entry,): boolean {
-      return entry.isDirectory();
-    },)
-    .map(function folderOf(entry,): string {
-      return `${WINDOWS_FIREWALL_FOLDER}${entry.name}`;
-    },),),
-},);
+const CRATES: readonly string[] = FIREWALL_GROUP.crates;
+/**
+ Every crate folder of the Windows crate tests outside the firewall.
+ */
+const OTHER_CRATES: readonly string[] = CRATE_GROUP.crates;
+/**
+ Both Windows crate-test checks.
+ */
+const GROUPS: readonly WindowsCrateTestGroup[] = [
+  FIREWALL_GROUP,
+  CRATE_GROUP,
+];
 
 /**
  One crate folder by its name.
@@ -160,21 +195,26 @@ async function selectedBy({
   paths,
   redPackages = [],
   textAt = readerWith(),
+  crates = CRATES,
+  checkId = WINDOWS_FIREWALL_CHECK_ID,
 }: {
   readonly paths: readonly string[];
   readonly redPackages?: readonly string[];
   readonly textAt?: CommitTextReader;
+  readonly crates?: readonly string[];
+  readonly checkId?: string;
 },): Promise<readonly string[] | 'every crate'> {
   /**
    What the range selects.
    */
-  const selection = await selectWindowsFirewallCrates({
+  const selection = await selectWindowsCrateTests({
+    checkId,
     changed: {
       start: BASE,
       paths: new Set(paths,),
     },
     redPackages,
-    crates: CRATES,
+    crates,
     headCommit: HEAD,
     textAt,
   },);
@@ -201,12 +241,15 @@ async function decisionFor({
   kind,
   record,
   paths = [],
+  group = FIREWALL_GROUP,
 }: {
   readonly kind: 'push-main' | 'schedule' | 'dispatch';
   readonly record: RecordState;
   readonly paths?: readonly string[];
+  readonly group?: WindowsCrateTestGroup;
 },): Promise<PackageDecision> {
-  return await decideWindowsFirewallCheck({
+  return await decideWindowsCrateTestsCheck({
+    group,
     record,
     kind,
     requestChanged: {
@@ -219,7 +262,6 @@ async function decisionFor({
         paths: new Set(paths,),
       };
     },
-    cargoFolders: new Set(CRATES,),
     headCommit: HEAD,
     textAt: readerWith(),
   },);
@@ -374,12 +416,32 @@ const PROGRAMS_THAT_ONLY_REPORT: ReadonlySet<string> = new Set([
 ],);
 
 /**
- This checkout's job, as the runner reads it.
+ One check's job, as the runner reads it.
+
+ @param group - the check
+
+ @returns the job's lines
+
+ @example
+ ```ts
+ jobOfGroup(FIREWALL_GROUP);
+ ```
  */
-const JOB = jobBlockOf({
-  text: textOf(PUSH_CHECKS_WORKFLOW_PATH,),
-  job: WINDOWS_FIREWALL_JOB_ID,
-},);
+function jobOfGroup(group: WindowsCrateTestGroup,): string {
+  return jobBlockOf({
+    text: textOf(PUSH_CHECKS_WORKFLOW_PATH,),
+    job: group.id,
+  },);
+}
+
+/**
+ This checkout's firewall job, as the runner reads it.
+ */
+const JOB = jobOfGroup(FIREWALL_GROUP,);
+/**
+ This checkout's other Windows crate-test job, as the runner reads it.
+ */
+const CRATE_JOB = jobOfGroup(CRATE_GROUP,);
 
 /**
  Whether one path is under one of some patterns: a folder pattern ends in a separator and every other names a file.
@@ -411,7 +473,7 @@ await describe({
   name: '',
   children: [
     describe({
-      name: selectWindowsFirewallCrates.name,
+      name: selectWindowsCrateTests.name,
       children: [
         it({
           name: 'selects a changed crate alone when nothing depends on it',
@@ -471,7 +533,7 @@ await describe({
             /**
              Each compiled-in file that the check would not take for an input, as the source that names it.
              */
-            const missed = CRATES.flatMap(function missedOf(folder: string,): readonly string[] {
+            const missed = [...CRATES, ...OTHER_CRATES,].flatMap(function missedOf(folder: string,): readonly string[] {
               return readdirSync(
                 join(
                   REPOSITORY_ROOT,
@@ -536,8 +598,8 @@ await describe({
               [PUSH_CHECKS_WORKFLOW_PATH]: textOf(PUSH_CHECKS_WORKFLOW_PATH,)
                 .replace('    timeout-minutes: 5\n', '    timeout-minutes: 6\n',)
                 .replace(
-                `\n  ${WINDOWS_FIREWALL_JOB_ID}:\n`,
-                `\n  ${WINDOWS_FIREWALL_JOB_ID}:\n# A comment changes nothing.\n`,
+                `\n  ${WINDOWS_FIREWALL_CHECK_ID}:\n`,
+                `\n  ${WINDOWS_FIREWALL_CHECK_ID}:\n# A comment changes nothing.\n`,
                 ),
             },);
             expect(await selectedBy({
@@ -619,8 +681,67 @@ await describe({
             expect(await selectedBy({
               paths: [
                 'package/monorepo-task/core-exec/src/ci-push-checks-plan.ts',
-                'package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-selection.ts',
+                'package/monorepo-task/core-exec/src/ci-push-checks-windows-crate-tests-selection.ts',
               ],
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'selects each changed new crate and every crate that depends on it through Cargo',
+          fn: async () => {
+            expect(await selectedBy({
+              paths: ['package/async-prompt/cli/src/lib.rs',],
+              crates: OTHER_CRATES,
+              checkId: WINDOWS_CRATE_TESTS_CHECK_ID,
+            },),).toStrictEqual(['package/async-prompt/cli',],);
+            expect(await selectedBy({
+              paths: ['package/putting-a-hook-into-every-shell/core-rust/src/lib.rs',],
+              crates: OTHER_CRATES,
+              checkId: WINDOWS_CRATE_TESTS_CHECK_ID,
+            },),).toStrictEqual([
+              'package/async-prompt/cli',
+              'package/putting-a-hook-into-every-shell/core-rust',
+            ],);
+            expect(await selectedBy({
+              paths: ['package/jsonc-edit/core-rust/src/lib.rs',],
+              crates: OTHER_CRATES,
+              checkId: WINDOWS_CRATE_TESTS_CHECK_ID,
+            },),).toStrictEqual(['package/async-prompt/cli',],);
+            expect(await selectedBy({
+              paths: ['forbidden-strings.append.txt',],
+              crates: OTHER_CRATES,
+              checkId: WINDOWS_CRATE_TESTS_CHECK_ID,
+            },),).toStrictEqual(['package/forbidden-strings/cli',],);
+          },
+        },),
+        it({
+          name: 'selects every new crate when the workflow changed its own job, and nothing when it changed the firewall job',
+          fn: async () => {
+            /**
+             The workflow at the start of a range that the new job's own lines differ from.
+             */
+            const jobDiffers = readerWith({
+              [PUSH_CHECKS_WORKFLOW_PATH]: textOf(PUSH_CHECKS_WORKFLOW_PATH,)
+                .replace('    name: Windows crate tests\n', '    name: Windows crate tests changed\n',),
+            },);
+            /**
+             The workflow at the start of a range that only the firewall job differs from.
+             */
+            const firewallDiffers = readerWith({
+              [PUSH_CHECKS_WORKFLOW_PATH]: textOf(PUSH_CHECKS_WORKFLOW_PATH,)
+                .replace('    name: Windows firewall tests\n', '    name: Windows firewall tests changed\n',),
+            },);
+            expect(await selectedBy({
+              paths: [PUSH_CHECKS_WORKFLOW_PATH,],
+              textAt: jobDiffers,
+              crates: OTHER_CRATES,
+              checkId: WINDOWS_CRATE_TESTS_CHECK_ID,
+            },),).toBe('every crate',);
+            expect(await selectedBy({
+              paths: [PUSH_CHECKS_WORKFLOW_PATH,],
+              textAt: firewallDiffers,
+              crates: OTHER_CRATES,
+              checkId: WINDOWS_CRATE_TESTS_CHECK_ID,
             },),).toStrictEqual([],);
           },
         },),
@@ -639,7 +760,7 @@ await describe({
       ],
     },),
     describe({
-      name: decideWindowsFirewallCheck.name,
+      name: decideWindowsCrateTestsCheck.name,
       children: [
         it({
           name: 'tests the changed crate on the push that changes it, though its job runs on Windows',
@@ -681,6 +802,76 @@ await describe({
           },
         },),
         it({
+          name: 'tests the changed new crate on a push, every new crate on dispatch, and nothing on the daily run',
+          fn: async () => {
+            expect(await decisionFor({
+              kind: 'push-main',
+              record: {
+                kind: 'found',
+                commit: BASE,
+                state: 'state=0',
+              },
+              paths: ['package/putting-a-hook-into-every-shell/core-rust/src/lib.rs',],
+              group: CRATE_GROUP,
+            },),).toMatchObject({
+              run: true,
+              packages: 'package/async-prompt/cli package/putting-a-hook-into-every-shell/core-rust',
+              record: 'on-success',
+            },);
+            expect((await decisionFor({
+              kind: 'dispatch',
+              record: { kind: 'absent', },
+              group: CRATE_GROUP,
+            },)).packages,).toBe(OTHER_CRATES.join(' ',),);
+            expect((await decisionFor({
+              kind: 'schedule',
+              record: { kind: 'absent', },
+              group: CRATE_GROUP,
+            },)).run,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'lets a manual run name both new crates and starts only this check with them',
+          fn: async () => {
+            /**
+             The plan's answers for a manual run naming this check and its two crates.
+             */
+            const decisions = await planOf({
+              kind: 'dispatch',
+              headCommit: HEAD,
+              baseCommit: '',
+              dayStart: '',
+              checks: CHECK_CATALOGUE,
+              graph: {
+                folderOfName: new Map(),
+                declares: new Map(),
+              },
+              cargoFolders: new Set<string>(),
+              recordOf: function absent() {
+                return { kind: 'absent', } as const;
+              },
+              changedPathsFrom: async function wholeTree(start: string,): Promise<ChangedPaths> {
+                return {
+                  start,
+                  paths: new Set<string>(),
+                };
+              },
+              namedChecks: [WINDOWS_CRATE_TESTS_CHECK_ID,],
+              namedPackages: OTHER_CRATES,
+            },);
+            /**
+             The checks the plan starts.
+             */
+            const running = decisions.filter(function runs(decision,): boolean {
+              return decision.run;
+            },);
+            expect(running.map(function named(decision,): string {
+              return decision.id;
+            },),).toStrictEqual([WINDOWS_CRATE_TESTS_CHECK_ID,],);
+            expect(running[0]?.packages,).toBe(OTHER_CRATES.join(' ',),);
+          },
+        },),
+        it({
           name: 'records a pass at this head when nothing reached a crate and none is red, and fails when the record cannot be read',
           fn: async () => {
             /**
@@ -711,13 +902,38 @@ await describe({
       name: 'what the job is made of',
       children: [
         it({
-          name: 'reads the job out of the workflow',
+          name: 'reads the jobs out of the workflow, and switches the firewall on for the firewall job alone',
           fn: async () => {
             expect(JOB,).toContain('runs-on: windows-latest',);
+            expect(CRATE_JOB,).toContain('runs-on: windows-latest',);
+            expect(JOB,).toContain("SWITCH_FIREWALL_ON: 'true'",);
+            expect(CRATE_JOB,).not.toContain('SWITCH_FIREWALL_ON',);
             expect(jobBlockOf({
               text: 'jobs:\n  a:\n    runs-on: x\n# c\n\n    needs: y\n  b:\n    runs-on: z\n',
               job: 'a',
             },),).toBe('    runs-on: x\n    needs: y',);
+          },
+        },),
+        it({
+          name: 'names every crate folder under package/windows-firewall in the firewall crate list',
+          fn: async () => {
+            /**
+             The crate folders the checkout holds under the firewall package.
+             */
+            const folders = readdirSync(
+              join(
+                REPOSITORY_ROOT,
+                WINDOWS_FIREWALL_FOLDER,
+              ),
+              { withFileTypes: true, },
+            )
+              .filter(function isFolder(entry,): boolean {
+                return entry.isDirectory();
+              },)
+              .map(function folderOf(entry,): string {
+                return `${WINDOWS_FIREWALL_FOLDER}${entry.name}`;
+              },);
+            expect(folders.toSorted(),).toStrictEqual([...CRATES,].toSorted(),);
           },
         },),
         it({
@@ -736,67 +952,104 @@ await describe({
           },
         },),
         it({
-          name: 'names every module the job\'s programs import, so a change to one of them tests every crate',
+          name: 'names every module each job\'s programs import, so a change to one of them tests every crate',
           fn: async () => {
-            /**
-             The composite actions the job uses.
-             */
-            const actions = JOB.split('uses: ./',)
-              .slice(1,)
-              .map(function actionOf(after: string,): string {
-                return textOf(`${after.split('\n',)[0] ?? ''}/action.yml`,);
-              },);
-            /**
-             Every program the job's own steps and its actions run.
-             */
-            const programs = [
-              JOB,
-              ...actions,
-            ].flatMap(programsOf,);
-            expect(programs,).toContain('package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-changed.ts',);
-            expect(programs,).toContain('package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',);
-            expect(programs,).toContain('package/monorepo-task/core-exec/src/pants-setup.ts',);
-            expect(programs.filter(function runsSomething(program: string,): boolean {
-              return !PROGRAMS_THAT_ONLY_REPORT.has(program,);
-            },)
-              .flatMap(modulesOf,)
-              .filter(function isUnnamed(module: string,): boolean {
-                return !(IMPORTS_THAT_CHANGE_NOTHING.has(module,) || isUnderOne({
-                  path: module,
-                  patterns: WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
-                },));
-              },),).toStrictEqual([],);
+            for (const group of GROUPS) {
+              /**
+               The job's own lines.
+               */
+              const job = jobOfGroup(group,);
+              /**
+               The composite actions the job uses.
+               */
+              const actions = job.split('uses: ./',)
+                .slice(1,)
+                .map(function actionOf(after: string,): string {
+                  return textOf(`${after.split('\n',)[0] ?? ''}/action.yml`,);
+                },);
+              /**
+               Every program the job's own steps and its actions run.
+               */
+              const programs = [
+                job,
+                ...actions,
+              ].flatMap(programsOf,);
+              expect(programs,).toContain('package/monorepo-task/core-exec/src/ci-push-checks-windows-crate-tests-changed.ts',);
+              expect(programs,).toContain('package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',);
+              expect(programs,).toContain('package/monorepo-task/core-exec/src/pants-setup.ts',);
+              expect(programs.filter(function runsSomething(program: string,): boolean {
+                return !PROGRAMS_THAT_ONLY_REPORT.has(program,);
+              },)
+                .flatMap(modulesOf,)
+                .filter(function isUnnamed(module: string,): boolean {
+                  return !(IMPORTS_THAT_CHANGE_NOTHING.has(module,) || isUnderOne({
+                    path: module,
+                    patterns: WINDOWS_CRATE_TESTS_JOB_INPUT_PATTERNS,
+                  },));
+                },),).toStrictEqual([],);
+            }
           },
         },),
         it({
-          name: 'checks out every folder a crate is built from',
+          name: 'checks out every folder each job\'s crates are built from and every outside file their tests read',
           fn: async () => {
             /**
-             The lines of the job's sparse checkout, which are folders from the root.
+             The folders and outside files each job's sparse checkout leaves out.
              */
-            const patterns = JOB.split('\n',)
-              .map(function trimmed(line: string,): string {
-                return line.trim();
-              },)
-              .filter(function isFolder(line: string,): boolean {
-                return line.endsWith('/',) && (!line.includes(' ',));
-              },);
-            /**
-             Every folder any crate is built from.
-             */
-            const folders = (await Promise.all(CRATES.map(async function closureOf(folder: string,) {
-              return await cargoClosureOf({
-                folder,
-                headCommit: HEAD,
-                textAt: readerWith(),
-              },);
-            },),)).flat();
-            expect(folders.filter(function isMissing(folder: string,): boolean {
-              return !isUnderOne({
-                path: `${folder}/Cargo.toml`,
-                patterns,
-              },);
-            },),).toStrictEqual([],);
+            const missing = await Promise.all(GROUPS.map(async function missingOf(group,) {
+              /**
+               The job's lines.
+               */
+              const lines = jobOfGroup(group,)
+                .split('\n',)
+                .map(function trimmed(line: string,): string {
+                  return line.trim();
+                },);
+              /**
+               Where the job's sparse checkout lines start.
+               */
+              const start = lines.indexOf('sparse-checkout: |',);
+              if (start === (-1)) throw new Error(`the job ${group.id} has no sparse checkout`,);
+              /**
+               Where the job's sparse checkout lines end.
+               */
+              const end = lines.indexOf('sparse-checkout-cone-mode: false',);
+              if (end === (-1)) throw new Error(`the job ${group.id} has no sparse checkout end`,);
+              /**
+               The job's sparse checkout patterns.
+               */
+              const patterns = lines.slice(start + 1, end,)
+                .filter(function isPattern(line: string,): boolean {
+                  return line !== '';
+                },);
+              /**
+               Every folder any of the group's crates is built from.
+               */
+              const folders = (await Promise.all(group.crates.map(async function closureOf(folder: string,) {
+                return await cargoClosureOf({
+                  folder,
+                  headCommit: HEAD,
+                  textAt: readerWith(),
+                },);
+              },),)).flat();
+              return [
+                ...folders.filter(function isMissing(folder: string,): boolean {
+                  return !isUnderOne({
+                    path: `${folder}/Cargo.toml`,
+                    patterns,
+                  },);
+                },),
+                ...group.crates.flatMap(function extraReadsOf(folder: string,): readonly string[] {
+                  return (CRATE_TEST_EXTRA_READS[folder] ?? []).filter(function isMissingExtra(pattern: string,): boolean {
+                    return !isUnderOne({
+                      path: pattern,
+                      patterns,
+                    },);
+                  },);
+                },),
+              ];
+            },),);
+            expect(missing.flat(),).toStrictEqual([],);
           },
         },),
       ],

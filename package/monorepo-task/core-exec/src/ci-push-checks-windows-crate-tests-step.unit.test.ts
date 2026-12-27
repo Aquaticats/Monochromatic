@@ -1,6 +1,6 @@
 /**
- Cases for running the Windows firewall crate tests: what is read out of nextest's report, and the job's test step run as
- a subprocess with stand-ins for `cargo`, `netsh.exe`, `sc.exe` and `powershell.exe`.
+ Cases for running the Windows crate tests: what is read out of nextest's report, and the job's test step run as a
+ subprocess with stand-ins for `cargo`, `netsh.exe`, `sc.exe` and `powershell.exe`.
 
  The two nextest reports below were captured on 2026-12-24 from `cargo nextest run --color=never --no-fail-fast
  --no-tests=fail` of cargo-nextest 0.9.154 on a crate made for the capture, which holds one passing, one failing and one
@@ -27,7 +27,7 @@ import {
   NEXTEST_ARGUMENTS,
   nextestSummaryOf,
   notPassedTestsOf,
-} from '../dist/final/node/ci-push-checks-windows-firewall-testing.mjs';
+} from '../dist/final/node/ci-push-checks-windows-crate-tests-testing.mjs';
 import { FAKE_RECORD_DIRECTORY_VARIABLE, } from './github-actions-step-fixture-fake-tools.ts';
 import {
   createStepFixture,
@@ -102,7 +102,7 @@ const ALL_PASSED_REPORT = `────────────
  */
 const PROGRAM = join(
   import.meta.dirname,
-  'ci-push-checks-windows-firewall-changed.ts',
+  'ci-push-checks-windows-crate-tests-changed.ts',
 );
 
 /**
@@ -196,12 +196,14 @@ type Call = {
 async function runStep({
   packages,
   answers,
+  switchesFirewallOn = true,
 }: {
   readonly packages: string;
   readonly answers: Readonly<Record<string, {
     readonly report: string;
     readonly status: number;
   }>>;
+  readonly switchesFirewallOn?: boolean;
 },): Promise<{
   readonly run: StepRun;
   readonly calls: readonly Call[];
@@ -252,6 +254,7 @@ async function runStep({
       STAND_IN_NEXTEST: JSON.stringify(answers,),
       // What a `pwsh` step would hand on.
       PSModulePath: String.raw`C:\program files\powershell\7\Modules`,
+      ...(switchesFirewallOn ? { SWITCH_FIREWALL_ON: 'true', } : {}),
     },
   },);
   /**
@@ -272,7 +275,7 @@ async function runStep({
       },),
     config: await readOrEmpty(join(
       fixture.runnerTemp,
-      'windows-firewall-nextest.toml',
+      'windows-crate-tests-nextest.toml',
     ),),
   };
 }
@@ -466,13 +469,43 @@ await describe({
             ),).toStrictEqual([...NEXTEST_ARGUMENTS,],);
             expect(tested?.args,).not.toContain('--run-ignored',);
             expect([tested?.incremental, tested?.debug,],).toStrictEqual(['0', '0',],);
-            expect(tested?.target,).toContain('windows-firewall-target',);
+            expect(tested?.target,).toContain('windows-crate-tests-target',);
             expect(config,).toBe(MEASURED_TIMES_NEXTEST_CONFIG,);
             expect(calls.filter(function inheritsModules(call: Call,): boolean {
               return call.modules !== '';
             },),).toStrictEqual([],);
             expect(run.stdout,).toContain(`${SECOND}: Summary [   0.020s] 3 tests run: 3 passed, 0 skipped`,);
             expect(run.githubSummary,).toContain(`- ${FIRST}: Summary [`,);
+          },
+        },),
+        it({
+          name: 'leaves the firewall alone when SWITCH_FIREWALL_ON is unset, and still fetches and tests each crate',
+          fn: async () => {
+            const { run, calls, config, } = await runStep({
+              packages: `${FIRST} ${SECOND}`,
+              answers: {
+                first: {
+                  report: ALL_PASSED_REPORT,
+                  status: 0,
+                },
+                second: {
+                  report: ALL_PASSED_REPORT,
+                  status: 0,
+                },
+              },
+              switchesFirewallOn: false,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.githubOutput,).toBe('record-state=state=0\n',);
+            expect(calls.map(function nameOf(call: Call,): string {
+              return `${call.program} ${call.args[0] ?? ''} ${call.folder}`;
+            },),).toStrictEqual([
+              'cargo fetch checkout',
+              'cargo nextest first',
+              'cargo fetch checkout',
+              'cargo nextest second',
+            ],);
+            expect(config,).toBe(MEASURED_TIMES_NEXTEST_CONFIG,);
           },
         },),
         it({

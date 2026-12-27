@@ -31,6 +31,7 @@ import {
 } from './a-round-of-the-write-and-sync-probe.ts';
 import { startRunningPiUnits, } from './running-pi-units.ts';
 import type { RunCommand, } from './run-command.ts';
+import { shellWordOf, } from './shell-word-of-a-path.ts';
 import {
   isoSecondsOf,
   unitStampOf,
@@ -99,7 +100,8 @@ const UNIT_IO_WEIGHT: string = '1';
 
  The shape is the page's own (`doc/handover/agents-at-once-on-this-machine.md:470-473`), with the two changes later rules made: the
  slice every agent unit names (`AGENTS.md`, rule `RXI`), and `--expand-environment=no`, without which the manager expands a `${NAME}`
- before the shell ever reads the command (`AGENTS.md`, rule `RNX`).
+ before the shell ever reads the command (`AGENTS.md`, rule `RNX`). Every word after the command separator that carries a value the
+ caller or a path gave is quoted as one shell word, so a pasted line keeps a space, quote or dollar sign in it.
 
  @param options - what the hold is asked for
 
@@ -145,15 +147,15 @@ export function startLineOf({
     `--property=IOWeight=${UNIT_IO_WEIGHT}`,
     `--property=RuntimeMaxSec=${String(options.holdSeconds + UNIT_RUNTIME_SLACK_SECONDS,)}`,
     '--',
-    nodePath,
-    commandPath,
-    `--level=${options.level}`,
-    `--hold-seconds=${String(options.holdSeconds,)}`,
-    `--bound-milliseconds=${String(options.boundMilliseconds,)}`,
-    `--period-seconds=${String(options.periodSeconds,)}`,
-    `--readings-file=${options.readingsFile}`,
-    `--program=${options.programPath}`,
-    `--home-folder=${options.homeFolder}`,
+    shellWordOf({ word: nodePath, }),
+    shellWordOf({ word: commandPath, }),
+    shellWordOf({ word: `--level=${options.level}`, }),
+    shellWordOf({ word: `--hold-seconds=${String(options.holdSeconds,)}`, }),
+    shellWordOf({ word: `--bound-milliseconds=${String(options.boundMilliseconds,)}`, }),
+    shellWordOf({ word: `--period-seconds=${String(options.periodSeconds,)}`, }),
+    shellWordOf({ word: `--readings-file=${options.readingsFile}`, }),
+    shellWordOf({ word: `--program=${options.programPath}`, }),
+    shellWordOf({ word: `--home-folder=${options.homeFolder}`, }),
   ].join(' ',);
 }
 

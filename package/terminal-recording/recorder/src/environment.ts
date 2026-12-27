@@ -15,7 +15,6 @@
 
 import { join, } from 'node:path';
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import type { ContainerLimits, } from '@monochromatic-dev/container-limit-core/ts';
 
 import {
@@ -34,6 +33,9 @@ import {
   type RecordingEnvironment,
 } from './environment-arguments.ts';
 import {
+  runSystemdRecordingContainer,
+} from './container-service-manager-run.ts';
+import {
   runPodman,
   stageInputs,
   type ProcessResult,
@@ -47,82 +49,11 @@ import {
   recordingContainerName,
 } from './recording-container-name.ts';
 import {
+  removeRecordingContainer,
+} from './recording-container-removal.ts';
+import {
   resolveImageReference,
 } from './recording-image-reference.ts';
-
-/**
- Deadline for removing a container after an interrupted replay.
-
- A local interrupted replay on 2026-12-22 had its container removed by this
- command at once; the deadline bounds a Podman client that hangs.
- */
-const CONTAINER_REMOVAL_TIMEOUT_MS = 15_000;
-
-/**
- Removes a recording container after an interruption.
-
- @param containerName - Podman name derived from the replay staging folder
-
- @throws RecordingEnvironmentError when Podman cannot remove the container
- */
-async function removeInterruptedContainer(containerName: string,): Promise<void> {
-  /**
-   Abort controller bounding the removal command.
-   */
-  const controller = new AbortController();
-  /**
-   Timer that aborts a hanging removal.
-   */
-  const timer = setTimeout(
-    function abortRemoval(): void {
-      controller.abort();
-    },
-    CONTAINER_REMOVAL_TIMEOUT_MS,
-  );
-  /**
-   Timer cleanup that clears the deadline when this helper ends.
-   */
-  using _timerCleanup = {
-    [Symbol.dispose](): void {
-      clearTimeout(timer,);
-    },
-  };
-  try {
-    /**
-     Podman removal result.
-     */
-    const removal = await runPodman({
-      args: [
-        'rm',
-        '--force',
-        '--ignore',
-        '--time',
-        '0',
-        containerName,
-      ],
-      signal: controller.signal,
-    },);
-    if (removal.code !== 0) {
-      /**
-       Podman diagnostic text for the failed removal.
-       */
-      const detail = removal.stderr
-        .trim()
-        || removal.stdout
-          .trim();
-      throw new RecordingEnvironmentError(
-        `could not remove interrupted recording container ${containerName}: podman rm exited ${String(removal.code,)}${detail === '' ? '' : `: ${detail}`}`,
-      );
-    }
-  }
-  catch (error) {
-    if (error instanceof RecordingEnvironmentError)
-      throw error;
-    throw new RecordingEnvironmentError(
-      `could not remove interrupted recording container ${containerName}: ${caughtValueText(error,)}`,
-    );
-  }
-}
 
 /**
  Runs one recording container and removes it when an interruption arrives.
@@ -161,7 +92,7 @@ async function runRecordingContainer({
       ...signal === undefined ? {} : { signal, },
     },);
     if (isAbortSignalAborted(signal,)) {
-      await removeInterruptedContainer(containerName,);
+      await removeRecordingContainer(containerName,);
       throw new RecordingInterruptedError(
         `recording ${castFileName} was interrupted; its container was removed`,
       );
@@ -171,7 +102,7 @@ async function runRecordingContainer({
   catch (error) {
     if (!isAbortSignalAborted(signal,))
       throw error;
-    await removeInterruptedContainer(containerName,);
+    await removeRecordingContainer(containerName,);
     if (error instanceof RecordingInterruptedError)
       throw error;
     throw new RecordingInterruptedError(
@@ -286,12 +217,22 @@ export function createPodmanRecordingEnvironment({
       /**
        Result of running the throwaway recording container.
        */
-      const result = await runRecordingContainer({
-        args,
-        containerName,
-        castFileName: request.castFileName,
-        ...request.signal === undefined ? {} : { signal: request.signal, },
-      },);
+      const result = scenarioContainer?.serviceManager === 'systemd'
+        ? await runSystemdRecordingContainer({
+          args,
+          containerName,
+          castFileName: request.castFileName,
+          ...scenarioContainer.beforeRecording === undefined
+            ? {}
+            : { preparationSteps: scenarioContainer.beforeRecording, },
+          ...request.signal === undefined ? {} : { signal: request.signal, },
+        },)
+        : await runRecordingContainer({
+          args,
+          containerName,
+          castFileName: request.castFileName,
+          ...request.signal === undefined ? {} : { signal: request.signal, },
+        },);
       if (result.code !== 0) {
         /**
          Missing-requirement report written by the container, when present.

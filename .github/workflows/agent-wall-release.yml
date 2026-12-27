@@ -15,6 +15,11 @@ concurrency:
   cancel-in-progress: false
   queue: max
 
+env:
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
+  GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   archive:
     runs-on: ubuntu-24.04
@@ -40,6 +45,8 @@ jobs:
       # docker daemon accepts --blkio-weight (package/config/pnpr/src/disposable-registry.ts); docker has no --cgroup-conf.
       CONTAINER_EXTRA_OPTIONS: '--pids-limit=1024'
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
@@ -83,6 +90,9 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+    env:
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
       - name: Check out the step programs
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

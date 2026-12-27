@@ -1,8 +1,8 @@
 /**
- What the Windows firewall tests job is made of besides the crates it tests: the steps of the workflow, the programs they
- run and the tools those install. A change to one of these can change what the job does with every crate, and a change to
+ What the Windows crate-test jobs are made of besides the crates they test: the steps of the workflow, the programs they
+ run and the tools those install. A change to one of these can change what a job does with every crate, and a change to
  anything else in the same files cannot, which matters because the workflow and the tool lock change many times a day and
- the job runs on a Windows runner.
+ the jobs run on Windows runners.
 
  @module
  */
@@ -26,28 +26,23 @@ import {
 //region What the job is made of
 
 /**
- The id of the job in the workflow.
- */
-export const WINDOWS_FIREWALL_JOB_ID = 'windows-firewall-tests';
-
-/**
  The lock of the repository's tools, of which only the two tools that build and run the tests are read.
  */
 const TOOL_LOCK_PATH = 'chromapm.lock.json';
 
 /**
- The paths whose every change is a change to the job: Cargo's configuration, the composite actions the job uses and the
- programs its steps run, with what those import. `ci-push-checks-windows-firewall.unit.test.ts` follows the imports and
- fails when a module is missing here.
+ The paths whose every change is a change to the jobs: Cargo's configuration, the composite actions the jobs use and the
+ programs their steps run, with what those import. `ci-push-checks-windows-crate-tests-selection.unit.test.ts` follows the
+ imports and fails when a module is missing here.
  */
-export const WINDOWS_FIREWALL_JOB_INPUT_PATTERNS: readonly string[] = [
+export const WINDOWS_CRATE_TESTS_JOB_INPUT_PATTERNS: readonly string[] = [
   '.cargo/',
   '.github/actions/pants-setup/',
   '.github/actions/rust-toolchain-setup/',
   'package/monorepo-task/core-exec/src/cargo-fetch-locked-package.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-per-package-record-state.ts',
-  'package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-changed.ts',
-  'package/monorepo-task/core-exec/src/ci-push-checks-windows-firewall-tests.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-windows-crate-tests-changed.ts',
+  'package/monorepo-task/core-exec/src/ci-push-checks-windows-crate-tests.ts',
   'package/download-retry/core/src/',
   'package/monorepo-task/core-exec/src/load-download-retry.ts',
   'package/monorepo-task/core-exec/src/github-actions-step-support.ts',
@@ -204,7 +199,7 @@ export async function jobChangeOf({
    */
   const inputs = sharedPathsAmong({
     paths,
-    patterns: WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
+    patterns: WINDOWS_CRATE_TESTS_JOB_INPUT_PATTERNS,
   },);
   if (inputs.length > 0) return present(`${sharedInputsChangedOf(inputs)} as part of the job`,);
   if (paths.includes(TOOL_LOCK_PATH,)) {
