@@ -194,6 +194,9 @@
 //!   settling the unfinished add of one slot under that slot's claim.
 //! - `the_mount_request_and_seams_of_a_command_above_an_unmounted_clone.rs`:
 //!   the live seams a command in the folder of an unmounted clone asks.
+//! - `the_wait_and_lines_of_a_command_above_an_unmounted_clone.rs`:
+//!   the wait loop,
+//!   refusal lines and mounted-folder entry of that command.
 //! - `refusing_a_command_above_an_unmounted_clone.rs`:
 //!   asking for the mount back before a command runs in the bare folder of an unmounted clone.
 //! - `refusing_a_command_in_the_folder_of_an_unfinished_add.rs`:
@@ -432,6 +435,8 @@ mod refusing_a_command_in_the_folder_of_an_unfinished_add;
 
 /// Asking for the mount back before a command runs in the bare folder of an unmounted clone.
 mod the_mount_request_and_seams_of_a_command_above_an_unmounted_clone;
+
+mod the_wait_and_lines_of_a_command_above_an_unmounted_clone;
 
 mod refusing_a_command_above_an_unmounted_clone;
 

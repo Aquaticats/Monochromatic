@@ -12,10 +12,14 @@
 //! expect(standingAtAnUnmountedClone(...)).toEqual({ kind: 'usual' });
 //! ```
 
-use super::standing_at_an_unmounted_clone;
+use super::{
+    standing_at_an_unmounted_clone,
+    standing_at_an_unmounted_clone_with_clock,
+};
 use super::super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::{
     LiveTheUnmountedClone,
     MountBack,
+    MountWaitClock,
     UnmountedCloneSeams,
 };
 use super::super::unfinished_add_recovery_slots::Standing;
@@ -26,12 +30,14 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::ffi::OsString;
 use std::path::{
     Path,
     PathBuf,
 };
 use std::rc::Rc;
+use std::time::Duration;
 
 /// One stand-in script for the mount,
 /// the claim,
@@ -42,10 +48,12 @@ struct StandIn {
     cwd_on_mounted_device: bool,
     claim_owner: Option<BusyOwner>,
     request_fails: bool,
-    wait_result: Option<u64>,
     owner_is_removal: bool,
     files: Option<(Vec<OsString>, bool)>,
     enter_fails: bool,
+    mount_script: RefCell<VecDeque<Option<u64>>>,
+    request_script: RefCell<VecDeque<MountBack>>,
+    waiting_notes: Rc<RefCell<Vec<String>>>,
     requested: Rc<RefCell<bool>>,
     waited: Rc<RefCell<bool>>,
     entered: Rc<RefCell<Option<PathBuf>>>,
@@ -57,6 +65,9 @@ impl UnmountedCloneSeams for StandIn {
         _slot_path: &Path,
         _clone_dataset: &str,
     ) -> Result<Option<u64>, String> {
+        if let Some(next) = self.mount_script.borrow_mut().pop_front() {
+            return Ok(next);
+        }
         return Ok(if *self.requested.borrow() {
             self.device_after
         } else {
@@ -79,7 +90,19 @@ impl UnmountedCloneSeams for StandIn {
         _record: &BindingRecord,
         _slot_path: &Path,
     ) -> Result<MountBack, String> {
+        if let Some(next) = self.request_script.borrow_mut().pop_front() {
+            match &next {
+                MountBack::Mounted | MountBack::Failed(_) => {
+                    *self.requested.borrow_mut() = true;
+                }
+                MountBack::ClaimHeldByAnother(_) => {
+                    *self.waited.borrow_mut() = true;
+                }
+            }
+            return Ok(next);
+        }
         if let Some(owner) = &self.claim_owner {
+            *self.waited.borrow_mut() = true;
             return Ok(MountBack::ClaimHeldByAnother(owner.clone()));
         }
         *self.requested.borrow_mut() = true;
@@ -91,13 +114,11 @@ impl UnmountedCloneSeams for StandIn {
         return Ok(MountBack::Mounted);
     }
 
-    fn wait_for_mount_back(
+    fn note_waiting(
         &self,
-        _slot_path: &Path,
-        _record: &BindingRecord,
-    ) -> Result<Option<u64>, String> {
-        *self.waited.borrow_mut() = true;
-        return Ok(self.wait_result);
+        line: &str,
+    ) {
+        self.waiting_notes.borrow_mut().push(String::from(line));
     }
 
     fn holder_is_a_removal(
@@ -163,10 +184,12 @@ fn a_stand_in(
             cwd_on_mounted_device: true,
             claim_owner: None,
             request_fails: false,
-            wait_result: None,
             owner_is_removal: false,
             files: None,
             enter_fails: false,
+            mount_script: RefCell::new(VecDeque::new()),
+            request_script: RefCell::new(VecDeque::new()),
+            waiting_notes: Rc::new(RefCell::new(Vec::new())),
             requested: Rc::clone(&requested),
             waited: Rc::clone(&waited),
             entered: Rc::clone(&entered),
@@ -175,6 +198,37 @@ fn a_stand_in(
         waited,
         entered,
     );
+}
+
+/// A clock a control advances without sleeping.
+struct FakeClock {
+    now: RefCell<Duration>,
+    step: Duration,
+    sleeps: RefCell<usize>,
+}
+
+impl FakeClock {
+    fn stepping(step: Duration) -> FakeClock {
+        return FakeClock {
+            now: RefCell::new(Duration::ZERO),
+            step,
+            sleeps: RefCell::new(0),
+        };
+    }
+}
+
+impl MountWaitClock for FakeClock {
+    fn now(&self) -> Duration {
+        return *self.now.borrow();
+    }
+
+    fn sleep(
+        &self,
+        _duration: Duration,
+    ) {
+        *self.now.borrow_mut() += self.step;
+        *self.sleeps.borrow_mut() += 1;
+    }
 }
 
 /// A mounted clone runs as usual,
@@ -236,13 +290,15 @@ fn an_unmounted_clone_beside_a_live_removal_is_refused_in_one_line() {
         forced_act_since: None,
     });
     seams.owner_is_removal = true;
-    let Standing::Refused(line): Standing = standing_at_an_unmounted_clone(
+    let clock = FakeClock::stepping(Duration::from_secs(1));
+    let Standing::Refused(line): Standing = standing_at_an_unmounted_clone_with_clock(
         common.as_path(),
         "topic",
         &record,
         slot.as_path(),
         Some(slot.as_path()),
         &seams,
+        &clock,
     ) else {
         panic!("an unmounted clone beside a live removal must be refused");
     };
@@ -258,6 +314,12 @@ fn an_unmounted_clone_beside_a_live_removal_is_refused_in_one_line() {
         "a live removal's claim is not overwritten by a mount request"
     );
     assert!(*waited.borrow(), "the command waits for the mount");
+    assert_eq!(
+        *clock.sleeps.borrow(),
+        1,
+        "the refusal comes at the second look, one second after the first"
+    );
+    assert_eq!(*clock.now.borrow(), Duration::from_secs(1));
     assert!(entered.borrow().is_none());
     remove(root.as_path());
 }
@@ -276,14 +338,16 @@ fn a_command_beside_another_command_asking_for_the_mount_waits_and_goes_on() {
         path: common.join("topic.claim.1"),
         forced_act_since: None,
     });
-    seams.wait_result = Some(7);
-    let standing: Standing = standing_at_an_unmounted_clone(
+    seams.mount_script = RefCell::new(VecDeque::from([None, None, Some(7)]));
+    let clock = FakeClock::stepping(Duration::from_secs(1));
+    let standing: Standing = standing_at_an_unmounted_clone_with_clock(
         common.as_path(),
         "topic",
         &record,
         slot.as_path(),
         Some(slot.as_path()),
         &seams,
+        &clock,
     );
     assert_eq!(standing, Standing::Usual);
     assert!(
@@ -423,6 +487,128 @@ fn a_worktree_listing_keeps_its_own_route() {
             Some(slot.as_path()),
         );
     assert_eq!(standing, Standing::Usual);
+    remove(root.as_path());
+}
+
+/// A root refusal comes back at once with its step and reason,
+/// measured with the seam clock.
+#[test]
+fn a_refusal_from_the_root_handler_comes_back_with_its_reason_without_the_wait() {
+    let (common, slot, root, record) = a_case("root-refusal");
+    let (mut seams, requested, waited, entered) = a_stand_in(None, None);
+    seams.request_script = RefCell::new(VecDeque::from([MountBack::Failed(String::from(
+        "the handler refused at the step slot-entries because the folder is not empty",
+    ))]));
+    let clock = FakeClock::stepping(Duration::from_secs(1));
+    let Standing::Refused(line): Standing = standing_at_an_unmounted_clone_with_clock(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+        &clock,
+    ) else {
+        panic!("a root refusal must be refused");
+    };
+    assert!(
+        line.contains("slot-entries because the folder is not empty"),
+        "{line}"
+    );
+    assert!(line.contains("no file is lost"), "{line}");
+    assert!(*requested.borrow(), "the request was made");
+    assert!(!*waited.borrow());
+    assert_eq!(*clock.sleeps.borrow(), 0, "the refusal waits for nothing");
+    assert_eq!(*clock.now.borrow(), Duration::ZERO);
+    assert!(entered.borrow().is_none());
+    remove(root.as_path());
+}
+
+/// A claim holder that ends hands the slot over at the next look.
+#[test]
+fn a_claim_holder_that_ends_hands_the_slot_over() {
+    let (common, slot, root, record) = a_case("holder-ends");
+    let (mut seams, requested, waited, entered) = a_stand_in(None, Some(7));
+    let owner = BusyOwner {
+        pid: 88,
+        path: common.join("topic.claim.1"),
+        forced_act_since: None,
+    };
+    seams.request_script = RefCell::new(VecDeque::from([
+        MountBack::ClaimHeldByAnother(owner),
+        MountBack::Mounted,
+    ]));
+    seams.mount_script = RefCell::new(VecDeque::from([None, None, Some(7)]));
+    let clock = FakeClock::stepping(Duration::from_secs(1));
+    let standing: Standing = standing_at_an_unmounted_clone_with_clock(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+        &clock,
+    );
+    assert_eq!(standing, Standing::Usual);
+    assert!(
+        *requested.borrow(),
+        "the command takes the free claim and asks for itself"
+    );
+    assert!(*waited.borrow(), "the first look waits for the holder");
+    assert_eq!(
+        *clock.sleeps.borrow(),
+        1,
+        "one look waits, then the free claim is taken"
+    );
+    assert_eq!(
+        entered.borrow().as_deref(),
+        Some(slot.as_path()),
+        "the shell enters the mounted folder"
+    );
+    remove(root.as_path());
+}
+
+/// After a few seconds the wait prints one line saying what it waits for.
+#[test]
+fn a_wait_after_a_few_seconds_says_what_it_waits_for() {
+    let (common, slot, root, record) = a_case("wait-words");
+    let (mut seams, _requested, _waited, entered) = a_stand_in(None, Some(7));
+    seams.claim_owner = Some(BusyOwner {
+        pid: 88,
+        path: common.join("topic.claim.1"),
+        forced_act_since: None,
+    });
+    seams.mount_script = RefCell::new(VecDeque::from([
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        Some(7),
+    ]));
+    let clock = FakeClock::stepping(Duration::from_secs(1));
+    let standing: Standing = standing_at_an_unmounted_clone_with_clock(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        Some(slot.as_path()),
+        &seams,
+        &clock,
+    );
+    assert_eq!(standing, Standing::Usual);
+    assert_eq!(
+        *clock.sleeps.borrow(),
+        6,
+        "the wait reaches five seconds and then the mount appears"
+    );
+    let notes = seams.waiting_notes.borrow();
+    assert_eq!(notes.len(), 1, "{notes:?}");
+    assert!(notes[0].contains("waits for the clone"), "{notes:?}");
+    assert!(notes[0].contains("process 88"), "{notes:?}");
+    assert!(entered.borrow().is_some());
     remove(root.as_path());
 }
 

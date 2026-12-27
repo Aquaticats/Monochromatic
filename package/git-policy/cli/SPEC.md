@@ -7156,15 +7156,17 @@ that none is lost,
 and naming `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`,
 which moves them aside whole and mounts the clone.
 Otherwise the command takes the slot's claim as a removal does,
+looks at the mount once the claim is held,
 writes a `mount` request under a fresh nonce while holding it,
-looks at the mount table while it waits within the protocol's bound,
+waits for that request's receipt within the protocol's bound so a refusal from root comes back at once with its step and reason,
 and enters the mounted worktree from the command's start folder before Git starts.
-A command that finds the claim held by another command asking for the same mount
-writes no request,
-waits for the mount with the same bound,
-and goes on once the clone is mounted,
-whoever's request it was;
-a command that finds a live removal holding the claim writes nothing over its request and refuses.
+A command that finds the claim held by another command writes no request:
+at each look it checks whether the clone is mounted and goes on once it is,
+whoever's request it was,
+takes the claim and asks for itself once the holder ends,
+and refuses in one line when a plan names the clone and the same holder still holds the claim at two looks one second apart,
+which tells a live removal from a command that is still clearing an unused plan before asking.
+It stops at the same bound and prints one line naming the clone and holder after a few seconds of waiting.
 Whoever finds the worktree mounted goes on,
 including a shell left in the bare folder,
 which enters the mounted folder before its command runs.

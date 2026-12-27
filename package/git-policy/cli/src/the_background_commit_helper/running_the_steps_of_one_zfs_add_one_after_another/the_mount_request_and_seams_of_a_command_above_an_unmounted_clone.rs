@@ -17,11 +17,7 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     ClaimOutcome,
     take_claim,
 };
-use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::{
-    the_mount_at,
-    wait_for_the_mount,
-};
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::unanswered_requests_during_a_wait::RecordedWait;
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::the_mount_at;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::plan_folder_read::the_plan_naming_the_clone;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
@@ -29,9 +25,14 @@ use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs
     home_folder,
     open_or_create_home,
 };
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_reversing_request::the_reversing_intent;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::LiveGate;
-use crate::the_parts_that_run_as_root_and_the_scans_they_make::writing_the_requests_a_clone_mount_handler_reads::clone_mount_intent_write::CloneIntentWriter;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_reversing_request::{
+    ExpectedMount,
+    LiveTheMountRequest,
+    TheMountRequest,
+    the_reversing_intent,
+    verify_the_mount_answer,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
     entry_names_up_to,
@@ -45,13 +46,17 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// What:
 ///  What asking for the mount back came to.
 /// Why:
 ///  A command that finds another command's claim waits for the mount without writing a request,
 ///  and a command that finds a live removal does not write over its request either.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) enum MountBack {
     /// The clone is mounted at its slot now.
     Mounted,
@@ -59,6 +64,52 @@ pub(super) enum MountBack {
     ClaimHeldByAnother(BusyOwner),
     /// The request was made and the mount did not come back within the wait.
     Failed(String),
+}
+
+/// What:
+///  The clock and pause the wait for another command's mount uses.
+/// Why:
+///  A control measures the wait with its own clock and never sleeps.
+pub(super) trait MountWaitClock {
+    /// The elapsed time since the wait began,
+    /// or a steady reading the control advances.
+    fn now(&self) -> Duration;
+    /// Pause the wait for the given duration,
+    /// or advance a control's clock.
+    fn sleep(
+        &self,
+        duration: Duration,
+    );
+}
+
+/// What:
+///  The release clock over monotonic time.
+/// Why:
+///  The wait ends at the protocol's bound and pauses between looks.
+pub(super) struct LiveMountWaitClock {
+    started: Instant,
+}
+
+impl LiveMountWaitClock {
+    /// A clock whose zero is now.
+    pub(super) fn start() -> LiveMountWaitClock {
+        return LiveMountWaitClock {
+            started: Instant::now(),
+        };
+    }
+}
+
+impl MountWaitClock for LiveMountWaitClock {
+    fn now(&self) -> Duration {
+        return self.started.elapsed();
+    }
+
+    fn sleep(
+        &self,
+        duration: Duration,
+    ) {
+        std::thread::sleep(duration);
+    }
 }
 
 /// What:
@@ -95,13 +146,6 @@ pub(super) trait UnmountedCloneSeams {
         record: &BindingRecord,
         slot_path: &Path,
     ) -> Result<MountBack, String>;
-    /// Wait for another command's mount request to put the clone at its slot,
-    /// without writing a request of this command's own.
-    fn wait_for_mount_back(
-        &self,
-        slot_path: &Path,
-        record: &BindingRecord,
-    ) -> Result<Option<u64>, String>;
     /// Whether the live claim owner is a removal.
     fn holder_is_a_removal(
         &self,
@@ -114,6 +158,12 @@ pub(super) trait UnmountedCloneSeams {
         &self,
         slot_path: &Path,
     ) -> Result<Option<(Vec<OsString>, bool)>, String>;
+    /// Report in one line what a wait for another command's mount waits for.
+    fn note_waiting(
+        &self,
+        _line: &str,
+    ) {
+    }
     /// Move this process into the mounted worktree so its relative names reach the clone.
     fn enter_mounted(
         &self,
@@ -172,59 +222,62 @@ impl UnmountedCloneSeams for LiveTheUnmountedClone {
             ClaimOutcome::Held(claim) => claim,
             ClaimOutcome::Busy(owner) => return Ok(MountBack::ClaimHeldByAnother(owner)),
         };
-        if let Some(device) = self.mount_device(slot_path, record.clone_dataset.as_str())? {
+        if self
+            .mount_device(slot_path, record.clone_dataset.as_str())?
+            .is_some()
+        {
             let _released = claim.release();
-            let _ = device;
             return Ok(MountBack::Mounted);
         }
+        // The place for taking an unused plan out under the claim, before the mount request.
         let Some(clone_guid) = record.clone_guid else {
             let _released = claim.release();
             return Err(String::from("the record names no clone GUID"));
         };
-        let writer: CloneIntentWriter =
-            CloneIntentWriter::open(&LiveGate, record.clone_dataset.as_str())
-                .map_err(|refusal| return refusal.message())?;
-        let intent = the_reversing_intent().map_err(|refusal| return refusal.message())?;
-        let recorded_wait: Option<RecordedWait> = RecordedWait::for_intent(
+        let request: LiveTheMountRequest = match LiveTheMountRequest::open(
             common_dir,
             record.clone_dataset.as_str(),
             clone_guid,
-            &intent,
-        );
-        if let Err(refusal) = writer.request(&intent) {
-            let _released = claim.release();
-            return Err(refusal.message());
-        }
-        let waited = wait_for_the_mount(
-            slot_path,
-            record.clone_dataset.as_str(),
-            |_elapsed: std::time::Duration| {},
-        );
-        let _released = claim.release();
-        return match waited {
-            Ok(_mounted) => {
-                if let Some(filed) = recorded_wait {
-                    filed.answered();
-                }
-                Ok(MountBack::Mounted)
+        ) {
+            Ok(request) => request,
+            Err(refusal) => {
+                let _released = claim.release();
+                return Ok(MountBack::Failed(refusal.message()));
             }
-            Err(reason) => Ok(MountBack::Failed(reason)),
+        };
+        let intent = match the_reversing_intent() {
+            Ok(intent) => intent,
+            Err(refusal) => {
+                let _released = claim.release();
+                return Ok(MountBack::Failed(refusal.message()));
+            }
+        };
+        let answer = match request.request_the_mount(&intent) {
+            Ok(answer) => answer,
+            Err(refusal) => {
+                let _released = claim.release();
+                return Ok(MountBack::Failed(refusal.message()));
+            }
+        };
+        let expected: ExpectedMount = ExpectedMount {
+            clone_guid,
+            clone_dataset: record.clone_dataset.clone(),
+            slot_path: slot_path.to_path_buf(),
+            nonce: intent.nonce,
+        };
+        let verified = verify_the_mount_answer(&answer, &expected);
+        let _released = claim.release();
+        return match verified {
+            Ok(_proof) => Ok(MountBack::Mounted),
+            Err(refusal) => Ok(MountBack::Failed(refusal.message())),
         };
     }
 
-    fn wait_for_mount_back(
+    fn note_waiting(
         &self,
-        slot_path: &Path,
-        record: &BindingRecord,
-    ) -> Result<Option<u64>, String> {
-        return match wait_for_the_mount(
-            slot_path,
-            record.clone_dataset.as_str(),
-            |_elapsed: std::time::Duration| {},
-        ) {
-            Ok(mounted) => Ok(Some(mounted.mount.device)),
-            Err(_no_mount) => Ok(None),
-        };
+        line: &str,
+    ) {
+        warn("unmountedCloneWait", line);
     }
 
     fn holder_is_a_removal(
