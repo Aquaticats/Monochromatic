@@ -26,6 +26,19 @@ import { CrateReleaseError } from './error.ts';
 import { spawnProgram } from './run-program.ts';
 
 /**
+ A repository-relative path with the text of the file it names.
+
+ @example
+ ```ts
+ const entry: ReleaseFileTextEntry = ['package/a/Cargo.toml', ''];
+ ```
+ */
+export type ReleaseFileTextEntry = readonly [
+  path: string,
+  text: string,
+];
+
+/**
  The repository-relative manifests and lockfiles with their text, keyed by path.
 
  @example
@@ -64,29 +77,74 @@ function isMissingPath(error: unknown): boolean {
 }
 
 /**
- Read one tracked file, treating one absent from the working tree as not part of the snapshot.
+ Whether the folder carries Git metadata, which makes Git's index its file list.
 
- @param path - absolute path of the file
+ @param root - absolute repository root
 
- @returns the file's text, or undefined when it is absent
+ @returns true when the root holds a `.git` entry
 
- @throws CrateReleaseError when the file exists but cannot be read
+ @throws CrateReleaseError when the entry cannot be looked up for another reason
  */
-async function readTrackedText(path: string): Promise<string | undefined> {
+async function hasGitMetadataIn(root: string): Promise<boolean> {
   try {
-    return await readFile(
-      path,
-      'utf8'
-    );
+    await stat(join(
+      root,
+      '.git'
+    ));
+    return true;
   }
   catch (error) {
     if (isMissingPath(error))
-      return undefined;
+      return false;
     throw new CrateReleaseError(
-      `Cannot read ${path}: ${caughtValueText(error)}`,
+      `Cannot look for Git metadata in ${root}: ${caughtValueText(error)}`,
       { cause: error }
     );
   }
+}
+
+/**
+ Read the texts of the paths that are present in the working tree.
+
+ @param root - absolute repository root
+
+ @param paths - repository-relative paths to read
+
+ @returns one entry per file present, in the order given
+
+ @throws CrateReleaseError when a file exists but cannot be read
+ */
+async function readTextEntries({
+  root,
+  paths,
+}: {
+  readonly root: string;
+  readonly paths: readonly string[];
+}): Promise<readonly ReleaseFileTextEntry[]> {
+  const entries = await Promise.all(paths.map(async function readOne(path): Promise<readonly ReleaseFileTextEntry[]> {
+    try {
+      /**
+       The file's text.
+       */
+      const text = await readFile(
+        join(
+          root,
+          ...path.split(posix.sep)
+        ),
+        'utf8'
+      );
+      return [[path, text]];
+    }
+    catch (error) {
+      if (isMissingPath(error))
+        return [];
+      throw new CrateReleaseError(
+        `Cannot read ${posix.join(root, path)}: ${caughtValueText(error)}`,
+        { cause: error }
+      );
+    }
+  }));
+  return entries.flat();
 }
 
 /**
@@ -174,7 +232,7 @@ async function listFilesInFolders(root: string): Promise<{
     const listings = await Promise.all(relativeDirectories.map(async function readFolder(relativeDirectory: string): Promise<{
       readonly relativeDirectory: string;
       readonly entries: readonly Dirent[];
-    } | undefined> {
+    }> {
       try {
         return {
           relativeDirectory,
@@ -189,7 +247,10 @@ async function listFilesInFolders(root: string): Promise<{
       }
       catch (error) {
         if (isMissingPath(error))
-          return undefined;
+          return {
+            relativeDirectory,
+            entries: [],
+          };
         throw new CrateReleaseError(
           `Cannot read the repository folder ${relativeDirectory === '' ? root : relativeDirectory}: ${caughtValueText(error)}`,
           { cause: error }
@@ -201,8 +262,6 @@ async function listFilesInFolders(root: string): Promise<{
      */
     const following: string[] = [];
     for (const listing of listings) {
-      if (listing === undefined)
-        continue;
       for (const entry of listing.entries) {
         /**
          Repository-relative path of this entry.
@@ -218,7 +277,7 @@ async function listFilesInFolders(root: string): Promise<{
         }
         if (!entry.isFile())
           continue;
-        if (entry.name === manifestFileName && path.startsWith('package/'))
+        if ((entry.name === manifestFileName) && path.startsWith('package/'))
           manifests.push(path);
         if (entry.name === lockFileName)
           lockfiles.push(path);
@@ -256,22 +315,7 @@ export async function readRepositoryReleaseFileTexts({
   /**
    Whether the folder carries Git metadata, which makes Git's index the repository's file list.
    */
-  let hasGitMetadata = true;
-  try {
-    await stat(join(
-      root,
-      '.git'
-    ));
-  }
-  catch (error) {
-    if (isMissingPath(error))
-      hasGitMetadata = false;
-    else
-      throw new CrateReleaseError(
-        `Cannot look for Git metadata in ${root}: ${caughtValueText(error)}`,
-        { cause: error }
-      );
-  }
+  const hasGitMetadata = await hasGitMetadataIn(root);
   /**
    Manifest and lockfile paths, from Git when the folder has Git metadata and from its folders otherwise.
    */
@@ -279,42 +323,24 @@ export async function readRepositoryReleaseFileTexts({
     ? await listTrackedFiles(root)
     : await listFilesInFolders(root);
   /**
+   The listed manifest paths.
+   */
+  const { manifests, lockfiles } = listed;
+  /**
    Text of every manifest and lockfile, read together.
    */
-  const [manifestTexts, lockfileTexts] = await Promise.all([
-    Promise.all(listed.manifests.map(async function readManifest(path): Promise<readonly [string, string] | undefined> {
-      /**
-       Text of one manifest, absent when it is missing from the working tree.
-       */
-      const text = await readTrackedText(join(
-        root,
-        ...path.split(posix.sep)
-      ));
-      return text === undefined ? undefined : [
-        path,
-        text,
-      ];
-    })),
-    Promise.all(listed.lockfiles.map(async function readLockfile(path): Promise<readonly [string, string] | undefined> {
-      /**
-       Text of one lockfile, absent when it is missing from the working tree.
-       */
-      const text = await readTrackedText(join(
-        root,
-        ...path.split(posix.sep)
-      ));
-      return text === undefined ? undefined : [
-        path,
-        text,
-      ];
-    })),
+  const [manifestEntries, lockfileEntries] = await Promise.all([
+    readTextEntries({
+      root,
+      paths: manifests,
+    }),
+    readTextEntries({
+      root,
+      paths: lockfiles,
+    }),
   ]);
   return {
-    manifests: new Map(manifestTexts.filter(function isPresent(entry): entry is readonly [string, string] {
-      return entry !== undefined;
-    })),
-    lockfiles: new Map(lockfileTexts.filter(function isPresent(entry): entry is readonly [string, string] {
-      return entry !== undefined;
-    })),
+    manifests: new Map(manifestEntries),
+    lockfiles: new Map(lockfileEntries),
   };
 }

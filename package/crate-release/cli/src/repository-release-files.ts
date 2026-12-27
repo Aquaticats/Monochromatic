@@ -14,7 +14,10 @@ import { manifestFileName } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
 import { replaceDependencyPin } from './manifest-edit.ts';
 import { readPackageVersion } from './package-version.ts';
-import { readRepositoryReleaseFileTexts } from './repository-release-file-texts.ts';
+import {
+  type ReleaseFileTextEntry,
+  readRepositoryReleaseFileTexts,
+} from './repository-release-file-texts.ts';
 import { splitManifest } from './toml-line.ts';
 
 /**
@@ -97,7 +100,11 @@ function namesDependency({
    The line without surrounding blanks, which makes a header match whatever its indentation.
    */
   const header = line.trim();
-  if (['dependencies', 'dev-dependencies', 'build-dependencies'].some(function isHeaderOf(kind) {
+  if ([
+    'dependencies',
+    'dev-dependencies',
+    'build-dependencies',
+  ].some(function isHeaderOf(kind) {
     return header.startsWith(`[${kind}.${name}]`);
   }))
     return true;
@@ -108,7 +115,10 @@ function namesDependency({
    */
   const afterName = line.slice(name.length)
     .trimStart();
-  return afterName.startsWith('=') && afterName.slice('='.length)
+  if (!afterName.startsWith('='))
+    return false;
+  return afterName
+    .slice('='.length)
     .trimStart()
     .startsWith('{');
 }
@@ -219,15 +229,15 @@ export async function readRepositoryReleaseFiles({
        Lock directories whose lockfile reaches the crate as a path dependency, without the crate's own directory.
        */
       const lockDirectories = [...lockfiles.entries()]
-        .filter(function isOtherDirectory([path, text]) {
-          return (posix.dirname(path) !== crateDirectory)
+        .filter(function isOtherDirectory(entry: ReleaseFileTextEntry) {
+          return (posix.dirname(entry[0]) !== crateDirectory)
             && lockNamesCrateAsPath({
-              text,
+              text: entry[1],
               name: crateName
             });
         })
-        .map(function directoryOf([path]) {
-          return posix.dirname(path);
+        .map(function directoryOf(entry: ReleaseFileTextEntry) {
+          return posix.dirname(entry[0]);
         })
         .toSorted();
       if (crateText === undefined)
@@ -245,8 +255,8 @@ export async function readRepositoryReleaseFiles({
        Manifests that pin the crate exactly at the version it holds now.
        */
       const pinFiles = [...manifests.entries()]
-        .filter(function namesTheCrate([, text]) {
-          return text.split('\n')
+        .filter(function namesTheCrate(entry: ReleaseFileTextEntry) {
+          return entry[1].split('\n')
             .some(function isDependencyLine(line) {
               return namesDependency({
                 line,
@@ -254,23 +264,23 @@ export async function readRepositoryReleaseFiles({
               });
             });
         })
-        .flatMap(function pinOf([path, text]): readonly string[] {
+        .flatMap(function pinOf(entry: ReleaseFileTextEntry): readonly string[] {
           try {
             /**
              The edit of the pin probe on this manifest.
              */
             const edit = replaceDependencyPin({
-              text,
+              text: entry[1],
               crateName,
               from: version.value,
               to: pinProbeVersion
             });
-            return edit.changed ? [path] : [];
+            return edit.changed ? [entry[0]] : [];
           }
           catch (error) {
             if (error instanceof CrateReleaseError)
               throw new CrateReleaseError(
-                `${path}: ${error.message}`,
+                `${entry[0]}: ${error.message}`,
                 { cause: error }
               );
             throw error;

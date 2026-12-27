@@ -4,10 +4,8 @@ import { buildCommitMessage } from './commit-message.ts';
 import {
   defaultCpuQuota,
   defaultMemoryMax,
-  defaultReleaseHost,
   defaultTasksMax,
   defaultUnitSuffix,
-  releaseHosts,
 } from './constants.ts';
 import {
   type CrateEntry,
@@ -15,6 +13,10 @@ import {
   findCrate,
 } from './crate-registry.ts';
 import { CrateReleaseError } from './error.ts';
+import {
+  parseReleaseHost,
+  type ReleaseHost,
+} from './release-host.ts';
 import {
   optionValue,
   type RawArguments,
@@ -38,10 +40,7 @@ import {
 } from './repository-release-files.ts';
 import { assertReleaseVersion } from './version.ts';
 
-/**
- Where a release runs; see `releaseHosts`.
- */
-export type ReleaseHost = (typeof releaseHosts)[number];
+export type { ReleaseHost } from './release-host.ts';
 
 /**
  Everything a release needs, validated.
@@ -311,40 +310,6 @@ function spelledArguments(raw: RawArguments): CrateArguments {
 }
 
 /**
- Read the release host.
-
- @param raw - split command line
-
- @returns the host named by `--host`, or the default
-
- @throws CrateReleaseError listing the hosts when the value is none of them
-
- @example
- ```ts
- parseReleaseHost(raw);
- ```
- */
-function parseReleaseHost(raw: RawArguments): ReleaseHost {
-  /**
-   The value as given, or the default.
-   */
-  const value = valueOr({
-    raw,
-    name: 'host',
-    fallback: defaultReleaseHost
-  });
-  /**
-   The host the value names, when it names one.
-   */
-  const host = releaseHosts.find(function isNamed(candidate) {
-    return candidate === value;
-  });
-  if (host === undefined)
-    throw new CrateReleaseError(`--host must be one of ${releaseHosts.join(', ')}, got ${JSON.stringify(value)}.`);
-  return host;
-}
-
-/**
  Read and validate the command line of the release command.
 
  @param argv - arguments after the script path: options, then `<from> <to> <note>`
@@ -409,7 +374,10 @@ export async function parseReleaseArguments({
   /**
    Absolute path of the repository root, from which the crate's files and directories are named.
    */
-  const rootPath = resolve(rootOf({ raw, root }));
+  const rootPath = resolve(rootOf({
+    raw,
+    root
+  }));
   /**
    The crate's name and arguments, from the registry or spelled out.
    */

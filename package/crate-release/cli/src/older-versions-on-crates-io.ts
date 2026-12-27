@@ -92,13 +92,22 @@ export function olderVersionsRuleOf({
       yanked: false,
       reason: `the crate's entry of ${registryFileName} says "keepsOlderVersions"`,
     };
+  if (repositoryFiles === undefined)
+    return {
+      yanked: true,
+      dependents: [],
+    };
+  /**
+   The snapshot's files of this crate.
+   */
+  const crateFiles = repositoryFiles.filesOf({
+    crateName,
+    crateDirectory: entry.crateDirectory
+  });
   /**
    Manifests that pin this crate, which name the crates of the registry that build on it.
    */
-  const pinFiles = repositoryFiles?.filesOf({
-    crateName,
-    crateDirectory: entry.crateDirectory
-  }).pinFiles ?? [];
+  const pinFiles = crateFiles.pinFiles;
   /**
    Crates of the registry whose manifest is among those that pin this one.
    */
