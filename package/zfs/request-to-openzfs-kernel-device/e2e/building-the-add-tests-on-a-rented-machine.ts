@@ -109,7 +109,7 @@ export type AddTestsBuildAnswer = {
  An archive build failure that still names a machine the cleanup of which did not confirm gone.
  */
 export class AddTestsBuildError extends Error {
-  readonly mayStillStandMachine?: StandingMachine;
+  readonly mayStillStandMachine: StandingMachine | undefined;
 
   /**
    @param message - what failed

@@ -489,7 +489,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
       expectedNames: [],
       splitArmNames: [],
       elapsedSeconds: (Date.now() - suiteStarted) / MILLISECONDS_PER_SECOND,
-      noTestRanReason: archiveAndNames.outcome.errorText,
+      noTestRan: true,
     }
     : {
       parts: results.map(function logOf(result: GuestShareResult,): AddSuitePartLog {
