@@ -2,7 +2,8 @@
 
 `package/git-policy/cli`'s controls plant process-wide statements about a step and its looks,
 and each group of statements has a `take_the_window()` that a control holds for its whole test.
-On a host without `cargo-nextest` the tests run as threads of one process,
+On a host without `cargo-nextest` the tests share one process
+([how the tests run](../../package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md#tests-hold-as-threads-of-one-process)),
 and two of those windows were taken in opposite orders there.
 
 ## Symptom

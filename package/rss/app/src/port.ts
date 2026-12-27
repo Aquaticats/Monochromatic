@@ -11,8 +11,9 @@ const DEFAULT_PORT = 4_112;
 
 /**
  Lowest TCP port number a server may listen on.
+ Zero asks the operating system to choose a free port.
  */
-const LOWEST_PORT = 1;
+const LOWEST_PORT = 0;
 
 /**
  Highest TCP port number a server may listen on.
@@ -20,7 +21,7 @@ const LOWEST_PORT = 1;
 const HIGHEST_PORT = 65_535;
 
 /**
- Validated port number schema: a non-empty decimal integer in the TCP port range.
+ Validated port number schema: a non-empty decimal integer in the TCP port range, zero included.
  */
 const PORT_SCHEMA = v.pipe(
   v.string(),

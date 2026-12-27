@@ -26,6 +26,10 @@ By the owner on 2026-12-27.
 2.  **Nothing of ours sets other variables in a terminal.**
     The owner wrote:
     "Shouldn't whatever we do only manage PATH and let Pants handle other env vars?"
+    Later that day the owner asked for a program of its own for other variables,
+    within what a person allows:
+    [Variables that a folder sets after `cd`](../planning/variables-that-a-folder-sets-after-cd.md).
+    chromapm still sets none.
 3.  **`package/environment/launcher` is deleted,
     with its command.**
     The owner wrote:
@@ -66,16 +70,43 @@ and the ones that the launcher had to do with fall into these groups:
     `secret`,
     or the program reads them itself.
     The launcher never had them.
-2.  **The account**:
+2.  **The account**,
+    in `~/.config/environment.d`:
     `JAVA_HOME`,
-    `ANDROID_HOME` and `ANDROID_SDK_ROOT` go into `~/.config/environment.d`.
+    `ANDROID_HOME` and `ANDROID_SDK_ROOT`.
     They name a link that chromapm keeps on the installed version,
     so the settings of the account do not change with each version.
+    `SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES` as well.
+    Claude had put these two into the third group,
+    and the owner wrote:
+    "probably should also be account global?"
+    The tasks that need them ask for them by name already,
+    a task for a release does not and stays without them,
+    and an editor that starts `slint-lsp` has them too.
     `RUSTUP_TOOLCHAIN` is not needed:
     the default of `rustup` is set for the account already.
 3.  **Some tasks**:
-    `SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES` stand with their value in the `BUILD` file of the tasks that need them.
-    For the second one that was so in 88 places already.
+    what is only for a test or a single task stands in its `BUILD` file.
+
+The owner asked for the exceptions.
+Four kinds fit none of the three groups,
+and none of them is anything to write down:
+
+- What the login sets anew each time,
+  such as `XDG_RUNTIME_DIR`,
+  `WAYLAND_DISPLAY` and `DBUS_SESSION_BUS_ADDRESS`.
+- What the machine that runs the task sets,
+  such as `CI` and `GITHUB_SHA`.
+- What somebody chooses for one call,
+  such as `ANDROID_SERIAL` and `MVM_BACKEND`.
+- What one program tells the next one,
+  such as `SECRET_SHELL`.
+
+One kind would change the second group:
+a value that differs from project to project.
+[Gradle says](https://docs.gradle.org/current/userguide/toolchains.html) that `JAVA_HOME` "applies globally"
+and "cannot be used to specify different JDK versions for different projects".
+A project that needs another version than the account names it in its own build.
 
 So nothing of ours fills in variables for Pants.
 The first plan of that day,
@@ -93,8 +124,6 @@ It got nothing from `.pants.bootstrap` and nothing from `[subprocess-environment
   which reads `~/.config/environment.d`.
 - `cargo-shadow`,
   the `gradlew` files and the writer of library checksums find the values by themselves.
-- `slint-lsp` wants the two values of Slint when an editor starts it.
-  They go into the settings of the editor.
 - GitHub's machines and rented machines set their own.
 
 ## Two more answers of the owner

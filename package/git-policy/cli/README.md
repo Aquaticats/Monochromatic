@@ -466,35 +466,18 @@ run the real Git unchanged.
   After `git worktree add` has filled a worktree and copied its ignored files,
    the wrapper repairs that state at its new location:
    a clone of the source's external Cargo build directory followed by `cargo clean --package <member>` for each workspace member,
-   and,
-   where the wrapper can reach a commit service,
-   one record that hands the two tools rewriting link layouts in place to that service:
-   `pnpm install --offline --frozen-lockfile` for the copied `node_modules`
-   and the toolchain install for toolchain launchers that still name another checkout's lock
-   (`chromapm install --frozen-lockfile`) run there after the add returns.
-  The pnpm install is offline first.
-  Only when it fails because pnpm's offline metadata mirror lacks a package
-  (`ERR_PNPM_NO_OFFLINE_META`),
-  the wrapper runs `pnpm install --frozen-lockfile` once with the network and goes on;
-  the frozen lockfile and pnpm's release-age and supply-chain checks still decide what is accepted.
-  One line on standard error and the record's `note` field say the wrapper did and name the package.
-  Any other failure of the offline install uses no network.
-  When the online install fails too,
-  the record's `lastFailure` names both failures,
-  and the worktree's next command names the missing package and `pnpm --dir <worktree> install --frozen-lockfile`.
-  Where no commit service can be reached,
-   or a service answers the wake without claiming the record,
-   the add runs those two tools itself,
-   because a worktree whose copied links were never relinked holds the source's links for your next command there.
-  Before it starts them,
-  one line on standard error says the add is relinking the worktree itself,
-  and the add returns only when they finish.
-  A service that answers the wake must claim the record within the hand-over's wait to have taken it;
-  a record the add claims instead is settled as `done` when its own run finishes.
+   and the two tools that rewrite link layouts in place,
+   `pnpm install --offline --frozen-lockfile` and `chromapm install --frozen-lockfile`,
+   through the commit service where one answers and the add itself otherwise.
+  When a pnpm install fails because pnpm's offline metadata mirror lacks a package,
+  it runs once with the network.
   A repair never fails the add:
   when a tool is missing,
   offline data is incomplete or a lock disagrees,
-   one line names the command to run (see "Repairing package-manager state in a new worktree").
+   one line names the command to run.
+  For the steps,
+  the record fields and the failures,
+  see [Repairing package-manager state in a new worktree](#repairing-package-manager-state-in-a-new-worktree).
 - Hooks.
   monochromatic-git-policy-cli supports no external hook program:
   not a traditional hook (an executable script in `.git/hooks` or in a
@@ -4776,54 +4759,31 @@ or a task of the control group the removal itself runs in
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_detached_child.rs`):
 after the destruction plan is written,
 the removal forks,
-and the child starts a session of its own,
-changes to a directory outside the clone,
-ignores `SIGHUP`,
-records itself as the requester,
-rereads the plan it was handed,
-ends the holders,
-makes the rest of the removal,
-files its receipt,
+and the child runs detached from the terminal and makes the act,
 while the command stops with the line naming the child,
 the answer's file and the file its lines go to,
 and what force did before it,
 and ends `1`,
 the status every removal that did not finish answers with.
+[The forced arm](SPEC.md#the-forced-arm-reached-by-two-forces-and-ending-the-holders-it-names)
+in the specification has the exact steps the child takes and what travels with the request.
 The command waits a bounded time for the child's first line,
 which names the session the child started.
 When that time runs out,
 or the line is empty,
 not text or not one this build reads,
 the child may already be making the act,
-so the command stops with a line of its own:
-it names what force did before it,
-each act in the order it was made,
-where it made any,
-it says that the act may be running,
+so the command stops with a line of its own that names what force did before it,
+says that the act may be running,
 that the child's receipt and its lines are the record of what it ended and destroyed,
 and that no `cancel-worktree-removal` is to be run until the child has ended,
-and it does not say that nothing was ended
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_childs_act.rs`,
-`the_line_naming_a_child_that_may_be_running`).
+and it does not say that nothing was ended.
 A line in which the child itself says that a call stopped it before it acted is the one answer no act follows,
 and it keeps the sentence that says nothing was ended.
 In that state the command leaves the slot's claim as it stands,
-so its return rewrites nothing:
-a child that has taken the claim keeps the slot,
-because its record names its own process number and the birth identity the kernel gives that process
-(read afresh,
-and never the copy the command made before it forked),
-and a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`;
-a child that has not taken the claim yet takes it unless another command took the slot first,
-in which case the child stops without acting;
-and a child that never comes leaves a claim that names the command that forked it,
-which the next command takes over once that command has ended,
-under the claim's own rule that an owner gone with its birth identity holds nothing
-(`src/converting_the_main_checkout/single_owner_claim_liveness.rs`,
-`live_owner`).
-The session the command was started in and every ancestor of it travel with the request,
-each by process number and start time,
-so the number the kernel gave one of them once is never taken for it again.
+so its return rewrites nothing;
+a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`,
+and the specification's forced-arm passage has the claim rules.
 A person reads what the act came to in the receipt the child files,
 in the lines it files beside that receipt,
 and in the plan,
@@ -5927,14 +5887,9 @@ under `.claude/worktrees/` once removes the work of setting each of them aside a
 ### Repairing package-manager state in a new worktree
 
 A copy keeps symbolic links and build state exactly as they were,
-which is wrong for tools that record where they were installed or built.
-pnpm's links climb out of the tree by a fixed number of levels to reach the shared store,
-so in a worktree at another depth they are dead,
-and Node then resolves the name through a parent `node_modules` to the source's packages without any error.
-Cargo bakes the source's paths into what it built (`CARGO_MANIFEST_DIR`,
-build script output).
-The toolchain launchers copied into `.cache/chromapm-launchers` name the lock the source holds
-(`chromapm.lock.json`).
+which is wrong for tools that record where they were installed or built;
+[Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
+in the specification explains what each tool records and why a copied worktree resolves through the source.
 After the ladder (or Git's checkout) and the ignored-file copy,
 the wrapper repairs each tool's own state in the new worktree.
 Cargo's build state is planned and cleaned here;
@@ -5950,11 +5905,8 @@ and the add's own when none does:
   `pnpm install --frozen-lockfile`,
   and goes on.
   The frozen lockfile and pnpm's release-age and supply-chain checks still decide what is accepted.
-  One line on standard error and the record's `note` field say the wrapper did and name the package.
+  One line on standard error says the wrapper did and names the package.
   Any other offline failure starts no online install.
-  When the online install fails too,
-  the record's `lastFailure` names both failures,
-  and the notice names the missing package and `pnpm --dir <worktree> install --frozen-lockfile`.
   A later merge that changes `pnpm-lock.yaml` in a linked worktree hands the service this same relink,
   and says plainly when the service will relink it,
   when no service can take it,
@@ -5963,7 +5915,12 @@ and the add's own when none does:
   The `pnpm` is the first one on your `PATH` (in this repository the pnpm-shadow,
   whose warnings are shown only if the run fails).
   The add writes this tool in the `relink` record it hands over,
-  and the service runs it there after the add returns.
+  and the service runs it there after the add returns;
+  the specification's
+  [Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
+  holds the exact rule,
+  the record fields,
+  the retries and the claim the add makes when no service takes the record.
 - Cargo:
   for each Cargo workspace,
    the source's external build directory is filled in after the add returns,
@@ -9112,24 +9069,13 @@ and a configuration that does not name a policy behaves exactly as it did before
    default `error`.
 - `branch-worktree-only`:
    default `error`.
-  A new branch belongs in its own linked worktree,
-   through `git worktree add -b`.
   Branch creation in the current checkout is refused,
    through `git branch`,
    `git checkout -b`,
-   `git switch -c` and Git's guess of one remote branch.
-  A plain `git branch <name> <start-point>` is allowed when no branch,
-   tag or remote-tracking branch reaches `<start-point>`:
-   that command starts no work in a checkout and only keeps a commit a worktree removal would otherwise strand.
-  A start point that a branch,
-   tag or remote-tracking branch already reaches stays refused,
-   and so does any spelling of the force option (`-f`,
-   `--force`,
-   their prefixes and clusters,
-   and `--no-force`,
-   including a later one).
-  A branch name that already exists is refused by the policy for a forced or other refused form,
-   and by Git's own refusal for a plain creation.
+   `git switch -c` and Git's guess of one remote branch,
+   and new branch work belongs in its own linked worktree through `git worktree add -b`.
+  `--no-enforce-worktree-branch` skips the check for one command.
+  See [`Branch worktree only`](SPEC.md#branch-worktree-only) in `SPEC.md` for the exact rule and its edge cases.
 - `add-explicit`:
    default `error`.
   A `git add` must name the paths it stages.
@@ -9143,33 +9089,19 @@ and a configuration that does not name a policy behaves exactly as it did before
   "Bulk staging").
 - `final-newline`:
    default `warn`.
-  Text files end with exactly one line feed.
-  A file whose Git `text` attribute is unset (`-text`,
-  which `the_fixtures_and_controls_a_test_of_the_built_program_uses` includes) keeps its exact bytes,
-  so a package declares its exact-byte inputs,
-  such as fuzz seeds,
-  with `seed/** -text` in its own `.gitattributes`.
-  The attribute is read from the commit or index being checked,
-  never from the worktree.
-  Files below `dist/final/node/` or `bundle/node/` are also exempt,
-  as generated output.
-  A commit that may correct the file corrects its ending itself.
-  A direct check reads worktree bytes a commit takes,
-  so its hint names that commit's correction and the `fix` command.
-  An `add` names the `fix` command and the `git add` staging after it,
-  because an `add` at `error` severity stages nothing
-  and an index keeps the bytes it already holds.
-  A landed commit and a pushed tree name the edit and the commit after it,
-  because a commit already records those bytes.
+  Text files must end with exactly one line feed;
+   a commit that may correct the file corrects its ending itself.
+  `--no-enforce-final-newline` skips the check for one command.
+  See [`Final newline`](SPEC.md#final-newline) in `SPEC.md` for the exact rule and its edge cases.
 - `name-description`:
    default `error`,
    no options.
-  Refuses a new branch or worktree name that the oxlint rule `no-low-information-symbol-description`
-   (`package/oxlint-plugin/no-restricted-syntax`) refuses,
+  Refuses a new branch or worktree name that the oxlint rule `no-low-information-symbol-description` refuses,
    with that rule's test for a repeated word left out.
+  `--no-enforce-name-description` skips the check for one invocation.
+  See [`The name-description policy`](SPEC.md#the-name-description-policy) in `SPEC.md` for the exact rule and its edge cases.
   The owner settled it as a wrapper policy and nothing else,
-   and as an error where a repository lists it
-   (issue 574;
+   and as an error where a repository lists it (issue 574;
    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "Issue 574:
    the name check is a wrapper policy and nothing else",
@@ -9180,44 +9112,6 @@ and a configuration that does not name a policy behaves exactly as it did before
   and "Issue 574:
    the name policy judges a name by its structure,
    with the repetition test left out").
-  A name is judged by its structure,
-   never by matching a piece of it against a word,
-   so there is no word list,
-   no allowlist and no rule for stamps.
-  The names it judges are the ones a command creates:
-   the branch `git branch`,
-   `git checkout -b`,
-   `-B` and `--orphan`,
-   and `git switch -c`,
-   `-C` and `--orphan` make,
-   the branch and the path's last part of `git worktree add`,
-   and the new path's last part of `git worktree move`.
-  A command that only reads a name is forwarded unchanged,
-   and a name Git copies from a remote branch (`git switch <name>` where one remote has it) is left alone,
-   because that name already exists.
-  The thresholds are the rule's own,
-   tried in the rule's order:
-   three words,
-   three different words,
-   no name written all in capitals,
-   no bare camel-case identifier,
-   a namespace tail of three words,
-   no opening `no` or `not` without a specificity mark,
-   and no three-word phrase that carries no such mark and does not end in `ed` or `ing`.
-  A specificity mark is a capital letter,
-   a digit,
-   a dot,
-   an underscore,
-   or a word of four or more characters with no vowel.
-  `main` and `changeset-release/main` are exempt by name.
-  What it gives up is the name it cannot read through:
-   an abbreviation nobody can expand passes when the name around it is long enough,
-   which the owner's answer accepts.
-  The finding code is `non-descriptive-name`,
-   and its one sentence names the name,
-   says in plain words which test refused it,
-   and shows a name that passes.
-  `--no-enforce-name-description` skips the check for one invocation.
   The owner's answer chose `error` for this repository,
    and `SPEC.md` says why the line lands with a release rather than with the policy:
    a wrapper refuses a configuration that names a policy it does not ship,
@@ -9227,23 +9121,10 @@ and a configuration that does not name a policy behaves exactly as it did before
    default `error`,
    options `place` (a folder relative to the main checkout's top level and inside the repository,
    default `.claude/worktrees`).
-  Refuses at `pre-forward` a `git worktree add` or `git worktree move` through the wrapper whose destination is outside `place`,
-   whatever the add's form and whether or not `--no-worktree-copy` is given,
-   and refuses a destination the wrapper cannot read with the reason.
-  It also refuses an add typed inside a linked worktree whose destination lies inside that linked worktree,
-   naming where worktrees belong and the accepted command,
-   with `--no-enforce-worktree-place` as the escape.
-  A repository that does not list the policy refuses nothing.
-  The refusal names the refused destination,
-   the place and its setting,
-   and the command as it would be accepted,
-   and `--no-enforce-worktree-place` directly after `add` or `move` skips the check for one command.
-  It does not reach `/usr/bin/git`,
-   an add behind a `!` alias,
-   an add from a bare repository,
-   or `git worktree repair`.
-  Existing worktrees outside the place are left where they are,
-   and `git monochromatic-git-policy-cli doctor` names each of them in a section of its own without changing its exit status.
+  Refuses at `pre-forward` a `git worktree add` or `git worktree move` whose destination is outside `place`,
+   and refuses an add inside a linked worktree whose destination lies inside that linked worktree.
+  `--no-enforce-worktree-place` directly after `add` or `move` skips the check for one command.
+  See [`The worktree-place policy`](SPEC.md#the-worktree-place-policy) in `SPEC.md` for the exact rule and its edge cases.
   Issue 6313;
    `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
    "The shape of the worktree rule (issue 6313)".
@@ -9251,54 +9132,11 @@ and a configuration that does not name a policy behaves exactly as it did before
    default `error`,
    no options.
   Refuses at `pre-forward` a push that asks Git to force `main` on a remote,
-   in the repository that lists the policy,
-   and `--no-enforce-forced-push` skips the check for one command.
-  The rule does not look at deletions.
-  The finding code is `forces-main`,
-   and its one sentence names `refs/heads/main`,
-   says nothing was pushed,
-   and names the ways forward:
-   push without force,
-   push to another branch,
-   and pass the opt-out.
-  What counts as forcing:
-   any option that enables force (`-f`,
-   `--force`,
-   their prefixes and clusters),
-   `--force-with-lease` with or without a value (also when `--force-if-includes` stands beside it),
-   a refspec with a leading `+` and a non-empty source,
-   `--mirror` or a true `remote.<name>.mirror` for the remote the push sends to,
-   and a bare push whose configured `remote.<name>.push` carries a leading `+` and a non-empty source.
-   For a bare push that names no remote,
-   that remote is resolved from `branch.<name>.pushRemote`,
-   `remote.pushDefault`,
-   `branch.<name>.remote` and finally `origin`.
-  `--force-if-includes` alone is not a force spelling,
-   and `--no-force` after a force option cancels it.
-  A push already up to date still counts when the command asks to force `main`.
-  A push with no force spelling returns before any Git start,
-   and a bare push reads the configuration in process rather than starting Git;
-   a count of Git starts shows the same process count with the policy on as with it off.
-  The push's destination refs come from the manual-push dry-run probe
-   (`src/pushing_after_a_commit_and_pushing_by_hand/working_out_what_a_typed_push_would_send`),
-   so a bare push under every `push.default` value,
-   `remote.<name>.push`,
-   `branch.main.merge` and a branch whose upstream is `main` are judged by the refs Git itself resolves,
-   and a prefixed or aliased push is judged by the command Git will run.
-  Where the wrapper cannot tell (the probe fails for a reason other than Git's own refusal,
-   the repository location or configuration cannot be read),
-   rule `BKU` lets the push run unchanged and prints one notice naming the reason;
-   when Git itself refuses the dry run,
-   the wrapper adds nothing and the real push prints Git's refusal.
-  Only `refs/heads/main` is protected:
-   `maintenance`,
-   `fix/main` and `refs/tags/main` pass,
-   a plain push of `main` passes,
-   a forced push of another branch while `main` is checked out passes,
-   and `--tags` passes with or without force.
-  The policy does not reach `/usr/bin/git` or the commit service's own push;
-   it is off unless a repository lists it (issue 7009,
-   `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`).
+   in the repository that lists the policy.
+  `--no-enforce-forced-push` directly after `push` skips the check for one command.
+  See [`The forced-push policy`](SPEC.md#the-forced-push-policy) in `SPEC.md` for the exact rule and its edge cases.
+  The decision is issue 7009;
+   `doc/decision/the-git-wrapper-refuses-a-forced-push-to-main.md`.
 - `shallow-fetch`:
    default `error`,
    no options,
@@ -9308,88 +9146,19 @@ and a configuration that does not name a policy behaves exactly as it did before
    `--shallow-since`,
    `--shallow-exclude`,
    `--deepen` or `--update-shallow`,
-   attached or separate,
-   shortened as far as Git takes it (`--dep=1`),
-   also through an alias.
-  Such a fetch writes `shallow` into the Git directory all worktrees share,
-   which cuts the history for every one of them.
-  Leave the option out,
-   or fetch in a clone or a scratch repository;
-   `--no-enforce-shallow-fetch` directly after `fetch` or `pull` lets one command through.
-  A repository that is shallow already (a CI runner) passes,
-   as do one without linked worktrees,
-   `--unshallow`,
-   and an option its `--no-` form takes back.
-  Git 2.56.1 has no setting that asks a fetch for a depth.
-  The finding code is `cuts-shared-history`.
-  It does not reach `/usr/bin/git` or `git fetch-pack`.
-  While a repository is shallow the commit service starts no maintenance there,
-   logs that once,
-   and every refusal of the object reader names `.git/shallow` and `git fetch --unshallow`
-   (issue 7298).
+   because it would write `shallow` into the Git directory all worktrees share.
+  `--no-enforce-shallow-fetch` directly after `fetch` or `pull` lets one command through.
+  See [`The shallow-fetch policy`](SPEC.md#the-shallow-fetch-policy) in `SPEC.md` for the exact rule and its edge cases.
 - `markdown/autofix`:
    default `warn`.
-  Runs the linked `monochromatic-lint` fix engine in-process on a guarded thread
-  over the changed files a commit contains,
-  and on direct check and direct fix.
+  Runs the linked `monochromatic-lint` fix engine over the changed files a commit contains,
+   and on direct check and direct fix:
+   `lfs-image-url` rewrites image links to LFS-tracked files in Markdown and MDX,
+   and `semantic-line-breaks` sets the line breaks Markdown and rustdoc comments miss.
   Options:
    `rules` (`lfs-image-url` and `semantic-line-breaks`) and `exclude` (gitignore-style patterns).
-  `lfs-image-url` rewrites image links to LFS-tracked files in Markdown and MDX.
-  `semantic-line-breaks` sets the line breaks Markdown and rustdoc comments miss:
-   it rewrites `.md` and `.mdx` files and the doc comments of `.rs` files
-   (`///`,
-   `//!`,
-   `/** */` and `/*! */`),
-   leaves ordinary comments,
-   code and fenced listings alone,
-   and leaves a finding non-blocking at the policy's default `warn` severity.
-  The text of the commit therefore differs from the text typed where a line was missing a break.
-  A commit whose selection is read-only (`-p`,
-  `-i`,
-  `--include`) records the bytes as they are and reports the finding instead.
-  At `error` severity such a commit is refused,
-  because it can neither change the bytes nor pass over the finding:
-  correct the file and stage it again,
-  or add `--no-enforce-markdown/autofix`.
-  After the commit lands,
-  each corrected file's working copy changes with the committed bytes
-  while it still holds the bytes the correction was made from;
-  the replacement keeps the file's extended attributes,
-  access control list,
-  owner,
-  group and every mode bit,
-  including the set-user-id,
-  set-group-id and sticky bits,
-  is exchanged with the copy in one step,
-  and is kept only when what came out is still the file that was checked,
-  so an edit saved before or during the replacement stays in the working copy;
-  when an attribute the account may not set or a filesystem without the exchange stops it,
-  the copy stays as the person left it and the commit reports it as kept;
-  a write through a descriptor the editor opened before the exchange that arrives after the displaced
-  file was read and before its temporary name was removed is lost,
-  the window every atomic replacement has;
-  a partly staged file with an unstaged edit keeps that edit in its working copy,
-  and the commit takes the corrected staged bytes.
-  A file the linter cannot check is committed as it was typed:
-  it is not valid UTF-8,
-  the linter fails or stops showing work,
-  or `monochromatic-lint.config.jsonc` cannot be read or parsed.
-  A pre-forward check (a commit or `git add`) prints one such line on standard error,
-  naming the file and the reason,
-  as an engine-failure event with code `policy-incomplete`;
-  `check` and `fix` print the same event on standard output;
-  the post-commit check does not print that line again.
   `--no-enforce-markdown/autofix` leaves the policy out for one command.
-  A file is left out through the repository's `monochromatic-lint.config.jsonc`:
-  an ignores-only block exempts its paths from every rule,
-  and a block whose `rules` sets `markdown/semantic-line-breaks` to `off`
-  exempts the paths its `files` and `ignores` select.
-  The policy keeps a block that names `markdown/semantic-line-breaks`,
-   keeps the ignores-only blocks,
-   leaves the block's other rule settings out,
-   and uses `warn` in place of `error`.
-  When the configuration names no block for that rule,
-  the rule runs on every Markdown and MDX file and every rustdoc comment outside the global ignores.
+  See [`Markdown autofix`](SPEC.md#markdown-autofix) in `SPEC.md` for the exact rule and its edge cases.
   For example,
   this `monochromatic-lint.config.jsonc` leaves one file out:
 
@@ -9407,27 +9176,13 @@ and a configuration that does not name a policy behaves exactly as it did before
   No `CONTEXT.md` at the repository top level enters a commit.
 - `mono/dependent-version-bump`:
    default `error`.
-  Packages that depend on a package with a bumped version follow the bump.
-  A wrapped `git commit` of a hand-raised manifest carries its dependents' patch bumps in the same commit,
+  Packages that depend on a package with a bumped version follow the bump:
+   a wrapped `git commit` of a hand-raised manifest carries its dependents' patch bumps in the same commit
    through the whole chain of dependents,
-   and brings their worktree copies to the committed bytes
-   while those copies still match `HEAD`.
-  A dependent whose worktree or index copy holds something else is left out of the commit and named on standard error,
-   with the reason and both remedies,
-   so the commit lands with the rest and nothing is overwritten.
-  A publish set the commit cannot read,
-   or a dependent whose version cannot be bumped automatically,
-   is named the same way;
-   a commit never fails over the ripple.
-  A real index the commit could not list is named the same way,
-   once for each dependent whose copies that listing would have proved,
-   so a failed lookup never reads as an index that holds nothing.
-  A package whose manifest is absent from the first parent is never raised as a dependent.
-  When the candidate is a merge's result and every version rise matches a merge side parent's copy,
-   the merge only brought those releases,
-   so nothing is raised for them.
-  `git monochromatic-git-policy-cli check` and
-   `git monochromatic-git-policy-cli fix` report the same ripple for the worktree.
+   and a dependent whose copy holds something else is left out and named on standard error so the commit lands with the rest.
+  `git monochromatic-git-policy-cli check` and `fix` report the same ripple for the worktree,
+   and `--no-enforce-mono/dependent-version-bump` skips the policy for one command.
+  See [`What a commit does with the ripple`](SPEC.md#what-a-commit-does-with-the-ripple) in `SPEC.md` for the exact rule and its edge cases.
 - `mono/catalog-specifiers`:
    default `error`,
    no options.
@@ -9516,50 +9271,12 @@ The new-worktree copy takes every configured file that Git ignores and the main 
 
 #### Content already in history is not scanned again
 
-`security/forbidden-strings` reads the bytes of a candidate
-only when no parent commit's tree already holds that exact blob.
-A pure rename,
+`security/forbidden-strings` does not scan the bytes of a candidate again
+when a parent commit's tree already holds that exact blob,
+so a pure rename,
 a copy of an existing file,
-and a merge that brings a file only one parent has therefore pass,
-because a blob's object name is the hash of its bytes and the bytes are already in history.
-What counts as a parent depends on the command:
-
-- `git add`,
-  and a commit being made:
-  the commit the new commit is based on (the recorded base,
-  else `HEAD`).
-- The post-commit pass over a landed commit:
-  every parent of that commit.
-- The pre-push pass:
-  every parent of a pushed commit that is not itself being pushed,
-   so a parent that is part of the push vouches for nothing.
-   A push that includes a tip with no known published history skips nothing.
-- `git monochromatic-git-policy-cli check`,
-  a root commit and an unborn branch have no parent tree,
-  so everything is scanned.
-
-The comparison is by exact blob object name per path,
-never by path name or by similarity,
-so one changed byte makes the file new and it is scanned in full.
-The pathname of a skipped file is still scanned,
-because a rename gives the content a new name.
-A file that a fix corrected during the same invocation is never skipped,
-because its bytes are no longer its object's.
-If the parent trees cannot be listed,
-every candidate is scanned in full and a warning says why.
-
-Each skipped file is recorded on standard error as a debug line when `MONOCHROMATIC_VERBOSE=true`:
-the masked pathname,
-the blob's object name,
-and the commit whose tree holds it.
-
-Tradeoffs.
-Content that reached a parent through an earlier bypass,
-or that sits at a path the scanner never reads
-(the rules file and the scanner's own rule sources),
-stays unscanned wherever it is copied or moved to afterwards.
-That is also what lets the scanner's own package move to a new directory.
-A rule added to the scanner after a file entered history is applied to that file again only when its bytes change.
+and a merge that brings a file only one parent has pass without rescanning its bytes.
+See [`Content already in history`](SPEC.md#content-already-in-history) in `SPEC.md` for the exact rule and its edge cases.
 
 A `warn` setting reports findings without blocking.
 A policy whose protection `warn` would remove produces a configuration warning event when the file sets it to `warn`.
@@ -9567,13 +9284,14 @@ A policy whose protection `warn` would remove produces a configuration warning e
 ### Discarded copies
 
 - `discardedCopies.maxAgeDays`:
-   positive integer,
+   safe integer of at least 1,
    default `30`.
   Saves older than this many days are removed when a new save is made.
 - `discardedCopies.maxSize`:
-   a number of bytes above zero or a string such as `"256m"`
+   safe integer of at least 1 (bytes) or a string such as `"256m"`
    (`k`,
   `m` and `g`,
+  any case,
   powers of 1024,
   as Git's integer settings),
    default `"1g"`.
@@ -9628,6 +9346,11 @@ relative to the repository top level,
 and the task that builds them.
 It is absent by default,
 and without it a merge conflict changes nothing.
+When a merge conflicts and every conflicted path matches an entry,
+the wrapper checks the merge tree out in its private scratch folder,
+runs each matched entry's task there with `pants --no-pantsd export-codegen <target>`,
+and takes what the task built into the merge tree.
+See [`Built files configuration`](SPEC.md#built-files-configuration) in `SPEC.md` for the exact rule and its edge cases.
 
 ```jsonc
 // monochromatic-git-policy-cli.config.jsonc
@@ -9638,47 +9361,11 @@ and without it a merge conflict changes nothing.
 }
 ```
 
-When a merge conflicts and every conflicted path matches an entry,
-and only entries whose patterns match a conflicted path are run,
-the wrapper checks out the merge tree in its private scratch folder,
-runs each matched target there with `pants --no-pantsd export-codegen <target>` ,
-and takes what the task built into the merge tree.
-The checkout runs in four private-index `git checkout-index` workers,
-and the dependency copy leaves out the checkout's `node_modules/.cache` and `node_modules/.monochromatic` folders.
-A snapshot records each file's length,
-mode and timestamps instead of hashing every byte,
-and a task starts only after the wall clock has passed the newest recorded stamp by the measured margin,
-so a same-size rewrite outside the pattern is still a change.
-The main checkout is untouched until the merge lands.
-A task's process tree is stopped at 120 seconds,
-4 GiB of resident memory and 64 processes.
-The line on standard error names the conflicted built files,
-the task the merge runs and that the merge conflicts only on those built files.
-After the task ends another line names the files it built and how long it took.
-The same line and rebuild happen when a later git command tries a parked merge again and only built files are left in conflict;
-that command starts the build without the person asking for it then,
-and the line says which files are being built and why.
-A task that fails,
-runs past a bound,
-writes a file outside its pattern,
-deletes a built file,
-leaves a conflicted built file unwritten,
-or cannot run because the folder cannot be made makes the merge a real conflict,
-and the message says why.
-The separate folder is removed when the attempt ends,
-with a finished folder's tree removed side by side.
-An empty pattern or task,
-a negated pattern,
-a repeated pattern,
-and an unknown key are configuration failures.
-`SPEC.md`,
-"Built files configuration",
-states the validation and the bounds' measurements.
-
 ### Concurrency
 
 - `hooks.concurrentCommits`:
-   boolean.
+   boolean,
+   default `false`.
   Inert:
   it tuned the hook lock,
   and the wrapper runs no external hook,
@@ -9687,7 +9374,7 @@ states the validation and the bounds' measurements.
   the value is checked and ignored,
   and `git monochromatic-git-policy-cli doctor` says so.
 - `indexLock.unprovenOwnerTimeoutMs`:
-   non-negative integer,
+   non-negative safe integer,
    default `1000`.
   Inert:
   it was how long the wrapper backed off for an `index.lock` whose owner is dead or unproven,
@@ -9697,7 +9384,7 @@ states the validation and the bounds' measurements.
   the value is checked and ignored,
    and `git monochromatic-git-policy-cli doctor` names the key and asks for it to be removed.
 - `landing.reserveAfterLostRaces`:
-   positive integer,
+   positive safe integer,
    default `1`.
   Inert:
   it was how many lost landing races passed before a commit asked for the landing reservation,
@@ -10032,12 +9719,7 @@ fractional or non-numeric value is ignored.
    (owner decision,
   2026-11-29:
   "Keep trying").
-  The cause is the server's own integrity check,
-  which runs after the push's objects are uploaded,
-  so no change here mends it;
-  the retry record names it and says so.
-  Its code is matched with its own words,
-  as GitHub's protected-branch words are.
+  See [`A merge in conflict is parked`](SPEC.md#a-merge-in-conflict-is-parked) in `SPEC.md` for the exact rule and its edge cases.
   Three failures stop the retry until the person's next commit
    (owner decision,
   2026-11-03:
@@ -10138,44 +9820,15 @@ fractional or non-numeric value is ignored.
   A stopped Git process is first asked to end with `SIGTERM`,
   which lets Git remove its own `.lock` files,
    and is killed only if it is still running after five seconds.
-  A process that was killed,
-  or that could not answer in time,
-  can leave a lock file behind;
-   once it is gone the wrapper judges the reference locks of the repository it worked in and removes only those whose holder
-   is proven gone (the rules are in the push deadline entry of `SPEC.md`),
-   so a later `git fetch` or `git commit` does not fail with "Unable to create ... File exists".
-  A lock whose pid file names a process of the stopped tree is removed on the wrapper's own knowledge that it stopped that
-   process,
-  also inside a container,
-  where the general proof is not available.
-  A lock it cannot prove stale,
-  such as an empty lock without a pid file,
-  is left,
-  because a live Git of another program holds exactly such a lock for as long as its transaction lasts;
-  the wrapper says what it found and prints the command that clears it.
+  A process that was killed or that could not answer in time can leave a lock file behind;
+  once it is gone the wrapper judges the reference locks of the repository it worked in,
+  before its own fetch and push and before a plain `git fetch` or `git push`,
+  and removes only those whose holder is proven gone,
+  so a later command does not fail with "Unable to create ... File exists".
+  A lock it cannot prove stale is left,
+  and the wrapper prints what it found and the exact `rm` command that clears it.
+  See [`Reference locks left by a Git that was killed`](SPEC.md#reference-locks-left-by-a-git-that-was-killed) in `SPEC.md` for the exact rule and its edge cases.
   The same stop applies to a Git step that shows no sign of work for `CLI_GIT_CHILD_WAIT_SECONDS`.
-- A lock that a Git killed in any other way left (a closed terminal,
-  the out-of-memory killer,
-  a reboot,
-  a release before
-  0.5.23) is judged before the wrapper's own fetch and push and before your plain `git fetch` and `git push`.
-  It is removed only when its holder is proven gone:
-  the process its pid file names has ended,
-  or its number now belongs to a program that is not Git,
-  and no process of a nested PID namespace has that number as its own;
-  and never while a process has it open or a running Git is named.
-  The age of a lock by the clock is not a proof,
-  because a correction of the clock moves it:
-  a lock left by a reboot is removed
-  when it has a pid file,
-  and otherwise left with the command that clears it.
-  Git writes no process number into a lock,
-  and a live Git holds its reference locks with no file open,
-  so nothing else can prove a lock stale.
-  A lock that is not proven is left,
-  and the wrapper prints what it found and the exact `rm` command that clears it
-  (`SPEC.md`,
-  "Reference locks left by a Git that was killed").
 
 A command that passes through to Git unchanged,
 and the editor of a commit,
@@ -10341,11 +9994,10 @@ how long the wait has lasted and where it gives up.
    and an amend,
    or a commit written or signed by hand,
    is still not moved onto another tip.
-   A rebuild's private index is made from a copy of the real index,
+   A rebuild's private index is made from a copy of the real index and reset to the new tree,
    so the scratch `git commit` keeps the cached stat data of every entry the new tree shares with it
-   and does not hash the work tree again (measured:
-   233,618,538 bytes of LFS content cleaned and 3.6 s with an index built by a plain `read-tree`,
-   against 0.1 s with the real index's stat data).
+   and does not hash the work tree again.
+   See [`Explicit-path commit`](SPEC.md#explicit-path-commit) in `SPEC.md` for the exact rule and the measurement.
    An intent-to-add entry copies as it is,
    and the paths it names are written as the requested tree's own entries before the reset,
    so a scratch-commit hook that restages an unrelated file cannot leave one of them out of the tree the index writes

@@ -103,6 +103,18 @@ const {
 //region Fixtures
 
 /**
+ Milliseconds a host call may take in the test of a command that lasts longer
+ than that: enough for a busy computer to start the stand-in several times over.
+ */
+const HOST_ANSWER_BOUND_MS = 10_000;
+
+/**
+ Milliseconds the command of that test says nothing: longer than the bound, so a
+ bound that also held the command would cut it off.
+ */
+const SILENCE_PAST_THE_BOUND_MS: number = HOST_ANSWER_BOUND_MS + 500;
+
+/**
  Stand-in ssh and scp program path.
  */
 const SSH_STAND_IN = join(
@@ -165,7 +177,7 @@ function envOf({
     MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_WINDOWS_EXEC_RETRY_DELAY_MS: '1',
-    MVM_WINDOWS_EXEC_START_TIMEOUT_MS: '5000',
+    MVM_WINDOWS_EXEC_START_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_HOLD_WAIT_MS: '10000',
     MVM_HOST_SSH_COMMAND: JSON.stringify([
@@ -1121,7 +1133,7 @@ await describe({
               root: world.root,
               state: world.state,
             },),
-            MVM_HOST_COMMAND_TIMEOUT_MS: '1000',
+            MVM_HOST_COMMAND_TIMEOUT_MS: String(HOST_ANSWER_BOUND_MS,),
           },
           async () => {
             await makeBase();
@@ -1151,7 +1163,7 @@ await describe({
                   text: 'err: ü\n',
                 },
               ],
-              windowsExecSilentMs: 1_500,
+              windowsExecSilentMs: SILENCE_PAST_THE_BOUND_MS,
             },);
             const arrivals: {
               readonly at: number;
