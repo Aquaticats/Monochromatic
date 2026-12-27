@@ -154,8 +154,16 @@ The counter is needed to defer `uniffiCleanable?.clean()` until the last retaine
   an object argument by reference and by clone,
   and a close while another thread's call is held open by a Rust condition variable.
 - Status of the run:
-  the patch was formatted with the pinned Rust formatter;
-  the new Kotlin tests were not run in this round.
+  on a rented machine on 2026-12-27 (OpenJDK 21.0.13.1,
+  kotlinc 2.5.0,
+  cargo 1.103.0-nightly) against the revision `rust-catalog.toml` pins:
+  the baseline suite passed 23 tests (142.34 s);
+  with only the five new `closed_object_*` scripts and their `#[test]` entries applied,
+  all five failed (`test result: FAILED. 0 passed; 5 failed; 23 filtered out`);
+  with the source patch,
+  all five passed;
+  the full suite passed 28 tests (131.70 s).
+  The patch was formatted with the pinned Rust formatter.
   The calls-per-second before and after were not measured in this round on the JVM or on the Android emulator.
 
 ## Verified workarounds

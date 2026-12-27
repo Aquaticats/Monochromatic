@@ -25,6 +25,10 @@ the JNI runtime and the `uniffi` crate must agree on one version:
 the generated Kotlin and the generated Rust scaffolding call each other by name.
 No release contains the setting yet;
 move the three entries back to crates.io exact pins together when 0.34 or a later release has it.
+The catalog parser refuses a `branch` entry,
+so the pin is a revision;
+`cargo-shadow update` does not move a git revision yet,
+and `rust-catalog.toml` records the one in use until a release or a daily-update step moves it.
 The crate is private (`publish = false`) and licensed `LGPL-3.0-or-later` like its sibling crates.
 
 ## How a build calls it
