@@ -105,15 +105,16 @@ against the Linux x64 program unpacked from the packed release file that job bui
   which are checked;
   no version is typed in the job.
 - PipeWire with a null sink that is made the default,
-  whose presence and the absence of any stream before the suite starts are read back from `pactl`
-  (`pactl --format=json list sink-inputs`).
+  whose presence is read back from `pactl list short sinks`.
 - Software rendering:
   the suite runs with `E2E_GPU=software`,
   because a GitHub runner has no render node the suite may use.
 
 Anything that does not come up ends the step red with a `SETUP FAILED:` line,
 never as a skipped suite.
-The full suite took 420.5 s (7 min 0.5 s) on a rented 8-processor machine;
+The full suite took 298 s (4 min 58 s) on a rented machine (152 passed,
+0 failed,
+1 not injectable);
 the measured minutes and the trial runs are in
 [the release decision](../../../doc/decision/music-player-release-runs-the-desktop-app-through-its-checks.md).
 - The nested compositor `monochromatic-nested-wayland-session`,

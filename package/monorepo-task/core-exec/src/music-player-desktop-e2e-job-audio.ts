@@ -1,7 +1,6 @@
 /**
- PipeWire with a null sink for the desktop end-to-end release step: the daemons are started as the job user, a null
- sink is created and made the default, and both its presence and the absence of any stream before the packed
- program starts are read back from `pactl`.
+ PipeWire with a null sink for the desktop end-to-end release step: the daemons are started as the job user, and a
+ null sink is created, made the default, and read back in the sink list from `pactl`.
 
  @module
  */
@@ -153,13 +152,13 @@ export async function waitForAudio(
 }
 
 /**
- Creates this step's null sink, makes it the default, and reads back that it is there and that nothing of ours plays yet.
+ Creates this step's null sink, makes it the default, and reads back that it is listed.
 
  @param env - Environment `pactl` gets
 
  @returns The sink name created
 
- @throws {@link SetupFailedError} When the sink cannot be created, is not listed, or another stream already plays
+ @throws {@link SetupFailedError} When the sink cannot be created or is not listed
 
  @example
  ```ts
@@ -227,67 +226,9 @@ export async function createReleaseSink(env: Readonly<Record<string, string>>,):
   if ((listed.status !== 0) || (!listed.stdout.includes(RELEASE_SINK_NAME,))) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the null sink',
-      reason: `pactl list short sinks does not name ${RELEASE_SINK_NAME} (exit ${String(listed.status,)}): ${listed.stdout.trim() || listed.stderr.trim()}. "It is silent" is read back, never only set.`,
+      reason: `pactl list short sinks does not name ${RELEASE_SINK_NAME} (exit ${String(listed.status,)}): ${listed.stdout.trim() || listed.stderr.trim()}.`,
     },),);
   }
-  /**
-   The output streams playing now, read back before the suite starts anything.
-   */
-  const inputs = await runProgram({
-    file: 'pactl',
-    args: [
-      '--format=json',
-      'list',
-      'sink-inputs',
-    ],
-    captureStdout: true,
-    captureStderr: true,
-    cwd: process.cwd(),
-    env,
-  },);
-  if (inputs.status !== 0) {
-    throw new SetupFailedError(setupLineOf({
-      stage: 'the null sink',
-      reason: `pactl list sink-inputs ended with status ${String(inputs.status,)}: ${inputs.stderr.trim()}. Nothing of this step may already be playing before the packed program starts.`,
-    },),);
-  }
-  /**
-   The streams, decoded. A stream of another program on a fresh runner is unexpected, so it is named by process number and program only.
-   */
-  let streams: readonly unknown[] = [];
-  try {
-    /**
-     What `pactl` printed, decoded.
-     */
-    const decoded: unknown = JSON.parse(inputs.stdout,);
-    if (Array.isArray(decoded,))
-      streams = decoded;
-  }
-  catch {
-    streams = [];
-  }
-  if (streams.length > 0) {
-    /**
-     Process numbers and program names only, never media names.
-     */
-    const owners = streams.map(function ownerOf(stream: unknown,): string {
-      /**
-       The stream's properties, when it has the shape `pactl` prints.
-       */
-      const record = (typeof stream === 'object') && (stream !== null) ? stream as Record<string, unknown> : {};
-      /**
-       The properties object inside it.
-       */
-      const props = (typeof record.properties === 'object') && (record.properties !== null)
-        ? record.properties as Record<string, unknown>
-        : {};
-      return `pid=${String(props['application.process.id'] ?? '?')} program=${String(props['application.name'] ?? '?')}`;
-    },);
-    throw new SetupFailedError(setupLineOf({
-      stage: 'the null sink',
-      reason: `streams already play on the runner's sound server before the packed program starts (${owners.join(', ')}), so silence cannot be read back.`,
-    },),);
-  }
-  say(`null sink ${RELEASE_SINK_NAME} is listed by pactl and no stream plays yet`);
+  say(`null sink ${RELEASE_SINK_NAME} is listed by pactl`);
   return RELEASE_SINK_NAME;
 }

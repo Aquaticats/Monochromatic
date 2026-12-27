@@ -9,16 +9,16 @@
  the rented-machine trials that ran the suite as root for a user of their own. What this program adds is the Ubuntu
  packages the suite reads, the nested compositor's row of `chromapm.lock.json` (its version, address and SHA-256 are
  read from the lock entry and never typed here), a lingering user manager when the runner has none, PipeWire with a
- null sink the app is pointed at before it can play anywhere, and software rendering, because a GitHub runner has no
- render node the suite may use.
+ null sink the app plays into, and software rendering, because a GitHub runner has no render node the suite may use.
 
  A setup that did not come up is red, never skipped: every stage that fails ends the step with a `SETUP FAILED:` line
  naming the stage, and a suite run that recorded no summary is told as a setup that did not come up, with the tail of
  what it printed. A run whose checks failed ends with one `FAILED` line per red check.
 
  Reads `VERSION` and `RUNNER_TEMP` from the environment. It runs on the pinned Node the job's setup installed and
- unpacks `dist/music-player-<version>-linux-x64.tar.gz`, the file the packaging step of the same job wrote, so the
- bytes under test are the bytes about to be published and not a second build.
+ unpacks `dist/music-player-<version>-linux-x64.tar.gz`, the file `build-linux-x64`'s packaging step wrote and the
+ job downloaded as the `asset-linux-x64` artifact, so the bytes under test are the bytes about to be published and
+ not a second build.
 
  @example
  ```bash
@@ -139,7 +139,7 @@ async function runDesktopE2e(): Promise<void> {
     audio = await startAudio({ out: folders.output, env: sessionEnv, },);
     await waitForAudio({ daemons: audio, env: sessionEnv, },);
     /**
-     The null sink, read back.
+     The null sink, created and listed.
      */
     await createReleaseSink(sessionEnv,);
     /**

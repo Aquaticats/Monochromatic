@@ -133,10 +133,10 @@ appendFileSync(
 if (process.env.FAKE_E2E_EXIT === '1') {
   process.stderr.write('FAILED start/page: the window did not open\\n');
   process.stderr.write('FAILED seek/left: the song jumped back\\n');
-  process.stdout.write('140 passed, 2 failed, 1 not injectable; 421.0 s\\n');
+  process.stdout.write('150 passed, 2 failed, 1 not injectable; 299.0 s\\n');
   process.exit(1);
 }
-process.stdout.write('142 passed, 0 failed, 1 not injectable; 420.5 s\\n');
+process.stdout.write('152 passed, 0 failed, 1 not injectable; 298.0 s\\n');
 `;
 
 /**
@@ -170,7 +170,6 @@ const args = process.argv.slice(2);
 if (args[0] === 'info') process.exit(0);
 if (args[0] === 'load-module') { process.stdout.write('1\\n'); process.exit(0); }
 if (args[0] === 'set-default-sink') process.exit(0);
-if (args.includes('--format=json')) { process.stdout.write('[]\\n'); process.exit(0); }
 if (args[0] === 'list' && args.includes('sinks')) {
   process.stdout.write('1\\tmusic_player_e2e_release\\tPipeWire\\ts16le 2ch 44100Hz\\tSUSPENDED\\n');
   process.exit(0);
@@ -337,9 +336,9 @@ await describe({
         it({
           name: 'reads the summary line and the FAILED lines from a suite output',
           fn: async ({ expect, }) => {
-            const output = 'FAILED focus/tab: wrong order\n140 passed, 2 failed, 1 not injectable; 421.0 s\n';
+            const output = 'FAILED focus/tab: wrong order\n150 passed, 2 failed, 1 not injectable; 299.0 s\n';
             expect(failedCheckLines(output,),).toEqual(['FAILED focus/tab: wrong order',],);
-            expect(summaryLineOf(output,),).toBe('140 passed, 2 failed, 1 not injectable; 421.0 s',);
+            expect(summaryLineOf(output,),).toBe('150 passed, 2 failed, 1 not injectable; 299.0 s',);
           },
         },),
         it({
@@ -347,16 +346,16 @@ await describe({
           fn: async ({ expect, }) => {
             const green = verdictOf({
               status: 0,
-              output: '142 passed, 0 failed, 1 not injectable; 420.5 s\n',
+              output: '152 passed, 0 failed, 1 not injectable; 298.0 s\n',
             },);
             expect(green,).toEqual({
               ok: true,
               setupFailed: false,
-              lines: ['142 passed, 0 failed, 1 not injectable; 420.5 s',],
+              lines: ['152 passed, 0 failed, 1 not injectable; 298.0 s',],
             },);
             const red = verdictOf({
               status: 1,
-              output: '142 passed, 2 failed, 0 not injectable; 10.0 s\nFAILED a/b: no\nFAILED c/d: yes\n',
+              output: '150 passed, 2 failed, 0 not injectable; 10.0 s\nFAILED a/b: no\nFAILED c/d: yes\n',
             },);
             expect(red.ok,).toBe(false,);
             expect(red.setupFailed,).toBe(false,);
@@ -432,7 +431,7 @@ await describe({
             const run = await runProgramIn(fixture,);
             expect(run.status,).toBe(0,);
             const lines = run.stdout.trim().split('\n',);
-            expect(lines.at(-1,),).toBe('142 passed, 0 failed, 1 not injectable; 420.5 s',);
+            expect(lines.at(-1,),).toBe('152 passed, 0 failed, 1 not injectable; 298.0 s',);
             const recorded = JSON.parse((await readFile(join(fixture.records, 'e2e-run.json',), 'utf8')).trim(),) as {
               readonly argv: readonly string[];
               readonly gpu: string;

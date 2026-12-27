@@ -117,7 +117,7 @@ export async function unpackPackedProgram(
   if (!(await pathFacts(archive,)).isFile) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the packed Linux x64 file',
-      reason: `${archive} is not there, so the bytes about to be published cannot be the ones under test. This step runs after the packaging step of the same job, which writes it.`,
+      reason: `${archive} is not there, so the bytes about to be published cannot be the ones under test. The build-linux-x64 job's packaging step wrote it and uploaded it as asset-linux-x64, which this job downloads into dist/.`,
     },),);
   }
   await mkdir(

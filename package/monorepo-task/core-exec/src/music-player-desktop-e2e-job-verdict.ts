@@ -32,11 +32,11 @@ export function failedCheckLines(output: string,): readonly string[] {
 
  @param output - The suite's combined output
 
- @returns The summary line such as `140 passed, 0 failed, 1 not injectable; 420.5 s`, or the empty string
+ @returns The summary line such as `152 passed, 0 failed, 1 not injectable; 298.0 s`, or the empty string
 
  @example
  ```ts
- const line = summaryLineOf('140 passed, 0 failed, 1 not injectable; 420.5 s\n',);
+ const line = summaryLineOf('152 passed, 0 failed, 1 not injectable; 298.0 s\n',);
  ```
  */
 export function summaryLineOf(output: string,): string {
