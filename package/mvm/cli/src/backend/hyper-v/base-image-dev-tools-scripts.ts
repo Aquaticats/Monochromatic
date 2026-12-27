@@ -169,29 +169,45 @@ export function bakeMachineWatchScript({
   readonly pipeName: string;
   readonly timeoutMs: number;
 },): string {
+  /**
+   Windows named pipe address the Hyper-V serial port opens.
+   */
+  const pipePath = `\\\\.\\pipe\\${pipeName}`;
   return [
     '# mvm-hyper-v-bake-watch',
+    "$ErrorActionPreference = 'Stop'",
     `$mvmVm = Get-VM -Id ${powerShellSingleQuoted(machineId,)}`,
-    `$mvmPipeName = ${powerShellSingleQuoted(`\\\\.\\pipe\\${pipeName}` ,)}`,
+    `$mvmPipeName = ${powerShellSingleQuoted(pipePath,)}`,
     `$mvmPipe = New-Object System.IO.Pipes.NamedPipeServerStream(${powerShellSingleQuoted(pipeName,)}, [System.IO.Pipes.PipeDirection]::In)`,
     'Set-VMComPort -VM $mvmVm -Number 1 -Path $mvmPipeName',
     'Start-VM -VM $mvmVm',
-    '$mvmReader = New-Object System.IO.StreamReader($mvmPipe)',
-    '$mvmTask = $mvmReader.ReadLineAsync()',
     `$mvmEnd = [DateTime]::UtcNow.AddMilliseconds(${String(timeoutMs,)})`,
-    '$mvmResult = \'TIMEOUT\'',
-    'while ([DateTime]::UtcNow -lt $mvmEnd) {',
-    `  if (-not $mvmTask.Wait(${String(SERIAL_POLL_MILLISECONDS,)})) { continue }`,
-    '  $mvmLine = $mvmTask.Result',
-    '  if ($null -eq $mvmLine) { break }',
-    '  if ($mvmLine -eq \'MVM_BAKE_OK\') { $mvmResult = \'OK\'; break }',
-    '  if ($mvmLine -eq \'MVM_BAKE_FAILED\') { $mvmResult = \'FAILED\'; continue }',
-    '  if ($mvmLine.StartsWith(\'MVM_BAKE_LOG \')) { Write-Output (\'LOG \' + $mvmLine.Substring(13)) }',
-    '  $mvmTask = $mvmReader.ReadLineAsync()',
+    "$mvmResult = 'TIMEOUT'",
+    'try {',
+    '  $mvmConnect = $mvmPipe.WaitForConnectionAsync()',
+    '  while ([DateTime]::UtcNow -lt $mvmEnd) {',
+    '    if ($mvmConnect.Wait(500)) { break }',
+    '  }',
+    '  if ($mvmConnect.IsCompleted -and $mvmPipe.IsConnected) {',
+    '    $mvmReader = New-Object System.IO.StreamReader($mvmPipe)',
+    '    $mvmTask = $mvmReader.ReadLineAsync()',
+    '    while ([DateTime]::UtcNow -lt $mvmEnd) {',
+    `      if (-not $mvmTask.Wait(${String(SERIAL_POLL_MILLISECONDS,)})) { continue }`,
+    '      $mvmLine = $mvmTask.Result',
+    '      if ($null -eq $mvmLine) { break }',
+    "      if ($mvmLine -eq 'MVM_BAKE_OK') { $mvmResult = 'OK'; break }",
+    "      if ($mvmLine -eq 'MVM_BAKE_FAILED') { $mvmResult = 'FAILED'; continue }",
+    "      if ($mvmLine.StartsWith('MVM_BAKE_LOG ')) { Write-Output ('LOG ' + $mvmLine.Substring(13)) }",
+    '      $mvmTask = $mvmReader.ReadLineAsync()',
+    '    }',
+    '    $mvmReader.Dispose()',
+    '  }',
+    '} catch {',
+    "  Write-Output ('RESULT ERROR ' + $_.Exception.Message)",
+    '} finally {',
+    '  $mvmPipe.Dispose()',
     '}',
-    '$mvmReader.Dispose()',
-    '$mvmPipe.Dispose()',
-    'Write-Output (\'RESULT \' + $mvmResult)',
+    "Write-Output ('RESULT ' + $mvmResult)",
   ]
     .join('\n',);
 }
