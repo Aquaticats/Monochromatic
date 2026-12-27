@@ -43,12 +43,12 @@ const l = tagged({ tag: 'mvm', },);
  Returned when no socket stands, so the call may travel the connection without
  opening it.
  */
-const NO_OPEN_NEEDED: unique symbol = Symbol('a socket stands for the kept connection',);
+const NO_OPEN_NEEDED: unique symbol = Symbol('a socket already stands, so no ssh process opens it',);
 
 /**
  Returned when the call may go on over the kept connection.
  */
-const CALL_GOES_ON: unique symbol = Symbol('the call may travel the kept connection',);
+const CALL_GOES_ON: unique symbol = Symbol('the command is sent over the socket that already stands',);
 
 /**
  Runs one long-lived command on a host with no deadline, handing each line its
@@ -183,7 +183,7 @@ export async function runOnHostLines({
     readonly opened: HostSshAnswer | typeof NO_OPEN_NEEDED;
     readonly retried: boolean;
   },): Promise<Awaited<ReturnType<typeof runOnHostLines>> | typeof CALL_GOES_ON> {
-    if (typeof opened === 'symbol')
+    if ((typeof opened) === 'symbol')
       return CALL_GOES_ON;
     if ((opened.status === undefined) || hostConnectionBroke(opened.messages,)) {
       rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);

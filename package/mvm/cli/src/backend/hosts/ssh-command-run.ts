@@ -43,12 +43,12 @@ const l = tagged({ tag: 'mvm', },);
  Returned when no socket stands, so the call may travel the connection without
  opening it.
  */
-const NO_OPEN_NEEDED: unique symbol = Symbol('a socket stands for the kept connection',);
+const NO_OPEN_NEEDED: unique symbol = Symbol('a socket already stands, so no ssh process opens it',);
 
 /**
  Returned when the call may go on over the kept connection.
  */
-const CALL_GOES_ON: unique symbol = Symbol('the call may travel the kept connection',);
+const CALL_GOES_ON: unique symbol = Symbol('the command is sent over the socket that already stands',);
 
 /**
  Raised when a host did not answer in time: asleep, off the network, or its lid
@@ -123,6 +123,11 @@ export type HostCommandAnswer = {
  @param input - text handed to standard input, when any
 
  @returns what the call answered
+
+ @example
+ ```ts
+ await runSsh({ args: ['-V'], deadlineMs: 5000, folder: '/a' });
+ ```
  */
 export async function runSsh({
   args,
@@ -312,7 +317,7 @@ export async function runOnHost({
     readonly opened: HostSshAnswer | typeof NO_OPEN_NEEDED;
     readonly retried: boolean;
   },): Promise<HostCommandAnswer | typeof CALL_GOES_ON> {
-    if (typeof opened === 'symbol')
+    if ((typeof opened) === 'symbol')
       return CALL_GOES_ON;
     if (opened.timedOut) {
       throw new HostNoAnswerError({

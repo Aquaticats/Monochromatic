@@ -408,7 +408,9 @@ export async function hostCallCount({ state, }: { readonly state: string; },): P
       const parsed: unknown = JSON.parse(
         line,
       );
-      return !(((typeof parsed) === 'object') && (parsed !== null) && ('opensConnection' in parsed));
+      if (((typeof parsed) !== 'object') || (parsed === null))
+        return true;
+      return !('opensConnection' in parsed);
     },);
     return keptLines.length;
   }
