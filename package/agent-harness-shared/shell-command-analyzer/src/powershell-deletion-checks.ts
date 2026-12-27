@@ -13,12 +13,6 @@ import { unwrapWrappers, } from './command-wrapper-words.ts';
 import type { PowerShellCommand, } from './powershell-command-events.ts';
 import type { PowerShellWordToken, } from './powershell-tokens.ts';
 import {
-  type CollapsedTargetReason,
-  collapsedTargetReason,
-  NOT_COLLAPSED,
-  withoutTrailingSeparators,
-} from './deletion-target-collapse.ts';
-import {
   deletionProgramOf,
   FIND_DELETE_ACTION,
   findDeletesThePathsItFound,
@@ -26,9 +20,11 @@ import {
 } from './deletion-programs.ts';
 import { lastPathSegment, } from './executable-path-words.ts';
 import type { LiteralRmPathCheck, LiteralRmPathFinding, } from './literal-rm-path-finding.ts';
-import { findingSentence, } from './literal-rm-path-refusal.ts';
+import { NOT_COLLAPSED, } from './deletion-target-collapse.ts';
+import { powerShellCollapsedTargetReason, } from './powershell-deletion-collapse.ts';
 
 //region Constants
+
 
 /**
  Cmdlet and alias names that delete through Remove-Item semantics.
@@ -78,172 +74,7 @@ const REMOVE_ITEM_VALUE_PARAMETERS: ReadonlySet<string> = new Set([
  */
 const OPTIONS_TERMINATOR = '--';
 
-/**
- Root separator used after normalizing Windows separators.
- */
-const SEPARATOR = '/';
-
-/**
- Most findings one refusal spells out before summarizing the rest.
- */
-const LISTED_FINDING_LIMIT = 5;
-
-/**
- Rule text for a PowerShell deletion whose target is not written literally.
- */
-const POWERSHELL_LITERAL_RM_PATH_RULE: string = [
-  'Blocked: this deletion command names its target in a way this repository forbids.',
-  'The rule is that every deletion writes each path literally, in a single deletion command:',
-  '`Remove-Item`, its `rm`, `del`, `rd`, `ri` and `erase` aliases, and `rm`, `rmdir`, `unlink` and `shred` alike.',
-  'The rule forbids PowerShell variables such as `$target` and `$env:TEMP` in a deletion path,',
-  'because an unset or empty value widens what gets deleted while the command still looks narrow;',
-  'a subexpression such as `$(...)`, an array expression, or another computed path is unreadable for the same reason.',
-  'A target that is `/`, `C:\\`, the account home folder, a top-level folder,',
-  'a path holding `//`, or a path with a segment `undefined` or `null` is refused too,',
-  'because that is the shape an empty value collapses to.',
-]
-  .join(' ',);
-
 //endregion Constants
-
-//region Target collapse
-
-/**
- Reports whether a normalized path is a Windows drive root.
- 
- @param value - path with backslashes already changed to forward slashes
- 
- @returns whether the path is `C:`, `C:/` or another drive's root
- 
- @example
- ```ts
- isWindowsDriveRoot('C:/'); // true
- ```
- */
-function isWindowsDriveRoot(value: string,): boolean {
-  if ((value.length < 2) || (value[1] !== ':'))
-    return false;
-  if ((value[0] === undefined) || (value[0] < 'A') || (value[0] > 'Z')) {
-    if ((value[0] === undefined) || (value[0] < 'a') || (value[0] > 'z'))
-      return false;
-  }
-  return (value.length === 2)
-    || ((value.length === 3) && (value[2] === SEPARATOR));
-}
-
-/**
- Reports whether a normalized path is one folder directly under a drive root.
- 
- @param value - path without trailing separators
- 
- @returns whether the path is such a drive-level folder
- 
- @example
- ```ts
- isWindowsDriveTopLevelFolder('C:/Users'); // true
- ```
- */
-function isWindowsDriveTopLevelFolder(value: string,): boolean {
-  if ((value.length < 4) || (value[1] !== ':') || (value[2] !== SEPARATOR))
-    return false;
-  /**
-   Path text after the drive and its separator.
-   */
-  const belowDrive = value.slice(3,);
-  return (belowDrive.length > 0) && (!belowDrive.includes(SEPARATOR,));
-}
-
-/**
- Reads why a PowerShell deletion target names more than the path it looks like.
- 
- @param value - target value after quote removal
- 
- @param homeFolder - account home folder for the comparison
- 
- @returns why the target collapsed, or {@link NOT_COLLAPSED} for one readable path
- 
- @example
- ```ts
- powerShellCollapsedTargetReason({ value: 'C:/', homeFolder: 'C:/Users/me' });
- ```
- */
-function powerShellCollapsedTargetReason({
-  value,
-  homeFolder,
-}: {
-  readonly value: string;
-  readonly homeFolder: string;
-},): CollapsedTargetReason | typeof NOT_COLLAPSED {
-  /**
-   Path with both separator kinds made forward slashes.
-   */
-  const normalized = value.replaceAll('\\', SEPARATOR,);
-  /**
-   Home folder in the same normalized spelling.
-   */
-  const normalizedHome = homeFolder.replaceAll('\\', SEPARATOR,);
-  if (isWindowsDriveRoot(normalized,))
-    return 'the filesystem root';
-  /**
-   Existing collapse rules applied to the normalized path.
-   */
-  const sharedReason = collapsedTargetReason({
-    value: normalized,
-    homeFolder: normalizedHome,
-  },);
-  if (sharedReason !== NOT_COLLAPSED)
-    return sharedReason;
-  if (isWindowsDriveTopLevelFolder(withoutTrailingSeparators(normalized,),))
-    return 'a top-level folder';
-  return NOT_COLLAPSED;
-}
-
-//endregion Target collapse
-
-//region Refusals
-
-/**
- Builds the refusal for PowerShell deletions that break the literal-path rule.
- 
- @param findings - findings the deletion checks named, never empty
- 
- @returns refusal naming each finding, its check, and the spelling the rule asks for
- 
- @example
- ```ts
- powerShellLiteralRmPathRefusal({ findings: [{ command: 'Remove-Item $target', word: '$target', check: 'shell-computes-the-path' }] });
- ```
- */
-export function powerShellLiteralRmPathRefusal({
-  findings,
-}: {
-  readonly findings: readonly LiteralRmPathFinding[];
-},): string {
-  /**
-   Findings this refusal spells out, kept bounded.
-   */
-  const listed = findings.slice(
-    0,
-    LISTED_FINDING_LIMIT,
-  );
-  /**
-   Findings the limit left out, summarized by count.
-   */
-  const omittedCount = findings.length - listed.length;
-  return [
-    POWERSHELL_LITERAL_RM_PATH_RULE,
-    `Found: ${listed.map(findingSentence,)
-      .join('; ',)}${omittedCount === 0 ? '' : `; and ${String(omittedCount,)} more`}.`,
-    'Write each path literally, in a single deletion command,',
-    'for example `Remove-Item -Recurse -Force ~/temp/agent/<folder>/scratch`.',
-    'Do not re-express the deletion through a script, a here-string, another tool,',
-    'code mode, or another program: those forms delete the same paths,',
-    'and the reader still cannot see which ones.',
-  ]
-    .join(' ',);
-}
-
-//endregion Refusals
 
 //region Command reads
 

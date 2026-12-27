@@ -36,7 +36,7 @@ export {
 export type { PowerShellSourceRead, } from './powershell-command-reader.ts';
 export {
   powerShellLiteralRmPathRefusal,
-} from './powershell-deletion-checks.ts';
+} from './powershell-deletion-refusal.ts';
 export {
   PROCESS_NAME_WAIT_BAN_REASON,
   waitsOnProcessName,
