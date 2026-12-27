@@ -53,6 +53,9 @@ mod measure;
 /// The pure text and app-known values (`src/ui_file_details_text.rs`).
 #[path = "ui_file_details_text.rs"]
 mod text;
+/// The long-text row splitting (`src/ui_file_details_split.rs`).
+#[path = "ui_file_details_split.rs"]
+mod split;
 /// The row value updates (`src/ui_file_details_updates.rs`).
 #[path = "ui_file_details_updates.rs"]
 mod updates;
@@ -162,7 +165,7 @@ pub(super) fn build_model(
     } else {
         current_groups().unwrap_or_default()
     };
-    let (columns, rows) = measure::rows_for_window(
+    let (columns, cell_width, rows) = measure::rows_for_window(
         window,
         details.name.as_str(),
         details.folder.as_str(),
@@ -170,6 +173,7 @@ pub(super) fn build_model(
         groups,
     );
     window.set_file_fact_columns(i32::try_from(columns).unwrap_or(1));
+    window.set_file_fact_cell_width(cell_width);
     window.set_file_facts(model_of(rows));
 }
 
@@ -224,7 +228,7 @@ fn deliver(window: &AppWindow) {
     details.reading = false;
     window.set_file_details(details);
     build_model(window, false);
-    tracing::debug!("file details facts arrived");
+    tracing::info!("file details shown");
 }
 
 /// Answers the facts at once when the drive is quick,

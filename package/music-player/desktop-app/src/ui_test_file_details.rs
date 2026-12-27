@@ -29,21 +29,18 @@ pub(crate) fn file_details_value(
     label: &str,
 ) -> Option<String> {
     for row in file_details_rows(app) {
-        if row.kind == 2 && row.label.as_str() == label {
+        if (row.kind == 2 || row.kind == 8) && row.label.as_str() == label {
             return Some(row.value.to_string());
         }
         if row.kind != 1 {
             continue;
         }
-        for (cell_label, cell_value) in [
-            (row.cell1_label.as_str(), row.cell1_value.as_str()),
-            (row.cell2_label.as_str(), row.cell2_value.as_str()),
-            (row.cell3_label.as_str(), row.cell3_value.as_str()),
-            (row.cell4_label.as_str(), row.cell4_value.as_str()),
-            (row.cell5_label.as_str(), row.cell5_value.as_str()),
-        ] {
-            if cell_label == label {
-                return Some(cell_value.to_owned());
+        for index in 0..row.cells.row_count() {
+            let Some(cell) = row.cells.row_data(index) else {
+                continue;
+            };
+            if cell.label.as_str() == label {
+                return Some(cell.value.to_string());
             }
         }
     }

@@ -409,6 +409,7 @@ export component AppWindow inherits Window {
     in property <FileDetails> file-details;
     in property <[FileFact]> file-facts;
     in property <int> file-fact-columns: 1;
+    in property <length> file-fact-cell-width: 0px;
     in-out property <bool> details-open;
     callback details-closed();
     callback details-layout-changed();
@@ -1137,7 +1138,7 @@ export component AppWindow inherits Window {
         visible: root.details-open;
         details: root.file-details;
         facts: root.file-facts;
-        columns: root.file-fact-columns;
+        cell-width: root.file-fact-cell-width;
         dismiss => { root.details-open = false; }
     }
 

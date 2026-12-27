@@ -31,6 +31,7 @@ use slint::platform::{
 use slint::{
     ComponentHandle,
     LogicalPosition,
+    Model,
 };
 
 use monochromatic_audio_file_facts::{
@@ -41,7 +42,12 @@ use monochromatic_audio_file_facts::{
     ordered_groups,
 };
 
-use crate::AppWindow;
+use crate::{
+    AppWindow,
+    FactCell,
+    FileDetails,
+    FileFact,
+};
 use crate::ui_screen::read_state;
 use crate::ui_test_support::{
     advance,
@@ -54,8 +60,8 @@ use crate::ui_test_support::{
 
 use super::cells::{
     BELOW,
-    BELOW_TEXT_LIMIT_CHARS,
     CELLS,
+    LONG_TEXT,
     CHAPTER,
     DIVIDER,
     FOLDER,
@@ -64,6 +70,10 @@ use super::cells::{
     NAME,
     READING,
     dialog_rows,
+};
+use super::split::{
+    BELOW_TEXT_LIMIT_CHARS,
+    split_below_text,
 };
 use super::text::{
     format_in_zone,
@@ -80,7 +90,7 @@ use super::{
 };
 
 /// Longer than any step of these tests takes on a loaded host.
-const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 /// How many tags the many-tag song carries.
 const MANY_TAGS: usize = 4096;
 /// How many bytes the long lyrics carry.
@@ -185,6 +195,52 @@ fn boxes_of(
         .collect();
 }
 
+/// The cells of one fact row as (label,
+/// value).
+fn row_cells(row: &crate::FileFact) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for index in 0..row.cells.row_count() {
+        if let Some(cell) = row.cells.row_data(index) {
+            out.push((cell.label.to_string(), cell.value.to_string()));
+        }
+    }
+    return out;
+}
+
+/// The label of the cell at `index`,
+/// or an empty string.
+fn cell_label(
+    row: &crate::FileFact,
+    index: usize,
+) -> String {
+    return row
+        .cells
+        .row_data(index)
+        .map(|cell| return cell.label.to_string())
+        .unwrap_or_default();
+}
+
+/// The value of the cell at `index`,
+/// or an empty string.
+fn cell_value(
+    row: &crate::FileFact,
+    index: usize,
+) -> String {
+    return row
+        .cells
+        .row_data(index)
+        .map(|cell| return cell.value.to_string())
+        .unwrap_or_default();
+}
+
+/// Whether two rows hold the same cells.
+fn same_cells(
+    left: &crate::FileFact,
+    right: &crate::FileFact,
+) -> bool {
+    return row_cells(left) == row_cells(right);
+}
+
 /// Loaded rows with no tags and a readable size,
 /// for drive tests.
 fn sample_loaded(size_bytes: u64) -> Loaded {
@@ -215,18 +271,12 @@ fn flat_model_facts(rows: &[crate::FileFact]) -> Vec<(String, String)> {
     let mut out = Vec::new();
     for row in rows {
         if row.kind == 1 {
-            for (label, value) in [
-                (row.cell1_label.as_str(), row.cell1_value.as_str()),
-                (row.cell2_label.as_str(), row.cell2_value.as_str()),
-                (row.cell3_label.as_str(), row.cell3_value.as_str()),
-                (row.cell4_label.as_str(), row.cell4_value.as_str()),
-                (row.cell5_label.as_str(), row.cell5_value.as_str()),
-            ] {
+            for (label, value) in row_cells(row) {
                 if !label.is_empty() {
-                    out.push((label.to_owned(), value.to_owned()));
+                    out.push((label, value));
                 }
             }
-        } else if row.kind == 2 {
+        } else if row.kind == 2 || row.kind == 8 {
             out.push((row.label.to_string(), row.value.to_string()));
         }
     }
@@ -412,7 +462,7 @@ fn cells_fill_the_row_left_to_right_then_downwards() {
         label: 100.0,
         value: 40.0,
     };
-    let (wide_columns, wide_rows) = dialog_rows(
+    let (wide_columns, _, wide_rows) = dialog_rows(
         "Song.flac",
         "/music",
         false,
@@ -426,12 +476,12 @@ fn cells_fill_the_row_left_to_right_then_downwards() {
         .filter(|row| return row.kind == CELLS)
         .collect();
     assert_eq!(wide_cells.len(), 2, "each group starts a new row");
-    assert_eq!(wide_cells[0].cell1_label.as_str(), "Format");
-    assert_eq!(wide_cells[0].cell2_label.as_str(), "Sample rate");
-    assert_eq!(wide_cells[0].cell3_label.as_str(), "Channels");
-    assert_eq!(wide_cells[1].cell1_label.as_str(), "File size");
-    assert_eq!(wide_cells[1].cell2_label.as_str(), "");
-    let (narrow_columns, narrow_rows) =
+    assert_eq!(cell_label(wide_cells[0], 0), "Format");
+    assert_eq!(cell_label(wide_cells[0], 1), "Sample rate");
+    assert_eq!(cell_label(wide_cells[0], 2), "Channels");
+    assert_eq!(cell_label(wide_cells[1], 0), "File size");
+    assert_eq!(cell_label(wide_cells[1], 1), "");
+    let (narrow_columns, _, narrow_rows) =
         dialog_rows("Song.flac", "/music", false, groups, 150.0, &mut measure);
     assert_eq!(narrow_columns, 1);
     let narrow_cells: Vec<&crate::FileFact> = narrow_rows
@@ -439,16 +489,16 @@ fn cells_fill_the_row_left_to_right_then_downwards() {
         .filter(|row| return row.kind == CELLS)
         .collect();
     assert_eq!(narrow_cells.len(), 4, "one fact stands below the last");
-    assert_eq!(narrow_cells[1].cell1_label.as_str(), "Sample rate");
-    assert_eq!(narrow_cells[1].cell2_label.as_str(), "");
-    assert_eq!(narrow_cells[3].cell1_label.as_str(), "File size");
+    assert_eq!(cell_label(narrow_cells[1], 0), "Sample rate");
+    assert_eq!(cell_label(narrow_cells[1], 1), "");
+    assert_eq!(cell_label(narrow_cells[3], 0), "File size");
     let format_at = narrow_rows
         .iter()
-        .position(|row| return row.kind == CELLS && row.cell1_label.as_str() == "Format")
+        .position(|row| return row.kind == CELLS && cell_label(row, 0) == "Format")
         .expect("Format row");
     let sample_at = narrow_rows
         .iter()
-        .position(|row| return row.kind == CELLS && row.cell1_label.as_str() == "Sample rate")
+        .position(|row| return row.kind == CELLS && cell_label(row, 0) == "Sample rate")
         .expect("Sample rate row");
     assert!(
         sample_at > format_at,
@@ -459,7 +509,7 @@ fn cells_fill_the_row_left_to_right_then_downwards() {
 #[test]
 fn a_long_value_takes_a_whole_row_and_long_text_splits_into_paragraphs() {
     let long_value = "a value too wide for its cell on one line";
-    let long_text = "word ".repeat(100);
+    let long_text = "word ".repeat(600);
     let groups = vec![
         FactGroup {
             heading: "Release".to_owned(),
@@ -489,7 +539,7 @@ fn a_long_value_takes_a_whole_row_and_long_text_splits_into_paragraphs() {
         label: 100.0,
         value: 400.0,
     };
-    let (_, rows) = dialog_rows("Song.flac", "/music", false, groups, 700.0, &mut measure);
+    let (_, _, rows) = dialog_rows("Song.flac", "/music", false, groups, 700.0, &mut measure);
     let below: Vec<&crate::FileFact> = rows
         .iter()
         .filter(|row| return row.kind == BELOW && row.label.as_str() == "Label")
@@ -499,8 +549,8 @@ fn a_long_value_takes_a_whole_row_and_long_text_splits_into_paragraphs() {
     let lyric_rows: Vec<&crate::FileFact> = rows
         .iter()
         .filter(|row| {
-            return (row.kind == BELOW && row.label.as_str() == "Lyrics")
-                || (row.kind == BELOW
+            return (row.kind == LONG_TEXT && row.label.as_str() == "Lyrics")
+                || (row.kind == LONG_TEXT
                     && row.label.as_str() == ""
                     && row
                         .value
@@ -552,7 +602,7 @@ fn headings_and_chapters_are_their_own_rows() {
         label: 100.0,
         value: 40.0,
     };
-    let (_, rows) = dialog_rows("Song.flac", "/music", false, groups, 700.0, &mut measure);
+    let (_, _, rows) = dialog_rows("Song.flac", "/music", false, groups, 700.0, &mut measure);
     let chapters: Vec<&crate::FileFact> = rows
         .iter()
         .filter(|row| return row.kind == CHAPTER)
@@ -683,11 +733,7 @@ fn a_late_level_changes_only_its_cell_and_keeps_scroll_and_other_boxes() {
         .zip(rows_after.iter())
         .enumerate()
         .filter(|(_, (old, new))| {
-            return old.cell1_value != new.cell1_value
-                || old.cell2_value != new.cell2_value
-                || old.cell3_value != new.cell3_value
-                || old.cell4_value != new.cell4_value
-                || old.cell5_value != new.cell5_value
+            return !same_cells(old, new)
                 || old.value != new.value
                 || old.label != new.label
                 || old.kind != new.kind;
@@ -870,11 +916,11 @@ fn large_text_scale_factor_puts_one_cell_per_row() {
         .filter(|row| return row.kind == CELLS)
         .collect();
     assert!(cell_rows.len() > 1);
-    assert_ne!(cell_rows[1].cell1_label, cell_rows[0].cell1_label);
+    assert_ne!(cell_label(&cell_rows[1], 0), cell_label(&cell_rows[0], 0));
     assert!(
         cell_rows
             .iter()
-            .all(|row| return row.cell2_label.is_empty())
+            .all(|row| return cell_label(row, 1).is_empty())
     );
 }
 
@@ -1136,5 +1182,143 @@ fn measure_open_level_scroll(
         scroll_time,
         FRAME_BAR,
         &format!("scrolling {what}"),
+    );
+}
+
+#[test]
+fn long_text_cuts_at_line_breaks_spaces_and_keeps_blank_lines() {
+    let first = "a".repeat(1_500);
+    let second = "b".repeat(1_500);
+    let verses = format!("{first}\n\n{second}");
+    assert_eq!(
+        split_below_text(&verses),
+        vec![first, String::new(), second],
+        "lines split before the limit and the blank line stays"
+    );
+    let with_space = format!("{} {}", "x".repeat(1_900), "y".repeat(300));
+    let spaced = split_below_text(&with_space);
+    assert_eq!(spaced.len(), 2);
+    assert_eq!(spaced[0].chars().count(), 1_901);
+    assert_eq!(spaced[1], "y".repeat(300));
+    let unbroken = "z".repeat(2_500);
+    let hard = split_below_text(&unbroken);
+    assert_eq!(hard.len(), 2);
+    assert_eq!(hard[0].chars().count(), BELOW_TEXT_LIMIT_CHARS);
+    assert_eq!(hard[1].chars().count(), 2_500 - BELOW_TEXT_LIMIT_CHARS);
+}
+
+#[test]
+fn cell_rows_share_column_starts_and_a_long_chapter_stays_inside() {
+    let (app, host) = fresh_window_at(1_200.0, 800.0);
+    replace_reader(
+        Arc::new(|_path: &Path| return sample_loaded(4096)),
+        PATIENCE,
+    );
+    let cells_row = |cells: Vec<(&str, &str)>| -> FileFact {
+        let built: Vec<FactCell> = cells
+            .into_iter()
+            .map(|(label, value)| {
+                return FactCell {
+                    label: label.into(),
+                    value: value.into(),
+                };
+            })
+            .collect();
+        return FileFact {
+            kind: CELLS,
+            heading: "".into(),
+            cells: crate::ui_screen::model_of(built),
+            label: "".into(),
+            value: "".into(),
+            label_width: 0.0,
+        };
+    };
+    let chapter_title = "A very long chapter title that has to wrap inside the card instead of running past its right edge";
+    let rows = vec![
+        cells_row(vec![
+            ("Short", "x"),
+            ("Long", "a much longer value than the first one"),
+            ("Third", "value"),
+        ]),
+        cells_row(vec![
+            ("Other", "abc"),
+            ("Second", "short"),
+            ("Third", "another long value here"),
+        ]),
+        FileFact {
+            kind: CHAPTER,
+            heading: "".into(),
+            cells: slint::ModelRc::default(),
+            label: "0:30".into(),
+            value: chapter_title.into(),
+            label_width: 40.0,
+        },
+    ];
+    app.set_file_details(FileDetails {
+        name: "Song.flac".into(),
+        folder: "/music".into(),
+        reading: false,
+        tall: true,
+    });
+    app.set_file_fact_cell_width(200.0);
+    app.set_file_facts(crate::ui_screen::model_of(rows));
+    app.set_details_open(true);
+    settle();
+    let cells: Vec<(f32, f32, f32, f32)> = boxes_of(&app, "FactCellView::root");
+    assert!(cells.len() >= 6, "both cell rows are built: {}", cells.len());
+    for column in 0..3 {
+        assert!(
+            (cells[column].0 - cells[3 + column].0).abs() < 0.5,
+            "column {column} starts at the same x in both rows: {:?} vs {:?}",
+            cells[column],
+            cells[3 + column]
+        );
+        assert!(
+            (cells[column].2 - 200.0).abs() < 0.5,
+            "column {column} has the width Rust computed"
+        );
+    }
+    assert!(cells[1].2 == cells[4].2);
+    let (card_x, _, card_w, _) = box_of(&app, "FileDetailsDialog::card");
+    let (title_x, _, title_w, title_h) =
+        box_of(&app, "FactLine::chapter-title");
+    assert!(
+        title_x >= card_x && title_x + title_w <= card_x + card_w + 0.5,
+        "the long chapter title stays inside the card: x={title_x} w={title_w} card=({card_x}, {card_w})"
+    );
+    assert!(title_h > 0.0);
+    drop(host);
+}
+
+#[test]
+fn long_text_rows_are_regular_and_short_values_stay_bold() {
+    let groups = vec![FactGroup {
+        heading: "Release".to_owned(),
+        rows: vec![
+            FactRow {
+                label: "Label".to_owned(),
+                value: "short".to_owned(),
+                stands_below_its_label: false,
+            },
+            FactRow {
+                label: "Comment".to_owned(),
+                value: "very long text ".repeat(200),
+                stands_below_its_label: true,
+            },
+        ],
+    }];
+    let mut measure = FixedMeasure {
+        label: 100.0,
+        value: 400.0,
+    };
+    let (_, _, rows) = dialog_rows("Song.flac", "/music", false, groups, 700.0, &mut measure);
+    let long_rows: Vec<&FileFact> = rows
+        .iter()
+        .filter(|row| return row.kind == LONG_TEXT)
+        .collect();
+    assert!(!long_rows.is_empty());
+    assert!(
+        rows.iter()
+            .any(|row| return row.kind == CELLS && cell_value(row, 0) == "short")
     );
 }

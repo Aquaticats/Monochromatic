@@ -86,7 +86,7 @@ pub(super) fn rows_for_window(
     folder: &str,
     reading: bool,
     groups: Vec<monochromatic_audio_file_facts::FactGroup>,
-) -> (usize, Vec<FileFact>) {
+) -> (usize, f32, Vec<FileFact>) {
     let logical_width = window.window().size().width as f32 / window.window().scale_factor();
     let card_width = (logical_width - 32.0).min(840.0).max(0.0);
     let list_width = (card_width - 48.0).max(0.0);

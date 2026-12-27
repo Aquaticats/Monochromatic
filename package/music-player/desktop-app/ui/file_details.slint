@@ -12,21 +12,18 @@ export struct FileDetails {
     tall: bool,
 }
 
-// One row of the facts list. Kind: 0 heading, 1 cells, 2 full-width fact text, 3 file name, 4 folder,
-// 5 divider, 6 reading text, 7 chapter. A cell row holds up to five cells of label and value.
+// One cell of a fact row: its label and its value right below it, both aligned to the start.
+export struct FactCell {
+    label: string,
+    value: string,
+}
+
+// One row of the facts list. Kind: 0 heading, 1 cells, 2 full-width fact value, 3 file name, 4 folder,
+// 5 divider, 6 reading text, 7 chapter, 8 full-width long text.
 export struct FileFact {
     kind: int,
     heading: string,
-    cell1-label: string,
-    cell1-value: string,
-    cell2-label: string,
-    cell2-value: string,
-    cell3-label: string,
-    cell3-value: string,
-    cell4-label: string,
-    cell4-value: string,
-    cell5-label: string,
-    cell5-value: string,
+    cells: [FactCell],
     label: string,
     value: string,
     label-width: length,
@@ -35,16 +32,18 @@ export struct FileFact {
 component FactCellView inherits VerticalLayout {
     in property <string> cell-label;
     in property <string> cell-value;
+    in property <length> cell-width: 0px;
     spacing: 2px;
     alignment: start;
-    if root.cell-label != "" : Text {
+    width: root.cell-width;
+    if root.cell-label != "" : label-text := Text {
         text: root.cell-label;
         font-size: Theme.body-medium;
         color: Theme.on-surface-variant;
         wrap: word-wrap;
         accessible-role: text;
     }
-    if root.cell-value != "" : Text {
+    if root.cell-value != "" : value-text := Text {
         text: root.cell-value;
         font-size: Theme.body-medium;
         font-weight: 600;
@@ -57,7 +56,7 @@ component FactCellView inherits VerticalLayout {
 
 component FactLine inherits Rectangle {
     in property <FileFact> fact;
-    in property <int> columns: 1;
+    in property <length> cell-width: 0px;
     height: line.preferred-height;
     line := VerticalLayout {
         x: 24px;
@@ -79,14 +78,16 @@ component FactLine inherits Rectangle {
         if root.fact.kind == 1 : HorizontalLayout {
             spacing: 16px;
             alignment: start;
-            if root.columns >= 1 : FactCellView { horizontal-stretch: 1; cell-label: root.fact.cell1-label; cell-value: root.fact.cell1-value; }
-            if root.columns >= 2 : FactCellView { horizontal-stretch: 1; cell-label: root.fact.cell2-label; cell-value: root.fact.cell2-value; }
-            if root.columns >= 3 : FactCellView { horizontal-stretch: 1; cell-label: root.fact.cell3-label; cell-value: root.fact.cell3-value; }
-            if root.columns >= 4 : FactCellView { horizontal-stretch: 1; cell-label: root.fact.cell4-label; cell-value: root.fact.cell4-value; }
-            if root.columns >= 5 : FactCellView { horizontal-stretch: 1; cell-label: root.fact.cell5-label; cell-value: root.fact.cell5-value; }
+            padding-bottom: 10px;
+            for cell in root.fact.cells : FactCellView {
+                cell-label: cell.label;
+                cell-value: cell.value;
+                cell-width: root.cell-width;
+            }
         }
-        if root.fact.kind == 2 : VerticalLayout {
+        if root.fact.kind == 2 || root.fact.kind == 8 : VerticalLayout {
             spacing: 4px;
+            padding-bottom: 10px;
             alignment: start;
             if root.fact.label != "" : Text {
                 text: root.fact.label;
@@ -95,10 +96,13 @@ component FactLine inherits Rectangle {
                 wrap: word-wrap;
                 accessible-role: text;
             }
-            Text {
+            if root.fact.value == "" : Rectangle {
+                height: Theme.body-medium;
+            }
+            if root.fact.value != "" : Text {
                 text: root.fact.value;
                 font-size: Theme.body-medium;
-                font-weight: 600;
+                font-weight: root.fact.kind == 8 ? 400 : 600;
                 color: Theme.on-surface;
                 horizontal-alignment: TextHorizontalAlignment.left;
                 wrap: word-wrap;
@@ -135,7 +139,8 @@ component FactLine inherits Rectangle {
         if root.fact.kind == 7 : HorizontalLayout {
             spacing: 16px;
             alignment: start;
-            Text {
+            padding-bottom: 10px;
+            chapter-label := Text {
                 width: root.fact.label-width;
                 text: root.fact.label;
                 font-size: Theme.body-medium;
@@ -143,12 +148,12 @@ component FactLine inherits Rectangle {
                 wrap: no-wrap;
                 accessible-role: text;
             }
-            Text {
+            chapter-title := Text {
+                width: max(0px, line.width - root.fact.label-width - 16px);
                 text: root.fact.value;
                 font-size: Theme.body-medium;
                 font-weight: 600;
                 color: Theme.on-surface;
-                horizontal-stretch: 1;
                 horizontal-alignment: TextHorizontalAlignment.left;
                 wrap: word-wrap;
                 accessible-role: text;
@@ -160,7 +165,7 @@ component FactLine inherits Rectangle {
 export component FileDetailsDialog inherits Rectangle {
     in property <FileDetails> details;
     in property <[FileFact]> facts;
-    in property <int> columns: 1;
+    in property <length> cell-width: 0px;
     callback dismiss();
     property <bool> keyboard;
     background: #00000052;
@@ -210,13 +215,15 @@ export component FileDetailsDialog inherits Rectangle {
             accessible-role: text;
         }
         body := ListView {
+            vertical-scrollbar-policy: ScrollBarPolicy.always-off;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
             y: header.height;
             width: parent.width;
             height: max(0px, footer.y - self.y);
             for fact in root.facts : fact-line := FactLine {
                 width: body.width;
                 fact: fact;
-                columns: root.columns;
+                cell-width: root.cell-width;
             }
         }
         details-scrollbar := Scrollbar {

@@ -9,6 +9,7 @@
 use super::cells::{
     BELOW,
     CELLS,
+    LONG_TEXT,
 };
 /// Imports the app wording of the playback level.
 use super::text::format_playback_level;
@@ -44,46 +45,38 @@ pub(super) fn update_fact_value(
     value: &str,
 ) {
     let model = window.get_file_facts();
-    for index in 0..model.row_count() {
-        let Some(mut row) = model.row_data(index) else {
+    for row_index in 0..model.row_count() {
+        let Some(mut row) = model.row_data(row_index) else {
             continue;
         };
         if row.kind == CELLS {
+            let count = row.cells.row_count();
+            let mut cells: Vec<crate::FactCell> = Vec::with_capacity(count);
             let mut found = false;
-            for slot in 0..5 {
-                let (cell_label, cell_value, set) = match slot {
-                    0 => (row.cell1_label.clone(), row.cell1_value.clone(), 0),
-                    1 => (row.cell2_label.clone(), row.cell2_value.clone(), 1),
-                    2 => (row.cell3_label.clone(), row.cell3_value.clone(), 2),
-                    3 => (row.cell4_label.clone(), row.cell4_value.clone(), 3),
-                    _ => (row.cell5_label.clone(), row.cell5_value.clone(), 4),
-                };
-                if cell_label.as_str() != label {
+            for index in 0..count {
+                let Some(mut cell) = row.cells.row_data(index) else {
                     continue;
+                };
+                if cell.label.as_str() == label {
+                    if cell.value.as_str() == value {
+                        return;
+                    }
+                    cell.value = value.into();
+                    found = true;
                 }
-                if cell_value.as_str() == value {
-                    return;
-                }
-                match set {
-                    0 => row.cell1_value = value.into(),
-                    1 => row.cell2_value = value.into(),
-                    2 => row.cell3_value = value.into(),
-                    3 => row.cell4_value = value.into(),
-                    _ => row.cell5_value = value.into(),
-                }
-                found = true;
-                break;
+                cells.push(cell);
             }
             if found {
-                model.set_row_data(index, row);
+                row.cells = model_of(cells);
+                model.set_row_data(row_index, row);
                 return;
             }
-        } else if row.kind == BELOW && row.label.as_str() == label {
+        } else if (row.kind == BELOW || row.kind == LONG_TEXT) && row.label.as_str() == label {
             if row.value.as_str() == value {
                 return;
             }
             row.value = value.into();
-            model.set_row_data(index, row);
+            model.set_row_data(row_index, row);
             return;
         }
     }
@@ -171,4 +164,5 @@ pub(crate) fn dialog_closed(window: &AppWindow) {
     }
     window.set_file_facts(model_of(Vec::new()));
     window.set_file_fact_columns(1);
+    window.set_file_fact_cell_width(0.0);
 }
