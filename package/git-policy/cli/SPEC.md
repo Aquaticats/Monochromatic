@@ -14609,13 +14609,11 @@ fails with status `2` and changes nothing.
 A command that cannot keep the merge on a side reference does not fail either:
 it exits 0,
 says that the merge is not saved,
-where the person's own bytes are kept,
-and that the next git command puts them back and leaves the merge to them;
+and says where the person's own bytes are kept;
 [the README](README.md#a-merge-saved-for-a-later-command) has what the command says then.
 A branch that moved while the merge was prepared is the one ending of this path that refuses:
-no command can finish a merge built on a head the branch no longer names,
-so the merge is neither applied nor saved,
-and the command exits with status 2 saying the branch moved and that running the merge again is safe
+the merge is neither applied nor saved,
+and the command exits with status 2
 (owner,
 issue 6473,
 2026-11-25);
