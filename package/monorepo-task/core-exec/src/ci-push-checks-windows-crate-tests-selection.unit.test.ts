@@ -986,7 +986,10 @@ await describe({
         it({
           name: 'checks out every folder each job\'s crates are built from',
           fn: async () => {
-            for (const group of GROUPS) {
+            /**
+             The folders each job's sparse checkout leaves out of the folders its crates are built from.
+             */
+            const missing = await Promise.all(GROUPS.map(async function missingOf(group,) {
               /**
                The lines of the job's sparse checkout, which are folders from the root.
                */
@@ -1008,13 +1011,14 @@ await describe({
                   textAt: readerWith(),
                 },);
               },),)).flat();
-              expect(folders.filter(function isMissing(folder: string,): boolean {
+              return folders.filter(function isMissing(folder: string,): boolean {
                 return !isUnderOne({
                   path: `${folder}/Cargo.toml`,
                   patterns,
                 },);
-              },),).toStrictEqual([],);
-            }
+              },);
+            },),);
+            expect(missing.flat(),).toStrictEqual([],);
           },
         },),
       ],

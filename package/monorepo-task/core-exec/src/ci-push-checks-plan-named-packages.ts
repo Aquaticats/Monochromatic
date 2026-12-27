@@ -112,7 +112,10 @@ export function nameablePackagesOf({
     ],
     ...WINDOWS_CRATE_TEST_GROUPS.map(function windowsCrateGroupOf(
       group,
-    ): readonly [string, ReadonlySet<string>] {
+    ): readonly [
+      string,
+      ReadonlySet<string>,
+    ] {
       return [
         group.id,
         new Set(group.crates,),

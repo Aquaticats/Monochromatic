@@ -129,7 +129,8 @@ async function runWindowsCrateTests(): Promise<void> {
       },
     },);
   }
-  if (process.env.SWITCH_FIREWALL_ON === 'true') {
+  if (process.env
+    .SWITCH_FIREWALL_ON === 'true') {
     await switchFirewallOn({
       cwd,
       run,
