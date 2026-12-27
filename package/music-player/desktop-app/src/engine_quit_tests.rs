@@ -217,7 +217,11 @@ fn a_quit_on_a_drive_that_answers_ends_within_the_waits_it_had() {
         SESSION_SAVE_WAIT + ENGINE_END_WAIT,
         "a quit on a drive that answers",
     );
-    assert_eq!(Session::load().source_root, Some(root));
+    assert_eq!(
+        Session::load().source_root,
+        Some(root),
+        "the quit saved the opened folder"
+    );
 }
 
 /// What:
@@ -543,7 +547,11 @@ fn a_quit_from_outside_ends_the_app_when_the_window_does_not_leave_its_event_loo
     );
     let saved = ended.recv_timeout(A_HANG).expect("the app is ended");
     let _ = release.send(());
-    assert_eq!(saved.source_root, Some(root));
+    assert_eq!(
+        saved.source_root,
+        Some(root),
+        "the ended app's session holds the folder"
+    );
     assert_eq!(saved.track_rows_template, Some("kept".to_string()));
 }
 
@@ -564,7 +572,11 @@ fn a_quit_from_outside_leaves_a_window_that_left_its_event_loop_alone() {
     // The sender goes with the thread that decided not to end anything.
     let answer = ended.recv_timeout(A_HANG);
     let _ = release.send(());
-    assert_eq!(answer, Err(mpsc::RecvTimeoutError::Disconnected));
+    assert_eq!(
+        answer,
+        Err(mpsc::RecvTimeoutError::Disconnected),
+        "the closed window's quit ends nothing"
+    );
 }
 
 // A visit (D171) gives the session its settings and nothing else, also when the engine does not answer the quit.

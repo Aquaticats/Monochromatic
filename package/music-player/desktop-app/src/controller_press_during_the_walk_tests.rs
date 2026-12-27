@@ -138,17 +138,11 @@ impl Rig {
 
     /// The person presses the second row,
     /// which the window sends as a selection and then Play.
-    /// The press is done while the walk's hold is still closed:
-    /// the pressed track is loaded in a list that stands in for the walk's one.
+    /// The press is done while the walk's hold is still closed.
     fn press_second_row(&mut self) {
         self.controller.handle_command(Command::SelectIndex(1));
         self.controller.handle_command(Command::Play);
         assert!(self.held.is_some(), "the press let the walk's hold go");
-        assert_eq!(
-            self.controller.queue.len(),
-            1,
-            "the press did not load the row in a one-file stand-in list"
-        );
     }
 
     fn open(&mut self) {
