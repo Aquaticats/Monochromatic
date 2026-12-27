@@ -103,7 +103,7 @@ new IME work and native accessibility acceptance.
 - **Provisional,
   revisit in another major version (D46,
   D104):
-  folded-cover picker P4 with an upward caret while open.**
+  folded-cover picker P4 with an upward caret while open**.
   The app-bar folder title and caret open the picker in the list slot while the deck remains visible.
   The P comparison originally captured P4 only in dark at 100% text.
   Post-decision native captures now show P4 in dark at 200% and L3 light at 100% and 200% (D46 follow-up).
@@ -122,7 +122,7 @@ new IME work and native accessibility acceptance.
   Selection does not authorize production work.
 - **Settled (D104),
   further improvement deferred to another major version:
-  the folded-cover picker (D46).**
+  the folded-cover picker (D46)**.
   The human approved P5 without its container:
   P4 with the caret pointing up while open.
   They are still unsatisfied and will deal with it in another major version.
@@ -138,7 +138,7 @@ new IME work and native accessibility acceptance.
   not banned from exploration.
   K1's discouraging back navigation and K3's non-local sheet remain rejected.
 - **Settled:
-  Fold Search A with result heading and measured IME exceptions (D47 to D55).**
+  Fold Search A with result heading and measured IME exceptions (D47 to D55)**.
   D47 chooses a Search button opening a separate page;
   D48 puts Back,
   query and Clear in one header.
@@ -324,7 +324,7 @@ new IME work and native accessibility acceptance.
   but native behavior remains unverified.
   See `evidence/search-result-overflow.md` for bounds and test limitations.
 - **Closed as a design item (D103):
-  remaining Search behavior after D51/D52.**
+  remaining Search behavior after D51/D52**.
   What is left is native verification,
   which waits for an implementation.
   Keep positive results,
@@ -408,7 +408,7 @@ new IME work and native accessibility acceptance.
   D39/D40 settled only the unfolded screen.
 - **Settled floor;
   open verification:
-  player information clearance across the crease (E2).**
+  player information clearance across the crease (E2)**.
   The user corrected the fixed 24dp unpainted gap:
   keep opposing **informational material** apart by `max(min_padding, crease_width)` in physical units,
   with `min_padding = 7.5mm` total opposing-information separation.
@@ -486,14 +486,14 @@ new IME work and native accessibility acceptance.
   Production source-status/recovery binding and native accessibility acceptance remain separate.
 - **Developer-owned:
   desktop window default size (11c,
-  D49).**
+  D49)**.
   Choose an implementation window frame around the Fold-derived treatments;
   do not use it as a separate visual design target.
 - Custom display templating (11e) is settled:
   the editor (D89 to D96,
   D98) and the two lines that get a template (D99).
 - **Developer-owned:
-  MD3-on-Slint feasibility (A4).**
+  MD3-on-Slint feasibility (A4)**.
   The user assigned feasibility and porting studies to developers on 2026-09-17;
   design rounds settle user-facing treatments.
 
@@ -508,7 +508,7 @@ D31 supplies the wrapped plain-name treatment.
 D39/D40 settle ordinary-player traversal/state speech,
 and the later native Fold cover/player studies supersede the old `cover-c` transport-rebuild request.
 
-**Round 3 verdict.**
+**Round 3 verdict**.
 unf-d and unf-e rejected:
 both still listed one folder per row.
 "This is the third time I'm saying this."
@@ -524,7 +524,7 @@ Deck stays right (deck side still unanswered).
 
 ### Historical unfolded alternatives
 
-**Round 2 verdict.**
+**Round 2 verdict**.
 unf-b/unf-c were not picked:
 the 9×3 boxed letter grid "looks like a keyboard."
 Deck side was not answered,
@@ -543,13 +543,13 @@ invisible 48dp targets,
 no boxes,
 only the current letter marked (4 rows at 418dp).
 
-**Background.**
+**Background**.
 The inner display of the Pixel 9 Pro Fold is essentially square
 (~852×883dp) with a vertical hinge,
 giving two ~418dp halves either side of a 16dp seam gutter.
 Every layout drawn before this was in a wide landscape frame and was structurally wrong.
 
-**What was tried.**
+**What was tried**.
 candidates/unf-a.dc.html:
 folders + A to Z jump strip in the left half;
 folder chip,
@@ -560,14 +560,14 @@ volume,
 connected mode group) in the right half;
 a 16dp seam column between them with nothing interactive crossing it.
 
-**Why it was rejected.**
+**Why it was rejected**.
 Only ~15 folders were shown.
 The user:
 "You forgot the 1k subdirs rule again."
 The **structure was not criticised**:
 only the data scale.
 
-**What to build.**
+**What to build**.
 The same structure at ~1,000 folders,
 using candidates/artists.js:
 a scrolling folder list in the left half with a working 27-cell A to Z strip beneath it,
@@ -576,13 +576,13 @@ and the deck in the right half.
 Consider what the left half shows when the list is that long,
 the strip has to be reachable without scrolling to it.
 
-**Acceptance.**
+**Acceptance**.
 ~1,000 real folder names;
 jump strip present with all 27 cells at 48dp;
 no interactive element within 8dp of the centre line;
 the layout screenshotted at 852×883 and looked at before it is shown.
 
-**Also unresolved within this.**
+**Also unresolved within this**.
 Whether the deck belongs in the right half under the tracks (as built) or in the left half under the folders.
 Earlier candidates fold-f and fold-g explored exactly this split but at the wrong aspect ratio,
 so their comparison is void.
@@ -608,7 +608,7 @@ P4's before-1.x revisit is separate from the settled cover structure.
 The following diagnostic history does not reopen volume,
 mode inclusion or the old 411dp rebuild.
 
-**Background.**
+**Background**.
 Folded,
 the device is a tall narrow phone:
 411×923dp.
@@ -616,7 +616,7 @@ Two directions were built:
 the whole player,
 or controls only with the list behind a button.
 
-**What was tried.**
+**What was tried**.
 candidates/cover-a.dc.html (full player:
 deck,
 mode group wrapped 2×2,
@@ -625,7 +625,7 @@ large targets,
 list and mode control behind two buttons at the bottom).
 Both were produced by resizing the earlier 370×760 versions (o7-a / o7-b).
 
-**Why they failed.**
+**Why they failed**.
 They were shown without being looked at.
 A prior bulk edit had left `margin:0 auto` on the play button,
 which in a flex row throws prev and next to the container edges.
@@ -642,7 +642,7 @@ Open question inside this:
 whether the volume slider belongs on the cover screen at all,
 and whether the mode control does.
 
-**Acceptance.**
+**Acceptance**.
 Transport centred and circular;
 the connected mode group wrapping correctly at 411dp with flush outer edges;
 72dp rows;
@@ -658,24 +658,24 @@ then subfolders by name.
 desc-d shows it.
 desc-a/b/c were built on a wrong reading of D5 and are superseded.
 
-**Background.**
+**Background**.
 Two decisions combine into a genuine unknown:
 subfolders are shown above the tracks on one screen (D5),
 and In order descends into subfolders in name order (D6).
 So playback walks into a subfolder while the user is looking at the parent.
 
-**What was tried.**
+**What was tried**.
 It was asked as a multiple-choice question.
 The user’s answer:
 "What?
 Show me."
 
-**What to build.**
+**What to build**.
 A demo,
 ideally an interactive one,
 of playback crossing from the parent’s tracks into a subfolder’s tracks,
 in these variants:
-- **The list follows.**
+- **The list follows**.
    It navigates into the subfolder;
    the folder chip becomes a breadcrumb that updates.
 - **The list stays put**,
@@ -683,7 +683,7 @@ in these variants:
 - **The list stays put**,
    but the playing subfolder’s row highlights.
 
-**Consider also.**
+**Consider also**.
 What "Shuffle folder" means once playback is two levels down,
 and what the deck’s subtitle shows when the playing track is not in the visible folder.
 
@@ -715,16 +715,16 @@ and whether the letter rail gets one.
 
 ## 3c. Reviewer feedback, 2026-09-03: decided, now needing build
 
-- **Volume icon + vertical popover**:
+- Volume icon + vertical popover:
   historical D20 treatment,
   superseded by D43.
    No in-app volume control remains;
   the ↑/↓ keyboard question remains open in section 6.
-- **Command bar**:
+- Command bar:
   historical D21 decision superseded by D47's Search button and separate page.
   Do not carry the old global hotkey or Settings row onto Search without a new decision;
   see section 0b.
-- **Picker names not as a wall of chips**:
+- Picker names not as a wall of chips:
   settled by D31:
   wrapped plain-text names,
   with the current folder marked by primary color and a bottom-edge indicator.
@@ -761,7 +761,7 @@ or nothing);
 and the Android media notification appearance is settled by D82:
 accept the platform presentation with no special design.
 **Status (2026-10-10):
-settled (D102).**
+settled (D102)**.
 The human accepted the whole-map proposal at `questions/keyboard-map.prototype.html` as built,
 including the playback-area scope for Space,
 previous,
@@ -800,7 +800,7 @@ Device candidates now render inside a fixed device-size frame scaled to fit (cov
 unf-d,
 unf-e,
 desc-d).
-**Every new device candidate must use this frame.**
+**Every new device candidate must use this frame**.
 [Review-notes 5c](review-notes.md#5c-device-layouts-were-judged-in-a-stretched-preview)
 records the stretched preview and the user's judgment behind this rule.
 Also:
@@ -812,25 +812,25 @@ verify scroll with a console probe.
 Each bullet records what is settled or what remains open;
 all follow from the project-context note at the top of decisions.md.
 
-- **Non-Latin folder names.**
+- **Non-Latin folder names**.
    settled:
    adaptive per-script rail (D28),
    built in unf-j (buckets.js).
-- **Light theme.**
+- **Light theme**.
    settled:
    follow the OS (B1 revised);
    the unfolded separation is D34,
    and the unfolded light surface has been drawn and settled.
    Every other surface still hard-codes dark values (11d),
    which is now the largest unbuilt area in the project.
-- **Small and huge libraries.**
+- **Small and huge libraries**.
    settled as "degrade gracefully,
    undrawn" (D30).
-- **Accessibility pass.**
+- **Accessibility pass**.
    Focus order,
    screen-reader labels for the transport and the rail,
    reduced-motion behaviour for the popover and the scan indicator.
-- **First-run analysis cost**:
+- First-run analysis cost:
   answered by D27 (auto-open the system library,
    ask
   before analysing,
@@ -848,17 +848,17 @@ all follow from the project-context note at the top of decisions.md.
 
 ## 9. Smaller loose ends
 
-- **Undo vs error bar collision.**
+- **Undo vs error bar collision**.
    settled:
    toast floats above the bar (D29).
-- **Folder count display.**
+- **Folder count display**.
    settled:
    none (D23).
-- **Sort order.**
+- **Sort order**.
    settled:
    tag track number,
    filename fallback (D24).
-- **Command bar surface.**
+- **Command bar surface**.
    D47 supersedes it with a Search page;
    see section 0b.
 
@@ -867,11 +867,11 @@ all follow from the project-context note at the top of decisions.md.
 ## 10. Open after round 4 (2026-09-03)
 
 - **Light-theme pass:
-  settled for the unfolded separation (D34).**
+  settled for the unfolded separation (D34)**.
    The undrawn light surfaces are listed in 11d.
 - **Picker presentation within a letter:
   settled (D31,
-   candidate pk-g).**
+   candidate pk-g)**.
   Plain-text names at natural width,
    several per 48dp line,
    no segmentation,
@@ -889,18 +889,18 @@ all follow from the project-context note at the top of decisions.md.
 - **Command bar surface** (D21):
   superseded by D47;
    the Search page is active in section 0b.
-- **Keyboard map / IntelliJ alignment pass**:
+- Keyboard map / IntelliJ alignment pass:
   settled (D102):
    see section 6.
 - **Accessibility pass:
   settled for the unfolded screen (D39,
-  D40).**
+  D40)**.
    Other surfaces get their accessibility treatment inside their own rounds.
 - **Android media notification presentation** is settled by D82:
   accept the platform's standard presentation,
   without a custom design round.
 - **MD3-on-Slint feasibility (A4):
-  developer-owned.**
+  developer-owned**.
    Feasibility and porting studies are developer work per user instruction 2026-09-17;
    not a design round.
 
@@ -911,7 +911,7 @@ all follow from the project-context note at the top of decisions.md.
 
 ### 11a. Light theme separation: settled (D34)
 
-**Verdict.**
+**Verdict**.
 The user chose `1c`,
 then clarification option D2.
 Keep the 1dp letter-rail line in `outlineVariant`;
@@ -926,9 +926,9 @@ all three side by side).
 Each prints its own pros,
 cons and my read in the caption bar.
 
-- **1a:
+- 1a:
   tonal ramp,
-   no outlines**
+   no outlines
   - Pros · purest MD3;
      separation by tonal surface is the mechanism M3 specifies;
     calmest screen;
@@ -947,9 +947,9 @@ cons and my read in the caption bar.
      least MD3-idiomatic.
   - My read · fallback:
     robust rather than elegant.
-- **1c:
+- 1c:
   ramp on a dimmed window,
-   hairline only at the rail seam**
+   hairline only at the rail seam
   - Pros · tonal as MD3 intends,
      with a hairline exactly where tone alone fails;
      panes read as raised with no shadow;
@@ -960,32 +960,32 @@ cons and my read in the caption bar.
 
 ### 11b. Secondary text in light: settled (D35)
 
-**Verdict.**
+**Verdict**.
 The user chose `3a`.
 Duration and true peak use one neutral `onSurfaceVariant` line because planned custom display templating will let users
 choose other content and emphasis.
 
 Candidates `dbtp-a` / `dbtp-b` / `dbtp-c` (and `dbtp-abc`).
 
-- **3a:
+- 3a:
   same as dark,
-   on-surface-variant throughout**
+   on-surface-variant throughout
   - Pros · one rule for both themes;
      contrast is fine (#49454F on near-white ≈ 7:1);
     sub-line stays subordinate.
   - Cons · duration and true peak share a tone,
      so nothing is emphasised.
   - My read · second choice.
-- **3b:
+- 3b:
   split line:
    duration quiet,
-   true peak at on-surface 500**
+   true peak at on-surface 500
   - Pros · the true-peak number is the app's reason to exist and becomes scannable down the column.
   - Cons · two tones per sub-line;
      12px at 500 can look heavy in light (400 is a one-value change).
   - My read · my pick.
-- **3c:
-  dB only on the playing row**
+- 3c:
+  dB only on the playing row
   - Pros · least ink;
      removes ~90% of the numbers.
   - Cons · peaks cannot be compared across a folder if only one row shows one.
