@@ -51,12 +51,13 @@ use folder_variables::cli_command::Cli;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const code = runCli(Cli.parse());
+/// const code = runCli(Cli.parse(), process.argv.slice(2));
 /// process.exit(code);
 /// ```
 fn main() {
     let cli: Cli = Cli::parse();
-    let code: i32 = match folder_variables::run_cli(cli) {
+    let typed: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    let code: i32 = match folder_variables::run_cli(cli, &typed) {
         Ok(code) => code,
         Err(problem) => {
             eprintln!("folder-variables: {}", shown_for_a_terminal(&problem));
