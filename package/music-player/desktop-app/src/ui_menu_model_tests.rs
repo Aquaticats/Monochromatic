@@ -97,6 +97,10 @@ fn the_menu_actions_that_change_nothing_visible_confirm_in_plain_words() {
     );
     assert_eq!(
         shown_in_file_manager_text("04 Quo Vadis.wav"),
+        "Shown 04 Quo Vadis.wav in your file manager"
+    );
+    assert_eq!(
+        opened_folder_in_file_manager_text("04 Quo Vadis.wav"),
         "Opened the folder of 04 Quo Vadis.wav in your file manager"
     );
 }
@@ -108,6 +112,10 @@ fn a_long_file_name_is_cut_in_the_middle_and_the_sentence_keeps_its_end() {
         (copied_text(&name), "end.flac to the clipboard"),
         (
             shown_in_file_manager_text(&name),
+            "end.flac in your file manager",
+        ),
+        (
+            opened_folder_in_file_manager_text(&name),
             "end.flac in your file manager",
         ),
         (

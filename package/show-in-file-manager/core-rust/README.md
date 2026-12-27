@@ -1,0 +1,109 @@
+# Show in file manager
+
+Opens the folder holding a file in the system file manager with the file selected where the file manager can be told which file it is.
+The library is `monochromatic_show_in_file_manager`.
+
+The call returns at once.
+The file manager that has to start and the session bus that may not answer wait on a worker thread of this crate's.
+The answer goes to the caller's callback when it is known:
+`Shown::Selected` when the file manager selected the file,
+`Shown::FolderOpened` when only the folder opened,
+or a `ShowError` when nothing opened.
+A file manager that is already open is reused where it wants to be;
+that is its own decision.
+
+```rust
+//! Opens the folder with the file selected (`src/example.rs`).
+monochromatic_show_in_file_manager::show_in_file_manager(
+    path,
+    None,
+    |answer| {
+        let _ = answer;
+    },
+)?;
+```
+
+## Linux
+
+Outside a Flatpak the crate calls `org.freedesktop.FileManager1.ShowItems` on the session bus
+with the file as a `file:` address and the activation token as `startUpId`.
+Every byte of the path outside the unreserved URI characters and `/` is written as `%XX`,
+so spaces,
+commas,
+`#`,
+`%`,
+quotes and Japanese letters arrive unchanged.
+Dolphin,
+Nautilus,
+Nemo,
+Thunar,
+Caja and other file managers serve that interface,
+and the file manager decides whether to reuse an open window.
+
+Inside a Flatpak (`/.flatpak-info` exists) the sandbox may not call `org.freedesktop.FileManager1`.
+The crate instead calls `org.freedesktop.portal.OpenURI.OpenDirectory` on `org.freedesktop.portal.Desktop` with a descriptor to the file,
+the empty parent-window string,
+a unique `handle_token`,
+and the activation token in `activation_token`,
+then waits for the portal's `org.freedesktop.portal.Request.Response` signal.
+What xdg-desktop-portal does with the descriptor was read in its source:
+outside a Flatpak it resolves `/proc/self/fd` to the host path,
+resolves a document-portal path to its host file,
+and calls the host's `FileManager1.ShowItems` with the file URI and the activation token;
+if no `FileManager1` service is there it falls back to opening the folder.
+Inside a Flatpak it remaps the sandbox path through `/proc/<pid>/root/.flatpak-info`,
+resolves a document-portal path to its host file,
+and makes the same `ShowItems` call on the host.
+The portal is therefore the only route from a Flatpak,
+and the direct call is the shorter route outside one.
+
+Where the call is missing,
+refuses,
+or does not answer within `STEP_BOUND` (three seconds),
+`xdg-open` opens the folder as it did before and the answer is `Shown::FolderOpened`.
+The message the player shows then says the folder opened,
+not that the song was shown.
+
+## macOS
+
+macOS uses `open -R <path>`,
+which asks Finder for the folder with the file selected and raises Finder.
+It stays as it was:
+it is already the system's selection call and shorter than reaching
+`NSWorkspace`'s `activateFileViewerSelectingURLs` through the Objective-C runtime.
+
+## Windows
+
+Windows uses the shell's own selection call,
+which takes the path as a UTF-16 string instead of parsing an Explorer command line,
+so names with spaces,
+commas,
+equals signs,
+allowed quotes and Japanese letters are kept whole.
+
+## Other systems
+
+A system with none of these routes answers `ShowError::CouldNotStart` with
+`no file manager is known for this platform`.
+
+## Tests
+
+`cargo nextest run` in this folder.
+The Linux tests play `FileManager1` and the portal on a private `dbus-daemon` of their own
+and record the folder opener instead of starting a real file manager;
+they need `dbus-daemon` and `XDG_RUNTIME_DIR`.
+No test touches the person's session bus.
+
+## Speed
+
+`src/linux_tests.rs` times the `file:` address writer at two lengths of an all-escaped name with
+`monochromatic-time-growth-with-input-size`,
+so a writer that scans the path more than once fails the test.
+The worker call returns before a held file manager answers,
+which is checked by ordering,
+not a clock.
+
+## Licence
+
+LGPL-3.0-or-later.
+The two texts a dependent of this crate needs are in `LICENSES/`.

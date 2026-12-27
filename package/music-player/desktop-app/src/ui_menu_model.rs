@@ -196,11 +196,21 @@ pub fn copied_text(file_name: &str) -> String {
 }
 
 /// What:
-/// `shown_in_file_manager_text` writes the message shown after Show in file manager started the file manager.
+/// `shown_in_file_manager_text` writes the message shown after Show in file manager where the file was selected.
 /// Why:
-/// the file manager opens as its own window that may land behind this one,
-/// so the action confirms that it ran.
+/// the file manager opens as its own window,
+/// so the action confirms that the song was shown.
 pub fn shown_in_file_manager_text(file_name: &str) -> String {
+    let name = shortened_in_the_middle(file_name, SHOWN_NAME_MOST_CLUSTERS);
+    return format!("Shown {name} in your file manager");
+}
+
+/// What:
+/// `opened_folder_in_file_manager_text` writes the message shown when only the folder opened.
+/// Why:
+/// where no file manager could be told which file is meant,
+/// the message must say the folder opened and not that the song was shown.
+pub fn opened_folder_in_file_manager_text(file_name: &str) -> String {
     let name = shortened_in_the_middle(file_name, SHOWN_NAME_MOST_CLUSTERS);
     return format!("Opened the folder of {name} in your file manager");
 }
