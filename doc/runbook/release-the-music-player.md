@@ -1698,6 +1698,13 @@ Eight of these were red.
 The same checks on the published 0.2.1-alpha.3 showed six of them red as well,
 and in the other two the app was right and the check read its list too early,
 so the release went on.
+What was left was tried on the published file:
+the trash and both ways to take a song back,
+a song with a comma,
+a number sign and Japanese letters in the file manager,
+closing File details,
+and a quit and start in the middle of a song.
+Everything worked ([record](../audit/music-player-0.2.1-alpha.4-desktop-used-like-a-person.md)).
 
 The files were checked by hand:
 
