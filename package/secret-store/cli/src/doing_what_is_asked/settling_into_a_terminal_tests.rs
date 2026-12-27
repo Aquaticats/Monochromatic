@@ -116,14 +116,15 @@ fn stand_ins_bring_their_settings() {
             .iter()
             .any(|line| return line.contains("SSH_AUTH_SOCK"))
     );
-    let lines = lines_for(Shell::Pwsh, answer(&["A"], None, &[], false)).expect("is for a shell");
-    assert!(lines.contains(&String::from("__secret_put \"A\" \"standin-A\"")));
-    assert!(lines.contains(&String::from(
+    let pwsh_lines =
+        lines_for(Shell::Pwsh, answer(&["A"], None, &[], false)).expect("is for a shell");
+    assert!(pwsh_lines.contains(&String::from("__secret_put \"A\" \"standin-A\"")));
+    assert!(pwsh_lines.contains(&String::from(
         "__secret_put \"HTTPS_PROXY\" \"http://127.0.0.1:1\""
     )));
-    assert!(lines.contains(&String::from("__secret_put \"SECRET_SHELL\" \"1\"")));
+    assert!(pwsh_lines.contains(&String::from("__secret_put \"SECRET_SHELL\" \"1\"")));
     assert!(
-        !lines
+        !pwsh_lines
             .iter()
             .any(|line| return line.contains("SSH_AUTH_SOCK"))
     );
@@ -135,9 +136,9 @@ fn a_key_for_ssh_brings_its_place() {
     let lines =
         lines_for(Shell::Fish, answer(&[], Some("/run/x"), &[], false)).expect("is for a shell");
     assert!(lines.contains(&String::from("__secret_put 'SSH_AUTH_SOCK' '/run/x'")));
-    let lines =
+    let pwsh_lines =
         lines_for(Shell::Pwsh, answer(&[], Some("/run/x"), &[], false)).expect("is for a shell");
-    assert!(lines.contains(&String::from("__secret_put \"SSH_AUTH_SOCK\" \"/run/x\"")));
+    assert!(pwsh_lines.contains(&String::from("__secret_put \"SSH_AUTH_SOCK\" \"/run/x\"")));
 }
 
 /// Where no rule gives a stand-in,
