@@ -155,9 +155,7 @@ fn a_long_webm_stream_estimate_reads_a_prefix_only() {
 /// An ID3-prefixed FLAC through the read-at form keeps its lossless bucket and bones.
 #[test]
 fn id3_prefixed_flac_read_at_keeps_lossless_and_bones() {
-    let mut bytes = vec![
-        b'I', b'D', b'3', 3, 0, 0, 0, 0, 0, 2, 0, 0,
-    ];
+    let mut bytes = vec![b'I', b'D', b'3', 3, 0, 0, 0, 0, 0, 2, 0, 0];
     bytes.extend_from_slice(&synthetic_flac(&[300, 3000, 300]));
     let length = bytes.len() as u64;
     let reader = CountingReadAt {
@@ -173,3 +171,4 @@ fn id3_prefixed_flac_read_at_keeps_lossless_and_bones() {
         length + 14,
         "the FLAC was read whole after its ID3 tag prefix"
     );
+}

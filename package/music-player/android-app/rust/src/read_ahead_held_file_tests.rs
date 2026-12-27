@@ -189,7 +189,7 @@ impl Drive for StandInDrive {
 }
 
 /// A `ReadAt` over the shared slow storage,
-/// read by the fallback whole-file probe.
+/// read by the fallback prefix probe.
 struct SlowReadAt {
     /// The file the descriptor would read.
     file: File,

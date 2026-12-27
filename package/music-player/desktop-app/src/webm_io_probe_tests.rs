@@ -29,7 +29,10 @@ fn status_kb(key: &str) -> u64 {
     return 0;
 }
 
-fn report(label: &str, before: u64) {
+fn report(
+    label: &str,
+    before: u64,
+) {
     let after = rchar();
     eprintln!(
         "PROBE {label} rchar_before={before} rchar_after={after} read={} hwm_kb={} rss_kb={}",
@@ -43,7 +46,10 @@ fn path() -> PathBuf {
     return PathBuf::from(std::env::var("PROBE_PATH").expect("PROBE_PATH"));
 }
 
-fn decode_seconds(source: &mut Box<dyn Source>, seconds: f64) {
+fn decode_seconds(
+    source: &mut Box<dyn Source>,
+    seconds: f64,
+) {
     let spec = source.spec();
     let channels = usize::from(spec.channels.max(1));
     let target = (seconds * f64::from(spec.rate)) as u64;
@@ -81,10 +87,8 @@ fn webm_io_probe() {
             let p = path();
             let before = rchar();
             let file = std::fs::File::open(&p).expect("open");
-            let stream = symphonia::core::io::MediaSourceStream::new(
-                Box::new(file),
-                Default::default(),
-            );
+            let stream =
+                symphonia::core::io::MediaSourceStream::new(Box::new(file), Default::default());
             let format = symphonia::default::get_probe()
                 .probe(
                     &symphonia::core::formats::probe::Hint::new(),

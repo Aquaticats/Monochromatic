@@ -471,7 +471,6 @@ impl<File> Counted<File> {
             _open: OpenOnTheDrive::new(),
         };
     }
-
 }
 
 /// The open file's own questions.

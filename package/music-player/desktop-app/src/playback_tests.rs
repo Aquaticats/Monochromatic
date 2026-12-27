@@ -500,8 +500,7 @@ fn windows_setup_registers_exactly_the_players_audio_extensions() {
 
 #[test]
 fn linux_desktop_and_flatpak_list_the_same_audio_mime_types() {
-    let desktop =
-        include_str!("../share/applications/monochromatic.music-player.desktop");
+    let desktop = include_str!("../share/applications/monochromatic.music-player.desktop");
     let flatpak = include_str!("../flatpak/dev.monochromatic.musicplayer.desktop");
     let desktop_line = desktop
         .lines()
