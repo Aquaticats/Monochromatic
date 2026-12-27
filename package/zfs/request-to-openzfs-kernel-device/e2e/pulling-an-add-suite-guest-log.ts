@@ -93,6 +93,10 @@ export async function runSuiteShare({
    Where this guest's nextest run enters, its environment and its runner.
    */
   const run = step10TestRunOf(guestOptions,);
+  const repeats: number = Number(process.env['CLI_GIT_ZFS_SUITE_REPEATS'] ?? '1');
+  const rounds: string = Array.from({ length: repeats, }, function roundOf(_unused: unknown, index: number,): string {
+    return String(index + 1,);
+  },).join(' ',);
   /**
    When this guest's suite share started.
    */
@@ -109,7 +113,7 @@ export async function runSuiteShare({
       'log=/root/step10-suite.log',
       'marker=/root/step10-suite-cut-off',
       'rm --force "$marker" "$log"',
-      `setsid ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > "$log" 2>&1 &`,
+      `setsid sh -c ${shellQuote(repeats === 1 ? `${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} > "$log" 2>&1` : `for round in ${rounds}; do ${run.runner} --no-fail-fast --status-level pass --filterset ${shellQuote(filterset,)} >> "$log" 2>&1 || exit $?; done`,)} &`,
       'pid=$!',
       'last=""',
       'stalled=0',
