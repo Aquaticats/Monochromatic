@@ -305,6 +305,7 @@ fn expand_folder_pattern(
 /// Builds the ordered list of checkout-relative folders for one plan:
 /// chromapm's own command folder when the plan declares a tool,
 /// then each plan pattern expanded in written order.
+/// A plan that names chromapm's folder itself says where it stands.
 /// Why:
 /// The list puts the checkout's own installed commands first,
 /// keeps the plan's order,
@@ -315,7 +316,8 @@ fn expand_folder_pattern(
 /// ```ts
 /// export function foldersForPlan(scope: Scope, plan: Plan): string[] {
 ///   const folders: string[] = []
-///   if (plan.tools.length > 0) folders.push(OWN_COMMAND_FOLDER_RELATIVE)
+///   const placedByThePlan = plan.folders.includes(OWN_COMMAND_FOLDER_RELATIVE)
+///   if (plan.tools.length > 0 && !placedByThePlan) folders.push(OWN_COMMAND_FOLDER_RELATIVE)
 ///   if (scope.kind !== 'repo') return folders
 ///   const rootCanonical = realpathSync(scope.root)
 ///   for (const pattern of plan.folders) for (const folder of expandFolderPattern(scope, rootCanonical, pattern)) if (!folders.includes(folder)) folders.push(folder)
@@ -332,7 +334,20 @@ pub fn folders_for_plan(
         ));
     }
     let mut folders: Vec<String> = Vec::new();
-    if !plan.tools.is_empty() {
+    // What: whether the plan writes chromapm's own folder among its folders.
+    // Why: a checkout with commands that must win over the locked programs,
+    //  such as a guard in front of one of them,
+    //  names the folder at the place where it belongs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const placedByThePlan = plan.folders.includes(OWN_COMMAND_FOLDER_RELATIVE)
+    // ```
+    let placed_by_the_plan: bool = plan
+        .folders
+        .iter()
+        .any(|folder| return folder == OWN_COMMAND_FOLDER_RELATIVE);
+    if !plan.tools.is_empty() && !placed_by_the_plan {
         folders.push(OWN_COMMAND_FOLDER_RELATIVE.to_string());
     }
     let root_canonical: PathBuf = match fs::canonicalize(&scope.root) {
@@ -345,6 +360,20 @@ pub fn folders_for_plan(
         }
     };
     for pattern in &plan.folders {
+        // What: chromapm's own folder is listed also while it is not there yet.
+        // Why: the first install makes it,
+        //  and a list without it would have to be allowed again after the second.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (pattern === OWN_COMMAND_FOLDER_RELATIVE) { if (!folders.includes(pattern)) folders.push(pattern); continue }
+        // ```
+        if pattern == OWN_COMMAND_FOLDER_RELATIVE {
+            if !folders.contains(pattern) {
+                folders.push(pattern.clone());
+            }
+            continue;
+        }
         for folder in expand_folder_pattern(scope, &root_canonical, pattern)? {
             if !folders.contains(&folder) {
                 folders.push(folder);

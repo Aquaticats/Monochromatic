@@ -133,6 +133,21 @@ so two creates of one name cannot both pass that check.
 `leftovers` names what lies in that folder without a note and removes nothing.
 Everything else on the host is somebody's and is never listed,
 counted or ended.
+One kept SSH connection carries every call to a host,
+its socket under `$XDG_RUNTIME_DIR/mvm-host-ssh`,
+and it ends by itself after its idle time (`ControlPersist`).
+When no connection stands,
+a call of its own opens it in a transient user scope of its own (`systemd-run --user --scope`)
+where the account's user manager answers,
+so the connection outlives the program that asked for it and keeps carrying
+other programs' calls when that program's service ends;
+where no scope can be made
+(no `systemd-run`,
+no user manager,
+or macOS)
+the opener starts as it did before.
+Commands and copies only travel the connection,
+never opening one themselves.
 The `windows-sandbox` backend makes one sandbox at a time on the Windows host:
 `create` starts it under an identity mvm chose through a temporary scheduled task in the signed-in session,
 `exec`,

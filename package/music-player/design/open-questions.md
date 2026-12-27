@@ -410,15 +410,16 @@ new IME work and native accessibility acceptance.
   open verification:
   player information clearance across the crease (E2).**
   The user corrected the fixed 24dp unpainted gap:
-  keep opposing **informational material** apart by `max(min_padding, crease_width)` in physical units.
-  The visible dent is about 7.5mm (superseding an initial 10mm estimate),
-  approximately 110 panel pixels at 2076px unfolded width.
-  It is about 45dp **only at this AVD's present 390dpi**;
-  the dp value changes with Android display scaling while the physical 7.5mm does not.
+  keep opposing **informational material** apart by `max(min_padding, crease_width)` in physical units,
+  with `min_padding = 7.5mm` total opposing-information separation.
+  The visible dent is about 7.5mm and sets that crease width;
+  the [device metrics](device-metrics.md#physical-crease-and-informational-clearance) give its pixel size,
+  the earlier 10mm estimate it supersedes,
+  and why its dp value is not a constant.
   The zero-width emulator hinge-area sensor is an occlusion model,
   not the visible dent.
-  The user reconfirmed **`min_padding = 7.5mm` total opposing-information
-  separation** after reviewing the player before Search and both Search states.
+  The user reconfirmed this floor after reviewing the player before Search and both Search states
+  ([E2](decisions.md#e2-keep-information-off-the-fold-connector-clarified-2026-09-23)).
   This independent floor remains 7.5mm even if a future device's crease is narrower;
   a wider actual crease still wins through `max(min_padding, crease_width)`.
   It is not a 7.5mm margin on either side,
@@ -427,11 +428,9 @@ new IME work and native accessibility acceptance.
   padding or hit regions.
   The 12dp mode-button text rule is unrelated.
   The [selected-A Search measurement](evidence/selected-search-crease-geometry.md)
-  found no app-node box intersecting the approximate dent and a 167px
-  projected horizontal gap between extreme boxes across the inner fixtures.
-  A sampled rendered-pixel scan with an injected crossing mark supported the visible gap,
-  but neither accessibility bounds nor those samples establish a universal
-  glyph-ink margin or select the minimum floor.
+  found no app-node box over the approximate dent;
+  the [device metrics](device-metrics.md#physical-crease-and-informational-clearance)
+  record that neither establishes a universal glyph-ink margin or selects the minimum floor.
   A first E2 floor form was withdrawn because proportional bars were not distinct mockups.
   The first native revision still omitted the Search-closed player and an
   interim player variant incorrectly painted a gray center stripe.
@@ -797,13 +796,13 @@ so the settled version is genuinely unbuilt.
 ---
 
 ## 8. Rendering fidelity: settled (review-notes 5c)
-The file-options preview stretched 411×923 / 852×883 layouts to fill a large window,
-so the user judged a distorted render ("they don't look alright").
 Device candidates now render inside a fixed device-size frame scaled to fit (cover-c,
 unf-d,
 unf-e,
 desc-d).
 **Every new device candidate must use this frame.**
+[Review-notes 5c](review-notes.md#5c-device-layouts-were-judged-in-a-stretched-preview)
+records the stretched preview and the user's judgment behind this rule.
 Also:
 html-to-image screenshots do not show scroll position,
 verify scroll with a console probe.
