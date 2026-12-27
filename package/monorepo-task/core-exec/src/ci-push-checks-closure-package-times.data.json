@@ -55,6 +55,7 @@
   "package/secret-store/cli": 39000,
   "package/speed-comparison-in-turns/core-rust": 1000,
   "package/starting-and-watching-programs/core-rust": 1000,
+  "package/system-monitor/app": 410000,
   "package/time-growth-with-input-size/core-rust": 1000,
   "package/trash-and-put-back/core-rust": 1000,
   "package/wg/cli-quicker-exempt": 1000,
