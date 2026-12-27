@@ -61,6 +61,7 @@ export {
   MEASURED_RANGES,
   type MeasuredRange,
 } from './ci-push-checks-package-tests-measured-ranges.data.ts';
+export type { TestablePackages, } from './ci-push-checks-package-tests-targets.ts';
 export {
   MACHINES_INPUT_GITHUB,
   MACHINES_INPUT_NAMESPACE,
