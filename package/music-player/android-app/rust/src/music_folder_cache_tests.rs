@@ -80,6 +80,9 @@ use crate::music_folder_owners_by_handle::{
     register,
     release,
 };
+/// How long a test waits for something that has to come.
+/// It only ends a test that would wait for ever.
+use crate::time_limits_for_tests::A_HANG;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Fault {
