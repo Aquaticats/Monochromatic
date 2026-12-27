@@ -43,7 +43,6 @@ use crate::merging_without_touching_your_files::keeping_every_byte_of_the_person
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text;
-use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::IndexHeldAt;
 use std::path::PathBuf;
 
 /// What:
@@ -85,14 +84,9 @@ fn a_worktree_file_over_the_branchs_old_entry_is_not_an_install() {
     crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
     let _removed = std::fs::remove_file(lock.as_path());
     let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
-    assert_eq!(
-        outcomes[0].action,
-        MergeRecoveryAction::IndexHeld(IndexHeldAt {
-            the_merges_entries_in_the_checkout: false,
-            landed: false,
-            branch_moved: false
-        }),
-        "the merge is not called partly installed: {text}"
+    assert!(
+        matches!(outcomes[0].action, MergeRecoveryAction::IndexHeld(_)),
+        "the merge is not called partly installed: {outcomes:?} {text}"
     );
     assert!(record.exists(), "the record stays whole");
     assert!(

@@ -989,8 +989,9 @@ fn a_real_git_killed_between_its_files_and_its_index_leaves_a_refused_half_insta
     );
     let after_stage: String = git_text(world.repo.as_path(), &["ls-files", "--stage"]);
     assert_eq!(after_stage, before_stage, "the index is still the old one");
-    let f_written: bool =
-        std::fs::read(world.repo.join("f.txt")).expect("f.txt") == b"f.txt feature\n";
+    let f_written: bool = std::fs::read(world.repo.join("f.txt"))
+        .map(|bytes| return bytes == b"f.txt feature\n")
+        .unwrap_or(false);
     let new_written: bool = std::fs::read(world.repo.join("dir/new.txt"))
         .map(|bytes| return bytes == b"new\n")
         .unwrap_or(false);
