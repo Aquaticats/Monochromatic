@@ -18,8 +18,9 @@ import { join, } from 'node:path';
 
 import {
   decideReleaseRun,
-  isPlainVersion,
+  isNewerVersion,
   isRefusedDispatch,
+  isReleasableVersion,
   RELEASE_REF,
 } from '../dist/final/node/testing-release-step-programs.mjs';
 import {
@@ -161,17 +162,19 @@ await describe({
   name: 'release detection from a Cargo version',
   children: [
     describe({
-      name: isPlainVersion.name,
+      name: isReleasableVersion.name,
       children: [
         ...[
           '0.0.0',
           '0.2.0',
           '12.100.3000',
+          '0.2.0-alpha.0',
+          '0.2.0-alpha.12',
         ].map(function accepted(version: string,) {
           return it({
             name: `accepts ${version}`,
-            fn: async function plain() {
-              expect(isPlainVersion(version,),).toBe(true,);
+            fn: async function releasable() {
+              expect(isReleasableVersion(version,),).toBe(true,);
             },
           },);
         },),
@@ -182,16 +185,69 @@ await describe({
           '01.2.3',
           '1.02.3',
           '1.2.3-rc.1',
+          '1.2.3-alpha',
+          '1.2.3-alpha.',
+          '1.2.3-alpha.01',
+          '1.2.3-alpha.1.2',
+          '1.2.3-alpha.1+build',
+          '1.2-alpha.1',
           '1.2.x',
           ' 1.2.3',
           '1..3',
         ].map(function refused(version: string,) {
           return it({
             name: `refuses ${JSON.stringify(version,)}`,
-            fn: async function notPlain() {
-              expect(isPlainVersion(version,),).toBe(false,);
+            fn: async function notReleasable() {
+              expect(isReleasableVersion(version,),).toBe(false,);
             },
           },);
+        },),
+      ],
+    },),
+    describe({
+      name: isNewerVersion.name,
+      children: [
+        it({
+          name: 'orders versions by their numbers, with every alpha before its own version',
+          fn: async function ordered() {
+            /**
+             Versions from the oldest to the newest. As text, and as GNU `sort --version-sort` orders them, some stand
+             elsewhere.
+             */
+            const oldestFirst = [
+              '0.1.0',
+              '0.2.0-alpha.1',
+              '0.2.0-alpha.2',
+              '0.2.0-alpha.10',
+              '0.2.0',
+              '0.2.1-alpha.0',
+              '0.2.1',
+              '0.10.0-alpha.1',
+              '0.10.0',
+              '1.0.0',
+            ];
+            for (const [position, before,] of oldestFirst.entries()) {
+              for (const [otherPosition, after,] of oldestFirst.entries()) {
+                expect(isNewerVersion({
+                  before,
+                  after,
+                },),).toBe(otherPosition > position,);
+              }
+            }
+          },
+        },),
+        it({
+          name: 'calls nothing newer than, or older than, text that is no version',
+          fn: async function unreadable() {
+            expect(isNewerVersion({
+              before: 'main',
+              after: AFTER_VERSION,
+            },),).toBe(false,);
+            expect(isNewerVersion({
+              before: AFTER_VERSION,
+              after: '1.0.0-rc.1',
+            },),).toBe(false,);
+          },
         },),
       ],
     },),
@@ -335,11 +391,48 @@ await describe({
           },
         },),
         it({
-          name: 'fails a version with a suffix before it asks about any tag',
+          name: 'builds a real release for a push to an alpha version, tag and all',
+          fn: async function buildsAlpha() {
+            /**
+             The first alpha of the version after the fixture's earlier one.
+             */
+            const alpha = `${AFTER_VERSION}-alpha.1`;
+            const run = await runDetect({ after: alpha, },);
+            expect(run.status,).toBe(0,);
+            expect(run.outputs,).toEqual({
+              should_build: 'true',
+              dry_run: 'false',
+              version: alpha,
+              tag: `${TAG_PREFIX}${alpha}`,
+              tag_exists: 'false',
+            },);
+          },
+        },),
+        it({
+          name: 'builds the version after its alphas, and refuses an alpha after its version',
+          fn: async function alphaBeforeVersion() {
+            /**
+             An alpha of the version the fixture releases.
+             */
+            const alpha = `${AFTER_VERSION}-alpha.1`;
+            const finished = await runDetect({ before: alpha, },);
+            expect(finished.status,).toBe(0,);
+            expect(finished.outputs.should_build,).toBe('true',);
+            const backwards = await runDetect({
+              before: AFTER_VERSION,
+              after: alpha,
+            },);
+            expect(backwards.status,).toBe(1,);
+            expect(backwards.stdout,).toContain(`::error::Version went from '${AFTER_VERSION}' to '${alpha}'; it must increase.`,);
+            expect(backwards.outputs,).toEqual({},);
+          },
+        },),
+        it({
+          name: 'fails a version with another suffix before it asks about any tag',
           fn: async function refusesSuffix() {
             const run = await runDetect({ after: '1.0.0-rc.1', },);
             expect(run.status,).toBe(1,);
-            expect(run.stdout,).toContain(`::error::Version '1.0.0-rc.1' in ${MANIFEST} must be plain MAJOR.MINOR.PATCH.`,);
+            expect(run.stdout,).toContain(`::error::Version '1.0.0-rc.1' in ${MANIFEST} must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-alpha.N.`,);
             expect(run.gitCalls.some(function lists(call: readonly string[],): boolean {
               return call[0] === 'ls-remote';
             },),).toBe(false,);

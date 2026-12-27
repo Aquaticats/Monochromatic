@@ -10,9 +10,13 @@
  */
 
 import { readFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  delimiter,
+  join,
+} from 'node:path';
 
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
+import { cargoHomeOf, } from './ci-push-checks-cargo-runner-settings.ts';
 import {
   failingLinesOf,
   redReasonOf,
@@ -27,6 +31,11 @@ import {
 } from './pants-task-invocation.ts';
 
 //region Constants
+
+/**
+ The folder holding the `cargo-nextest` link the Rust tests job puts first on `PATH`, relative to the checkout root.
+ */
+export const CARGO_NEXTEST_FOLDER = 'package/monorepo-task/core-exec/src/on-search-path-before-the-real-cargo-nextest';
 
 /**
  The word a nextest summary line starts with, after its indentation.
@@ -221,6 +230,91 @@ export function crateFailingLinesOf({ output, }: { readonly output: string; },):
 //region Running a crate's tests
 
 /**
+ The search path one crate's test task gets: this package's `cargo-nextest` link folder first, and the `bin` folder of
+ `CARGO_HOME` after it, which Cargo otherwise puts ahead of `PATH`.
+
+ @param cwd - the checkout root
+
+ @param pathValue - the job's `PATH`
+
+ @param cargoHome - the job's `CARGO_HOME`, empty when unset
+
+ @param home - the job's `HOME`, empty when unset
+
+ @returns the search path for the task
+
+ @example
+ ```ts
+ cargoNextestSearchPathOf({ cwd: '/repo', pathValue: '/usr/bin', cargoHome: '', home: '/home/runner' });
+ ```
+ */
+export function cargoNextestSearchPathOf({
+  cwd,
+  pathValue,
+  cargoHome,
+  home,
+}: {
+  readonly cwd: string;
+  readonly pathValue: string;
+  readonly cargoHome: string;
+  readonly home: string;
+},): string {
+  /**
+   The folders the job's `PATH` holds, in its order.
+   */
+  const folders = pathValue === '' ? [] : pathValue.split(delimiter,);
+  /**
+   The `bin` folder of Cargo's home, which Cargo compares to each `PATH` entry without normalizing it.
+   */
+  const homeBin = join(
+    cargoHomeOf({
+      cargoHome,
+      home,
+    },),
+    'bin',
+  );
+  return [
+    join(
+      cwd,
+      CARGO_NEXTEST_FOLDER,
+    ),
+    ...(folders.includes(homeBin,) ? [] : [homeBin,]),
+    ...folders,
+  ].join(delimiter,);
+}
+
+/**
+ What a task that runs nextest gets beside the job's own environment: the search path with this package's link first.
+
+ @param cwd - the checkout root
+
+ @returns the variables to set
+
+ @example
+ ```ts
+ crateTestEnvironmentOf({ cwd: process.cwd() }).PATH;
+ ```
+ */
+export function crateTestEnvironmentOf({ cwd, }: { readonly cwd: string; },): { readonly PATH: string; } {
+  /**
+   The job's `PATH`, `CARGO_HOME` and `HOME`, empty when unset.
+   */
+  const {
+    PATH: pathValue = '',
+    CARGO_HOME: cargoHome = '',
+    HOME: home = '',
+  } = process.env;
+  return {
+    PATH: cargoNextestSearchPathOf({
+      cwd,
+      pathValue,
+      cargoHome,
+      home,
+    },),
+  };
+}
+
+/**
  The task that tests one crate of this checkout.
 
  @param folder - the crate folder
@@ -295,6 +389,7 @@ export async function runCrateTest({
       cwd,
     },), },),
     cwd,
+    environment: crateTestEnvironmentOf({ cwd, },),
     ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
     ...(write === undefined ? {} : { write, }),
   },);

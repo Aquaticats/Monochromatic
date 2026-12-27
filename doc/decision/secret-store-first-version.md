@@ -241,6 +241,17 @@ These things were not good and were changed the same day:
   Just fix my path order and make it warn on wrong path order".
   So `secret doctor` warns,
   and `secret` starts `sudo` by its full path.
+  The shells still had a function named `secret` after that,
+  added by Claude,
+  that started the installed command whatever `PATH` said,
+  and that kept the warning silent.
+  It was removed on 2026-12-27,
+  after the owner wrote:
+  "My impression:
+  PATH isn't something to prevent people from setting."
+  mise has such a function only because `mise shell` and `mise deactivate` change the terminal
+  ([the commit that added it](https://github.com/jdx/mise/commit/7727bdf40)),
+  and nothing that is typed after `secret` does that.
 - `secret --help` began with notes for programmers.
 
 One thing was only written down:

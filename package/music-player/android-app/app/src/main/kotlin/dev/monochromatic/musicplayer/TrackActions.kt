@@ -22,22 +22,14 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-// What: MediaExtractor comes from android.media.
-// Why: Read only the chosen track's header without starting playback.
+// What: ParcelFileDescriptor is an open file descriptor handed out by Android.
+// Why: File details reads the file through the same bounded descriptor open the measuring uses.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { MediaExtractor } from "android/media";
+// import type { FileHandle } from "node:fs/promises";
 // ```
-import android.media.MediaExtractor
-// What: MediaFormat comes from android.media.
-// Why: Use the format keys and units that Android reports for the audio stream.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { MediaFormat } from "android/media";
-// ```
-import android.media.MediaFormat
+import android.os.ParcelFileDescriptor
 // What: TrackFileInfo comes from dev.monochromatic.musicplayer.core.
 // Why: Keep size available when only the audio read fails.
 //
@@ -46,6 +38,7 @@ import android.media.MediaFormat
 // import { TrackFileInfo } from "dev/monochromatic/musicplayer/core";
 // ```
 import dev.monochromatic.musicplayer.core.TrackFileInfo
+import dev.monochromatic.musicplayer.facts.AudioFileFactsHandle
 import android.net.Uri
 // What: toUri comes from androidx.core.net.
 // Why: Convert library URI strings using the same Android extension as the track measurement reader.
@@ -361,9 +354,8 @@ internal fun shuffleFromHere(controller: PlayerController, indexInLibrary: Int) 
 }
 
 // What:     `internal fun trackFileSizeBytes(...)` reads the size of one track file from its provider.
-// Why:      M5: File details shows the size. A provider answers a size query with a database read, so the caller runs
-//           it
-//           off the main thread; the size is null when the provider does not report one.
+// Why:      File details shows the size when the app does not already hold it; the provider call is bounded so a
+//           provider that never answers holds nothing.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -376,92 +368,150 @@ internal fun trackFileSizeBytes(context: Context, track: Track): Long? {
         val file = java.io.File(track.uri)
         return if (file.isFile) file.length() else null
     }
-    try {
-        context.contentResolver.query(
-            track.uri.toUri(),
-            arrayOf(android.provider.OpenableColumns.SIZE),
-            null,
-            null,
-            null,
-        )?.use { cursor ->
-            if (cursor.moveToFirst() && !cursor.isNull(0)) {
-                return cursor.getLong(0)
+    return try {
+        LimitedProviderCalls.call(track.uri) {
+            context.contentResolver.query(
+                track.uri.toUri(),
+                arrayOf(android.provider.OpenableColumns.SIZE),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
             }
         }
     } catch (expectedFailure: Exception) {
         Log.w(TRACK_ACTION_TAG, "size query failed", expectedFailure)
+        null
     }
-    return null
 }
 
 /**
- * What: Read size and the first audio stream's available format fields on the caller's IO dispatcher.
- * Why: A provider or codec can fail independently of file size, and the popup must still be usable.
+ * What: Reads the modification time of one track file from what the app holds, or asks its provider.
+ * Why: File details shows Modified from the library facts the app already holds, with a bounded provider query as
+ * fallback; a local path answers from its own file.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const info = { sizeBytes: sizeOf(track) };
- * try { return { ...info, ...firstAudioStream(track) }; } finally { reader.close(); }
+ * function trackModifiedMillis(context: Context, track: Track, held: SongFacts | null): number | null {
+ *   if (track.uri.startsWith("/")) return fileStat(track.uri).mtime > 0 ? fileStat(track.uri).mtime : null;
+ *   if (held && held.modifiedMs > 0) return held.modifiedMs;
+ *   return queryProviderModified(context, track.uri);
+ * }
+ * ```
+ */
+private fun trackModifiedMillis(context: Context, track: Track, held: SongFacts?): Long? {
+    if (track.uri.startsWith("/")) {
+        return java.io.File(track.uri).lastModified().takeIf { millis -> millis > 0L }
+    }
+    if (held != null && held.modifiedMs > 0L) {
+        return held.modifiedMs
+    }
+    return try {
+        LimitedProviderCalls.call(track.uri) {
+            /** MediaStore reports seconds in DATE_MODIFIED; providers report milliseconds in last_modified. */
+            val isMediaStore: Boolean = track.uri.toUri().authority == MediaStore.AUTHORITY
+            /** Column name that provider answers with for this kind of URI. */
+            val column: String = if (isMediaStore) {
+                MediaStore.Audio.Media.DATE_MODIFIED
+            } else {
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED
+            }
+            /** Raw value the provider reports, or null when absent. */
+            val raw: Long? = context.contentResolver.query(
+                track.uri.toUri(),
+                arrayOf(column),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+            }
+            if (raw == null || raw <= 0L) {
+                null
+            } else if (isMediaStore) {
+                raw * MILLIS_PER_SECOND
+            } else {
+                raw
+            }
+        }
+    } catch (expectedFailure: Exception) {
+        Log.w(TRACK_ACTION_TAG, "modified time query failed", expectedFailure)
+        null
+    }
+}
+
+/** Milliseconds in one second, the unit MediaStore reports modification times in. */
+private const val MILLIS_PER_SECOND: Long = 1000L
+
+/** Extension hint for the shared reader, or empty when the file name has none. */
+private fun fileExtensionOf(track: Track): String {
+    /** File name shown and used for the extension hint. */
+    val name: String = trackFileNameOf(track.displayPath).ifEmpty { track.uri.substringAfterLast('/') }
+    return name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
+}
+
+/**
+ * What: Opens, reads and closes the track inside one bounded provider call, and returns the UniFFI facts object
+ * beside what Android knows about size and modification time.
+ * Why: The descriptor is never held between bounded calls and never read after a close; a provider that answers late
+ * only sends its handle to the discard callback, which closes it. MediaExtractor is no longer used.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const info = { facts: boundedCall(uri, () => withOpen(uri, fd => new AudioFileFactsHandle(fd, ext))),
+ *   sizeBytes: size, modifiedMillis: modified };
  * ```
  */
 internal fun readTrackFileInfo(context: Context, track: Track): TrackFileInfo {
-    /** File size, retained even for files that have no readable audio track. */
-    val info = TrackFileInfo(sizeBytes = trackFileSizeBytes(context, track)?.takeIf { bytes -> bytes >= 0 })
-    /** Container reader owned by this request and released even after a provider failure. */
-    val extractor = MediaExtractor()
-    try {
-        // Use the same path or library grant that the player already holds.
-        if (track.uri.startsWith("/")) {
-            extractor.setDataSource(track.uri)
-        } else {
-            extractor.setDataSource(context, track.uri.toUri(), null)
-        }
-        // A container can also carry a video stream. Only audio fields belong here.
-        for (index in 0 until extractor.trackCount) {
-            /** Stream type and header fields of this track in the container. */
-            val format: MediaFormat = extractor.getTrackFormat(index)
-            if (format.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) {
-                /** Header duration converted from microseconds to fractional seconds for the player clock. */
-                val duration: Double? = if (format.containsKey(MediaFormat.KEY_DURATION)) {
-                    format.getLong(MediaFormat.KEY_DURATION).takeIf { it > 0 }?.let { micros ->
-                        micros.toDouble() / java.util.concurrent.TimeUnit.SECONDS.toMicros(1)
-                    }
-                } else {
-                    null
-                }
-                // Copy the known size alongside all available audio fields.
-                return info.copy(
-                    durationSec = duration,
-                    sampleRate = format.positiveField(MediaFormat.KEY_SAMPLE_RATE),
-                    channels = format.positiveField(MediaFormat.KEY_CHANNEL_COUNT),
-                )
+    /** Listing facts the app already holds for this track, when a listed track passed through. */
+    val held: SongFacts? = HeldTrackFacts.factsOf(track.uri)
+    /** File size from the held facts, or a bounded provider query. */
+    val sizeBytes: Long? = held?.sizeBytes?.takeIf { bytes -> bytes > 0L }
+        ?: trackFileSizeBytes(context, track)?.takeIf { bytes -> bytes >= 0L }
+    /** Modification time from the held facts or a bounded provider query. */
+    val modifiedMillis: Long? = trackModifiedMillis(context, track, held)
+    // What: `LimitedProviderCalls.call` runs the open, the native read and the close in one bounded worker call.
+    // Why: The descriptor is opened, read, and closed on the same thread; a worker that answers late only reaches
+    //      the discard callback, which closes the returned facts object.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const facts = boundedCall(uri, () => openAndRead(), { discard: (late) => late?.close() });
+    // ```
+    /** Facts object read from the file, or null when the open or read did not answer in time. */
+    val facts: AudioFileFactsHandle? = try {
+        LimitedProviderCalls.call(
+            uri = track.uri,
+            discard = { late: AudioFileFactsHandle? -> late?.close() },
+        ) {
+            // What: `openDescriptor` opens the path or provider descriptor on this worker thread.
+            // Why: It stays local to this bounded call and is closed before the call returns.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const descriptor = track.uri.startsWith("/") ? openFile(path) : resolver.openFileDescriptor(uri, "r");
+            // ```
+            /** Open read-only descriptor, or null when the provider returned none. */
+            val descriptor: ParcelFileDescriptor? = if (track.uri.startsWith("/")) {
+                ParcelFileDescriptor.open(java.io.File(track.uri), ParcelFileDescriptor.MODE_READ_ONLY)
+            } else {
+                context.contentResolver.openFileDescriptor(track.uri.toUri(), "r")
+            }
+            if (descriptor == null) {
+                return@call null
+            }
+            // What: `use` closes the descriptor right after the UniFFI constructor duplicated and read it.
+            // Why: No later thread touches the descriptor, so it can never be read after it belongs to another file.
+            descriptor.use { open ->
+                AudioFileFactsHandle(open.fd, fileExtensionOf(track).ifEmpty { null })
             }
         }
-    } catch (failure: java.io.IOException) {
-        Log.w(TRACK_ACTION_TAG, "Could not read the file details header", failure)
-    } catch (failure: SecurityException) {
-        Log.w(TRACK_ACTION_TAG, "Access to the file details header was denied", failure)
-    } catch (failure: IllegalArgumentException) {
-        Log.w(TRACK_ACTION_TAG, "The media reader rejected the file details source", failure)
-    } catch (failure: IllegalStateException) {
-        Log.w(TRACK_ACTION_TAG, "The media reader could not inspect the audio stream", failure)
-    } catch (failure: ClassCastException) {
-        Log.w(TRACK_ACTION_TAG, "The audio header has an unexpected field type", failure)
-    } finally {
-        // The extractor owns a native file descriptor even when the lookup returns early.
-        extractor.release()
+    } catch (expectedFailure: Exception) {
+        Log.w(TRACK_ACTION_TAG, "Could not read the file details facts", expectedFailure)
+        null
     }
-    return info
+    return TrackFileInfo(
+        facts = facts,
+        sizeBytes = sizeBytes,
+        modifiedMillis = modifiedMillis,
+    )
 }
-
-/**
- * What: Read a positive integer from a format, leaving absent fields unknown.
- * Why: The overload accepting a default value is newer than the app's minimum Android version.
- *
- * In TS you'd write (pseudocode):
- * ```ts
- * const positiveField = (format, key) => format[key] > 0 ? format[key] : null;
- * ```
- */
-private fun MediaFormat.positiveField(key: String): Int? =
-    if (containsKey(key)) getInteger(key).takeIf { value -> value > 0 } else null

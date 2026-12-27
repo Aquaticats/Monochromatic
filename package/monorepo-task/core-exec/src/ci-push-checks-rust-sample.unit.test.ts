@@ -252,6 +252,19 @@ await describe({
           },
         },),
         it({
+          name: 'takes a crate nobody has measured for dearer than the source navigator, in each of the three samples',
+          fn: async () => {
+            for (const profile of [
+              closureSampleOf({ folders: [], },),
+              rustLintSampleOf({ folders: [], },),
+              rustTestsSampleOf({ tested: new Map(), },),
+            ]) {
+              const measured = profile.costOf?.('package/ide/app',) ?? Number.NaN;
+              expect(profile.costOf?.('package/demo/not-measured-yet',),).toBeGreaterThan(measured,);
+            }
+          },
+        },),
+        it({
           name: 'builds the Rust lint profile and makes a Windows target its own way',
           fn: async () => {
             /**

@@ -688,6 +688,143 @@ fn a_song_added_below_the_folder_just_after_the_walk_is_told() {
 }
 
 #[test]
+fn a_refused_root_watch_tells_the_walk_no_folder_is_watched() {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be after epoch")
+        .as_nanos();
+    let missing =
+        crate::test_scratch::scratch_root().join(format!("mp_refused_root_{nanos}/never-made"));
+    let (tx, _rx) = mpsc::channel::<()>();
+    let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |_change| {
+        let _ = tx.send(());
+    })
+    .expect("OS watcher should start");
+    let known = watcher.watch_as_read(&missing);
+    assert!(
+        !known.about_to_list(&missing),
+        "a folder whose root watch was refused is not watched"
+    );
+    assert!(known.was_refused(), "the refusal is recorded");
+    drop(watcher);
+}
+
+#[test]
+#[cfg(any(target_os = "linux", target_os = "android"))]
+fn a_refused_root_still_lets_an_accepted_folder_below_it_be_watched() {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be after epoch")
+        .as_nanos();
+    let missing =
+        crate::test_scratch::scratch_root().join(format!("mp_refused_below_{nanos}/never-made"));
+    let (tx, _rx) = mpsc::channel::<()>();
+    let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |_change| {
+        let _ = tx.send(());
+    })
+    .expect("OS watcher should start");
+    let known = watcher.watch_as_read(&missing);
+    assert!(
+        !known.about_to_list(&missing),
+        "a missing root is not watched"
+    );
+    let album = missing.join("album");
+    std::fs::create_dir_all(&album).expect("the album folder should be created");
+    assert!(
+        known.about_to_list(&album),
+        "an accepted folder below the refused root is watched"
+    );
+    assert!(known.was_refused(), "the refused root stays recorded");
+    drop(watcher);
+    std::fs::remove_dir_all(missing.parent().expect("the scratch folder has a parent")).ok();
+}
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn a_refused_root_with_a_thousand_folders_asks_the_watcher_once() {
+    use crate::as_read::{
+        KnownFolders,
+        WatchRequest,
+    };
+    use std::sync::{
+        Arc,
+        Mutex,
+        atomic::{
+            AtomicUsize,
+            Ordering,
+        },
+    };
+    let (requests, inbox) = mpsc::channel::<WatchRequest>();
+    let asked = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&asked);
+    let thread = std::thread::spawn(move || {
+        for request in inbox {
+            match request {
+                WatchRequest::AboutToList {
+                    done,
+                    ..
+                } => {
+                    counted.fetch_add(1, Ordering::SeqCst);
+                    let _ = done.send(false);
+                }
+                WatchRequest::Stop => break,
+                _ => {}
+            }
+        }
+    });
+    let known = KnownFolders {
+        requests,
+        opening: 1,
+        root_watched: Arc::new(Mutex::new(None)),
+        refused: Arc::default(),
+    };
+    for index in 0..1000 {
+        let folder = Path::new("/refused").join(index.to_string());
+        assert!(
+            !known.about_to_list(&folder),
+            "no folder below a refused root is watched"
+        );
+    }
+    assert_eq!(
+        asked.load(Ordering::SeqCst),
+        1,
+        "the root watch is asked about once, not once per folder"
+    );
+    let _ = known.requests.send(WatchRequest::Stop);
+    thread.join().expect("the counting thread ends");
+}
+
+#[test]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn a_refused_root_with_what_lies_below_is_never_watched_by_itself() {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be after epoch")
+        .as_nanos();
+    let missing =
+        crate::test_scratch::scratch_root().join(format!("mp_refused_below_{nanos}/never-made"));
+    let (tx, _rx) = mpsc::channel::<()>();
+    let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, move |_change| {
+        let _ = tx.send(());
+    })
+    .expect("OS watcher should start");
+    let known = watcher.watch_as_read(&missing);
+    assert!(
+        !known.about_to_list(&missing),
+        "the refused root is not watched"
+    );
+    let album = missing.join("album");
+    std::fs::create_dir_all(&album).expect("the album folder should be created");
+    assert!(
+        !known.about_to_list(&album),
+        "no folder below a refused root is watched by itself"
+    );
+    assert!(known.was_refused(), "the refusal is recorded");
+    drop(watcher);
+    std::fs::remove_dir_all(missing.parent().expect("the scratch folder has a parent")).ok();
+}
+
+#[test]
 fn a_folder_that_appears_later_is_watched_with_what_lies_below_it() {
     let (dir, mut watcher, changes) = read_folder_fixture("appears");
     let known = watcher.watch_as_read(&dir);
