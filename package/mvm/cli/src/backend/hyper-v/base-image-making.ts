@@ -89,7 +89,7 @@ export async function makeBase({
   /**
    File name of this base.
    */
-  const fileName = baseFileNameAt(new Date(now,),);
+  const fileName = baseFileNameAt({ madeAt: new Date(now,) },);
   /**
    Base disk path on the host.
    */

@@ -235,6 +235,7 @@ export function isStaleBase({
 },): boolean {
   return (now - Date.parse(record.madeAt,))
     > (HYPERV_BASE_LIFETIME_HOURS * (MILLISECONDS_PER_DAY / 24));
+
 }
 
 /**

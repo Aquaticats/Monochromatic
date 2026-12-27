@@ -266,11 +266,17 @@ export function makingPathOf(folder: string,): string {
 
  @example
  ```ts
- baseFileNameAt(new Date('2026-01-02T03:04:05.000Z'));
+ baseFileNameAt({ madeAt: new Date('2026-01-02T03:04:05.000Z') });
  // 'ubuntu-24.04-amd64-20260102T030405Z.vhdx'
  ```
  */
-export function baseFileNameAt(madeAt: Date, digest?: string,): string {
+export function baseFileNameAt({
+  digest,
+  madeAt,
+}: {
+  readonly madeAt: Date;
+  readonly digest?: string;
+},): string {
   /**
    ISO 8601 text of the moment.
    */
@@ -300,7 +306,19 @@ export function baseFileNameAt(madeAt: Date, digest?: string,): string {
   /**
    Digest part of the name, empty on a plain base.
    */
-  const digestPart = ((digest === undefined) || (digest === '')) ? '' : `-${digest.slice(0, 12,)}`;
+  /**
+   Characters of a recipe digest the base file name keeps.
+   */
+  const DIGEST_NAME_LENGTH = 12;
+  /**
+   Digest part of the name, empty on a plain base.
+   */
+  const digestPart = ((digest === undefined) || (digest === ''))
+    ? ''
+    : `-${digest.slice(
+      0,
+      DIGEST_NAME_LENGTH,
+    )}`;
   return `${HYPERV_BASE_FILE_PREFIX}-${day}T${clock}Z${digestPart}${HYPERV_BASE_FILE_SUFFIX}`;
 }
 

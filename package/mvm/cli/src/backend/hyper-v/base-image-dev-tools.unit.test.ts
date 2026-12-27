@@ -39,16 +39,16 @@ await describe({
   children: [
     it({
       name: 'names a dev-tools base with its recipe digest and keeps a plain name without one',
-      fn: () => {
-        expect(baseFileNameAt(MADE_AT,),)
+      fn: async () => {
+        expect(baseFileNameAt({ madeAt: MADE_AT }),)
           .toBe('ubuntu-24.04-amd64-20260102T030405Z.vhdx',);
-        expect(baseFileNameAt(MADE_AT, DIGEST,),)
+        expect(baseFileNameAt({ digest: DIGEST, madeAt: MADE_AT }),)
           .toBe('ubuntu-24.04-amd64-20260102T030405Z-0123456789ab.vhdx',);
       },
     },),
     it({
       name: 'renews a base one day or more old',
-      fn: () => {
+      fn: async () => {
         /**
          Record of a base made at the fixed moment.
          */
@@ -70,7 +70,7 @@ await describe({
     },),
     it({
       name: 'writes the shared recipe through the seed, clears traces and powers off',
-      fn: () => {
+      fn: async () => {
         /**
          Cloud-init user-data one bake writes.
          */
@@ -98,7 +98,7 @@ await describe({
     },),
     it({
       name: 'makes the bake machine directly on a copied 50 GB disk',
-      fn: () => {
+      fn: async () => {
         /**
          Create script one bake runs.
          */
@@ -117,7 +117,7 @@ await describe({
     },),
     it({
       name: 'reads a bake machine state, its base length and prints the digest name',
-      fn: () => {
+      fn: async () => {
         expect(bakeMachineStateScript({ machineId: 'id', },),).toContain('OFF',);
         expect(baseLengthScript({ file: String.raw`C:\b\a.vhdx`, },),).toContain('Length',);
       },

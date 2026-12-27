@@ -675,7 +675,7 @@ await describe({
            Digest of the recipe this checkout makes.
            */
           const digest = await hyperVBaseDigestOf();
-          if (digest === undefined)
+          if ((typeof digest) === 'symbol')
             throw new Error('the worktree holds no lock digest',);
           /**
            Base folder of the stand-in host.
@@ -745,7 +745,7 @@ await describe({
            Digest of the recipe this checkout makes.
            */
           const digest = await hyperVBaseDigestOf();
-          if (digest === undefined)
+          if ((typeof digest) === 'symbol')
             throw new Error('the worktree holds no lock digest',);
           /**
            Base folder of the stand-in host.

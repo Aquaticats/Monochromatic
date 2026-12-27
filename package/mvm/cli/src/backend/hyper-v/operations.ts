@@ -7,6 +7,7 @@
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type {
   Backend,
@@ -37,14 +38,18 @@ import {
 import { hyperVBaseOf, } from './base-image.ts';
 import {
   bakeHyperVDevToolsBase,
+} from './base-image-bake-on-host.ts';
+import {
   HYPER_V_BASE_BAKE_HOST_ENV,
-} from './base-image-dev-tools.ts';
+} from './base-image-bake-on-host-start.ts';
 import {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
   parseCutOffCreateOutcome,
 } from './cut-off-create.ts';
 import { powerShellSingleQuoted, } from './maker-identity.ts';
+
+const l = tagged({ tag: 'mvm', },);
 
 //region Constants
 

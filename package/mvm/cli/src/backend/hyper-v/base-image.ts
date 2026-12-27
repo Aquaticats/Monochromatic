@@ -30,9 +30,13 @@ import {
   type FoundBase,
 } from './base-image-facts.ts';
 import {
+  hyperVBaseBakeNote,
   hyperVBaseDigestOf,
+} from './base-image-dev-tools-recipe.ts';
+import {
   startHyperVDevToolsBaseBake,
-} from './base-image-dev-tools.ts';
+} from './base-image-bake-on-host-start.ts';
+import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import {
   isStaleBase,
   isWholeBase,
@@ -235,7 +239,7 @@ export async function hyperVBaseOf({
    @param current - the base this call answers with
    */
   async function startBakeWhenNeeded(current: FoundBase,): Promise<void> {
-    if (digest === undefined)
+    if (digest === NO_LOCK_ROOT)
       return;
     if ((current.record?.digest === digest)
       && (!isStaleBase({
@@ -253,9 +257,12 @@ export async function hyperVBaseOf({
         l,
       },),
     },);
-    onLine(`no fresh Hyper-V dev-tools base for recipe digest ${digest} stands on host ${alias}, so this call uses ${current.fileName} and ${
-      started ? `started a dev-tools base bake in the background unit ${'mvm-hyper-v-dev-tools-base-bake'}.service` : 'could not start a dev-tools base bake'
-    }`,);
+    onLine(hyperVBaseBakeNote({
+      alias,
+      current: current.fileName,
+      digest,
+      started,
+    },),);
   }
   if ((newest?.record !== undefined)
     && (!isStaleBase({
@@ -263,7 +270,7 @@ export async function hyperVBaseOf({
       record: newest.record,
     },))) {
     await startBakeWhenNeeded(newest,);
-    if ((digest !== undefined) && (newest.record.digest === digest) && (whole.length > 1)) {
+    if ((digest !== NO_LOCK_ROOT) && (newest.record.digest === digest) && (whole.length > 1)) {
       await removeOldBases({
         alias,
         fresh: newest.fileName,
@@ -274,7 +281,7 @@ export async function hyperVBaseOf({
     }
     return newest.path;
   }
-  if ((newest?.record !== undefined) && (digest !== undefined)) {
+  if ((newest?.record !== undefined) && (digest !== NO_LOCK_ROOT)) {
     await startBakeWhenNeeded(newest,);
     return newest.path;
   }

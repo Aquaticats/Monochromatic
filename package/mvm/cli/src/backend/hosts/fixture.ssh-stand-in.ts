@@ -2213,6 +2213,7 @@ async function runPowerShellScript({
       memoryGiB: 4,
       name,
       networkAdapter: true,
+      parentPath: '',
       state: 'Off',
       vcpus: 4,
     },);

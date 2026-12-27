@@ -50,20 +50,30 @@ export {
 } from './base-image.ts';
 export {
   bakeHyperVDevToolsBase,
-  bakeMachineCreateScript,
-  bakeMachineStateScript,
-  baseBakeSeedBytes,
-  baseBakeUserData,
-  baseLengthScript,
+} from './base-image-bake-on-host.ts';
+export {
   HYPER_V_BASE_BAKE_HOST_ENV,
   HYPER_V_BASE_BAKE_START_ENV,
   HYPER_V_BASE_BAKE_UNIT,
+  startHyperVDevToolsBaseBake,
+} from './base-image-bake-on-host-start.ts';
+export {
+  hyperVBaseBakeNote,
   hyperVBaseDigestOf,
   hyperVBaseRecipeOf,
-  startHyperVDevToolsBaseBake,
-} from './base-image-dev-tools.ts';
+} from './base-image-dev-tools-recipe.ts';
+export {
+  baseBakeSeedBytes,
+  baseBakeUserData,
+} from './base-image-dev-tools-seed.ts';
+export {
+  bakeMachineCreateScript,
+  bakeMachineStateScript,
+  baseLengthScript,
+} from './base-image-dev-tools-scripts.ts';
 export {
   hashBaseOnHost,
+  isStaleBase,
   markReadOnlyOnHost,
 } from './base-image-host.ts';
 export {

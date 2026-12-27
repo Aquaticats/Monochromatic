@@ -2,10 +2,19 @@
  Copying a converted VHDX to a Hyper-V host over scp.
  */
 
+import {
+  mkdir,
+  mkdtemp,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import nanoSpawn, { SubprocessError, } from 'nano-spawn';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { CACHE_DIR, } from '../../config.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
 import { HOST_SCP_COMMAND_ENV, } from './base-image-facts.ts';
 import { hostKeptOptions, } from '../hosts/ssh-command.ts';
@@ -133,6 +142,71 @@ export async function uploadBaseFile({
     throw new Error(
       `copying the Hyper-V base to host ${alias} failed with status ${String(error.exitCode ?? 'none',)}${detail === '' ? '' : `: ${detail}`}`,
       { cause: error, },
+    );
+  }
+}
+
+/**
+ Writes bytes to one file on a host, through a temporary local file and scp.
+
+ @param alias - SSH alias of the host
+
+ @param path - file path on the host
+
+ @param bytes - file content
+ */
+export async function writeHostBytes({
+  alias,
+  bytes,
+  path,
+}: {
+  readonly alias: string;
+  readonly path: string;
+  readonly bytes: Uint8Array;
+},): Promise<void> {
+  await mkdir(
+    join(
+      CACHE_DIR,
+      'hyper-v-uploads',
+    ),
+    { recursive: true, },
+  );
+  /**
+   Scratch folder of this upload.
+   */
+  const folder = await mkdtemp(join(
+    CACHE_DIR,
+    'hyper-v-uploads',
+    'upload-',
+  ),);
+  try {
+    /**
+     Local file holding the bytes.
+     */
+    const localPath = join(
+      folder,
+      'file.bin',
+    );
+    await writeFile(
+      localPath,
+      bytes,
+    );
+    await uploadBaseFile({
+      alias,
+      localPath,
+      remotePath: path.replaceAll(
+        '\\',
+        '/',
+      ),
+    },);
+  }
+  finally {
+    await rm(
+      folder,
+      {
+        force: true,
+        recursive: true,
+      },
     );
   }
 }
