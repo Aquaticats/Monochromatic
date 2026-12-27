@@ -72,27 +72,27 @@ export function stoppedAt(at: number,): ReadResult<never> {
 /**
  The characters that hold two pieces of a declaration apart without saying anything.
  */
-export const BLANKS = ' \t\r\n';
+export const BLANKS: string = ' \t\r\n';
 
 /**
  The characters that open a level of a declaration.
  */
-export const OPENING = '([{';
+export const OPENING: string = '([{';
 
 /**
  The characters that close one.
  */
-export const CLOSING = ')]}';
+export const CLOSING: string = ')]}';
 
 /**
  The characters a word may start with.
  */
-export const WORD_STARTS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_';
+export const WORD_STARTS: string = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_';
 
 /**
  The characters a word may hold.
  */
-export const WORD_CHARACTERS = `${WORD_STARTS}0123456789`;
+export const WORD_CHARACTERS: string = `${WORD_STARTS}0123456789`;
 
 /**
  The characters the folder of an address may hold.
@@ -107,7 +107,7 @@ const TARGET_CHARACTERS = `${WORD_CHARACTERS}.-`;
 /**
  How many quotes open and close a string of many lines.
  */
-export const LONG_QUOTES = 3;
+export const LONG_QUOTES: number = 3;
 
 //endregion The characters the reader tells apart
 

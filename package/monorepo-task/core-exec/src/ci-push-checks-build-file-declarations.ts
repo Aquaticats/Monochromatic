@@ -32,7 +32,10 @@ import {
 import {
   assignmentAt,
 } from './ci-push-checks-build-file-variables.ts';
-import type { BuildVariable, } from './ci-push-checks-build-file-value-syntax.ts';
+import {
+  RESERVED_WORDS,
+  type BuildVariable,
+} from './ci-push-checks-build-file-value-syntax.ts';
 
 export {
   folderAddressesIn,
@@ -391,6 +394,17 @@ export function buildDeclarationsOf(text: string,): BuildDeclarationsRead {
       set: WORD_CHARACTERS,
     },);
     /**
+     The first word.
+     */
+    const word = text.slice(
+      walk.at,
+      wordEnd,
+    );
+    if (RESERVED_WORDS.includes(word,)) return failureAt({
+      text,
+      at: walk.at,
+    },);
+    /**
      Where the next non-blank character stands.
      */
     const after = endOfRun({
@@ -432,10 +446,7 @@ export function buildDeclarationsOf(text: string,): BuildDeclarationsRead {
         at: read.at,
       },);
       variables.set(
-        text.slice(
-          walk.at,
-          wordEnd,
-        ),
+        word,
         read.value
           .variable,
       );
