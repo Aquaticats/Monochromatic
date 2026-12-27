@@ -409,6 +409,27 @@ export async function giveControlGroup({
     }
     /* oxlint-enable eslint/no-await-in-loop */
   }
+  /**
+   The world-writable mode a control-group folder gets when a container runtime creates one: libraries such as crun
+   make the folders with mode 0755, and a child created in an unwritable parent cannot be entered so its controller
+   files read empty.
+   */
+  const groupFolderMode = '0777';
+  for (const group of [
+    jobGroup,
+    workerGroup,
+  ]) {
+    /* oxlint-disable eslint/no-await-in-loop -- the two folders are given the same mode in one step each. */
+    await asRoot({
+      file: 'chmod',
+      args: [
+        groupFolderMode,
+        group,
+      ],
+      cwd,
+    },);
+    /* oxlint-enable eslint/no-await-in-loop */
+  }
   say(`namespace-machine-setup: moved this job's processes into the control group ${workerGroup}, with controllers ${JOB_CONTROLLERS.join(' ',)} turned on for the job's group ${jobGroup}`,);
 }
 
