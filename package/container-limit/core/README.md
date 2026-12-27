@@ -149,11 +149,11 @@ still lists by the program name it holds,
 and its entry here says by hand what it does with the tool.
 
 No Rust source of this repository starts a container today:
-`package/podman/lean/src/podman_real.rs` runs `podman images`,
+`package/podman-shadow/cli/src/lean/podman_real.rs` runs `podman images`,
 `ps`,
 `rmi`,
 `volume ls` and `volume rm` through a command whose program and arguments its callers hand it;
-`package/podman/lean/src/podman_real_tests.rs` writes a stand-in program named `podman`
+`package/podman-shadow/cli/src/lean/podman_real_tests.rs` writes a stand-in program named `podman`
 in a scratch folder under the build directory and runs `podman image inspect` through it;
 and the other Rust sources that name the tool do so in prose,
 in a sample source line,
