@@ -428,7 +428,14 @@ pub fn run_shell(
     prelude: &str,
     commands: &str,
 ) -> String {
-    return run_shell_from(fixture, shell, &fixture.outside, extra_env, prelude, commands);
+    return run_shell_from(
+        fixture,
+        shell,
+        &fixture.outside,
+        extra_env,
+        prelude,
+        commands,
+    );
 }
 
 /// What:
@@ -449,13 +456,7 @@ pub fn run_shell_from(
     commands: &str,
 ) -> String {
     return run_shell_arm_from(
-        fixture,
-        shell,
-        start_dir,
-        extra_env,
-        prelude,
-        commands,
-        true,
+        fixture, shell, start_dir, extra_env, prelude, commands, true,
     );
 }
 

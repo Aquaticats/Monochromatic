@@ -90,15 +90,16 @@ const SHELLS: [&str; 3] = ["bash", "zsh", "fish"];
 /// ```ts
 /// function printRecord(shell: string, label: string): string { ... }
 /// ```
-fn print_record(shell: &str, label: &str) -> String {
+fn print_record(
+    shell: &str,
+    label: &str,
+) -> String {
     if shell == "fish" {
         return format!(
             "set --query CHROMAPM_FOLDERS_ON_PATH; and echo \"@@\"RECORD_{label}:(string join : -- $CHROMAPM_FOLDERS_ON_PATH); or echo \"@@\"RECORD_{label}:unset"
         );
     }
-    return format!(
-        "echo \"@@\"RECORD_{label}:\"${{CHROMAPM_FOLDERS_ON_PATH-unset}}\""
-    );
+    return format!("echo \"@@\"RECORD_{label}:\"${{CHROMAPM_FOLDERS_ON_PATH-unset}}\"");
 }
 
 /// What:
@@ -110,7 +111,10 @@ fn print_record(shell: &str, label: &str) -> String {
 /// ```ts
 /// function printedRecord(output: string, label: string): string { ... }
 /// ```
-fn printed_record(output: &str, label: &str) -> String {
+fn printed_record(
+    output: &str,
+    label: &str,
+) -> String {
     let marker: String = format!("@@RECORD_{label}:");
     let start: usize = match output.find(&marker) {
         Some(index) => index,
@@ -280,7 +284,8 @@ fn a_worktrees_own_list_counts_and_the_outer_one_does_not() {
     shell_hooks::write_allowed_copy(&fixture.state, &inner);
     let bare = fixture.project.join("worktree-without-a-list");
     fs::create_dir_all(bare.join("sub")).expect("make a folder inside the empty worktree");
-    fs::write(bare.join(".git"), "gitdir: somewhere\n").expect("write the empty worktree's git file");
+    fs::write(bare.join(".git"), "gitdir: somewhere\n")
+        .expect("write the empty worktree's git file");
     let inner_sub = inner.join("sub").display().to_string();
     let bare_sub = bare.join("sub").display().to_string();
     let outer = fixture.project.display().to_string();
@@ -949,9 +954,7 @@ fn a_fish_shell_starts_an_agent_bash_that_follows_the_record_into_a_worktree() {
         "@@TOOL:shadow-pnpm",
     );
     shell_hooks::write_executable(
-        &fixture
-            .project
-            .join(".cache/cargo-shadow-bin/cargo"),
+        &fixture.project.join(".cache/cargo-shadow-bin/cargo"),
         "@@TOOL:shadow-cargo",
     );
     shell_hooks::write_executable(
@@ -964,11 +967,8 @@ fn a_fish_shell_starts_an_agent_bash_that_follows_the_record_into_a_worktree() {
     fs::create_dir_all(inner.join(".cache/cargo-shadow-bin"))
         .expect("make the worktree shadow folder");
     fs::write(inner.join(".git"), "gitdir: somewhere\n").expect("write the worktree git file");
-    fs::write(
-        inner.join(".chromapm/environment.list"),
-        "inner-scripts\n",
-    )
-    .expect("write the worktree list");
+    fs::write(inner.join(".chromapm/environment.list"), "inner-scripts\n")
+        .expect("write the worktree list");
     shell_hooks::write_allowed_copy(&fixture.state, &inner);
     shell_hooks::write_executable(
         &inner.join(".cache/cargo-shadow-bin/cargo"),
@@ -1102,8 +1102,7 @@ fn each_shell_exports_the_added_folders_and_clears_the_record_on_leaving() {
     for shell in SHELLS {
         let in_record: String = print_record(shell, "IN");
         let out_record: String = print_record(shell, "OUT");
-        let commands: String =
-            format!("cd {project}\n{in_record}\ncd {outside}\n{out_record}\n");
+        let commands: String = format!("cd {project}\n{in_record}\ncd {outside}\n{out_record}\n");
         let output: String = shell_hooks::run_shell(&fixture, shell, &[], "", &commands);
         assert_eq!(
             printed_record(&output, "IN"),
@@ -1153,9 +1152,8 @@ fn a_shell_started_inside_a_checkout_adopts_the_record_and_ignores_missing_folde
         let start_record: String = print_record(shell, "START");
         let left_path: String = shell_hooks::print_path(shell, "LEFT");
         let left_record: String = print_record(shell, "LEFT");
-        let commands: String = format!(
-            "{start_path}\n{start_record}\ncd {outside}\n{left_path}\n{left_record}\n"
-        );
+        let commands: String =
+            format!("{start_path}\n{start_record}\ncd {outside}\n{left_path}\n{left_record}\n");
         let output: String = shell_hooks::run_shell_from(
             &fixture,
             shell,
@@ -1276,7 +1274,8 @@ fn a_shell_started_outside_removes_the_folders_an_inherited_record_names() {
 /// ```
 #[test]
 fn agent_shadow_folders_already_on_path_still_stand_first() {
-    let list: &str = "scripts\n.cache/search-shadow-bin\n.cache/pnpm-shadow-bin\n.cache/cargo-shadow-bin\n";
+    let list: &str =
+        "scripts\n.cache/search-shadow-bin\n.cache/pnpm-shadow-bin\n.cache/cargo-shadow-bin\n";
     let fixture = shell_hooks::fixture(list, true);
     for relative in [
         ".cache/search-shadow-bin",
@@ -1504,7 +1503,12 @@ fn bash_wraps_the_persons_directory_functions_once() {
         1,
         "the person's popd did not run once:\n{output}"
     );
-    for marker in ["@@FIRST_CD_OK", "@@FIRST_PUSHD_OK", "@@FIRST_GONE", "@@SECOND_CD_OK"] {
+    for marker in [
+        "@@FIRST_CD_OK",
+        "@@FIRST_PUSHD_OK",
+        "@@FIRST_GONE",
+        "@@SECOND_CD_OK",
+    ] {
         assert!(
             output.contains(marker),
             "{marker} was not reached through the person's functions:\n{output}"
@@ -1592,8 +1596,7 @@ fi
          cd {outside}\n\
          command -v project-tool || echo \"@@\"AFTER_GONE\n"
     );
-    let after_output: String =
-        shell_hooks::run_shell(&fixture, "bash", &[], "", &after_commands);
+    let after_output: String = shell_hooks::run_shell(&fixture, "bash", &[], "", &after_commands);
     assert_eq!(
         after_output.matches("@@SECOND_HOOK").count(),
         2,
