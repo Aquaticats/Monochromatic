@@ -1094,8 +1094,8 @@ fn the_line_init_every_shell_writes_loads_in_real_pwsh() {
     assert!(written.contains("async-prompt init pwsh"), "{written}");
     let mut pwsh: InteractivePwsh = scratch.start_pwsh(120);
     pwsh.wait_for_bytes(
-        "hook prompt from the start file",
-        WORK_FOLDER_NAME.as_bytes(),
+        "hook prompt character from the start file",
+        "❯".as_bytes(),
         Duration::from_secs(10),
     );
     let _output: Vec<u8> = pwsh.finish();
