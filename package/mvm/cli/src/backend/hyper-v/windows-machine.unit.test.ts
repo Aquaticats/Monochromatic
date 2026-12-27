@@ -478,6 +478,21 @@ await describe({
       timeout: 60_000,
     },),
     it({
+      name: 'opens a guest script over a pipe without redirecting its input or output to files',
+      fn: async () => {
+        const host = windowsGuestHostScript({
+          credentialsPath: String.raw`C:\ProgramData\mvm\base\windows-credentials.json`,
+          innerScript: 'exit 0',
+        },);
+        expect(host,).not.toContain('Start-Process',);
+        expect(host,).not.toContain('RedirectStandard',);
+        expect(host,).not.toContain('GetTempFileName',);
+        expect(host,).toContain('| & powershell.exe',);
+        expect(host,).toContain('if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }',);
+      },
+      timeout: 60_000,
+    },),
+    it({
       name: 'asks the Hyper-V management service for a thumbnail, has Windows write the PNG with System.Drawing, and checks the PNG ends as a whole file',
       fn: async () => {
         const script = hyperVScreenScript({

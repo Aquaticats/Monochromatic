@@ -172,6 +172,7 @@ function envOf({
       'scp-calls.log',
     ),
     MVM_FAKE_SSH_DIR: state,
+    MVM_HYPER_V_WINDOWS_BASE_BAKE_START: '0',
     MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
@@ -233,6 +234,7 @@ async function worldOf(options: {
   readonly buildFailAt?: string;
   readonly directMode?: string;
   readonly hashDelayMs?: number;
+  readonly windowsNativeStderr?: string;
   readonly windowsIsoSource?: string;
 } = {},): Promise<{
   readonly root: string;
@@ -335,7 +337,7 @@ await describe({
       name: 'names the base after its moment with its own prefix',
       fn: async () => {
         const madeAt = new Date('2026-01-02T03:04:05.000Z',);
-        expect(baseFileNameAtWindows(madeAt,),)
+        expect(baseFileNameAtWindows({ madeAt, },),)
           .toBe('windows-server-2025-eval-20260102T030405Z.vhdx',);
       },
       timeout: 60_000,
@@ -675,6 +677,26 @@ await describe({
   name: 'windows base maker',
   concurrency: 1,
   children: [
+    ...['iso', 'rights', 'credentials',].map(function nativeStderrCase(nativeStderr,) {
+      return it({
+        name: `mends native standard error in the ${nativeStderr} script and still makes the base`,
+        fn: async () => {
+          const source = await isoSource();
+          const { root, state, } = await worldOf({
+            windowsIsoSource: source,
+            windowsNativeStderr: nativeStderr,
+          },);
+          await withEnv(envOf({ root, state, },), async () => {
+            const made = await windowsBaseOf({
+              host: HOST_ENTRY,
+              onLine: function ignore() {},
+            },);
+            expect(made,).toContain('windows-server-2025-eval-',);
+          },);
+        },
+        timeout: 60_000,
+      },);
+    },),
     it({
       name: 'makes a base once, keeps the ISO and closes the credentials file, then answers without work',
       fn: async () => {
@@ -747,7 +769,7 @@ await describe({
       timeout: 60_000,
     },),
     it({
-      name: 'renews a base older than 30 days and removes the old disk',
+      name: 'uses a base older than 30 days meanwhile and says a renewal starts beside it',
       fn: async () => {
         const source = await isoSource();
         const {
@@ -772,11 +794,17 @@ await describe({
             record.madeAt = new Date(Date.now() - (31 * MS_PER_DAY),)
               .toISOString();
             await writeFile(`${first}.json`, JSON.stringify(record,),);
+            const lines: string[] = [];
             const second = await windowsBaseOf({
               host: HOST_ENTRY,
-              onLine: function ignore() {},
+              onLine: function collect(line,) {
+                lines.push(line,);
+              },
             },);
-            expect(second,).not.toBe(first,);
+            expect(second,).toBe(first,);
+            expect(lines.some(function note(line,) {
+              return line.startsWith('no fresh Hyper-V Windows dev-tools base',);
+            },),).toBe(true,);
             const entries = await readdir(baseFolder,);
             const disks = entries.filter(function disk(name,) {
               return name.endsWith('.vhdx',);
