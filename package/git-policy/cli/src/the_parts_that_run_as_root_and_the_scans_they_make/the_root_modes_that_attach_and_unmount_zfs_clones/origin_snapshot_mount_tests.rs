@@ -1448,6 +1448,14 @@ fn a_refusal_whose_folders_cannot_be_made_is_filed_in_the_clone_results_folder()
     let said: String = receipt.said.unwrap_or_default();
     assert!(said.contains("cannot be made"), "{said}");
     assert!(
+        !said.contains("Open {"),
+        "no Rust debug form reaches the person: {said}"
+    );
+    assert!(
+        said.contains("could not be made or opened"),
+        "the refusal's own message is used: {said}"
+    );
+    assert!(
         said.contains("origin-snapshots"),
         "the path that failed is named: {said}"
     );

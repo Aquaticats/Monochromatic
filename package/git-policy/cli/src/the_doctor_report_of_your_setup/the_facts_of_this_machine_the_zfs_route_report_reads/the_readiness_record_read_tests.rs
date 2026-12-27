@@ -102,6 +102,33 @@ fn a_published_record_answers_its_boot_and_its_states() {
     assert_eq!(sweep, SweepState::Finished.word());
 }
 
+/// A v1 record as alpha.148 wrote it is read by the new doctor,
+/// with no separate folders record saying plainly that root does not say.
+#[test]
+fn alpha_148s_record_is_read_with_the_root_half_unsaid() {
+    let reader: ReadinessFile = the_reader("readiness-alpha-148");
+    let text: String = format!(
+        "v1\nkind clone-mount-readiness\nboot {LIVE_BOOT}\npool ready zpcachyos\ncheckout ready {}\nsweep finished none\ntime 2026-11-27T00:00:00+00:00\n",
+        control_home("user", "Monochromatic")
+    );
+    write_a_record(reader.record().as_path(), text.as_str());
+    let ReadinessFacts::Read {
+        boot,
+        pool,
+        checkout,
+        folders,
+        sweep,
+    } = the_readiness_facts(&reader)
+    else {
+        panic!("alpha.148's record is read by the new reader");
+    };
+    assert_eq!(boot, LIVE_BOOT);
+    assert_eq!(pool, ReadyState::Ready);
+    assert_eq!(checkout, ReadyState::Ready);
+    assert_eq!(sweep, "finished");
+    assert_eq!(folders, FoldersFacts::Unsaid);
+}
+
 /// What:
 ///  A folder with no record answers an absence naming the file,
 ///  and a record no reader accepts answers unknown naming the folder.
