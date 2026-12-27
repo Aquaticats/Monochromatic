@@ -6,7 +6,7 @@
 //! on two processors with eight tests at once,
 //! waits of five and of sixty seconds ended before the work they waited for did.
 //! A test that checks that nothing comes has a short wait of its own.
-//! The decision is D184 in `design/decisions.md`.
+//! The decision is D184 in `package/music-player/design/decisions.md`.
 
 /// The length of a time.
 /// What:
@@ -33,4 +33,4 @@ use std::time::Duration;
 /// ```ts
 /// export const A_HANG = 300_000; // milliseconds
 /// ```
-pub const A_HANG: Duration = Duration::from_secs(300);
+pub(crate) const A_HANG: Duration = Duration::from_secs(300);
