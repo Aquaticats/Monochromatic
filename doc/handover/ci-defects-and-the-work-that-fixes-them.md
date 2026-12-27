@@ -110,6 +110,8 @@ Being worked on:
   Red after the mends of that day,
   each with a session that has it:
   the Hyper-V tests of `mvm`,
+  which take several times as long since the merges between 05:18 and 06:41 of that day
+  (`perf/mvm-cli-the-hyper-v-commands-are-as-quick-as-before`),
   `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
   the speed test of `putting-a-hook-into-every-shell/core-rust`,
   and the owner's new lint rules.
@@ -122,19 +124,21 @@ Being worked on:
   (`fix/music-player-the-film-stretch-test-decides-by-state`).
 - **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
   for the cases whose code or test changed.
-  The first nightly run (52099269565) went over all 580 cases in 40 to 72 minutes a leg:
-  527 passed and 53 are red.
-  33 of those name a test that fits several and two a text their test no longer prints
-  (`fix/ide-app-a-guard-case-names-one-test`),
-  17 hover cases have a test that is red with the safeguard in place
-  (`fix/ide-app-the-hover-guard-cases-start-from-a-green-test`),
-  and the test of grapheme snapping stays green without it
-  (`fix/ide-app-the-grapheme-snap-safeguard-has-a-test-that-notices`).
-  Issue 1023 gets the answer when they have landed.
-- **The nightly run takes nearly all of GitHub's machines**:
-  19 of 20 on 2026-12-27,
-  while branch checks and releases waited.
-  `perf/push-checks-the-nightly-run-leaves-machines-to-who-waits` bounds it to 12.
+  The first nightly run (52099269565) went over all 580 cases in 40 to 72 minutes a leg and found 53 red.
+  Their mends are on `main` since 2026-12-27T09:41-05:00:
+  the script counted a test twice that starts itself again (33 cases),
+  the scripts did not build a server their window tests start (17),
+  two texts were old,
+  and one safeguard had no test that noticed its absence.
+  What is open:
+  the nightly run of 2026-12-28 has to pass them,
+  then issue 1023 gets its answer.
+- **The nightly run holds at most 12 of GitHub's 20 machines** since 2026-12-27T09:31-05:00;
+  before that it held 19 while branch checks and releases waited.
+  What is open:
+  the peak and the length of its first run,
+  on 2026-12-28 at about 11:07 UTC.
+  The simulation says 12 machines and 200 minutes.
 - **`package/agent-wall/cli` lacks part of what the checks of its kind need.**
   Its type check,
   Clippy target and format are on `main` since 2026-12-27T08:54-05:00.
