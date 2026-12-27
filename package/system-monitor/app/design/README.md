@@ -82,6 +82,16 @@ Quoted from the chat:
     beyond "Only size and maximized",
     and no longer does.
 
+  - Whether clocks should turn red,
+    which they do most of the time,
+    after Claude had called a clock at its maximum good news:
+    "As it is.
+    And - " where reaching the maximum is good news." - not necessarily.
+    It sometimes means you've reached the limits of your current hardware."
+  - Titles that were cut in a graph of the first size:
+    ""Board temp" and "Board fans" (Recommended)".
+    The box beside the pointer still says "motherboard".
+
 Everything below is **Written by Claude** and open to the owner's veto.
 
 ## The red line
