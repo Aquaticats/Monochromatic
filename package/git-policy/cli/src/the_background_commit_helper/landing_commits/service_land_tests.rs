@@ -5886,10 +5886,7 @@ fn a_second_commit_of_an_unborn_branch_that_names_one_file_keeps_the_first_file(
     let mut second: CommitRequest = built_request(&world, "second", "second.txt", &[]);
     std::fs::write(world.repo.join("root.txt"), b"root\n").expect("root file");
     std::fs::write(world.repo.join("second.txt"), b"second\n").expect("second file");
-    git(
-        world.repo.as_path(),
-        &["add", "--", "second.txt"],
-    );
+    git(world.repo.as_path(), &["add", "--", "second.txt"]);
     let tree: String = git_text(world.repo.as_path(), &["write-tree"]);
     git(world.repo.as_path(), &["reset", "--quiet"]);
     second.commit = Some(git_text(

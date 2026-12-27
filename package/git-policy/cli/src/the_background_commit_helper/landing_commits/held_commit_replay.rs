@@ -287,15 +287,9 @@ pub fn onto(
             }
         }
         let capture: u64 = held.captures.get(position).copied().unwrap_or(0);
-        let merge_base: String = if is_zero_object(held.old.as_str())
-            && is_zero_object(base.as_str())
-        {
-            head.clone()
-        } else {
-            match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), &mut member_paths, capture, message_folder.path()) {
+        let merge_base: String = match crate::the_background_commit_helper::landing_commits::held_commit_base_behind::merge_base_for(git, held, base.as_str(), prepared.as_str(), &mut member_paths, capture, message_folder.path()) {
                 Ok(tree) => tree,
                 Err(because) => return Replay::Cannot { because },
-            }
         };
         let merged: String = match merged_tree(
             git,
