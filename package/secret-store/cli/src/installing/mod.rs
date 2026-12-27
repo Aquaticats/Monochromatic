@@ -12,6 +12,7 @@
 //! - `whether_sudo_asks.rs`
 //! - `certificates_on_disk.rs`
 //! - `files_of_a_person.rs`
+//! - `files_for_containers.rs`
 //! - `how_master_keys_are_locked.rs`
 //! - `locking_a_master_key.rs`
 //! - `master_keys_for_the_service_and_bios_update.rs`
@@ -27,6 +28,7 @@
 //! export * from './whether_sudo_asks';
 //! export * from './certificates_on_disk';
 //! export * from './files_of_a_person';
+//! export * from './files_for_containers';
 //! export * from './how_master_keys_are_locked';
 //! export * from './locking_a_master_key';
 //! export * from './master_keys_for_the_service_and_bios_update';
@@ -50,6 +52,9 @@ pub mod certificates_on_disk;
 
 /// The folder of a person and what the administrator keeps about it.
 pub mod files_of_a_person;
+
+/// The hook and the link for builds that containers use.
+pub mod files_for_containers;
 
 /// How master keys are locked to this computer and what a weaker lock means.
 pub mod how_master_keys_are_locked;

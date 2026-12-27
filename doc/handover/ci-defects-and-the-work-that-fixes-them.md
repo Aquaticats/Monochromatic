@@ -90,16 +90,10 @@ Being worked on:
   that failed by itself.
 - **Lint and inspection tasks that no job runs** (issue 1023):
   21 inspections of `ide/app` use a container or a window,
-  and none can go into a job as it is
+  and none could go into a job as it was
   ([what each did, and what to try next][inspections-that-can-run-in-the-push-checks]).
-  The guard inspections among them find every safeguard again since 2026-12-27,
-  and a test on every push keeps it so;
-  no job runs the inspections themselves,
-  and `feat/monorepo-task-core-exec-the-guard-inspections-run-at-night-for-what-changed`
-  lets a nightly check run the cases whose code or test changed.
-  Decided by Claude on 2026-12-27,
-  open to the owner's veto:
-  a full pass over its 580 cases takes about four hours of machine time.
+  Eleven of them are the guard inspections,
+  which a nightly check runs now.
 - **The Android job's longest leg** is the app's own unit tests
   ([where the time goes](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
   Since 2026-12-27 the job neither builds nor checks the app's Rust part again while nothing in it changed,
@@ -125,12 +119,12 @@ Being worked on:
   `feat/a-product-release-runs-its-tests-on-arm64-linux-too` gives their tests a second machine;
   it lands only after a green dry run of both,
   because the player's next alpha starts by itself.
-- **The guard inspections' job reads one verdict for each case**
-  on `feat/monorepo-task-core-exec-the-guard-job-reads-one-verdict-for-each-case`,
-  and the scripts give them on
-  `feat/monorepo-task-core-exec-the-guard-inspections-run-at-night-for-what-changed`;
-  both land together after a planted fault and one pass over all cases.
-
+- **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
+  for the cases whose code or test changed.
+  A planted fault turned exactly its own case red (run 52093423000).
+  The first nightly run has no record and goes over all 580 cases:
+  its red cases are to be read and mended,
+  and issue 1023 gets the answer.
 ## Main is red and does not say why
 
 - **Two container tests have no measured time**:

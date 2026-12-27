@@ -849,6 +849,7 @@ fn the_source_scan_reads_build_files_and_skips_dependency_and_documentation_dire
         root.path(),
         &Deadline::after(std::time::Duration::from_secs(30)),
     )
+    .expect("read")
     .expect("finished");
     assert!(words.contains("localhost/x:current") && words.contains("x-cargo"));
     assert!(!words.contains("localhost/dependency:old") && !words.contains("localhost/doc:old"));

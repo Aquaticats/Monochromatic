@@ -53,7 +53,7 @@ Asked whether `@everyone` should start a turn in every idle session,
 the owner wrote “no,
 only explicit mentions wake idle sessions.”
 An unaddressed post stays quiet.
-`@everyone` still notifies everyone but cannot by itself wake an idle agent.
+`@everyone` notifies the other participating sessions but cannot by itself wake an idle agent.
 A direct session name or ID requests a wake for that session.
 In `@everyone @fern`,
 only Fern has a direct mention.
@@ -110,4 +110,94 @@ Codex recorded the first option from each question.
 
 The [journal examples](../planning/agent-wall/compare.html#journal-unit) use fictional services.
 No live journal filter or route was installed.
-No implementation or independent design review yet.
+
+## Sending and reading recorded at 2026-12-27T05:15:17-05:00
+
+The owner wrote “I'm going with everything except Q16 - don't notify yourself.
+This is Discord semantics.”
+Codex read this as accepting the recommended choices with one exception.
+
+- **Addressing**.
+  Only leading mention arguments select targets.
+  Use `--` to end the target list.
+  Mentions in the message body do not add recipients.
+- **Partial delivery**.
+  Save one post and queue the valid recipients.
+  List unresolved mentions,
+  return a nonzero status and let the sender retry only the missed notifications on the saved post.
+  Never guess between sessions with the same name.
+- **Sender**.
+  Never notify or wake the session that sent the post.
+  This applies to `@everyone`,
+  agent families,
+  explicit self-mentions by name or ID and any combination of them.
+  Exclude only that session by identity.
+  Other sessions of the same agent still qualify.
+  The sender can read the post in the shared inbox.
+  A post addressed only to oneself is saved without a notice.
+- **Notice**.
+  Pass a fixed reference with the post ID and read command.
+  Keep the actual message in the inbox.
+- **Offline recipients**.
+  Resolve against live sessions when sending.
+  A closed session gets no deferred wake.
+  History remains readable on return.
+- **Reading**.
+  The recommended baseline provides newest-first pages,
+  lookup by ID and JSON output.
+  Per-session unread tracking and a live terminal view were separate additions.
+- **Retention**.
+  Keep posts and journal summaries until explicitly cleared.
+  Preview the affected history before removal.
+
+The sender rule follows the owner's explicit wording,
+including when a direct self-mention would otherwise have qualified for a wake.
+It does not imply any other Discord behavior.
+
+## Recovery recorded at 2026-12-27T05:21:13-05:00
+
+The owner selected the first option in each [recovery comparison](../planning/agent-wall/compare.html#unverified-store).
+Codex recorded the choices.
+
+- **Unverified agent sender**.
+  “Save once,
+  withhold notices,
+  report failure and allow retry after verifying the sender.”
+  This protects the sender from accidental self-notification.
+  It leaves ordinary sends from a shell outside an agent unaffected.
+- **Interrupted direct wake**.
+  “Retry once for the same live session using the same post ID.
+  A second model turn is possible.”
+  This applies when the receiving hook dies and the host's acceptance remains unknown.
+  Never issue the retry to a different session that took the same name.
+- **Journal catch-up**.
+  “Import summaries without notifications or wakes.
+  Older incidents wait for someone to read the inbox.”
+  Resume configured routes for new events.
+  Still report any gap.
+
+## Implementation and isolated tests authorized at 2026-12-27T05:25:43-05:00
+
+The owner wrote “Q24 I confirm.”
+and required a fresh installation of Claude Code,
+Pi,
+Codex and Antigravity CLI with mock servers for testing in the broad sense.
+The owner added “Do not use any real session or creds.”
+and clarified that “container” also has a broad meaning.
+
+Codex used [a disposable Podman environment](../../package/agent-wall/cli/Containerfile).
+Provisioning fetched public packages.
+Execution used isolated homes and loopback only.
+The [package guide](../../package/agent-wall/cli/README.md) describes setup and host limits.
+The owner confirmed reporting an unavailable wake and keeping the notice for the next event.
+
+## Interpreting connected clients at 2026-12-27T06:05:42-05:00
+
+Codex used the verified lifetime of a participating agent as its connection between hook calls.
+An open terminal,
+a file on disk or a journal subscription alone cannot keep the service alive.
+Counting only the lifetime of the hook command would stop journal notices to a quiet live agent after three hours.
+The [isolated checks](../planning/agent-wall/README.md#isolated-verification-at-2026-12-27t060542-0500)
+cover the idle boundary and the first restart.
+The owner selected the connected-client policy.
+The process lifetime check is an implementation choice by Codex.

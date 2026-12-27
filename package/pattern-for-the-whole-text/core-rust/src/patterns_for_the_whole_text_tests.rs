@@ -197,3 +197,39 @@ fn a_folder_is_a_path() {
     assert!(read("/", Kind::Folder).fits("/"));
     assert_eq!(refused("work", Kind::Folder), PatternProblem::NoFullPath);
 }
+
+/// What:
+/// The permissive reader keeps every pattern that is a regex,
+/// and says what it noticed about it.
+/// Why:
+/// A program that warns about a broad pattern still uses it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// describe('permissive reading', () => {});
+/// ```
+#[test]
+fn a_permissive_pattern_is_read_and_its_flags_reported() {
+    let broad: Pattern =
+        Pattern::read_permissive(".*", Kind::Field, "/home/a.b").expect("a regex is accepted");
+    assert!(broad.fits("anything"));
+    assert!(broad.fits("a\nb"));
+    assert!(broad.has_a_bare_dot());
+    assert!(broad.allows_any_text());
+    let filled: Pattern =
+        Pattern::read_permissive(".+", Kind::Field, "/home/a.b").expect("a regex is accepted");
+    assert!(filled.fits("something"));
+    assert!(!filled.fits(""));
+    assert!(filled.allows_any_text());
+    let narrow: Pattern =
+        Pattern::read_permissive("nbg1", Kind::Field, "/home/a.b").expect("a regex is accepted");
+    assert!(!narrow.has_a_bare_dot());
+    assert!(!narrow.allows_any_text());
+    let literal: Pattern = Pattern::read_permissive("LD_PRELOAD", Kind::Field, "/home/a.b")
+        .expect("a regex is accepted");
+    assert_eq!(literal.literal_text().as_deref(), Some("LD_PRELOAD"));
+    let wild: Pattern =
+        Pattern::read_permissive("LD_.*", Kind::Field, "/home/a.b").expect("a regex is accepted");
+    assert_eq!(wild.literal_text(), None);
+    assert!(Pattern::read_permissive("(", Kind::Field, "/home/a.b").is_err());
+}

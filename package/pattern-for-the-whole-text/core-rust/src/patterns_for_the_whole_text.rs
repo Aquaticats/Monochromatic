@@ -67,7 +67,34 @@ use regex_syntax::ast::{
 /// ```ts
 /// import { strangersCouldMatch } from './sites_that_anyone_could_own.ts';
 /// ```
-use crate::reading_the_rules::sites_that_anyone_could_own::strangers_could_match;
+use crate::sites_that_anyone_could_own::strangers_could_match;
+
+/// What:
+/// The parsed meaning of a pattern.
+/// `Hir` is that meaning after flags such as case insensitivity are applied.
+/// Why:
+/// Whether a pattern fits every text is a question about its meaning,
+/// which the written pattern alone cannot answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Hir } from 'regex-syntax';
+/// ```
+use regex_syntax::hir::Hir;
+
+/// What:
+/// The questions about every text that a pattern can fit.
+/// Why:
+/// `folder-variables check` names a value pattern such as `.*` that allows any value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { everyNonEmptyText, everyText } from './texts_a_pattern_fits.ts';
+/// ```
+use crate::texts_a_pattern_fits::{
+    every_non_empty_text,
+    every_text,
+};
 
 /// What:
 /// A pattern that was checked and is ready to be used.
@@ -87,6 +114,10 @@ pub struct Pattern {
     written: String,
     /// The same with the home folder in place of `~`.
     full: String,
+    /// Whether a dot in the written pattern stands for any character.
+    bare_dot: bool,
+    /// Whether the pattern can fit every text or every text with content.
+    any_text: bool,
 }
 
 /// What:
@@ -210,26 +241,70 @@ impl Pattern {
         kind: Kind,
         home: &str,
     ) -> Result<Pattern, PatternProblem> {
+        return Pattern::build(written, kind, home, true, true, true, false);
+    }
+
+    /// What:
+    /// Checks that a pattern is a regular expression and makes it ready.
+    /// A bare dot,
+    /// a site a stranger could own,
+    /// and a path without its top are allowed here;
+    /// the caller asks about them afterwards.
+    /// Why:
+    /// A program that only warns about a broad pattern still has to use it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function readPermissive(written: string, kind: Kind, home: string): Pattern
+    /// ```
+    pub fn read_permissive(
+        written: &str,
+        kind: Kind,
+        home: &str,
+    ) -> Result<Pattern, PatternProblem> {
+        return Pattern::build(written, kind, home, false, false, false, true);
+    }
+
+    /// What:
+    /// The shared work behind both ways of reading a pattern.
+    /// Why:
+    /// Both build the same pattern;
+    /// only the checks they refuse on differ.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function build(written: string, kind: Kind, home: string, dotChecked: boolean, strangersChecked: boolean, fullPathChecked: boolean): Pattern
+    /// ```
+    fn build(
+        written: &str,
+        kind: Kind,
+        home: &str,
+        refuse_bare_dot: bool,
+        refuse_strangers: bool,
+        require_full_path: bool,
+        dot_matches_new_line: bool,
+    ) -> Result<Pattern, PatternProblem> {
         let is_a_path: bool = matches!(kind, Kind::Program | Kind::Folder);
-        if is_a_path && !written.starts_with('/') && !written.starts_with("~/") {
+        if require_full_path && is_a_path && !written.starts_with('/') && !written.starts_with("~/")
+        {
             return Err(PatternProblem::NoFullPath);
         }
         let as_written: Ast = match Parser::new().parse(written) {
             Ok(tree) => tree,
             Err(problem) => return Err(PatternProblem::NotARegex(problem.kind().to_string())),
         };
-        if has_a_bare_dot(&as_written) {
+        let bare_dot: bool = has_a_bare_dot(&as_written);
+        if refuse_bare_dot && bare_dot {
             return Err(PatternProblem::BareDot);
         }
-        if kind == Kind::Site {
-            let meaning: regex_syntax::hir::Hir = match regex_syntax::parse(written) {
-                Ok(meaning) => meaning,
-                Err(problem) => return Err(PatternProblem::NotARegex(problem.to_string())),
-            };
-            if strangers_could_match(&meaning) {
-                return Err(PatternProblem::StrangersCouldMatch);
-            }
+        let meaning: Hir = match regex_syntax::parse(written) {
+            Ok(meaning) => meaning,
+            Err(problem) => return Err(PatternProblem::NotARegex(problem.to_string())),
+        };
+        if refuse_strangers && kind == Kind::Site && strangers_could_match(&meaning) {
+            return Err(PatternProblem::StrangersCouldMatch);
         }
+        let any_text: bool = every_text(&meaning) || every_non_empty_text(&meaning);
         // A folder is the same with and without a slash at its end.
         let written_path: &str = if kind == Kind::Folder && written.len() > 1 {
             written.trim_end_matches('/')
@@ -252,12 +327,15 @@ impl Pattern {
         };
         let built: Result<Regex, regex::Error> = RegexBuilder::new(&format!("^(?:{full})$"))
             .case_insensitive(matches!(kind, Kind::Site | Kind::Header))
+            .dot_matches_new_line(dot_matches_new_line)
             .build();
         return match built {
             Ok(regex) => Ok(Pattern {
                 regex,
                 written: written.to_owned(),
                 full,
+                bare_dot,
+                any_text,
             }),
             Err(problem) => Err(PatternProblem::NotARegex(problem.to_string())),
         };
@@ -291,6 +369,50 @@ impl Pattern {
     /// ```
     pub fn written(&self) -> &str {
         return &self.written;
+    }
+
+    /// What:
+    /// Whether a dot in the written pattern stands for any character.
+    /// Why:
+    /// `api.github.com` also fits `apixgithub.com`,
+    /// which anyone can register,
+    /// so a check warns about it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// hasABareDot(): boolean
+    /// ```
+    pub fn has_a_bare_dot(&self) -> bool {
+        return self.bare_dot;
+    }
+
+    /// What:
+    /// Whether the pattern fits every text or every text that is not empty.
+    /// Why:
+    /// `.*` allows any value,
+    /// and a person should be told that the line allows more than it seems.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// allowsAnyText(): boolean
+    /// ```
+    pub fn allows_any_text(&self) -> bool {
+        return self.any_text;
+    }
+
+    /// What:
+    /// The one text that this pattern fits when it fits no other,
+    /// or `None` when it can fit more than one.
+    /// Why:
+    /// A name that runs code must be written letter by letter,
+    /// not as a pattern that also fits other names.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// literalText(): string | undefined
+    /// ```
+    pub fn literal_text(&self) -> Option<String> {
+        return self.plain_path();
     }
 
     /// What:

@@ -96,6 +96,26 @@ fn text(value: &str) -> JsoncValue {
     return JsoncValue::text_from_units(&units);
 }
 
+/// What:
+///     Names of graphs as they stand in the settings file,
+///     one after the other:
+///     `"space", "processor"`.
+/// Why:
+///     A person can put them into a list or in front of a `:` as they are,
+///     also a name with quotes in it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesForTheFile = (names: string[]): string => names.map((name) => JSON.stringify(name)).join(', ');
+/// ```
+pub fn names_for_the_file(names: &[String]) -> String {
+    let mut written: Vec<String> = Vec::new();
+    for name in names {
+        written.push(emit_jsonc_value(&text(name)));
+    }
+    return written.join(", ");
+}
+
 /// The position of a name among these values.
 fn position_of(
     entries: &[JsoncEntry],

@@ -284,6 +284,26 @@ export const comparisonStatuses = {
  */
 export const noMachineAnnotation = 'The job was not acquired by Runner of type hosted even after multiple attempts';
 
+/**
+ Start of the annotation the release job carries when a required archive is missing, copied from the annotations of
+ job 161070762581 of run 52088047303, attempt 1
+ (`fixture/cargo-publish-run-release-failed-on-missing-archive-annotations.json`); the step program writes it at
+ `package/monorepo-task/core-exec/src/crate-github-release-step.ts:160`.
+ */
+export const releaseArchiveMissingAnnotationPrefix = 'The archive ';
+
+/**
+ Words between the missing archive's name and the folder it was expected in, in the annotation the release job carries
+ when a required archive is missing.
+ */
+export const releaseArchiveMissingAnnotationMarker = ' is missing from ';
+
+/**
+ End of the annotation the release job carries when a required archive is missing, copied from the same recorded
+ annotation as `releaseArchiveMissingAnnotationPrefix`.
+ */
+export const releaseArchiveMissingAnnotationSuffix = ', so the release is not made. Its build job failed or uploaded nothing; run the failed jobs again.';
+
 //endregion Jobs GitHub had no machine for
 
 //region Publish check defaults

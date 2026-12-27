@@ -8,29 +8,35 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
-//! - `sites_that_anyone_could_own.rs`
-//! - `patterns_for_the_whole_text.rs`
 //! - `rules_as_written.rs`
 //! - `rules_for_one_thing.rs`
 //! - `rules_that_were_checked.rs`
 //! - `rules_on_disk.rs`
 //!
+//! The patterns themselves live in their own package,
+//! `package/pattern-for-the-whole-text/core-rust`,
+//! and are used here under their old name.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // index.ts
-//! export * from './sites_that_anyone_could_own';
-//! export * from './patterns_for_the_whole_text';
 //! export * from './rules_as_written';
 //! export * from './rules_for_one_thing';
 //! export * from './rules_that_were_checked';
 //! export * from './rules_on_disk';
 //! ```
 
-/// Finds patterns for sites that would also fit a stranger's site.
-pub mod sites_that_anyone_could_own;
-
-/// Patterns that have to fit a text from start to end.
-pub mod patterns_for_the_whole_text;
+/// What:
+/// The pattern and the questions this crate asks it,
+/// under the name the module had while it lived in this folder.
+/// Why:
+/// The checks live in one package that more than one program uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as patterns_for_the_whole_text from '@monochromatic-dev/pattern-for-the-whole-text-core-rust';
+/// ```
+pub use monochromatic_pattern_for_the_whole_text::patterns_for_the_whole_text;
 
 /// What the rules file may hold,
 /// before anything in it is checked.
