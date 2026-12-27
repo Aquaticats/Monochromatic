@@ -46,6 +46,10 @@ export {
   type PackageTestFilesRunner,
 } from './ci-push-checks-package-test-files-run.ts';
 export {
+  changedRangeFromMainOf,
+  packagesInputOf,
+} from './ci-push-checks-changed-branch.ts';
+export {
   decidePackageTestsCheck,
   graphWithTaskEdges,
   PACKAGE_TESTS_CHECK_ID,

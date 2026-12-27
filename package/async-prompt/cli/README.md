@@ -47,7 +47,9 @@ The second row holds `shell` and `character`.
   the work the earlier prompt started ends,
   and nothing of it is painted afterwards.
 
-The recordings use the bash hook loaded from `~/.bashrc`,
+The bash recordings use the bash hook loaded from `~/.bashrc`,
+and the fish,
+zsh and PowerShell recordings use each shell's hook loaded from its own start file,
 the way [Install](#install) says.
 They run in a container,
 which the prompt marks with `⬢ [podman]`;
@@ -64,6 +66,39 @@ and a slow `checks` segment fills in later from its configuration:
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-still-light.svg">
 <img src="asset/readme/slow-segment-fills-in-animated-light.svg" width="824" height="200" alt="Terminal recording: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+</picture>
+</a>
+
+The same scene in fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-fills-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-fish-still-light.svg">
+<img src="asset/readme/slow-segment-fills-in-fish-animated-light.svg" width="824" height="200" alt="Terminal recording in fish: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+</picture>
+</a>
+
+The same scene in zsh:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-fills-in-zsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-zsh-still-light.svg">
+<img src="asset/readme/slow-segment-fills-in-zsh-animated-light.svg" width="824" height="200" alt="Terminal recording in zsh: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
+</picture>
+</a>
+
+The same scene in PowerShell 7:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/async-prompt/cli/asset/readme/slow-segment-fills-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/slow-segment-fills-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/slow-segment-fills-in-pwsh-still-light.svg">
+<img src="asset/readme/slow-segment-fills-in-pwsh-animated-light.svg" width="824" height="200" alt="Terminal recording in PowerShell: async-prompt draws the prompt and clock at once, then the slow checks segment shows deploy: ready and later replaces its dimmed old value with deploy: live after the state file changes.">
 </picture>
 </a>
 

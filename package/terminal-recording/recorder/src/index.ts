@@ -24,6 +24,18 @@ export {
   type ContainerSysctl,
 } from './container-requirements.ts';
 export {
+  isContainerServiceManager,
+  KNOWN_CONTAINER_SERVICE_MANAGERS,
+  type ContainerPreparationStep,
+  type ContainerServiceManager,
+} from './container-service-manager-requirements.ts';
+export {
+  buildPreparationExecArguments,
+  buildRecorderExecArguments,
+  SYSTEMD_CONTAINER_PODMAN_ARGUMENTS,
+  SYSTEMD_CONTAINER_START_COMMAND,
+} from './container-service-manager-commands.ts';
+export {
   CONTAINER_PROBE_ENVIRONMENT,
   type ProbeCommandRequest,
   type ProbeCommandResult,

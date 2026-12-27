@@ -28,10 +28,12 @@ import {
 import { AReadingFailedError, } from './a-round-of-the-write-and-sync-probe.ts';
 import { isoSecondsOf, } from './the-clock-a-reading-carries.ts';
 import {
+  type TheReadingOptions,
   parseTheReadingOptions,
   ReadingOptionsError,
   USAGE,
 } from './the-options-a-reading-takes.ts';
+import { usageWasAsked, } from './usage-of-a-command.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import {
   DatasetUnreadableError,
@@ -50,6 +52,16 @@ const CANNOT_READ_EXIT_STATUS = 1;
  The status a command line this command cannot use ends with, which says nothing was measured.
  */
 const BAD_OPTIONS_EXIT_STATUS = 2;
+
+// The word that asks for help goes to the command as an argument, and the command answers it before it reads an option or touches
+// anything: a task runner may append a word its usage spec does not claim to the task's text, so this is the only place it can land.
+if (usageWasAsked({
+  words: argv.slice(2,),
+  usage: USAGE,
+},)) {
+  process.exitCode = 0;
+  process.exit(0,);
+}
 
 /**
  The clock, which the hold reads once a round.
@@ -80,9 +92,35 @@ function printTheReading(line: string,): void {
 }
 
 /**
+ Reads what the command line asked for, and ends the command in one line when it names an option this command cannot read: a value
+ it cannot read is the caller's own mistake, and the status says so rather than a stack printed out of a parser.
+
+ @param commandLine - the words after the command's own name
+
+ @returns what the command was asked for
+
+ @example
+ ```ts
+ const options = optionsTheCallerNamed({ commandLine: ['--level=20',], },);
+ ```
+ */
+function optionsTheCallerNamed({ commandLine, }: { readonly commandLine: readonly string[]; },): TheReadingOptions {
+  try {
+    return parseTheReadingOptions({ argv: commandLine, },);
+  }
+  catch (caught) {
+    if (!(caught instanceof ReadingOptionsError)) {
+      throw caught;
+    }
+    stderr.write(`${caught.message}\n`,);
+    return process.exit(BAD_OPTIONS_EXIT_STATUS,);
+  }
+}
+
+/**
  What this run was asked for.
  */
-const options = parseTheReadingOptions({ argv: argv.slice(2,), },);
+const options = optionsTheCallerNamed({ commandLine: argv.slice(2,), },);
 
 /**
  The command's own file, which the start line names so a unit runs this same command.

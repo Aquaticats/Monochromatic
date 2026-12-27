@@ -35,8 +35,11 @@ on:
         default: ''
       packages:
         description: >-
-          Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. At
-          least one of those checks must be package-tests, browser-tests, oxlint-packages, closure-rust, rust-tests,
+          Either the one word "changed", or package folders separated by spaces, that the checks named in "checks"
+          look at instead of every package. "changed" selects for each named check, or for every check that such a
+          push would start when "checks" is empty, exactly the packages a push of this branch to main from its merge
+          base would select; it cannot be combined with a package folder and reuses no recorded pass. Package folders
+          need at least one of the checks package-tests, browser-tests, oxlint-packages, closure-rust, rust-tests,
           rust-lint, container-tests, fuzz, windows-firewall-tests or windows-crate-tests, the container and fuzz
           checks also taking a task's address, as //package/a/b:test.container or //package/a/b.fuzz:fuzz; a named
           check that cannot be narrowed to packages runs whole.
@@ -1359,6 +1362,10 @@ jobs:
 # MOST_NAMESPACE_LEGS Namespace legs (ci-push-checks-where-the-rust-jobs-run.ts); GitHub legs use the job conclusion.
       rust-tests-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.rust-tests.outcome || '' }}
       rust-tests-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.rust-tests.outcome || '' }}
+    env:
+# Neither a hosted runner nor a Namespace machine has `io.weight` for the job's account, so a container started with a
+# disk weight is refused.
+      CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -1370,6 +1377,7 @@ jobs:
         with:
           caches: 'true'
           containers: 'true'
+          control-group: 'true'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Say what this leg's crates need of the runner

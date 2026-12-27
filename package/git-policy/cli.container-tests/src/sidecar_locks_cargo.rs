@@ -4,6 +4,7 @@
 //! Why:
 //!  The sidecar check asks Cargo for the subject's normal and build dependency graph
 //!  and each sidecar's locked metadata,
+//!  fetches a sidecar's locked packages when the offline read finds one missing,
 //!  then treats a nonzero exit as a refusal line.
 //!  Captured from `package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts`.
 //!
@@ -28,8 +29,11 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 use serde_json::Value;
 /// Import ordered maps for an explicit child environment.
 use std::collections::BTreeMap;
-/// Import process command construction.
-use std::process::Command;
+/// Import process command construction and captured output.
+use std::process::{
+    Command,
+    Output,
+};
 /// Import path types for directories and the Cargo program seam.
 use std::path::{
     Path,
@@ -104,11 +108,151 @@ pub fn refusal_line(stderr: &str) -> String {
 }
 
 /// What:
+///  Whether Cargo's refusal says a locked package is not on this computer.
+/// Why:
+///  A cold cargo cache refuses with the same nonzero status as a stale lock,
+///  so the sidecar reader fetches that lock before reporting a problem,
+///  and the diagnostic names a download rather than recording versions again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refusalNamesMissingDownload(refusal: string): boolean { ... }
+/// ```
+pub fn refusal_names_missing_download(refusal: &str) -> bool {
+    return refusal.contains("no matching package named `")
+        || refusal.contains("failed to download `");
+}
+
+/// What:
+///  The Cargo arguments after the program name that fetch one directory's lock.
+/// Why:
+///  `--locked` downloads only the packages the sidecar's existing lock names,
+///  and makes Cargo refuse a lock its manifest moved past instead of writing a new one;
+///  the fetch never writes to the sidecar's lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fetchArguments(directory: string): string[] { ... }
+/// ```
+pub fn fetch_arguments(directory: &Path) -> Vec<String> {
+    let manifest_path: PathBuf = directory.join("Cargo.toml");
+    return vec![
+        "fetch".to_string(),
+        "--locked".to_string(),
+        "--manifest-path".to_string(),
+        manifest_path.to_string_lossy().into_owned(),
+    ];
+}
+
+/// What:
+///  Run one Cargo argument array in one directory with the caller's environment.
+/// Why:
+///  The resolution read and the locked fetch share the same bound,
+///  current directory and explicit environment handling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cargoOutput(directory, program, args, environment, step): CargoOutput { ... }
+/// ```
+fn cargo_output_with_environment(
+    directory: &Path,
+    program: &Path,
+    arguments: &[String],
+    environment: Option<&BTreeMap<String, String>>,
+    step: &str,
+) -> Result<Output, SidecarLockError> {
+    let mut command: Command = Command::new(program);
+    command.args(arguments);
+    command.current_dir(directory);
+    if let Some(provided) = environment {
+        command.env_clear();
+        for (name, value) in provided {
+            command.env(name, value);
+        }
+    }
+    return output_of_within_bound(&mut command, CARGO_QUERY_BOUND).map_err(
+        |source| -> SidecarLockError {
+            return SidecarLockError::CargoRunFailed {
+                step: step.to_string(),
+                source,
+            };
+        },
+    );
+}
+
+/// What:
+///  Download the packages one sidecar's existing lock names,
+///  through the named Cargo program and environment.
+/// Why:
+///  The check gets what it needs itself without depending on another task's downloads,
+///  and `--locked` leaves the sidecar's lock unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function fetchLockedPackages({ directory, program, environment }): Promise<string> { ... }
+/// ```
+pub fn fetch_locked_packages_with_program_and_environment(
+    directory: &Path,
+    program: &Path,
+    environment: Option<&BTreeMap<String, String>>,
+) -> Result<String, SidecarLockError> {
+    let arguments: Vec<String> = fetch_arguments(directory);
+    let output = cargo_output_with_environment(
+        directory,
+        program,
+        arguments.as_slice(),
+        environment,
+        "cargo fetch",
+    )?;
+    if output.status.success() {
+        return Ok(String::new());
+    }
+    let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    return Ok(refusal_line(stderr.as_str()));
+}
+
+/// What:
+///  Read one sidecar's locked metadata through a named Cargo program and environment,
+///  fetching its lock first when the offline read reports a missing package.
+/// Why:
+///  The offline read stays read-only for a stale lock,
+///  while a cold cargo cache gets exactly the packages the sidecar lock names before the comparison runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function readSidecarResolution({ directory, program, environment }): Promise<Resolution> { ... }
+/// ```
+pub fn read_sidecar_resolution_with_program_and_environment(
+    directory: &Path,
+    program: &Path,
+    environment: Option<&BTreeMap<String, String>>,
+) -> Result<Resolution, SidecarLockError> {
+    let resolution =
+        read_resolution_with_program_and_environment(directory, false, program, environment)?;
+    if resolution.refusal.is_empty() || !refusal_names_missing_download(resolution.refusal.as_str())
+    {
+        return Ok(resolution);
+    }
+    let fetch_refusal =
+        fetch_locked_packages_with_program_and_environment(directory, program, environment)?;
+    if !fetch_refusal.is_empty() {
+        return Ok(Resolution {
+            packages: Vec::new(),
+            refusal: fetch_refusal,
+        });
+    }
+    return read_resolution_with_program_and_environment(directory, false, program, environment);
+}
+
+/// What:
 ///  The Cargo arguments after the program name for one resolution query.
 /// Why:
 ///  The record fixes whether the subject asks for its normal and build graph across all targets or
 ///  whether a sidecar asks for locked metadata,
-///  both with `--locked --offline`.
+///  both with `--locked --offline`:
+///  `--locked` makes Cargo refuse a lock its manifest moved past instead of writing a new one,
+///  and `--offline` keeps the read off the network,
+///  so a package this computer lacks is refused rather than downloaded here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,23 +342,8 @@ pub fn read_resolution_with_program_and_environment(
         "cargo metadata"
     };
     let arguments: Vec<String> = resolution_arguments(directory, as_dependency);
-    let mut command: Command = Command::new(program);
-    command.args(&arguments);
-    command.current_dir(directory);
-    if let Some(provided) = environment {
-        command.env_clear();
-        for (name, value) in provided {
-            command.env(name, value);
-        }
-    }
-    let output = output_of_within_bound(&mut command, CARGO_QUERY_BOUND).map_err(
-        |source| -> SidecarLockError {
-            return SidecarLockError::CargoRunFailed {
-                step: step.to_string(),
-                source,
-            };
-        },
-    )?;
+    let output =
+        cargo_output_with_environment(directory, program, arguments.as_slice(), environment, step)?;
     if !output.status.success() {
         let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
         return Ok(Resolution {

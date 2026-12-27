@@ -302,15 +302,32 @@ await describe({
           });
         }),
         it({
-          name: 'merges nothing when a job was cancelled',
+          name: 'merges nothing and ends red when a job was cancelled and none failed, since GitHub calls no such run failed',
           fn: async () => {
-            const { calls } = await merge({
+            const { status, calls, lines } = await merge({
               needs: {
                 ...passed,
                 'create-release': { result: 'cancelled' },
               },
             });
+            expect(status).toBe(failureExitCode);
             expect(calls).toEqual([]);
+            expect(lines).toContain('::error::Nothing is merged: create-release ended cancelled');
+          },
+        }),
+        it({
+          name: 'merges nothing and passes when a job failed beside a cancelled one, since the failed one ends the run red',
+          fn: async () => {
+            const { status, calls, lines } = await merge({
+              needs: {
+                ...passed,
+                'build-binary': { result: 'cancelled' },
+                'create-release': { result: 'failure' },
+              },
+            });
+            expect(status).toBe(0);
+            expect(calls).toEqual([]);
+            expect(lines).toContain('::notice::Nothing is merged');
           },
         }),
         it({
@@ -453,6 +470,27 @@ await describe({
             expect(writes(calls).filter(function removesTheRelease(call) {
               return call.includes('heads/release/crate-a-0.1.1 --method=DELETE');
             })).toEqual([]);
+          },
+        }),
+        it({
+          name: 'ends red, and rehearses no merge, when a job was cancelled and none failed',
+          fn: async () => {
+            const { status, calls } = await merge({
+              rehearsal: true,
+              branch: 'release/dry-run-crate-a-0.1.1',
+              needs: {
+                ...passed,
+                'build-binary': { result: 'cancelled' },
+              },
+              rules: [{
+                when: 'git/ref/heads/release/dry-run-target-',
+                answers: [refAt(mainHead)],
+              }],
+            });
+            expect(status).toBe(failureExitCode);
+            expect(writes(calls)).toEqual([
+              'gh api repos/o/r/git/refs/heads/release/dry-run-target-crate-a-0.1.1 --method=DELETE',
+            ]);
           },
         }),
         it({
