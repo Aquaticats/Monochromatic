@@ -7,18 +7,29 @@ use std::path::{
     PathBuf,
 };
 
+/// Extra directories checked after `PATH` on macOS,
+/// where Finder launches usually have a shorter `PATH` than a terminal.
+#[cfg(target_os = "macos")]
+fn fallback_directories() -> Vec<PathBuf> {
+    return vec![
+        PathBuf::from("/opt/homebrew/bin"),
+        PathBuf::from("/usr/local/bin"),
+    ];
+}
+
+/// No extra directories on systems without the macOS Finder launch gap.
+#[cfg(not(target_os = "macos"))]
+fn fallback_directories() -> Vec<PathBuf> {
+    return Vec::new();
+}
+
 /// Directories searched for the installed `ffmpeg` executable.
 fn search_directories() -> Vec<PathBuf> {
     let path = std::env::var_os("PATH").unwrap_or_default();
     let mut directories: Vec<PathBuf> = std::env::split_paths(&path)
         .filter(|directory| return directory.is_absolute())
         .collect();
-    // Finder launches usually have a shorter PATH than a terminal.
-    #[cfg(target_os = "macos")]
-    {
-        directories.push(PathBuf::from("/opt/homebrew/bin"));
-        directories.push(PathBuf::from("/usr/local/bin"));
-    }
+    directories.extend(fallback_directories());
     return directories;
 }
 
