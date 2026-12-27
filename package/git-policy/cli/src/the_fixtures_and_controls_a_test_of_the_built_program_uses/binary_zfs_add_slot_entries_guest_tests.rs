@@ -45,7 +45,10 @@ fn an_unmounted_clone_with_a_file(name: &str) -> (Fixture, PathBuf, PathBuf) {
 fn the_one_kept_folder(fixture: &Fixture) -> PathBuf {
     let parent: PathBuf = fixture.root.join(".claude").join("cli-git-trash");
     let mut folders: Vec<PathBuf> = Vec::new();
-    for entry in std::fs::read_dir(parent.as_path()).expect("the trash parent is there").flatten() {
+    for entry in std::fs::read_dir(parent.as_path())
+        .expect("the trash parent is there")
+        .flatten()
+    {
         if entry.path().is_dir() {
             folders.push(entry.path());
         }
@@ -62,11 +65,7 @@ fn a_removal_moves_the_files_aside_mounts_the_clone_and_removes_it() {
     let (fixture, slot, _kept_file) = an_unmounted_clone_with_a_file("slot-entries-remove");
     let removed = fixture.run_wrapper_at_with_handler(
         fixture.root.as_path(),
-        &[
-            "worktree",
-            "remove",
-            slot.to_str().expect("a text path"),
-        ],
+        &["worktree", "remove", slot.to_str().expect("a text path")],
     );
     let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
     assert!(removed.status.success(), "{said}");

@@ -43,8 +43,11 @@ fn every_entry_but_the_pointer_moves_into_one_new_folder_of_its_own() {
     std::fs::write(slot_path.join("notes.txt").as_path(), b"keep these words")
         .expect("a person's file");
     std::fs::create_dir(slot_path.join("nested").as_path()).expect("a person's folder");
-    std::fs::write(slot_path.join("nested").join("inside.txt").as_path(), b"inside")
-        .expect("a nested file");
+    std::fs::write(
+        slot_path.join("nested").join("inside.txt").as_path(),
+        b"inside",
+    )
+    .expect("a nested file");
     let outcome = set_aside_entries_below_unmounted_clone(
         checkout.as_path(),
         common_dir.as_path(),
@@ -58,7 +61,10 @@ fn every_entry_but_the_pointer_moves_into_one_new_folder_of_its_own() {
         } => folder,
         other => panic!("the entries moved, not {other:?}"),
     };
-    assert_eq!(folder.parent().unwrap(), checkout.join(".claude").join("cli-git-trash"));
+    assert_eq!(
+        folder.parent().unwrap(),
+        checkout.join(".claude").join("cli-git-trash")
+    );
     let name: String = folder.file_name().unwrap().to_string_lossy().into_owned();
     assert_eq!(name.len(), 40, "{name}");
     assert!(

@@ -102,7 +102,11 @@ fn fresh_kept_name() -> Result<String, String> {
     while digits.len() < 40 {
         let uuid: String = match random_uuid() {
             Ok(made) => made,
-            Err(error) => return Err(format!("a name for the kept folder could not be made: {error:?}")),
+            Err(error) => {
+                return Err(format!(
+                    "a name for the kept folder could not be made: {error:?}"
+                ));
+            }
         };
         for character in uuid.chars() {
             if character.is_ascii_hexdigit() && digits.len() < 40 {
@@ -126,10 +130,10 @@ fn fresh_kept_name() -> Result<String, String> {
 fn make_kept_folder(checkout: &Path) -> Result<PathBuf, String> {
     let parent: PathBuf = checkout.join(TRASH_PARENT);
     std::fs::create_dir_all(parent.as_path()).map_err(|error| {
-        format!(
+        return format!(
             "the trash folder {} could not be made ({error})",
             parent.display()
-        )
+        );
     })?;
     for _attempt in 0..8 {
         let name: String = fresh_kept_name()?;
@@ -163,19 +167,22 @@ fn make_kept_folder(checkout: &Path) -> Result<PathBuf, String> {
 /// ```
 fn entries_except_the_pointer(slot_path: &Path) -> Result<Vec<OsString>, String> {
     let listing = std::fs::read_dir(slot_path).map_err(|error| {
-        format!(
+        return format!(
             "the bare slot folder {} could not be read ({error})",
             slot_path.display()
-        )
+        );
     })?;
     let mut names: Vec<OsString> = Vec::new();
-    for entry in listing {
-        let entry = entry.map_err(|error| {
-            format!(
-                "the bare slot folder {} stopped being readable while it was listed ({error})",
-                slot_path.display()
-            )
-        })?;
+    for listed in listing {
+        let entry = match listed {
+            Ok(entry) => entry,
+            Err(error) => {
+                return Err(format!(
+                    "the bare slot folder {} stopped being readable while it was listed ({error})",
+                    slot_path.display()
+                ));
+            }
+        };
         let name: OsString = entry.file_name();
         if name.as_os_str() != std::ffi::OsStr::new(".git") {
             names.push(name);
@@ -206,7 +213,11 @@ pub fn set_aside_entries_below_unmounted_clone(
 ) -> Result<SetAsideOutcome, SetAsideRefusal> {
     let names: Vec<OsString> = match entries_except_the_pointer(slot_path) {
         Ok(names) => names,
-        Err(said) => return Err(SetAsideRefusal::Refused { said }),
+        Err(said) => {
+            return Err(SetAsideRefusal::Refused {
+                said,
+            });
+        }
     };
     if names.is_empty() {
         return Ok(SetAsideOutcome::NothingToMove);
@@ -215,7 +226,9 @@ pub fn set_aside_entries_below_unmounted_clone(
     match process_working_inside(slot_path, registration.as_path(), Path::new("/proc")) {
         Ok(None) => {}
         Ok(Some(found)) => {
-            return Err(SetAsideRefusal::InUse { why: found.why() });
+            return Err(SetAsideRefusal::InUse {
+                why: found.why(),
+            });
         }
         Err(said) => {
             return Err(SetAsideRefusal::Refused {
@@ -227,21 +240,30 @@ pub fn set_aside_entries_below_unmounted_clone(
         Ok(metadata) => metadata.dev(),
         Err(error) => {
             return Err(SetAsideRefusal::Refused {
-                said: format!("the bare slot folder {} could not be examined ({error})", slot_path.display()),
+                said: format!(
+                    "the bare slot folder {} could not be examined ({error})",
+                    slot_path.display()
+                ),
             });
         }
     };
     let trash_parent: PathBuf = checkout.join(TRASH_PARENT);
     std::fs::create_dir_all(trash_parent.as_path()).map_err(|error| {
         return SetAsideRefusal::Refused {
-            said: format!("the trash folder {} could not be made ({error})", trash_parent.display()),
+            said: format!(
+                "the trash folder {} could not be made ({error})",
+                trash_parent.display()
+            ),
         };
     })?;
     let trash_device = match std::fs::symlink_metadata(trash_parent.as_path()) {
         Ok(metadata) => metadata.dev(),
         Err(error) => {
             return Err(SetAsideRefusal::Refused {
-                said: format!("the trash folder {} could not be examined ({error})", trash_parent.display()),
+                said: format!(
+                    "the trash folder {} could not be examined ({error})",
+                    trash_parent.display()
+                ),
             });
         }
     };
@@ -257,7 +279,11 @@ pub fn set_aside_entries_below_unmounted_clone(
     let _excluded = ensure_trash_is_excluded(common_dir);
     let kept: PathBuf = match make_kept_folder(checkout) {
         Ok(folder) => folder,
-        Err(said) => return Err(SetAsideRefusal::Refused { said }),
+        Err(said) => {
+            return Err(SetAsideRefusal::Refused {
+                said,
+            });
+        }
     };
     let mut moved: Vec<OsString> = Vec::new();
     for name in names {
@@ -295,7 +321,9 @@ pub fn set_aside_entries_below_unmounted_clone(
             }
         }
     }
-    return Ok(SetAsideOutcome::Moved { folder: kept });
+    return Ok(SetAsideOutcome::Moved {
+        folder: kept,
+    });
 }
 
 /// What:
@@ -315,10 +343,11 @@ pub fn mount_a_clone_at_its_slot(
     clone_guid: DatasetGuid,
     slot_path: &Path,
 ) -> Result<(), String> {
-    let request: LiveTheMountRequest = match LiveTheMountRequest::open(common_dir, clone_dataset, clone_guid) {
-        Ok(request) => request,
-        Err(refusal) => return Err(refusal.message()),
-    };
+    let request: LiveTheMountRequest =
+        match LiveTheMountRequest::open(common_dir, clone_dataset, clone_guid) {
+            Ok(request) => request,
+            Err(refusal) => return Err(refusal.message()),
+        };
     let intent = match the_reversing_intent() {
         Ok(intent) => intent,
         Err(refusal) => return Err(refusal.message()),

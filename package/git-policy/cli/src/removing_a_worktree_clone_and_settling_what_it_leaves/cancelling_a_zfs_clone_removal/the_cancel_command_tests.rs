@@ -337,9 +337,8 @@ fn a_removal_already_cancelled_writes_no_request_and_still_removes_a_plan_that_w
 
 #[test]
 fn a_slot_that_is_not_being_removed_is_the_callers_mistake_and_takes_no_claim() {
-    let (repository, checkout): (RemovalFixture, PathBuf) =
+    let (mut repository, checkout): (RemovalFixture, PathBuf) =
         a_repository_with_its_pointer("cancel-command-not-a-removal");
-    let mut repository = repository;
     for line in &mut repository.binding_lines {
         if line == "phase=filled" {
             *line = String::from("phase=cloned");

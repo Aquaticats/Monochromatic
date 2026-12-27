@@ -363,12 +363,14 @@ fn act_under_the_claim(
         proved.slot_path.as_path(),
     );
     if !counts_as_at_its_slot(&after) {
-        return Err(with_moved_note(CancelRefusal::TheMountStateIsNotTheAnswers {
-            said: format!(
-                "the handler answered `done` and this process's mount table says the clone is {}.",
-                slot_word(&after)
-            ),
-        }));
+        return Err(with_moved_note(
+            CancelRefusal::TheMountStateIsNotTheAnswers {
+                said: format!(
+                    "the handler answered `done` and this process's mount table says the clone is {}.",
+                    slot_word(&after)
+                ),
+            },
+        ));
     }
     return Ok(TheCancellation::Reversed {
         report: TheCancelReport {

@@ -332,9 +332,8 @@ fn an_unreadable_staging_lookup_cannot_rule_out_a_removal() {
 
 #[test]
 fn a_pending_add_whose_clone_asks_for_a_mount_is_not_being_removed() {
-    let (repository, checkout): (RemovalFixture, PathBuf) =
+    let (mut repository, checkout): (RemovalFixture, PathBuf) =
         a_repository_with_its_pointer("proof-pending-add");
-    let mut repository = repository;
     for line in &mut repository.binding_lines {
         if line == "phase=filled" {
             *line = String::from("phase=cloned");

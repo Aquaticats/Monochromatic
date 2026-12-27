@@ -416,7 +416,7 @@ pub fn the_removal_with(
     // A pending add with a recorded clone and no mount can still resume. Its lone pointer
     // looks like an ordinary interrupted checkout. Removing just that folder and registration
     // would orphan the dataset when the proof fallback stopped after unmounting (issue 7191).
-    let unmounted_clone: bool = matches!(
+    let mut unmounted_clone: bool = matches!(
         &at.state,
         SlotRouteState::KnownUnmountedClone { .. }
             | SlotRouteState::PendingAdd {
@@ -475,6 +475,7 @@ pub fn the_removal_with(
                     readings.sources.mounts,
                     readings.sources.intents,
                 );
+                unmounted_clone = matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. });
             }
             Err(refusal) => {
                 let said: String = match refusal {
