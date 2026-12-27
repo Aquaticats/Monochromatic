@@ -328,8 +328,8 @@
   },
   "package/nested-wayland-session/starting-a-program-in-a-test-rust": {
     "covered-by": {
-      "package": "package/terminal/app",
-      "reason": "its cost is the test's that starts a window through it: the first-window test of package/terminal/app runs through it."
+      "package": "package/browser-selector/desktop-app",
+      "reason": "its cost is the test's that starts a window through it: the window tests of package/browser-selector/desktop-app run through it."
     }
   },
   "package/null-record/core": {

@@ -178,3 +178,6 @@ which are the `cost-dismissal` packages of `claude-code-plugin`,
   and got Electron only through `electron-infra/core`.
   That package now names `electron` itself.
 - `package-paused/README.md` now asks for a search of tests and images too.
+- The published CV links to `package/file-manager/app`.
+  A README stays at that address and points to the new folder,
+  because copies of the CV are already out.
