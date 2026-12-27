@@ -592,10 +592,9 @@ fn run_one_in_named(
     }
     // What:     `directory` is the working folder as the NUL-terminated bytes `chdir` reads in the child before exec.
     // Why:      `ChildTest` has no working-folder field, and `before_the_exec` carries work that belongs to one child.
-    let directory: std::ffi::CString = std::ffi::CString::new(
-        std::os::unix::ffi::OsStrExt::as_bytes(working.as_os_str()),
-    )
-    .expect("the working folder holds no NUL byte");
+    let directory: std::ffi::CString =
+        std::ffi::CString::new(std::os::unix::ffi::OsStrExt::as_bytes(working.as_os_str()))
+            .expect("the working folder holds no NUL byte");
     let request: ChildTest = ChildTest {
         exact_test,
         environment: environment.as_slice(),
@@ -655,7 +654,9 @@ fn a_next_run_name_that_matches_no_test_fails_the_helper() {
         .or_else(|| failure.downcast_ref::<&str>().copied())
         .expect("the panic carries a message");
     assert!(
-        message.contains("the child test refusal_journal_next_runs_tests::no_such_next_run_test ran no test"),
+        message.contains(
+            "the child test refusal_journal_next_runs_tests::no_such_next_run_test ran no test"
+        ),
         "the helper's failure did not name the child that ran no test: {message}"
     );
 }
