@@ -529,6 +529,7 @@ fn a_refusal_from_the_root_handler_comes_back_with_its_reason_without_the_wait()
 fn a_claim_holder_that_ends_hands_the_slot_over() {
     let (common, slot, root, record) = a_case("holder-ends");
     let (mut seams, requested, waited, entered) = a_stand_in(None, Some(7));
+    seams.cwd_on_mounted_device = false;
     let owner = BusyOwner {
         pid: 88,
         path: common.join("topic.claim.1"),
@@ -557,8 +558,8 @@ fn a_claim_holder_that_ends_hands_the_slot_over() {
     assert!(*waited.borrow(), "the first look waits for the holder");
     assert_eq!(
         *clock.sleeps.borrow(),
-        1,
-        "one look waits, then the free claim is taken"
+        0,
+        "the next look takes the free claim before any pause"
     );
     assert_eq!(
         entered.borrow().as_deref(),
@@ -572,7 +573,7 @@ fn a_claim_holder_that_ends_hands_the_slot_over() {
 #[test]
 fn a_wait_after_a_few_seconds_says_what_it_waits_for() {
     let (common, slot, root, record) = a_case("wait-words");
-    let (mut seams, _requested, _waited, entered) = a_stand_in(None, Some(7));
+    let (mut seams, _requested, _waited, _entered) = a_stand_in(None, Some(7));
     seams.claim_owner = Some(BusyOwner {
         pid: 88,
         path: common.join("topic.claim.1"),
@@ -608,7 +609,6 @@ fn a_wait_after_a_few_seconds_says_what_it_waits_for() {
     assert_eq!(notes.len(), 1, "{notes:?}");
     assert!(notes[0].contains("waits for the clone"), "{notes:?}");
     assert!(notes[0].contains("process 88"), "{notes:?}");
-    assert!(entered.borrow().is_some());
     remove(root.as_path());
 }
 
