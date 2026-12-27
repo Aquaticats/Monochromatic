@@ -444,7 +444,7 @@ fn leave_out_pool_measure() {
             let elapsed: std::time::Duration = began.elapsed();
             let failed: usize = answers
                 .iter()
-                .filter(|answer| return matches!(answer, Err(_)))
+                .filter(|answer| return answer.is_err())
                 .count();
             let answered: usize = answers
                 .iter()

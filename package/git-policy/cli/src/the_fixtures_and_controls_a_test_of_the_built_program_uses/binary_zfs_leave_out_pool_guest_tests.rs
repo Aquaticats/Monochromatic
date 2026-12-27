@@ -2174,7 +2174,7 @@ fn a_real_pool_measure_asks_fact_times_under_a_writer() {
             let elapsed = began.elapsed();
             let failed: usize = answers
                 .iter()
-                .filter(|answer| return matches!(answer, Err(_)))
+                .filter(|answer| return answer.is_err())
                 .count();
             println!(
                 "POOL_MEASURE round={round} workers={workers} asks={} failed={failed} ms={} ms_per_request={:.3}",
