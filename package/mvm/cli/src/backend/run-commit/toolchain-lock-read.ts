@@ -21,10 +21,13 @@ const LINUX_X64 = 'linux-x64';
  Every lock artifact row this package may read, keyed by the architecture word
  it names.
  */
-export const LOCK_ARTIFACT_OF = {
+export const LOCK_ARTIFACT_OF: {
+  readonly arm64: string;
+  readonly x64: string;
+} = {
   arm64: 'linux-arm64',
   x64: LINUX_X64,
-} as const;
+};
 
 //endregion Constants
 
