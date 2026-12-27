@@ -247,6 +247,9 @@ pub struct ScreenState {
     /// detailsTarget?: { path: string };
     /// ```
     pub details_target: Option<Arc<std::path::Path>>,
+    /// Linear attenuation gain of the inspected file's newest decision,
+    /// or `None` before one exists.
+    pub details_playback_level: Option<f32>,
     /// Whether the engine has reported the opened folder,
     /// even when it reported that none is open.
     pub root_known: bool,
@@ -348,6 +351,15 @@ impl ScreenState {
     /// the menu's actions read it.
     pub fn menu_target(&self) -> Option<(usize, String, std::path::PathBuf)> {
         return self.menu_song.clone();
+    }
+
+    /// The measure of the path the File details dialog inspects,
+    /// or `None` when it has none.
+    /// Why:
+    /// the window compares the inspected measure before and after new ones arrive.
+    pub fn details_measure(&self) -> Option<music_player::track_measure::TrackMeasure> {
+        let path = self.details_target.as_deref()?;
+        return self.measures.get(path);
     }
 }
 

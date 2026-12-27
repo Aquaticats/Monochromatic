@@ -58,10 +58,13 @@ The single source is the `version` line of the `[package]` table in `package/ide
 The workflow enforces,
 and fails loudly on:
 
-- The version is plain `MAJOR.MINOR.PATCH`.
-  A suffix such as `-beta.1` is refused.
+- The version is `MAJOR.MINOR.PATCH` or `MAJOR.MINOR.PATCH-alpha.N`.
+  Any other suffix,
+  such as `-beta.1`,
+  is refused.
 - On a push,
   the new version is higher than the old one.
+  An alpha is lower than its own version.
 - The built program prints exactly `monochromatic-ide <version>` for `--version`.
 - The build leaves `package/ide/app/Cargo.lock` and every other tracked file unchanged.
 

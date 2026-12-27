@@ -6,7 +6,7 @@ This crate holds the binary that generates the Kotlin side of the Android music 
 The crate was added and its own build,
 lint and clippy checks ran on the host;
 the Gradle task `:app:generateUniffiKotlin` now calls it and the generated Kotlin compiles in the Android app.
-With the fork's `loader_function` setting,
+With UniFFI's `loader_function` setting,
 the Robolectric host test that loads the unmodified generated Kotlin passes
 (`doc/troubleshooting/uniffi-jni-generated-kotlin-loads-library-by-name-with-no-hook.md`).
 
@@ -17,11 +17,20 @@ which is UniFFI's Kotlin generator for the JNI backend (`src/main.rs` of this cr
 UniFFI expects a downstream crate to own a small bindgen executable that calls its library's `main()`;
 this crate is that executable for the music player:
 its `src/main.rs` returns `uniffi_bindgen_kotlin_jni::main()` unchanged.
-The dependency is pinned in `[catalogs.pinned]` in `rust-catalog.toml` to the `Aquaticat/uniffi-rs` fork
-at commit `5e58bb004` of 0.33.0 for its `loader_function` setting,
+The dependency is pinned in `[catalogs.pinned]` in `rust-catalog.toml` to the newest
+`mozilla/uniffi-rs` main revision for its `loader_function` setting,
+merged upstream as `2e66b4d8e031` (pull request 3130),
 because the Kotlin generator,
 the JNI runtime and the `uniffi` crate must agree on one version:
 the generated Kotlin and the generated Rust scaffolding call each other by name.
+No release contains the setting yet;
+move the three entries back to crates.io exact pins together when 0.34 or a later release has it.
+Each entry carries only `git` and `rev`;
+the daily update's `update-catalog-branch-revisions.ts` holds `mozilla/uniffi-rs` and its `main` branch;
+it asks `git ls-remote` for the branch's newest commit,
+writes it as `rev`,
+and lets the manifests and locks follow,
+and returns to crates.io exact pins by hand when 0.34 or a later release has `loader_function`.
 The crate is private (`publish = false`) and licensed `LGPL-3.0-or-later` like its sibling crates.
 
 ## How a build calls it
@@ -121,7 +130,7 @@ Each namespace's merged config table is passed to `Config::from_toml` (`src/pipe
   conflicting values between packages are refused.
   The relevant code is in `src/config.rs`,
   `src/pipeline/root.rs` and `src/bindings/templates/ffi/Shared.kt`.
-  The fork commit `5e58bb004` adds this key.
+  Upstream commit `2e66b4d8e031` adds this key.
 - `generate_immutable_records`:
   boolean,
   makes records immutable by default (`src/config.rs`).

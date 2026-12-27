@@ -16,6 +16,12 @@ fn spawn_error_names_the_program_detail() {
 }
 
 #[test]
+fn no_answer_error_says_the_file_manager_did_not_answer() {
+    let message = FileActionError::NoAnswer("within 25s".to_string()).to_string();
+    assert_eq!(message, "The file manager did not answer within 25s");
+}
+
+#[test]
 fn restore_failures_are_plain_sentences_without_a_path() {
     let message = FileActionError::Restore(
         "01.wav is not in the trash any more, so it could not be put back.".to_string(),
@@ -66,6 +72,7 @@ fn long_paths_and_system_details_are_cut_in_the_middle() {
             "end has no folder to open",
         ),
         (FileActionError::Spawn(long.clone()), "end"),
+        (FileActionError::NoAnswer(long.clone()), "end"),
         (FileActionError::Clipboard(long.clone()), "end"),
     ] {
         let message = error.to_string();

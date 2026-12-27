@@ -573,6 +573,13 @@ files(
 )
 
 files(
+    name="workspace_sources_package_audio-file-facts_core-rust",
+    sources=[
+        "package/speed-comparison-in-turns/core-rust/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_before-enter_cli",
     sources=[
         "package/desktop-notification/core-rust/**",
@@ -6955,6 +6962,7 @@ adhoc_tool(
         "//package/array-at/core:build",
         "//package/async-iter/core:build",
         "//package/async-time/core:build",
+        "//package/audio-file-facts/core-rust:build",
         "//package/backup-path/cli:build",
         "//package/async-prompt/cli:build",
         "//package/before-enter/cli:build",
@@ -7121,6 +7129,7 @@ adhoc_tool(
         "//package/pipe/core:build",
         "//package/plasma/systemtray-two-rows:build",
         "//package/pnpm-shadow/cli:build",
+        "//package/podman-shadow/cli:build",
         "//package/podman/lean:build",
         "//package/repository-link/check:build",
         "//package/repository-move/cli:build",
@@ -7644,6 +7653,7 @@ adhoc_tool(
     execution_dependencies=[
         "//:gitignore",
         "//package/async-prompt/cli:test",
+        "//package/audio-file-facts/core-rust:test",
         "//package/before-enter/cli:test",
         "//package/browser-selector/desktop-app:test",
         "//package/browser-selector/shared-by-client-and-server:test",
@@ -7708,6 +7718,7 @@ adhoc_tool(
         "//package/old-leftover-removal/core-rust:test",
         "//package/parallel-work-within-a-budget/core-rust:test",
         "//package/pnpm-shadow/cli:test",
+        "//package/podman-shadow/cli:test",
         "//package/podman/lean:test",
         "//package/search-shadow/cli:test",
         "//package/speed-comparison-in-turns/core-rust:test",
@@ -8152,6 +8163,7 @@ adhoc_tool(
         "//package/async-iter/core:lint",
         "//package/async-prompt/cli:lint",
         "//package/async-time/core:lint",
+        "//package/audio-file-facts/core-rust:lint",
         "//package/backup-path/cli:lint",
         "//package/before-enter/cli:lint",
         "//package/browser-selector/desktop-app:lint",
@@ -8346,6 +8358,7 @@ adhoc_tool(
         "//package/pnpm-override/stub-silent:lint",
         "//package/pnpm-override/stub-throwing:lint",
         "//package/pnpm-shadow/cli:lint",
+        "//package/podman-shadow/cli:lint",
         "//package/podman/lean:lint",
         "//package/repository-link/check:lint",
         "//package/repository-move/cli:lint",
