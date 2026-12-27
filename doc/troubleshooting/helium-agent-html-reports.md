@@ -115,6 +115,46 @@ The owner declined a proposed extra launch for every local handoff and chose "Ke
 Codex left the `AGENTS.md` browser rule unchanged.
 The two machine-local read grants remain in effect.
 
+## Repository HTML in Helium 0.23.4.1 at 2026-12-27T04:39:54-05:00
+
+The owner asked for access to every HTML file under `~/Monochromatic`,
+then reported “Oh,
+I see.
+I made a typo.
+Helium shows it now.”
+Codex checked the installed AppArmor 5.0.2 policy.
+No profile changed and no privileged edit was started.
+
+The installed local project list includes `Monochromatic`.
+The Chromium abstraction includes the user read rule for that list.
+
+```apparmor
+# /etc/apparmor.d/tunables/xdg-user-dirs.d/apparmor.d.d/local:2
+@{XDG_PROJECTS_DIR}+="Monochromatic" "IdeaProjects" "xinyanchen-portfolio" "go"
+# /etc/apparmor.d/abstractions/app/chromium:59
+include <abstractions/user-read-strict>
+# /etc/apparmor.d/abstractions/user-read-strict:27
+owner @{user_projects_dirs}/{,**} rk,
+```
+
+All 185 tracked HTML files at the time belonged to the account.
+The command read a byte from each without errors.
+
+```sh
+# From the repository root on the workstation
+git ls-files -z -- '*.html' |
+  xargs --null --no-run-if-empty aa-exec --profile helium -- head --quiet --bytes=1 -- |
+  wc --bytes
+```
+
+The real Helium executable with a disposable browser profile rendered
+[`compare.html`](../planning/agent-wall/compare.html) with the heading “One inbox,
+selective notifications” and the first recording.
+The separate `aa-exec --profile kstart` read of that page returned `Permission denied`.
+That probe only checked the launcher profile.
+The owner confirmed the browser already displayed the file.
+The check did not cover files owned by other users or links outside the tree.
+
 ## What does not work
 
 The launch command returned successfully even on the failing attempt.
