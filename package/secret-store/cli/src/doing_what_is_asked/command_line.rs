@@ -324,6 +324,19 @@ enum Typed {
         #[arg(long)]
         person: u32,
     },
+    /// Open the door that Podman runs as a hook inside a container
+    #[command(hide = true, name = "open-the-door")]
+    OpenTheDoor {
+        /// The port of the service and of the door
+        #[arg(long)]
+        port: u16,
+        /// The resolv.conf that the container got
+        #[arg(long)]
+        names: PathBuf,
+        /// The hosts file that the container got
+        #[arg(long)]
+        hosts: PathBuf,
+    },
 }
 
 /// What:
@@ -466,6 +479,18 @@ fn do_it(
         Typed::RenewCertificates {
             person,
         } => renew_certificates_from_the_command_line(person),
+        Typed::OpenTheDoor {
+            port,
+            names,
+            hosts,
+        } => match crate::starting_programs::a_door_into_a_containers_network::open_the_door(
+            port,
+            &names,
+            &hosts,
+        ) {
+            Ok(()) => Ok(0),
+            Err(problem) => Err(problem),
+        },
     };
 }
 
