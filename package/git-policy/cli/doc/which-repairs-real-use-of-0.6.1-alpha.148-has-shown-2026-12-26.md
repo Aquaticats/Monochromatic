@@ -242,8 +242,14 @@ Only adds and commits of the main checkout and its worktrees are counted.
 
 ## Possible new defects
 
-- A merge parked on a conflict landed by itself at the next merge.
-  Commit `dcc7362b80f` at `2026-12-26T22:54:19-05:00` reads
+- **No defect:**
+  looked up on 2026-12-27,
+  a merge parked on a conflict seemed to land by itself at the next merge.
+  The coordinating session had settled the conflict three seconds before the commit,
+  at 22:54:16,
+  by taking the file of `main`.
+  What was read first:
+  commit `dcc7362b80f` at `2026-12-26T22:54:19-05:00` reads
   `Merge branch 'main' into feat/mvm-cli-dev-tools-in-the-bases-of-the-windows-computer`,
   with parents `302bf9cb0ab` and `f3d3d26b502`;
   `git merge-tree` reports a conflict between them.

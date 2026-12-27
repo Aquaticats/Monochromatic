@@ -7,7 +7,7 @@
 
  @example
  ```bash
- PACKAGES='//package/terminal/app:test.container' node package/monorepo-task/core-exec/src/ci-push-checks-container-tests-prepare-runner.ts
+ PACKAGES='//package/ide/app:test.container' node package/monorepo-task/core-exec/src/ci-push-checks-container-tests-prepare-runner.ts
  ```
  */
 

@@ -2,14 +2,14 @@
 //!     Builds a group's stable identifier and measures how far apart its files lie.
 //! Why:
 //!     A dismissed group must return when a path or text changes,
-//!     moving a passage within its file must not bring it back,
+//!     moving a place within its file must not bring it back,
 //!     and far-apart copies rank higher when scores are nearly equal.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // reportGroupIdentity.ts
-//! // groupIdentifier(passages, members): string
-//! // groupFolderDistance(passages, members): number
+//! // groupIdentifier(places, members): string
+//! // groupFolderDistance(places, members): number
 //! ```
 
 /// Import the SHA-256 hasher that makes each group identifier.
@@ -17,7 +17,7 @@
 ///     `Sha256` hashes bytes into a 32-byte digest and `Digest` gives it the `digest` and `update` methods;
 ///     its siblings `Sha1` and `Sha512` have different digest lengths.
 /// Why:
-///     A short prefix of the hash of the group's paths and texts stays the same when a passage moves
+///     A short prefix of the hash of the group's paths and texts stays the same when a place moves
 ///     and changes when its path or text changes.
 ///
 /// In TS you'd write (pseudocode):
@@ -29,20 +29,20 @@ use sha2::{
     Sha256,
 };
 
-/// Import the shared passage record.
+/// Import the shared place record.
 /// What:
-///     `ReportPassage` holds one current passage's path,
+///     `ReportPlace` holds one current place's path,
 ///     line,
 ///     text and hash;
-///     its sibling `ReportGroup` holds the grouped passage indexes.
+///     its sibling `ReportGroup` holds the grouped place indexes.
 /// Why:
 ///     The identifier hashes paths and texts while the distance reads only paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReportPassage } from './reportModel.ts';
+/// import type { ReportPlace } from './reportModel.ts';
 /// ```
-use crate::report_model::ReportPassage;
+use crate::report_model::ReportPlace;
 /// Import the group identifier width.
 /// What:
 ///     `GROUP_ID_HEX_DIGITS` is how many hexadecimal digits the identifier keeps;
@@ -57,29 +57,29 @@ use crate::report_model::ReportPassage;
 use crate::report_settings::GROUP_ID_HEX_DIGITS;
 
 /// What:
-///     Builds the stable identifier of one group from its passages' paths and texts.
+///     Builds the stable identifier of one group from its places' paths and texts.
 /// Why:
 ///     A dismissed group must come back when a path or text changes,
-///     and moving a passage to other lines in its file must not bring it back.
+///     and moving a place to other lines in its file must not bring it back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function groupIdentifier(passages, members): string {
-///   const entries = members.map((i) => [passages[i].path, passages[i].text]).sort();
+/// function groupIdentifier(places, members): string {
+///   const entries = members.map((i) => [places[i].path, places[i].text]).sort();
 ///   const hash = createHash('sha256');
 ///   for (const [path, text] of entries) hash.update(`${path.length}:${path}${text.length}:${text}`);
 ///   return hash.digest('hex').slice(0, 12);
 /// }
 /// ```
 pub(crate) fn group_identifier(
-    passages: &[ReportPassage],
+    places: &[ReportPlace],
     members: &[usize],
 ) -> String {
     // `Vec::new()` collects each member's path and text without its line numbers.
     let mut entries: Vec<(&str, &str)> = Vec::with_capacity(members.len());
     for member in members.iter() {
-        let passage: &ReportPassage = &passages[*member];
-        entries.push((passage.path.as_str(), passage.text.as_str()));
+        let place: &ReportPlace = &places[*member];
+        entries.push((place.path.as_str(), place.text.as_str()));
     }
     entries.sort_unstable();
     // `Sha256::new()` starts a new digest that each entry updates.
@@ -108,23 +108,23 @@ pub(crate) fn group_identifier(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function groupFolderDistance(passages, members): number {
+/// function groupFolderDistance(places, members): number {
 ///   let best = 0;
 ///   for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++)
-///     best = Math.max(best, folderDistance(passages[members[i]].path, passages[members[j]].path));
+///     best = Math.max(best, folderDistance(places[members[i]].path, places[members[j]].path));
 ///   return best;
 /// }
 /// ```
 pub(crate) fn group_folder_distance(
-    passages: &[ReportPassage],
+    places: &[ReportPlace],
     members: &[usize],
 ) -> usize {
-    // `usize` starts at zero for passages sharing a folder.
+    // `usize` starts at zero for places sharing a folder.
     let mut best: usize = 0;
     for left in 0..members.len() {
-        let left_path: &str = passages[members[left]].path.as_str();
+        let left_path: &str = places[members[left]].path.as_str();
         for right in (left + 1)..members.len() {
-            let right_path: &str = passages[members[right]].path.as_str();
+            let right_path: &str = places[members[right]].path.as_str();
             let distance: usize = folder_distance(left_path, right_path);
             if distance > best {
                 best = distance;

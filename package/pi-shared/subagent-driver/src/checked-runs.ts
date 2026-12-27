@@ -54,7 +54,7 @@ export type CheckedRuns = Readonly<Record<string, number>>;
  const stateHome = stateHomeOf();
  ```
  */
-function stateHomeOf(): string {
+export function stateHomeOf(): string {
   /**
    The state folder as the user's settings name it, which an empty value leaves unset.
    */

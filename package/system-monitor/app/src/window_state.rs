@@ -49,6 +49,13 @@ use crate::graph_names::short_names;
 /// import { type Monitor } from './monitor.ts';
 /// ```
 use crate::monitor::Monitor;
+/// Where a graph stands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Placed } from './placing.ts';
+/// ```
+use crate::placing::Placed;
 /// The settings file.
 ///
 /// In TS you'd write (pseudocode):
@@ -145,10 +152,8 @@ struct Facts {
     /// Its own span as text,
     /// or empty text.
     own_span: String,
-    /// The width in twelfths.
-    width: u8,
-    /// The height in twelfths.
-    height: u8,
+    /// Where it stands and how large it is.
+    placed: Placed,
 }
 
 /// The state with the rows the window follows.
@@ -187,6 +192,7 @@ impl Default for State {
 ///     or `None` when nothing of it was read yet.
 fn facts_of(
     graph: &Graph,
+    placed: Placed,
     monitor: &Monitor,
 ) -> Option<Facts> {
     let shown = monitor.shown(graph.id)?;
@@ -213,8 +219,7 @@ fn facts_of(
             None => -1,
         },
         own_span: graph.span.map_or_else(String::new, span_text),
-        width: graph.width,
-        height: graph.height,
+        placed,
     });
 }
 
@@ -225,10 +230,10 @@ fn facts_of(
 ///     A name next to a value only fits when the value can grow without pushing it out.
 fn value_room(unit: Unit) -> f32 {
     return match unit {
-        Unit::Percent | Unit::Tasks => 34.0,
+        Unit::Percent | Unit::Tasks => 35.0,
         Unit::Celsius | Unit::TimesPerSecond => 44.0,
         Unit::Watts => 48.0,
-        Unit::Bytes | Unit::Megahertz | Unit::TurnsPerMinute => 58.0,
+        Unit::Bytes | Unit::Megahertz | Unit::TurnsPerMinute => 59.0,
         Unit::BytesPerSecond => 64.0,
     };
 }
@@ -269,8 +274,11 @@ fn look_of(facts: &Facts) -> GraphLook {
         shows_all_values: facts.shows_all_values,
         headline: facts.headline,
         own_span: SharedString::from(&facts.own_span),
-        width: i32::from(facts.width),
-        height: i32::from(facts.height),
+        // Twelfths of a page are far below two billion.
+        left: facts.placed.left.cast_signed(),
+        top: facts.placed.top.cast_signed(),
+        width: facts.placed.width.cast_signed(),
+        height: facts.placed.height.cast_signed(),
     };
 }
 
@@ -322,10 +330,11 @@ impl State {
             return;
         }
         let mut facts: Vec<Facts> = Vec::new();
-        for graph in &page.arrangement().graphs {
-            if page.is_on_the_page(graph) {
+        for placed in page.places() {
+            // `placed` is lent, and `*` makes a copy of it.
+            if let Some(graph) = page.arrangement().graph(placed.id) {
                 // `extend` adds what is inside a `Some` and nothing for a `None`.
-                facts.extend(facts_of(graph, &self.monitor));
+                facts.extend(facts_of(graph, *placed, &self.monitor));
             }
         }
         for (position, now) in facts.iter().enumerate() {

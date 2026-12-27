@@ -17,6 +17,9 @@ use std::{
 /// Set in the child process to the project root the body works on.
 const ROOT_VARIABLE: &str = "IDE_LANGUAGE_TEST_ROOT";
 
+/// Name of the file a child process writes beside the project once it runs its test.
+const RAN_FILE: &str = "the-child-ran-its-test";
+
 /// Name of the scripted server definition.
 pub const SERVER: &str = "scripted-ls";
 
@@ -84,8 +87,13 @@ pub fn standard(base: &Path) -> Layout {
 ///  the project root.
 ///  In the test process:
 ///  nothing.
+///
+/// The child notes that its test runs,
+///  which [`run_child`] asks for.
 pub fn child_root() -> Option<PathBuf> {
-    return std::env::var_os(ROOT_VARIABLE).map(PathBuf::from);
+    let root = PathBuf::from(std::env::var_os(ROOT_VARIABLE)?);
+    fs::write(scratch(&root).join(RAN_FILE), "").expect("note that the child runs its test");
+    return Some(root);
 }
 
 /// Memory-backed directory for the files of a test,
@@ -150,6 +158,12 @@ pub fn run_child(
     };
     let status = command.status().expect("child test process");
     assert!(status.success(), "child process of {test} failed: {status}");
+    // A name that no test has any more, as after a move into another module, makes the child run
+    // nothing and end well.
+    assert!(
+        base.join("scratch").join(RAN_FILE).is_file(),
+        "the child process ran no test: {test} is not the full name of one"
+    );
 }
 
 /// The scratch directory beside the project,

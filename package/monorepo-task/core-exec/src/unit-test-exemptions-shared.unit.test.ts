@@ -81,17 +81,11 @@ await describe({
       },
     },),
     it({
-      name: 'the placeholder auto-mode package declares test:unit and stands in the list',
+      name: 'a package of type declarations only stands in the list with its reason',
       fn: async (): Promise<void> => {
-        /** The placeholder exports nothing to test, so its target must reach the shared exemption. */
-        const autoModeBuild = await readFile(
-          new URL('../../../../package/pi-plugin/auto-mode/BUILD', import.meta.url,),
-          'utf8',
-        );
-        expect(autoModeBuild,).toContain('    name="test.unit",\n',);
         expect(list.excuses
-          .find((excuse,) => excuse.folder === 'package/pi-plugin/auto-mode')
-          ?.why,).toContain('placeholder',);
+          .find((excuse,) => excuse.folder === 'package/claude-code-plugin/hook-type')
+          ?.why,).toContain('type declarations only',);
       },
     },),
   ],

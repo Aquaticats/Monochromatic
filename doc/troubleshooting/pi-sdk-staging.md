@@ -9359,7 +9359,7 @@ which are rejected without invocation.
 
 `input-content.ts:77` interns exact chunk-identity sequences;
 `input-content-chunks.ts:21` resets bounded chunk alignment at generated JSON string tokens.
-The package-local [storage explanation](../../package/pi-plugin/auto-mode/doc/instruction-collection.md#retained-native-input-storage)
+The package-local [storage explanation](../../package-paused/pi-plugin/auto-mode/doc/instruction-collection.md#retained-native-input-storage)
 records the component,
 tradeoffs and maintained tests.
 The source still returns the complete original string through a pure producer-owned accessor.
@@ -9555,7 +9555,7 @@ The consumer must preserve call identity in its own decisions while retaining sh
 The evidence does not establish arbitrary cancellation of already-running calls,
 the complete replacement plugin's prepared-input capture,
 or a chosen rule-answer attribution mechanism.
-Those limits are recorded in the [working understanding](../../package/pi-plugin/auto-mode/doc/planning/rebuild-understanding.md).
+Those limits are recorded in the [working understanding](../../package-paused/pi-plugin/auto-mode/doc/planning/rebuild-understanding.md).
 
 ### Upstream filing decision
 
