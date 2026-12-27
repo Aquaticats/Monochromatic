@@ -115,21 +115,6 @@ use rustix::fs::{
 };
 
 /// What:
-/// The hash that names the folder of the lists.
-/// Why:
-/// The same lists must lead to the same folder,
-/// so a second start with the same image adds nothing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { createHash } from 'node:crypto';
-/// ```
-use sha2::{
-    Digest,
-    Sha256,
-};
-
-/// What:
 /// Replacing a file at once.
 /// Why:
 /// A second container that starts at the same moment must read a whole list.
@@ -216,6 +201,15 @@ pub const ALL_AND_OURS_IN_THE_CONTAINER: &str = "/dev/secret-store/all-and-ours.
 /// const OURS_FILE = 'ours.pem', ALL_AND_OURS_FILE = 'all-and-ours.pem';
 /// ```
 const OURS_FILE: &str = "ours.pem";
+/// What:
+/// The name of the file with the image's authorities and ours.
+/// Why:
+/// The mount shows it under this name inside the container.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ALL_AND_OURS_FILE = 'all-and-ours.pem';
+/// ```
 const ALL_AND_OURS_FILE: &str = "all-and-ours.pem";
 
 /// What:
@@ -228,6 +222,18 @@ const ALL_AND_OURS_FILE: &str = "all-and-ours.pem";
 /// let nextTemporaryNumber = 0n;
 /// ```
 static NEXT_TEMPORARY_NUMBER: AtomicU64 = AtomicU64::new(0);
+
+/// What:
+/// The counter that gives each container its own certificate folder.
+/// Why:
+/// Two containers that start at once must not share a folder,
+/// because each door removes its own folder when its container ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let nextFolderNumber = 0n;
+/// ```
+static NEXT_FOLDER_NUMBER: AtomicU64 = AtomicU64::new(0);
 
 /// What:
 /// The two lists as bytes.
@@ -430,22 +436,24 @@ pub fn folder_base(uid: u32) -> PathBuf {
 }
 
 /// What:
-/// Makes a new folder and puts the two lists in it.
+/// Makes a new folder for one container and puts the two lists in it.
 /// Why:
-/// The container mounts this folder at `/dev/secret-store`.
+/// The container mounts this folder at `/dev/secret-store`,
+/// and the door removes it when that container ends,
+/// so each container gets a folder of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function makeFolderWithLists(base: string, lists: TheTwoLists): string
 /// ```
-pub fn make_folder_with_lists(
+pub fn make_folder_for_one_container(
     base: &Path,
     lists: &TheTwoLists,
 ) -> Result<PathBuf, String> {
     if !base.is_dir() {
         return Err(format!("{} is not there", base.display()));
     }
-    let folder: PathBuf = folder_named_by_content(base, lists);
+    let folder: PathBuf = folder_for_one_container(base);
     match fs::symlink_metadata(&folder) {
         Ok(details) if details.file_type().is_dir() => {
             if lists_are_there(&folder, lists)? {
@@ -486,37 +494,31 @@ pub fn make_folder_with_lists(
 }
 
 /// What:
-/// The folder named after the two lists it holds.
+/// The folder for one container in which the two lists are made.
 /// Why:
-/// The same image makes the same folder,
-/// so nothing grows with each start.
+/// The name carries the process number and the counter of the hook,
+/// so two containers with the same lists never share a folder.
+/// No hash of the lists is needed for the name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const folderNamedByContent = (base: string, lists: TheTwoLists) => join(base, `secret-store-certificates-${sha256(lists)}`);
+/// const folderForOneContainer = (base: string) => join(base, `secret-store-certificates-${process.pid}-${counter++}`);
 /// ```
-fn folder_named_by_content(
-    base: &Path,
-    lists: &TheTwoLists,
-) -> PathBuf {
-    let mut hash: Sha256 = Sha256::new();
-    hash.update(
-        u64::try_from(lists.ours.len())
-            .unwrap_or(u64::MAX)
-            .to_be_bytes(),
-    );
-    hash.update(&lists.ours);
-    hash.update(
-        u64::try_from(lists.all_and_ours.len())
-            .unwrap_or(u64::MAX)
-            .to_be_bytes(),
-    );
-    hash.update(&lists.all_and_ours);
-    let mut suffix: String = String::new();
-    for byte in hash.finalize() {
-        suffix.push_str(&format!("{byte:02x}"));
-    }
-    return base.join(format!("secret-store-certificates-{suffix}"));
+fn folder_for_one_container(base: &Path) -> PathBuf {
+    // What:
+    // `fetch_add` takes one number for this folder and leaves the next for another container.
+    // Why:
+    // Two containers prepared by one hook process must not share a folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = nextFolderNumber++;
+    // ```
+    let number: u64 = NEXT_FOLDER_NUMBER.fetch_add(1, Ordering::Relaxed);
+    return base.join(format!(
+        "secret-store-certificates-{}-{number}",
+        std::process::id()
+    ));
 }
 
 /// What:

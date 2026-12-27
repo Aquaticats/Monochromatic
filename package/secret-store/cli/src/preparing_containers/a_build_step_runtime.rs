@@ -142,11 +142,21 @@ use crate::preparing_containers::port_of_the_service::port_of_the_service;
 /// ```ts
 /// import { Around, outputForOneContainer } from './settings_for_a_container.ts';
 /// ```
-use crate::preparing_containers::settings_for_a_container::{
-    Around,
+use crate::preparing_containers::changing_the_settings_of_a_container::{
     kept_inside_a_panic,
     output_for_one_container,
 };
+
+/// What:
+/// The places of one person for one container.
+/// Why:
+/// The runtime change uses the same settings as a container.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Around } from './settings_for_a_container.ts';
+/// ```
+use crate::preparing_containers::settings_for_a_container::Around;
 
 /// What:
 /// The runtimes of containers,

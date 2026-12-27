@@ -33,6 +33,7 @@
 //! - `preparing_a_container.rs`
 //! - `commands_that_need_the_administrator.rs`
 //! - `commands_that_need_no_administrator.rs`
+//! - `what_can_be_typed_on_the_command_line.rs`
 //! - `command_line.rs`
 //!
 //! In TS you'd write (pseudocode):
@@ -64,6 +65,7 @@
 //! export * from './preparing_a_container';
 //! export * from './commands_that_need_the_administrator';
 //! export * from './commands_that_need_no_administrator';
+//! export * from './what_can_be_typed_on_the_command_line';
 //! export * from './command_line';
 //! ```
 
@@ -149,6 +151,9 @@ pub mod commands_that_need_the_administrator;
 
 /// Does what was typed when the command needs no administrator.
 pub mod commands_that_need_no_administrator;
+
+/// What can be typed on the command line.
+pub mod what_can_be_typed_on_the_command_line;
 
 /// Reads what was typed and starts the right part.
 pub mod command_line;

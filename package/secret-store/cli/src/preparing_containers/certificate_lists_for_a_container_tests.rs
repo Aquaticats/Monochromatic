@@ -58,7 +58,7 @@ use super::{
     TheTwoLists,
     folder_base,
     lists_for_an_image,
-    make_folder_with_lists,
+    make_folder_for_one_container,
     write_lists,
 };
 
@@ -141,8 +141,7 @@ fn a_strange_list_is_passed_over() {
 
 /// The folder has both lists and every program may read them.
 /// The folder keeping them has the right permissions,
-/// the same lists reuse it,
-/// and other lists make another folder.
+/// and two calls each make a folder of their own.
 #[test]
 fn the_folder_holds_both_lists() {
     let base: PathBuf = fixture("certificate-lists-folder");
@@ -152,12 +151,10 @@ fn the_folder_holds_both_lists() {
         ours: ours.clone(),
         all_and_ours: all.clone(),
     };
-    let folder: PathBuf = make_folder_with_lists(&base, &lists).expect("can be made");
-    assert_eq!(
-        make_folder_with_lists(&base, &lists).expect("is reused"),
-        folder
-    );
-    assert_eq!(fs::read_dir(&base).expect("reads").count(), 1);
+    let folder: PathBuf = make_folder_for_one_container(&base, &lists).expect("can be made");
+    let again: PathBuf = make_folder_for_one_container(&base, &lists).expect("can be made");
+    assert_ne!(again, folder);
+    assert_eq!(fs::read_dir(&base).expect("reads").count(), 2);
     assert_eq!(fs::read(folder.join("ours.pem")).expect("reads"), ours);
     assert_eq!(
         fs::read(folder.join("all-and-ours.pem")).expect("reads"),
@@ -168,7 +165,7 @@ fn the_folder_holds_both_lists() {
     assert_eq!(mode(&folder), 0o755);
     assert_eq!(mode(&folder.join("ours.pem")), 0o644);
     assert_eq!(mode(&folder.join("all-and-ours.pem")), 0o644);
-    let other: PathBuf = make_folder_with_lists(
+    let other: PathBuf = make_folder_for_one_container(
         &base,
         &TheTwoLists {
             ours: ours.clone(),
@@ -177,7 +174,7 @@ fn the_folder_holds_both_lists() {
     )
     .expect("can be made");
     assert_ne!(other, folder);
-    assert_eq!(fs::read_dir(&base).expect("reads").count(), 2);
+    assert_eq!(fs::read_dir(&base).expect("reads").count(), 3);
 }
 
 /// The real layouts of Arch,

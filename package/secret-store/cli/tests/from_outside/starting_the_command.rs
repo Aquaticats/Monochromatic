@@ -166,7 +166,7 @@ fn precreate_keeps_the_settings_byte_for_byte() {
         )
         .into_bytes(),
         format!(
-            r#"{{ "process": {{ "env": ["GH_TOKEN={stand_in}"] }}, "root": {{ "path": "missing" }}, "linux": {{ "namespaces": [{{ "type": "pid" }}] }} }}"#
+            r#"{{ "process": {{ "env": ["GH_TOKEN={stand_in}"] }}, "root": {{ "path": "missing" }}, "mounts": [{{ "destination": "/dev/secret-store", "type": "bind", "source": "/x", "options": ["bind"] }}], "linux": {{ "namespaces": [{{ "type": "pid" }}] }} }}"#
         )
         .into_bytes(),
     ];

@@ -50,20 +50,6 @@ use std::path::{
 };
 
 /// What:
-/// Catching a panic from work that may fail inside itself.
-/// Why:
-/// A panic in the hook must not stop Podman from starting a container.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// try { work(); } catch { /* a panic becomes a log line */ }
-/// ```
-use std::panic::{
-    AssertUnwindSafe,
-    catch_unwind,
-};
-
-/// What:
 /// JSON values as Podman writes them.
 /// `serde_json` keeps the order of fields and numbers as they were written
 /// with the two features that the package names.
@@ -75,21 +61,7 @@ use std::panic::{
 /// ```ts
 /// // Built in: JSON.parse and JSON.stringify.
 /// ```
-use serde_json::{
-    Map,
-    Value,
-};
-
-/// What:
-/// The number of the person this command runs for.
-/// Why:
-/// Each person has a certificate of their own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `process.getuid()`.
-/// ```
-use rustix::process::getuid;
+use serde_json::Value;
 
 /// What:
 /// Recognising a stand-in in a container's variables or files.
@@ -123,38 +95,15 @@ use crate::places_on_this_computer::{
 };
 
 /// What:
-/// The variables that lead a program to the service and make it trust the service.
+/// The folder in memory where the certificate lists are made.
 /// Why:
-/// A container gets the same ones that a terminal with stand-ins has.
+/// The places of a person point there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CertificateFiles, toGoThroughTheService, toTrustTheService } from '../starting_programs/settings_for_programs.ts';
+/// import { folderBase } from './certificate_lists_for_a_container.ts';
 /// ```
-use crate::starting_programs::settings_for_programs::{
-    CertificateFiles,
-    to_go_through_the_service,
-    to_trust_the_service,
-};
-
-/// What:
-/// The two lists and the permissions of their folder.
-/// Why:
-/// The container mounts the folder and the variables name the two files inside it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { ALL_AND_OURS_IN_THE_CONTAINER, FOLDER_IN_THE_CONTAINER, OURS_IN_THE_CONTAINER, folderBase, listsForAnImage, makeEmptyFileInTheFolder, makeFolderWithLists } from './certificate_lists_for_a_container.ts';
-/// ```
-use crate::preparing_containers::certificate_lists_for_a_container::{
-    ALL_AND_OURS_IN_THE_CONTAINER,
-    FOLDER_IN_THE_CONTAINER,
-    OURS_IN_THE_CONTAINER,
-    folder_base,
-    lists_for_an_image,
-    make_empty_file_in_the_folder,
-    make_folder_with_lists,
-};
+use crate::preparing_containers::certificate_lists_for_a_container::folder_base;
 
 /// What:
 /// How large a file under `/run/secrets` may be to be looked into.
@@ -178,8 +127,17 @@ const SMALL_SECRET_FILE: u64 = 64 * 1024;
 /// ```ts
 /// const NAMES_FILE = '/etc/resolv.conf', HOSTS_FILE = '/etc/hosts';
 /// ```
-const NAMES_FILE: &str = "/etc/resolv.conf";
-const HOSTS_FILE: &str = "/etc/hosts";
+pub(super) const NAMES_FILE: &str = "/etc/resolv.conf";
+/// What:
+/// The hosts file of a container.
+/// Why:
+/// The door gives its contents to the helper inside the container.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HOSTS_FILE = '/etc/hosts';
+/// ```
+pub(super) const HOSTS_FILE: &str = "/etc/hosts";
 
 /// What:
 /// The names of the empty files in the folder with the certificates.
@@ -190,8 +148,17 @@ const HOSTS_FILE: &str = "/etc/hosts";
 /// ```ts
 /// const EMPTY_NAMES_FILE = 'empty-resolv.conf', EMPTY_HOSTS_FILE = 'empty-hosts';
 /// ```
-const EMPTY_NAMES_FILE: &str = "empty-resolv.conf";
-const EMPTY_HOSTS_FILE: &str = "empty-hosts";
+pub(super) const EMPTY_NAMES_FILE: &str = "empty-resolv.conf";
+/// What:
+/// The empty hosts file of a container without one.
+/// Why:
+/// The door still gets a file to mount in place of the missing one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EMPTY_HOSTS_FILE = 'empty-hosts';
+/// ```
+pub(super) const EMPTY_HOSTS_FILE: &str = "empty-hosts";
 
 /// What:
 /// What the settings of a container are changed around.
@@ -262,7 +229,7 @@ impl Around {
 /// type Network = 'none' | 'host' | 'its-own';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Network {
+pub(super) enum Network {
     /// No network at all.
     None,
     /// The network of this computer.
@@ -281,7 +248,7 @@ enum Network {
 /// ```ts
 /// function networkOf(config: any): Network
 /// ```
-fn network_of(
+pub(super) fn network_of(
     config: &Value,
     for_a_build_step: bool,
 ) -> Result<Network, String> {
@@ -330,7 +297,7 @@ fn network_of(
 /// ```ts
 /// function variablesOf(config: any): string[]
 /// ```
-fn variables_of(config: &Value) -> Result<Vec<String>, String> {
+pub(super) fn variables_of(config: &Value) -> Result<Vec<String>, String> {
     let Some(process) = config.get("process") else {
         return Ok(Vec::new());
     };
@@ -365,7 +332,7 @@ fn variables_of(config: &Value) -> Result<Vec<String>, String> {
 /// ```ts
 /// const hasAStandIn = (variables: string[], person: number) => variables.some(one => aStandInThatCounts(one, person));
 /// ```
-fn variables_have_a_stand_in(
+pub(super) fn variables_have_a_stand_in(
     variables: &[String],
     person: u32,
 ) -> bool {
@@ -386,7 +353,7 @@ fn variables_have_a_stand_in(
 /// ```ts
 /// function secretsHaveAStandIn(config: any, bundle: string): boolean
 /// ```
-fn secrets_have_a_stand_in(
+pub(super) fn secrets_have_a_stand_in(
     config: &Value,
     bundle: &Path,
     person: u32,
@@ -471,7 +438,7 @@ fn read_a_small_file(
 /// ```ts
 /// function aFileOfTheContainer(config: any, bundle: string, root: string, destination: string): string | undefined
 /// ```
-fn a_file_of_the_container(
+pub(super) fn a_file_of_the_container(
     config: &Value,
     bundle: &Path,
     root: &Path,
@@ -511,7 +478,7 @@ fn a_file_of_the_container(
 /// ```ts
 /// const imageRoot = (config: any, bundle: string) => resolve(bundle, config.root.path);
 /// ```
-fn image_root(
+pub(super) fn image_root(
     config: &Value,
     bundle: &Path,
 ) -> Result<PathBuf, String> {
@@ -537,277 +504,8 @@ fn image_root(
 /// ```ts
 /// const text = (value: string) => value;
 /// ```
-fn text(value: &str) -> Value {
+pub(super) fn text(value: &str) -> Value {
     return Value::String(value.to_owned());
-}
-
-/// What:
-/// Puts the variables,
-/// the mount and the hook into the settings.
-/// `hook` is the path of the command and its arguments when the container gets a door.
-/// Why:
-/// A failed step must not leave half of them behind,
-/// so this works on a copy and is given back only when all is there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function changedSettings(config: any, variables: Variable[], folder: string, hook: { path: string; args: string[] } | undefined): string
-/// ```
-fn changed_settings(
-    config: &Value,
-    variables: &[(String, String)],
-    folder: &Path,
-    hook: Option<(&str, &[String])>,
-) -> Result<Vec<u8>, String> {
-    let mut output: Value = config.clone();
-    let object: &mut Map<String, Value> = match output.as_object_mut() {
-        Some(object) => object,
-        None => return Err(String::from("the container settings are not an object")),
-    };
-    let process: &mut Map<String, Value> =
-        match object.get_mut("process").and_then(Value::as_object_mut) {
-            Some(process) => process,
-            None => {
-                return Err(String::from(
-                    "the settings have no program of the container",
-                ));
-            }
-        };
-    if !process.contains_key("env") {
-        process.insert(String::from("env"), Value::Array(Vec::new()));
-    }
-    let environment: &mut Vec<Value> = match process.get_mut("env").and_then(Value::as_array_mut) {
-        Some(environment) => environment,
-        None => {
-            return Err(String::from(
-                "the variables of the container are not a list",
-            ));
-        }
-    };
-    let mut given: Vec<String> = Vec::new();
-    for entry in environment.iter() {
-        let Some(line) = entry.as_str() else {
-            return Err(String::from("a variable of the container is not a text"));
-        };
-        let name: &str = line.split_once('=').map_or(line, |(name, _)| return name);
-        given.push(name.to_owned());
-    }
-    for (name, value) in variables {
-        if given.contains(name) {
-            continue;
-        }
-        environment.push(text(&format!("{name}={value}")));
-    }
-    if !object.contains_key("mounts") {
-        object.insert(String::from("mounts"), Value::Array(Vec::new()));
-    }
-    let mounts: &mut Vec<Value> = match object.get_mut("mounts").and_then(Value::as_array_mut) {
-        Some(mounts) => mounts,
-        None => return Err(String::from("the mounts of the container are not a list")),
-    };
-    let mut mount: Map<String, Value> = Map::new();
-    mount.insert(String::from("destination"), text(FOLDER_IN_THE_CONTAINER));
-    mount.insert(String::from("source"), text(&folder.display().to_string()));
-    mount.insert(String::from("type"), text("bind"));
-    mount.insert(
-        String::from("options"),
-        Value::Array(vec![
-            text("bind"),
-            text("ro"),
-            text("nosuid"),
-            text("nodev"),
-        ]),
-    );
-    mounts.push(Value::Object(mount));
-    let Some((path, arguments)) = hook else {
-        return serde_json::to_vec(&output)
-            .map_err(|problem| return format!("the settings cannot be written: {problem}"));
-    };
-    if !object.contains_key("hooks") {
-        object.insert(String::from("hooks"), Value::Object(Map::new()));
-    }
-    let hooks: &mut Map<String, Value> =
-        match object.get_mut("hooks").and_then(Value::as_object_mut) {
-            Some(hooks) => hooks,
-            None => return Err(String::from("the hooks of the container are not an object")),
-        };
-    if !hooks.contains_key("createRuntime") {
-        hooks.insert(String::from("createRuntime"), Value::Array(Vec::new()));
-    }
-    let runtime_hooks: &mut Vec<Value> =
-        match hooks.get_mut("createRuntime").and_then(Value::as_array_mut) {
-            Some(runtime_hooks) => runtime_hooks,
-            None => return Err(String::from("the hooks before the start are not a list")),
-        };
-    let mut hook_object: Map<String, Value> = Map::new();
-    hook_object.insert(String::from("path"), text(path));
-    hook_object.insert(
-        String::from("args"),
-        Value::Array(arguments.iter().map(|one| return text(one)).collect()),
-    );
-    runtime_hooks.push(Value::Object(hook_object));
-    return serde_json::to_vec(&output)
-        .map_err(|problem| return format!("the settings cannot be written: {problem}"));
-}
-
-/// What:
-/// The settings of one container with the stand-in settings added.
-/// `None` means that there is no stand-in,
-/// or that the container keeps its settings.
-/// Why:
-/// The input bytes are never changed,
-/// so a caller can write them back byte for byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function settingsForOneContainer(input: Uint8Array, bundle: string, around: Around, servicePort: () => number): Uint8Array | undefined
-/// ```
-pub fn settings_for_one_container(
-    input: &[u8],
-    bundle: &Path,
-    around: &Around,
-    service_port: &mut dyn FnMut() -> Result<u16, String>,
-) -> Result<Option<Vec<u8>>, String> {
-    let config: Value = serde_json::from_slice(input).map_err(|problem| {
-        return format!("the container settings are not understood: {problem}");
-    })?;
-    if network_of(&config, around.look_in_run_secrets)? == Network::None {
-        return Ok(None);
-    }
-    let variables: Vec<String> = variables_of(&config)?;
-    // The number inside this namespace is how `/proc` shows the owner of a program here.
-    let person: u32 = getuid().as_raw();
-    let mut has_a_stand_in: bool = variables_have_a_stand_in(&variables, person);
-    if !has_a_stand_in && around.look_in_run_secrets {
-        has_a_stand_in = secrets_have_a_stand_in(&config, bundle, person)?;
-    }
-    if !has_a_stand_in {
-        return Ok(None);
-    }
-    let root: PathBuf = image_root(&config, bundle)?;
-    if let Some(mounts) = config.get("mounts").and_then(Value::as_array) {
-        for mount in mounts {
-            if mount.get("destination").and_then(Value::as_str) == Some(FOLDER_IN_THE_CONTAINER) {
-                return Err(format!(
-                    "the container already mounts {FOLDER_IN_THE_CONTAINER}"
-                ));
-            }
-        }
-    }
-    let network: Network = network_of(&config, around.look_in_run_secrets)?;
-    let names_hosts_in_the_container: Option<(Option<PathBuf>, Option<PathBuf>)> =
-        if network == Network::ItsOwn {
-            Some((
-                a_file_of_the_container(&config, bundle, &root, NAMES_FILE),
-                a_file_of_the_container(&config, bundle, &root, HOSTS_FILE),
-            ))
-        } else {
-            None
-        };
-    let lists = lists_for_an_image(&root, &around.ours_list, &around.computer_list)?;
-    let port: u16 = service_port()?;
-    let folder: PathBuf = make_folder_with_lists(&around.folder_base, &lists)?;
-    let names_hosts: Option<(PathBuf, PathBuf)> = match names_hosts_in_the_container {
-        Some((found_names, found_hosts)) => {
-            let names: PathBuf = match found_names {
-                Some(path) => path,
-                None => make_empty_file_in_the_folder(&folder, EMPTY_NAMES_FILE)?,
-            };
-            let hosts: PathBuf = match found_hosts {
-                Some(path) => path,
-                None => make_empty_file_in_the_folder(&folder, EMPTY_HOSTS_FILE)?,
-            };
-            Some((names, hosts))
-        }
-        None => None,
-    };
-    let certificates = CertificateFiles {
-        ours: OURS_IN_THE_CONTAINER.to_owned(),
-        all_and_ours: ALL_AND_OURS_IN_THE_CONTAINER.to_owned(),
-    };
-    let mut wanted: Vec<(String, String)> = Vec::new();
-    for variable in to_trust_the_service(&certificates)
-        .into_iter()
-        .chain(to_go_through_the_service(&format!("127.0.0.1:{port}")))
-    {
-        wanted.push((variable.name, variable.value));
-    }
-    let hook_arguments: Vec<String> = match &names_hosts {
-        Some((names, hosts)) => vec![
-            String::from("secret"),
-            String::from("open-the-door"),
-            String::from("--port"),
-            port.to_string(),
-            String::from("--names"),
-            names.display().to_string(),
-            String::from("--hosts"),
-            hosts.display().to_string(),
-        ],
-        None => Vec::new(),
-    };
-    let hook: Option<(&str, &[String])> = if names_hosts.is_some() {
-        Some((&around.command, &hook_arguments))
-    } else {
-        None
-    };
-    // The folder is shared by every container with these lists,
-    // so a failure here leaves it for another container to use.
-    return match changed_settings(&config, &wanted, &folder, hook) {
-        Ok(bytes) => Ok(Some(bytes)),
-        Err(problem) => Err(problem),
-    };
-}
-
-/// What:
-/// Runs work and gives back its answer,
-/// or `fallback` with a line in the log when the work panics.
-/// Why:
-/// Podman does not start a container whose hook failed,
-/// and a build must still become its runtime.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function keptInsideAPanic<T>(work: () => T, fallback: T, log: (line: string) => void): T
-/// ```
-pub fn kept_inside_a_panic<T>(
-    work: impl FnOnce() -> T,
-    fallback: T,
-    log: &mut dyn FnMut(&str),
-) -> T {
-    return match catch_unwind(AssertUnwindSafe(work)) {
-        Ok(value) => value,
-        Err(_) => {
-            log("secret: the work failed inside itself, so the settings stay as they were");
-            fallback
-        }
-    };
-}
-
-/// What:
-/// The settings to write or `None` to write the input unchanged,
-/// with every failure written to `log`.
-/// Why:
-/// A mistake of ours must not stop a container,
-/// and a person has to find out afterwards what happened.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function outputForOneContainer(input: Uint8Array, bundle: string, around: Around, servicePort: () => number, log: (line: string) => void): Uint8Array | undefined
-/// ```
-pub fn output_for_one_container(
-    input: &[u8],
-    bundle: &Path,
-    around: &Around,
-    service_port: &mut dyn FnMut() -> Result<u16, String>,
-    log: &mut dyn FnMut(&str),
-) -> Option<Vec<u8>> {
-    return match settings_for_one_container(input, bundle, around, service_port) {
-        Ok(result) => result,
-        Err(problem) => {
-            log(&format!("secret: {problem}"));
-            None
-        }
-    };
 }
 
 /// What:

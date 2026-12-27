@@ -56,8 +56,18 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 /// ```ts
 /// import { Around, outputForOneContainer, settingsForOneContainer } from './settings_for_a_container.ts';
 /// ```
-use super::{
-    Around,
+use super::Around;
+
+/// What:
+/// The functions that change one container.
+/// Why:
+/// They are tested through the settings they produce.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { outputForOneContainer, settingsForOneContainer } from './changing_the_settings_of_a_container.ts';
+/// ```
+use crate::preparing_containers::changing_the_settings_of_a_container::{
     output_for_one_container,
     settings_for_one_container,
 };
@@ -220,6 +230,36 @@ fn mount_at<'a>(
         }
     }
     return None;
+}
+
+/// Each container gets a certificate folder of its own.
+/// Why:
+/// The door removes it when that container ends,
+/// so one container must not share it with another.
+#[test]
+fn each_container_gets_its_own_folder() {
+    let trial = trial("settings-own-folder");
+    let first: Value = serde_json::from_slice(
+        &change(&trial, &settings(&trial, ITS_OWN))
+            .0
+            .expect("is changed"),
+    )
+    .expect("is JSON");
+    let second: Value = serde_json::from_slice(
+        &change(&trial, &settings(&trial, ITS_OWN))
+            .0
+            .expect("is changed"),
+    )
+    .expect("is JSON");
+    let first_source = mount_at(&first, "/dev/secret-store").expect("is mounted")["source"]
+        .as_str()
+        .expect("is a path")
+        .to_owned();
+    let second_source = mount_at(&second, "/dev/secret-store").expect("is mounted")["source"]
+        .as_str()
+        .expect("is a path")
+        .to_owned();
+    assert_ne!(first_source, second_source);
 }
 
 /// A container without a stand-in and a container without a network are left alone.
@@ -405,9 +445,10 @@ fn a_container_gets_the_door() {
     let last = hooks.last().expect("has a hook");
     assert_eq!(last["path"], "/usr/local/bin/secret");
     let expected_args: Value = serde_json::from_str(&format!(
-        "[\"secret\", \"open-the-door\", \"--port\", \"4242\", \"--names\", \"{}\", \"--hosts\", \"{}\"]",
+        "[\"secret\", \"open-the-door\", \"--port\", \"4242\", \"--names\", \"{}\", \"--hosts\", \"{}\", \"--certificates\", \"{}\"]",
         trial.names.display(),
-        trial.hosts.display()
+        trial.hosts.display(),
+        folder.display()
     ))
     .expect("is JSON");
     assert_eq!(last["args"], expected_args);
@@ -424,6 +465,13 @@ fn the_hosts_network_gets_no_door() {
     let config: Value = serde_json::from_slice(&output.expect("is changed")).expect("is JSON");
     assert!(mount_at(&config, "/dev/secret-store").is_some());
     assert!(config.get("hooks").is_none(), "{config}");
+    assert_eq!(
+        fs::read_dir(&trial.around.folder_base)
+            .expect("reads")
+            .count(),
+        0,
+        "a container on the host's network leaves no folder of its own"
+    );
 }
 
 /// A list that the image has is used;
@@ -517,24 +565,24 @@ fn a_missing_names_or_hosts_file_gets_an_empty_one() {
     }
 }
 
-/// A later failure of one container keeps the folder shared with another.
+/// A later failure of one container keeps its own folder for the door to remove.
 #[test]
-fn a_later_failure_keeps_the_shared_folder() {
-    let trial = trial("settings-shared-folder-failure");
-    let (output, log) = change(&trial, &settings(&trial, HOST));
+fn a_later_failure_keeps_the_folder_of_this_container() {
+    let trial = trial("settings-own-folder-failure");
+    let (output, log) = change(&trial, &settings(&trial, ITS_OWN));
     assert!(log.is_empty(), "{log:?}");
     let config: Value = serde_json::from_slice(&output.expect("is changed")).expect("is JSON");
     let mount = mount_at(&config, "/dev/secret-store").expect("is mounted");
     let folder = PathBuf::from(mount["source"].as_str().expect("is a path"));
     assert!(folder.is_dir());
     let failing: String = format!(
-        r#"{{ "process": {{ "env": ["GH_TOKEN={}"] }}, "root": {{ "path": "rootfs" }}, "mounts": "not a list", "linux": {{ "namespaces": [{HOST}] }} }}"#,
+        r#"{{ "process": {{ "env": ["GH_TOKEN={}"] }}, "root": {{ "path": "rootfs" }}, "mounts": "not a list", "linux": {{ "namespaces": [{ITS_OWN}] }} }}"#,
         stand_in(),
     );
     let (none, failed_log) = change(&trial, &failing);
     assert_eq!(none, None);
     assert!(!failed_log.is_empty());
-    assert!(folder.is_dir(), "the shared folder stays");
+    assert!(folder.is_dir(), "the folder of this container stays");
     assert_eq!(fs::read(folder.join("ours.pem")).expect("reads"), b"OURS\n");
     assert_eq!(
         fs::read(folder.join("all-and-ours.pem")).expect("reads"),

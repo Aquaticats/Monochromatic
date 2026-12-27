@@ -450,6 +450,17 @@ pub struct CommandEnd {
 }
 
 /// What:
+/// The certificate folder that the door of one container removes.
+/// Why:
+/// The test checks that it is gone when the container ends.
+pub fn certificates_folder(
+    folder: &std::path::Path,
+    pid: u32,
+) -> std::path::PathBuf {
+    return folder.join(format!("certificates-{pid}"));
+}
+
+/// What:
 /// Runs `secret open-the-door` with the OCI state of a container.
 /// Why:
 /// This is how Podman runs a `createRuntime` hook.
@@ -480,6 +491,9 @@ pub fn run_the_door_command_with_open_file_limit(
     folder: &std::path::Path,
     open_file_limit: Option<(u64, u64)>,
 ) -> CommandEnd {
+    let certificates = certificates_folder(folder, pid);
+    fs::create_dir_all(&certificates).expect("the certificate folder is made");
+    fs::write(certificates.join("ours.pem"), b"OURS\n").expect("the certificate is written");
     let mut command = Command::new(program);
     command
         .args([
@@ -490,6 +504,8 @@ pub fn run_the_door_command_with_open_file_limit(
             names.to_str().expect("a UTF-8 names path"),
             "--hosts",
             hosts.to_str().expect("a UTF-8 hosts path"),
+            "--certificates",
+            certificates.to_str().expect("a UTF-8 certificates path"),
         ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

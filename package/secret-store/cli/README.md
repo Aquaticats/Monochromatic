@@ -354,6 +354,14 @@ inside the network of the container.
 Programs in there reach websites through it,
 and it closes when the container ends.
 It uses the names and hosts files of the container and leaves no file of its own.
+A container with a network of its own has a folder of certificates for itself,
+and that folder is removed when the container ends.
+A container on the host's network mounts the installed certificate folder instead.
+When the terminal with stand-ins ends while a container still runs,
+the stand-in in it is no longer worth anything:
+the site gets the stand-in,
+not the real value.
+A container that goes on after its terminal needs an app password.
 Each connection gets its own answer.
 A site that is slow to look up or connect does not hold up another connection.
 When the door reaches the number of open files it may keep,
@@ -389,6 +397,9 @@ so the program sees only some of them and the others still go to the door.
   because the service is already in reach there.
   `podman build` gets the same in every step,
   and nothing of `secret` stays in the finished image.
+  Podman's own `--env KEY` writes the variable into the image,
+  so the finished image holds the stand-in as its value;
+  use `--build-arg` or `--secret` when the variable must not stay in the image.
   The image's own list of certificates is used when it has one,
   also when that list is a link as on Arch,
   Fedora and Alpine;
@@ -397,6 +408,17 @@ so the program sees only some of them and the others still go to the door.
   such as one started with `podman run --no-hosts`,
   still gets the stand-ins,
   with an empty file in place of the missing one.
+  Node.js needs version 22 or newer to read the settings for a go-between;
+  an older Node.js,
+  such as the one in a Debian stable image,
+  talks to `127.0.0.1` itself and fails.
+  `podman exec` into a running container does not see the settings of the door,
+  because Podman takes them from its own copy of the container settings;
+  start a new container with the stand-in instead.
+  A pod on rootless Podman may fail to create its infrastructure container
+  on a storage folder that is itself on overlayfs,
+  with `userxattr: invalid argument`;
+  `podman pod create --infra=false` works there.
 - No website can be reached from a container:
   `echo $CONTAINERS_CONF_OVERRIDE` shows whether you name settings of your own to Podman.
   Those stay as they are,

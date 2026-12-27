@@ -12,6 +12,7 @@
 //! - `names_in_packets.rs`
 //! - `sockets_and_mounts_between_namespaces.rs`
 //! - `limits_of_the_door.rs`
+//! - `files_and_folders_of_a_container.rs`
 //! - `a_site_at_the_door.rs`
 //! - `a_request_at_the_door.rs`
 //! - `what_a_helper_gives_up.rs`
@@ -28,6 +29,7 @@
 //! export * from './settings_for_programs';
 //! export * from './finding_a_program';
 //! export * from './names_in_packets';
+//! export * from './files_and_folders_of_a_container';
 //! export * from './a_network_of_its_own';
 //! export * from './leading_connections';
 //! export * from './running_to_the_end';
@@ -47,6 +49,9 @@ pub mod sockets_and_mounts_between_namespaces;
 
 /// The limits of the door inside a container.
 pub mod limits_of_the_door;
+
+/// Checks the files and the certificates folder that a door hook uses.
+pub mod files_and_folders_of_a_container;
 
 /// Takes the site and port of a CONNECT request apart strictly.
 pub mod a_site_at_the_door;

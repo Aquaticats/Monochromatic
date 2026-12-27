@@ -49,12 +49,12 @@ use crate::telling_the_person::lines_in_the_journal::journal;
 /// import { Around, keptInsideAPanic, outputForOneContainer } from '../preparing_containers/settings_for_a_container.ts';
 /// ```
 use crate::preparing_containers::{
-    port_of_the_service::port_of_the_service,
-    settings_for_a_container::{
-        Around,
+    changing_the_settings_of_a_container::{
         kept_inside_a_panic,
         output_for_one_container,
     },
+    port_of_the_service::port_of_the_service,
+    settings_for_a_container::Around,
 };
 
 /// What:

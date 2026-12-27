@@ -71,6 +71,15 @@ use std::time::Duration;
 /// import { SiteAtTheDoor, parseSite } from './a_site_at_the_door.ts';
 /// ```
 pub use crate::starting_programs::a_site_at_the_door::SiteAtTheDoor;
+/// What:
+/// The function that checks a site and port from the door's request.
+/// Why:
+/// The request is taken apart strictly before it reaches the service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseSite } from './a_site_at_the_door.ts';
+/// ```
 use crate::starting_programs::a_site_at_the_door::parse_site;
 
 /// What:

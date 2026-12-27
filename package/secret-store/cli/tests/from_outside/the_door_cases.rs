@@ -98,6 +98,7 @@ use crate::the_door_actors::{
     CommandEnd,
     ServiceForTheDoor,
     StartedContainer,
+    certificates_folder,
     end_a_container,
     end_a_process,
     helpers_for_port,
@@ -177,6 +178,10 @@ pub fn run_the_world(folder_text: &str) {
     assert!(!helpers_for_port(port).is_empty());
     end_a_container(&mut first);
     wait_until_no_helper(port, 5);
+    assert!(
+        !certificates_folder(&folder, first.pid).exists(),
+        "the certificate folder of the ended container stays"
+    );
     check_no_service(&folder, &program, &names, &hosts);
     check_killed_container(&folder, &program, &names, &hosts, port);
     check_a_quick_end(&folder, &program, &names, &hosts, port);
@@ -829,6 +834,10 @@ fn check_killed_container(
     assert!(!helpers_for_port(port).is_empty());
     kill_a_container(&mut third);
     wait_until_no_helper(port, 5);
+    assert!(
+        !certificates_folder(folder, third.pid).exists(),
+        "the certificate folder of the killed container stays"
+    );
 }
 
 /// What:

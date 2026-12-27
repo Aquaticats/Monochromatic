@@ -455,10 +455,10 @@ fn answer_request_from_inside(
 // // Nothing alike in Node.js.
 // ```
 unsafe extern "C" {
-    // What:
-    // Tells glibc which sources answer for one database.
-    // Why:
-    // `hosts` answers only from files and DNS after this.
+    /// What:
+    /// Tells glibc which sources answer for one database.
+    /// Why:
+    /// `hosts` answers only from files and DNS after this.
     fn __nss_configure_lookup(
         database: *const libc::c_char,
         configuration: *const libc::c_char,

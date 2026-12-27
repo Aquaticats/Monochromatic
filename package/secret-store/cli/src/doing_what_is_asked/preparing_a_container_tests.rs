@@ -17,7 +17,7 @@
 /// ```ts
 /// import { keptInsideAPanic } from '../preparing_containers/settings_for_a_container.ts';
 /// ```
-use crate::preparing_containers::settings_for_a_container::kept_inside_a_panic;
+use crate::preparing_containers::changing_the_settings_of_a_container::kept_inside_a_panic;
 
 /// A panic in the work gives the fallback back and writes one line to the log.
 #[test]

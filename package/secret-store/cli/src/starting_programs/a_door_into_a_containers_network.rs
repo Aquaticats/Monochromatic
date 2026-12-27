@@ -12,17 +12,6 @@
 //! ```
 
 /// What:
-/// Files and folders.
-/// Why:
-/// The settings files are checked before the helpers start.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { realpathSync, statSync } from 'node:fs';
-/// ```
-use std::fs;
-
-/// What:
 /// The standard library's part for reading and writing.
 /// Why:
 /// The state comes on standard input and the readiness answer comes through a pipe.
@@ -190,6 +179,21 @@ use crate::starting_programs::what_a_helper_gives_up::{
 };
 
 /// What:
+/// Checks the files and the certificates folder of a container.
+/// Why:
+/// The hook reads them before the helpers start.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkSettingFile, checkCertificatesFolder, removeCertificatesFolder } from './files_and_folders_of_a_container.ts';
+/// ```
+use crate::starting_programs::files_and_folders_of_a_container::{
+    check_certificates_folder,
+    check_setting_file,
+    remove_certificates_folder,
+};
+
+/// What:
 /// The state of the container that Podman writes on standard input.
 /// Why:
 /// The door needs the process number to watch the container and to enter its network.
@@ -218,6 +222,7 @@ pub fn open_the_door(
     port: u16,
     names_file: &Path,
     hosts_file: &Path,
+    certificates_folder: Option<&Path>,
 ) -> Result<(), String> {
     // What:
     // The absolute path of the names file.
@@ -239,6 +244,19 @@ pub fn open_the_door(
     // const hosts = checkFile(hostsFile, 'hosts');
     // ```
     let hosts: PathBuf = check_setting_file(hosts_file, "hosts")?;
+    // What:
+    // The absolute path of the certificates folder of this container.
+    // Why:
+    // The helper removes exactly this folder when the container ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const certificates = certificatesFolder ? checkFolder(certificatesFolder) : undefined;
+    // ```
+    let certificates: Option<PathBuf> = match certificates_folder {
+        Some(folder) => Some(check_certificates_folder(folder)?),
+        None => None,
+    };
     // What:
     // The process number of the container.
     // Why:
@@ -337,6 +355,7 @@ pub fn open_the_door(
             port,
             &names,
             &hosts,
+            certificates.as_deref(),
             pid_number,
             outer_side,
             inner_side,
@@ -440,58 +459,6 @@ fn read_container_state(mut input: impl Read) -> Result<u32, String> {
 }
 
 /// What:
-/// Checks a file named by an option and gives back its absolute path.
-/// Why:
-/// The helper runs in `/` and mounts exactly that file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkSettingFile(path: string, purpose: string): string;
-/// ```
-fn check_setting_file(
-    path: &Path,
-    purpose: &str,
-) -> Result<PathBuf, String> {
-    // What:
-    // The absolute path with every link followed.
-    // Why:
-    // The helper has no working folder to resolve a relative path against.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const resolved = realpathSync(path);
-    // ```
-    let resolved: PathBuf = fs::canonicalize(path).map_err(|problem| {
-        return format!(
-            "the {purpose} file {} cannot be read: {problem}",
-            path.display()
-        );
-    })?;
-    // What:
-    // What kind of thing the path names.
-    // Why:
-    // Only an ordinary file can be mounted in place of a settings file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const metadata = statSync(resolved);
-    // ```
-    let metadata = fs::metadata(&resolved).map_err(|problem| {
-        return format!(
-            "the {purpose} file {} cannot be read: {problem}",
-            path.display()
-        );
-    })?;
-    if !metadata.is_file() {
-        return Err(format!(
-            "the {purpose} file {} is not an ordinary file",
-            path.display()
-        ));
-    }
-    return Ok(resolved);
-}
-
-/// What:
 /// The helper process that lives in the network of this computer.
 /// It starts the helper in the container's network,
 /// waits for its door,
@@ -508,6 +475,7 @@ fn be_the_helper(
     port: u16,
     names: &Path,
     hosts: &Path,
+    certificates: Option<&Path>,
     pid_number: u32,
     outer_side: UnixStream,
     inner_side: UnixStream,
@@ -533,6 +501,7 @@ fn be_the_helper(
         );
         let _ = ready_writer.write_all(format!("0{problem}").as_bytes());
         let _ = ready_writer.flush();
+        remove_certificates_folder(certificates);
         // SAFETY: this helper ends at once, and its parent reads the message from the pipe.
         unsafe { libc::_exit(1) };
     }
@@ -650,6 +619,7 @@ fn be_the_helper(
             let _ = ready_writer.flush();
             drop(ready_writer);
             stop_the_other_helper(inner);
+            remove_certificates_folder(certificates);
             // SAFETY: this helper ends at once and the command reads the message.
             unsafe { libc::_exit(1) };
         }
@@ -666,6 +636,7 @@ fn be_the_helper(
     if ready_writer.write_all(b"1").is_err() || ready_writer.flush().is_err() {
         drop(ready_writer);
         stop_the_other_helper(inner);
+        remove_certificates_folder(certificates);
         // SAFETY: the command is gone, so the door is of no use.
         unsafe { libc::_exit(1) };
     }
@@ -690,6 +661,7 @@ fn be_the_helper(
     // kill(inner, 'SIGKILL'); waitpid(inner);
     // ```
     stop_the_other_helper(inner);
+    remove_certificates_folder(certificates);
     // SAFETY: this helper ends at once, with the outcome of its loop.
     unsafe { libc::_exit(if served.is_ok() { 0 } else { 1 }) }
 }
