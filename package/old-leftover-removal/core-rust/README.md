@@ -1,6 +1,6 @@
 # monochromatic-old-leftover-removal
 
-What `cargo-shadow` and `podman-lean` both need to remove old leftovers:
+What `cargo-shadow` and `podman-shadow lean` both need to remove old leftovers:
 
 - `clock` and `clock_record`:
   the rule that a wall clock set forward makes nothing old,

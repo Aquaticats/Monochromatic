@@ -3279,8 +3279,8 @@ as the user and never as root,
 after `GRACE_SECONDS` (seven days).
 What Podman leaves behind (containers,
 images,
-volumes and pause processes) is removed by `podman-lean`
-(`package/podman/lean`),
+volumes and pause processes) is removed by `podman-shadow lean`
+(`package/podman-shadow/cli/src/lean`),
 not by this program.
 A `rust-toolchain` file pins what rustup reads from it,
 in both file names and in both of its forms:
@@ -4456,7 +4456,7 @@ they judge every file the walk answers.
 The comparison is what closed the blindness the release read of 0.1.5-alpha.11 found (Medium 4,
 2026-11-27):
 the splits moved lean code into `lean_build_folders`,
-`lean_podman_cleanup` (since moved to `package/podman/lean`),
+`lean_podman_cleanup` (since moved to `package/podman-shadow/cli/src/lean/podman_cleanup`),
 `lean_removal` and `lean_run`,
 and a guard that listed `src` itself kept reading 30 files while 18 more,
 2,174 lines,
