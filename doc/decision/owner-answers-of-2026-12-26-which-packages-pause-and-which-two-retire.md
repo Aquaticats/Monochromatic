@@ -115,4 +115,66 @@ The answers came at 2026-12-26T23:12:04-05:00.
   `pipe/core`,
   `observable/core` and `dom/core`.
 
-No package moves before the conditions for pausing are agreed.
+## The conditions, and how the packages sort by them
+
+The four states and their conditions are in
+[when a package is active, quiet, paused or deprecated](when-a-package-is-active-quiet-paused-or-deprecated.md).
+The owner's answers behind them,
+of 2026-12-26 between 23:15 and 23:21 (UTC-05:00):
+
+- A package that will probably rest for 30 to 360 days:
+  "Mark it quiet in its own README."
+- A package that is still in use:
+  "No,
+  at most quiet (Recommended)".
+- Packages with costly checks:
+  "Treat all the same;
+  and in the last 3 questions the ones I picked are for sure paused."
+- A package nobody expects to return to:
+  "My impression is deprecations are permanent?
+  What do you think?",
+  then
+  "And should deprecations really be treated as permanent?
+  Don't just agree,
+  tell me why and prior art and feel free to disagree.",
+  and after the reasons
+  "Not expected back,
+  but reversible (Recommended)".
+- `file-manager/app`,
+  `terminal/app` and `pi-plugin/auto-mode`:
+  "None of these:
+  pause all three (Recommended)".
+- `watch-restart/cli`,
+  `done/variant-postcss` and `electron-infra`:
+  "None of these:
+  pause all three (Recommended)".
+- Every other package the questions named and the owner had not picked to pause:
+  "Make them all quiet."
+- `pi-plugin/vercel-token-pass`:
+  "Deprecate it (Recommended)",
+  in place of the earlier pick to pause it.
+
+So these are quiet,
+each by a note in its README:
+`done/app`,
+`rss/app`,
+`doodle-widget/app`,
+and every package listed with "N/A" or as not chosen in the section "The further packages,
+asked one by one".
+
+These were paused besides the ones in "What that means for each package":
+`vmsync/cli`,
+`vm-builder/cli`,
+`runtime-error/bun`,
+and the cost-dismissal recorders,
+which are the `cost-dismissal` packages of `claude-code-plugin`,
+`pi-plugin` and `dsh-plugin`.
+`pi-plugin/vercel-token-pass` was deprecated.
+
+## What the move showed
+
+- The search of the manifests missed one tie:
+  the screen reader test of `nested-wayland-session/cli` opens an Electron window,
+  and got Electron only through `electron-infra/core`.
+  That package now names `electron` itself.
+- `package-paused/README.md` now asks for a search of tests and images too.
