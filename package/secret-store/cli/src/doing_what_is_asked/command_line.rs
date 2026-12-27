@@ -139,8 +139,11 @@ use crate::doing_what_is_asked::{
         status,
     },
     offering_to_every_shell::{
+        every_shell,
         explain_the_line,
+        no_shell,
         offer_to_every_shell,
+        offer_when_a_person_uses_a_command,
     },
     running_a_program::{
         Asked,
@@ -280,6 +283,13 @@ enum Typed {
     Init {
         /// Print the script for this shell instead
         shell: Option<Shell>,
+        /// Give every shell the line,
+        /// without a question
+        #[arg(long, conflicts_with_all = ["shell", "no_shell"])]
+        every_shell: bool,
+        /// Take every line out
+        #[arg(long, conflicts_with_all = ["shell", "every_shell"])]
+        no_shell: bool,
         /// The number of the shell that is already running
         #[arg(long = "for", hide = true)]
         process: Option<u32>,
@@ -387,6 +397,9 @@ fn do_it(
         _ => None,
     };
     give_up_the_group()?;
+    if let Err(problem) = offer_when_a_person_uses_a_command(arguments) {
+        remark(&format!("secret: {problem}"));
+    }
     return match typed {
         Typed::Shell => start_a_shell(),
         Typed::Run {
@@ -432,20 +445,33 @@ fn do_it(
         } => app_password_from_the_command_line(name, remove, arguments),
         Typed::Init {
             shell: None,
+            every_shell: true,
+            ..
+        } => every_shell(),
+        Typed::Init {
+            shell: None,
+            no_shell: true,
+            ..
+        } => no_shell(),
+        Typed::Init {
+            shell: None,
             ..
         } => offer_to_every_shell(),
         Typed::Init {
             shell: Some(shell),
             process: Some(process),
+            ..
         } => settle_into(shell, process),
         // A person who reads this has typed what belongs into a file.
         Typed::Init {
             shell: Some(shell),
             process: None,
+            ..
         } if std::io::stdout().is_terminal() => explain_the_line(shell),
         Typed::Init {
             shell: Some(shell),
             process: None,
+            ..
         } => {
             say(&script_for(shell, &CommandLine::command()));
             Ok(0)

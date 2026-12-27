@@ -159,6 +159,9 @@ A tick adds one line at the end of the file that the shell reads,
 and taking the tick away removes it again.
 To see that line,
 type `secret init fish`.
+`secret init --every-shell` puts the line into every shell without a question,
+for scripts and agents,
+and `secret init --no-shell` takes every line out again.
 
 - Changed rules count from the next command on,
   also in terminals that are already open.
