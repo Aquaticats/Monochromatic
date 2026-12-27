@@ -285,8 +285,14 @@ export { registerMachineDeadline, } from './windows-machine-deadline.ts';
 export {
   WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV,
   WINDOWS_MACHINE_EXEC_START_TIMEOUT_ENV,
+  windowsMachineExecRetryDelayMs,
+  windowsMachineExecStartTimeoutMs,
+} from './windows-machine-exec-bounds.ts';
+export {
   WindowsMachineCommandLostError,
   windowsMachineExec,
+} from './windows-machine-exec.ts';
+export {
   windowsMachineMarkerOf,
   windowsMachinePullFile,
   windowsMachinePushFile,

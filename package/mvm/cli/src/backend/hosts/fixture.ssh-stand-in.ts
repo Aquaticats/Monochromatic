@@ -99,6 +99,12 @@ const STANDIN_HYPER_V_GUEST_ADDRESS = '172.25.208.61';
 const HOST_PATH_PREFIX_ENV = 'MVM_FAKE_HOST_PATH_PREFIX';
 
 /**
+ Environment variable naming the largest piece of output the stand-in writes
+ to its standard output at once; unset writes the whole text once.
+ */
+const SSH_STDOUT_PIECE_CHARS_ENV = 'MVM_FAKE_SSH_STDOUT_PIECE_CHARS';
+
+/**
  Environment variable a test sets to remove one note, or the legacy notes file,
  just before the Windows stand-in reads it.
  */
@@ -1630,6 +1636,28 @@ function findStateMachine({
 }
 
 /**
+ Writes standard output text in pieces of the size the environment names, so a
+ control sees a long line arrive in many chunks.
+
+ @param text - text to write
+ */
+function writeStdoutInPieces(text: string,): void {
+  /**
+   Largest piece written at once, zero when the test named none.
+   */
+  const pieceChars = Number(process.env[SSH_STDOUT_PIECE_CHARS_ENV] ?? '0');
+  if ((!Number.isInteger(pieceChars,)) || (pieceChars <= 0)) {
+    process.stdout
+      .write(text,);
+    return;
+  }
+  for (let at = 0; at < text.length; at += pieceChars) {
+    process.stdout
+      .write(text.slice(at, at + pieceChars,),);
+  }
+}
+
+/**
  Reads the exit status a cmd /c line in a PowerShell body names.
 
  @param body - PowerShell body text
@@ -1737,8 +1765,7 @@ function emulateWindowsCommandBody(body: string,): {
        Position of the /c or /k switch among the arguments.
        */
       const switchAt = args.findIndex(function isSwitch(arg,) {
-        const lower = arg.toLowerCase();
-        return (lower === '/c') || (lower === '/k');
+        return (arg.toLowerCase() === '/c') || (arg.toLowerCase() === '/k');
       },);
       /**
        Command line after the switch.
@@ -2327,19 +2354,11 @@ async function runWindowsGuestInner({
 //endregion Windows machines under Hyper-V
 
 /**
- Emulates the PowerShell commands the host files use.
-
- @param home - throwaway alias home
-
- @param script - PowerShell script text
-
- @returns exit status and both streams
-
- @example
- ```ts
- await runPowerShellScript({ home: '/tmp/h', script: "Write-Output 'ok'" });
- ```
+ Unique sentinel the stand-in answers when the world asks it to stream no
+ chunks and the ordinary PowerShell emulation runs instead.
  */
+const NO_STREAMED_STATUS: unique symbol = Symbol('the world asked for no streamed chunks',);
+
 /**
  Streams one Windows exec stand-in's scripted chunks as progress lines while
  the world asks for them, ending the ssh process at its own pace so a control
@@ -2347,11 +2366,11 @@ async function runWindowsGuestInner({
 
  @param script - PowerShell script text the host received
 
- @returns exit status, or undefined when the world asks for no streamed chunks
+ @returns exit status, or {@link NO_STREAMED_STATUS} when the world asks for no streamed chunks
  */
-async function streamStandInWindowsExec({ script, }: { readonly script: string; },): Promise<number | undefined> {
+async function streamStandInWindowsExec({ script, }: { readonly script: string; },): Promise<number | typeof NO_STREAMED_STATUS> {
   if (!script.includes('# mvm-windows-guest-host'))
-    return undefined;
+    return NO_STREAMED_STATUS;
   /**
    Alias this call reaches.
    */
@@ -2366,7 +2385,7 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
     root: state,
   },);
   if (world.windowsExecChunks === undefined)
-    return undefined;
+    return NO_STREAMED_STATUS;
   /**
    Encoded inner guest script.
    */
@@ -2383,7 +2402,7 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
   )
     .toString('utf16le',);
   if (!inner.includes('# mvm-windows-exec'))
-    return undefined;
+    return NO_STREAMED_STATUS;
   await appendFile(
     join(
       state,
@@ -2449,6 +2468,20 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
   return 0;
 }
 
+/**
+ Emulates the PowerShell commands the host files use.
+
+ @param home - throwaway alias home
+
+ @param script - PowerShell script text
+
+ @returns exit status and both streams
+
+ @example
+ ```ts
+ await runPowerShellScript({ home: '/tmp/h', script: "Write-Output 'ok'" });
+ ```
+ */
 async function runPowerShellScript({
   home,
   script,
@@ -5553,7 +5586,7 @@ async function main(): Promise<number> {
      Status the stand-in returned when it streamed the script's chunks itself.
      */
     const streamedStatus = await streamStandInWindowsExec({ script, },);
-    if (streamedStatus !== undefined)
+    if (streamedStatus !== NO_STREAMED_STATUS)
       return streamedStatus;
     /**
      What the script answered.
@@ -5562,8 +5595,7 @@ async function main(): Promise<number> {
       home,
       script,
     },);
-    process.stdout
-      .write(result.stdout,);
+    writeStdoutInPieces(result.stdout,);
     process.stderr
       .write(result.stderr,);
     return result.status;

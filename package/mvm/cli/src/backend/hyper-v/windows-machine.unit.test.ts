@@ -1211,6 +1211,52 @@ await describe({
       timeout: 180_000,
     },),
     it({
+      name: 'joins a long output line that arrives in many pieces',
+      fn: async () => {
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            await makeBase();
+            await hyperVBackend.create({
+              host: 'x13-win',
+              image: 'windows',
+              memoryGiB: 1,
+              name: 'win-pieces',
+              vcpus: 2,
+            },);
+            /**
+             Long text the command writes, ending without a newline.
+             */
+            const longText = `${'long line '.repeat(500)}
+second ü\nno final newline`;
+            await world.setWorld({
+              execStatus: 3,
+              execStdout: longText,
+            },);
+            await withEnv(
+              { MVM_FAKE_SSH_STDOUT_PIECE_CHARS: '7', },
+              async () => {
+                const result = await hyperVBackend.exec({
+                  name: 'win-pieces',
+                  standardInput: 'end',
+                  words: ['Write-Output', 'hi',],
+                },);
+                expect(result.exitCode,).toBe(3,);
+                expect(result.stdout,).toBe(longText,);
+                expect(result.stderr,).toBe('',);
+              },
+            );
+            await hyperVBackend.destroy({ word: 'win-pieces', },);
+          },
+        );
+      },
+      timeout: 180_000,
+    },),
+    it({
       name: 'retries one session-open failure only before the command started and reports unknown after it started',
       fn: async () => {
         const world = await worldOf({},);

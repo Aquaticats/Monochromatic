@@ -31,7 +31,6 @@ import {
   isCommandAboutWhatABackendKeeps,
   runACommandAboutWhatABackendKeeps,
 } from './commands-about-what-a-backend-keeps.ts';
-import { forwardBackendResult, } from './forward-backend-result.ts';
 import { keepLogLinesOffStandardOutput, } from './keep-log-lines-off-standard-output.ts';
 import { printListing, } from './list-command.ts';
 import {
@@ -45,7 +44,6 @@ import {
 } from './background-sweeps-for-a-command.ts';
 import { REFUSAL_EXIT_STATUS, } from './branch-scan-exit-status.ts';
 import { reportCliFailure, } from './cli-failure-report.ts';
-import { keepCleaningUpThroughSignals, } from './backend/run-commit/keep-cleaning-up-through-signals.ts';
 import { noScreenshotOf, } from './where-a-screenshot-can-be-taken.ts';
 
 //region Infra flags: stripped before parsing (logger reads --verbose from raw argv; --backend selects the backend)
@@ -342,59 +340,15 @@ async function dispatch(): Promise<void> {
   else if (args.cmd
     === 'exec') {
     /**
-     Whether this backend streams a Hyper-V machine's output while its command
-     runs, so an interrupt ends the command in the machine.
+     Module running one command in an existing machine, loaded only when the
+     command line names one.
      */
-    const streamsOutput = kind === 'hyper-v';
-    /**
-     Abort signal that ends the command in the machine when this run is interrupted.
-     */
-    const abort = new AbortController();
-    /**
-     Listening for the signals that end this run, when the backend streams.
-     */
-    const watching = streamsOutput
-      ? keepCleaningUpThroughSignals({
-        onFirst: function stopCommand(): void {
-          abort.abort();
-        },
-        onLater: function sayStopping(): void {
-          // One interrupt already asked the machine's command to end.
-        },
-      },)
-      : undefined;
-    try {
-      /**
-       Execution result with stdout, stderr, and exit code.
-       */
-      const result = await backend.exec({
-        name: args.name,
-        ...(streamsOutput
-          ? {
-            onStderr: function writeStderr(chunk: Buffer,): void {
-              process.stderr
-                .write(chunk,);
-            },
-            onStdout: function writeStdout(chunk: Buffer,): void {
-              process.stdout
-                .write(chunk,);
-            },
-            signal: abort.signal,
-          }
-          : {}),
-        standardInput: args.standardInput ? 'forward' : 'end',
-        words: args.words,
-      },);
-      if (result.streamed === true) {
-        if (result.exitCode !== 0)
-          process.exitCode = result.exitCode;
-      }
-      else
-        forwardBackendResult(result,);
-    }
-    finally {
-      watching?.[Symbol.dispose]();
-    }
+    const { runExecCommand, } = await import('./run-exec-command.ts');
+    await runExecCommand({
+      args,
+      backend,
+      kind,
+    },);
   }
   else if (args.cmd
     === 'runCommit') {
