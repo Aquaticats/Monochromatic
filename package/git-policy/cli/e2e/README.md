@@ -2104,10 +2104,8 @@ a worktree at the bound slot holding a modified file,
   an untracked file and a staged change,
 which is the building round's own reading of Git's cleanliness rule with the owner's veto open:
 refused without force as Git's own removal refuses it and removed with one.
-Git's own removal runs `git status --porcelain --ignore-submodules=none` at the worktree and nothing else
-(`check_clean_worktree`,
-  `builtin/worktree.c:1390` at Git `v2.56.1`),
-so all three changes refuse it at exit `128`,
+Git's own removal refuses all three changes at exit `128`
+(its proof is in [Which states a removal passes without a force](../SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md`),
 and arm `6c` reads stock Git's own answer on a plain worktree of the same checkout beside the
 wrapper's answer on the slot
 (measured 2026-11-28 with Git 2.56.1 on this host,

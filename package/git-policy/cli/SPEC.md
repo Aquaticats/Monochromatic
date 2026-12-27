@@ -8412,7 +8412,9 @@ a removal goes without a force in the four states where the files are clean and 
 and the other five stay refused
 (the question is in `doc/handover/questions-for-the-owner.md`,
 "Nine shapes Git removes without a force and the wrapper's cleanliness proof refuses";
-the answer is carried by the round's brief until the coordinating session records it).
+the answer is recorded in
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+"A worktree removal follows Git without a force in four states: \"Follow Git for four\"").
 A removal without a force refuses at least what Git's own removal refuses.
 Which of the states Git's own removal deletes without a force are passed here is
 the owner's answer and not this proof's own reading:

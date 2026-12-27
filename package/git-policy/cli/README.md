@@ -4133,16 +4133,16 @@ Each of those sentences ends with `git worktree remove --force <slot>` as the on
 and says that nothing was removed and Git did not run.
 A removal without a force refuses at least what Git's own removal refuses.
 Which of the states Git's own removal deletes without one are passed here is the owner's answer:
-four of the nine issue 6689 measured,
+four of the nine issue 6689 measured pass without a force when their files are clean,
 which are a worktree in the middle of a bisect,
-one whose rebase stopped at an `edit` or an `exec` step with a clean tree,
+one whose rebase stopped at an `edit` or an `exec` step,
 one whose `HEAD` is unborn,
 and one whose repository keeps its references in reftable tables.
 A person reaches those four by `git bisect start` or a rebase stopped at an `edit` or an `exec` step inside the clone,
 by `git checkout --orphan` inside the clone and then emptying the index,
-because Git leaves every file staged there and both proofs refuse a staged file,
-and by a repository made with `--ref-format=reftable`,
-because `git refs migrate --ref-format=reftable` refuses a repository that holds a worktree.
+and by a repository made with `--ref-format=reftable`.
+[Which states a removal passes without a force](SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md`
+is the one place that spells each of them out and gives the proof.
 The other five stay refused even where their files are clean,
 as an unpopulated gitlink's are,
 in the kind's own words,
@@ -4159,14 +4159,11 @@ even though its files and its index are clean.
 Copy each repository out of that folder first,
 then run the removal with `--force`,
 which takes the folder with the registration exactly as Git's own forced removal does.
-`SPEC.md`'s passage "Which states a removal passes without a force" is the one place that spells each of them out.
 
 One state neither list carries is an ignored file,
 and a removal takes it with no word at either count:
-Git's own cleanliness proof runs `git status --porcelain --ignore-submodules=none`,
-which lists nothing an ignore rule covers,
-and the delete that follows takes the whole worktree recursively,
-and this route destroys the clone whole and reads no ignored file to refuse it.
+this route destroys the clone whole and reads no ignored file to refuse it.
+The [proof](SPEC.md#which-states-a-removal-passes-without-a-force) in `SPEC.md` gives the source lines.
 So an ignored `.env` holding work goes with a `git worktree remove` without a force,
 with nothing printed and status `0`,
 exactly as it goes with Git's own removal.
