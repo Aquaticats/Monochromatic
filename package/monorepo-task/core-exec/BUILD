@@ -2408,7 +2408,6 @@ adhoc_tool(
         "//package/config/opensnitch-ebpf-module-rebuild:build",
         "//package/css/cli:build",
         "//package/dependency-catalog/cli-cube:build",
-        "//package/desktop-notification/core:build",
         "//package/env-local-json/core:build",
         "//package/environment/launcher:build",
         "//package/firewall/ivpn-ipv6-rule-repair:build",
@@ -2421,7 +2420,7 @@ adhoc_tool(
         "//package/monorepo-task/pants-build:build",
         "//package/mutation-test/cli:build",
         "//package/mutation-test/cli-unused-export:build",
-        "//package/mvm/cli:build",
+        "//package/mvm/cli:build.js",
         "//package/open-code-review-issue/cli:build",
         "//package/pi-plugin/spawn:build",
         "//package/pi-shared/subagent-driver:build",
@@ -2641,7 +2640,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        "//package/forbidden-strings/cli:build",
     ],
     workdir=".",
     environment="workspace",
@@ -3062,7 +3060,7 @@ adhoc_tool(
 )
 
 # task //package/monorepo-task/core-exec:test:ci-scan
-# Workspace: runs after a build task whose outputs it reads in the checkout
+# Workspace: package declares this task runs in the workspace
 adhoc_tool(
     name="_test.ci-scan_step_0",
     runnable="//:node",
@@ -3070,7 +3068,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        "//package/forbidden-strings/cli:build",
     ],
     workdir=".",
     environment="workspace",

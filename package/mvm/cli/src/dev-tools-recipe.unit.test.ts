@@ -667,5 +667,49 @@ await describe({
         },),);
       },
     },),
+    it({
+      name: 'builds an Arm Linux script with every artifact of that architecture and no x64 path',
+      fn: async () => {
+        /**
+         Arm recipe of the repository lock.
+         */
+        const arm = await devToolsRecipeOf({
+          architecture: 'arm64',
+          root: REPO_ROOT,
+        },);
+        /**
+         x64 recipe of the same lock.
+         */
+        const x64 = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        expect(arm.digest,).not.toBe(x64.digest,);
+        // The lock names the versions and the daily update moves them, so each entry leaves the version open.
+        for (const [starts, ends,] of [
+          ['node-v', '-linux-arm64.tar.gz',],
+          ['pants.', '-linux_aarch64',],
+          ['monochromatic-lint-', '-aarch64-unknown-linux-gnu.tar.gz',],
+          ['monochromatic-cargo-shadow-', '-aarch64-unknown-linux-gnu.tar.gz',],
+          ['cargo-nextest-', '-aarch64-unknown-linux-gnu.tar.gz',],
+          ['git-lfs-linux-arm64-v', '.tar.gz',],
+        ] as const) {
+          expect(
+            arm.script
+              .split('/',)
+              .some(function namesTheFile(part,) {
+                return part.startsWith(starts,) && part.includes(ends,);
+              },),
+            `${starts}<version>${ends}`,
+          ).toBe(true,);
+        }
+        expect(arm.script,).toContain('pnpm-linux-arm64.tar.gz',);
+        expect(arm.script,).toContain('podman-linux-arm64.tar.gz',);
+        expect(arm.script,).toContain('podman-linux-arm64/usr/local/bin',);
+        expect(arm.script,).toContain('aarch64-unknown-linux-gnu/rustup-init',);
+        expect(arm.script,).toContain('aarch64-unknown-linux-gnu/bin',);
+        expect(arm.script,).not.toContain('x86_64-unknown-linux-gnu',);
+        expect(arm.script,).not.toContain('podman-linux-amd64',);
+        expect(arm.script,).not.toContain('linux-x64',);
+        expect(x64.script,).toContain('x86_64-unknown-linux-gnu',);
+      },
+    },),
   ],
 },);

@@ -65,6 +65,7 @@ use crate::installing::{
     },
     telling_other_programs::tell,
     texts_for_other_programs::{
+        CONTAINERS,
         door_for,
         for_apparmor,
         for_sudo,
@@ -101,6 +102,7 @@ use crate::places_on_this_computer::{
     where_everything_is::{
         COMMAND,
         FOR_APPARMOR,
+        FOR_CONTAINERS,
         FOR_SUDO,
         GROUP,
         UNITS,
@@ -185,6 +187,8 @@ pub fn install(
     renew_certificates(person.number)?;
     tell_sudo()?;
     tell_apparmor()?;
+    // Podman may be installed later, so the file is there in any case.
+    put(Path::new(FOR_CONTAINERS), CONTAINERS.as_bytes(), SETTINGS)?;
     start_the_service(&person, group, port)?;
     say(&format!("secret is installed for {}.", person.name));
     say("");

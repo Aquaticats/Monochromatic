@@ -301,6 +301,7 @@ type AliasWorld = {
   readonly windowsStartFails?: string;
   readonly windowsCorruptTransfer?: boolean;
   readonly buildFailAt?: string;
+  readonly bakeFailLines?: readonly string[];
 };
 
 /**
@@ -453,6 +454,9 @@ async function readWorld({
       ...((typeof parsed.windowsStartFails) === 'string' ? { windowsStartFails: parsed.windowsStartFails, } : {}),
       ...(parsed.windowsCorruptTransfer === true ? { windowsCorruptTransfer: true, } : {}),
       ...((typeof parsed.buildFailAt) === 'string' ? { buildFailAt: parsed.buildFailAt, } : {}),
+      ...((stringArrayOf(parsed.bakeFailLines,)
+        .length
+        > 0) ? { bakeFailLines: stringArrayOf(parsed.bakeFailLines,), } : {}),
       ...((typeof parsed.execStatus) === 'number' ? { execStatus: parsed.execStatus, } : {}),
       ...((typeof parsed.execStderr) === 'string' ? { execStderr: parsed.execStderr, } : {}),
       ...((typeof parsed.execStderrBase64) === 'string' ? { execStderrBase64: parsed.execStderrBase64, } : {}),
@@ -2120,6 +2124,260 @@ async function runPowerShellScript({
       ...guestAnswer,
       stderr: (script.startsWith('$ProgressPreference = \'SilentlyContinue\'\n',) ? '' : WINDOWS_GUEST_PROGRESS_TEXT)
         + guestAnswer.stderr,
+    };
+  }
+  if (script.includes('# mvm-hyper-v-bake-result')) {
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias: process.env
+        .MVM_FAKE_HOST_ALIAS
+        ?? '',
+      root: state,
+    },);
+    if (world.bakeFailLines !== undefined) {
+      /**
+       Lines the failed recipe log reports.
+       */
+      const lines = world.bakeFailLines
+        .map(function logLine(line,) {
+          return `MVM_BAKE_LOG ${line}`;
+        },)
+        .join('\n',);
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `MVM_BAKE_RESULT FAILED\n${lines}\n`,
+      };
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'MVM_BAKE_RESULT OK\n',
+    };
+  }
+  if (script.includes('# mvm-hyper-v-bake-watch')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine identifier the script watches.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmVm = Get-VM -Id ',
+      script,
+    },);
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    await writeHyperVVms({
+      alias,
+      vms: vms.map(function finished(entry,) {
+        return (entry.id === machineId)
+          ? {
+            ...entry,
+            state: 'Off',
+          }
+          : entry;
+      },),
+    },);
+    /**
+     World this call runs in.
+     */
+    const world = await readWorld({
+      alias,
+      root: state,
+    },);
+    if (world.bakeFailLines !== undefined) {
+      /**
+       Lines the failed recipe log reports.
+       */
+      const lines = world.bakeFailLines
+        .map(function logLine(line,) {
+          return `LOG ${line}`;
+        },)
+        .join('\n',);
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `${lines}\nRESULT FAILED\n`,
+      };
+    }
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'RESULT OK\n',
+    };
+  }
+  if (script.includes('# mvm-hyper-v-bake-create')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Temporary bake folder.
+     */
+    const folder = quotedAfter({
+      marker: 'New-Item -ItemType Directory -Force -Path ',
+      script,
+    },);
+    /**
+     Existing base disk copied.
+     */
+    const sourceBase = quotedAfter({
+      marker: 'Copy-Item -LiteralPath ',
+      script,
+    },);
+    /**
+     New base disk destination.
+     */
+    const basePath = quotedAfter({
+      marker: ' -Destination ',
+      script,
+    },);
+    /**
+     Machine name Hyper-V shows.
+     */
+    const name = quotedAfter({
+      marker: 'New-VM -Name ',
+      script,
+    },);
+    await mkdir(
+      folder,
+      { recursive: true, },
+    );
+    if (!await pathStands(sourceBase,))
+      return {
+        status: 1,
+        stderr: `Copy-Item: the base disk ${sourceBase} does not stand\n`,
+        stdout: '',
+      };
+    await copyFile(
+      sourceBase,
+      basePath,
+    );
+    await chmod(
+      basePath,
+      0o644,
+    );
+    await writeFile(
+      join(
+        folder,
+        'maker.json',
+      ),
+      JSON.stringify({
+        pid: process.pid,
+        startTime: '2026-12-26T00:00:00.0000000Z',
+      },),
+    );
+    /**
+     Hyper-V identifier chosen for the temporary bake machine.
+     */
+    const id = randomUUID();
+    /**
+     Hardware address the stand-in gives the machine.
+     */
+    const mac = `00155D${id.replaceAll(
+      '-',
+      '',
+    )
+      .slice(
+        0,
+        6,
+      )}`.toUpperCase();
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    vms.push({
+      computerName: name,
+      diskPath: basePath,
+      folder,
+      id,
+      mac,
+      memoryGiB: 4,
+      name,
+      networkAdapter: true,
+      parentPath: '',
+      state: 'Off',
+      vcpus: 4,
+    },);
+    await writeHyperVVms({
+      alias,
+      vms,
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `MACHINE_ID ${id}\n`,
+    };
+  }
+  if (script.includes('# mvm-hyper-v-bake-state')) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Machine identifier the script asks about.
+     */
+    const machineId = quotedAfter({
+      marker: '$mvmVm = Get-VM -Id ',
+      script,
+    },);
+    /**
+     Machine records of this alias.
+     */
+    const vms = await readHyperVVms(alias,);
+    /**
+     Matching machine.
+     */
+    const vm = vms.find(function sameId(entry,) {
+      return entry.id === machineId;
+    },);
+    if (vm === undefined)
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'GONE\n',
+      };
+    await writeHyperVVms({
+      alias,
+      vms: vms.map(function baked(entry,) {
+        return (entry.id === machineId)
+          ? {
+            ...entry,
+            state: 'Off',
+          }
+          : entry;
+      },),
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'OFF\n',
+    };
+  }
+  if (script.includes('# mvm-base-length')) {
+    /**
+     Base disk the script measures.
+     */
+    const file = quotedAfter({
+      marker: '$mvmBaseFile = ',
+      script,
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: `${String((await stat(file,)).size,)}\n`,
     };
   }
   if (script.includes('# mvm-hyper-v-create')) {

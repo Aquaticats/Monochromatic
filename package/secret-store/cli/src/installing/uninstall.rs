@@ -86,6 +86,7 @@ use crate::places_on_this_computer::{
         DOORS,
         FILES_FOR_THE_SERVICE,
         FOR_APPARMOR,
+        FOR_CONTAINERS,
         FOR_SUDO,
         GROUP,
         MADE_THE_FOLDER,
@@ -181,6 +182,7 @@ fn remove_what_all_share() -> Result<(), String> {
         remove(Path::new(FOR_APPARMOR))?;
     }
     remove(Path::new(FOR_SUDO))?;
+    remove(Path::new(FOR_CONTAINERS))?;
     remove(Path::new(COMMAND))?;
     if Path::new(MADE_THE_FOLDER).exists() {
         remove_if_empty(Path::new(CERTIFICATES))?;

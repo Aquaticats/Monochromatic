@@ -6732,3 +6732,63 @@ The owner:
 - The window does not wait for the file manager.
 - The code is a package of its own,
   `package/show-in-file-manager/core-rust`.
+
+### D190. A file Symphonia refuses without good reason goes to FFmpeg (2026-12-26T22:26:48-05:00)
+
+The owner:
+"Auto fallback to ffmpeg for cases where symphonia is too strict or outright wrong (and we can prove)."
+
+It follows from the answer to "Why webm can't?":
+Symphonia refuses a whole file for a missing entry that no player needs,
+and FFmpeg reads the same file
+([the proof for WebM and Matroska](../../../doc/troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md)).
+
+What this means in the player (**Written by Claude**):
+
+- The player holds a list of proven refusals:
+  the format,
+  the words Symphonia answers with,
+  and the page that proves that the file is valid or that the missing entry is not needed to play it.
+  Only an answer on this list sends a file to FFmpeg.
+  Any other error stays what it is today:
+  a damaged file is told as one that cannot be played.
+- It happens without a setting and without a message,
+  as with HE-AAC.
+- FFmpeg is the one installed on the computer,
+  found and started as for HE-AAC;
+  the player still brings none
+  (the owner on 2026-12-17:
+  "HE-AAC uses an installed FFmpeg on desktop,
+  without bundling it").
+  Without it such a file cannot be played,
+  as today.
+- "Outright wrong" also means a file Symphonia plays without an error but with the wrong sound.
+  No answer gives such a file away,
+  so its entry on the list names what the file says of itself.
+  The first is FLAC with 32 bits per sample:
+  Symphonia 0.6.1 loses the top bit where it puts two channels together,
+  and loud samples come out wrong by full scale
+  (added 2026-12-26,
+  **Written by Claude**).
+- Each entry has a test with an invented file that Symphonia must refuse.
+  When a later Symphonia reads it,
+  that test fails and the entry goes.
+- Playing,
+  measuring and seeking use the same way.
+
+The player lists files ending in `.webm`,
+`.mkv` and `.mka` from then on,
+in both apps
+(**Written by Claude**).
+Without that the proven refusals could not occur:
+all of them are in these formats.
+They are treated as `.mp4` files are today:
+one with a picture is listed too,
+and its sound is played.
+Telling them apart would mean opening every such file while the folder is read,
+which a slow drive pays for with each one.
+
+Not covered by the owner's words:
+Android,
+where an app finds no installed FFmpeg.
+There such a file stays refused.
