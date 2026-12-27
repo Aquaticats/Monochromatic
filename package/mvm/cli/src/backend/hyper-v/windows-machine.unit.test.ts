@@ -545,10 +545,10 @@ await describe({
     it({
       name: 'quotes native arguments so PowerShell 5.1 hands quotes, trailing backslashes and empty words on unchanged',
       fn: async () => {
-        expect(windowsNativeArgumentText('a"b',),).toBe('a\\"b',);
+        expect(windowsNativeArgumentText('a"b',),).toBe(String.raw`a\"b`,);
         expect(windowsNativeArgumentText('',),).toBe('""',);
         expect(windowsNativeArgumentText('two words',),).toBe('two words',);
-        expect(windowsNativeArgumentText('C:\\dir with space\\',),).toBe('C:\\dir with space\\\\',);
+        expect(windowsNativeArgumentText('C:\\dir with space\\',),).toBe(String.raw`C:\dir with space\\`,);
         expect(windowsNativeArgumentText('C:\\dir\\',),).toBe('C:\\dir\\',);
         const body = windowsMachineCommandBody({ words: ['node.exe', 'a"b', '', 'C:\\dir with space\\',], },);
         expect(body,).toContain('$mvmNativeArguments = @(',);
@@ -1151,7 +1151,7 @@ await describe({
                   text: 'err: ü\n',
                 },
               ],
-              windowsExecSilentMs: 1500,
+              windowsExecSilentMs: 1_500,
             },);
             const arrivals: {
               readonly at: number;
@@ -1200,7 +1200,7 @@ await describe({
               'two words',
               '50%',
               "it's",
-              'a\\"b',
+              String.raw`a\"b`,
               'C:\\dir\\',
               '""',
             ],);
@@ -1336,13 +1336,13 @@ await describe({
               .map(function pidOf(line,) {
                 return (JSON.parse(line,) as { readonly pid: number; }).pid;
               },);
-            expect(stopped,).toEqual([4242,],);
+            expect(stopped,).toEqual([4_242,],);
             await withEnv(
               { MVM_WINDOWS_EXEC_START_TIMEOUT_MS: '300', },
               async () => {
                 await world.setWorld({
                   windowsExecChunks: [],
-                  windowsExecSilentMs: 2000,
+                  windowsExecSilentMs: 2_000,
                 },);
                 let unstarted: unknown;
                 try {

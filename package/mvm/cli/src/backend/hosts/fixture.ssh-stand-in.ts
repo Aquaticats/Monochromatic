@@ -2068,7 +2068,10 @@ async function runWindowsGuestInner({
        */
       const counted = Number(await (async function countFailures(): Promise<string> {
         try {
-          return (await readFile(failureFile, 'utf8',)).trim() || '0';
+          return (await readFile(
+            failureFile,
+            'utf8',
+          )).trim() || '0';
         }
         catch (error: unknown) {
           if (!Error.isError(error,))
@@ -2159,7 +2162,7 @@ async function runWindowsGuestInner({
       // socket that is slow to open would do.
       await delay(world.windowsExecSilentMs,);
     }
-    lines.push(`S ${String(4242,)}`,);
+    lines.push(`S ${String(4_242,)}`,);
     for (const chunk of world.windowsExecChunks ?? []) {
       if ((chunk.delayMs ?? 0) > 0) {
         // oxlint-disable-next-line no-await-in-loop -- each chunk arrives after its own pause
@@ -2169,8 +2172,14 @@ async function runWindowsGuestInner({
        Chunk bytes.
        */
       const bytes = (chunk.textBase64 === undefined)
-        ? Buffer.from(chunk.text ?? '', 'utf8',)
-        : Buffer.from(chunk.textBase64, 'base64',);
+        ? Buffer.from(
+          chunk.text ?? '',
+          'utf8',
+        )
+        : Buffer.from(
+          chunk.textBase64,
+          'base64',
+        );
       lines.push(`${chunk.stream} ${bytes.toString('base64',)}`,);
     }
     if (world.windowsExecChunks === undefined) {
@@ -2419,8 +2428,14 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
      Chunk bytes.
      */
     const bytes = (chunk.textBase64 === undefined)
-      ? Buffer.from(chunk.text ?? '', 'utf8',)
-      : Buffer.from(chunk.textBase64, 'base64',);
+      ? Buffer.from(
+        chunk.text ?? '',
+        'utf8',
+      )
+      : Buffer.from(
+        chunk.textBase64,
+        'base64',
+      );
     process.stdout
       .write(`${chunk.stream} ${bytes.toString('base64',)}\n`,);
   }

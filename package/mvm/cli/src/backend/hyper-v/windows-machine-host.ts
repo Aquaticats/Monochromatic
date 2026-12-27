@@ -295,7 +295,10 @@ async function stopWindowsGuestProcess({
       label: 'stop',
       script: windowsGuestHostScript({
         credentialsPath,
-        innerScript: windowsMachineStopScript({ machineId, pid, },),
+        innerScript: windowsMachineStopScript({
+          machineId,
+          pid,
+        },),
       },),
     },);
   }
@@ -483,8 +486,10 @@ async function runWindowsExecAttempt({
    Detail text naming what was observed when no exit code arrived.
    */
   const detail = [
-    answer.stderr.trim(),
-    answer.messages.trim(),
+    answer.stderr
+      .trim(),
+    answer.messages
+      .trim(),
     otherLines.join('\n',)
       .trim(),
   ]
@@ -618,9 +623,11 @@ export async function windowsMachineExec({
     if ((attempt.started) && (attempt.exitCode !== undefined)) {
       return {
         exitCode: attempt.exitCode,
-        stderr: attempt.stderr.toString('utf8',),
+        stderr: attempt.stderr
+          .toString('utf8',),
         stderrBytes: attempt.stderr,
-        stdout: attempt.stdout.toString('utf8',),
+        stdout: attempt.stdout
+          .toString('utf8',),
         stdoutBytes: attempt.stdout,
         streamed: (onStdout !== undefined) || (onStderr !== undefined),
       };
@@ -647,15 +654,19 @@ export async function windowsMachineExec({
       }
       return {
         exitCode: SIGINT_EXIT_STATUS,
-        stderr: attempt.stderr.toString('utf8',),
+        stderr: attempt.stderr
+          .toString('utf8',),
         stderrBytes: attempt.stderr,
-        stdout: attempt.stdout.toString('utf8',),
+        stdout: attempt.stdout
+          .toString('utf8',),
         stdoutBytes: attempt.stdout,
         streamed: (onStdout !== undefined) || (onStderr !== undefined),
       };
     }
-    if ((!attempt.started) && (!retried.flag)
-      && attempt.detail.includes(TRANSIENT_SESSION_FAILURE_TEXT,)) {
+    if ((!attempt.started)
+      && (!retried.flag)
+      && attempt.detail
+        .includes(TRANSIENT_SESSION_FAILURE_TEXT,)) {
       retried.flag = true;
       await delay(positiveNumber({
         fallback: DEFAULT_RETRY_DELAY_MS,

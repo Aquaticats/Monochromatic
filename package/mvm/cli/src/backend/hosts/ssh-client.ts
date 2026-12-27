@@ -250,10 +250,15 @@ export async function runHostSshStream({
    @param line - line without its line ending
    */
   function emit(line: string,): void {
-    onStdoutLine(line.endsWith('\r',) ? line.slice(0, -1,) : line,);
+    onStdoutLine(line.endsWith('\r',) ? line.slice(
+      0,
+      -1,
+    ) : line,);
   }
-  child.stdout.setEncoding('utf8',);
-  child.stdout.on(
+  child.stdout
+    .setEncoding('utf8',);
+  child.stdout
+    .on(
     'data',
     function got(chunk: string,): void {
       received.stdout = true;
@@ -266,8 +271,10 @@ export async function runHostSshStream({
       }
     },
   );
-  child.stderr.setEncoding('utf8',);
-  child.stderr.on(
+  child.stderr
+    .setEncoding('utf8',);
+  child.stderr
+    .on(
     'data',
     function got(chunk: string,): void {
       stderrPieces.push(chunk,);
@@ -275,21 +282,26 @@ export async function runHostSshStream({
   );
   if ((input !== undefined) && (child.stdin !== null)) {
     /* The child may close its input early; that is not this call's failure. */
-    child.stdin.on(
+    child.stdin
+      .on(
       'error',
       function ignored(): void {
         // The host closed its input before the forwarded text ended.
       },
     );
-    child.stdin.end(input,);
+    child.stdin
+      .end(input,);
   }
   /**
    Closes this call's local stream ends and kills its ssh process.
    */
   function stopReading(): void {
-    child.stdin?.destroy();
-    child.stdout?.destroy();
-    child.stderr?.destroy();
+    child.stdin
+      ?.destroy();
+    child.stdout
+      ?.destroy();
+    child.stderr
+      ?.destroy();
   }
   /**
    Turns this call around when the abort signal fires.

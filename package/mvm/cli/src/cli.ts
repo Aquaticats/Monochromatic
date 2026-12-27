@@ -372,10 +372,12 @@ async function dispatch(): Promise<void> {
         ...(streamsOutput
           ? {
             onStderr: function writeStderr(chunk: Buffer,): void {
-              process.stderr.write(chunk,);
+              process.stderr
+                .write(chunk,);
             },
             onStdout: function writeStdout(chunk: Buffer,): void {
-              process.stdout.write(chunk,);
+              process.stdout
+                .write(chunk,);
             },
             signal: abort.signal,
           }

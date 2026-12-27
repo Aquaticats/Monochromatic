@@ -282,7 +282,7 @@ export function windowsNativeArgumentText(word: string,): string {
       continue;
     }
     if (character === '"') {
-      result += '\\'.repeat((backslashes * 2) + 1) + '"';
+      result += `${'\\'.repeat((backslashes * 2) + 1)  }"`;
       backslashes = 0;
       continue;
     }
