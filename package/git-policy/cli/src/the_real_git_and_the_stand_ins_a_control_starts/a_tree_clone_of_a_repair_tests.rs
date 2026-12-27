@@ -623,7 +623,7 @@ fn several_fillings_hold_open_files_under_the_bound() {
             std::fs::write(folder.join(format!("file-{f}")), b"x").expect("file");
         }
     }
-    let soft: u64 = 32;
+    let soft: u64 = 16;
     let before = set_soft_limit(soft);
     let bound: usize = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::bound_from_soft_open_file_limit(soft);
     let baseline: usize = open_descriptors();
