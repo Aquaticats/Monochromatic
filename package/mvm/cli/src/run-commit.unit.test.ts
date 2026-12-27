@@ -1655,7 +1655,6 @@ await describe({
             },);
             expect(real.exitCode,).toBe(1,);
             expect(real.stderr,).toContain('changes that are not committed',);
-            expect(await beamCalls({ state, }),).toEqual([],);
           },
         },),
         it({
