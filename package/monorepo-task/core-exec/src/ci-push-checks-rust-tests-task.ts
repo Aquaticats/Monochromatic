@@ -345,7 +345,10 @@ function hasPantsLogPrefix(line: string,): boolean {
   /**
    The seconds before their decimal point.
    */
-  const wholeSeconds = seconds.slice(0, PANTS_LOG_DECIMAL_PLACE,);
+  const wholeSeconds = seconds.slice(
+    0,
+    PANTS_LOG_DECIMAL_PLACE,
+  );
   /**
    The seconds after their decimal point.
    */
@@ -421,16 +424,20 @@ function crateProgramBeganIn({ output, }: { readonly output: string; },): boolea
  */
 export function pantsLostADigestBeforeProgramBegan({ run, }: { readonly run: PackageTestRun; },): boolean {
   /**
+   The task's output.
+   */
+  const { output } = run;
+  /**
    Whether the output names the process Pants could not find to backtrack to.
    */
-  const namesLostProcess = run.output.includes(PANTS_LOST_DIGEST_ANSWER,);
+  const namesLostProcess = output.includes(PANTS_LOST_DIGEST_ANSWER,);
   if (!namesLostProcess) return false;
   /**
    Whether the output says the digest was missing from the local store.
    */
-  const namesLocalStore = run.output.includes(PANTS_DIGEST_NOT_IN_LOCAL_STORE,);
+  const namesLocalStore = output.includes(PANTS_DIGEST_NOT_IN_LOCAL_STORE,);
   if (!namesLocalStore) return false;
-  return !crateProgramBeganIn({ output: run.output, },);
+  return !crateProgramBeganIn({ output, },);
 }
 
 /**
