@@ -46,6 +46,8 @@
 //!   and the code a storage error stands for.
 //! - `watching_the_lock_folder.rs`:
 //!   the inotify watch the wait for the index lock blocks on.
+//! - `service_git_writer_look_paths_of_a_git_process.rs`:
+//!   the path matching of a Git process against this index's Git directory.
 //! - `service_git_writer_look.rs`:
 //!   the look at live Git processes that may still be writing an index lock in this repository.
 //! - `putting_the_marked_file_in_place_as_the_lock.rs`:
@@ -73,6 +75,11 @@
 //!   the identity recheck and the discarded folder where a removed lock and its stale PID file are set aside.
 //! - `own_descriptors_that_write_the_lock.rs`:
 //!   how many descriptors of this process hold a lock open for writing.
+//! - `service_index_unheld_removal_walk_reason_and_empty_folder.rs`:
+//!   the holder scan source,
+//!   unreadable-process reason and empty set-aside folder cleanup of a removal.
+//! - `service_index_unheld_removal_after_the_proof.rs`:
+//!   the judgement of an unheld index lock and the removal that follows its proof of disuse.
 //! - `service_index_unheld_removal.rs`:
 //!   the removal of an index lock that no process holds and no living record or live Git using this index stands behind,
 //!   on a proof written to the service journal.
@@ -140,6 +147,9 @@ pub mod is_the_lock_still_ours;
 /// The staging files of the index lock.
 pub mod staging_files_of_the_lock;
 
+/// The path matching of a Git process against this index's Git directory.
+pub mod service_git_writer_look_paths_of_a_git_process;
+
 /// The look at live Git processes that may still be writing an index lock in this repository.
 pub mod service_git_writer_look;
 
@@ -167,6 +177,13 @@ pub mod service_index_unheld_removal_set_aside;
 
 /// How many descriptors of this process hold a lock open for writing.
 pub mod own_descriptors_that_write_the_lock;
+
+/// The holder scan source,
+/// unreadable-process reason and empty set-aside folder cleanup of a removal.
+pub mod service_index_unheld_removal_walk_reason_and_empty_folder;
+
+/// The judgement of an unheld index lock and the removal that follows its proof of disuse.
+pub mod service_index_unheld_removal_after_the_proof;
 
 /// The removal of an index lock that no process holds and no Git lock PID file stands behind,
 /// on a proof written to the service journal.
