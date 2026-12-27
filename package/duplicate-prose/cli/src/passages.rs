@@ -70,14 +70,17 @@ use satteri_pulldown_cmark::{
 ///     the sibling of `u32` and `u64`,
 ///     and it matches the length type of strings and slices.
 /// Why:
-///     Shorter fragments are mostly list headings and labels rather than prose to compare;
-///     one named setting keeps that threshold in one place.
+///     The owner set it on 2026-12-26:
+///     "Minimum:
+///     At least 40 words."
+///     Of the reported groups with a paragraph of 12 to 15 words only 60 percent were right,
+///     and 93 percent of those where every paragraph had 40 or more.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MINIMUM_PASSAGE_WORDS = 12;
+/// const MINIMUM_PASSAGE_WORDS = 40;
 /// ```
-pub const MINIMUM_PASSAGE_WORDS: usize = 12;
+pub const MINIMUM_PASSAGE_WORDS: usize = 40;
 
 /// What:
 ///     One passage with its inclusive source line numbers and normalized text.

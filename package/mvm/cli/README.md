@@ -2052,10 +2052,29 @@ A timeout,
 cut connection or unreadable answer is never sent to `aws`:
 only a request that provably never left falls back.
 
-IAM,
-STS,
-the background bake's own IAM calls
-and `aws ssm start-session` stay on the `aws` program.
+The account's roles and identity calls go over HTTPS too:
+`sts get-caller-identity`,
+`iam get-instance-profile`,
+`iam get-role-policy`,
+`iam get-role`,
+`iam create-role`,
+`iam put-role-policy`,
+`iam create-instance-profile`
+and `iam add-role-to-instance-profile`,
+signed for the global endpoints `iam.amazonaws.com` and `sts.amazonaws.com`
+in `us-east-1`.
+Putting the same role policy again is harmless because Amazon documents
+`PutRolePolicy` as adding or updating an inline policy.
+`CreateRole`,
+`CreateInstanceProfile` and `AddRoleToInstanceProfile` answer
+`EntityAlreadyExists` when repeated,
+so after an uncertain answer mvm asks what stands (`GetRole` or
+`GetInstanceProfile`) instead of sending the change again.
+The background bake worker makes its calls the same direct way.
+Only `aws configure export-credentials` for the keys
+and `aws ssm start-session` for SSH and SCP stay on the `aws` program:
+the first keeps the sign-in in the CLI's own files,
+and replacing the second is not part of this task.
 The direct reads go at most 24 at once,
 derived from the trial of 2026-12-26 that read all 23 enabled regions at once
 in one process at 259,412 KiB peak,
@@ -2147,7 +2166,23 @@ spot prices and price list are all kept still asks the regions over HTTPS,
 which also tells whether a sign-in still stands,
 and asks `export-credentials` once an hour.
 
-A fallback to `aws` (a read the direct path does not know,
+A whole `run-commit` starts `aws` once for the keys and once per SSH or SCP
+connection (`aws ssm start-session`).
+Measured against Amazon on 2026-12-27,
+taking turns old,
+new,
+old,
+new:
+the older code started 7 `aws` programs
+(1 `export-credentials`,
+1 `iam get-instance-profile`,
+1 `iam get-role-policy`,
+4 `ssm start-session`),
+and the current code started 5
+(1 `export-credentials`,
+4 `ssm start-session`).
+
+The fallback to `aws` (a read the direct path does not know,
 or keys or an answer it cannot read)
 starts it with the same bound as before:
 at most six programs at once,
