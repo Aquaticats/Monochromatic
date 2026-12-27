@@ -7,7 +7,8 @@ crop rectangles and AVIF quality.
 
 ## Capture the apps
 
-- `library` generates FLAC tones in artist folders and nested albums.
+- `library` generates FLAC tones in artist folders and nested albums,
+  with invented tags for every song and a four-line lyric and embedded cover on the featured song.
   A second library holds loose files for the template preview.
 - `capture:desktop` opens the desktop release build in a nested Wayland compositor with a private audio sink.
   The driver waits for keyboard focus and peak analysis before acting.

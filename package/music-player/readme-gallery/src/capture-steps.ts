@@ -43,6 +43,16 @@ export type CaptureStep =
       readonly marker: string;
     }
     | {
+      /**
+       Waits for any one of several log lines, such as the two lines a dialog writes when it opens fast or slow.
+       */
+      readonly does: 'waitForAnyLog';
+      /**
+       Texts the app's log may hold; the wait ends when any arrives.
+       */
+      readonly markers: readonly string[];
+    }
+    | {
       readonly does: 'chord';
       readonly key: string;
       readonly mods: readonly string[];
@@ -149,6 +159,11 @@ export const SEEK_SETTLE_MS = 800;
  Time after the app logs a notice before the frame is shot, so the card is drawn before the screenshot is taken.
  */
 export const NOTICE_SETTLE_MS = 400;
+
+/**
+ Time after scrolling the File details dialog before its second picture is shot, so the list has redrawn.
+ */
+export const DETAILS_SCROLL_SETTLE_MS = 600;
 
 /**
  Time after typing a Search query before the frame is shot. The app's `ui_state` line does not follow typing

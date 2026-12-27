@@ -46,6 +46,7 @@ export const ANDROID_VIEWS = [
   'deck-opened',
   'paused',
   'details',
+  'details-scrolled',
   'trash',
   'mode-shuffle-folder',
   'notification',
@@ -273,6 +274,15 @@ export type AndroidStep =
        A press that refuses the system's music-permission dialog when the app asks again at launch.
        */
       readonly does: 'refusePermissionDialog';
+    }
+    | {
+      /**
+       Waits for any one of several lines in the app's log, such as the two lines a dialog writes when it opens fast or
+       slow.
+       */
+      readonly does: 'waitForAnyLog';
+      readonly markers: readonly string[];
+      readonly timeoutMs: number;
     }
     | {
       readonly does: 'waitFor';

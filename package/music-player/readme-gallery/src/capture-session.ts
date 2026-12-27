@@ -54,6 +54,7 @@ import {
 
 import {
   proveRouting,
+  waitForAnyLog,
   waitForLog,
   waitForState,
 } from './capture-waits.ts';
@@ -269,6 +270,13 @@ async function runStep(
   if (step.does === 'waitForLog') {
     await waitForLog({
       marker: step.marker,
+      session,
+    },);
+    return;
+  }
+  if (step.does === 'waitForAnyLog') {
+    await waitForAnyLog({
+      markers: step.markers,
       session,
     },);
     return;

@@ -37,7 +37,9 @@ export const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
   player: 'the player with a track playing and its seek position moved',
   paused: 'the deck paused, with the playing track still selected and its Play control showing',
   folders: 'the folder picker of the narrow window, open over the track list',
-  details: 'the File details dialog with the filename, folder, size, duration, sample rate, channels and true peak',
+  details:
+    'the File details dialog with its ordered groups of tags and facts, from the title through cover, chapters and links',
+  'details-scrolled': 'the File details dialog after scrolling down to its later groups of facts',
   copy: 'the Copy filename notice over the track list, naming the file it put on the clipboard',
   trash: 'the Undo message after the playing track\'s file was moved to the trash, with its row gone',
   'mode-repeat': 'the mode control with Repeat selected',
@@ -69,7 +71,9 @@ export const ANDROID_VIEW_DESCRIPTIONS: Readonly<Record<AndroidViewName, string>
   player: 'the playing library and its deck, with the seek position moved',
   'deck-opened': 'the deck opened from the round button on the phone in landscape, with the seek position moved',
   paused: 'the deck paused, its centre control reading Play, with the playing track still selected',
-  details: 'the File details dialog with the filename, folder, size, duration, sample rate, channels and true peak',
+  details:
+    'the File details dialog with its ordered groups of tags and facts, from the title through cover, chapters and links',
+  'details-scrolled': 'the File details dialog after scrolling down to its later groups of facts',
   trash: 'the Undo message after the playing track\'s file was moved to the platform\'s trash',
   'mode-shuffle-folder':
     'the mode control with the Shuffle segment that carries the folder\'s name selected',
@@ -100,6 +104,7 @@ export const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
   'deck-opened',
   'paused',
   'details',
+  'details-scrolled',
   'trash',
   'mode-shuffle-folder',
   'notification',
@@ -130,6 +135,7 @@ export const DESKTOP_VIEW_ORDER: readonly ViewName[] = [
   'paused',
   'folders',
   'details',
+  'details-scrolled',
   'copy',
   'trash',
   'mode-repeat',

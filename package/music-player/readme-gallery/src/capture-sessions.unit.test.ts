@@ -262,14 +262,27 @@ await describe({
           },
         },),
         it({
-          name: 'dismisses the file details dialog before continuing to the next view',
+          name: 'waits for either File details log line, scrolls down for a second picture and dismisses the dialog',
           fn: async () => {
             const steps = twoPaneSteps();
-            const shot = steps.findIndex(function isDetails(step,) {
+            const logged = steps.findIndex(function isDetailsWait(step,) {
+              return (step.does === 'waitForAnyLog')
+                && step.markers.includes('file details shown',)
+                && step.markers.includes('file details reading',);
+            },);
+            const firstShot = steps.findIndex(function isDetails(step,) {
               return (step.does === 'shot') && (step.view === 'details');
             },);
-            expect(shot,).toBeGreaterThanOrEqual(0,);
-            expect(steps[shot + 1],).toEqual({ does: 'tap', key: 'escape', },);
+            expect(logged,).toBeGreaterThanOrEqual(0,);
+            expect(logged,).toBeLessThan(firstShot,);
+            const scrolled = steps.findIndex(function isDetailsScrolled(step,) {
+              return (step.does === 'shot') && (step.view === 'details-scrolled');
+            },);
+            expect(scrolled,).toBeGreaterThan(firstShot,);
+            expect(steps.slice(firstShot, scrolled,).some(function turnsPage(step,): boolean {
+              return (step.does === 'tap') && (step.key === 'pagedown');
+            },),).toBe(true,);
+            expect(steps[scrolled + 1],).toEqual({ does: 'tap', key: 'escape', },);
           },
         },),
         it({
@@ -293,6 +306,7 @@ await describe({
               'licenses',
               'copy',
               'details',
+              'details-scrolled',
               'mode-repeat',
               'mode-shuffle-folder',
               'mode-shuffle-all',

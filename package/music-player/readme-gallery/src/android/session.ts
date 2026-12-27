@@ -124,12 +124,10 @@ export async function runOneAndroidSession(
       'force-stop',
       APP_ID,
     ],
-    ...(tabletop
-      ? [[
-        'logcat',
-        '-c',
-      ],]
-      : []),
+    [
+      'logcat',
+      '-c',
+    ],
     [
       'am',
       'start',
