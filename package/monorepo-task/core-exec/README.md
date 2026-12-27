@@ -3602,6 +3602,12 @@ There the crate with the longest listed time starts first,
 and the crates whose needs name `runs-alone` run after all others.
 `ci-push-checks-where-the-rust-jobs-run.ts` decides it in the plan,
 from the measured times of the selected packages.
+Those times come from runs over every package,
+where an earlier crate has compiled what a later one shares.
+A part run took Clippy more than twice as long for the same crates
+(runs 52038703240 and 52046965297),
+so the plan counts them twice
+(`RUST_LINT_TIMES_LONGER_IN_A_PART_RUN` in `ci-push-checks-rust-lint-shards.ts`).
 The plan writes the choice into the check's matrix leg as `namespace`,
 which the job's `runs-on` and its last step read,
 so the number of legs and the machine always fit each other.
@@ -4626,11 +4632,16 @@ Families run beside each other in `src/ci-push-checks-closure-package-pool.ts` t
 as many as the machine's processors and memory hold,
 and the packages of one family run one after another in its folder because Cargo locks a target folder.
 The pool removes a family's folder when its packages are done.
+A GitHub machine of four processors checks one family at a time,
+so there all families share the folder `closure-rule-target` itself:
+a folder for each cost about 33 seconds of building the rule's library again for every family
+(run 52046965297,
+where even `package/waiting-in-tests/core-rust` took 33).
 Each package's output stays one group,
 and a measured time is reported only when the pool ran one package at a time.
-Before families had folders of their own,
-a shard shared one folder across all its packages,
-so each package compiled the library again,
+Before that,
+each package had a folder of its own,
+so each compiled the library again,
 and every dependency another package already had.
 
 On 2026-12-26 run 51983480556 checked all 80 packages on one Namespace machine of 16 processors and 32 GiB,
