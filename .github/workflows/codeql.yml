@@ -1,6 +1,10 @@
 name: CodeQL
 
 on:
+  pull_request:
+    branches: ['main']
+  schedule:
+  - cron: '17 3 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -17,7 +21,6 @@ env:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    if: ${{ false }}
     runs-on: ubuntu-latest
     # The longest of the 25 newest passed runs took 22.3 minutes on 2026-12-24, for javascript-typescript.
     timeout-minutes: 45
@@ -81,6 +84,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
+        # The fixtures of package/mutation-test hold crates that lack modules on purpose.
+        - part: most-crates
+          folders: |
+            paths-ignore:
+              - package/git-policy/**
+              - package/music-player/desktop-app/**
+              - package/mutation-test/cli-cargo-mutants/fixtures/**
+        # slint_generated.rs is what Slint writes from the .slint files.
+        - part: music-player-desktop-app
+          folders: |
+            paths:
+              - package/music-player/desktop-app/**
+            paths-ignore:
+              - package/music-player/desktop-app/src/slint_generated.rs
         # The test files are left out; the sibling test crates are outside the paths filter.
         - part: git-policy-cli
           threat-models: file
