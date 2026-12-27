@@ -721,10 +721,8 @@ fn an_installed_merge_whose_index_stays_held_stops_the_command() {
         "refs/cli-git/kept/35",
     );
     // A lock the removal proof does not cover, in the shape a person's editor-phase commit leaves.
-    let whole: Vec<u8> =
-        std::fs::read(world.git_dir.join("index")).expect("the whole index");
-    std::fs::write(world.git_dir.join("index.lock"), whole)
-        .expect("a lock with a whole index");
+    let whole: Vec<u8> = std::fs::read(world.git_dir.join("index")).expect("the whole index");
+    std::fs::write(world.git_dir.join("index.lock"), whole).expect("a lock with a whole index");
     std::fs::write(world.git_dir.join("index~pid.lock"), b"pid 4294967\n")
         .expect("the PID file of a process that is gone");
     let mut said: Vec<u8> = Vec::new();

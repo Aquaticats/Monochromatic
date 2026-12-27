@@ -252,7 +252,7 @@ fn remove_when(
         return Unheld::Kept;
     }
     let lock: PathBuf = lock_path_of(index);
-    let file: std::fs::File = match open_to_judge(lock.as_path()) {
+    let mut file: std::fs::File = match open_to_judge(lock.as_path()) {
         Ok(opened) => opened,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Unheld::Changed,
         Err(_) => return Unheld::Kept,

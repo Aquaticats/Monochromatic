@@ -366,12 +366,7 @@ fn a_commit_waits_for_a_foreign_editor_commit_whose_whole_index_lock_names_no_pi
     let base: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"])
         .trim()
         .to_string();
-    let holder: Child = foreign_commit_with_editor_and_pid(
-        &fixture,
-        &repo,
-        "sleep 2\n",
-        false,
-    );
+    let holder: Child = foreign_commit_with_editor_and_pid(&fixture, &repo, "sleep 2\n", false);
     let lock: PathBuf = repo.join(".git/index.lock");
     assert!(lock.exists(), "the foreign commit holds its lock");
     assert!(

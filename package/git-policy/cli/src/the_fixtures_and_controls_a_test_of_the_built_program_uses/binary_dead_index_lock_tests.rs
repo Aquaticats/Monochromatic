@@ -243,7 +243,11 @@ fn an_add_leaves_every_lock_the_proof_does_not_cover() {
         std::fs::write(repo.join("added.txt"), b"added\n").expect("a file to add");
         let lock: PathBuf = repo.join(".git/index.lock");
         let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
-        let content: &[u8] = if kind == "content" { whole.as_slice() } else { b"" };
+        let content: &[u8] = if kind == "content" {
+            whole.as_slice()
+        } else {
+            b""
+        };
         std::fs::write(&lock, content).expect("the lock");
         let older_git: Option<std::process::Child> = (kind == "pid-file").then(|| {
             let root: PathBuf = repo.parent().expect("fixture root").join("older-git");

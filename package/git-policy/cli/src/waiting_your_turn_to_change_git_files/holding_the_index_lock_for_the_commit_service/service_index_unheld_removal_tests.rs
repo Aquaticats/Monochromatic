@@ -1617,7 +1617,12 @@ fn a_whole_index_lock_of_every_kind_is_kept() {
     std::fs::create_dir_all(repo.as_path()).expect("the repository folder");
     fixture_git(
         repo.as_path(),
-        &["init", "--quiet", "--object-format=sha256", "--initial-branch=main"],
+        &[
+            "init",
+            "--quiet",
+            "--object-format=sha256",
+            "--initial-branch=main",
+        ],
     );
     std::fs::write(repo.join("a.txt"), b"one\n").expect("a.txt");
     fixture_git(repo.as_path(), &["add", "a.txt"]);

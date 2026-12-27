@@ -14,7 +14,6 @@ use crate::the_background_commit_helper::landing_commits::index_reset_support_pr
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git as fixture_git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::{
     Path,
@@ -64,10 +63,8 @@ fn index_bytes_of(repo: &Path) -> Vec<u8> {
 #[test]
 fn whole_indexes_of_versions_two_three_and_four_with_extensions_are_whole() {
     for version in ["2", "3", "4"] {
-        let bytes: Vec<u8> = index_with_extensions(
-            format!("whole-index-version-{version}").as_str(),
-            version,
-        );
+        let bytes: Vec<u8> =
+            index_with_extensions(format!("whole-index-version-{version}").as_str(), version);
         assert!(
             extension_of(bytes.as_slice(), b"UNTR", 20).is_some(),
             "version {version} carries the untracked-cache extension"
@@ -107,12 +104,7 @@ fn a_whole_index_with_skip_hash_is_whole() {
 #[test]
 fn a_whole_sha256_index_and_a_sha256_skip_hash_index_are_whole() {
     let root: PathBuf = fixture("whole-index-sha256");
-    let repo: PathBuf = staged_repository(
-        root.as_path(),
-        "repo",
-        &["--object-format=sha256"],
-        &[],
-    );
+    let repo: PathBuf = staged_repository(root.as_path(), "repo", &["--object-format=sha256"], &[]);
     let hashed: Vec<u8> = index_bytes_of(repo.as_path());
     let path: PathBuf = root.join("index-copy");
     assert_eq!(
@@ -153,13 +145,10 @@ fn every_cut_of_a_real_index_is_not_a_whole_index() {
     let root: PathBuf = fixture("cut-index-every-length");
     let path: PathBuf = root.join("index");
     for version in ["2", "4"] {
-        let bytes: Vec<u8> = index_with_extensions(
-            format!("cut-index-version-{version}").as_str(),
-            version,
-        );
+        let bytes: Vec<u8> =
+            index_with_extensions(format!("cut-index-version-{version}").as_str(), version);
         for cut in 1..bytes.len() {
-            let content: IndexContent =
-                judged_bytes(path.as_path(), &bytes[..cut], Some(20));
+            let content: IndexContent = judged_bytes(path.as_path(), &bytes[..cut], Some(20));
             assert_eq!(
                 content,
                 IndexContent::NotWholeIndex,

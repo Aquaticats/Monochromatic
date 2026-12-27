@@ -50,7 +50,7 @@ const TRAILER_WINDOW: usize = 32;
 
 /// What a judgement of one lock's content found.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub enum IndexContent {
+pub(crate) enum IndexContent {
     /// The file is empty,
     /// which the removal already judges on its own proof.
     Empty,
@@ -283,7 +283,10 @@ fn run_pass(
     let count: u32 = u32::from_be_bytes([header[8], header[9], header[10], header[11]]);
     let structure: Structure =
         parse_after_header(&mut reader, total_length, version, count, hash_length)?;
-    if let Structure::Fit { has_link } = structure {
+    if let Structure::Fit {
+        has_link,
+    } = structure
+    {
         evaluation.structure_fit = true;
         evaluation.has_link = has_link;
     }
@@ -390,10 +393,7 @@ fn parse_after_header(
         }
         at += 8;
         let size: u64 = u64::from(u32::from_be_bytes([
-            header[4],
-            header[5],
-            header[6],
-            header[7],
+            header[4], header[5], header[6], header[7],
         ]));
         if &header[0..4] == b"link" {
             has_link = true;

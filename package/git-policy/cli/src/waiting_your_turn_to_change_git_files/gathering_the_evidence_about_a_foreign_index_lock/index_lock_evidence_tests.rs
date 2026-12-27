@@ -1087,7 +1087,9 @@ fn an_unjudged_lock_content_is_named_in_the_waiting_notice() {
         },
     );
     assert!(
-        line.contains("its content cannot be judged as a whole index (the index version is not 2, 3 or 4)"),
+        line.contains(
+            "its content cannot be judged as a whole index (the index version is not 2, 3 or 4)"
+        ),
         "the notice names why the content cannot be judged: {line}"
     );
     remove(root.as_path());
