@@ -232,6 +232,11 @@ export async function installDesktopRustToolchain(): Promise<void> {
   const installed = target === 'x86_64-pc-windows-gnu'
     ? `${toolchain}-x86_64-pc-windows-gnu`
     : toolchain;
+  /**
+   Whether this job lints the crate's own code for the target: the macOS leg of the tests workflow runs Clippy there,
+   because Clippy for macOS needs Apple's compiler for the bundled C, so the minimal profile alone has none.
+   */
+  const lintsOnThisMachine = target.endsWith('-apple-darwin',);
   await programOrEnd({
     file: 'rustup',
     args: [
@@ -240,6 +245,7 @@ export async function installDesktopRustToolchain(): Promise<void> {
       installed,
       '--profile',
       'minimal',
+      ...(lintsOnThisMachine ? ['--component', 'clippy',] : []),
       '--target',
       target,
       '--no-self-update',
