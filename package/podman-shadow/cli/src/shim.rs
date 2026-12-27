@@ -35,6 +35,7 @@ use crate::build_stand_in::runtime_insertion_index;
 use crate::constants::{
     BUILD_STEP_RUNTIME_PATH,
     EXEC_FAILED_EXIT_CODE,
+    HTTP_PROXY_FALSE_OPTION,
     NOT_FOUND_EXIT_CODE,
     OWN_NAME,
     RUNTIME_OPTION,
@@ -52,6 +53,11 @@ use crate::guard::{
     format_guard,
     is_meant_for,
     parse_guard,
+};
+/// Import the proxy decision and its reader.
+use crate::local_proxy::{
+    proxy_insertion_index,
+    read_settings,
 };
 /// Import the real podman lookup.
 use crate::lookup::find_in_path;
@@ -154,6 +160,13 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
             ));
             notices.push(format!(
                 "added {RUNTIME_OPTION} {BUILD_STEP_RUNTIME_PATH} so each build step starts with the stand-ins"
+            ));
+        }
+        let settings = read_settings();
+        if let Some(at) = proxy_insertion_index(words, found, settings) {
+            insertions.push((at, vec![OsString::from(HTTP_PROXY_FALSE_OPTION)]));
+            notices.push(format!(
+                "added {HTTP_PROXY_FALSE_OPTION} because a proxy variable names an address on this computer"
             ));
         }
         insertions.sort_by(|left, right| return right.0.cmp(&left.0));
