@@ -87,7 +87,7 @@ const INSTALL_CEILING_VARIABLE: &str = "CLI_GIT_TEST_ONLY_MERGE_INSTALL_CEILING_
 /// ```ts
 /// const theCeiling = () => shortened(INSTALL_CEILING_VARIABLE) ?? MERGE_LOCK_CEILING;
 /// ```
-fn the_ceiling() -> Duration {
+pub(crate) fn the_ceiling() -> Duration {
     #[cfg(feature = "test-only-switches")]
     if let Some(text) = crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(INSTALL_CEILING_VARIABLE)
         && let Ok(milliseconds) = text.parse::<u64>()

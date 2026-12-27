@@ -15572,6 +15572,10 @@ bounded by `MERGE_LOCK_CEILING`,
 off the runtime's workers,
 then reads the branch and worktree status again and moves the branch;
 at the bound it refuses with a reason naming the process and mark that held it.
+One deadline covers the whole wait,
+not one ceiling per holder in turn,
+so a run of holders cannot keep a fast-forward waiting past its ceiling
+(`a_fast_forward_wait_for_the_install_mark_has_one_deadline_across_holders` in `auto_push_reconcile_tests.rs`).
 A record whose owner still runs and which nobody works on any more holds nothing back:
 a dead owner's saved merge is settled beside it and lands
 (`a_record_whose_owner_still_runs_does_not_keep_another_saved_merge_from_landing` in `binary_pull_behind_held_tests.rs`).
@@ -28963,6 +28967,15 @@ cited beside `POLL_PAUSE`),
 because two commands that meet one saved merge together must finish it,
 and a lock that outlasts the bound still leaves it for the next command,
 so no command waits for a lock that stays.
+A lock that appears after that look and before `git update-index --index-info` writes the merge's entries
+gets the same one bounded second look,
+because `update-index` takes `index.lock` again;
+the write is tried once more when the lock goes,
+and a lock that stays puts back every file the merge took aside,
+so the saved merge stays whole on its record and side ref and the command goes on
+(`a_live_git_lock_at_the_index_write_gets_a_second_look_and_the_merge_finishes` and
+`a_live_git_lock_that_stays_at_the_index_write_leaves_the_saved_merge_whole` in
+`merge_isolation_recovery_lock_waiting_tests.rs`).
 A path that already holds the person's captured file and index entry is not written again
 (`merge_isolation_carry_apply_clear_and_restore_what_is_already_in_place.rs`),
 so putting back what never left asks for no lock,

@@ -441,6 +441,8 @@ run the real Git unchanged.
   The wrapper waits for the lock,
   lands the merge on a branch that moved meanwhile,
    and computes the merge from Git objects,
+  and a saved merge whose index write meets a brief live Git lock looks again once and finishes,
+  while a lock that stays leaves the merge whole on its side ref and the command goes on,
    commits it with the parents,
   message and signing native Git would use,
    and lets Git's own fast-forward update move the checkout to it.

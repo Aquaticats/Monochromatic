@@ -587,3 +587,179 @@ fn the_lock_going_during_the_wait_ends_it_by_the_removal_event_before_the_bound(
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A live Git command's index lock that appears after the saved merge's look and before its `update-index`
+///  gets its second look,
+///  and the merge finishes once that lock goes.
+/// Why:
+///  `git update-index` takes the lock after the merge's own look,
+///  so a brief live Git lock in that window made the
+///  saved merge fail;
+///  the second look lets it finish without a second command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// hookBeforeIndexWrite(() => writeLiveGitLock(20ms)); const outcomes = recover(...); expect(outcomes[0].action).toBe('completed');
+/// ```
+#[test]
+fn a_live_git_lock_at_the_index_write_gets_a_second_look_and_the_merge_finishes() {
+    let world: World = world("merge-recovery-live-lock-index-write");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "18181818-0000-4000-8000-000000000018",
+        "refs/cli-git/kept/18",
+    );
+    let mut live_git: std::process::Child = {
+        let mut command: std::process::Command = std::process::Command::new(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+        );
+        command
+            .current_dir(world.repo.as_path())
+            .args(["cat-file", "--batch"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+            .expect("the live Git process starts")
+    };
+    let _live_stdin: std::process::ChildStdin = live_git
+        .stdin
+        .take()
+        .expect("the live Git process holds its input open");
+    let lock: PathBuf = world.git_dir.join("index.lock");
+    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    let lock_for_hook: PathBuf = lock.clone();
+    let pid_for_hook: PathBuf = pid_file.clone();
+    let live_pid: u32 = live_git.id();
+    let release_thread: std::rc::Rc<std::cell::RefCell<Option<std::thread::JoinHandle<()>>>> =
+        std::rc::Rc::new(std::cell::RefCell::new(None));
+    let thread_slot: std::rc::Rc<std::cell::RefCell<Option<std::thread::JoinHandle<()>>>> =
+        std::rc::Rc::clone(&release_thread);
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "merge-recovery-before-index-write",
+        std::rc::Rc::new(move || {
+            std::fs::write(lock_for_hook.as_path(), b"").expect("the brief live Git lock stands");
+            std::fs::write(pid_for_hook.as_path(), format!("pid {live_pid}\n"))
+                .expect("the lock's PID file names the live Git process");
+            let lock_gone: PathBuf = lock_for_hook.clone();
+            let pid_gone: PathBuf = pid_for_hook.clone();
+            let started = std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(20));
+                let _lock = std::fs::remove_file(lock_gone.as_path());
+                let _pid = std::fs::remove_file(pid_gone.as_path());
+            });
+            *thread_slot.borrow_mut() = Some(started);
+        }),
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the merge finishes once the brief lock goes");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    if let Some(handle) = release_thread.borrow_mut().take() {
+        let _joined = handle.join();
+    }
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::Completed,
+        "the saved merge is finished: {}",
+        String::from_utf8_lossy(said.as_slice())
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        world.new_oid,
+        "the branch names the merge"
+    );
+    assert!(!record.exists(), "the record goes once the merge landed");
+    let _killed: bool = live_git.kill().unwrap_or(false);
+    let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(live_git, Duration::from_secs(30));
+    remove(world.parent.as_path());
+}
+
+/// What:
+///  A live Git command's index lock that stays when the saved merge's `update-index` meets it leaves the merge whole
+///  on its record and side ref,
+///  and the command goes on without calling it partly installed.
+/// Why:
+///  One held lock must not leave half a merge or stop every command in the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// hookBeforeIndexWrite(() => writeLiveGitLockForever()); const outcomes = recover(...); expect(outcomes[0].action).toEqual({ kind: 'index-held', theMergesEntriesInTheCheckout: false });
+/// ```
+#[test]
+fn a_live_git_lock_that_stays_at_the_index_write_leaves_the_saved_merge_whole() {
+    let world: World = world("merge-recovery-live-lock-index-write-stays");
+    let record: PathBuf = deferred_record_of(
+        &world,
+        "19191919-0000-4000-8000-000000000019",
+        "refs/cli-git/kept/19",
+    );
+    let mut live_git: std::process::Child = {
+        let mut command: std::process::Command = std::process::Command::new(
+            crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT,
+        );
+        command
+            .current_dir(world.repo.as_path())
+            .args(["cat-file", "--batch"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+            .expect("the live Git process starts")
+    };
+    let _live_stdin: std::process::ChildStdin = live_git
+        .stdin
+        .take()
+        .expect("the live Git process holds its input open");
+    let lock: PathBuf = world.git_dir.join("index.lock");
+    let pid_file: PathBuf = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::file_steps_that_report_why_they_failed::lock_pid_path(world.git_dir.join("index").as_path());
+    let lock_for_hook: PathBuf = lock.clone();
+    let pid_for_hook: PathBuf = pid_file.clone();
+    let live_pid: u32 = live_git.id();
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::set(
+        "merge-recovery-before-index-write",
+        std::rc::Rc::new(move || {
+            std::fs::write(lock_for_hook.as_path(), b"").expect("the live Git lock stands");
+            std::fs::write(pid_for_hook.as_path(), format!("pid {live_pid}\n"))
+                .expect("the lock's PID file names the live Git process");
+        }),
+    );
+    let mut said: Vec<u8> = Vec::new();
+    let outcomes = recover_interrupted_merges(&place(&world), world.git_dir.as_path(), &mut said)
+        .expect("the command goes on with the merge still saved");
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::hooks::clear();
+    let text: String = String::from_utf8_lossy(said.as_slice()).into_owned();
+    assert_eq!(
+        outcomes[0].action,
+        MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: false
+        }),
+        "nothing of the merge is installed: {text}"
+    );
+    assert!(
+        !text.contains("partly installed"),
+        "it is not called partly installed: {text}"
+    );
+    assert!(text.contains("goes on"), "the command goes on: {text}");
+    assert!(
+        record.exists(),
+        "the record stays whole for the next command"
+    );
+    assert_eq!(
+        git_text(world.repo.as_path(), &["rev-parse", "main"]),
+        world.old_oid,
+        "the branch did not move"
+    );
+    assert!(
+        lock.exists(),
+        "the live Git command's lock is left in place"
+    );
+    let _removed_lock = std::fs::remove_file(lock.as_path());
+    let _removed_pid = std::fs::remove_file(pid_file.as_path());
+    let _killed: bool = live_git.kill().unwrap_or(false);
+    let _reaped = monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within(live_git, Duration::from_secs(30));
+    remove(world.parent.as_path());
+}

@@ -22,7 +22,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     take_install_guard,
 };
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard_waiting::{
-    wait_for_the_installing_merge,
+    the_ceiling,
     wait_within,
 };
 /// The blocking pool that carries the mark and its wait off the runtime's workers.
@@ -46,20 +46,60 @@ use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transactio
     current_transaction_owner,
 };
 use std::path::Path;
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Turn a refused or failed blocking job into the push query failure the caller reports.
 fn blocking_job_error(error: BlockingJobError) -> SingleFlightError {
     return SingleFlightError::Start(std::io::Error::other(error.to_string()));
 }
 
-/// Take the worktree's install mark for this fast-forward,
-/// waiting bounded off the runtime's workers;
-/// a held mark at its bound answers the reason that names its holder.
+/// What:
+///  The reason a fast-forward left the branch and worktree as they were because a merge held the install mark too long.
+/// Why:
+///  The words name the holder process and the mark's path,
+///  so the person knows what to wait for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `another merge held the worktree's install mark (process ${pid} at ${path}) for ${ms} milliseconds, ...`
+/// ```
+fn held_mark_reason(
+    git_dir: &Path,
+    held_for: Duration,
+    holder_pid: Option<i64>,
+) -> String {
+    let holder: String = match holder_pid {
+        Some(pid) => format!("process {pid} at {}", install_guard_path(git_dir).display()),
+        None => String::from("an unknown holder"),
+    };
+    return format!(
+        "another merge held the worktree's install mark ({holder}) for {} milliseconds, so this fast-forward left the branch and worktree as they were",
+        held_for.as_millis()
+    );
+}
+
+/// What:
+///  Take the worktree's install mark for this fast-forward,
+///  waiting bounded off the runtime's workers;
+///  a held mark at its bound answers the reason that names its holder.
+/// Why:
+///  One deadline covers the whole wait,
+///  so a run of different holders cannot make the wait last past its ceiling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const guard = await takeTheMarkAwaitingWait(gitDir, ceiling);
+/// ```
 pub(crate) async fn take_the_mark_awaiting_wait(
     git_dir: &Path,
     ceiling: Option<Duration>,
 ) -> Result<Result<InstallGuard, String>, SingleFlightError> {
+    let total: Duration = ceiling.unwrap_or_else(the_ceiling);
+    let began: Instant = Instant::now();
+    let mut holder: Option<i64> = None;
     loop {
         let dir: std::path::PathBuf = git_dir.to_path_buf();
         let taken: Result<TakeOutcome, String> = run_blocking_job(move || {
@@ -85,19 +125,22 @@ pub(crate) async fn take_the_mark_awaiting_wait(
         };
         match outcome {
             TakeOutcome::Took(guard) => return Ok(Ok(guard)),
-            TakeOutcome::HeldBy(_pid) => {}
+            TakeOutcome::HeldBy(pid) => {
+                holder = Some(pid);
+            }
+        }
+        let remaining: Duration = total.saturating_sub(began.elapsed());
+        if remaining.is_zero() {
+            return Ok(Err(held_mark_reason(git_dir, began.elapsed(), holder)));
         }
         let dir: std::path::PathBuf = git_dir.to_path_buf();
         let waited: (Result<GuardWait, String>, Option<i64>) = run_blocking_job(move || {
-            let found: Result<GuardWait, RecoveryError> = match ceiling {
-                None => wait_for_the_installing_merge(dir.as_path(), &mut std::io::stderr()),
-                Some(limit) => wait_within(
-                    dir.as_path(),
-                    limit,
-                    Cadence::standard(),
-                    &mut std::io::stderr(),
-                ),
-            };
+            let found: Result<GuardWait, RecoveryError> = wait_within(
+                dir.as_path(),
+                remaining,
+                Cadence::standard(),
+                &mut std::io::stderr(),
+            );
             let answer: Result<GuardWait, String> = match found {
                 Ok(value) => Ok(value),
                 Err(error) => Err(error.0),
@@ -107,20 +150,14 @@ pub(crate) async fn take_the_mark_awaiting_wait(
         .await
         .map_err(blocking_job_error)?;
         let (answer, holder_pid) = waited;
+        holder = holder_pid.or(holder);
         match answer {
             Err(reason) => return Ok(Err(reason)),
-            Ok(GuardWait::Free | GuardWait::Released(_)) => {}
-            Ok(GuardWait::StillHeld(held_for)) => {
-                let holder: String = match holder_pid {
-                    Some(pid) => {
-                        format!("process {pid} at {}", install_guard_path(git_dir).display())
-                    }
-                    None => String::from("an unknown holder"),
-                };
-                return Ok(Err(format!(
-                    "another merge held the worktree's install mark ({holder}) for {} milliseconds, so this fast-forward left the branch and worktree as they were",
-                    held_for.as_millis()
-                )));
+            Ok(GuardWait::Free | GuardWait::Released(_)) => {
+                crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("fast-forward-after-install-mark-wait");
+            }
+            Ok(GuardWait::StillHeld(_)) => {
+                return Ok(Err(held_mark_reason(git_dir, began.elapsed(), holder)));
             }
         }
     }

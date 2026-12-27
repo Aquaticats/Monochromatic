@@ -4387,10 +4387,11 @@ fn an_index_lock_refused_for_a_storage_reason_whose_keep_is_refused_leaves_the_c
 ///  A new commit asked for while an earlier commit of its branch is held never passes it,
 ///  even when the lock goes while the new commit is being tried.
 /// Why:
-///  The new commit of the same file holds the earlier change too:
-///  if it landed first,
-///  the earlier commit would be carried onto it as already there
-///  and drop out of the branch's history.
+///  The second commit changes another line of the same file:
+///  a change that repeated the earlier one over the branch's old content would conflict when it is carried onto the
+///  landed earlier commit,
+///  and a held commit that conflicts stays held,
+///  so the history would show only the first commit and prove nothing about the order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -4419,7 +4420,7 @@ fn a_new_commit_never_passes_a_held_one_of_its_branch() {
         matches!(held.as_slice(), [Outcome::Held { .. }]),
         "the first commit is held behind the lock: {held:?}"
     );
-    let second: CommitRequest = request(&world, "second", file, "first\nsecond\n");
+    let second: CommitRequest = request(&world, "second", file, "base\nsecond\n");
     let (settled_ahead, _damaged) = crate::the_background_commit_helper::the_decisions_that_finish_one_landing_and_the_answer_each_landed_commit_gives::held_commit_settle::all(
         &world.context.git,
         first.git_dir.as_path(),
