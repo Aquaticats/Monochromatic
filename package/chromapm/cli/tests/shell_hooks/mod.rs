@@ -428,7 +428,35 @@ pub fn run_shell(
     prelude: &str,
     commands: &str,
 ) -> String {
-    return run_shell_arm(fixture, shell, extra_env, prelude, commands, true);
+    return run_shell_from(fixture, shell, &fixture.outside, extra_env, prelude, commands);
+}
+
+/// What:
+/// Runs one interactive shell starting in a chosen folder.
+/// Why:
+/// A shell that begins inside a checkout must adopt an inherited folder record on its first refresh.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runShellFrom(fixture, shell, startDir, env, prelude, commands): string { ... }
+/// ```
+pub fn run_shell_from(
+    fixture: &Fixture,
+    shell: &str,
+    start_dir: &Path,
+    extra_env: &[(&str, &str)],
+    prelude: &str,
+    commands: &str,
+) -> String {
+    return run_shell_arm_from(
+        fixture,
+        shell,
+        start_dir,
+        extra_env,
+        prelude,
+        commands,
+        true,
+    );
 }
 
 /// What:
@@ -448,6 +476,35 @@ pub fn run_shell_arm(
     commands: &str,
     with_hook: bool,
 ) -> String {
+    return run_shell_arm_from(
+        fixture,
+        shell,
+        &fixture.outside,
+        extra_env,
+        prelude,
+        commands,
+        with_hook,
+    );
+}
+
+/// What:
+/// Runs one interactive shell from a chosen folder with or without the hook text.
+/// Why:
+/// The nested controls and the speed test share one runner so no arm forgets a variable or a folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runShellArmFrom(fixture, shell, startDir, env, prelude, commands, withHook): string { ... }
+/// ```
+fn run_shell_arm_from(
+    fixture: &Fixture,
+    shell: &str,
+    start_dir: &Path,
+    extra_env: &[(&str, &str)],
+    prelude: &str,
+    commands: &str,
+    with_hook: bool,
+) -> String {
     let shell_program: String = program_path(shell);
     let text: String = if with_hook {
         hook_text(shell)
@@ -459,7 +516,7 @@ pub fn run_shell_arm(
         let rcfile: PathBuf = fixture.directory.path().join("hook-start.bash");
         fs::write(&rcfile, format!("{prelude}\nPS1='@@READY@@ '\n{text}\n"))
             .expect("write bash start file");
-        return finish_shell_run(fixture, shell_program, rcfile, extra_env, input);
+        return finish_shell_run(fixture, shell_program, rcfile, start_dir, extra_env, input);
     }
     if shell == "zsh" {
         fs::write(
@@ -476,7 +533,7 @@ pub fn run_shell_arm(
             .env("SHELL", "/bin/sh")
             .env("TERM", "dumb")
             .arg("-i")
-            .current_dir(&fixture.outside)
+            .current_dir(start_dir)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -512,7 +569,7 @@ pub fn run_shell_arm(
         .env("SHELL", "/bin/sh")
         .env("TERM", "dumb")
         .args(["-qec", &command_line, "/dev/null"])
-        .current_dir(&fixture.outside)
+        .current_dir(start_dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -538,6 +595,7 @@ fn finish_shell_run(
     fixture: &Fixture,
     shell_program: String,
     rcfile: PathBuf,
+    start_dir: &Path,
     extra_env: &[(&str, &str)],
     input: String,
 ) -> String {
@@ -552,7 +610,7 @@ fn finish_shell_run(
         .args(["--noprofile", "--rcfile"])
         .arg(&rcfile)
         .arg("-i")
-        .current_dir(&fixture.outside)
+        .current_dir(start_dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

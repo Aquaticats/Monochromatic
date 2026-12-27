@@ -60,6 +60,62 @@ __chromapm_remove_from_path() {
 }
 
 # What:
+#   Writes the folders this hook added into the single exported record.
+# Why:
+#   A shell started from this one inherits PATH but not this hook's own state,
+#   so the record lets it take those folders away before adding what its folder needs.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function exportRecord(): void {
+#   if (added.length === 0) { delete process.env.CHROMAPM_FOLDERS_ON_PATH; return; }
+#   process.env.CHROMAPM_FOLDERS_ON_PATH = added.join(':');
+# }
+# ```
+__chromapm_export_record() {
+  emulate -L zsh
+  if (( ${#__chromapm_added} == 0 )); then
+    unset CHROMAPM_FOLDERS_ON_PATH
+    return 0
+  fi
+  typeset -gx CHROMAPM_FOLDERS_ON_PATH="${(j.:.)__chromapm_added}"
+}
+
+# What:
+#   Puts one folder first on PATH, taking away an earlier occurrence of it.
+# Why:
+#   In an agent shell the shadow folders must stand first even when one was already on PATH for another reason,
+#   and a folder that was already there stays without being recorded as added.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function moveToFront(target: string): void {
+#   const place = path.indexOf(target);
+#   const wasPresent = place >= 0;
+#   if (wasPresent) path.splice(place, 1);
+#   path.unshift(target);
+#   export PATH;
+#   if (!wasPresent) added.push(target);
+# }
+# ```
+__chromapm_move_to_front() {
+  emulate -L zsh
+  local target=$1
+  local was_present=0
+  local place
+  place=${path[(Ie)$target]}
+  if (( place )); then
+    was_present=1
+    path[$place]=()
+  fi
+  path=("$target" $path)
+  export PATH
+  if (( was_present == 0 )); then
+    __chromapm_added=("$target" $__chromapm_added)
+  fi
+}
+
+# What:
 #   Takes away the folders this hook added last time.
 # Why:
 #   A new folder, a changed list or a revoked allowance must replace what was applied before,
@@ -70,6 +126,7 @@ __chromapm_remove_from_path() {
 # function restore(): void {
 #   for (const folder of added) removeFromPath(folder);
 #   added = [];
+#   exportRecord();
 # }
 # ```
 __chromapm_restore() {
@@ -79,6 +136,7 @@ __chromapm_restore() {
     __chromapm_remove_from_path "$folder"
   done
   __chromapm_added=()
+  __chromapm_export_record
 }
 
 # What:
@@ -215,12 +273,10 @@ __chromapm_refresh() {
     #  and the loop prepends in reverse so the first named folder ends first on PATH.
     for rel in .cache/cargo-shadow-bin .cache/pnpm-shadow-bin .cache/search-shadow-bin; do
       full="$root_phys/$rel"
-      if [[ -d $full ]] && (( ! ${path[(Ie)$full]} )); then
-        path=("$full" $path)
-        __chromapm_added+=("$full")
+      if [[ -d $full ]]; then
+        __chromapm_move_to_front "$full"
       fi
     done
-    export PATH
   fi
   local line=''
   # What: every list line is one folder, a line starting with `#` is a comment, and a relative path inside the checkout is added.
@@ -244,6 +300,7 @@ __chromapm_refresh() {
     fi
   done <<< "$list_text"
   export PATH
+  __chromapm_export_record
   return 0
 }
 
@@ -275,13 +332,22 @@ __chromapm_on_preexec() {
 }
 
 typeset -ga __chromapm_added
-typeset -g __chromapm_applied_root=''
+typeset -g __chromapm_applied_root='chromapm-not-applied-yet'
 typeset -g __chromapm_applied_text=''
 typeset -g __chromapm_applied_allowed=0
 typeset -g __chromapm_hinted_root=''
 typeset -g __chromapm_cached_root=''
 typeset -g __chromapm_cached_phys=''
 __chromapm_added=()
+# What: takes the inherited record as this shell's own additions for folders still on PATH.
+# Why: A shell started from inside a checkout must take those folders away before adding what its own folder needs.
+if [[ -n ${CHROMAPM_FOLDERS_ON_PATH-} ]]; then
+  for folder in ${(s.:.)CHROMAPM_FOLDERS_ON_PATH}; do
+    if [[ -n $folder ]] && (( ${path[(Ie)$folder]} )); then
+      __chromapm_added+=("$folder")
+    fi
+  done
+fi
 
 autoload -Uz add-zsh-hook
 add-zsh-hook chpwd __chromapm_on_chpwd

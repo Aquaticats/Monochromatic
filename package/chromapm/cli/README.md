@@ -301,6 +301,15 @@ An allowed list's folders come behind the person's own folders.
 A folder the person adds or removes meanwhile stays as they left it,
 and a folder that was already on `PATH` before the hook came is never duplicated or taken away.
 Leaving a checkout takes away exactly the folders the hook added.
+The hook keeps the folders it added in the exported variable `CHROMAPM_FOLDERS_ON_PATH`,
+colon-joined in `PATH` order,
+and unsets it when it added none.
+A shell started from inside a checkout inherits that record with `PATH`,
+adopts the recorded folders that are still on `PATH`,
+takes them away,
+and adds what its own folder needs;
+a recorded folder no longer on `PATH` is ignored,
+and nothing outside the record is taken away.
 `cd project && command`,
 `pushd` and `popd` work in all three shells,
 and the next command after `chromapm allow`,
@@ -327,9 +336,12 @@ In an agent shell the folders `.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
 in that order,
 instead of behind the person's folders.
-A bash agent that runs `bash -c 'cd project && command'` without a prompt or terminal
-loads the hook through `BASH_ENV`,
-or receives its functions through `export -f` from a shell that loaded the hook.
+For a bash that is not interactive,
+such as an agent's `bash -c 'cd project && command'`,
+load the hook from the file `BASH_ENV` names,
+or pass its functions with `export -f` from a shell that loaded the hook.
+For a zsh that is not interactive,
+load the hook from `~/.zshenv` instead of `~/.zshrc`.
 
 The hook runs no program on an ordinary prompt or `cd`,
 and the package's speed test compares a shell with the hook against one without it in alternating turns.

@@ -59,6 +59,56 @@ function __chromapm_remove_from_path --argument-names target
 end
 
 # What:
+#   Writes the folders this hook added into the single exported record.
+# Why:
+#   A shell started from this one inherits PATH but not this hook's own state,
+#   so the record lets it take those folders away before adding what its folder needs.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function exportRecord(): void {
+#   if (added.length === 0) { delete process.env.CHROMAPM_FOLDERS_ON_PATH; return; }
+#   process.env.CHROMAPM_FOLDERS_ON_PATH = added.join(':');
+# }
+# ```
+function __chromapm_export_record
+    if test (count $__chromapm_added) -eq 0
+        set --erase --global CHROMAPM_FOLDERS_ON_PATH
+        return 0
+    end
+    # What: fish treats a variable whose name ends in PATH as a colon-separated list and exports it joined with colons.
+    # Why: One list keeps the record usable inside fish and one colon-joined variable in child processes.
+    set --global --export CHROMAPM_FOLDERS_ON_PATH $__chromapm_added
+end
+
+# What:
+#   Puts one folder first on PATH, taking away an earlier occurrence of it.
+# Why:
+#   In an agent shell the shadow folders must stand first even when one was already on PATH for another reason,
+#   and a folder that was already there stays without being recorded as added.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function moveToFront(target: string): void {
+#   const wasPresent = PATH.includes(target);
+#   if (wasPresent) removeFromPath(target);
+#   PATH = [target, ...PATH];
+#   if (!wasPresent) added.push(target);
+# }
+# ```
+function __chromapm_move_to_front --argument-names target
+    set --local was_present 0
+    if contains -- $target $PATH
+        set was_present 1
+        __chromapm_remove_from_path $target
+    end
+    set --global --export PATH $target $PATH
+    if test $was_present -eq 0
+        set --global __chromapm_added $target $__chromapm_added
+    end
+end
+
+# What:
 #   Takes away the folders this hook added last time.
 # Why:
 #   A new folder, a changed list or a revoked allowance must replace what was applied before,
@@ -69,6 +119,7 @@ end
 # function restore(): void {
 #   for (const folder of added) removeFromPath(folder);
 #   added = [];
+#   exportRecord();
 # }
 # ```
 function __chromapm_restore
@@ -76,6 +127,7 @@ function __chromapm_restore
         __chromapm_remove_from_path $folder
     end
     set --global __chromapm_added
+    __chromapm_export_record
 end
 
 # What:
@@ -217,9 +269,8 @@ function __chromapm_refresh
         #  and the loop prepends in reverse so the first named folder ends first on PATH.
         for rel in .cache/cargo-shadow-bin .cache/pnpm-shadow-bin .cache/search-shadow-bin
             set full "$root_phys/$rel"
-            if test -d "$full"; and not contains -- $full $PATH
-                set --global --export PATH $full $PATH
-                set --append --global __chromapm_added $full
+            if test -d "$full"
+                __chromapm_move_to_front $full
             end
         end
     end
@@ -257,6 +308,7 @@ function __chromapm_refresh
             set --append --global __chromapm_added $full
         end
     end
+    __chromapm_export_record
     return 0
 end
 
@@ -283,12 +335,21 @@ function __chromapm_on_preexec --on-event fish_preexec
 end
 
 set --global __chromapm_added
-set --global __chromapm_applied_root ''
+set --global __chromapm_applied_root 'chromapm-not-applied-yet'
 set --global __chromapm_applied_text ''
 set --global __chromapm_applied_allowed 0
 set --global __chromapm_hinted_root ''
 set --global __chromapm_cached_root ''
 set --global __chromapm_cached_phys ''
+# What: takes the inherited record as this shell's own additions for folders still on PATH.
+# Why: A shell started from inside a checkout must take those folders away before adding what its own folder needs.
+if set --query CHROMAPM_FOLDERS_ON_PATH; and test (count $CHROMAPM_FOLDERS_ON_PATH) -gt 0
+    for folder in $CHROMAPM_FOLDERS_ON_PATH
+        if test -n "$folder"; and contains -- $folder $PATH
+            set --append --global __chromapm_added "$folder"
+        end
+    end
+end
 
 # What: applies the list of the folder the shell starts in.
 # Why: A shell opened inside a checkout has the folders before its first command, with no prompt needed.

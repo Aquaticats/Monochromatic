@@ -81,6 +81,50 @@ use std::process::Command;
 const SHELLS: [&str; 3] = ["bash", "zsh", "fish"];
 
 /// What:
+/// One shell's line that prints the exported folder record or `unset` with a named marker.
+/// Why:
+/// The record travels to child shells through the environment,
+/// and each shell spells an unset variable differently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function printRecord(shell: string, label: string): string { ... }
+/// ```
+fn print_record(shell: &str, label: &str) -> String {
+    if shell == "fish" {
+        return format!(
+            "set --query CHROMAPM_FOLDERS_ON_PATH; and echo \"@@\"RECORD_{label}:(string join : -- $CHROMAPM_FOLDERS_ON_PATH); or echo \"@@\"RECORD_{label}:unset"
+        );
+    }
+    return format!(
+        "echo \"@@\"RECORD_{label}:\"${{CHROMAPM_FOLDERS_ON_PATH-unset}}\""
+    );
+}
+
+/// What:
+/// Reads the text one `print_record` marker printed out of a shell's output.
+/// Why:
+/// Checks compare the whole record without depending on a prompt's colors or control codes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function printedRecord(output: string, label: string): string { ... }
+/// ```
+fn printed_record(output: &str, label: &str) -> String {
+    let marker: String = format!("@@RECORD_{label}:");
+    let start: usize = match output.find(&marker) {
+        Some(index) => index,
+        None => panic!("no record {label} in output:\n{output}"),
+    };
+    let rest: &str = &output[start + marker.len()..];
+    let stop: usize = match rest.find(['\r', '\n', '\x1b']) {
+        Some(index) => index,
+        None => rest.len(),
+    };
+    return rest[..stop].to_string();
+}
+
+/// What:
 /// The three printed hook texts are accepted by bash -n,
 /// zsh -n and fish --no-execute.
 /// Why:
@@ -866,6 +910,444 @@ fn a_tabbed_checkout_path_and_a_long_folder_chain_work() {
         assert!(
             deep_path.contains(&deep_project.join("scripts").display().to_string()),
             "{shell}: the long checkout's folder was missing:\n{output}"
+        );
+    }
+}
+
+/// What:
+/// A fish shell inside a checkout starts an agent bash,
+/// and that bash uses the checkout's shadow tools,
+/// then a worktree's own list,
+/// then leaves both.
+/// Why:
+/// A new shell inherits PATH but not the hook's own state,
+/// so the exported record must let it take the outer folders away before adding its own folder's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(record).toContain('shadow-cargo');
+/// expect(childBashOutput).toContain('@@TOOL:inner-shadow-cargo');
+/// ```
+#[test]
+fn a_fish_shell_starts_an_agent_bash_that_follows_the_record_into_a_worktree() {
+    let list: &str = "scripts\n.cache/chromapm-bin\n.cache/search-shadow-bin\n.cache/pnpm-shadow-bin\n.cache/cargo-shadow-bin\n";
+    let fixture = shell_hooks::fixture(list, true);
+    for relative in [
+        ".cache/search-shadow-bin",
+        ".cache/pnpm-shadow-bin",
+        ".cache/cargo-shadow-bin",
+        ".cache/chromapm-bin",
+    ] {
+        fs::create_dir_all(fixture.project.join(relative)).expect("make a tool folder");
+    }
+    shell_hooks::write_executable(
+        &fixture.project.join(".cache/search-shadow-bin/rg"),
+        "@@TOOL:shadow-rg",
+    );
+    shell_hooks::write_executable(
+        &fixture.project.join(".cache/pnpm-shadow-bin/pnpm"),
+        "@@TOOL:shadow-pnpm",
+    );
+    shell_hooks::write_executable(
+        &fixture
+            .project
+            .join(".cache/cargo-shadow-bin/cargo"),
+        "@@TOOL:shadow-cargo",
+    );
+    shell_hooks::write_executable(
+        &fixture.project.join(".cache/chromapm-bin/cargo"),
+        "@@TOOL:real-cargo",
+    );
+    let inner = fixture.project.join("worktree");
+    fs::create_dir_all(inner.join(".chromapm")).expect("make the worktree list folder");
+    fs::create_dir_all(inner.join("inner-scripts")).expect("make the worktree scripts folder");
+    fs::create_dir_all(inner.join(".cache/cargo-shadow-bin"))
+        .expect("make the worktree shadow folder");
+    fs::write(inner.join(".git"), "gitdir: somewhere\n").expect("write the worktree git file");
+    fs::write(
+        inner.join(".chromapm/environment.list"),
+        "inner-scripts\n",
+    )
+    .expect("write the worktree list");
+    shell_hooks::write_allowed_copy(&fixture.state, &inner);
+    shell_hooks::write_executable(
+        &inner.join(".cache/cargo-shadow-bin/cargo"),
+        "@@TOOL:inner-shadow-cargo",
+    );
+    let hook_file: PathBuf = fixture.directory.path().join("hook.bash");
+    fs::write(&hook_file, shell_hooks::hook_text("bash")).expect("write the bash hook file");
+    let hook_path: String = hook_file.display().to_string();
+    let outer_display: String = fixture.project.display().to_string();
+    let inner_display: String = inner.display().to_string();
+    let outside_display: String = fixture.outside.display().to_string();
+    let inner_bash_script: String = format!(
+        "echo \"@@\"BASH_OUTER:$(cargo) $(pnpm) $(rg)\n\
+         echo \"@@\"RECORD_BASH_OUTER:$CHROMAPM_FOLDERS_ON_PATH\n\
+         cd {inner_display} && echo \"@@\"BASH_INNER:$(cargo)\n\
+         echo \"@@\"RECORD_BASH_INNER:$CHROMAPM_FOLDERS_ON_PATH\n\
+         cd {outside_display}\n\
+         command -v project-tool || echo \"@@\"BASH_GONE\n\
+         echo \"@@\"RECORD_BASH_OUT:${{CHROMAPM_FOLDERS_ON_PATH-unset}}"
+    );
+    let fish_in_record: String = print_record("fish", "FISH_IN");
+    let fish_out_record: String = print_record("fish", "FISH_OUT");
+    let commands: String = format!(
+        "cd {outer_display}\n\
+         {fish_in_record}\n\
+         bash -c '{inner_bash_script}'\n\
+         echo \"@@\"FISH_STILL:$(cargo)\n\
+         cd {outside_display}\n\
+         {fish_out_record}\n\
+         command -v project-tool; or echo \"@@\"FISH_GONE\n"
+    );
+    let output: String = shell_hooks::run_shell(
+        &fixture,
+        "fish",
+        &[("CLAUDECODE", "1"), ("BASH_ENV", &hook_path)],
+        "",
+        &commands,
+    );
+    let search_bin: String = fixture
+        .project
+        .join(".cache/search-shadow-bin")
+        .display()
+        .to_string();
+    let pnpm_bin: String = fixture
+        .project
+        .join(".cache/pnpm-shadow-bin")
+        .display()
+        .to_string();
+    let cargo_bin: String = fixture
+        .project
+        .join(".cache/cargo-shadow-bin")
+        .display()
+        .to_string();
+    let scripts: String = fixture.project.join("scripts").display().to_string();
+    let chromapm_bin: String = fixture
+        .project
+        .join(".cache/chromapm-bin")
+        .display()
+        .to_string();
+    let outer_record: String =
+        format!("{search_bin}:{pnpm_bin}:{cargo_bin}:{scripts}:{chromapm_bin}");
+    let inner_record: String = format!(
+        "{}:{}",
+        inner.join(".cache/cargo-shadow-bin").display(),
+        inner.join("inner-scripts").display()
+    );
+    assert!(
+        output.contains("@@BASH_OUTER:@@TOOL:shadow-cargo @@TOOL:shadow-pnpm @@TOOL:shadow-rg"),
+        "the agent bash did not put the shadow tools first:\n{output}"
+    );
+    assert_eq!(
+        printed_record(&output, "FISH_IN"),
+        outer_record,
+        "fish did not export the folders it added:\n{output}"
+    );
+    assert_eq!(
+        printed_record(&output, "BASH_OUTER"),
+        outer_record,
+        "the child bash did not adopt and rebuild the outer record:\n{output}"
+    );
+    assert!(
+        output.contains("@@BASH_INNER:@@TOOL:inner-shadow-cargo"),
+        "the child bash did not use the worktree's own shadow cargo:\n{output}"
+    );
+    assert_eq!(
+        printed_record(&output, "BASH_INNER"),
+        inner_record,
+        "the child bash did not replace the outer folders with the worktree's:\n{output}"
+    );
+    assert!(
+        output.contains("@@BASH_GONE"),
+        "the child bash left a checkout folder on PATH after leaving both:\n{output}"
+    );
+    assert_eq!(
+        printed_record(&output, "BASH_OUT"),
+        "unset",
+        "the child bash kept the record after leaving both:\n{output}"
+    );
+    assert!(
+        output.contains("@@FISH_STILL:@@TOOL:shadow-cargo"),
+        "the child bash changed fish's own PATH:\n{output}"
+    );
+    assert_eq!(
+        printed_record(&output, "FISH_OUT"),
+        "unset",
+        "fish kept the record after leaving the checkout:\n{output}"
+    );
+    assert!(
+        output.contains("@@FISH_GONE"),
+        "fish left a checkout folder on PATH after leaving:\n{output}"
+    );
+}
+
+/// What:
+/// Each shell exports the folders it added in `CHROMAPM_FOLDERS_ON_PATH` and unsets it on leaving.
+/// Why:
+/// A child shell needs one variable to know what the hook added,
+/// and an empty record must not stay in the environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(printedRecord(output, 'IN')).toBe(scripts);
+/// expect(printedRecord(output, 'OUT')).toBe('unset');
+/// ```
+#[test]
+fn each_shell_exports_the_added_folders_and_clears_the_record_on_leaving() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let scripts: String = fixture.project.join("scripts").display().to_string();
+    let project: String = fixture.project.display().to_string();
+    let outside: String = fixture.outside.display().to_string();
+    for shell in SHELLS {
+        let in_record: String = print_record(shell, "IN");
+        let out_record: String = print_record(shell, "OUT");
+        let commands: String =
+            format!("cd {project}\n{in_record}\ncd {outside}\n{out_record}\n");
+        let output: String = shell_hooks::run_shell(&fixture, shell, &[], "", &commands);
+        assert_eq!(
+            printed_record(&output, "IN"),
+            scripts,
+            "{shell}: the exported record did not name the added folder:\n{output}"
+        );
+        assert_eq!(
+            printed_record(&output, "OUT"),
+            "unset",
+            "{shell}: the record stayed after leaving:\n{output}"
+        );
+    }
+}
+
+/// What:
+/// A shell started inside a checkout adopts an inherited record,
+/// ignores record folders that are not on PATH,
+/// and keeps folders outside the record.
+/// Why:
+/// A child shell of a checkout must take the inherited folders away on leaving,
+/// while a person's own folder and a folder they removed stay as they are.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(insidePath).toEqual([personBin, '/usr/bin', '/bin', extra, scripts]);
+/// expect(leftPath).toEqual([personBin, '/usr/bin', '/bin', extra]);
+/// ```
+#[test]
+fn a_shell_started_inside_a_checkout_adopts_the_record_and_ignores_missing_folders() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let scripts: String = fixture.project.join("scripts").display().to_string();
+    let extra: String = fixture
+        .directory
+        .path()
+        .join("extra-bin")
+        .display()
+        .to_string();
+    let missing: &str = "/never/in/this/checkout/bin";
+    let preloaded: String = format!(
+        "{}:/usr/bin:/bin:{scripts}:{extra}",
+        fixture.person_bin.display()
+    );
+    let inherited_record: String = format!("{scripts}:{missing}");
+    let outside: String = fixture.outside.display().to_string();
+    for shell in SHELLS {
+        let start_path: String = shell_hooks::print_path(shell, "START");
+        let start_record: String = print_record(shell, "START");
+        let left_path: String = shell_hooks::print_path(shell, "LEFT");
+        let left_record: String = print_record(shell, "LEFT");
+        let commands: String = format!(
+            "{start_path}\n{start_record}\ncd {outside}\n{left_path}\n{left_record}\n"
+        );
+        let output: String = shell_hooks::run_shell_from(
+            &fixture,
+            shell,
+            &fixture.project,
+            &[
+                ("PATH", &preloaded),
+                ("CHROMAPM_FOLDERS_ON_PATH", &inherited_record),
+            ],
+            "",
+            &commands,
+        );
+        let expected_start: Vec<String> = vec![
+            fixture.person_bin.display().to_string(),
+            "/usr/bin".to_string(),
+            "/bin".to_string(),
+            extra.clone(),
+            scripts.clone(),
+        ];
+        let expected_left: Vec<String> = vec![
+            fixture.person_bin.display().to_string(),
+            "/usr/bin".to_string(),
+            "/bin".to_string(),
+            extra.clone(),
+        ];
+        assert_eq!(
+            shell_hooks::printed_path(&output, "START"),
+            expected_start,
+            "{shell}: the inherited folders were not adopted and rebuilt:\n{output}"
+        );
+        assert_eq!(
+            printed_record(&output, "START"),
+            scripts,
+            "{shell}: the record kept a missing folder or lost the added one:\n{output}"
+        );
+        assert_eq!(
+            shell_hooks::printed_path(&output, "LEFT"),
+            expected_left,
+            "{shell}: leaving did not remove the adopted folder or removed another one:\n{output}"
+        );
+        assert_eq!(
+            printed_record(&output, "LEFT"),
+            "unset",
+            "{shell}: the adopted record stayed after leaving:\n{output}"
+        );
+    }
+}
+
+/// What:
+/// A shell started outside every checkout removes the folders an inherited record says a checkout added.
+/// Why:
+/// A tmux server or another shell started inside a checkout keeps its environment after leaving,
+/// so a new shell there must not keep the old checkout's folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(path).toEqual([personBin, '/usr/bin', '/bin', extra]);
+/// expect(record).toBe('unset');
+/// ```
+#[test]
+fn a_shell_started_outside_removes_the_folders_an_inherited_record_names() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let scripts: String = fixture.project.join("scripts").display().to_string();
+    let extra: String = fixture
+        .directory
+        .path()
+        .join("extra-bin")
+        .display()
+        .to_string();
+    let preloaded: String = format!(
+        "{}:/usr/bin:/bin:{scripts}:{extra}",
+        fixture.person_bin.display()
+    );
+    let inherited_record: String = format!("{scripts}:/never/in/this/checkout/bin");
+    let expected: Vec<String> = vec![
+        fixture.person_bin.display().to_string(),
+        "/usr/bin".to_string(),
+        "/bin".to_string(),
+        extra,
+    ];
+    for shell in SHELLS {
+        let path_line: String = shell_hooks::print_path(shell, "OUT");
+        let record_line: String = print_record(shell, "OUT");
+        let commands: String = format!("{path_line}\n{record_line}\n");
+        let output: String = shell_hooks::run_shell_from(
+            &fixture,
+            shell,
+            &fixture.outside,
+            &[
+                ("PATH", &preloaded),
+                ("CHROMAPM_FOLDERS_ON_PATH", &inherited_record),
+            ],
+            "",
+            &commands,
+        );
+        assert_eq!(
+            shell_hooks::printed_path(&output, "OUT"),
+            expected,
+            "{shell}: a shell outside kept an inherited checkout folder or removed another one:\n{output}"
+        );
+        assert_eq!(
+            printed_record(&output, "OUT"),
+            "unset",
+            "{shell}: a shell outside kept an inherited record:\n{output}"
+        );
+    }
+}
+
+/// What:
+/// In an agent shell the three shadow folders stand first even when they were already on PATH elsewhere.
+/// Why:
+/// An agent must find the shadow tools before the person's tools and the rest of the checkout's folders,
+/// and a folder that was already on PATH must not be duplicated or taken away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(path.slice(0, 3)).toEqual([search, pnpm, cargo]);
+/// expect(path).toEqual([search, pnpm, cargo, personBin, '/usr/bin', '/bin', scripts]);
+/// ```
+#[test]
+fn agent_shadow_folders_already_on_path_still_stand_first() {
+    let list: &str = "scripts\n.cache/search-shadow-bin\n.cache/pnpm-shadow-bin\n.cache/cargo-shadow-bin\n";
+    let fixture = shell_hooks::fixture(list, true);
+    for relative in [
+        ".cache/search-shadow-bin",
+        ".cache/pnpm-shadow-bin",
+        ".cache/cargo-shadow-bin",
+    ] {
+        fs::create_dir_all(fixture.project.join(relative)).expect("make a shadow folder");
+    }
+    let scripts: String = fixture.project.join("scripts").display().to_string();
+    let search: String = fixture
+        .project
+        .join(".cache/search-shadow-bin")
+        .display()
+        .to_string();
+    let pnpm: String = fixture
+        .project
+        .join(".cache/pnpm-shadow-bin")
+        .display()
+        .to_string();
+    let cargo: String = fixture
+        .project
+        .join(".cache/cargo-shadow-bin")
+        .display()
+        .to_string();
+    let preloaded: String = format!(
+        "{}:/usr/bin:/bin:{scripts}:{search}:{pnpm}:{cargo}",
+        fixture.person_bin.display()
+    );
+    let project: String = fixture.project.display().to_string();
+    let outside: String = fixture.outside.display().to_string();
+    let expected: Vec<String> = vec![
+        search.clone(),
+        pnpm.clone(),
+        cargo.clone(),
+        fixture.person_bin.display().to_string(),
+        "/usr/bin".to_string(),
+        "/bin".to_string(),
+        scripts.clone(),
+    ];
+    for shell in SHELLS {
+        let agent_variable: &str = match shell {
+            "bash" => "CLAUDECODE",
+            "zsh" => "PI_CODING_AGENT",
+            _ => "CODEX_THREAD_ID",
+        };
+        let in_path: String = shell_hooks::print_path(shell, "IN");
+        let out_path: String = shell_hooks::print_path(shell, "OUT");
+        let out_record: String = print_record(shell, "OUT");
+        let commands: String =
+            format!("cd {project}\n{in_path}\ncd {outside}\n{out_path}\n{out_record}\n");
+        let output: String = shell_hooks::run_shell(
+            &fixture,
+            shell,
+            &[(agent_variable, "1"), ("PATH", &preloaded)],
+            "",
+            &commands,
+        );
+        assert_eq!(
+            shell_hooks::printed_path(&output, "IN"),
+            expected,
+            "{shell}: a shadow folder already on PATH did not stand first or was duplicated:\n{output}"
+        );
+        assert_eq!(
+            shell_hooks::printed_path(&output, "OUT"),
+            expected,
+            "{shell}: leaving took away or moved a folder the hook had not added:\n{output}"
+        );
+        assert_eq!(
+            printed_record(&output, "OUT"),
+            "unset",
+            "{shell}: a folder already on PATH was recorded as added:\n{output}"
         );
     }
 }
