@@ -2718,7 +2718,10 @@ impl ScriptedGate {
 impl crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::BeforeRequests
     for ScriptedGate
 {
-    fn verdict(&self) -> crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Verdict {
+    fn verdict(
+        &self
+    ) -> crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Verdict
+    {
         let Some(detail) = &self.refusal else {
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Verdict::Compatible(
                 crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::Facts {
@@ -2743,7 +2746,10 @@ impl crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_g
 
 /// The one kept folder the message names under the checkout's trash parent,
 /// which is the folder a pending removal moved the bare slot's entries into.
-fn the_kept_folder_of(slot_path: &Path, said: &str) -> PathBuf {
+fn the_kept_folder_of(
+    slot_path: &Path,
+    said: &str,
+) -> PathBuf {
     let checkout: &Path = slot_path
         .parent()
         .and_then(|worktrees| return worktrees.parent())
@@ -2877,8 +2883,7 @@ fn a_pending_removal_of_a_gone_clone_moves_a_file_below_the_mount_aside() {
             head.word(),
             answer.stderr
         );
-        let kept: PathBuf =
-            the_kept_folder_of(fixture.slot_path.as_path(), answer.stderr.as_str());
+        let kept: PathBuf = the_kept_folder_of(fixture.slot_path.as_path(), answer.stderr.as_str());
         assert_eq!(
             std::fs::read(kept.join("notes.txt").as_path()).expect("the moved file stays"),
             b"after the clone went"
@@ -2951,7 +2956,9 @@ fn a_pending_removals_set_aside_refusal_keeps_the_file_and_names_the_way_out() {
     );
     assert_eq!(refusal.code, REFUSED_EXIT_CODE);
     assert!(
-        refusal.stderr.contains("because a process still works there"),
+        refusal
+            .stderr
+            .contains("because a process still works there"),
         "the refusal names the process holding the folder: {}",
         refusal.stderr
     );
@@ -2965,7 +2972,10 @@ fn a_pending_removals_set_aside_refusal_keeps_the_file_and_names_the_way_out() {
         std::fs::read(notes.as_path()).expect("the file stays"),
         b"keep me"
     );
-    assert!(plan.exists(), "the plan stands, so the refusal destroyed nothing");
+    assert!(
+        plan.exists(),
+        "the plan stands, so the refusal destroyed nothing"
+    );
     remove(fixture.common_dir.parent().expect("the fixture root"));
 }
 

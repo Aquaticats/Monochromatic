@@ -508,8 +508,7 @@ pub fn the_removal_with(
         );
     let mut set_aside_line: Option<String> = None;
     if bare_unmounted_clone {
-        let known_unmounted: bool =
-            matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. });
+        let known_unmounted: bool = matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. });
         let recorded = match read_the_recorded_binding(request.common_dir, slot.as_str()) {
             Ok(recorded) => recorded,
             Err(stop) => {

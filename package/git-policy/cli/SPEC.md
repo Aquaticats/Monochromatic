@@ -8564,7 +8564,8 @@ they come before the first read,
 so such a removal read no record,
 destroyed nothing and wrote no plan.
 
-A clone counts as gone only when the pool answers that its recorded name is absent and no child of the pinned parent carries its recorded GUID.
+A clone counts as gone only when the pool answers that its recorded name is absent
+and no child of the pinned parent carries its recorded GUID.
 A renamed clone,
 whose recorded GUID answers under a child of the pinned parent,
 and a reused name,
@@ -8579,7 +8580,8 @@ it is exported,
 a read failed,
 or the start-time compatibility gate refused,
 proves nothing either way.
-The removal refuses with the sentence that says the storage pool did not answer whether the clone bound to the slot still stands,
+The removal refuses with the sentence that says the storage pool did not answer
+whether the clone bound to the slot still stands,
 names the reason,
 and destroys nothing:
 every file,
