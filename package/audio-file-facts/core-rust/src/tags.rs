@@ -32,11 +32,13 @@ pub(crate) struct TagRecord {
     /// The standard tag symphonia assigned,
     /// when it assigned one.
     pub(crate) standard: Option<StandardTag>,
+    /// Whether this record came from an ID3v1 tag.
+    pub(crate) from_id3v1: bool,
 }
 
 /// Copies every tag and its subfields into records,
 /// in file order.
-pub(crate) fn collect_tags(tags: &[Tag], records: &mut Vec<TagRecord>) {
+pub(crate) fn collect_tags(tags: &[Tag], from_id3v1: bool, records: &mut Vec<TagRecord>) {
     for tag in tags {
         if records.len() >= MAX_TAG_RECORDS {
             return;
@@ -46,6 +48,19 @@ pub(crate) fn collect_tags(tags: &[Tag], records: &mut Vec<TagRecord>) {
         if raw_text.len() > MAX_TAG_TEXT_BYTES {
             continue;
         }
+        if raw_key.eq_ignore_ascii_case("comm")
+            && let Some(description) = itunes_comment_description(tag)
+        {
+            if !raw_text.is_empty() {
+                records.push(TagRecord {
+                    raw_key: description,
+                    raw_text,
+                    standard: None,
+                    from_id3v1: false,
+                });
+            }
+            continue;
+        }
         if raw_text.is_empty() && tag.std.is_none() {
             continue;
         }
@@ -53,7 +68,11 @@ pub(crate) fn collect_tags(tags: &[Tag], records: &mut Vec<TagRecord>) {
             raw_key: raw_key.clone(),
             raw_text,
             standard: tag.std.clone(),
+            from_id3v1,
         });
+        if tag.std.is_some() {
+            continue;
+        }
         if let Some(sub_fields) = tag.raw.sub_fields.as_deref() {
             for field in sub_fields {
                 if records.len() >= MAX_TAG_RECORDS {
@@ -67,8 +86,25 @@ pub(crate) fn collect_tags(tags: &[Tag], records: &mut Vec<TagRecord>) {
                     raw_key: format!("{}.{}", raw_key, clean_text(&field.field)),
                     raw_text: sub_value,
                     standard: None,
+                    from_id3v1: false,
                 });
             }
         }
     }
+}
+
+/// Finds the description of an iTunes technical comment,
+/// which starts with iTun,
+/// and returns it as the Other tags key.
+fn itunes_comment_description(tag: &Tag) -> Option<String> {
+    let sub_fields = tag.raw.sub_fields.as_deref()?;
+    for field in sub_fields {
+        if field.field == "SHORT_DESCRIPTION" {
+            let description = raw_value_text(&field.value);
+            if description.starts_with("iTun") {
+                return Some(description);
+            }
+        }
+    }
+    return None;
 }

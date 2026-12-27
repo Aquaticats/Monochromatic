@@ -13,18 +13,33 @@ use crate::words::{
     average_bit_rate,
     channels_text,
     clean_text,
+    codec_bit_depth_kind,
     codec_display_name,
     format_display_name,
     format_time,
     human_size,
     raw_value_text,
 };
+/// Import the facts finalizer.
+use crate::ordering::finalize_facts;
 /// Import the standard tag type.
-use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
+use symphonia::core::codecs::audio::well_known::{
+    CODEC_ID_AAC,
+    CODEC_ID_FLAC,
+    CODEC_ID_OPUS,
+    CODEC_ID_PCM_F32LE,
+    CODEC_ID_PCM_S24LE,
+};
 /// Import the codec id type.
+use symphonia::core::meta::RawTag;
+use symphonia::core::meta::RawTagSubField;
 use symphonia::core::meta::RawValue;
+use symphonia::core::meta::Tag;
 /// Import the standard tag type.
 use symphonia::core::meta::StandardTag;
+
+#[path = "detail_tests.rs"]
+mod detail_tests;
 
 /// A known-by-the-app value set with a size,
 /// dates,
@@ -51,6 +66,7 @@ fn record(raw_key: &str, raw_text: &str, standard: Option<StandardTag>) -> TagRe
         raw_key: raw_key.to_string(),
         raw_text: raw_text.to_string(),
         standard,
+        from_id3v1: false,
     };
 }
 
@@ -130,6 +146,7 @@ fn groups_follow_d188_order_and_rows() {
         start_secs: 3.0,
         title: Some("Intro".to_string()),
     });
+    finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
     let headings: Vec<String> = groups
         .iter()
@@ -182,6 +199,7 @@ fn duplicate_and_multiple_values_merge() {
     facts.tag_records.push(record("TITLE", "Same", Some(StandardTag::TrackTitle("Same".to_string().into()))));
     facts.tag_records.push(record("TPE1", "One", Some(StandardTag::Artist("One".to_string().into()))));
     facts.tag_records.push(record("ARTIST", "Two", Some(StandardTag::Artist("Two".to_string().into()))));
+    finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Same"));
     assert_eq!(find_row(&groups, "", "Artist").map(row_text), Some("One; Two"));
@@ -203,6 +221,7 @@ fn dates_and_original_values() {
     facts.tag_records.push(record("", "Adagio", Some(StandardTag::MovementName("Adagio".to_string().into()))));
     facts.tag_records.push(record("", "2", Some(StandardTag::MovementNumber(2))));
     facts.tag_records.push(record("", "4", Some(StandardTag::MovementTotal(4))));
+    finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(find_row(&groups, "", "Date").map(row_text), Some("2020-05-01"));
     assert_eq!(
@@ -235,11 +254,12 @@ fn sound_rows_and_bit_rate() {
         height: None,
         bytes: 102_400,
     });
+    finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
     let sound = &groups[0];
     assert_eq!(sound.rows[0].value, "FLAC, 24-bit");
-    assert_eq!(sound.rows[1].value, "72 kbit/s");
-    assert_eq!(sound.rows[2].value, "48000 Hz");
+    assert_eq!(sound.rows[1].value, "72 kbps");
+    assert_eq!(sound.rows[2].value, "48,000 Hz");
     assert_eq!(sound.rows[3].value, "2 (stereo)");
     assert_eq!(sound.rows[4].value, "1:40");
     assert_eq!(sound.rows[5].value, "-1.0 dBTP");
@@ -253,38 +273,13 @@ fn sound_unknowns_and_app_duration() {
     facts.format_name = "MP3".to_string();
     let mut app = app();
     app.duration_secs = Some(65.0);
+    finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app);
-    assert_eq!(find_row(&groups, "Sound", "Bit rate").map(row_text), Some("Unknown"));
+    assert_eq!(find_row(&groups, "Sound", "Bit rate").map(row_text), Some("123 kbps"));
     assert_eq!(find_row(&groups, "Sound", "Sample rate").map(row_text), Some("Unknown"));
     assert_eq!(find_row(&groups, "Sound", "Channels").map(row_text), Some("Unknown"));
     assert_eq!(find_row(&groups, "Sound", "Duration").map(row_text), Some("1:05"));
     assert_eq!(find_row(&groups, "File", "Encoder").map(row_text), None);
-}
-
-/// The apps' number and text words are used as they stand.
-#[test]
-fn words_match_the_apps() {
-    assert_eq!(human_size(512), "0.5 KB");
-    assert_eq!(human_size(1024 * 1024), "1.0 MB");
-    assert_eq!(human_size(1024 * 1024 * 1024), "1.0 GB");
-    assert_eq!(format_time(187.0), "3:07");
-    assert_eq!(format_time(-1.0), "0:00");
-    assert_eq!(average_bit_rate(1_000_000, 100.0), Some("80 kbit/s".to_string()));
-    assert_eq!(average_bit_rate(1_000_000, 0.0), None);
-    assert_eq!(channels_text(1), "1 (mono)");
-    assert_eq!(channels_text(2), "2 (stereo)");
-    assert_eq!(channels_text(6), "6");
-    assert_eq!(clean_text("a\u{7}b\r\nc\rd"), "ab\nc\nd");
-    assert_eq!(format_display_name("flac", None), "FLAC");
-    assert_eq!(format_display_name("mp3", Some("MP3")), "MP3");
-    assert_eq!(format_display_name("wave", Some("PCM")), "WAV");
-    assert_eq!(format_display_name("isomp4", Some("AAC")), "AAC in MP4");
-    assert_eq!(format_display_name("ogg", Some("Opus")), "Opus");
-    assert_eq!(format_display_name("ogg", Some("Vorbis")), "Vorbis");
-    assert_eq!(format_display_name("ogg", Some("FLAC")), "FLAC in Ogg");
-    assert_eq!(format_display_name("matroska", Some("Opus")), "Opus in Matroska");
-    assert_eq!(format_display_name("unknown", None), "unknown");
-    assert_eq!(codec_display_name(CODEC_ID_OPUS), "Opus");
 }
 
 /// Raw tag values that are no text say only how much of them there is.

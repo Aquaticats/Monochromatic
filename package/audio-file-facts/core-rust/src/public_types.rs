@@ -53,6 +53,29 @@ pub struct KnownByTheApp {
     pub playback_level: String,
 }
 
+/// Finished rows that depend on the file alone.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct PreparedFacts {
+    /// The recording's own rows.
+    pub(crate) recording: Vec<FactRow>,
+    /// Picture rows then file tag rows.
+    pub(crate) file_rows: Vec<FactRow>,
+    /// People rows.
+    pub(crate) people: Vec<FactRow>,
+    /// Release rows.
+    pub(crate) release: Vec<FactRow>,
+    /// Levels written in the file.
+    pub(crate) levels: Vec<FactRow>,
+    /// Comments and lyrics rows.
+    pub(crate) comments: Vec<FactRow>,
+    /// Chapter rows.
+    pub(crate) chapters: Vec<FactRow>,
+    /// Links and numbers rows.
+    pub(crate) links: Vec<FactRow>,
+    /// Other tags rows.
+    pub(crate) other: Vec<FactRow>,
+}
+
 /// Everything read from the file,
 /// once.
 /// Cheap to hold while the dialog is open.
@@ -61,20 +84,23 @@ pub struct AudioFileFacts {
     /// Container and codec name as people know them,
     /// without bit depth.
     pub(crate) format_name: String,
-    /// Bit depth when the file has one.
+    /// Bit depth when the codec has one.
     pub(crate) bits_per_sample: Option<u32>,
+    /// Whether the bit depth is floating point PCM.
+    pub(crate) float_bits: bool,
     /// Sample rate in hertz.
     pub(crate) sample_rate: Option<u32>,
     /// Channel count before any app mixing.
     pub(crate) channels: Option<usize>,
     /// Duration in seconds from the container header.
     pub(crate) duration_secs: Option<f64>,
-    /// Tags from the media and the audio track,
-    /// in file order.
+    /// Tags until the finished rows are prepared.
     pub(crate) tag_records: Vec<TagRecord>,
     /// Text facts of each picture,
     /// never its data.
     pub(crate) pictures: Vec<PictureFacts>,
     /// Chapters sorted by start time.
     pub(crate) chapters: Vec<ChapterFacts>,
+    /// Finished rows that do not depend on the app.
+    pub(crate) prepared: PreparedFacts,
 }

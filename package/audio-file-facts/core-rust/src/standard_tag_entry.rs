@@ -38,6 +38,8 @@ pub(crate) enum Section {
     Comments,
     /// Links and numbers.
     Links,
+    /// Other tags.
+    Other,
 }
 
 /// The role a value plays when rows of one tag are put together.
@@ -57,6 +59,22 @@ pub(crate) enum Part {
     MovementNumber,
     /// A movement total in a movement pair.
     MovementTotal,
+    /// A part number in a part pair.
+    PartNumber,
+    /// A part total in a part pair.
+    PartTotal,
+    /// A volume number in a volume pair.
+    VolumeNumber,
+    /// A volume total in a volume pair.
+    VolumeTotal,
+    /// A TV season number in a season pair.
+    SeasonNumber,
+    /// A TV season total in a season pair.
+    SeasonTotal,
+    /// A TV episode number in an episode pair.
+    EpisodeNumber,
+    /// A TV episode total in an episode pair.
+    EpisodeTotal,
     /// A release or recording date;
     /// larger ranks are more exact.
     Date(u8),
@@ -95,6 +113,24 @@ pub(crate) fn entry(
         stands_below,
         part,
     };
+}
+
+/// Builds a plain one-line standard entry inside some section.
+pub(crate) fn plain(
+    section: Section,
+    label: &'static str,
+    value: impl Into<String>,
+) -> Option<StandardEntry> {
+    return Some(entry(section, label, value.into(), false, Part::Plain));
+}
+
+/// Writes a parts-per-million rating as an app percentage.
+pub(crate) fn rating_text(ppm: u32) -> String {
+    let percent = f64::from(ppm) / 10_000.0;
+    if percent.fract() == 0.0 {
+        return format!("{percent:.0}%");
+    }
+    return format!("{percent:.1}%");
 }
 
 /// Writes a true or false value as Yes or No.
