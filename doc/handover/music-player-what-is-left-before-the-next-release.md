@@ -102,7 +102,18 @@ and 4 lost their mend in a later change.
   made from it,
   on `feat/music-player-desktop-app-file-details-shows-every-fact-of-a-song`
   and `feat/music-player-android-app-file-details-shows-every-fact-of-a-song`.
-  Then an alpha.
+  The code of all three was read on 2026-12-26 and is being mended in a second round;
+  the owner then asked for columns,
+  a larger dialog and nothing on a hinge,
+  which D188 holds.
+- Being worked on:
+  "Show in file manager" opens the file manager with the song selected
+  ([D189](../../package/music-player/design/decisions.md)),
+  on `fix/music-player-desktop-show-in-file-manager-opens-it-with-the-song-selected`,
+  with a new package `package/show-in-file-manager/core-rust`.
+- When both are on `main`:
+  release 0.2.1-alpha.4,
+  then the owner's phone and computer (D187).
 - With the CI session:
   the checks of the Android app at GitHub
   ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
