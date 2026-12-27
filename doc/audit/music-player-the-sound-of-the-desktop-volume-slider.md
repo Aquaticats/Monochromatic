@@ -1,6 +1,6 @@
 # What the desktop volume slider does to the sound, measured
 
-**Written by Claude.**
+This record was **written by Claude** on 2026-12-27.
 
 ## How it was measured
 
