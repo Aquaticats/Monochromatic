@@ -9,7 +9,7 @@
 
 export { executeWithCollapsedOutput, } from './depends-exec.ts';
 export {
-  branchEntriesOf,
+  FOLLOWED_REPOSITORIES,
   newestCommitOf,
   RUST_CATALOG_PATH,
   updateCatalogBranchRevisions,

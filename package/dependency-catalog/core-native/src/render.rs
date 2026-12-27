@@ -73,28 +73,8 @@ pub fn render_generated_value(generated: &GeneratedEntry) -> String {
     return format!("{{ {} }}", fields.join(", "));
 }
 
-/// Renders a catalog entry as the value the catalog file itself holds (default features kept,
-/// and a Git entry's `branch` kept because manifests must not carry it).
+/// Renders a catalog entry as the value the catalog file itself holds (default features kept).
 pub fn render_entry_value(entry: &Entry) -> String {
-    if let Entry::Git {
-        git,
-        rev,
-        branch,
-        package,
-    } = entry
-    {
-        let mut fields: Vec<String> = vec![
-            format!("git = {}", quote(git)),
-            format!("rev = {}", quote(rev)),
-        ];
-        if let Some(branch_name) = branch {
-            fields.push(format!("branch = {}", quote(branch_name)));
-        }
-        if let Some(rename) = package {
-            fields.push(format!("package = {}", quote(rename)));
-        }
-        return format!("{{ {} }}", fields.join(", "));
-    }
     return render_generated_value(&GeneratedEntry {
         entry: entry.clone(),
         default_features: true,

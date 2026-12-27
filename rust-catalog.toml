@@ -236,11 +236,11 @@ unicode-properties = "=0.1.4"
 # package/music-player/android-app/uniffi-bindgen and package/music-player/android-app/rust: the Kotlin
 # generator, the JNI runtime and `uniffi` must always be one version, because the generated Kotlin and
 # the generated Rust scaffolding call each other by name.
-# Pinned to mozilla/uniffi-rs main for the loader_function setting; the daily update moves `rev` to branch `main`.
+# Pinned to mozilla/uniffi-rs main for the loader_function setting; package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts moves `rev` to the newest commit of `main`.
 # When 0.34 or a later release has loader_function, a person moves the three entries back to crates.io exact pins by hand.
-uniffi = { git = "https://github.com/mozilla/uniffi-rs", rev = "3c41e07ccb2e576b955ef0a3b5db4e652844b51c", branch = "main" }
-uniffi-bindgen-kotlin-jni = { git = "https://github.com/mozilla/uniffi-rs", rev = "3c41e07ccb2e576b955ef0a3b5db4e652844b51c", branch = "main" }
-uniffi-bindgen-kotlin-jni-runtime = { git = "https://github.com/mozilla/uniffi-rs", rev = "3c41e07ccb2e576b955ef0a3b5db4e652844b51c", branch = "main" }
+uniffi = { git = "https://github.com/mozilla/uniffi-rs", rev = "3c41e07ccb2e576b955ef0a3b5db4e652844b51c" }
+uniffi-bindgen-kotlin-jni = { git = "https://github.com/mozilla/uniffi-rs", rev = "3c41e07ccb2e576b955ef0a3b5db4e652844b51c" }
+uniffi-bindgen-kotlin-jni-runtime = { git = "https://github.com/mozilla/uniffi-rs", rev = "3c41e07ccb2e576b955ef0a3b5db4e652844b51c" }
 
 # package-paused/file-manager/app stays on the windows 0.58 API; see the comment beside its windows dependency.
 [catalogs.windows-legacy]

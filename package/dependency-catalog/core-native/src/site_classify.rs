@@ -258,7 +258,6 @@ pub fn classify_site(
             literal: Entry::Git {
                 git: git.to_string(),
                 rev: rev.to_string(),
-                branch: None,
                 package: rename,
             },
             ..base

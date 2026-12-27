@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 
 /**
- Moves every `rust-catalog.toml` Git entry that names a `branch` to that branch's newest commit.
+ Moves the `rust-catalog.toml` Git entries of each followed repository to that repository's newest branch commit.
 
- The entry's `rev` stays the commit that Cargo manifests and lock files build. `branch` only tells this daily-update
- step where to take the next `rev` from. Entries sharing one repository and branch get one and the same commit.
+ The catalog keeps only `git` and `rev`, so Cargo and file-enforcer read it as before. This program holds the branch
+ names, finds every catalog line with a followed repository's `git` value and a `rev`, asks the server once per
+ repository, and writes one commit into all of those lines. Other Git entries stay untouched.
  When the server gives no answer the entry stays as it was, one line says so, and the update goes on.
 
  @module
@@ -22,109 +23,80 @@ import { pathToFileURL, } from 'node:url';
 import { promisify, } from 'node:util';
 
 /**
- `execFile` with a promise result, typed through Node's own adapter contract, because the generic `promisify(execFile)`
- form trips `strict-void-return` (`doc/troubleshooting/oxlint-promisify-void-return.md`).
+ Promise adapter typed through Node's own contract.
  */
 const promisifyExecFile: (original: typeof execFile,) => typeof execFile.__promisify__ = promisify;
-
 /**
- The `execFile` call without a shell.
+ `execFile` call without a shell.
  */
 const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
-
 /**
- Longest one `git ls-remote` may run before the entry counts as having no answer.
+ Longest one `git ls-remote` may run.
  */
 const LS_REMOTE_TIMEOUT_MS = 60_000;
-
 /**
- The sentinel a lookup returns when the server gave no answer.
+ Sentinel for a server that gave no answer.
  */
 const NO_ANSWER: unique symbol = Symbol('NO_ANSWER from git ls-remote',);
 
 /**
- What a branch lookup returns: a commit hash or the no-answer sentinel.
+ Commit hash or the no-answer sentinel.
  */
 export type LookupResult = string | typeof NO_ANSWER;
-
 /**
- Repository-relative path of the Rust dependency catalog this step edits.
+ Repository-relative path of the Rust dependency catalog.
  */
 export const RUST_CATALOG_PATH = 'rust-catalog.toml';
 
 /**
- A group of catalog entries for one repository and branch.
+ One repository and the branch whose newest commit its catalog entries follow.
  */
-type BranchGroup = readonly BranchEntry[];
-
-/**
- One catalog line that holds a Git entry with `git`, `rev` and `branch`.
- */
-type BranchEntry = {
-  /**
-   Zero-based line index.
-   */
-  readonly index: number;
-  /**
-   Dependency name in the catalog.
-   */
-  readonly name: string;
-  /**
-   Repository URL.
-   */
+export type FollowedRepository = {
   readonly git: string;
-  /**
-   Commit currently pinned.
-   */
-  readonly rev: string;
-  /**
-   Branch whose newest commit replaces the revision.
-   */
   readonly branch: string;
 };
 
 /**
- What one `git ls-remote` call asks for.
+ The repositories whose catalog entries the daily update moves.
+ */
+export const FOLLOWED_REPOSITORIES: readonly FollowedRepository[] = [
+  {
+    git: 'https://github.com/mozilla/uniffi-rs',
+    branch: 'main',
+  },
+];
+
+/**
+ One catalog line with a `git` and `rev`.
+ */
+type CatalogEntry = {
+  readonly index: number;
+  readonly name: string;
+  readonly rev: string;
+};
+
+/**
+ One `git ls-remote` request.
  */
 export type LsRemoteRequest = {
-  /**
-   Repository URL.
-   */
   readonly git: string;
-  /**
-   Branch name without `refs/heads/`.
-   */
   readonly branch: string;
-  /**
-   Directory the command runs in.
-   */
   readonly repository: string;
 };
 
 /**
- The options of one catalog update.
+ Options of one catalog text update.
  */
-export type UpdateOptions = {
-  /**
-   Catalog text to move.
-   */
+export type MoveOptions = {
   readonly text: string;
-  /**
-   Folder `git ls-remote` runs in.
-   */
   readonly repository: string;
-  /**
-   Function returning the newest commit of a branch.
-   */
+  readonly followed?: readonly FollowedRepository[];
   readonly lsRemote?: (request: LsRemoteRequest,) => Promise<LookupResult>;
-  /**
-   Sink for one line per moved or unanswered entry.
-   */
   readonly log: (message: string,) => void;
 };
 
 /**
- Turns a failed lookup into the no-answer sentinel.
+ Keeps a failed lookup as the no-answer sentinel.
 
  @param failure - caught error value
 
@@ -147,22 +119,25 @@ function isNoAnswer(value: LookupResult,): value is typeof NO_ANSWER {
 }
 
 /**
- Finds the branch-carrying entries of a catalog text.
+ Finds catalog lines with one repository's `git` value and a `rev`.
 
  @param text - `rust-catalog.toml` contents
 
- @returns entries in source order
+ @param git - repository URL to find
 
- @example
- ```ts
- branchEntriesOf('[catalog]\nuniffi = { git = "https://x", rev = "a", branch = "main" }\n',);
- ```
+ @returns entries in source order
  */
-export function branchEntriesOf(text: string,): BranchEntry[] {
+function entriesForRepository({
+  text,
+  git,
+}: {
+  readonly text: string;
+  readonly git: string;
+},): CatalogEntry[] {
   /**
    Entries found in source order.
    */
-  const entries: BranchEntry[] = [];
+  const entries: CatalogEntry[] = [];
   /**
    Catalog lines.
    */
@@ -179,33 +154,24 @@ export function branchEntriesOf(text: string,): BranchEntry[] {
       ?.groups
       ?.name;
     if (name === undefined) continue;
-    if (!/\bbranch\s*=\s*"/u.test(line,)) continue;
     /**
      Repository URL field.
      */
-    const git = /\bgit\s*=\s*"(?<url>[^"]+)"/u.exec(line,)
+    const lineGit = /\bgit\s*=\s*"(?<url>[^"]+)"/u.exec(line,)
       ?.groups
       ?.url;
+    if (lineGit !== git) continue;
     /**
      Pinned commit field.
      */
     const rev = /\brev\s*=\s*"(?<commit>[0-9a-f]{40})"/u.exec(line,)
       ?.groups
       ?.commit;
-    /**
-     Branch field.
-     */
-    const branch = /\bbranch\s*=\s*"(?<branch>[^"]+)"/u.exec(line,)
-      ?.groups
-      ?.branch;
-    if ((git === undefined) || (rev === undefined)
-      || (branch === undefined)) continue;
+    if (rev === undefined) continue;
     entries.push({
       index,
       name,
-      git,
       rev,
-      branch,
     },);
   }
   return entries;
@@ -224,14 +190,6 @@ export function branchEntriesOf(text: string,): BranchEntry[] {
  ```
  */
 export async function newestCommitOf(request: LsRemoteRequest,): Promise<LookupResult> {
-  /**
-   Repository URL.
-   */
-  const {
-    git,
-    branch,
-    repository
-  } = request;
   try {
     /**
      `git ls-remote` output.
@@ -240,11 +198,11 @@ export async function newestCommitOf(request: LsRemoteRequest,): Promise<LookupR
       'git',
       [
         'ls-remote',
-        git,
-        `refs/heads/${branch}`,
+        request.git,
+        `refs/heads/${request.branch}`,
       ],
       {
-        cwd: repository,
+        cwd: request.repository,
         timeout: LS_REMOTE_TIMEOUT_MS,
       },
     );
@@ -264,9 +222,9 @@ export async function newestCommitOf(request: LsRemoteRequest,): Promise<LookupR
 }
 
 /**
- Updates a catalog text's branch entries from their Git branches.
+ Moves every followed repository's catalog entries to the newest commit of its branch.
 
- @param options - catalog text, repository folder, remote lookup and log sink
+ @param options - catalog text, repository folder, followed list, remote lookup and log sink
 
  @returns the new catalog text and whether it changed
 
@@ -275,132 +233,112 @@ export async function newestCommitOf(request: LsRemoteRequest,): Promise<LookupR
  await moveBranchRevisions({ text: '', repository: '.', log: console.log, },);
  ```
  */
-export async function moveBranchRevisions(options: UpdateOptions,): Promise<{
+export async function moveBranchRevisions(options: MoveOptions,): Promise<{
   readonly text: string;
   readonly changed: boolean;
 }> {
   /**
-   Catalog entries that carry a branch.
+   Repositories to follow.
    */
-  const entries = branchEntriesOf(options.text,);
-  if (entries.length === 0) return {
-    text: options.text,
-    changed: false,
-  };
-  /**
-   Entries grouped by repository and branch.
-   */
-  const groups = new Map<string, BranchGroup>();
-  for (const entry of entries) {
-    /**
-     Group key.
-     */
-    const key = `${entry.git}\u0000${entry.branch}`;
-    /**
-     Existing entries of the group.
-     */
-    const group = groups.get(key,);
-    if (group === undefined) groups.set(
-      key,
-      [entry,],
-    );
-    else {
-      /**
-       Copy of the group with the new entry.
-       */
-      const nextGroup: BranchEntry[] = [
-        ...group,
-        entry,
-      ];
-      groups.set(
-        key,
-        nextGroup,
-      );
-    }
-  }
+  const followed = options.followed ?? FOLLOWED_REPOSITORIES;
   /**
    Catalog lines being edited.
    */
   const lines = options.text
     .split('\n',);
   /**
+   Entries and lookup of each followed repository.
+   */
+  const plans = followed.map(function planFor(repository: FollowedRepository,): {
+    readonly repository: FollowedRepository;
+    readonly entries: readonly CatalogEntry[];
+  } {
+    /**
+     Catalog entries naming this repository.
+     */
+    const entries = entriesForRepository({
+      text: options.text,
+      git: repository.git,
+    },);
+    if (entries.length === 0) {
+      throw new Error(
+        `${RUST_CATALOG_PATH}: no catalogue entry names followed repository ${repository.git}`,
+      );
+    }
+    return {
+      repository,
+      entries,
+    };
+  },);
+  /**
    Lookup function with the default remote caller.
    */
   const lsRemote = options.lsRemote ?? newestCommitOf;
   /**
-   Mutation state shared with the group loop.
+   Newest commit for each followed repository, fetched together.
    */
-  const state = { changed: false, };
-  /**
-   Repository and branch groups in map order.
-   */
-  const groupList = Array.from(groups.values(),);
-  /**
-   Newest commit for each group, fetched together.
-   */
-  const answers = await Promise.all(groupList.map(
-    async function lookup(group: BranchGroup,): Promise<{
-      readonly group: BranchGroup;
-      readonly newest: LookupResult;
-    }> {
-      /**
-       First entry of this repository and branch group.
-       */
-      const [first,] = group;
-      if (first === undefined) return {
-        group,
-        newest: NO_ANSWER,
-      };
-      /**
-       Newest commit the server named, or the no-answer sentinel.
-       */
-      const newest = await lsRemote(
-        {
-          git: first.git,
-          branch: first.branch,
-          repository: options.repository,
-        },
-      );
-      return {
-        group,
-        newest,
-      };
-    },),);
-  for (const answer of answers) {
+  const answers = await Promise.all(plans.map(async function lookup(plan,): Promise<{
+    readonly repository: FollowedRepository;
+    readonly entries: readonly CatalogEntry[];
+    readonly newest: LookupResult;
+  }> {
     /**
-     Entries of this repository and branch group.
+     Followed repository and its entries.
      */
     const {
-      group,
-      newest
-    } = answer;
+      repository,
+      entries,
+    } = plan;
     /**
-     First entry of this repository and branch group.
+     Newest commit the server named, or the no-answer sentinel.
      */
-    const [first,] = group;
-    if (first === undefined) continue;
+    const newest = await lsRemote({
+      git: repository.git,
+      branch: repository.branch,
+      repository: options.repository,
+    },);
+    return {
+      repository,
+      entries,
+      newest,
+    };
+  },),);
+  /**
+   Whether any catalog line changed.
+   */
+  const state = { changed: false, };
+  for (const answer of answers) {
+    /**
+     Followed repository, entries and newest commit.
+     */
+    const {
+      repository,
+      entries,
+      newest,
+    } = answer;
     if (isNoAnswer(newest,)) {
-      options.log(
-        `${RUST_CATALOG_PATH}: ${group.map(function nameOf(entry,) {
+      /**
+       Names of the repository's entries.
+       */
+      const names = entries
+        .map(function nameOf(entry,) {
           return entry.name;
         },)
-          .join(', ',)}: no answer for branch ${first.branch} of ${first.git}; rev stays as it is`,
+        .join(', ',);
+      options.log(
+        `${RUST_CATALOG_PATH}: ${names}: no answer for branch ${repository.branch} of ${repository.git}; rev stays as it is`,
       );
       continue;
     }
-    for (const entry of group) {
+    for (const entry of entries) {
       if (entry.rev === newest) continue;
-      /**
-       Catalog line before the revision replacement.
-       */
-      const oldLine = lines[entry.index] ?? '';
-      lines[entry.index] = oldLine.replace(
+      lines[entry.index] = (lines[entry.index] ?? '').replace(
         `rev = "${entry.rev}"`,
         `rev = "${newest}"`,
       );
       state.changed = true;
       options.log(
-        `${RUST_CATALOG_PATH}: ${entry.name}: rev ${entry.rev} -> ${newest} from branch ${entry.branch} of ${entry.git}`,
+        `${RUST_CATALOG_PATH}: ${entry.name}: rev ${entry.rev} -> ${newest} from branch ${repository.branch} of ${repository.git}`,
       );
     }
   }
@@ -411,9 +349,19 @@ export async function moveBranchRevisions(options: UpdateOptions,): Promise<{
 }
 
 /**
+ Options of one repository catalog update.
+ */
+export type UpdateOptions = {
+  readonly repository: string;
+  readonly followed?: readonly FollowedRepository[];
+  readonly lsRemote?: (request: LsRemoteRequest,) => Promise<LookupResult>;
+  readonly log: (message: string,) => void;
+};
+
+/**
  Updates `rust-catalog.toml` in a repository.
 
- @param options - repository root, remote lookup and log sink
+ @param options - repository root, followed list, remote lookup and log sink
 
  @returns whether the file changed
 
@@ -422,11 +370,7 @@ export async function moveBranchRevisions(options: UpdateOptions,): Promise<{
  await updateCatalogBranchRevisions({ repository: '.', log: console.log, },);
  ```
  */
-export async function updateCatalogBranchRevisions(options: {
-  readonly repository: string;
-  readonly lsRemote?: (request: LsRemoteRequest,) => Promise<LookupResult>;
-  readonly log: (message: string,) => void;
-},): Promise<boolean> {
+export async function updateCatalogBranchRevisions(options: UpdateOptions,): Promise<boolean> {
   /**
    Catalog path in the repository.
    */
@@ -447,6 +391,7 @@ export async function updateCatalogBranchRevisions(options: {
   const result = await moveBranchRevisions({
     text: before,
     repository: options.repository,
+    ...(options.followed === undefined ? {} : { followed: options.followed, }),
     ...(options.lsRemote === undefined ? {} : { lsRemote: options.lsRemote, }),
     log: options.log,
   },);
@@ -460,7 +405,7 @@ export async function updateCatalogBranchRevisions(options: {
 }
 
 /**
- Writes one line of the step's report to standard output.
+ Writes one report line to standard output.
 
  @param message - line without a newline
  */
@@ -469,9 +414,6 @@ function journal(message: string,): void {
     .write(`${message}\n`,);
 }
 
-/**
- Runs the step when invoked as a program, from the repository root.
- */
 if ((process.argv[1] !== undefined) && (import.meta.url
   === pathToFileURL(process.argv[1],)
     .href)) {

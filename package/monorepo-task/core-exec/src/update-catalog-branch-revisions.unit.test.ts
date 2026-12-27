@@ -1,5 +1,5 @@
 /**
- Tests the daily-update step that moves Rust catalog Git branch revisions, against a local Git repository as server.
+ Tests the daily-update step that moves followed repositories' catalog revisions, against a local Git repository as server.
 
  @module
  */
@@ -16,6 +16,7 @@ import { join, } from 'node:path';
 import { pathToFileURL, } from 'node:url';
 
 import {
+  FOLLOWED_REPOSITORIES,
   newestCommitOf,
   RUST_CATALOG_PATH,
   updateCatalogBranchRevisions,
@@ -82,34 +83,38 @@ async function commitIn({
 }
 
 /**
- Writes a catalog naming three crates from one repository and branch.
+ Writes a catalog naming three crates from one repository plus two other Git entries that stay untouched.
 
  @param url - repository URL
 
  @param rev - revision in every entry
-
- @param branch - branch in every entry
 
  @returns catalog text
  */
 function catalogWith({
   url,
   rev,
-  branch,
 }: {
   readonly url: string;
   readonly rev: string;
-  readonly branch: string;
 }): string {
-  const entry = `{ git = "${url}", rev = "${rev}", branch = "${branch}" }`;
-  return `[catalog]\nuniffi = ${entry}\nuniffi-bindgen-kotlin-jni = ${entry}\nuniffi-bindgen-kotlin-jni-runtime = ${entry}\n`;
+  const entry = `{ git = "${url}", rev = "${rev}" }`;
+  return [
+    '[catalog]',
+    `uniffi = ${entry}`,
+    `uniffi-bindgen-kotlin-jni = ${entry}`,
+    `uniffi-bindgen-kotlin-jni-runtime = ${entry}`,
+    `helix = { git = "https://github.com/helix-editor/helix", rev = "${rev}" }`,
+    `wezterm = { git = "https://github.com/wezterm/wezterm", rev = "${rev}" }`,
+    '',
+  ].join('\n',);
 }
 
 await describe({
   name: updateCatalogBranchRevisions.name,
   children: [
     it({
-      name: 'moves every entry of one repository and branch to the newest commit with one remote ask',
+      name: 'moves every entry of one repository to the newest commit with one remote ask and leaves other Git entries alone',
       fn: async () => {
         await using directory = await usingTempDirectory({ prefix: 'branch-revisions-', },);
         const upstream = join(directory.path, 'upstream',);
@@ -121,7 +126,7 @@ await describe({
         const first = await firstCommitIn(upstream,);
         const url = pathToFileURL(upstream,).href;
         const catalogPath = join(repository, RUST_CATALOG_PATH,);
-        await writeFile(catalogPath, catalogWith({ url, rev: first, branch: 'main', },),);
+        await writeFile(catalogPath, catalogWith({ url, rev: first, },),);
         const second = await commitIn({ upstream, value: 'second', },);
         /**
          Every remote ask this run made.
@@ -133,6 +138,12 @@ await describe({
         const told: string[] = [];
         const changed = await updateCatalogBranchRevisions({
           repository,
+          followed: [
+            {
+              git: url,
+              branch: 'main',
+            },
+          ],
           log: message => told.push(message,),
           lsRemote: async request => {
             asked.push(`${request.git} ${request.branch}`,);
@@ -142,10 +153,10 @@ await describe({
         const text = await readFile(catalogPath, 'utf8',);
         expect(changed,).toBe(true,);
         expect(asked,).toEqual([`${url} main`,],);
-        expect(text,).toContain(`rev = "${second}"`,);
         // oxlint-disable-next-line no-restricted-syntax/no-regex -- one fixed 40-hex commit hash counted in a catalog line, linear and bounded.
         expect(text.match(new RegExp(second, 'gu',),)?.length,).toBe(3,);
-        expect(text,).toContain('branch = "main"',);
+        expect(text,).toContain(`helix = { git = "https://github.com/helix-editor/helix", rev = "${first}" }`,);
+        expect(text,).toContain(`wezterm = { git = "https://github.com/wezterm/wezterm", rev = "${first}" }`,);
         expect(told,).toHaveLength(3,);
       },
     },),
@@ -162,11 +173,17 @@ await describe({
         const url = pathToFileURL(upstream,).href;
         const first = await firstCommitIn(upstream,);
         const catalogPath = join(repository, RUST_CATALOG_PATH,);
-        const text = catalogWith({ url, rev: first, branch: 'main', },);
+        const text = catalogWith({ url, rev: first, },);
         await writeFile(catalogPath, text,);
         const told: string[] = [];
         const changed = await updateCatalogBranchRevisions({
           repository,
+          followed: [
+            {
+              git: url,
+              branch: 'main',
+            },
+          ],
           log: message => told.push(message,),
         },);
         expect(changed,).toBe(false,);
@@ -187,11 +204,17 @@ await describe({
         const first = await firstCommitIn(upstream,);
         const url = pathToFileURL(upstream,).href;
         const catalogPath = join(repository, RUST_CATALOG_PATH,);
-        const text = catalogWith({ url, rev: first, branch: 'missing', },);
+        const text = catalogWith({ url, rev: first, },);
         await writeFile(catalogPath, text,);
         const told: string[] = [];
         const changed = await updateCatalogBranchRevisions({
           repository,
+          followed: [
+            {
+              git: url,
+              branch: 'missing',
+            },
+          ],
           log: message => told.push(message,),
         },);
         expect(changed,).toBe(false,);
@@ -199,6 +222,54 @@ await describe({
         expect(told,).toHaveLength(1,);
         expect(told[0],).toContain('no answer',);
         expect(told[0],).toContain('rev stays',);
+      },
+    },),
+    it({
+      name: 'refuses a followed repository that no catalog line names',
+      fn: async () => {
+        await using directory = await usingTempDirectory({ prefix: 'branch-revisions-', },);
+        const upstream = join(directory.path, 'upstream',);
+        const repository = join(directory.path, 'repository',);
+        await Promise.all([
+          mkdir(upstream, { recursive: true, },),
+          mkdir(repository, { recursive: true, },),
+        ],);
+        const first = await firstCommitIn(upstream,);
+        const url = pathToFileURL(upstream,).href;
+        const missing = 'https://example.invalid/not-in-catalog';
+        await writeFile(join(repository, RUST_CATALOG_PATH,), catalogWith({ url, rev: first, },),);
+        /**
+         The caught failure, if any.
+         */
+        let failure: unknown;
+        try {
+          await updateCatalogBranchRevisions({
+            repository,
+            followed: [
+              {
+                git: missing,
+                branch: 'main',
+              },
+            ],
+            log: () => undefined,
+          },);
+        } catch (error) {
+          failure = error;
+        }
+        expect(Error.isError(failure,),).toBe(true,);
+        expect((failure as Error).message,).toContain(missing,);
+        expect((failure as Error).message,).toContain('no catalogue entry names followed repository',);
+      },
+    },),
+    it({
+      name: 'follows mozilla/uniffi-rs main by default',
+      fn: () => {
+        expect(FOLLOWED_REPOSITORIES,).toEqual([
+          {
+            git: 'https://github.com/mozilla/uniffi-rs',
+            branch: 'main',
+          },
+        ],);
       },
     },),
   ],

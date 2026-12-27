@@ -37,15 +37,19 @@ at the newest main revision recorded in `rust-catalog.toml`.
 because the setting has the same name upstream.
 No release contains the setting yet,
 so the three catalog entries stay on one git revision until 0.34 or a later release has it.
-Each entry carries `rev`,
-the commit Cargo manifests and lock files build,
-and `branch = "main"` beside it.
-The catalog parser accepts `branch` only beside `rev` and still refuses `tag`.
+Each entry carries only `git` and `rev`;
+`rev` is the commit Cargo manifests and lock files build,
+and the catalog parser is unchanged from main.
 Before `cargo-shadow update`,
-the daily update runs `update-catalog-branch-revisions.ts`:
-for each repository and branch it asks `git ls-remote`,
-writes the newest commit as `rev`,
+the daily update runs `update-catalog-branch-revisions.ts`,
+whose named constant lists the repositories and branches it follows:
+for each followed repository it finds the catalog lines with that `git` value and a `rev`,
+asks `git ls-remote` once,
+writes the newest commit into all of them,
 and lets `file-enforcer` and `cargo-shadow` move the manifests and locks after it.
+Other Git entries in the catalog are never touched.
+A followed repository that no catalog line names is an error,
+so a stale list is noticed.
 When the server gives no answer,
 the entry stays and one line says so.
 A commit that breaks the app is found by the checks after the push,

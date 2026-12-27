@@ -93,7 +93,6 @@ fn classifies_every_shape() {
         Entry::Git {
             git: "https://x".to_string(),
             rev: "r".to_string(),
-            branch: None,
             package: Some("real".to_string())
         }
     );
