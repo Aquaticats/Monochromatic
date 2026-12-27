@@ -73,5 +73,5 @@ icu_normalizer = { version = ">=2.4.0", default-features = false }
 icu_provider = ">=2.4.0"
 tracing = ">=0.1.45"
 unicode-normalization = ">=0.1.26"
-uniffi = { git = "https://github.com/mozilla/uniffi-rs", rev = "2e66b4d8e031838acb67b9b3f0c60dab97d9055f", default-features = false }
+uniffi = { git = "https://github.com/mozilla/uniffi-rs", rev = "3c41e07ccb2e576b955ef0a3b5db4e652844b51c", default-features = false }
 zerovec = ">=0.11.9"

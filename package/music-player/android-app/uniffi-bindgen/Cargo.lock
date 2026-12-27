@@ -608,7 +608,7 @@ checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 [[package]]
 name = "uniffi-bindgen-kotlin-jni"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "askama",
@@ -627,7 +627,7 @@ dependencies = [
 [[package]]
 name = "uniffi_bindgen"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "askama",
@@ -653,7 +653,7 @@ dependencies = [
 [[package]]
 name = "uniffi_internal_macros"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "indexmap",
@@ -665,7 +665,7 @@ dependencies = [
 [[package]]
 name = "uniffi_meta"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "siphasher",
@@ -676,7 +676,7 @@ dependencies = [
 [[package]]
 name = "uniffi_parse_rs"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "camino",
@@ -694,7 +694,7 @@ dependencies = [
 [[package]]
 name = "uniffi_pipeline"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "heck",
@@ -706,7 +706,7 @@ dependencies = [
 [[package]]
 name = "uniffi_udl"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "anyhow",
  "textwrap",
@@ -717,7 +717,7 @@ dependencies = [
 [[package]]
 name = "weedle2"
 version = "5.0.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=2e66b4d8e031838acb67b9b3f0c60dab97d9055f#2e66b4d8e031838acb67b9b3f0c60dab97d9055f"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
 dependencies = [
  "nom",
 ]
