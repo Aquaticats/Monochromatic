@@ -313,6 +313,10 @@ use portable_pty::PtySize;
 /// ```
 use portable_pty::native_pty_system;
 
+/// Waits for a completed foreground command and reports which shell events arrived.
+#[path = "foreground.rs"]
+mod foreground;
+
 /// The prompt marker every test shell prints.
 const PROMPT: &str = "P> ";
 
@@ -321,6 +325,11 @@ const PROMPT_READY: &str = "\x1b]99;ready\x07";
 
 /// The last row of the question a rule asks about a held line.
 const QUESTION_ROW: &str = "Esc/Ctrl+C drop";
+
+/// The delayed-reply replay in doc/when-the-shell-tests-time-out-after-a-question.md
+/// took up to 4.169 s from the start of the file wait.
+/// Use the same bound as for the question.
+pub const SHELL_RESPONSE_LIMIT: Duration = Duration::from_secs(5);
 
 /// How long a typed line that shows neither mark nor question stays quiet.
 /// Why:
@@ -430,7 +439,10 @@ pub struct Session {
     master: Option<Box<dyn MasterPty + Send>>,
     writer: Option<Box<dyn Write + Send>>,
     child: Option<Box<dyn Child + Send + Sync>>,
-    receiver: Option<Receiver<Vec<u8>>>,
+    receiver: Option<Receiver<std::io::Result<Vec<u8>>>>,
+    /// The PTY reader ended,
+    /// which is different from an idle terminal.
+    reader_stopped: Option<String>,
     raw: Vec<u8>,
     scan: Vec<u8>,
     /// How many terminal questions the driver answered.
@@ -466,6 +478,17 @@ impl Session {
         extra_lines: &[String],
         prepare: F,
     ) -> Session {
+        return Self::start_with_hook(shell, rules, extra_lines, hook_line(shell), prepare);
+    }
+
+    /// Only sessions tracing a reply substitute an instrumented copy of the hook.
+    fn start_with_hook<F: FnOnce(&Path)>(
+        shell: Shell,
+        rules: &[(&str, &str)],
+        extra_lines: &[String],
+        hook: &str,
+        prepare: F,
+    ) -> Session {
         let home_owner: tempfile::TempDir = crate::common::scratch();
         let home: PathBuf = home_owner.path().to_path_buf();
         let bin_dir: PathBuf = home.join("bin");
@@ -481,7 +504,7 @@ impl Session {
         symlink(before_enter_binary(), bin_dir.join("before-enter"))
             .expect("link the before-enter binary");
         Session::write_rules_in(&home, rules);
-        Session::write_start_file(shell, &home, extra_lines);
+        Session::write_start_file(shell, &home, extra_lines, hook);
         // The last chance for a test to change something before the shell reads it.
         prepare(&home);
         let program: PathBuf =
@@ -539,6 +562,7 @@ impl Session {
             writer: None,
             child: None,
             receiver: None,
+            reader_stopped: None,
             raw: Vec::new(),
             scan: Vec::new(),
             answered_queries: 0,
@@ -577,6 +601,7 @@ impl Session {
         shell: Shell,
         home: &Path,
         extra_lines: &[String],
+        hook: &str,
     ) {
         // What each shell needs for the same prompt and a history of its own,
         // and which file it reads at its start.
@@ -616,10 +641,9 @@ impl Session {
         };
         // The hook comes last,
         // as the README tells a person to do it.
-        let text: String = format!(
-            "{first_lines}{}\n{}\n{mark_lines}",
-            extra_lines.join("\n"),
-            hook_line(shell)
+        let text = format!(
+            "{first_lines}{}\n{hook}\n{mark_lines}",
+            extra_lines.join("\n")
         );
         if let Some(folder) = path.parent() {
             fs::create_dir_all(folder).expect("make the folder of the start file");
@@ -663,7 +687,8 @@ impl Session {
         // As long as this end is open here,
         // reading never learns that the shell is gone.
         drop(pair.slave);
-        let (sender, receiver) = mpsc::channel::<Vec<u8>>();
+        let (sender, receiver) = mpsc::channel();
+        self.reader_stopped = None;
         // What:
         // `move` gives the function its own hold on what it uses from outside.
         // Why:
@@ -683,11 +708,15 @@ impl Session {
                     Ok(0) => break,
                     Ok(count) => {
                         // The test is over when nobody takes the output any more.
-                        if sender.send(buffer[..count].to_vec()).is_err() {
+                        if sender.send(Ok(buffer[..count].to_vec())).is_err() {
                             break;
                         }
                     }
-                    Err(_) => break,
+                    Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+                    Err(error) => {
+                        let _ = sender.send(Err(error));
+                        break;
+                    }
                 }
             }
         });
@@ -877,19 +906,6 @@ impl Session {
     }
 
     /// What:
-    /// Types one line,
-    /// presses Enter,
-    /// and waits for a file to appear.
-    pub fn type_line_until_file(
-        &mut self,
-        line: &str,
-        path: &Path,
-    ) -> bool {
-        self.write_text(&format!("{line}\r"));
-        return self.wait_for_file(path, Duration::from_secs(3));
-    }
-
-    /// What:
     /// Reads one chunk from the reader thread and handles its terminal questions.
     fn poll_once(
         &mut self,
@@ -902,14 +918,22 @@ impl Session {
             None => return false,
         };
         return match received {
-            Ok(chunk) => {
+            Ok(Ok(chunk)) => {
                 // fish waits for these answers before it goes on.
                 self.answer_queries(&chunk);
                 self.raw.extend_from_slice(&chunk);
                 true
             }
+            Ok(Err(error)) => {
+                self.reader_stopped = Some(format!("read failed: {error}"));
+                false
+            }
             Err(RecvTimeoutError::Timeout) => false,
-            Err(RecvTimeoutError::Disconnected) => false,
+            Err(RecvTimeoutError::Disconnected) => {
+                self.reader_stopped
+                    .get_or_insert_with(|| return String::from("disconnected"));
+                false
+            }
         };
     }
 
@@ -1092,18 +1116,12 @@ impl Session {
     }
 
     /// What:
-    /// Waits for the question about a held line and presses a key.
+    /// Waits for the question about a held line.
     /// Why:
     /// A key that comes before the question was meant for something else and is thrown away.
-    pub fn answer(
-        &mut self,
-        key: &str,
-    ) {
-        let asked: bool = self.wait_for_output_after(
-            self.answered_until,
-            "Esc/Ctrl+C drop",
-            Duration::from_secs(5),
-        );
+    fn wait_for_question(&mut self) {
+        let asked: bool =
+            self.wait_for_output_after(self.answered_until, QUESTION_ROW, SHELL_RESPONSE_LIMIT);
         assert!(
             asked,
             "shell {:?} did not ask: {}",
@@ -1111,6 +1129,14 @@ impl Session {
             self.output()
         );
         self.answered_until = self.raw.len();
+    }
+
+    /// For answers that can redraw the question or leave a line at the editor.
+    pub fn answer(
+        &mut self,
+        key: &str,
+    ) {
+        self.wait_for_question();
         self.write_text(key);
         self.wait_quiet(Duration::from_millis(250));
     }
