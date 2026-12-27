@@ -111,18 +111,16 @@ Being worked on:
 - `main` passed every push check last at 04:27 on 2026-12-27 (run 52086901771).
   Run 52116756598 (13:37 UTC) took 17.5 minutes,
   run 52107348207 before it 57.
-  Red in run 52146316375 (17:38 UTC of that day),
-  each with someone who has it:
+  Red in run 52148198020 (17:53 UTC of that day):
   `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
   mended on `main` since 2026-12-27T13:09-05:00
-  (the Rust jobs on Namespace have a control group of their own,
-  run 52148217996),
-  so the next run of `main` has to show it green;
+  (green on Namespace in run 52148217996 and on a machine of GitHub in run 52150487854);
+  `a_leaving_volume_lets_a_half_read_next_go_and_closes_its_file` of the Android music player,
+  a defect of the player that its session mends
+  (`fix/music-player-a-song-let-go-is-not-read-on`);
   and the owner's new lint rule on the website's pages.
-  Red in other runs of that day:
-  the lock check of the Git wrapper,
-  which calls a lock stale when a package was never downloaded on that machine
-  (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`).
+  The lock check of the Git wrapper no longer calls a lock stale when a package was never downloaded on that machine,
+  since 2026-12-27T13:18-05:00.
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
   the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
