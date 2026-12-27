@@ -434,8 +434,13 @@ On 281 pairs of a first sample they never said "mostly" and "no" about the same 
   0.69 was 66 percent right and found 73 percent.
   Held to 95 percent right,
   the score finds 60 percent by Sonnet's answers,
-  and 73 percent of the pairs where both judges agree.
-- Combining all scores finds 64 to 73 percent at 95 percent right,
+  and 68 percent of the pairs where both judges agree.
+- On those agreed pairs a cut-off of 0.75 shows 32 of the 38 repeats and none of the 111 others,
+  and 0.60 shows all 38 repeats with 27 of the others.
+  Weighed by how common such pairs are,
+  that is 68 percent found,
+  and 36 percent right.
+- Combining all scores finds 64 to 68 percent at 95 percent right,
   which is no clear gain.
 - Pairs with only one point in common count as neither right nor wrong here.
 - `rerank-3-lite` with the same question picks nearly the same pairs for less than half the price.
