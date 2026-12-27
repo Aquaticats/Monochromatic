@@ -154,7 +154,8 @@ function realNextestOf({
       PROGRAM_NAME,
     );
     try {
-      if (!statSync(candidate,).isFile()) continue;
+      if (!statSync(candidate,)
+        .isFile()) continue;
       accessSync(
         candidate,
         fileConstants.X_OK,
@@ -185,8 +186,14 @@ if (realProgram === '') {
   throw new Error(`the cargo-nextest wrapper found no real ${PROGRAM_NAME} on PATH or in CARGO_HOME/bin`,);
 }
 
+/**
+ Arguments to hand to the real program.
+ */
+const rawArguments = process.argv
+  .slice(2,);
+
 replaceWithProgram({
   program: realProgram,
-  words: withNoFailFast(process.argv.slice(2,),),
+  words: withNoFailFast(rawArguments,),
   environment: process.env,
 },);

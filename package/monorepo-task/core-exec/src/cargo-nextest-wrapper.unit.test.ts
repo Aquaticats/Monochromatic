@@ -70,7 +70,7 @@ const OTHER_CALLS = [
  The committed link the test runs, and the folder that holds it.
  */
 const WRAPPER_FOLDER = dirname(
-  fileURLToPath(new URL('./on-search-path-before-the-real-cargo-nextest/cargo-nextest', import.meta.url,),),
+  fileURLToPath(new URL('on-search-path-before-the-real-cargo-nextest/cargo-nextest', import.meta.url,),),
 );
 /**
  Folder holding the Node executable that runs the link and the stand-in.
@@ -122,8 +122,8 @@ async function runWrapper({
   readonly realOnPath?: boolean;
   readonly homeBinOnPath?: boolean;
 },): Promise<{
-  readonly status: number | null;
-  readonly signal: string | null;
+  readonly status?: number;
+  readonly signal?: string;
   readonly stdout: string;
   readonly stderr: string;
   readonly recorded: readonly string[];
@@ -132,10 +132,7 @@ async function runWrapper({
   const homeBin = join(cargoHome, 'bin',);
   const realFolder = join(scratch, 'real',);
   const record = join(scratch, 'record.json',);
-  if (realOnPath)
-    await writeStandIn(realFolder,);
-  else
-    await writeStandIn(homeBin,);
+  await (realOnPath ? writeStandIn(realFolder,) : writeStandIn(homeBin,));
   const folders = [
     WRAPPER_FOLDER,
     ...realOnPath ? [realFolder,] : [],
@@ -161,13 +158,18 @@ async function runWrapper({
   const recorded = existsSync(record,)
     ? JSON.parse(await readFile(record, 'utf8',),) as string[]
     : [];
-  return {
-    status: run.status,
-    signal: run.signal,
+  if (run.error !== undefined) throw run.error;
+  /**
+   What every call yields, whatever ends the wrapper.
+   */
+  const base = {
     stdout: run.stdout,
     stderr: run.stderr,
     recorded,
   };
+  if (run.status !== null) return { ...base, status: run.status, };
+  if (run.signal === null) throw new Error('the wrapper ended with neither a status nor a signal',);
+  return { ...base, signal: run.signal, };
 }
 
 await describe({
@@ -267,7 +269,7 @@ await describe({
           extra: { STAND_IN_SIGNAL: 'SIGTERM', },
         },);
         expect(result.signal,).toBe('SIGTERM',);
-        expect(result.status,).toBeNull();
+        expect(result.status,).toBeUndefined();
       },
     },),
     it({

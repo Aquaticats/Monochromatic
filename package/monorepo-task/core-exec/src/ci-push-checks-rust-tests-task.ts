@@ -351,6 +351,14 @@ export async function runCrateTest({
   readonly limitMilliseconds?: number;
   readonly write?: (text: string,) => void;
 },): Promise<PackageTestRun> {
+  /**
+   The job's `PATH`, `CARGO_HOME` and `HOME`, empty when unset.
+   */
+  const {
+    PATH: pathValue = '',
+    CARGO_HOME: cargoHome = '',
+    HOME: home = '',
+  } = process.env;
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task: await crateTestTaskIn({
@@ -361,9 +369,9 @@ export async function runCrateTest({
     environment: {
       PATH: cargoNextestSearchPathOf({
         cwd,
-        pathValue: process.env.PATH ?? '',
-        cargoHome: process.env.CARGO_HOME ?? '',
-        home: process.env.HOME ?? '',
+        pathValue,
+        cargoHome,
+        home,
       },),
     },
     ...(limitMilliseconds === undefined ? {} : { limitMilliseconds, }),
