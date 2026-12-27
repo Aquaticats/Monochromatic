@@ -38,7 +38,6 @@ use std::ffi::OsString;
 /// The bytes and Git mode of one built file,
 /// read as a plain file under `BUILT_FILE_LIMIT`.
 pub(crate) use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::built_files_in_conflict_folder_built_file_bytes_and_mode::{
-    BUILT_FILE_LIMIT,
     built_file_mode,
     read_built_file,
 };

@@ -62,7 +62,7 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 /// ```ts
 /// function tryAgain(place, session, record, intent, out): Attempt;
 /// ```
-pub(crate) fn try_again<W: Write + ?Sized>(
+pub(super) fn try_again<W: Write + ?Sized>(
     place: &WhereTheSavedMergesAre<'_>,
     session: &Session,
     record: &Path,
