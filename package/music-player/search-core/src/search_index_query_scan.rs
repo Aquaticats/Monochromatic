@@ -162,13 +162,7 @@ fn tier_members<V: TrackView + ?Sized>(
 ) -> Vec<Ranked> {
     // Rank each member in bucket order.
     let mut ranked: Vec<Ranked> = Vec::new();
-    for (position, member) in members.iter().enumerate() {
-        // TRIAL: re-tier every earlier member for each member so the count grows quadratically.
-        let mut repeated: Vec<Ranked> = Vec::new();
-        for earlier in &members[..position] {
-            tier_one(view, *earlier as usize, terms, joined, &mut repeated);
-        }
-        std::hint::black_box(repeated);
+    for member in members {
         tier_one(view, *member as usize, terms, joined, &mut ranked);
     }
     return ranked;
