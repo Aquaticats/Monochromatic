@@ -7,15 +7,13 @@
  Why:
   A guard inspection, its check, and a report about a stale case must agree on whether an anchor is absent, ambiguous, or present.
 */
-export type AnchorSearch =
-  | {
-    readonly found: true;
-    readonly start: number;
-  }
-  | {
-    readonly found: false;
-    readonly reason: 'absent' | 'ambiguous';
-  };
+export type AnchorSearch = {
+  readonly found: true;
+  readonly start: number;
+} | {
+  readonly found: false;
+  readonly reason: 'absent' | 'ambiguous';
+};
 
 /**
  Finds the source text a guard case names.
@@ -43,8 +41,11 @@ export function findGuardCaseAnchor({
   readonly occurrence?: number;
 }): AnchorSearch {
   if (occurrence === undefined) {
+    /**
+     The single match's start offset, or -1 when the anchor is absent.
+     */
     const start = text.indexOf(before);
-    if (start === -1) return {
+    if (start === (-1)) return {
       found: false,
       reason: 'absent'
     };
@@ -60,19 +61,32 @@ export function findGuardCaseAnchor({
       start
     };
   }
-  let offset = 0;
-  let position = -1;
-  for (let index = 0; index <= occurrence; index++) {
-    position = text.indexOf(
-      before,
-      offset
-    );
-    if (position < 0) return {
-      found: false,
-      reason: 'absent'
-    };
-    offset = position + before.length;
-  }
+  /**
+   The occurrence-th match's start offset, or -1 when the anchor occurs too few times.
+   */
+  const position = (function findOccurrence(): number {
+    /**
+     The offset value.
+     */
+    let offset = 0;
+    /**
+     The position value.
+     */
+    let position = -1;
+    for (let index = 0; index <= occurrence; index++) {
+      position = text.indexOf(
+        before,
+        offset
+      );
+      if (position < 0) return -1;
+      offset = position + before.length;
+    }
+    return position;
+  })();
+  if (position === (-1)) return {
+    found: false,
+    reason: 'absent'
+  };
   return {
     found: true,
     start: position
@@ -107,12 +121,18 @@ export function replaceGuardCaseAnchor({
   readonly after: string;
   readonly occurrence?: number;
 }): string {
+  /**
+   The anchor search result.
+   */
   const anchor = findGuardCaseAnchor({
     text,
     before,
     ...(occurrence === undefined ? {} : { occurrence })
   });
   if (!anchor.found) {
+    /**
+     The word naming the failed anchor search.
+     */
     const problem = anchor.reason === 'absent' ? 'absent' : 'ambiguous';
     throw new Error(`Mutation source anchor is ${problem}: ${before}`);
   }
