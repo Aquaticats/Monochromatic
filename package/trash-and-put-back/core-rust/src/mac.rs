@@ -371,7 +371,7 @@ fn system_path_of(path: &Path) -> PathBuf {
         return path.to_path_buf();
     };
     let name = NSString::from_str(text);
-    let pointer = NSFileManager::defaultManager().fileSystemRepresentationWithPath(&name);
+    let pointer = name.fileSystemRepresentation();
     // Safety: Foundation returns a zero-terminated string that lives while `name` does.
     let bytes = unsafe { CStr::from_ptr(pointer.as_ptr()) }.to_bytes();
     return PathBuf::from(OsString::from_vec(bytes.to_vec()));
