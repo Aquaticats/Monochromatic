@@ -81,7 +81,7 @@ What stays on GitHub's machines:
   Replayed over the 20 last push runs of `main` before 2026-12-27T16:12Z,
   with the length of each job and every other run of the repository at that moment,
   sending the waiting legs to Namespace would have ended a run at most 6 minutes sooner,
-  and in 9 of the 20 not at all.
+  and in 10 of the 20 not at all.
   The forecast was more than 5 minutes off in 8 of them,
   so the waits themselves count as well:
   no leg waited longer than 11.8 minutes for a machine,
