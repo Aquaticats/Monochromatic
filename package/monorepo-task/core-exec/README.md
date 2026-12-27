@@ -639,9 +639,9 @@ The Gradle checksum write runs on a rented machine,
 where `mvm run-commit` exports those variables from the lock;
 its local `write-library-checksums --list-moved` reads none of them,
 so a computer whose account does not set them yet still runs the daily update.
-An installed unit from before this change still starts the launcher's bundle,
-so keep `package/environment/launcher`
-until `pants --no-pantsd run //:chromapm.timer.install` writes the new unit again.
+An installed unit from before this change still starts `package/environment/launcher`,
+so keep that package until `pants --no-pantsd run //:chromapm.timer.install` from the main checkout writes the new unit
+again.
 The run lock `.cache/chromapm-daily-update.lock` is kept only so two updates never run at once and no run waits for another;
 the Git wrapper does not read it,
 and a merge lands on the branch while an update runs.
@@ -1688,7 +1688,6 @@ on Node 22.18 or later.
 to the program.
 The daily update puts that folder before the locked tools on its steps' `PATH`
 (`src/daily-update-checkout-folders-on-search-path.ts`),
-the `package/environment/launcher/repository-declaration.json` declaration names it before the locked tools,
 and the `pants` step of `.github/actions/pants-setup` puts it before the downloaded Pants.
 The folder holds nothing else,
 so it hides no other program.
