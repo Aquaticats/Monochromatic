@@ -755,10 +755,8 @@ pub(crate) fn finish_within(wait: Duration) -> bool {
 /// function closeTheLine(): Promise<void> | undefined
 /// ```
 fn close_the_line() -> Option<Receiver<()>> {
-    // `take` moves the line out and leaves `None`.
-    let Some(line) = state_cell().borrow_mut().line.take() else {
-        return None;
-    };
+    // `take` moves the line out and leaves `None`; `?` leaves with nothing when no thread ran.
+    let line = state_cell().borrow_mut().line.take()?;
     // `drop` closes the queue of jobs, which ends the thread's loop after the last one.
     drop(line.jobs);
     return Some(line.ended);
@@ -776,10 +774,10 @@ fn close_the_line() -> Option<Receiver<()>> {
 /// function waitForTheLineToEnd(ended: Promise<void> | undefined, waitMs: number): boolean
 /// ```
 fn wait_for_the_line_to_end(
-    ended: Option<Receiver<()>>,
+    line_end: Option<Receiver<()>>,
     wait: Duration,
 ) -> bool {
-    let Some(ended) = ended else {
+    let Some(ended) = line_end else {
         return true;
     };
     // What:     `recv_timeout` waits at most this long; the channel closing is the thread's end.

@@ -78,6 +78,7 @@ use std::thread;
 ///   return first(done.promise, timeout(A_HANG).then(() => panic(what)));
 /// }
 /// ```
+#[allow(dead_code)]
 pub(crate) fn returns_within_a_hang<T: Send + 'static>(
     what: &str,
     action: impl FnOnce() -> T + Send + 'static,
@@ -115,6 +116,7 @@ pub(crate) fn returns_within_a_hang<T: Send + 'static>(
 ///   return answer;
 /// }
 /// ```
+#[allow(dead_code)]
 pub(crate) fn returns_while_held<T>(
     what: &str,
     release: impl FnOnce() + Send + 'static,
