@@ -20,6 +20,7 @@ import {
   type HostNote,
 } from '../hosts/index.ts';
 import { endUtmMachine, } from './utm-end.ts';
+import { deleteBaseRows, } from './utm-base-rows.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
 import { posixQuote, } from './utmctl.ts';
 
@@ -55,6 +56,8 @@ export type UtmBaseRecord = {
   readonly imageSha256: string;
   readonly efiSourceSha256: string;
   readonly qemuImgSourceSha256: string;
+  readonly recipeDigest: string;
+  readonly madeAt: string;
 };
 
 /**
@@ -98,7 +101,11 @@ function isUtmBaseRecord(value: unknown,): value is UtmBaseRecord {
     && ('bundle' in value)
     && ((typeof value.bundle) === 'string')
     && ('uuid' in value)
-    && ((typeof value.uuid) === 'string');
+    && ((typeof value.uuid) === 'string')
+    && ('recipeDigest' in value)
+    && ((typeof value.recipeDigest) === 'string')
+    && ('madeAt' in value)
+    && ((typeof value.madeAt) === 'string');
 }
 
 //endregion Types
@@ -139,8 +146,11 @@ async function pathStands({
  @param bundle - base bundle path
 
  @returns the record, or {@link NO_READY_BASE} when no finished base stands
+
+ @example
+ 
  */
-async function readReadyBaseRecord({
+export async function readReadyBaseRecord({
   alias,
   bundle,
   folder,
@@ -460,6 +470,7 @@ async function settleBaseOnce({
       record: ready,
     };
   // No note stands; remove a leftover folder of an earlier failed or damaged build before making anew.
+  await deleteBaseRows({ alias, },);
   await runMacScript({
     alias,
     script: `rm -rf -- ${posixQuote(folder,)}`,

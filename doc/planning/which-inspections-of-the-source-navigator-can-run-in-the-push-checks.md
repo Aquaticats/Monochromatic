@@ -893,6 +893,44 @@ The script checks every case anchor before its first build and ended before any 
 from `bin/inspect-watch-guards.replace-one.ts`.
 No baseline or guard removal ran (stale case).
 
+## Guard cases checked on every push on 2026-12-27
+
+`//package/ide/app:test.bin` runs `bin/inspect-guard-cases.test.ts` beside every guard script
+on every push that changes the package.
+The test goes over all cases of the eleven guard inspections
+and finds each source anchor through the same `findGuardCaseAnchor` helper the scripts use,
+including every extra `also` edit of `inspect.source-guards`.
+It also checks that the test filter each case names matches a test defined in the crate
+that script's cargo command runs:
+`src/main.rs` for `--bin monochromatic-ide`,
+`src/lib.rs` for `--lib`,
+and `tests/<integration>.rs` for `--test <integration>`,
+exact where the command passes `--exact` or nextest `test(=name)` and as a substring otherwise.
+A case whose anchor is absent or repeats without `occurrence`,
+or whose test filter finds no test,
+is stale.
+Stale cases stand by script and name only in `bin/inspect-guard-cases.stale.data.ts`.
+The test is red for a stale case not in that file and for a listed case that was mended,
+so mending a case removes its name from the file.
+
+On 2026-12-26 the scan found 64 cases with an absent anchor and 6 with an ambiguous anchor.
+The test also found 6 cases whose named test filter runs no test,
+one in `inspect.watch-guards` and five in `inspect.language-guards`.
+The mended cases are `overflow-rereads` and `limit-left` of `inspect.watch-guards`,
+`launch-refused-explained` of `inspect.language-navigation-guards`,
+`empty-query` and `closed-bar-edit` of `inspect.find-guards`,
+and `same-file-focus` of `inspect.search-guards`.
+Their anchors now match the current source or name the repeated occurrence,
+and `overflow-rereads` names its renamed test `recovery::a_queue_overflow_event_requests_a_full_reread`.
+The 23 stale cases of `inspect.annotation-guards` found their safeguards again the same day:
+all 23 were still there,
+in files the source had been split into,
+and each test turned red without its safeguard on a rented machine with no graphics card.
+The cases still stale stand in `bin/inspect-guard-cases.stale.data.ts`,
+all of `inspect.language-guards` and `inspect.source-guards`.
+The check holds the line and test of every remaining case while those mends continue,
+and a new stale case fails `//package/ide/app:test.bin` at once instead of waiting for the hours-long inspection.
+
 ## Rank
 
 ### Put into the job as they are
@@ -932,7 +970,9 @@ which changes nothing about the shipped application:
 the shared runner now does this where no card exists,
 as the 2026-12-27 section records,
 and `inspect.theme-guards` ran whole green while six other first window cases ran green.
-`inspect.annotation-guards` and `inspect.watch-guards` stop at stale mutation anchors.
+`inspect.annotation-guards` and `inspect.watch-guards` no longer stop at stale mutation anchors,
+since their stale cases are mended,
+and `bin/inspect-guard-cases.test.ts` checks every case's anchor and test on every push.
 The non-window checks of `inspect.bundle` already pass on this machine,
 and the release workflow already runs them against the release artifact.
 
@@ -978,9 +1018,9 @@ the task and its `BUILD` target can be removed.
   and `inspect.watch-guards` run their tests in Podman with the shared runner;
   where no `/dev/dri` exists it builds `cpu-vulkan-for-tests` and passes Mesa's CPU Vulkan driver,
   and with a card it keeps `--device /dev/dri` and the Radeon driver.
-  They stay by hand until the stale mutation anchors of `inspect.annotation-guards`
-  and `inspect.watch-guards` are mended,
+  They stay by hand until the cases in `bin/inspect-guard-cases.stale.data.ts` are mended,
   and because the push checks call none of them yet.
+  Their cases are checked for line and test on every push by `bin/inspect-guard-cases.test.ts`.
 - `inspect.bundle` and `inspect.bundle-guards`
   need the nested compositor on a Wayland session and the application's hardware GPU for their window checks;
   the release workflow already checks the built release executable's inventory,

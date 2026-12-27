@@ -74,6 +74,7 @@ const l = tagged({ tag: 'mvm', },);
  ```
  */
 export async function runCommitWithPorts({
+  architecture,
   args,
   attemptsFor,
   logName = 'runCommit',
@@ -96,6 +97,7 @@ export async function runCommitWithPorts({
    Local preflight, names, result targets and guest script.
    */
   const plan = await prepareRunCommitPlan({
+    ...(architecture === undefined ? {} : { architecture, }),
     args,
     root,
   },);

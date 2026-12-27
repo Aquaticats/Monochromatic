@@ -464,6 +464,13 @@ with tests against stand-ins for the host's programs and one real run:
     Windows for Arm.
 9.  Development tools in the bases,
     then `run-commit` for each system.
+    The Linux base on the Mac now bakes the shared dev-tools recipe for Arm,
+    uses an old base while a fresh one is baked beside it in its own folder and background unit,
+    leaves the old base once no machine stands on it,
+    waits only for a missing,
+    damaged or other-recipe base,
+    and `mvm --backend utm run-commit` uses the Arm manifest;
+    where its time went is in [the evidence](mvm-on-the-windows-computer-and-the-mac-evidence.md#dev-tools-in-the-linux-base-on-the-mac).
 10. `auto` knows the hosts,
     as the owner decides:
     it asks hyper-v and utm places only for jobs no cloud or local machine offers (macOS,
@@ -522,3 +529,9 @@ with tests against stand-ins for the host's programs and one real run:
 - 2026-12-25 04:40,
   second version,
   after the reading by DeepSeek.
+- 2026-12-27 01:55,
+  the Linux Hyper-V base now carries the repository's dev tools from the shared recipe,
+  names and records its recipe digest,
+  is baked anew after one day or a recipe change beside a run,
+  and its old disk goes once no child stands on it;
+  measurements and the real run are in the evidence page.

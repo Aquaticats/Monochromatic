@@ -4630,6 +4630,10 @@ onto the lightest shard,
 so every selected package is in exactly one shard
 and no run starts more shards than it has families;
 `src/ci-push-checks-closure-rust.unit.test.ts` controls those properties.
+A shard aims for twenty minutes.
+A run that one shard would hold for longer than ten takes a second one,
+because GitHub has machines to spare then
+(`CLOSURE_SHORT_SHARD_TARGET_MILLISECONDS` and `CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE`).
 `src/ci-push-checks-closure-changed.ts` warms the driver with the same command `lint-monochromatic-lint.ts` runs,
 fetches each package's locked Cargo dependencies,
 then runs `monochromatic-lint` over the package folder with the repository's own `monochromatic-lint.config.jsonc`,
