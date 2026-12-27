@@ -25,10 +25,6 @@ const MISSING_PATH_CODE = 'ENOENT';
  */
 export const NO_SAMPLE: unique symbol = Symbol('sample held zero measured values when a percentile was asked of it',);
 
-/**
- A run that wrote no feed, as a symbol so no list of durations can be mistaken for it.
- */
-const NO_FEED: unique symbol = Symbol('finished run wrote no feed',);
 
 /**
  What the finished runs in one folder say.
@@ -108,18 +104,43 @@ export function percentileOf({
 }
 
 /**
+ One finished run's numbers the evidence takes: how long it lasted, whether that length is work, and how long each of its ended
+ calls took.
+ */
+export type FinishedRunNumbers = {
+  /**
+   How long the run lasted, as its summary reports it.
+   */
+  readonly totalMilliseconds: number;
+
+  /**
+   Whether that length says how long the work takes.
+   */
+  readonly lengthCountsAsWork: boolean;
+
+  /**
+   How long each call the run ended took, as its feed reports them.
+   */
+  readonly closedMilliseconds: readonly number[];
+};
+
+/**
  Reads how long the ended calls of one finished run took.
+
+ A run that wrote no feed answers no calls, which is what the evidence always took from it.
 
  @param folder - the run's folder
 
- @returns how long its ended calls took, or {@link NO_FEED}
+ @returns how long its ended calls took, empty when it wrote no feed
+
+ @throws whatever reading the feed gave other than a missing feed
 
  @example
  ```ts
  const times = await closedCallTimesIn('/runs/a-1',);
  ```
  */
-async function closedCallTimesIn(folder: string,): Promise<readonly number[] | typeof NO_FEED> {
+export async function closedCallTimesIn(folder: string,): Promise<readonly number[]> {
   try {
     /**
      The run's calls.
@@ -133,54 +154,39 @@ async function closedCallTimesIn(folder: string,): Promise<readonly number[] | t
   catch (error) {
     if (errorCodeOf(error,) === MISSING_PATH_CODE) {
       // A run folder without a feed is one whose feed could not be written; it says nothing about how long calls take.
-      return NO_FEED;
+      return [];
     }
     throw error;
   }
 }
 
 /**
- Reads what a runs folder says about how long work takes.
+ Computes what finished runs' numbers say about how long work takes.
 
- @param runsFolder - folder the driver writes one run folder per run into
+ @param runs - each finished run's numbers
 
  @returns the evidence a running run is judged against
 
  @example
  ```ts
- const evidence = await evidenceFromRunsFolder({ runsFolder: '/runs', },);
+ const evidence = evidenceOfFinishedRunNumbers({ runs: [], },);
  ```
  */
-export async function evidenceFromRunsFolder({
-  runsFolder,
-}: {
-  readonly runsFolder: string;
-}): Promise<FinishedRunEvidence> {
-  /**
-   Every finished run.
-   */
-  const finished = await finishedPiRunsIn({ runsFolder, },);
+export function evidenceOfFinishedRunNumbers({ runs, }: {
+  readonly runs: readonly FinishedRunNumbers[];
+},): FinishedRunEvidence {
   /**
    The finished runs whose length says how long the work takes.
    */
-  const runsWithEvidence = finished.filter(function countsAsWork(run,) {
+  const runsWithEvidence = runs.filter(function countsAsWork(run,) {
     return run.lengthCountsAsWork;
   },);
   /**
-   The calls each finished run made, with the runs that wrote no feed left out. A run whose length is no evidence still
-   finished the calls it finished.
-   */
-  const perRunCalls = await Promise.all(finished.map(function callsOf(run,) {
-    return closedCallTimesIn(run.folder,);
-  },));
-  /**
    Every call in the folder that ended.
    */
-  const closedMilliseconds = perRunCalls
-    .filter(function isMeasured(calls,): calls is readonly number[] {
-      return (typeof calls) !== 'symbol';
-    },)
-    .flat();
+  const closedMilliseconds = runs.flatMap(function callsOf(run,) {
+    return run.closedMilliseconds;
+  },);
   /**
    How long a run lasts when it goes well.
    */
@@ -203,4 +209,35 @@ export async function evidenceFromRunsFolder({
     toolCalls: closedMilliseconds.length,
     ...((typeof openCallMilliseconds) === 'symbol' ? {} : { openCallMilliseconds, }),
   };
+}
+
+/**
+ Reads what a runs folder says about how long work takes.
+
+ @param runsFolder - folder the driver writes one run folder per run into
+
+ @returns the evidence a running run is judged against
+
+ @example
+ ```ts
+ const evidence = await evidenceFromRunsFolder({ runsFolder: '/runs', },);
+ ```
+ */
+export async function evidenceFromRunsFolder({
+  runsFolder,
+}: {
+  readonly runsFolder: string;
+}): Promise<FinishedRunEvidence> {
+  /**
+   Every finished run, with the calls each ended.
+   */
+  const runs = await Promise.all((await finishedPiRunsIn({ runsFolder, },))
+    .map(async function numbersOf(run,) {
+      return {
+        totalMilliseconds: run.totalMilliseconds,
+        lengthCountsAsWork: run.lengthCountsAsWork,
+        closedMilliseconds: await closedCallTimesIn(run.folder,),
+      };
+    },));
+  return evidenceOfFinishedRunNumbers({ runs, },);
 }

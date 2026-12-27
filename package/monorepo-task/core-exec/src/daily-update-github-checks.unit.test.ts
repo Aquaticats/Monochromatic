@@ -490,7 +490,7 @@ await describe({
         const { world, } = await night({
           runs: [],
           checkState: { kind: 'missing', },
-          edits: { 'launcher exec -- cargo-shadow update': { [`${BROKEN}/Cargo.lock`]: cargoLock('7.0.0',), }, },
+          edits: { 'cargo-shadow update': { [`${BROKEN}/Cargo.lock`]: cargoLock('7.0.0',), }, },
         },);
         expect(world.commits.length,).toBeGreaterThan(0,);
         expect(waitingOf(world.checkState,),).toEqual(GITHUB_CHECK_IDS.map(check => ({

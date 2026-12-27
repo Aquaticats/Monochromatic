@@ -76,7 +76,7 @@ and open items:
   `src/exotic-behaviour.unit.test.ts`,
   and `src/alias-accepted.unit.test.ts`:
    accepted but otherwise untested behaviour
-   (the default `maxDepth` fallback,
+   (the default `maxDepth` throw and `onMaxDepth` handler,
    getter flattening,
    frozen targets,
    single-input reference sharing).
