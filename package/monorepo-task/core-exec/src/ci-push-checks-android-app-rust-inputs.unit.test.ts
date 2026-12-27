@@ -32,12 +32,12 @@ import {
   uncoveredRustInputsOf,
 } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 import {
+  givenByBlock,
+  scriptGroupsOf,
   targetsIn,
   type BuildTarget,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { createStepFixture, } from './github-actions-step-fixture.ts';
-import { scriptGroupsOf, } from './package-test-kinds-given.ts';
-import { givenByBlock, } from './package-test-kinds-tasks.ts';
 import {
   callsOf,
   runStepProgram,
