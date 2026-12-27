@@ -645,6 +645,21 @@ impl ScreenScratch {
     }
 
     /// What:
+    /// Removes the built before-enter program from the fixture's search path.
+    /// Why:
+    /// One test shows the sentence a person gets when the program is missing.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function removeBeforeEnter(): void { rmSync(join(this.bin, 'before-enter')); }
+    /// ```
+    pub fn remove_before_enter(&self) {
+        // `fs::remove_file` deletes the link in the fixture's own bin folder.
+        fs::remove_file(self.bin.join("before-enter"))
+            .expect("remove the before-enter link from the fixture");
+    }
+
+    /// What:
     /// Writes one file below the fixture,
     /// making its parent folders first.
     /// `path` and `content` are borrowed.

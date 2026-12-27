@@ -247,6 +247,49 @@ fn fill_screen_to_last_row(
     });
 }
 
+/// The sentence shown when the program is missing stands on its own row below the typed line,
+/// and the prompt is redrawn below it.
+#[test]
+fn a_missing_program_sentence_stands_on_its_own_row() {
+    let scratch: ScreenScratch = ScreenScratch::new("pwsh-screen-missing-program");
+    let mut session: ScreenSession = start_shell_with_rules(&scratch, &[], 80, 16, SIMPLE_PROMPT);
+    scratch.remove_before_enter();
+    session.send_line("touch ran");
+    let ran: PathBuf = scratch.home().join("ran");
+    session.wait_for_file("the ran file", &ran, WAIT_LIMIT);
+    let marker: String = prompt_marker(SIMPLE_PROMPT);
+    let screen: ScreenSnapshot = wait_for_prompt_below(&mut session, &marker, 0);
+    let sentence: &str = "before-enter: command not found; commands run without checks";
+    let sentence_row: usize = row_index(&screen, sentence).unwrap_or_else(|| {
+        panic!(
+            "the missing-program sentence has its own row:\n{}",
+            screen.text()
+        )
+    });
+    assert!(
+        sentence_row > 0 && screen.rows[sentence_row - 1].trim_end() == "ps> touch ran",
+        "the sentence stands directly below the typed line:\n{}",
+        screen.text()
+    );
+    let redrawn_row: usize = screen
+        .rows
+        .iter()
+        .enumerate()
+        .rposition(|(index, row)| return index > sentence_row && row.trim_end() == "ps> touch ran")
+        .unwrap_or_else(|| {
+            panic!(
+                "the line to run stands at a prompt below the sentence:\n{}",
+                screen.text()
+            )
+        });
+    assert!(
+        redrawn_row > sentence_row,
+        "the redrawn line lies below the sentence:\n{}",
+        screen.text()
+    );
+    let _output: Vec<u8> = session.finish();
+}
+
 /// What:
 /// Waits for a fresh empty prompt after a question cleared its rows and its line ran.
 /// `session` is borrowed mutably;
