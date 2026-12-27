@@ -529,8 +529,15 @@ export async function changedCaseTokensOfList({
     },);
   }
   return own.filter(function changed(item: GuardInspectionCase,): boolean {
-    const earlierCase = earlier.value.get(item.name,);
-    return earlierCase === undefined || earlierCase.canonical !== item.canonical;
+    /**
+     The earlier case list's entries by case name.
+     */
+    const earlierMap = earlier.value;
+    /**
+     The earlier list's entry for this case, or nothing when it was not listed before.
+     */
+    const earlierCase = earlierMap.get(item.name,);
+    return (earlierCase === undefined) || (earlierCase.canonical !== item.canonical);
   },)
     .map(function tokenOf(item: GuardInspectionCase,): string {
       return item.token;
