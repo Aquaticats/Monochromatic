@@ -1825,7 +1825,10 @@ fn pwsh_prompt_function_sees_a_changed_list_and_keeps_the_persons_prompt() {
     let prelude: String = "function prompt { return (\"@@\" + \"OWNPROMPT_PATH:\" + $env:PATH + \"`n@@OWNPROMPT> \") }".to_string();
     let project: String = fixture.project.display().to_string();
     let commands: String = format!(
-        "cd {project}\ncp '{}' '.chromapm/environment.list'\ncp '{}' '{}'\n$null = $true\nproject-tool\nnew-tool\n",
+        // mv and not cp: on ZFS a copy of a file that was just written waits until the disk has it,
+        // which took this test from two seconds to a minute on a busy disk
+        // (doc/troubleshooting/zfs-block-cloning-waits-for-a-freshly-written-source-to-sync.md).
+        "cd {project}\nmv '{}' '.chromapm/environment.list'\nmv '{}' '{}'\n$null = $true\nproject-tool\nnew-tool\n",
         changed_list.display(),
         changed_allowed.display(),
         allowed.display()
