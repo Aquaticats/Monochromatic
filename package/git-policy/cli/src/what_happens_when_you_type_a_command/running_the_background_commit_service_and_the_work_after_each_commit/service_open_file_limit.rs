@@ -31,7 +31,7 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 /// ```ts
 /// function takeTheHardOpenFileLimit() { const had = getrlimit(RLIMIT_NOFILE); if (had.cur >= had.max || had.max === Infinity) return; setrlimit(RLIMIT_NOFILE, { cur: had.max, max: had.max }); keepForChildren(had.cur, had.max); }
 /// ```
-pub fn take_the_hard_open_file_limit() {
+pub(crate) fn take_the_hard_open_file_limit() {
     let mut had: libc::rlimit = libc::rlimit {
         rlim_cur: 0,
         rlim_max: 0,
@@ -66,7 +66,7 @@ pub fn take_the_hard_open_file_limit() {
 /// ```ts
 /// function openFileLimits(): [number, number] { const had = getrlimit(RLIMIT_NOFILE); return [had.cur, had.max]; }
 /// ```
-pub fn open_file_limits() -> (u64, u64) {
+pub(crate) fn open_file_limits() -> (u64, u64) {
     let mut had: libc::rlimit = libc::rlimit {
         rlim_cur: 0,
         rlim_max: 0,

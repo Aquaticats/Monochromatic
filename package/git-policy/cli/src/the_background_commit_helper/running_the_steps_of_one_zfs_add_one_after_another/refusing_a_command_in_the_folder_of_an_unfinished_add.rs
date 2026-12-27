@@ -89,10 +89,8 @@ use super::unfinished_add_recovery_slots::{
 /// ```ts
 /// import { LiveTheUnmountedClone, standingAtAnUnmountedClone } from './refusing-a-command-above-an-unmounted-clone';
 /// ```
-use super::refusing_a_command_above_an_unmounted_clone::{
-    LiveTheUnmountedClone,
-    standing_at_an_unmounted_clone,
-};
+use super::refusing_a_command_above_an_unmounted_clone::standing_at_an_unmounted_clone;
+use super::the_mount_request_and_seams_of_a_command_above_an_unmounted_clone::LiveTheUnmountedClone;
 /// Import the shared question whether a live claim owner is the commit service's try.
 /// What:
 ///  `the_live_owner_is_a_try_to_settle` answers whether the attempt record names `owner` as its running try.
