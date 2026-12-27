@@ -13,27 +13,12 @@
  @module
  */
 
-import {
-  createHash,
-  randomUUID,
-} from 'node:crypto';
-import {
-  mkdir,
-  readFile,
-  writeFile,
-} from 'node:fs/promises';
-import {
-  dirname,
-  isAbsolute,
-  join,
-} from 'node:path';
+import { randomUUID, } from 'node:crypto';
 
 import nanoSpawn from 'nano-spawn';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-
-import { writeCacheFileIntoPlace, } from '../write-cache-file-into-place.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -60,176 +45,10 @@ const SCOPE_OPTIONS: readonly string[] = [
 ];
 
 /**
- Folder under the account's runtime folder holding the remembered answers,
- beside the sockets the kept connections stand in.
- */
-const SCOPE_ANSWER_FOLDER_NAME = 'mvm-host-ssh';
-
-/**
- First characters of the SHA-256 of the environment settings a remembered answer
- belongs to.
- */
-const SCOPE_ANSWER_HASH_CHARACTERS = 12;
-
-/**
- First characters of a remembered answer file's name.
- */
-const SCOPE_ANSWER_FILE_PREFIX = 'scope-';
-
-/**
- Last characters of a remembered answer file's name.
- */
-const SCOPE_ANSWER_FILE_SUFFIX = '.answer';
-
-/**
- Text a remembered answer holds when a scope can be made.
- */
-const SCOPE_ANSWER_YES = 'yes';
-
-/**
- Text a remembered answer holds when no scope can be made.
- */
-const SCOPE_ANSWER_NO = 'no';
-
-/**
- Sentinel saying the environment names no absolute runtime folder where the
- answer could be remembered.
- */
-const NO_SCOPE_ANSWER_PATH: unique symbol = Symbol('scope answer path absent: environment names no absolute runtime folder',);
-
-/**
- Sentinel saying no readable scope answer was remembered.
- */
-const NO_REMEMBERED_SCOPE_ANSWER: unique symbol = Symbol('stored scope capability absent: no readable file stands in the runtime folder',);
-
-/**
  Answers of the scope question, by the environment settings it reads, so one
  process asks the user manager once.
  */
 const SCOPE_QUESTION_ANSWERS = new Map<string, Promise<boolean>>();
-
-/**
- Path under the runtime folder that remembers one scope question's answer, or
- {@link NO_SCOPE_ANSWER_PATH} when the environment names no absolute runtime
- folder.
-
- @param environment - environment whose runtime folder holds the answer
-
- @param key - settings that decide the answer
-
- @returns path of the answer file, or the no-path sentinel
- */
-function scopeAnswerPathOf({
-  environment,
-  key,
-}: {
-  readonly environment: Readonly<NodeJS.ProcessEnv>;
-  readonly key: string;
-},): string | typeof NO_SCOPE_ANSWER_PATH {
-  /**
-   Runtime folder the account named, empty text when absent.
-   */
-  const runtime = environment.XDG_RUNTIME_DIR ?? '';
-  if ((runtime === '') || (!isAbsolute(runtime,)))
-    return NO_SCOPE_ANSWER_PATH;
-  /**
-   Whole digest of the settings this answer belongs to.
-   */
-  const digestText = createHash('sha256',)
-    .update(key,)
-    .digest('hex',);
-  /**
-   First characters of that digest, naming the file.
-   */
-  const digest = digestText.slice(
-    0,
-    SCOPE_ANSWER_HASH_CHARACTERS,
-  );
-  return join(
-    runtime,
-    SCOPE_ANSWER_FOLDER_NAME,
-    `${SCOPE_ANSWER_FILE_PREFIX}${digest}${SCOPE_ANSWER_FILE_SUFFIX}`,
-  );
-}
-
-/**
- Reads the answer another process remembered, or {@link NO_REMEMBERED_SCOPE_ANSWER}
- when none stands or the file holds no whole answer.
-
- @param path - path of the remembered answer file
-
- @returns remembered answer, or the no-answer sentinel when unreadable or malformed
- */
-async function rememberedScopeAnswer(path: string,): Promise<boolean | typeof NO_REMEMBERED_SCOPE_ANSWER> {
-  try {
-    /**
-     Answer text without surrounding whitespace.
-     */
-    const text = (await readFile(
-      path,
-      'utf8',
-    )).trim();
-    if (text === SCOPE_ANSWER_YES)
-      return true;
-    if (text === SCOPE_ANSWER_NO)
-      return false;
-    return NO_REMEMBERED_SCOPE_ANSWER;
-  }
-  catch (error: unknown) {
-    if (!Error.isError(error,))
-      throw error;
-    tagged({
-      tag: rememberedScopeAnswer.name,
-      l,
-    },)
-      .debug(`no remembered scope answer was read: ${caughtValueText(error,)}`,);
-    return NO_REMEMBERED_SCOPE_ANSWER;
-  }
-}
-
-/**
- Remembers an answer under the runtime folder for every process that follows.
-
- @param answer - whether a scope can be made
-
- @param path - path of the remembered answer file
- */
-async function rememberScopeAnswer({
-  answer,
-  path,
-}: {
-  readonly answer: boolean;
-  readonly path: string;
-},): Promise<void> {
-  try {
-    await mkdir(
-      dirname(path,),
-      {
-        mode: 0o700,
-        recursive: true,
-      },
-    );
-    await writeCacheFileIntoPlace({
-      destPath: path,
-      replace: false,
-      write: async function writeAnswer(temporaryPath: string,): Promise<void> {
-        await writeFile(
-          temporaryPath,
-          `${answer ? SCOPE_ANSWER_YES : SCOPE_ANSWER_NO}\n`,
-        );
-      },
-    },);
-  }
-  catch (error: unknown) {
-    if (!Error.isError(error,))
-      throw error;
-    tagged({
-      tag: rememberScopeAnswer.name,
-      l,
-    },)
-      .debug(`no scope answer was remembered: ${caughtValueText(error,)}`,);
-  }
-}
 
 /**
  Tells whether a scope can be made in one environment, asking at most once per
@@ -251,33 +70,13 @@ async function scopeCanBeMade(environment: Readonly<NodeJS.ProcessEnv>,): Promis
   /**
    Answer already asked in this process, when any.
    */
-  const inProcess = SCOPE_QUESTION_ANSWERS.get(key,);
-  if (inProcess !== undefined)
-    return await inProcess;
+  const remembered = SCOPE_QUESTION_ANSWERS.get(key,);
+  if (remembered !== undefined)
+    return await remembered;
   /**
-   One question to the user manager, or the answer a process before this one
-   remembered under the runtime folder.
+   One question to the user manager.
    */
   const answer = (async function ask(): Promise<boolean> {
-    /**
-     Path that carries the answer to processes that follow, when one may.
-     */
-    const path = scopeAnswerPathOf({
-      environment,
-      key,
-    },);
-    if (path !== NO_SCOPE_ANSWER_PATH) {
-      /**
-       Answer read from another process, when one stands.
-       */
-      const onDisk = await rememberedScopeAnswer(path,);
-      if (onDisk !== NO_REMEMBERED_SCOPE_ANSWER)
-        return onDisk;
-    }
-    /**
-     Whether the user manager made a scope for the question.
-     */
-    let canMakeScope = false;
     try {
       await nanoSpawn(
         'systemd-run',
@@ -293,7 +92,7 @@ async function scopeCanBeMade(environment: Readonly<NodeJS.ProcessEnv>,): Promis
           timeout: SCOPE_QUESTION_TIMEOUT_MS,
         },
       );
-      canMakeScope = true;
+      return true;
     }
     catch (error: unknown) {
       tagged({
@@ -301,13 +100,8 @@ async function scopeCanBeMade(environment: Readonly<NodeJS.ProcessEnv>,): Promis
         l,
       },)
         .debug(`the connection stands in this call's control group, no scope can be made: ${caughtValueText(error,)}`,);
+      return false;
     }
-    if (path !== NO_SCOPE_ANSWER_PATH)
-      await rememberScopeAnswer({
-        answer: canMakeScope,
-        path,
-      },);
-    return canMakeScope;
   })();
   SCOPE_QUESTION_ANSWERS.set(
     key,

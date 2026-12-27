@@ -4,9 +4,6 @@
  */
 
 import {
-  spawn,
-} from 'node:child_process';
-import {
   chmod,
   mkdir,
   readFile,
@@ -15,9 +12,6 @@ import {
 import {
   join,
 } from 'node:path';
-import {
-  pathToFileURL,
-} from 'node:url';
 
 import {
   describe,
@@ -27,68 +21,6 @@ import {
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { ownScopeWords, } from '../../dist/final/node/index.mjs';
-
-/**
- Built package entry the child processes import.
- */
-const BUILT_ENTRY = pathToFileURL(join(
-  import.meta.dirname,
-  '..',
-  '..',
-  'dist',
-  'final',
-  'node',
-  'index.mjs',
-),).href;
-
-/**
- Runs one Node process that asks the scope question with its environment.
-
- @param environment - variables the child process reads
-
- @returns exit status of the child process
-
- @example
- ```ts
- await runScopeAskingProcess({ environment: { PATH: '/bin', XDG_RUNTIME_DIR: '/run/user/1' } });
- ```
- */
-function runScopeAskingProcess({
-  environment,
-}: {
-  readonly environment: Readonly<NodeJS.ProcessEnv>;
-},): Promise<number> {
-  /**
-   Program text the child process runs.
-   */
-  const source = `import { ownScopeWords, } from ${JSON.stringify(BUILT_ENTRY,)};
-const words = await ownScopeWords({ environment: process.env, unitPrefix: 'mvm-host-ssh', },);
-if (!words.includes('--scope',)) process.exit(1);`;
-  return new Promise<number>(function track(resolve, reject,) {
-    /**
-     Child process asking the question.
-     */
-    const child = spawn(
-      process.execPath,
-      [
-        '--input-type=module',
-        '--eval',
-        source,
-      ],
-      {
-        env: environment,
-        stdio: 'ignore',
-      },
-    );
-    child.once('error', reject,);
-    child.once(
-      'exit',
-      function ended(code: unknown,) {
-        resolve((typeof code) === 'number' ? code : 1,);
-      },
-    );
-  },);
-}
 
 /**
  Writes a stand-in `systemd-run` in a folder and names the folder for `PATH`.
@@ -141,10 +73,7 @@ await describe({
           log,
         },);
         const words = await ownScopeWords({
-          environment: {
-            PATH: path,
-            XDG_RUNTIME_DIR: folder.path,
-          },
+          environment: { PATH: path, },
           unitPrefix: 'mvm-host-ssh',
         },);
         expect(words[0],).toBe('systemd-run',);
@@ -170,10 +99,7 @@ await describe({
          The same question each time, as calls of one process ask it.
          */
         const question = {
-          environment: {
-            PATH: path,
-            XDG_RUNTIME_DIR: folder.path,
-          },
+          environment: { PATH: path, },
           unitPrefix: 'mvm-host-ssh',
         };
         expect(await ownScopeWords(question,),).toContain('--scope',);
@@ -205,38 +131,10 @@ await describe({
           log,
         },);
         expect(await ownScopeWords({
-          environment: {
-            PATH: path,
-            XDG_RUNTIME_DIR: folder.path,
-          },
+          environment: { PATH: path, },
           unitPrefix: 'mvm-host-ssh',
         },),).toEqual([],);
       },
-    },),
-    it({
-      name: 'asks the scope question once across processes that follow one another',
-      fn: async () => {
-        await using folder = await usingTempDirectory({ prefix: 'mvm-scope-processes-', },);
-        const log = join(folder.path, 'calls',);
-        const { path, } = await writeScopeMaker({
-          body: 'exit 0',
-          folder: folder.path,
-          log,
-        },);
-        const environment = {
-          ...process.env,
-          PATH: path,
-          XDG_RUNTIME_DIR: folder.path,
-        };
-        expect(await runScopeAskingProcess({ environment, },),).toBe(0,);
-        expect(await runScopeAskingProcess({ environment, },),).toBe(0,);
-        const lines = (await readFile(log, 'utf8',))
-          .split('\n',);
-        expect(lines.filter(function scopeWord(line,) {
-          return line === '--scope';
-        },),).toHaveLength(1,);
-      },
-      timeout: 30_000,
     },),
   ],
 },);
