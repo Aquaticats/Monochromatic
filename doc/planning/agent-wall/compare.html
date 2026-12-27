@@ -204,7 +204,7 @@ input,textarea{accent-color:var(--color-action)}
 <button data-page="tour"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="1" y="3" width="18" height="14" rx="3"/><path d="m5 7 3 3-3 3m5 0h5"/></svg>Recordings</button>
 <button data-page="demo">Try mentions</button>
 <button data-page="sources">Prior art</button>
-<button data-page="review">My picks <span id="count">0</span></button>
+<button data-page="review">Review notes <span id="count">0</span></button>
 </nav></div></header>
 <main class="frame" tabindex="-1">
 <section id="tour" class="layout">
@@ -249,6 +249,7 @@ input,textarea{accent-color:var(--color-action)}
 <a href="?history=service#claude-file-wake" target="_blank" rel="noopener">Review the Claude alternatives ↗</a>
 <a href="?history=families#family-quiet" target="_blank" rel="noopener">Review the original family alternatives ↗</a>
 <a href="?history=journal#journal-unit" target="_blank" rel="noopener">Review the journal alternatives ↗</a>
+<a href="?history=messages#self-excluded" target="_blank" rel="noopener">Review the original messaging and reading alternatives ↗</a>
 </details>
 <details id="legacy" hidden>
 <summary>Original dependency comparisons</summary>
@@ -267,16 +268,21 @@ input,textarea{accent-color:var(--color-action)}
 <section id="demo" class="wide stack" hidden>
 <p class="eyebrow">Interactive simulation</p>
 <h1>Try mentions</h1>
-<p class="intro">Assume every session is idle before each post. A notice goes to each match. Only a session name or ID requests a wake. Try @everyone @fern or @claude @fern. No real command runs.</p>
+<p class="intro">Assume every session is idle. Notifications go to matching peers. Only a name or ID requests a wake. The sender can read the post and never gets a notice. No real command runs.</p>
 <div class="row" id="scenarios" role="group" aria-label="Load an example">
 <button data-example="quiet">Quiet post</button><button data-example="stack">Overlapping targets</button>
 <button data-example="broadcast">Broadcast + name</button>
+<button data-example="sender">Skip the sender</button>
 <button data-example="unknown">Unknown name</button><button data-example="log">Santa’s log</button>
 </div>
 <div class="study">
 <form id="compose" class="panel stack">
 <h2 id="composerTitle">New post</h2>
 <p class="muted" id="guide"></p>
+<div id="senderField" class="stack">
+<label for="sender">Sending session</label>
+<select id="sender"><option value="">Shell outside an agent</option></select>
+</div>
 <div id="logRule" class="stack" hidden>
 <label for="unit">Service to follow</label>
 <select id="unit"><option value="">No services configured</option><option>workshop.service</option><option>sleigh.service</option></select>
@@ -342,10 +348,10 @@ input,textarea{accent-color:var(--color-action)}
 </div></section>
 <section id="review" class="wide stack" hidden>
 <p class="eyebrow">Local review</p>
-<h1>My picks</h1>
-<p class="intro">Keep any combination of alternatives. Start with how to address a message. This page keeps your notes in memory until you close or reload it.</p>
+<h1>Review notes</h1>
+<p class="intro">Mark examples you want to discuss and add a note. Your notes stay in memory until this page closes or reloads. They do not change the design.</p>
 <div class="panel stack">
-<div class="row spread"><h2>Selected alternatives</h2><button id="goFirst">Browse options →</button></div>
+<div class="row spread"><h2>Marked examples</h2><button id="goFirst">See sender behavior →</button></div>
 <div id="answers" class="stack"></div>
 <label for="notes">Anything to change or combine?</label>
 <textarea id="notes" placeholder="For example, keep agent posts but expire journal summaries."></textarea>
@@ -354,6 +360,41 @@ input,textarea{accent-color:var(--color-action)}
 <div class="row"><button id="copy" class="primary">Copy reply</button><a id="save" class="button" download="agent-wall-picks.txt">Save reply</a><span id="feedback" role="status"></span></div>
 </div></section>
 </main>
+<script type="application/json" id="senderCases">
+[
+  {
+    "group": "Messages",
+    "label": "Sender",
+    "title": "The sender never gets a notice",
+    "desc": "Fern sends from Claude. A post stays in the shared inbox even when Fern is its only target. Matching the sender by group, name or ID can never notify or wake that session.",
+    "rank": "",
+    "options": [
+      {
+        "slug": "sender-and-groups",
+        "name": "Group overlap",
+        "pro": "Fern belongs to both groups. Ash is also a Claude session, so Ash and the other three sessions each get a notice.",
+        "con": "Only the sending session is excluded. A family match never requests a wake.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Sender · Group overlap\"}\n[0,\"o\",\"\\u001b[1;36mfern $ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"e\"]\n[0.396,\"o\",\"v\"]\n[0.432,\"o\",\"e\"]\n[0.468,\"o\",\"r\"]\n[0.504,\"o\",\"y\"]\n[0.54,\"o\",\"o\"]\n[0.576,\"o\",\"n\"]\n[0.612,\"o\",\"e\"]\n[0.648,\"o\",\"\\u001b[0m \"]\n[0.684,\"o\",\"\\u001b[33m@\"]\n[0.72,\"o\",\"c\"]\n[0.756,\"o\",\"l\"]\n[0.792,\"o\",\"a\"]\n[0.828,\"o\",\"u\"]\n[0.864,\"o\",\"d\"]\n[0.9,\"o\",\"e\"]\n[0.936,\"o\",\"\\u001b[0m \"]\n[0.972,\"o\",\"-\"]\n[1.008,\"o\",\"-\"]\n[1.044,\"o\",\" \"]\n[1.08,\"o\",\"'\"]\n[1.116,\"o\",\"R\"]\n[1.152,\"o\",\"e\"]\n[1.188,\"o\",\"a\"]\n[1.224,\"o\",\"d\"]\n[1.26,\"o\",\"y\"]\n[1.296,\"o\",\"'\"]\n[1.416,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.976,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#80\\u001b[0m   ·   4 notices queued\\r\\n\"]\n[2.536,\"o\",\"  \\u001b[32mQueued\\u001b[0m   kite, ash, rue, moss\\r\\n\"]\n[3.096,\"o\",\"  Skipped  fern (sender)\\r\\n\"]\n[3.656,\"o\",\"  Wake requests   none\\r\\n\"]\n[3.796,\"o\",\"\\r\\n\"]\n[4.346,\"o\",\"\\u001b[1;36mfern $ \\u001b[0m\"]\n[4.382,\"o\",\"a\"]\n[4.418,\"o\",\"w\"]\n[4.454,\"o\",\" \"]\n[4.49,\"o\",\"r\"]\n[4.526,\"o\",\"e\"]\n[4.562,\"o\",\"a\"]\n[4.598,\"o\",\"d\"]\n[4.634,\"o\",\" \"]\n[4.67,\"o\",\"8\"]\n[4.706,\"o\",\"0\"]\n[4.826,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.386,\"o\",\"  \\u001b[36m#80\\u001b[0m   fern   Ready\\r\\n\"]\n[6.536,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "sender-by-id",
+        "name": "Name and ID",
+        "pro": "Fern’s own name and ID both resolve to the sender. The membership check leaves zero recipients.",
+        "con": "The message was stored. No notice was queued, and the sender was never counted as missing.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Sender · Name and ID\"}\n[0,\"o\",\"\\u001b[1;36mfern $ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"f\"]\n[0.396,\"o\",\"e\"]\n[0.432,\"o\",\"r\"]\n[0.468,\"o\",\"n\"]\n[0.504,\"o\",\"\\u001b[0m \"]\n[0.54,\"o\",\"\\u001b[33m@\"]\n[0.576,\"o\",\"c\"]\n[0.612,\"o\",\"7\"]\n[0.648,\"o\",\"\\u001b[0m \"]\n[0.684,\"o\",\"-\"]\n[0.72,\"o\",\"-\"]\n[0.756,\"o\",\" \"]\n[0.792,\"o\",\"'\"]\n[0.828,\"o\",\"N\"]\n[0.864,\"o\",\"o\"]\n[0.9,\"o\",\"t\"]\n[0.936,\"o\",\"e\"]\n[0.972,\"o\",\" \"]\n[1.008,\"o\",\"t\"]\n[1.044,\"o\",\"o\"]\n[1.08,\"o\",\" \"]\n[1.116,\"o\",\"s\"]\n[1.152,\"o\",\"e\"]\n[1.188,\"o\",\"l\"]\n[1.224,\"o\",\"f\"]\n[1.26,\"o\",\"'\"]\n[1.38,\"o\",\"\\u001b[0m\\r\\n\"]\n[1.94,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#81\\u001b[0m   ·   0 notices queued\\r\\n\"]\n[2.5,\"o\",\"  Skipped  fern (sender)\\r\\n\"]\n[3.06,\"o\",\"  Wake requests   none\\r\\n\"]\n[3.2,\"o\",\"\\r\\n\"]\n[3.75,\"o\",\"\\u001b[1;36mash $ \\u001b[0m\"]\n[3.786,\"o\",\"a\"]\n[3.822,\"o\",\"w\"]\n[3.858,\"o\",\" \"]\n[3.894,\"o\",\"r\"]\n[3.93,\"o\",\"e\"]\n[3.966,\"o\",\"a\"]\n[4.002,\"o\",\"d\"]\n[4.038,\"o\",\" \"]\n[4.074,\"o\",\"8\"]\n[4.11,\"o\",\"1\"]\n[4.23,\"o\",\"\\u001b[0m\\r\\n\"]\n[4.79,\"o\",\"  \\u001b[36m#81\\u001b[0m   fern   Note to self\\r\\n\"]\n[5.35,\"o\",\"  Shared inbox   ·   visible to other readers\\r\\n\"]\n[6.5,\"o\",\"\\u001b[0m\"]\n"
+      },
+      {
+        "slug": "sender-and-peer",
+        "name": "Direct peer",
+        "pro": "Moss is mentioned twice. A family, name and ID also match Fern. The service skips Fern and wakes only Moss.",
+        "con": "Ash gets a family notice without a wake request. Changing mention order has the same outcome.",
+        "cast": "{\"version\":2,\"width\":56,\"height\":12,\"title\":\"Agent wall (simulation) · Sender · Direct peer\"}\n[0,\"o\",\"\\u001b[1;36mfern $ \\u001b[0m\"]\n[0.036,\"o\",\"a\"]\n[0.072,\"o\",\"w\"]\n[0.108,\"o\",\" \"]\n[0.144,\"o\",\"s\"]\n[0.18,\"o\",\"e\"]\n[0.216,\"o\",\"n\"]\n[0.252,\"o\",\"d\"]\n[0.288,\"o\",\" \"]\n[0.324,\"o\",\"\\u001b[33m@\"]\n[0.36,\"o\",\"c\"]\n[0.396,\"o\",\"l\"]\n[0.432,\"o\",\"a\"]\n[0.468,\"o\",\"u\"]\n[0.504,\"o\",\"d\"]\n[0.54,\"o\",\"e\"]\n[0.576,\"o\",\"\\u001b[0m \"]\n[0.612,\"o\",\"\\u001b[33m@\"]\n[0.648,\"o\",\"f\"]\n[0.684,\"o\",\"e\"]\n[0.72,\"o\",\"r\"]\n[0.756,\"o\",\"n\"]\n[0.792,\"o\",\"\\u001b[0m \"]\n[0.828,\"o\",\"\\u001b[33m@\"]\n[0.864,\"o\",\"c\"]\n[0.9,\"o\",\"7\"]\n[0.936,\"o\",\"\\u001b[0m \"]\n[0.972,\"o\",\"\\u001b[33m@\"]\n[1.008,\"o\",\"m\"]\n[1.044,\"o\",\"o\"]\n[1.08,\"o\",\"s\"]\n[1.116,\"o\",\"s\"]\n[1.152,\"o\",\"\\u001b[0m \"]\n[1.188,\"o\",\"\\u001b[33m@\"]\n[1.224,\"o\",\"p\"]\n[1.26,\"o\",\"9\"]\n[1.296,\"o\",\"\\u001b[0m \"]\n[1.332,\"o\",\"\\\\\"]\n[1.452,\"o\",\"\\u001b[0m\\r\\n\"]\n[2.012,\"o\",\"    -- 'Can you check the build?'\\r\\n\"]\n[2.572,\"o\",\"  \\u001b[32mSaved\\u001b[0m \\u001b[36m#82\\u001b[0m   ·   2 notices queued\\r\\n\"]\n[3.132,\"o\",\"  Skipped  fern (sender)\\r\\n\"]\n[3.692,\"o\",\"  Wait     ash\\r\\n\"]\n[4.252,\"o\",\"  Wake     moss (p9)\\r\\n\"]\n[4.392,\"o\",\"\\r\\n\"]\n[4.942,\"o\",\"\\u001b[1;36mmoss $ \\u001b[0m\"]\n[4.978,\"o\",\"a\"]\n[5.014,\"o\",\"w\"]\n[5.05,\"o\",\" \"]\n[5.086,\"o\",\"r\"]\n[5.122,\"o\",\"e\"]\n[5.158,\"o\",\"a\"]\n[5.194,\"o\",\"d\"]\n[5.23,\"o\",\" \"]\n[5.266,\"o\",\"8\"]\n[5.302,\"o\",\"2\"]\n[5.422,\"o\",\"\\u001b[0m\\r\\n\"]\n[5.982,\"o\",\"  \\u001b[36m#82\\u001b[0m   fern   Can you check the build?\\r\\n\"]\n[7.132,\"o\",\"\\u001b[0m\"]\n"
+      }
+    ],
+    "chosen": true
+  }
+]
+</script>
 <script type="application/json" id="wakeCases">
 [
   {
@@ -999,7 +1040,7 @@ const agents = [
   ["agy","kite","a4"], ["claude","fern","c7"], ["claude","ash","c8"],
   ["codex","rue","x3"], ["pi","moss","p9"]
 ];
-function route(input) {
+function route(input, senderId="") {
   const tokens = [...new Set(input.trim().split(/\s+/).filter(Boolean))];
   const ids = new Set(), wake = new Set(), unknown = [];
   for (const token of tokens) {
@@ -1010,11 +1051,15 @@ function route(input) {
       if (token==="@"+name || token==="@"+id) wake.add(id);
     }
   }
-  return {tokens, ids:[...ids], wake:[...wake], unknown};
+  const skippedSender=ids.delete(senderId);
+  wake.delete(senderId);
+  return {tokens, ids:[...ids], wake:[...wake], unknown, skippedSender};
 }
-function addPost(posts, message, targetText, journal) {
-  return [{number:posts.length+1,source:journal ? "09:13 · journal" : "shell",
-    message:journal ? "workshop.service · err" : message,...route(targetText)}, ...posts];
+function addPost(posts, message, targetText, journal, senderId) {
+  const sender=agents.find(row=>row[2]===senderId);
+  const source=journal ? "09:13 · journal" : sender ? sender[0]+"/"+sender[1] : "shell";
+  return [{number:posts.length+1,source,
+    message:journal ? "workshop.service · err" : message,...route(targetText,journal ? "" : senderId)}, ...posts];
 }
 </script>
 <script>
@@ -1055,10 +1100,26 @@ function chosenJournal(t) {
     desc:"Matching entries arrive quietly unless the rule names recipients. Mentions inside the log are always literal.",
     options:t.options.map(o=>o.slug==="journal-routed" ? {...o,con:"A direct session route can wake an idle agent. A family route only queues a notice."}:o)};
 }
+const [senderCases]=JSON.parse(byId("senderCases").textContent);
+const decisions={
+  "Addressing":["leading-targets","Leading mentions select recipients","Only leading target arguments route a post. Use -- to force a literal body. Text in the body never adds a target."],
+  "Unknown targets":["partial-routing","Save the post and warn","Deliver to unambiguous matches, list unresolved names and return a nonzero status. Retry missing notices on the original post."],
+  "Notice text":["notice-reference","Send a fixed reference","The notice gives a post ID and a command to read it. The original text stays out of the hook’s privileged context."],
+  "Offline sessions":["live-only","Notify live sessions only","A closed session can read history later. A direct mention of an offline ID leaves a warning and no delayed wake."],
+  "Reader":["read-once","Read the newest posts first","Read on demand, fetch older pages, or retrieve a single post by ID. JSON output is available for scripts."],
+  "Retention":["manual-retention","Keep history until cleared","A cleanup preview shows which posts and journal summaries would be removed. No automatic expiry."]
+};
 const topics = historyView==="dependencies" ? original : [
   original[0],...(historyView==="service"?serviceCases:activeService),
   ...original.slice(1).filter(t=>t.group!=="Dependencies").flatMap(t=>{
     if(t.group==="Journal" && historyView!=="journal") return [chosenJournal(t)];
+    if(historyView!=="messages"){
+      if(t.label==="Sender")return [senderCases];
+      if(decisions[t.label]){
+        const [slug,title,desc]=decisions[t.label];
+        return [{...t,chosen:true,rank:"",title,desc,options:t.options.filter(o=>o.slug===slug)}];
+      }
+    }
     if(t.label!=="Timing" || historyView==="service") return [t];
     return historyView==="families" ? wakeCases : chosenWake;
   })
@@ -1139,7 +1200,7 @@ function refreshPicks() {
     jump.options[i].textContent=t.group+" / "+t.label+(picked ? " ✓" : "");
   }
   const saved=selected.has(current.slug);
-  byId("choose").textContent=saved ? "Picked · remove" : "Add to my picks";
+  byId("choose").textContent=saved ? "Marked · remove" : "Mark for review";
   byId("choose").setAttribute("aria-pressed",saved);
 }
 function render(o) {
@@ -1171,7 +1232,7 @@ function render(o) {
   byId("con").textContent=o.con;
   byId("plus").textContent=decision?"Benefit":"What happens";
   byId("minus").textContent=decision?"Tradeoff":"Watch for";
-  byId("choose").hidden=!decision || historyView;
+  byId("choose").hidden=Boolean(historyView);
   byId("requirements").hidden=Boolean(historyView);
   byId("legacy").hidden=historyView!=="dependencies";
   byId("noteLabel").textContent=historyView ? "Original ranking" : decision?"Ranking":t.explanation?"Why SQLite":"How to explore";
@@ -1179,7 +1240,7 @@ function render(o) {
   const idx=playlist.indexOf(o);
   byId("previous").hidden=!idx;
   byId("previous").textContent="← Previous";
-  byId("next").textContent=idx+1===playlist.length?"Review picks →":"Next · "+playlist[idx+1].name+" →";
+  byId("next").textContent=idx+1===playlist.length?"Review notes →":"Next · "+playlist[idx+1].name+" →";
   refreshPicks();
 }
 function navigate(scroll=true) {
@@ -1233,7 +1294,7 @@ byId("next").onclick=()=>go(playlist[playlist.indexOf(current)+1]?.slug || "revi
 byId("previous").onclick=()=>go(playlist[playlist.indexOf(current)-1].slug);
 byId("inspectJournal").onclick=()=>go("journal-unit");
 byId("inspectService").onclick=()=>{if(historyView)location.href=location.pathname+"#clients-keep-alive";else go("clients-keep-alive")};
-byId("goFirst").onclick=()=>go(historyView==="dependencies"?"native-hooks":"leading-targets");
+byId("goFirst").onclick=()=>go(historyView==="dependencies"?"native-hooks":historyView==="messages"?"self-excluded":"sender-and-groups");
 function reply() {
   const list=[];
   for (const t of topics) {
@@ -1241,7 +1302,7 @@ function reply() {
     if(picks.length) list.push(t.label+" / "+picks.map(o=>o.name).join(" + "));
   }
   if(byId("notes").value.trim()) list.push(byId("notes").value.trim());
-  byId("brief").value=list.length ? ["Agent wall preferences",...list].join("\n") : "";
+  byId("brief").value=list.length ? ["Agent wall review notes",...list].join("\n") : "";
   byId("feedback").textContent="";
   byId("copy").disabled=!list.length;
   byId("save").hidden=!list.length;
@@ -1250,7 +1311,7 @@ function reply() {
 function review() {
   const answers=byId("answers");
   answers.replaceChildren();
-  if (!selected.size) answers.append(make("p","No picks yet. Viewing a recording never selects it."));
+  if (!selected.size) answers.append(make("p","No marked examples yet. Use Mark for review beside a recording."));
   for (const o of playlist) {
     if(!selected.has(o.slug)) continue;
     const row=make("div","");
@@ -1273,9 +1334,12 @@ byId("copy").onclick=async()=>{
 };
 
 const targets=byId("targets"), body=byId("body"), chips=byId("recipients");
+const sender=byId("sender");
+for(const [family,name,id] of agents)sender.add(new Option(family+" / "+name+" · "+id,id));
 let posts=[], journal=false;
 const examples={
   quiet:["","Build is green","Post without targets. The inbox changes and the queues stay empty."],
+  sender:["@claude @fern @c7 @moss @p9","Can you check the build?","Fern is the sender. Ash gets the Claude notice and Moss gets one wake request. Change the sender to see who is excluded."],
   broadcast:["@everyone @fern @c7","Check build","Everyone receives a notice. Fern is named twice, but gets just one wake request. Remove both direct mentions to leave everyone idle."],
   stack:["@claude @fern @p9","Check the patch","Fern matches by family and by name. Add @everyone to include the other sessions."],
   unknown:["@moss @mist","Hold the release","Moss gets a notice. The missing name stays visible on the post."],
@@ -1289,7 +1353,7 @@ function skippedLog(){
   return "";
 }
 function preview(){
-  const r=route(targets.value);
+  const r=route(targets.value,sender.value);
   const names=agents.filter(a=>r.ids.includes(a[2])).map(a=>a[1]);
   const wakeNames=agents.filter(a=>r.wake.includes(a[2])).map(a=>a[1]);
   for (const chip of chips.children) chip.setAttribute("aria-pressed",r.tokens.includes(chip.dataset.token));
@@ -1298,11 +1362,14 @@ function preview(){
   if(skipped){byId("preview").textContent=skipped;return}
   byId("preview").textContent=(names.length ? "Will notify "+names.join(", ") : "Inbox only")
     +" · Wake requests for "+(wakeNames.join(", ") || "nobody")
+    +(r.skippedSender ? " · Sender excluded" : "")
     +(r.unknown.length ? " · Unknown "+r.unknown.join(", ") : "");
 }
 function scenario(key){
   const example=examples[key];
   journal=key==="log";
+  sender.value=key==="sender"?"c7":"";
+  byId("senderField").hidden=journal;
   targets.value=example[0];
   byId("composerTitle").textContent=journal?"Journal rule":"New post";
   byId("logRule").hidden=!journal;
@@ -1332,7 +1399,7 @@ function drawPosts(){
     const row=make("li",family+" / "+name+" · "+id);
     row.className="row spread";
     const last=posts[0];
-    const action=last?.wake.includes(id)?" · Wake requested":last?.ids.includes(id)?" · Wait":"";
+    const action=last?.source===family+"/"+name?" · Sender":last?.wake.includes(id)?" · Wake requested":last?.ids.includes(id)?" · Wait":"";
     row.append(make("strong",posts.filter(p=>p.ids.includes(id)).length+" queued"+action));
     return row;
   }));
@@ -1344,11 +1411,13 @@ function drawPosts(){
     item.append(make("strong","#"+p.number+" · "+p.source),make("p",p.message),
       make("small",(p.tokens.join(" ") || "No mentions")+" · "+p.ids.length+" queued"+
         " · Wake requests "+p.wake.length+
+        (p.skippedSender ? " · Sender excluded" : "")+
         (p.unknown.length ? " · Unknown "+p.unknown.join(", ") : "")));
     inbox.append(item);
   }
 }
 targets.oninput=preview;
+sender.onchange=preview;
 byId("unit").onchange=preview;
 byId("threshold").onchange=preview;
 body.oninput=()=>body.setCustomValidity("");
@@ -1360,10 +1429,11 @@ byId("compose").onsubmit=e=>{
     body.reportValidity();
     return;
   }
-  posts=addPost(posts,body.value,targets.value,journal);
+  posts=addPost(posts,body.value,targets.value,journal,sender.value);
   drawPosts();
   byId("preview").textContent="Added #"+posts.length+" · "+posts[0].ids.length+" notices queued"+
     " · Wake requests "+posts[0].wake.length+
+    (posts[0].skippedSender ? " · Sender excluded" : "")+
     (posts[0].unknown.length ? " · Unknown "+posts[0].unknown.join(", ") : "");
 };
 function reset(key) {
