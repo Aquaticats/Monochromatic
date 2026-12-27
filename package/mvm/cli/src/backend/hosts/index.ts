@@ -34,6 +34,7 @@ export {
   hostProbeTimeoutMs,
   hostSshCommand,
 } from './ssh-command.ts';
+export { ownScopeWords, } from '../kept-ssh-connection-scope.ts';
 export {
   hostConnectionBroke,
   hostWasNeverSent,
