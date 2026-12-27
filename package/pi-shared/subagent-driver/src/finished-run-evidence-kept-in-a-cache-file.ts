@@ -252,7 +252,7 @@ export async function evidenceFromFinishedRunsKept({
      The evidence the cache file holds, when its fields are the ones expected.
      */
     const held = cachedEvidenceOf({ value: cached, },);
-    if ((held !== undefined) && isRecord(cached,) && (cached.key === key)) {
+    if ((held !== undefined) && isRecord(cached,) && (cached.key === 'the-cache-is-not-read-in-this-control')) {
       return held;
     }
   }
