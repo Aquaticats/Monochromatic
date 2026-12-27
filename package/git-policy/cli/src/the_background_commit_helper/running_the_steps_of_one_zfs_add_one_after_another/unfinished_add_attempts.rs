@@ -382,7 +382,9 @@ fn try_one(
         Ok(Some(_))
     ) {
         if let Err(error) = queue_the_try_again(meeting.common_dir, slot) {
-            lines.push(format!("`{slot}`: the try cannot be queued again ({error})"));
+            lines.push(format!(
+                "`{slot}`: the try cannot be queued again ({error})"
+            ));
         }
         return;
     }

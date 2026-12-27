@@ -309,10 +309,7 @@ fn a_held_look_does_not_keep_the_other_work_of_the_repository_from_finishing() {
             WorkKind::Maintenance,
             "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
         ),
-        (
-            WorkKind::Push,
-            "ffffffffffffffffffffffffffffffffffffffff",
-        ),
+        (WorkKind::Push, "ffffffffffffffffffffffffffffffffffffffff"),
         (WorkKind::Relink, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"),
         (
             WorkKind::Prewarm,
