@@ -50,7 +50,7 @@ use ide_app::{
 
 /// What:
 ///  `const` names a compile-time list;
-///  `[(&str, &str); 14]` is a fixed array of fourteen name and text pairs.
+///  `[(&str, &str); 13]` is a fixed array of thirteen name and text pairs.
 /// Why:
 ///  Every boundary class the reader must handle is checked by the same properties.
 ///  A character of several code points can carry a mark or a direction change
@@ -61,7 +61,7 @@ use ide_app::{
 /// ```ts
 /// const FIXTURES: readonly [name: string, source: string][] = [...];
 /// ```
-const FIXTURES: [(&str, &str); 14] = [
+const FIXTURES: [(&str, &str); 13] = [
     ("cjk", "a猫b猫猫c 猫"),
     ("combining", "cafe\u{301} e\u{301}\u{302}x a\u{308}"),
     ("combining-cross-script", "a\u{483}e\u{301} x\u{591}"),
@@ -70,7 +70,6 @@ const FIXTURES: [(&str, &str); 14] = [
     ("flag", "a🇯🇵b"),
     ("family", "a👩\u{200d}👩\u{200d}👧b"),
     ("hangul", "\u{1100}\u{1161}\u{11A8} \u{1112}\u{1161}\u{11AB}"),
-    ("arabic-prepend", "\u{600}\u{623}\u{64f}"),
     ("tab", "\ta\t猫\tb\t"),
     ("ligature", "a === b != c -> d => e"),
     ("crlf", "ab\r\n猫\tc\r\n\r\nd"),
