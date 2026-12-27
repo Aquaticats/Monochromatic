@@ -270,6 +270,7 @@ await describe({
               'publish-crate-stage-3',
               'publish-crate-alpha',
               'build-binary',
+              'attest-binary',
               'async-prompt-speed',
               'create-release',
               'create-release-alpha',

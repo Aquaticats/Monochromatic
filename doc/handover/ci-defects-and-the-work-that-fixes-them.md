@@ -114,8 +114,16 @@ Being worked on:
   Red in run 52135117913 (16:07 UTC of that day),
   each with someone who has it:
   the Hyper-V tests of `mvm`,
-  where the program that stands in for `ssh` loaded the whole built program at each start
-  (`perf/mvm-cli-the-hyper-v-commands-are-as-quick-as-before`);
+  quick again on `main` since 2026-12-27T12:00-05:00
+  (23,
+  54,
+  76 and 244 seconds in run 52139041178 for `base-image`,
+  `run-commit`,
+  `windows-base` and `windows-machine`,
+  which took 10,
+  52,
+  36 and 146 before the slowdown;
+  what is left of the difference is open);
   `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
   whose systemd may not make a control group on a Namespace machine
   (`feat/namespace-machine-setup-the-tests-get-a-control-group-of-their-own`);
@@ -128,7 +136,6 @@ Being worked on:
   (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`);
   the format and the placement list of the Git wrapper's newly split files,
   with the session that split them;
-  the speed test of `agent-wall/cli`;
   and the owner's new lint rule on the website's pages.
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
@@ -150,13 +157,6 @@ Being worked on:
   the peak and the length of its first run,
   on 2026-12-28 at about 11:07 UTC.
   The simulation says 12 machines and 200 minutes.
-- `package/agent-wall/cli` lacks a speed test.
-  Its type check,
-  Clippy,
-  format and the bounds of its containers and release jobs are on `main` since 2026-12-27T09:49-05:00.
-  The speed test waits for three writers of another session that split its files.
-  A Codex session of the owner writes the package,
-  and messages do not reach it.
 ## Main is red and does not say why
 
 - Two container tests have no measured time:

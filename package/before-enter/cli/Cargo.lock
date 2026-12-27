@@ -448,13 +448,13 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-before-enter"
-version = "0.1.0-alpha.15"
+version = "0.1.0-alpha.16"
 dependencies = [
- "alacritty_terminal",
  "clap",
  "monochromatic-desktop-notification",
  "monochromatic-jsonc-edit",
  "monochromatic-putting-a-hook-into-every-shell",
+ "monochromatic-reading-a-shells-screen",
  "monochromatic-rewrite-template",
  "monochromatic-speed-comparison-in-turns",
  "portable-pty",
@@ -498,6 +498,14 @@ dependencies = [
  "rustix",
  "windows",
  "zeroize",
+]
+
+[[package]]
+name = "monochromatic-reading-a-shells-screen"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "alacritty_terminal",
+ "rustix",
 ]
 
 [[package]]

@@ -140,10 +140,7 @@ pub(super) fn settle_a_set_aside_clones_binding(
     }
     if !request.force.is_given() {
         return Err(BoundSlotRemovalAnswer {
-            stderr: format!(
-                "{}\n",
-                a_set_aside_clones_unforced_removal_sentence(slot)
-            ),
+            stderr: format!("{}\n", a_set_aside_clones_unforced_removal_sentence(slot)),
             code: REFUSED_EXIT_CODE,
         });
     }

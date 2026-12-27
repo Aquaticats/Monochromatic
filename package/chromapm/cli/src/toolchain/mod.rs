@@ -173,6 +173,10 @@ pub mod launcher_source;
 /// Where tools install and how their binaries are found.
 pub mod layout;
 
+/// The link `~/.local/bin/chromapm` makes to the newest installed copy,
+/// and the folders a new terminal begins with.
+pub mod the_link_that_puts_chromapm_on_a_new_terminals_path;
+
 /// Reading a scope's plan and lock together.
 pub mod load;
 

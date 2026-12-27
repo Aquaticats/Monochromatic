@@ -30,12 +30,14 @@ import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 
 import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
+/* oxlint-disable test-import/require-eventual-artifact -- The stand-in runs as source and must read the four Windows guest paths without loading the built program every host command starts it for. */
 import {
   WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
   WINDOWS_DEV_TOOLS_MANIFEST_PATH,
   WINDOWS_RUN_COMMIT_COMMAND_PATH,
   WINDOWS_RUN_COMMIT_SETUP_PATH,
-} from '../../../dist/final/node/index.mjs';
+} from '../../windows-guest-paths.ts';
+/* oxlint-enable test-import/require-eventual-artifact */
 
 /**
  State directory the stand-in reads its world from.
