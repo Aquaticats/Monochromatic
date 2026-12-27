@@ -1116,11 +1116,18 @@ await describe({
         const world = await makeWorld();
         await writeBaseReady(world,);
         /**
-         Folder of a younger base of another recipe that stays beside the first.
+         Record of the first base, read for its recipe digest.
+         */
+        const firstBase = JSON.parse(
+          await readFile(join(world.root, 'base', 'base.json',), 'utf8',),
+        ) as { readonly recipeDigest: string; };
+        /**
+         Folder of a second fresh base that stays beside the first because a
+         machine note stands.
          */
         const otherFolder = join(world.root, 'base-other',);
         /**
-         Bundle inside that other-recipe base.
+         Bundle inside the second base.
          */
         const otherBundle = join(otherFolder, 'mvm-base.utm',);
         await mkdir(join(otherBundle, 'Data',), { recursive: true, },);
@@ -1132,13 +1139,28 @@ await describe({
             efiSourceSha256: 'efi',
             folder: otherFolder,
             imageSha256: 'image',
-            madeAt: new Date().toISOString(),
+            madeAt: new Date(Date.now() - 5_000,).toISOString(),
             qemuImgSourceSha256: 'qemu',
-            recipeDigest: 'other-recipe',
+            recipeDigest: firstBase.recipeDigest,
             state: 'ready',
             uuid: 'UUID-OTHER',
           },),
         );
+        await writeNote({
+          note: {
+            attempt: 'old-machine',
+            backend: 'utm',
+            computer: 'test',
+            createdAt: new Date().toISOString(),
+            folder: join(world.root, 'old-machine-attempt',),
+            machineId: 'UUID-OTHER-MACHINE',
+            name: 'old-machine',
+            pid: 1,
+            state: 'ready',
+          },
+          root: world.root,
+          state: world.state,
+        },);
         /**
          File the paused host call writes when it reaches the gate.
          */
