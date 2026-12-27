@@ -310,27 +310,39 @@ component SettingsVolumeSlider inherits Rectangle {
         }
     }
 
-    // Inactive track under the active part.
-    Rectangle {
-        x: 0px;
+    // Unfilled part from the gap behind the handle to the right end, square at the gap like the seek bar's.
+    // Nothing of it is left at 100%, so a full volume looks full.
+    unfilled := Rectangle {
+        x: root.unfilled-x;
         y: (root.height - root.track-height) / 2;
-        width: root.width;
+        width: root.width - root.unfilled-x;
         height: root.track-height;
-        border-radius: root.track-height / 2;
+        border-top-right-radius: root.track-height / 2;
+        border-bottom-right-radius: root.track-height / 2;
         background: Theme.secondary-container;
     }
-    // Active track from the left end to the gap before the handle.
-    Rectangle {
-        visible: root.filled-w > 0px;
+    // Filled part from the left end to the gap before the handle, square at the gap.
+    filled := Rectangle {
         x: 0px;
         y: (root.height - root.track-height) / 2;
         width: root.filled-w;
         height: root.track-height;
-        border-radius: root.track-height / 2;
+        border-top-left-radius: root.track-height / 2;
+        border-bottom-left-radius: root.track-height / 2;
+        background: Theme.primary;
+    }
+    // Dot at the right end, as on the seek bar and on Android.
+    Rectangle {
+        visible: unfilled.width > 10px;
+        x: root.width - 10px;
+        y: (root.height - self.height) / 2;
+        width: 4px;
+        height: 4px;
+        border-radius: 2px;
         background: Theme.primary;
     }
     // Vertical handle bar, widened while hovered like the seek bar.
-    Rectangle {
+    handle := Rectangle {
         x: root.handle-x;
         y: (root.height - root.handle-height) / 2;
         width: root.handle-width + (touch.has-hover ? 2px : 0px);

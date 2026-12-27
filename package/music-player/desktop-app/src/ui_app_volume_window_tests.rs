@@ -435,3 +435,39 @@ fn a_saved_percentage_shows_at_once_in_the_window() {
     assert_eq!(volume_text(&app), "40%");
     assert_eq!(slider_touch(&app).accessible_value().as_deref(), Some("40"));
 }
+
+/// The page shows on both sides of the handle,
+/// and nothing of the unfilled part is left at 100%,
+/// where a rest of it would say that the volume can go higher.
+#[test]
+fn the_handle_stands_in_a_gap_and_a_full_volume_leaves_nothing_unfilled() {
+    /// Free width on each side of the handle,
+    /// the one of the seek bar.
+    const GAP: f32 = 6.0;
+    let app = open_settings_at(NARROW_WIDTH, WINDOW_HEIGHT);
+    let part = |name: &str| return box_of(&only(&app, &format!("SettingsVolumeSlider::{name}")));
+    let (_, _, unfilled_at_full, _) = part("unfilled");
+    assert_eq!(unfilled_at_full, 0.0, "nothing is left at 100%");
+
+    for percent in [0, 40] {
+        app.set_app_volume_percent(percent);
+        settle();
+        let (track_x, _, track_w, _) = slider_track(&app);
+        let (filled_x, _, filled_w, _) = part("filled");
+        let (handle_x, _, handle_w, _) = part("handle");
+        let (unfilled_x, _, unfilled_w, _) = part("unfilled");
+        assert_eq!(filled_x, track_x, "{percent}%: from the left end");
+        assert!(
+            filled_w == 0.0 || (handle_x - (filled_x + filled_w) - GAP).abs() < 0.01,
+            "{percent}%: a gap before the handle"
+        );
+        assert!(
+            (unfilled_x - (handle_x + handle_w) - GAP).abs() < 0.01,
+            "{percent}%: a gap behind the handle"
+        );
+        assert!(
+            (unfilled_x + unfilled_w - (track_x + track_w)).abs() < 0.01,
+            "{percent}%: to the right end"
+        );
+    }
+}
