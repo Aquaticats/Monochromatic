@@ -201,7 +201,7 @@ async function startServer(): Promise<RunningServer> {
     words: 'Listening on ',
   },);
   const server: RunningServer = {
-    baseUrl: `http://127.0.0.1:${String(printed.port,)}`,
+    baseUrl: `http://127.0.0.1:${printed.port}`,
     child,
     scratchDirectory,
     output: function outputText() {

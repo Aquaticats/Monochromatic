@@ -226,7 +226,7 @@ const test = base.extend<{
     };
     const printed = await addressPrintedAfter({ output: server.stdout, words: 'listening on ', },);
     await use({
-      address: `http://127.0.0.1:${String(printed.port,)}`,
+      address: `http://127.0.0.1:${printed.port}`,
       askedFeeds,
       dismissedFile: join(copy, 'ignore', 'api.jsonl',),
     },);
