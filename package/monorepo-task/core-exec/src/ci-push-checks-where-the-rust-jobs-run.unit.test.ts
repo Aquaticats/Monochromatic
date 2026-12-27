@@ -89,7 +89,7 @@ const LINT_DEFAULT_MILLISECONDS = rustLintMillisecondsOf({ folder: 'package/no-r
  */
 const LINT_CRATES_BELOW = Math.floor(
   (SECOND_MACHINE_MILLISECONDS * RUST_LINT_TIMES_FASTER_ON_NAMESPACE)
-  / (LINT_DEFAULT_MILLISECONDS * RUST_LINT_TIMES_LONGER_IN_A_PART_RUN),
+    / (LINT_DEFAULT_MILLISECONDS * RUST_LINT_TIMES_LONGER_IN_A_PART_RUN),
 ) - 1;
 /**
  The crates whose lint time on one Namespace machine is above ten minutes.
@@ -130,6 +130,33 @@ function cratesOf(count: number,): string {
     },
   )
     .join(' ',);
+}
+
+/**
+ The parsed legs a check's matrix holds.
+
+ @param matrixOf - the check's matrix function
+
+ @param packages - the plan's package list
+
+ @returns the matrix's legs, as JSON parsed
+
+ @example
+ ```ts
+ namespaceLegsOf({ matrixOf: rustLintShardMatrixOf, packages: cratesOf(3) });
+ ```
+ */
+function namespaceLegsOf({
+  matrixOf,
+  packages,
+}: {
+  readonly matrixOf: (input: { readonly packages: string; readonly runnerName: string; },) => string;
+  readonly packages: string;
+},): unknown {
+  return JSON.parse(matrixOf({
+    packages,
+    runnerName: NAMESPACE_RUNNER,
+  },),);
 }
 
 /**
@@ -264,14 +291,14 @@ await describe({
     it({
       name: 'keeps one machine below ten expected minutes and takes two above it',
       fn: async () => {
-        expect(JSON.parse(rustLintShardMatrixOf({
+        expect(namespaceLegsOf({
+          matrixOf: rustLintShardMatrixOf,
           packages: cratesOf(LINT_CRATES_BELOW,),
-          runnerName: NAMESPACE_RUNNER,
-        },),),).toStrictEqual(ONE_NAMESPACE_LEG,);
-        expect(JSON.parse(rustLintShardMatrixOf({
+        },),).toStrictEqual(ONE_NAMESPACE_LEG,);
+        expect(namespaceLegsOf({
+          matrixOf: rustLintShardMatrixOf,
           packages: cratesOf(LINT_CRATES_ABOVE,),
-          runnerName: NAMESPACE_RUNNER,
-        },),),).toStrictEqual(TWO_NAMESPACE_LEGS,);
+        },),).toStrictEqual(TWO_NAMESPACE_LEGS,);
       },
     },),
     it({
@@ -298,14 +325,14 @@ await describe({
     it({
       name: 'keeps one machine below ten expected minutes and takes two above it',
       fn: async () => {
-        expect(JSON.parse(rustTestsShardMatrixOf({
+        expect(namespaceLegsOf({
+          matrixOf: rustTestsShardMatrixOf,
           packages: cratesOf(TEST_CRATES_BELOW,),
-          runnerName: NAMESPACE_RUNNER,
-        },),),).toStrictEqual(ONE_NAMESPACE_LEG,);
-        expect(JSON.parse(rustTestsShardMatrixOf({
+        },),).toStrictEqual(ONE_NAMESPACE_LEG,);
+        expect(namespaceLegsOf({
+          matrixOf: rustTestsShardMatrixOf,
           packages: cratesOf(TEST_CRATES_ABOVE,),
-          runnerName: NAMESPACE_RUNNER,
-        },),),).toStrictEqual(TWO_NAMESPACE_LEGS,);
+        },),).toStrictEqual(TWO_NAMESPACE_LEGS,);
       },
     },),
     it({

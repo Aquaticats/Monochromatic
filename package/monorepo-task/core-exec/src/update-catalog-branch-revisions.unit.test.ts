@@ -144,7 +144,9 @@ await describe({
               branch: 'main',
             },
           ],
-          log: message => told.push(message,),
+          log: function remember(message,) {
+            told.push(message,);
+          },
           lsRemote: async request => {
             asked.push(`${request.git} ${request.branch}`,);
             return await newestCommitOf(request,);
@@ -184,7 +186,9 @@ await describe({
               branch: 'main',
             },
           ],
-          log: message => told.push(message,),
+          log: function remember(message,) {
+            told.push(message,);
+          },
         },);
         expect(changed,).toBe(false,);
         expect(await readFile(catalogPath, 'utf8',),).toBe(text,);
@@ -215,7 +219,9 @@ await describe({
               branch: 'missing',
             },
           ],
-          log: message => told.push(message,),
+          log: function remember(message,) {
+            told.push(message,);
+          },
         },);
         expect(changed,).toBe(false,);
         expect(await readFile(catalogPath, 'utf8',),).toBe(text,);

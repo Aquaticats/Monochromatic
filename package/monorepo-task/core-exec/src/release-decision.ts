@@ -33,7 +33,11 @@ import {
  ```
  */
 export function isReleasableVersion(version: string,): boolean {
-  return readProductVersionParts(version,).matches;
+  /**
+   The version's parsed parts.
+   */
+  const parts = readProductVersionParts(version,);
+  return parts.matches;
 }
 
 /**
@@ -94,7 +98,11 @@ export function isNewerVersion(
    What the later version's numbers are compared with, one by one.
    */
   const beforeNumbers = orderingNumbers(beforeParts,);
-  for (const [index, number,] of orderingNumbers(afterParts,).entries()) {
+  /**
+   The later version's numbers in order.
+   */
+  const afterNumbers = orderingNumbers(afterParts,);
+  for (const [index, number,] of afterNumbers.entries()) {
     /**
      The number of the earlier version in the same place.
      */
