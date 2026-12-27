@@ -222,6 +222,17 @@ const CALLS = join(
 );
 
 /**
+ Milliseconds a run-commit waits for a suite that never looks for its archive machine, below the bound of the child
+ command that runs the suite (`CHILD_BOUND_MS` in `fixture.the-stand-in-world-of-the-suite-claims.ts`).
+ */
+const LISTINGS_BOUND_MS = 25_000;
+
+/**
+ Milliseconds between two looks at the call log.
+ */
+const LISTINGS_LOOK_MS = 100;
+
+/**
  Read a control file, which a scenario always writes and leaves empty for nothing.
 
  @param controlName - the control file's name under {@link root}
@@ -409,6 +420,25 @@ async function record({ callArgs, }: { readonly callArgs: readonly string[] },):
   );
 }
 
+/**
+ How many listings the call log holds.
+
+ @returns the count of `list` calls so far
+ */
+async function listingsAsked(): Promise<number> {
+  /**
+   Every call this stand-in was given, one per line.
+   */
+  const calls = await readFile(
+    CALLS,
+    'utf8',
+  );
+  return calls.split('\n',)
+    .filter(function isListing(call: string,): boolean {
+      return call.endsWith(' list',);
+    },).length;
+}
+
 //endregion The machine store
 
 //region The verbs
@@ -464,15 +494,24 @@ if ((verb === 'push') || (verb === 'pull')) {
 
 if (verb === 'run-commit') {
   /**
-   Milliseconds this run-commit waits before the machine can be listed, so a suite that does not wait asks for a guest
-   before the archive machine stands.
+   Listings the machine stays unlisted for: only a suite that looks for its archive machine again and again sees it, so
+   a suite that asks for a guest first is refused however slow or quick this computer is.
    */
-  const recordAfterMs = await controlNumber({
-    controlName: 'run-commit-record-after-ms',
+  const recordAfterListings = await controlNumber({
+    controlName: 'run-commit-record-after-listings',
     fallback: 0,
   },);
-  if (recordAfterMs > 0)
-    await wait(recordAfterMs,);
+  /**
+   When this run-commit stops waiting for a suite that never looks.
+   */
+  const listingsDeadline = Date.now() + LISTINGS_BOUND_MS;
+  while (((await listingsAsked()) < recordAfterListings) && (Date.now() < listingsDeadline)) {
+    // oxlint-disable-next-line no-await-in-loop -- one pause between two looks at the call log
+    await wait(LISTINGS_LOOK_MS,);
+  }
+  if ((await listingsAsked()) < recordAfterListings)
+    process.exit(1,);
+  storeState.machines = await readStore();
   /**
    Where the option naming the machine stands among the words, or -1 when it stands nowhere.
    */
