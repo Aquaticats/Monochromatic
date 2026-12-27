@@ -720,24 +720,35 @@ await describe({
             fn: async function held() {
               const prior = process.env[HOST_HOLD_WAIT_ENV];
               process.env[HOST_HOLD_WAIT_ENV] = '100';
-              let refused: unknown;
-              try {
-                await removeOldBases({
-                  alias: world.alias,
-                  bases: [keepRecord, oldRecord,],
-                  keepDigest: 'keep',
-                  keepFolder,
-                  onLine: function ignore() {},
-                },);
+              /**
+               Attempts the removal and answers its refusal text or REMOVED.
+
+               @returns refusal text, or REMOVED when removal did not refuse
+               */
+              async function tryRemoval(): Promise<string> {
+                try {
+                  await removeOldBases({
+                    alias: world.alias,
+                    bases: [keepRecord, oldRecord,],
+                    keepDigest: 'keep',
+                    keepFolder,
+                    onLine: function ignore() {},
+                  },);
+                  return 'REMOVED';
+                }
+                catch (error: unknown) {
+                  return String(error,);
+                }
               }
-              catch (error: unknown) {
-                refused = error;
-              }
+              /**
+               What the attempted removal answered.
+               */
+              const refused = await tryRemoval();
               if (prior === undefined)
                 Reflect.deleteProperty(process.env, HOST_HOLD_WAIT_ENV,);
               else
                 process.env[HOST_HOLD_WAIT_ENV] = prior;
-              expect(String(refused,),).toContain('held by another maker');
+              expect(refused,).toContain('held by another maker');
               expect(await pathStands(oldFolder,),).toBe(true,);
             },
             os: 'macos',

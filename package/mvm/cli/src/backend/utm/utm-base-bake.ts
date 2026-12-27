@@ -228,9 +228,13 @@ export async function bakeUtmBase({
       },);
       if (nowChoice.kind === 'fresh') {
         /**
+         Base that already stands.
+         */
+        const { base: freshBase, } = nowChoice;
+        /**
          Folder of the fresh base that already stands.
          */
-        const freshFolder = nowChoice.base.folder;
+        const freshFolder = freshBase.folder;
         await removeOldBases({
           alias,
           bases: nowBases,

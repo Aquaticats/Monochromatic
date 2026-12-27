@@ -17,6 +17,11 @@ import {
   type UtmBaseRecord,
 } from './utm-base-record.ts';
 
+import {
+  posixQuote,
+  runUtmctl,
+} from './utmctl.ts';
+
 /**
  One standing base as old-base removal reads it.
 
@@ -31,10 +36,6 @@ export type UtmBaseForRemoval = {
   readonly recipeDigest: string;
   readonly uuid: string;
 };
-import {
-  posixQuote,
-  runUtmctl,
-} from './utmctl.ts';
 
 //region Constants
 
@@ -325,6 +326,11 @@ export async function removeOldBases({
   },);
   if (old.length === 0)
     return false;
+  /**
+   Removes each selected old base once no machine note stands.
+
+   @returns whether old bases were left because a machine note stands
+   */
   async function removeUnderHold(): Promise<boolean> {
     if (await machineNoteStands({ alias, },)) {
       onLine(`kept the old UTM base${old.length === 1 ? '' : 's'} on host ${alias}: a machine still stands on it`,);

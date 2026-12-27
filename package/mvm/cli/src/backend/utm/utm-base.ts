@@ -235,9 +235,9 @@ export async function ensureUtmBase({
       const started = holding
         ? false
         : await startUtmBaseBake({
-        alias,
-        rl,
-      },);
+          alias,
+          rl,
+        },);
       /**
        Chosen old base.
        */
@@ -280,6 +280,8 @@ export async function ensureUtmBase({
   }
   /**
    Works on the base while the Mac's hold is held.
+
+   @returns the base this call uses
    */
   async function holdWork(): Promise<UtmBaseRecord> {
     /**
