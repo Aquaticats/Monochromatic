@@ -198,6 +198,49 @@ fn webm_io_probe() {
                 before,
             );
         }
+        "seek_tone" => {
+            let p = path();
+            let before = rchar();
+            let mut source = crate::decode::open(&p).expect("open");
+            let duration = source.spec().duration_secs;
+            let rate = f64::from(source.spec().rate);
+            let channels = usize::from(source.spec().channels.max(1));
+            let secs: f64 = std::env::var("PROBE_SEEK_SECS")
+                .expect("PROBE_SEEK_SECS")
+                .parse()
+                .expect("seconds");
+            source.seek(secs).expect("seek");
+            let target_frames = (0.5 * rate) as u64;
+            let mut frames = 0_u64;
+            let mut crossings = 0_u64;
+            let mut previous: Option<f32> = None;
+            while frames < target_frames {
+                let chunk = match source.next_chunk() {
+                    Ok(chunk) if chunk.is_empty() => break,
+                    Ok(chunk) => chunk,
+                    Err(error) => panic!("decode after seek failed: {error}"),
+                };
+                for frame in chunk.chunks_exact(channels) {
+                    let sample = frame[0];
+                    if let Some(last) = previous
+                        && (last <= 0.0) != (sample <= 0.0)
+                    {
+                        crossings += 1;
+                    }
+                    previous = Some(sample);
+                    frames += 1;
+                }
+            }
+            let hz = if frames > 0 {
+                crossings as f64 * rate / frames as f64 / 2.0
+            } else {
+                0.0
+            };
+            report(
+                &format!("seek_tone secs={secs} duration={duration} frames={frames} hz={hz:.1}"),
+                before,
+            );
+        }
         "seek_plain" => {
             let p = path();
             let before = rchar();
