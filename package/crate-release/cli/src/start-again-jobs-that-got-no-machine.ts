@@ -1,10 +1,12 @@
 /**
- Tells a run that failed only because GitHub had no machine for some of its jobs from a run whose work failed, and
- starts such jobs again.
+ Tells a run that failed only because GitHub had no machine for some of its jobs, or because a release job found the
+ archive of such a job missing, from a run whose work failed, and starts such jobs again.
 
  A job counts as one that got no machine when all of these hold: it was cancelled, it reports no step, and GitHub's
- own annotation on it says no hosted runner acquired it. The run itself must have concluded `failure`: a run a person
- cancels concludes `cancelled`, so it is left alone even when one of its jobs was still waiting for a machine.
+ own annotation on it says no hosted runner acquired it. A release job that failed counts as following from that when
+ its annotation says an archive is missing and the archive belongs to a build job of the same run that got no machine.
+ The run itself must have concluded `failure`: a run a person cancels concludes `cancelled`, so it is left alone even
+ when one of its jobs was still waiting for a machine.
 
  @module
  */
@@ -24,6 +26,10 @@ import {
   missingValue,
 } from './lookup.ts';
 import { describeDuration } from './publish-results.ts';
+import {
+  archiveBelongsToBuildJob,
+  missingArchiveFromAnnotation,
+} from './release-job-failure-follows-from-missing-machine.ts';
 import {
   jobsThatDidNotPass,
   type RunJob,
@@ -82,7 +88,7 @@ function ghFailure(result: ProgramResult): string {
 }
 
 /**
- Read whether GitHub's annotations say no machine took one job.
+ Read the messages of GitHub's annotations on one job.
 
  @param options - repository root and repository
 
@@ -90,18 +96,18 @@ function ghFailure(result: ProgramResult): string {
 
  @param jobId - numeric identifier of the job
 
- @returns true when an annotation says so, false when none does, or a miss that says why they could not be read
+ @returns the messages, or a miss that says why the annotations could not be read
 
  @example
  ```ts
- await readNoMachine({ options, run, jobId: '123' });
+ await readJobAnnotations({ options, run, jobId: '123' });
  ```
  */
-async function readNoMachine({
+async function readJobAnnotations({
   options,
   run,
   jobId,
-}: GhInput & { readonly jobId: string }): Promise<Lookup<boolean>> {
+}: GhInput & { readonly jobId: string }): Promise<Lookup<readonly string[]>> {
   /**
    Answer of `gh api`.
    */
@@ -124,13 +130,16 @@ async function readNoMachine({
   if (!Array.isArray(annotations.value))
     return missingValue('The annotations answer is not a list.');
   return foundValue((annotations.value as readonly unknown[])
-    .some(function saysNoMachine(annotation) {
-      return isRecord(annotation) && (annotation.message === noMachineAnnotation);
+    .flatMap(function messageOf(annotation) {
+      return isRecord(annotation) && ((typeof annotation.message) === 'string')
+        ? [annotation.message as string]
+        : [];
     }));
 }
 
 /**
- Find the jobs to start again: those of a failed run in which every job that did not pass got no machine.
+ Find the jobs to start again: those of a failed run that GitHub gave no machine, when every other job that did not
+ pass failed only because its archive was missing.
 
  @param options - repository root and repository
 
@@ -138,8 +147,9 @@ async function readNoMachine({
 
  @param outcome - what the ended run says about itself
 
- @returns the names of the jobs when every job that did not pass got no machine; an empty list when the run's verdict
- stands; a miss when annotations could not be read and nothing else decides
+ @returns the names of the jobs that got no machine when every job that did not pass got no machine or failed because
+ an archive of such a job was missing; an empty list when the run's verdict stands; a miss when annotations could not be
+ read and nothing else decides
 
  @example
  ```ts
@@ -157,41 +167,91 @@ export async function findJobsWithoutMachine({
    Jobs that keep the run from passing.
    */
   const failed = jobsThatDidNotPass(outcome);
-  /**
-   True when one of them ran, was not cancelled, or cannot be asked about, which settles the question without a call.
-   */
-  const oneRan = failed.some(function couldNotHaveMissedAMachine(job) {
-    return (job.conclusion !== cancelledJobConclusion)
-      || (job.steps
-        .length
-        > 0)
-      || (job.databaseId === undefined);
-  });
-  if (oneRan)
+  if (failed.length === 0)
+    return foundValue([]);
+  // A job without an identifier cannot be asked about, so nothing settles that it missed its machine.
+  if (failed.some(function hasNoIdentifier(job) {
+    return job.databaseId === undefined;
+  }))
     return foundValue([]);
   /**
    What the annotations of each such job say.
    */
   const answers = await Promise.all(failed.map(async function askAbout(job: RunJob) {
-    return await readNoMachine({
-      options,
-      run,
-      jobId: String(job.databaseId)
-    });
+    return {
+      job,
+      answer: await readJobAnnotations({
+        options,
+        run,
+        jobId: String(job.databaseId)
+      })
+    };
   }));
-  if (answers.some(function saysOtherwise(answer) {
-    return answer.found && (!answer.value);
-  }))
+  /**
+   Jobs that directly got no machine.
+   */
+  const withoutMachine: RunJob[] = [];
+  /**
+   Archives whose release jobs failed because they were missing.
+   */
+  const missingArchives: string[] = [];
+  for (const { job, answer } of answers) {
+    if (!answer.found)
+      continue;
+    /**
+     Messages of the job's annotations.
+     */
+    const messages = answer.value;
+    /**
+     True when one annotation says no machine took the job.
+     */
+    const saysNoMachine = messages.some(function isNoMachine(message) {
+      return message === noMachineAnnotation;
+    });
+    if (saysNoMachine && (job.conclusion === cancelledJobConclusion) && (job.steps.length === 0)) {
+      withoutMachine.push(job);
+      continue;
+    }
+    /**
+     Missing archives the job's annotations name.
+     */
+    const archives = messages.flatMap(function archiveOf(message) {
+      /**
+       Archive the message names, when it is the release action's missing-archive refusal.
+       */
+      const archive = missingArchiveFromAnnotation(message);
+      return archive === undefined ? [] : [archive];
+    });
+    if (archives.length > 0) {
+      missingArchives.push(...archives);
+      continue;
+    }
     return foundValue([]);
+  }
   /**
    First job whose annotations could not be read.
    */
-  const unread = answers.find(function wasNotRead(answer) {
+  const unread = answers.find(function wasNotRead({ answer }) {
     return !answer.found;
   });
-  if ((unread !== undefined) && (!unread.found))
-    return missingValue(unread.reason);
-  return foundValue(failed.map(function nameOf(job) {
+  if ((unread !== undefined) && (!unread.answer.found))
+    return missingValue(unread.answer.reason);
+  if (withoutMachine.length === 0)
+    return foundValue([]);
+  /**
+   True when every missing archive was made by a job that got no machine.
+   */
+  const explained = missingArchives.every(function producedByJobWithoutMachine(archive) {
+    return withoutMachine.some(function builds(job) {
+      return archiveBelongsToBuildJob({
+        archive,
+        jobName: job.name
+      });
+    });
+  });
+  if (!explained)
+    return foundValue([]);
+  return foundValue(withoutMachine.map(function nameOf(job) {
     return job.name;
   }));
 }
@@ -203,7 +263,8 @@ export async function findJobsWithoutMachine({
 export type AfterEndedRun = 'verdict-stands' | 'started-again' | 'look-again';
 
 /**
- Start the failed jobs of an ended run again when GitHub had no machine for each of them and the wait has looks left.
+ Start the failed jobs of an ended run again when GitHub had no machine for each of them, or for the build job whose
+ missing archive failed a release job, and the wait has looks left.
 
  @param options - repository root and repository
 
