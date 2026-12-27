@@ -306,8 +306,7 @@ function shardPartsOf({ packages, }: { readonly packages: string; },): readonly 
         largestMilliseconds = milliseconds;
       }
     }
-    if (true
-      || (folders.length < 2)
+    if ((folders.length < 2)
       || ((total + CLOSURE_CUT_FAMILY_SHARED_BUILD_MILLISECONDS) <= CLOSURE_SHORT_SHARD_TARGET_MILLISECONDS)) {
       parts.push({
         key: family,
