@@ -1,6 +1,6 @@
 //! What:
 //! Proves the hooks work beside a second hook,
-//! under strict bash options and with people's prompts.
+//! under strict options and with people's prompts.
 //! Why:
 //! The design requires either load order,
 //! `set -e`,
@@ -131,7 +131,7 @@ fn second_zsh_and_fish_hooks_work_in_either_order() {
                 Shell::Fish => vec![String::from(
                     "function __second_moved --on-variable PWD\n  set -gx SECOND_RAN 1\nend",
                 )],
-                Shell::Bash => Vec::new(),
+                Shell::Bash | Shell::Pwsh => Vec::new(),
             };
             let mut session: Session = if after {
                 Session::start(shell, &world, &[], &second)
@@ -193,6 +193,160 @@ fn bash_pushd_and_popd_wrappers_work_with_another_hook_in_either_order() {
             answer_2.text.contains("VAL=<> SECOND=<1>"),
             "{name}: {}",
             answer_2.text
+        );
+    }
+}
+
+fn pwsh_second_hook_before() -> String {
+    return String::from(
+        "$ExecutionContext.SessionState.InvokeCommand.LocationChangedAction = [System.EventHandler[System.Management.Automation.LocationChangedEventArgs]]{\n  param($sender, $eventArgs)\n  $global:SECOND_RAN = 1\n}",
+    );
+}
+
+fn pwsh_second_hook_after() -> String {
+    return String::from(
+        "$global:__second_previous_action = $ExecutionContext.SessionState.InvokeCommand.LocationChangedAction\n$ExecutionContext.SessionState.InvokeCommand.LocationChangedAction = [System.EventHandler[System.Management.Automation.LocationChangedEventArgs]]{\n  param($sender, $eventArgs)\n  if ($null -ne $global:__second_previous_action) { $global:__second_previous_action.Invoke($sender, $eventArgs) }\n  $global:SECOND_RAN = 1\n}",
+    );
+}
+
+#[test]
+fn two_pwsh_location_changed_handlers_work_in_either_order() {
+    for (name, lines, after) in [
+        ("before", pwsh_second_hook_before(), false),
+        ("after", pwsh_second_hook_after(), true),
+    ] {
+        let world: World = world(Some(ALLOWED));
+        let project: PathBuf = folder(&world, "work/proj");
+        write_project(&project, r#"{ "HCLOUD_LOCATION": "nbg1" }"#);
+        let mut session: Session = if after {
+            Session::start(Shell::Pwsh, &world, &[], &[lines])
+        } else {
+            Session::start(Shell::Pwsh, &world, &[lines], &[])
+        };
+        let answer_1 = session.type_line(&format!(
+            "cd {} && Write-Output \"VAL=<$env:HCLOUD_LOCATION> SECOND=<$global:SECOND_RAN>\"",
+            project.display()
+        ));
+        assert!(
+            answer_1.text.contains("VAL=<nbg1> SECOND=<1>"),
+            "{name}: {}",
+            answer_1.text
+        );
+    }
+}
+
+#[test]
+fn pwsh_strict_options_and_a_custom_prompt_work() {
+    let world: World = world(Some(ALLOWED));
+    let project: PathBuf = folder(&world, "work/proj");
+    write_project(&project, r#"{ "HCLOUD_LOCATION": "nbg1" }"#);
+    let before: Vec<String> = vec![
+        String::from("Set-StrictMode -Version Latest"),
+        String::from("$ErrorActionPreference = 'Stop'"),
+    ];
+    let mut session: Session =
+        Session::start_with_prompt(Shell::Pwsh, &world, &before, &[], "PERSON> ");
+    let answer_2 = session.type_line(&format!(
+        "cd {} && Write-Output \"VAL=<$env:HCLOUD_LOCATION>\"",
+        project.display()
+    ));
+    assert!(answer_2.text.contains("VAL=<nbg1>"), "{}", answer_2.text);
+    assert!(
+        session.since(0).contains("PERSON> "),
+        "{}",
+        session.since(0)
+    );
+}
+
+#[test]
+fn pwsh_last_command_status_stays() {
+    let world: World = world(Some(ALLOWED));
+    let project: PathBuf = folder(&world, "work/proj");
+    write_project(&project, r#"{ "HCLOUD_LOCATION": "nbg1" }"#);
+    let mut session: Session = Session::start(Shell::Pwsh, &world, &[], &[]);
+    session.type_line(&format!("cd {}", project.display()));
+    session.type_line("sh -c 'exit 3'");
+    let answer_3 = session.type_line("Write-Output \"STATUS=<$? LAST=<$LASTEXITCODE>\"");
+    assert!(
+        answer_3.text.contains("STATUS=<False LAST=<3>"),
+        "{}",
+        answer_3.text
+    );
+    let answer_4 = session.type_line("Write-Output \"VAL=<$env:HCLOUD_LOCATION>\"");
+    assert!(answer_4.text.contains("VAL=<nbg1>"), "{}", answer_4.text);
+}
+
+#[test]
+fn pwsh_prompt_of_the_person_works_in_either_order() {
+    let after_prompt: String =
+        String::from("function global:prompt { return \"`e]99;ready`aPERSON> \" }");
+    for (name, after) in [("before", false), ("after", true)] {
+        let world: World = world(Some(ALLOWED));
+        let project: PathBuf = folder(&world, "work/proj");
+        write_project(&project, r#"{ "HCLOUD_LOCATION": "nbg1" }"#);
+        let lines: Vec<String> = vec![after_prompt.clone()];
+        let mut session: Session = if after {
+            Session::start_with_prompt(Shell::Pwsh, &world, &[], &lines, "PERSON> ")
+        } else {
+            Session::start_with_prompt(Shell::Pwsh, &world, &[], &[], "PERSON> ")
+        };
+        let answer_5 = session.type_line(&format!(
+            "cd {} && Write-Output \"VAL=<$env:HCLOUD_LOCATION>\"",
+            project.display()
+        ));
+        assert!(
+            answer_5.text.contains("VAL=<nbg1>"),
+            "{name}: {}",
+            answer_5.text
+        );
+        assert!(
+            session.since(0).contains("PERSON> "),
+            "{name}: {}",
+            session.since(0)
+        );
+    }
+}
+
+#[test]
+fn pwsh_hook_mistake_never_stops_the_command_or_prompt() {
+    let world: World = world(Some(ALLOWED));
+    let project: PathBuf = folder(&world, "work/proj");
+    write_project(&project, r#"{ "HCLOUD_LOCATION": "nbg1" }"#);
+    let after: Vec<String> = vec![String::from(
+        "function global:__folder_variables_ask { throw 'hook mistake' }",
+    )];
+    let mut session: Session = Session::start(Shell::Pwsh, &world, &[], &after);
+    let answer_7 = session.type_line(&format!(
+        "cd {} && Write-Output \"ALIVE=<yes>\"",
+        project.display()
+    ));
+    assert!(answer_7.text.contains("ALIVE=<yes>"), "{}", answer_7.text);
+    let answer_8 = session.type_line("Write-Output \"NEXT=<ok>\"");
+    assert!(answer_8.text.contains("NEXT=<ok>"), "{}", answer_8.text);
+}
+
+#[test]
+fn pwsh_key_bindings_of_the_person_keep_working_in_either_order() {
+    for after in [false, true] {
+        let world: World = world(Some(ALLOWED));
+        let binding: String = String::from(
+            "Import-Module PSReadLine\nSet-PSReadLineKeyHandler -Key F2 -ScriptBlock { $global:PERSON_KEY = 1 }",
+        );
+        let lines: Vec<String> = vec![binding];
+        let mut session: Session = if after {
+            Session::start(Shell::Pwsh, &world, &[], &lines)
+        } else {
+            Session::start(Shell::Pwsh, &world, &lines, &[])
+        };
+        let answer_6 = session.type_line(
+            "$handler = Get-PSReadLineKeyHandler -Key F2; Write-Output \"KEY=<$($handler.Description)> GROUP=<$($handler.Group)>\"",
+        );
+        assert!(
+            answer_6
+                .text
+                .contains("KEY=<User defined action> GROUP=<Custom>"),
+            "after={after}: {}",
+            answer_6.text
         );
     }
 }

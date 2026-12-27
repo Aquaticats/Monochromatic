@@ -56,6 +56,136 @@ pub const PROMPT: &str = "P> ";
 /// The mark a shell prints after a command finishes.
 pub const PROMPT_READY: &str = "\x1b]99;ready\x07";
 
+/// What:
+/// Finds the real PowerShell 7 program.
+/// Why:
+/// The tests type into a real pwsh,
+/// either from PATH or from the checkout's toolchain folder.
+pub fn pwsh_binary() -> PathBuf {
+    let mut folders: Vec<PathBuf> = Vec::new();
+    if let Some(path_value) = std::env::var_os("PATH") {
+        folders.extend(std::env::split_paths(&path_value));
+    }
+    if let Some(checkout_root) = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3) {
+        folders.push(checkout_root.join(".cache").join("chromapm-bin"));
+    }
+    for directory in folders {
+        let candidate: PathBuf = directory.join("pwsh");
+        if let Ok(metadata) = fs::metadata(&candidate)
+            && metadata.is_file()
+            && (metadata.permissions().mode() & 0o111) != 0
+        {
+            return candidate;
+        }
+    }
+    panic!(
+        "pwsh is not installed: it is on neither PATH nor this checkout's .cache/chromapm-bin; install it with `pants --no-pantsd run //:chromapm.install` in the repository root"
+    );
+}
+
+/// What:
+/// Quotes one text as a PowerShell single-quoted literal.
+/// Why:
+/// Fixture paths and test values go into commands typed into pwsh.
+pub fn pwsh_quote(text: &str) -> String {
+    return format!("'{}'", text.replace('\'', "''"));
+}
+
+/// What:
+/// The shells every hook test runs in.
+/// Why:
+/// Each hook promise is checked in bash,
+/// zsh,
+/// fish and PowerShell.
+pub fn shells() -> [Shell; 4] {
+    return [Shell::Bash, Shell::Zsh, Shell::Fish, Shell::Pwsh];
+}
+
+/// What:
+/// The command that prints one variable as `VAL=<value>`.
+/// Why:
+/// Every shell states its variable differently.
+pub fn print_var_command(
+    shell: Shell,
+    name: &str,
+) -> String {
+    return match shell {
+        Shell::Pwsh => format!("Write-Output \"VAL=<$env:{name}>\""),
+        Shell::Bash | Shell::Zsh | Shell::Fish => {
+            format!("printf 'VAL=<%s>\\n' \"${name}\"")
+        }
+    };
+}
+
+/// What:
+/// The command that sets one variable to a fixed text.
+/// Why:
+/// A person's command has its own syntax in each shell.
+pub fn set_var_command(
+    shell: Shell,
+    name: &str,
+    value: &str,
+) -> String {
+    return match shell {
+        Shell::Bash | Shell::Zsh => {
+            let escaped: String = value.replace('\'', "'\\''");
+            format!("export {name}='{escaped}'")
+        }
+        Shell::Fish => {
+            let escaped: String = value.replace('\\', "\\\\").replace('\'', "\\'");
+            format!("set -gx {name} '{escaped}'")
+        }
+        Shell::Pwsh => format!("$env:{name} = {}", pwsh_quote(value)),
+    };
+}
+
+/// What:
+/// The command that removes one variable.
+/// Why:
+/// Unsetting has its own syntax in each shell.
+pub fn unset_var_command(
+    shell: Shell,
+    name: &str,
+) -> String {
+    return match shell {
+        Shell::Bash | Shell::Zsh => format!("unset {name}"),
+        Shell::Fish => format!("set -e -g {name}"),
+        Shell::Pwsh => format!("$env:{name} = $null"),
+    };
+}
+
+/// What:
+/// The command that writes one variable's exact text to a file.
+/// Why:
+/// The value-with-shell-signs test compares the bytes the shell holds.
+pub fn write_var_to_file_command(
+    shell: Shell,
+    name: &str,
+    path: &Path,
+) -> String {
+    let path_text: String = path.display().to_string();
+    return match shell {
+        Shell::Pwsh => format!(
+            "[System.IO.File]::WriteAllText({}, $env:{name}, [System.Text.UTF8Encoding]::new($false))",
+            pwsh_quote(&path_text)
+        ),
+        Shell::Bash | Shell::Zsh | Shell::Fish => {
+            format!("printf '%s' \"${name}\" > {}", pwsh_quote(&path_text))
+        }
+    };
+}
+
+/// What:
+/// A command that succeeds and does nothing.
+/// Why:
+/// A prompt check after an ordinary command must start no program.
+pub fn noop_command(shell: Shell) -> String {
+    return match shell {
+        Shell::Pwsh => String::from("$null = 1"),
+        Shell::Bash | Shell::Zsh | Shell::Fish => String::from("true"),
+    };
+}
+
 /// The terminal questions fish may ask,
 /// with the answers it accepts.
 const QUERIES: [(&[u8], &[u8]); 7] = [
@@ -216,6 +346,7 @@ impl Session {
             Shell::Bash => String::from("bash"),
             Shell::Zsh => String::from("zsh"),
             Shell::Fish => String::from("fish"),
+            Shell::Pwsh => pwsh_binary().display().to_string(),
         };
         let arguments: Vec<String> = match shell {
             Shell::Bash => vec![
@@ -225,6 +356,13 @@ impl Session {
                 String::from("-i"),
             ],
             Shell::Zsh | Shell::Fish => vec![String::from("-i")],
+            Shell::Pwsh => vec![
+                String::from("-NoLogo"),
+                String::from("-NoProfile"),
+                String::from("-NoExit"),
+                String::from("-Command"),
+                format!(". {}", pwsh_quote(&path.display().to_string())),
+            ],
         };
         let pair = native_pty_system()
             .openpty(PtySize {
@@ -237,7 +375,13 @@ impl Session {
         let mut command = CommandBuilder::new(program);
         command.env_clear();
         command.env("HOME", world.home.display().to_string());
-        command.env("PATH", format!("{}:/usr/bin:/bin", world.bin.display()));
+        let mut path_folders: Vec<String> = vec![world.bin.display().to_string()];
+        if let Some(parent) = pwsh_binary().parent() {
+            path_folders.push(parent.display().to_string());
+        }
+        path_folders.push(String::from("/usr/bin"));
+        path_folders.push(String::from("/bin"));
+        command.env("PATH", path_folders.join(":"));
         command.env(
             "XDG_CONFIG_HOME",
             world.home.join(".config").display().to_string(),
@@ -253,6 +397,8 @@ impl Session {
         command.env("ZDOTDIR", world.home.display().to_string());
         command.env("TERM", "xterm-256color");
         command.env("LANG", "C.UTF-8");
+        command.env("POWERSHELL_TELEMETRY_OPTOUT", "1");
+        command.env("POWERSHELL_UPDATECHECK", "Off");
         command.env("USER", "test");
         command.env("LOGNAME", "test");
         command.env(
@@ -486,9 +632,19 @@ fn start_file(
             "folder-variables hook fish | source",
             world.home.join(".config").join("fish").join("config.fish"),
         ),
+        Shell::Pwsh => (
+            String::new(),
+            String::new(),
+            "Invoke-Expression ((& folder-variables hook pwsh) -join [Environment]::NewLine)",
+            world.home.join("pwsh_start.ps1"),
+        ),
     };
     let prompt_line: String = match shell {
         Shell::Fish => format!("function fish_prompt; printf '{prompt}'; end\n"),
+        Shell::Pwsh => format!(
+            "function global:prompt {{ return \"`e]99;ready`a\" + {} }}\n",
+            pwsh_quote(prompt)
+        ),
         Shell::Bash | Shell::Zsh => String::new(),
     };
     let mut text: String = first;
