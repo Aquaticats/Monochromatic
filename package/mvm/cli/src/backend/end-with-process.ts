@@ -264,13 +264,14 @@ export function processOwnedBackend({
         providerName: `${VM_PREFIX}${args.name}`,
         state: 'creating',
       },);
-      if (await holdsAFailedCreateOf({
+      /**
+       Whether a create of this process and name failed before and left its record.
+       */
+      const secondTry = await holdsAFailedCreateOf({
         creating,
         records,
-      },))
-        await records.writeReplacing(creating,);
-      else
-        await records.writeCreating(creating,);
+      },);
+      await (secondTry ? records.writeReplacing(creating,) : records.writeCreating(creating,));
       // A failed create may have left a machine behind, so the record stays for
       // the sweep of a later command of this provider.
       /**
