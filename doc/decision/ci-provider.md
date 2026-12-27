@@ -102,7 +102,7 @@ What stays on GitHub's machines:
   because a release reads nothing a branch can write.
   The job that signs every archive holds `id-token: write` and `attestations: write`
   and stays on GitHub's `ubuntu-latest`,
-  under "a job that holds a secret" below.
+  as every job that holds a secret does.
 - A job that holds a secret,
   until the owner has said that the secret may go there.
   The quick checks hold the list of the string scanner.

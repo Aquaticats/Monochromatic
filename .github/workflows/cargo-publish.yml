@@ -387,7 +387,7 @@ jobs:
   # built: a build that links but cannot start, reports another version than Cargo.toml, or is damaged by packaging fails
   # here. A dry run builds and verifies every target too; the release stays behind !inputs.dry-run. The build holds
   # `contents: read` alone and names no secret, so it may run on a Namespace machine (doc/decision/ci-provider.md); the
-  # signing is a job of its own on GitHub's machines (attest-binary below). Every archive is built with the nightly
+  # signing is a job of its own on GitHub's machines, attest-binary. Every archive is built with the nightly
   # chromapm.lock.json names (the owner on 2026-11-15: "Everything nightly.").
   # The source package of a library is one more entry (`sourcePackage`): cargo packs it, nothing is compiled and nothing is
   # run, so the steps of a compile are left out for it.
@@ -513,11 +513,12 @@ jobs:
   # The attestation binds each archive's sha256 to this workflow run. It stays on GitHub's `ubuntu-latest`: it holds
   # `id-token: write` and `attestations: write`, which a Namespace machine does not get, and it names no secret. The
   # archive's transit (upload-artifact, download-artifact, gh release create) keeps its bytes, so the digest still matches
-  # when a consumer downloads it from the release and runs `gh attestation verify`. It does not run in a dry run, as the
-  # step it replaces did not; the release jobs require its success in a real release that has archives.
+  # when a consumer downloads it from the release and runs `gh attestation verify`. It does not run in a dry run. It signs
+  # what was built when a build of another crate or target failed, so that failure stops only the release that misses an
+  # archive. The release jobs require its success in a real release that has archives.
   attest-binary:
     needs: [detect, build-binary]
-    if: ${{ !cancelled() && !inputs.dry-run && needs.detect.result == 'success' && needs.detect.outputs.build_binaries != '[]' && needs.build-binary.result == 'success' }}
+    if: ${{ !cancelled() && !inputs.dry-run && needs.detect.result == 'success' && needs.detect.outputs.build_binaries != '[]' && (needs.build-binary.result == 'success' || needs.build-binary.result == 'failure') }}
     runs-on: ubuntu-latest
     # One download and one attestation of a handful of archives; no run of it is measured, and the release job's longest
     # measured run is 1 minute.
@@ -617,7 +618,7 @@ jobs:
   # the merge on a throwaway branch and deletes the trial branches. A push this job's token makes starts no workflow.
   merge-release:
     needs: [detect, detection-result, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed, create-release, create-release-alpha]
-    if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/release/') && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]' || needs.attest-binary.result == 'success') }}
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/release/') }}
     runs-on: ubuntu-latest
     # A few API calls after the setup the detect job does, whose longest measured run was 1.8 minutes.
     timeout-minutes: 10

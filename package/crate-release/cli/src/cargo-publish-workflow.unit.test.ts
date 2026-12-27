@@ -305,12 +305,11 @@ function signingJobOf(): JobBlock {
 }
 
 /**
- The job ids that release or merge, which have to wait for the signing.
+ The job ids that create a release, which have to wait for the signing.
  */
 const releaseJobIds: readonly string[] = [
   'create-release',
   'create-release-alpha',
-  'merge-release',
 ];
 
 await describe({
@@ -440,7 +439,34 @@ await describe({
       },
     }),
     it({
-      name: 'makes every release job and the merge wait for the signing in a real release with archives',
+      name: 'signs the archives that were built when the build of another crate failed',
+      fn: async () => {
+        /**
+         When the archives are signed.
+         */
+        const condition = conditionOf(signingJobOf());
+        expect(condition).toContain("needs.build-binary.result == 'success'");
+        expect(condition).toContain("needs.build-binary.result == 'failure'");
+      },
+    }),
+    it({
+      name: 'lets the merge job run after a failed signing, so that it says why nothing is merged',
+      fn: async () => {
+        /**
+         The job that merges the version bump.
+         */
+        const mergeJob = jobOf('merge-release');
+        /**
+         The job that attests the archives.
+         */
+        const signingJob = signingJobOf();
+        expect(needsOf(mergeJob)).toContain(signingJob.id);
+        expect(conditionOf(mergeJob)
+          .includes(`needs.${signingJob.id}.result`)).toBe(false);
+      },
+    }),
+    it({
+      name: 'makes every release job wait for the signing in a real release with archives',
       fn: async () => {
         /**
          The job that attests the archives.
@@ -448,7 +474,7 @@ await describe({
         const signingJob = signingJobOf();
         for (const id of releaseJobIds) {
           /**
-           The release or merge job.
+           The release job.
            */
           const job = jobOf(id);
           expect(needsOf(job)).toContain(signingJob.id);
