@@ -195,6 +195,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     'fuzz',
     'pants --no-pantsd export-codegen //package/<category>/<name>:<target> (for each task the log of the check step names; run for a run_shell_command target)',
   ],
+  [
+    'guard-inspections',
+    'node package/monorepo-task/core-exec/src/ci-push-checks-guard-inspections-run.ts',
+  ],
 ],);
 
 //endregion The commands written here
