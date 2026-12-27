@@ -108,7 +108,6 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 /// What `doctor` says of the copies adds set aside.
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::doctor_set_aside_clones_report;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_entries_below_an_unmounted_clone::kept_slot_entries_doctor_report;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_entries_below_an_unmounted_clone::kept_slot_entries_doctor_report;
 use std::path::{
     Path,
     PathBuf,
