@@ -1,6 +1,6 @@
 # Configuration Management
 
-**Priority**:
+Priority:
 Low
 
 ## 1. Objectives
