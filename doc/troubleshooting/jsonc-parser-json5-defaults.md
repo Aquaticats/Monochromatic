@@ -824,24 +824,24 @@ Tradeoffs:
 
 ## What does not work
 
-- **`ParseOptions::default()` as the CST examples use it.**
+- `ParseOptions::default()` as the CST examples use it.
   It accepts unquoted and numeric names,
   single quotes,
   hexadecimal and unary-plus numbers,
   and missing commas ("Accepted only by default options").
-- **The rustdoc's "Parse Strictly as JSON" recipe for JSONC files.**
+- The rustdoc's "Parse Strictly as JSON" recipe for JSONC files.
   It rejects trailing commas (`{ "a": 1, }`),
   which JSONC files such as `tsconfig.json` use,
   and through `CstRootNode::parse` it still accepts comments.
-- **Relying on any `allow_*` option to reject scalar or empty documents.**
+- Relying on any `allow_*` option to reject scalar or empty documents.
   `42`,
   `""`,
   and comment-only input parse under every option set.
-- **Comparing `to_serde_value()` results with `==`.**
+- Comparing `to_serde_value()` results with `==`.
   `serde-eq a` wrote `1` over `1.0`.
-- **Comparing every number with `as_f64`.**
+- Comparing every number with `as_f64`.
   `f64-only big int` skipped a real change from `9007199254740993` to `9007199254740992`.
-- **Calling `set_value` with an equal object to "refresh" a value.**
+- Calling `set_value` with an equal object to "refresh" a value.
   `unguarded object` dropped the `// keep` comment inside it.
 
 ## Upstream filing decision
@@ -903,7 +903,7 @@ do not file.
 Constraint 1 fails for every item,
 and constraint 5 fails for a default change.
 
-1.  **Upstream's fault:**
+1.  Upstream's fault:
     no.
     The defaults are documented behavior (`src/parse_to_ast.rs:49-80`,
      `src/lib.rs:99-102`);
@@ -911,16 +911,16 @@ and constraint 5 fails for a default change.
      scalar roots are valid JSON.
     Only the crates.io description is terse,
      and that is wording the README and crate docs already correct.
-2.  **Upstream can fix it:**
+2.  Upstream can fix it:
     yes,
      technically:
      changing defaults,
      the description,
      or adding an equality short-circuit to `set_value` is possible.
-3.  **Supported use case:**
+3.  Supported use case:
     yes.
     CST editing and strict parsing are both documented.
-4.  **Contribution welcome:**
+4.  Contribution welcome:
     yes.
     The repository has no `CONTRIBUTING.md`,
      no issue or pull request templates,
@@ -930,13 +930,13 @@ and constraint 5 fails for a default change.
      and `workflows/`;
      the community profile API reports `contributing: null`);
      no ban was found.
-5.  **Likely to fix:**
+5.  Likely to fix:
     no for stricter defaults:
      the maintainer's direct guidance in jsonc-morph#7 is to opt in to strictness,
      and #38 led to more loose syntax,
      not less.
     No signal either way for the description.
-6.  **Prototype:**
+6.  Prototype:
     not triggered,
      because constraints 1 and 5 fail.
 
@@ -971,35 +971,35 @@ and that judgement can follow the person to other projects.
 An agent-written report judged low-effort is the case those systems exist for;
 the reproduction and source trace lower that risk and do not remove it.
 
-1.  **Upstream's fault:**
+1.  Upstream's fault:
     yes.
     This is behavior:
      `scan_handling_comments` captures comment tokens before the only `allow_comments` check
      (`src/parse_to_ast.rs:181-183` against `:211-214`),
      while the documented option (`src/parse_to_ast.rs:52-53`) has no exception
      and the other parser implementation enforces it (`src/parser.rs:70-78`).
-2.  **Upstream can fix it:**
+2.  Upstream can fix it:
     yes;
     "Prototype fix" adds the check to the `AsTokens` arm.
-3.  **Supported use case:**
+3.  Supported use case:
     yes.
     `CstRootNode::parse` takes `ParseOptions`,
      the crate docs present every-option-false as strict JSON (`src/lib.rs:99-121`),
      and `src/cst/mod.rs:4792-4805` already tests another strict option (`allow_missing_commas`) through the CST.
-4.  **Contribution welcome:**
+4.  Contribution welcome:
     yes;
     same evidence as the "Loose defaults" item:
      no contributing guide,
      templates,
      or AI policy,
      so no ban was found.
-5.  **Likely to fix:**
+5.  Likely to fix:
     yes.
     [#84][jsonc-84],
      the same class for `allow_missing_commas`,
      was reported on 2026-07-25 and fixed by the maintainer in #87,
      which merged and shipped as 0.33.1 on 2026-07-26.
-6.  **Prototype:**
+6.  Prototype:
     yes;
     see "Prototype fix".
 

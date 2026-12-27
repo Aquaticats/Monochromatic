@@ -136,11 +136,9 @@ and CMake follows its documented refusal.
 Versions under test:
 
 - CMake 4.5.2 (`/usr/bin/cmake`),
-  CMake v4.5.2 source commit
-  `0bca5ed0ddac81c0201c8ff9979e495cf16c7ca0`.
+  CMake v4.5.2 source commit `0bca5ed0ddac81c0201c8ff9979e495cf16c7ca0`.
 - `cmake` crate 0.1.58,
-  crates.io source commit
-  `63190697197b34e5e5cd3cabf17da4fcab348bef`.
+  crates.io source commit `63190697197b34e5e5cd3cabf17da4fcab348bef`.
 - `opusic-sys` 0.7.9 (the dependency of `package/music-player/desktop-app`)
   built with real CMake in a scratch Cargo build directory.
 - The repository's filling test
@@ -164,22 +162,18 @@ Fails:
 - removing `b/CMakeFiles` while keeping `b/CMakeCache.txt`;
 - a Cargo build script whose `OUT_DIR/build` was copied from another workspace path and whose
   environment variable changed,
-  as the repository's failing filling control reproduced with
-  `opusic-sys`-style CMake invocation.
+  as the repository's failing filling control reproduced with `opusic-sys`-style CMake invocation.
 
 Works:
 
 - removing only `b/CMakeCache.txt`,
   then `cmake -S src -B b` and `cmake --build b` succeeds;
   `CMakeFiles` and existing built artifacts stay and the library is still there;
-- the repository's filling control builds the fixture's dependency with real CMake in the source
-  build directory,
+- the repository's filling control builds the fixture's dependency with real CMake in the source build directory,
   fills the copy,
-  checks Cargo reports `Fresh cmake-dependency` with the copy's
-  build directory,
+  checks Cargo reports `Fresh cmake-dependency` with the copy's build directory,
   then changes `TEST_CMAKE_FLAG` and builds again;
-  before the fix it failed with
-  the exact CMake error in `Symptom` and after the fix it passes;
+  before the fix it failed with the exact CMake error in `Symptom` and after the fix it passes;
 - a CMake cache at the same path that names its own folder stays,
   a file named `CMakeCache.txt` with no `CMAKE_CACHEFILE_DIR` entry stays,
   and an unreadable or unremovable cache stays with one warning line in the job's log.
@@ -192,8 +186,7 @@ The failing run is `keep/first-failing-test-cmake.log` and the passing run is
 At the boundary of a copied Cargo build directory:
 
 - Remove `CMakeCache.txt` from the copy before CMake runs there,
-  leaving `CMakeFiles` and built
-  artifacts in place.
+  leaving `CMakeFiles` and built artifacts in place.
   This is what the repository's tree clone now does for every `CMakeCache.txt` it places whose
   recorded directory is not the folder holding it in the copy.
   Tradeoff:
@@ -213,18 +206,15 @@ At the boundary of a copied Cargo build directory:
   `CMAKE_CACHEFILE_DIR` naming the source path and CMake still refuses.
 - Copying a CMake build tree with `cp -a`,
   a CoW clone,
-  or a filesystem snapshot does not rewrite
-  the recorded path;
+  or a filesystem snapshot does not rewrite the recorded path;
   CMake rejects it on the next configure.
 - A build directory already inside `target/`,
   carried by a worktree copy,
   a Btrfs or ZFS snapshot,
   or staged by the add,
   is not walked by the clone's file pass,
-  so this check does not mend that
-  route.
-- Other build tools leave path-bearing state too (for example autotools `config.status` and
-  `Makefile`,
+  so this check does not mend that route.
+- Other build tools leave path-bearing state too (for example autotools `config.status` and `Makefile`,
   Meson's `meson-private` files);
   this place can only remove the CMake cache it can
   identify by its own content during the clone and does not walk or rewrite them.
@@ -233,33 +223,27 @@ At the boundary of a copied Cargo build directory:
 
 Nothing is filed upstream:
 both CMake and the `cmake` crate do as documented.
-CMake documents `CMAKE_CACHEFILE_DIR` as internal and deliberately refuses a cache whose recorded
-directory differs;
+CMake documents `CMAKE_CACHEFILE_DIR` as internal and deliberately refuses a cache whose recorded directory differs;
 the `cmake` crate documents that `always_configure` defaults to true and its
 `maybe_clear` only handles a changed source directory,
 not a copied output directory.
 The remedy belongs at the copying boundary,
-where this repository removes the stale cache from
-the copy.
+where this repository removes the stale cache from the copy.
 
 The six-constraint check for an upstream report:
 
 1. Is it really upstream's fault?
    No. CMake's refusal is its documented copy check,
-   and the
-   `cmake` crate's clearing rule is source-directory-only by its own code and comments.
+   and the `cmake` crate's clearing rule is source-directory-only by its own code and comments.
 2. Can upstream fix it?
    They could add a build-directory cache check,
-   but the documented behavior
-   is intentional and our consumer-side copy knows the old path.
+   but the documented behavior is intentional and our consumer-side copy knows the old path.
 3. Are they supporting this use case?
    CMake explicitly does not support moving a cache;
-   the
-   `cmake` crate's comment names source changes only.
+   the `cmake` crate's comment names source changes only.
 4. Would they welcome a contribution?
    No filing is made;
-   no policy search needed for an
-   intentional boundary.
+   no policy search needed for an intentional boundary.
 5. Will they fix it?
    Both implementations match their documentation;
    no behavior defect to report.

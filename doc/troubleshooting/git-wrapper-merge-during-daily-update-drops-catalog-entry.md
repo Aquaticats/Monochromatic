@@ -412,11 +412,9 @@ but the daily update's existing lock already names the live writer and needs no 
 The source adds one correction to that proposal:
 a fast-forward merge of the default and `--no-ff` shapes is forwarded to native Git by
 `merge_isolation_round.rs` before the isolated apply runs,
-so the lock is read on that path too and the fast-forward is saved on a side ref as the same
-record;
+so the lock is read on that path too and the fast-forward is saved on a side ref as the same record;
 recovery does not install that record while the run lock lives either.
-The lock path is `DAILY_UPDATE_LOCK_FILE` of
-`package/monorepo-task/core-exec/src/cache-folder-paths.ts`,
+The lock path is `DAILY_UPDATE_LOCK_FILE` of `package/monorepo-task/core-exec/src/cache-folder-paths.ts`,
 its holder is tested with the crate's process probe,
 and a lock naming no live process holds nothing,
 which is the daily update's own `takeRunLock` rule.
@@ -426,8 +424,7 @@ which is the daily update's own `takeRunLock` rule.
 - The wrapper reads `.cache/chromapm-daily-update.lock` under the checkout root before writing a merge:
   a live holder makes the merge save its commit on `refs/cli-git/kept/<n>`,
   exit 0,
-  and state in its line that
-  the daily update holds the run lock and the merge does not wait for it.
+  and state in its line that the daily update holds the run lock and the merge does not wait for it.
 - A fast-forward merge,
   which native Git would otherwise run,
   takes the same save path while the lock lives.
@@ -441,8 +438,7 @@ which is the daily update's own `takeRunLock` rule.
   the update's stale catalog write,
   a recovery while the lock lives,
   and the recovery after the lock is released;
-  it failed before the fix (`Forward { notice: None }`)
-  and passes after.
+  it failed before the fix (`Forward { notice: None }`) and passes after.
 - The fix was checked,
   linted with Clippy and tested on a rented Beam machine (crate check,
   Clippy,

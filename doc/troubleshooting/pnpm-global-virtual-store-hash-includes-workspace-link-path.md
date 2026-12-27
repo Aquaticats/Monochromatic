@@ -86,12 +86,9 @@ The workspace `link:` overrides (`proper-lockfile`,
 `node-domexception`,
 `@ungap/structured-clone`) resolve under
 that checkout's `package/pnpm-override`,
-so each checkout's graph contains
-a different `link:` node identity.
-`GvsHasher::suffix` hashes that graph at
-[`graph_hash.rs:372-388`][graph-suffix] and formats
-`<name>/<version>/<hash>` with
-[`global_virtual_store_path.rs:236-239`][gvs-format].
+so each checkout's graph contains a different `link:` node identity.
+`GvsHasher::suffix` hashes that graph at [`graph_hash.rs:372-388`][graph-suffix] and formats
+`<name>/<version>/<hash>` with [`global_virtual_store_path.rs:236-239`][gvs-format].
 
 This is pnpm's modeled identity for an external link,
 not a random or timestamped value.
@@ -102,12 +99,10 @@ one for every distinct resolved link path.
 
 Version under test:
 pnpm `12.29.0`,
-tag `v12.29.0` at
-`cff245c75d3edaa1f49a7bf036d6289e9848f7c9`.
+tag `v12.29.0` at `cff245c75d3edaa1f49a7bf036d6289e9848f7c9`.
 
 On 2026-12-19 at 00:55 (-05:00),
-four slots for
-`@earendil-works/pi-coding-agent@1.10.0` were inspected under
+four slots for `@earendil-works/pi-coding-agent@1.10.0` were inspected under
 `~/.local/share/pnpm/store/v11/links/@earendil-works/pi-coding-agent/1.10.0/`:
 `4a9ea67a...`,
 `c3d73f5c...`,
@@ -115,19 +110,15 @@ four slots for
 Each had the same `package.json` and `dist/index.js` hashes,
 and each had a `node_modules/proper-lockfile` symlink to a different checkout's
 `package/pnpm-override/shim-proper-lockfile`.
-The test fixtures in
-`package/monorepo-task/pants-build/src/generator.unit.test.ts`
+The test fixtures in `package/monorepo-task/pants-build/src/generator.unit.test.ts`
 write two checkouts whose links point at two synthetic hash folders;
-the new test fails on the old generator and now produces identical
-`sandbox-deps.json` files.
+the new test fails on the old generator and now produces identical `sandbox-deps.json` files.
 
 ## Verified workarounds
 
-The repository's generator now records only lockfile-decided data in
-`sandbox-deps.json`:
+The repository's generator now records only lockfile-decided data in `sandbox-deps.json`:
 for each importer direct dependency,
-a `workspace` entry stores its target path and a `store` entry stores its
-lockfile version,
+a `workspace` entry stores its target path and a `store` entry stores its lockfile version,
 never the hash folder or a package bin map.
 `sandbox-setup.ts` resolves the installed slot when a sandbox task starts,
 by following the links of the checkout's own `node_modules`,
@@ -147,10 +138,8 @@ and a package the checkout's own install does not have is left out and named.
   ([why the entries stay](pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)),
   and the first slot whose workspace links resolve can lead into another checkout.
   The setup did that until 2026-12-25.
-- Making the writer depend on installed `node_modules` fails in the Git wrapper's
-  merge scratch folder,
-  which has no installed packages and reports
-  `cannot find installed @fastly/cli@17.2.0`.
+- Making the writer depend on installed `node_modules` fails in the Git wrapper's merge scratch folder,
+  which has no installed packages and reports `cannot find installed @fastly/cli@17.2.0`.
 
 ## Upstream filing decision
 

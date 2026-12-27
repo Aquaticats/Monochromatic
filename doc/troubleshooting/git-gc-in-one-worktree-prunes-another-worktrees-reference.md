@@ -293,7 +293,7 @@ that holds only for maintenance in the worktree that owns the reference.
 Nothing was filed,
 and none of the six constraints is left "not yet" without a reason.
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    Behaviour,
    not wording:
    `other_head_refs` collects only `HEAD`,
@@ -302,23 +302,23 @@ and none of the six constraints is left "not yet" without a reason.
    The omission is consistent,
    and the documentation never claims otherwise,
    so this is a design edge rather than a defect to report.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes in principle:
    a walk of every worktree's per-worktree refs in `other_head_refs` would do it,
    at the cost of reading every registration on every prune.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    No statement either way:
    no test,
    example or documentation covers
    "keep a commit alive on a per-worktree reference from another worktree's maintenance".
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Not established.
    git/git's `Documentation/SubmittingPatches` expects patches on the mailing list,
    from a real identity,
    with discussion before a feature,
    and the project is famously conservative about the reachability walk.
    A report from this session would need a mailing-list thread we cannot run here.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    No signal either way:
    no search of the list archive or the tracker was run,
    because by 1 and 3 there is no claim of breakage to make.
@@ -329,7 +329,7 @@ and none of the six constraints is left "not yet" without a reason.
    both answer `[]` by construction;
    the project's tracker is its mailing list,
    which this session did not search.
-6. **Have we prototyped a minimal fix?**
+6. Have we prototyped a minimal fix?
    No.
    The consumer-side fix is the one this repository needed and it is landed in the wrapper
    (a common reference before any removal,

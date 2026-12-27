@@ -280,23 +280,23 @@ Whether a registered extension caused that report is unknown:
 the reporter named no such app,
 and macOS keeps these files elsewhere.
 
-1.  **Upstream's fault:**
+1.  Upstream's fault:
     yes.
     KDE's file uses Chromium's documented mechanism,
     and Helium promises no such request.
-2.  **Can upstream fix it:**
+2.  Can upstream fix it:
     yes,
     in the block of step 5.
-3.  **Supported use:**
+3.  Supported use:
     yes,
     it is a promise on the front page.
-4.  **Contributions welcome:**
+4.  Contributions welcome:
     not from an agent.
     The issue forms also threaten a permanent ban for duplicates,
     and non-trivial changes need a confirmed issue first.
-5.  **Likely to be fixed:**
+5.  Likely to be fixed:
     the last comment on issue 235 points that way.
-6.  **Prototype:**
+6.  Prototype:
     none.
     The fourth constraint already fails,
     and testing one means building Chromium.

@@ -65,7 +65,7 @@ fi
 This record's first version quoted the same step up to the `make`,
 and ruled the link out on that quotation:
 
-> **Replacing `/usr/sbin/sshd`.**
+> Replacing `/usr/sbin/sshd`.
 > That line comes after `make install`,
 > and `make install` never ran on either machine that died,
 > so the listener the machine's own SSH depends on was untouched.
@@ -139,36 +139,40 @@ so a machine prepared this way cannot be recovered by restarting `ssh.service` e
 
 ## What was ruled out, and what stands
 
-- **The preparation's other steps.**
-  The same preparation without the OpenSSH step ran a whole suite of the executable's target on a fresh machine,
-  end to end,
-  with SSH streaming its log the whole time.
-  Two machines reached the OpenSSH step and died there.
-  Two others never reached it and ran their whole suite.
-  That still holds:
-  it names the step,
-  and the step names the link.
-- **`make` itself,
-  and `make install`.**
-  Neither writes what the machine's own SSH reads.
-  The release's `all` target is its own programs and manual pages
-  (`Makefile.in`,
-  `all: $(CONFIGFILES) $(MANPAGES) $(TARGETS)`),
-  and its install targets write under the prefix the configure line named,
-  with one exception the mend removes:
-  `install-files` also makes the compiled-in privilege separation directory,
-  which was `/var/empty` for the withdrawn step,
-  and that directory is measured to have appeared on the machine.
-  Measured on 2026-12-01 with a build of this release:
-  the sizes and modification times of `/usr/bin/ssh`,
-  `/usr/sbin/sshd` and every entry of `/etc/ssh` were identical before and after `make install-nokeys`,
-  and the release's own `ssh-keygen -A` writes its host keys into its own prefix,
-  not into `/etc/ssh`.
-- **A provider incident alone.**
-  In the same window the provider's API answered `500: Internal server error` once,
-  and a `curl` of a GitHub release answered `curl: (22) ... 618`.
-  That is not this:
-  the machine of this round reproduced the reset with the provider answering normally.
+### The preparation's other steps
+
+The same preparation without the OpenSSH step ran a whole suite of the executable's target on a fresh machine,
+end to end,
+with SSH streaming its log the whole time.
+Two machines reached the OpenSSH step and died there.
+Two others never reached it and ran their whole suite.
+That still holds:
+it names the step,
+and the step names the link.
+
+### `make` itself, and `make install`
+
+Neither writes what the machine's own SSH reads.
+The release's `all` target is its own programs and manual pages
+(`Makefile.in`,
+`all: $(CONFIGFILES) $(MANPAGES) $(TARGETS)`),
+and its install targets write under the prefix the configure line named,
+with one exception the mend removes:
+`install-files` also makes the compiled-in privilege separation directory,
+which was `/var/empty` for the withdrawn step,
+and that directory is measured to have appeared on the machine.
+Measured on 2026-12-01 with a build of this release:
+the sizes and modification times of `/usr/bin/ssh`,
+`/usr/sbin/sshd` and every entry of `/etc/ssh` were identical before and after `make install-nokeys`,
+and the release's own `ssh-keygen -A` writes its host keys into its own prefix,
+not into `/etc/ssh`.
+
+### A provider incident alone
+
+In the same window the provider's API answered `500: Internal server error` once,
+and a `curl` of a GitHub release answered `curl: (22) ... 618`.
+That is not this:
+the machine of this round reproduced the reset with the provider answering normally.
 
 ## The mend
 
@@ -231,7 +235,8 @@ Measured on 2026-12-01 on one `c3-16-flex` machine
 8 vCPUs,
 16 GiB) this round made.
 
-**The reproduction.**
+### The reproduction
+
 The withdrawn step was run on the machine,
 line for line as `64900dfe48` produced it,
 with each step's own state written beside it.
@@ -248,7 +253,8 @@ the machine answered no banner for the whole minute that followed,
 with `ssh.socket` and `ssh.service` both `active` and both listening,
 and one `sshd[<pid>]: -R not supported here` line per connection in the journal.
 
-**The way back.**
+### The way back
+
 A detached job restored the machine's own SSH after a fixed delay:
 `/etc/ssh` whole,
 `/etc/default/ssh`,
@@ -262,8 +268,8 @@ with a 90 second and a 150 second delay,
 and both times the connection came back by itself at the delay,
 and the banner with it.
 
-**The mended preparation,
-on the machine.**
+### The mended preparation, on the machine
+
 A state record of what the machine's own SSH reads,
 taken before and after a preparation that built the release into `/opt/openssh`,
 is identical in every line:
@@ -278,14 +284,16 @@ and the two units' active state.
 which the withdrawn step's `make install` created,
 was absent afterwards.
 
-**The four controls.**
+### The four controls
+
 `native:rented:test:binary` with the filter `ssh_terminal::` passed all four on the machine:
 
 ```text
      Summary [   2.182s] 4 tests run: 4 passed, 1449 skipped
 ```
 
-**A second connection after the preparation.**
+### A second connection after the preparation
+
 The call that ran those four controls is itself an SSH connection opened after the preparation ended,
 and the next `mvm exec` answered too.
 

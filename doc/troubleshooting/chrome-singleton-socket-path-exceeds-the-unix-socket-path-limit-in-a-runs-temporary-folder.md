@@ -368,24 +368,24 @@ and constraints 1 and 2 already read no.
 it holds no Chromium entry,
 so no exemption applies.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No.
     `sun_path` is the platform's socket address and Chrome's check reports the length clearly before `bind`.
     A temporary folder of 203 bytes is the path this repository handed Chrome.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     It could move the socket out of the temporary folder or shorten the folder name,
     but the code puts the socket in a sticky temporary folder to protect a profile from another session,
     so a fix changes a security property and is not needed for this use case.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     No documented use case puts a 200-byte temporary folder under Chrome.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not assessed;
     constraints 1 and 2 already read no,
     and no filing is proposed.
-5.  **Would they likely fix it?**
+5.  Would they likely fix it?
     No signal;
     the searches on 2026-12-18 found no Chromium issue or change for this failure.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
     Not for Chromium.
     The fix belongs at our boundary and is built and tested there.
     The automatic prototype condition does not hold because constraints 1 and 2 read no.

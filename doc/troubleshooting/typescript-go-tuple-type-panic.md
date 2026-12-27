@@ -579,13 +579,13 @@ is about not adopting project references and does not apply.
 The six constraints are still walked so a future session can act if that instruction changes,
 and no fileable draft is kept.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes.
      The panic is raised inside `internal/api`,
      in upstream's own serialization of a type response,
      from an unchecked assertion in `internal/checker`.
      No consumer input can be malformed enough to make an unchecked cast the correct behavior.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
      and cheaply.
      The serializer needs to establish tuple data before asserting it,
@@ -593,22 +593,22 @@ and no fileable draft is kept.
      That is a guard in one branch of `newTypeResponse`,
      plus whatever exported helper the `api` package needs,
      since `Type.data` is unexported.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
      The whole `internal/api` package exists to serve external consumers such as tsgolint,
      and `newTypeResponse` is on that path.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not checked.
      `CONTRIBUTING.md`,
      issue templates and AI-assistance policy in `microsoft/typescript-go` were not read,
      because the filing decision was already settled by the standing instruction.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not checked.
      The upstream tracker was not searched for a duplicate,
      for the same reason.
      Any future session acting on this must run that search first,
      since a duplicate report is itself an incident.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
     No. Not attempted,
      because constraints 4 and 5 were deliberately left unevaluated and the prototype exists to make a filing credible.
 

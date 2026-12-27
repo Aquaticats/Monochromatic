@@ -192,23 +192,23 @@ Nothing was filed or commented.
 
 Walking the six constraints:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes.
     The generated JNI Kotlin reads the handle without checking destruction
     and frees on `destroy()` without waiting for running calls.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     [The patch](uniffi-jni-closed-object-refuses-calls.patch) is a small generator change.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     The generator emits `close()` and documents concurrent calls in `Class.kt`'s header comments.
-4.  **Would the repository welcome our contribution?**
+4.  Would the repository welcome our contribution?
     Issue #3034 and PR #3083 discuss the same family of faults.
     The contribution guide welcomes help.
     The draft discloses AI help.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     #3083 is open for the JNA generator;
     no JNI issue was found.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes.
     [The patch](uniffi-jni-closed-object-refuses-calls.patch) is the prototype;
     its tests fail without it and pass with it,

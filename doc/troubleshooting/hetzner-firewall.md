@@ -818,22 +818,22 @@ Searches across open and closed `syncthing/syncthing` and
 consumer firewall CIDRs drifting after the repository moved.
 `syncthing/apt-web#31` concerned an upstream Kubernetes outage and is not a duplicate.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
    No.
   Syncthing publishes a stable hostname,
   and Hetzner accepts the IP/CIDR rules it documents.
   This repository incorrectly modeled a movable host as static Oracle provider ranges.
-- **Can upstream fix it?**
+- Can upstream fix it?
    No upstream change is needed.
   The consumer must refresh hostname destinations before sending CIDRs to hcloud.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
    Syncthing supports its APT hostname,
   and hcloud supports IP/CIDR firewall destinations,
   but neither promises that Syncthing will remain in one provider's ranges.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
    `syncthing/apt-web` has no contribution policy or issue template prohibiting outside or AI-assisted reports,
   but that does not make a consumer configuration bug upstream.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   Yes,
   at the consumer boundary.
   Commit `7fab53e54` captured the prototype,
@@ -859,17 +859,17 @@ No upstream issue,
 comment,
 or draft is proposed for any of the eight incidents.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   Hetzner's firewall enforces its documented limits and accepts IP/CIDR rules;
   each incident is a consumer configuration or operational boundary.
-- **Can upstream fix it?**
+- Can upstream fix it?
   No upstream change is needed;
   the consumer-side configuration and its audit trail cover the failures.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes;
   Hetzner documents arbitrary protocols and IP/CIDR rules on its firewall.
-- **Have we prototyped a minimal compatible fix?**
+- Have we prototyped a minimal compatible fix?
   The consumer-side fixes and their measurements are recorded in each Bug section;
   the hcloud provider fixes nothing upstream because the rule model is intentional.
 

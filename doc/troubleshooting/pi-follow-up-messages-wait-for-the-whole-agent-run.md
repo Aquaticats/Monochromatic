@@ -195,8 +195,7 @@ the poke always arrived.
 
 Versions:
 `@earendil-works/pi-coding-agent` 1.6.0 and `@earendil-works/pi-agent-core` 1.6.0,
-read from the pnpm store paths the running `pi` resolves through
-`package/advisor/core/node_modules/.bin/pi`;
+read from the pnpm store paths the running `pi` resolves through `package/advisor/core/node_modules/.bin/pi`;
 bash-poke at commit `049d4f1320`.
 
 Evidence collection,

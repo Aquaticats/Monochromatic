@@ -77,8 +77,7 @@ so the mend keeps quiet `SecItemUpdate` alone and has no delete-and-add fallback
 
 The temporary trial workflow ran its last run as `51956959718` before deletion.
 macOS 26.7.5 (Tahoe) and the Sequoia runner,
-Apple Security source tag `Security-61901.0.87.0.1` commit
-`db15acbe6a7f257a859ad9a3bb86097bfe0679d9`.
+Apple Security source tag `Security-61901.0.87.0.1` commit `db15acbe6a7f257a859ad9a3bb86097bfe0679d9`.
 
 A Swift/Rust FFI probe split into two ad-hoc signed app bundles `Probe.app`
 in separate folders made one generic-password item as `probe_a`,

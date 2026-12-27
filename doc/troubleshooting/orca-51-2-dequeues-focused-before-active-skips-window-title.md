@@ -2,8 +2,7 @@
 
 ## Symptom
 
-A `--screen-reader orca` session hosting
-`zenity --question --title "Question dialogue" --text "Hello?"`
+A `--screen-reader orca` session hosting `zenity --question --title "Question dialogue" --text "Hello?"`
 sometimes records this speech transcript:
 
 ```text
@@ -17,8 +16,7 @@ The dialog title `Question dialogue` is absent,
 and the kept Orca debug log has no `SPEECH OUTPUT: 'Question dialogue dialog'` line.
 The transcript differs from the dead-source failure in
 [`gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md`](gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md):
-the dialog's active event resolves to a live `[dialog: 'Question dialogue']`
-object and receives `HIGHEST` priority,
+the dialog's active event resolves to a live `[dialog: 'Question dialogue']` object and receives `HIGHEST` priority,
 so the accessible object existed before Orca received the event.
 
 The failure appeared in the full `verify.container` run on 2026-12-22
@@ -103,8 +101,7 @@ The dequeue callback removes the focused event before the active event is queued
             priority, counter, event = self._event_queue.get_nowait()
 ```
 
-Processing the focused event reaches
-Orca's `_on_focused_changed`
+Processing the focused event reaches Orca's `_on_focused_changed`
 (`/usr/lib/python3.14/site-packages/orca/scripts/default.py:729-755`),
 which calls `set_locus_of_focus`
 (`/usr/lib/python3.14/site-packages/orca/scripts/default.py:754`).
@@ -196,16 +193,14 @@ log `/home/user/temp/agent/orca-verify.container.log`,
 failed the GTK 4 dialog test with the same missing-title transcript.
 
 Working catalog:
-with the test fixture
-`package/nested-wayland-session/cli/tests/fixtures/gtk4_question_dialog.py`,
+with the test fixture `package/nested-wayland-session/cli/tests/fixtures/gtk4_question_dialog.py`,
 the dialog keeps both buttons unfocusable until `notify::is-active`,
 then makes them focusable and focuses Yes.
 The active event is emitted before the focused event,
 so Orca queues the active event first and speaks the title before the button.
 One debug-logged probe and four pairs of concurrent probe sessions
 (eight paired sessions,
-two at a time in the 2 CPU container)
-all contained both `Question%20dialogue%20dialog` and `Yes%20button`.
+two at a time in the 2 CPU container) all contained both `Question%20dialogue%20dialog` and `Yes%20button`.
 The debug-logged probe log shows the active event queued before the focused event:
 
 ```text
@@ -222,13 +217,11 @@ The focused GTK 4 dialog test passed alone with the fixture as its hosted client
 
 ### Focus the GTK 4 fixture button after window activation
 
-`package/nested-wayland-session/cli/tests/fixtures/gtk4_question_dialog.py`
-creates the same dialog title,
+`package/nested-wayland-session/cli/tests/fixtures/gtk4_question_dialog.py` creates the same dialog title,
 message,
 and No/Yes buttons with both buttons initially `can_focus(false)`.
 On `notify::is-active` it enables focus and calls `yes.grab_focus()`.
-`package/nested-wayland-session/cli/tests/orca_screen_reader.rs`
-hosts this fixture instead of `zenity --question`.
+`package/nested-wayland-session/cli/tests/orca_screen_reader.rs` hosts this fixture instead of `zenity --question`.
 The test still asserts the dialog title and focused Yes button are spoken,
 the accessibility tree has the focused Yes push button,
 and `Tab` moves focus to No.
@@ -241,8 +234,7 @@ the product's named-toplevel readiness wait still runs on all real applications.
 
 The candidate upstream patch in
 [`qt-quick-startup-focus-skips-orca-window-title.md`](qt-quick-startup-focus-skips-orca-window-title.md)
-makes `_on_focused_changed` set a not-yet-active frame as active with
-`notify_script=True` before setting focus.
+makes `_on_focused_changed` set a not-yet-active frame as active with `notify_script=True` before setting focus.
 It addresses the same focused-before-active queue race for GTK 4 and Qt.
 Tradeoff:
 this treats any focused object inside a not-yet-active frame as window activation,
@@ -257,8 +249,7 @@ The patch was not run in a real session because the Orca sandbox binds `/usr` re
   but Orca still dequeued the focused button event first.
 - Waiting for the dialog's accessible `active` state after sending an activated
   `xdg_toplevel.configure` and before keyboard focus:
-  a probe using that two-stage wait showed GTK did not set the AT-SPI active state before
-  `wl_keyboard.enter`;
+  a probe using that two-stage wait showed GTK did not set the AT-SPI active state before `wl_keyboard.enter`;
   the wait hit its one-second fallback and the focused event still preceded the active event.
 - Running the same test alone:
   single-session runs passed while paired sessions and the full suite failed,
@@ -276,32 +267,31 @@ so no additional filing artifact is added here.
 
 The six constraints match the recorded Qt entry:
 
-1. **Is it upstream's fault?**
+1. Is it upstream's fault?
    Yes.
    GTK and Qt emit a focused event before window activation for a startup-focused control,
    and Orca dequeues the focused event before the higher-priority active event arrives.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes.
    The candidate patch in Orca's default script handles the focused event before the active
    event and passed the recorded replay harness.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Yes.
    Orca announces window titles for GTK and Qt applications.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Yes,
    with process.
    Orca's `CONTRIBUTING.md` asks for an issue first for non-trivial changes and has no AI ban;
    the earlier check found no issue template or separate AI policy.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    Plausibly.
    No open matching issue,
    no documented won't-fix,
    and maintainers are active on the event-queue and focus paths.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+6. Have we prototyped a minimal fix compatible with their architecture?
    Yes.
    The recorded patch in the Qt document sits in Orca's existing focused-event handler
-   and moves the replay harness from `spoken=['button']` to
-   `spoken=['window title', 'button']`.
+   and moves the replay harness from `spoken=['button']` to `spoken=['window title', 'button']`.
 
 Filing is not recommended without a poster who accepts the publicity risk,
 and any posting is the poster's decision.

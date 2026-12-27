@@ -446,28 +446,28 @@ Issue [#272][issue-272] is the related feature request and confirms inverse mode
 Its full body and comments were read.
 It does not report a defect in the observed behavior.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
      No.
     IVPN's CLI says ordinary traffic circumvents VPNs in inverse mode,
      and the implementation does exactly that.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
      An interoperability warning could be added,
      but no upstream correctness defect was found.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
      Yes.
     Issue [#272][issue-272] requested selected-app-only VPN use,
      and maintainers delivered it in v3.13.1.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
      Generally yes.
     `.github/CONTRIBUTING.md`,
      the bug template,
      and the pull-request template invite focused reports and patches.
     No AI-assistance ban was found.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
      Not as a bug.
     The behavior is the feature's explicit contract,
      so changing it would defeat inverse mode.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
      Not applicable because constraint one fails.
     The required fix belongs in the consumer:
      disable the conflicting feature,

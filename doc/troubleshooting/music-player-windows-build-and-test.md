@@ -720,8 +720,7 @@ The other two tests of the file end before their feed thread drops its clone,
 so their process exits without running `shutdown`.
 - Proof:
 temporary prints with a 10 s watchdog (`keep/diag-trace-3.log`,
-  `keep/diag-trace-4.log`)
-show the whole body ending at `older:test-done`,
+  `keep/diag-trace-4.log`) show the whole body ending at `older:test-done`,
 then `service:shutdown:before-stop`,
   `worker:stop`,
   `stream:stop`,

@@ -91,7 +91,7 @@ and the order decides the answer.
 The earlier hypotheses are recorded as refuted rather than deleted,
 so nobody re-derives them:
 
-- **The in-memory summary cache colliding across scopes.**
+- The in-memory summary cache colliding across scopes.
    `summariesByProject` is addressed by `projectKey` and file name while the persistent layer uses `scopeKey`,
    which looks like a missing partition.
    It is not one.
@@ -99,11 +99,11 @@ so nobody re-derives them:
    `projectKey` is `configFileName`,
    and the `projectDigest` the memory cache validates already folds in `analysisRoot`.
    Two scopes differing only in analysis root therefore differ in `projectDigest` and cannot share an entry.
-- **The inclusion scope differing per active file.**
+- The inclusion scope differing per active file.
    `indexedSourceFileMap` admits every non-declaration program source that is not from an external library,
    plus the active file,
    so the set and its digest are the same whichever file is active.
-- **The fixed-point pass bound being exhausted.**
+- The fixed-point pass bound being exhausted.
    That throws `SemanticBridgeError`,
    which `prefer-readonly-parameter-types.ts` logs as `semantic rule failed`,
    and no run of either kind logs one.
@@ -286,24 +286,29 @@ which is what the whole mechanism buys in this workspace.
 Three ways a sweep pair has silently measured something other than the analyzer,
 each of which produced a clean-looking wrong answer before it was noticed:
 
-- **Concurrent edits to linted source.**
-   Comparing a sweep taken now against one taken hours
-   earlier attributed nine moved report locations to a plugin change,
-   when `package/config/tofu/src` had been edited twice in between by other work.
-   The tell was line numbers shifting by a constant while the message text stayed identical,
-   and `git log --since` over the named files confirmed it.
-   Both sides of a pair have to be swept against the same tree,
-   which for a historical plugin state means checking that state's plugin
-   sources into the current tree rather than reusing an old log.
-- **Committing while a sweep runs.**
-   Each package task rebuilds the plugin when its sources are stale,
-   so packages linted before and after a commit use different builds.
-   One such run reported 1880 findings where a clean run of the same commit reported 1931.
-- **Invoking the wrapper directly.**
-   `oxlint-wrapper.mjs` does not rebuild the oxlint config;
-   only the mise task's `ensureOxlintConfig()` does.
-   Probing through the wrapper after a source change silently measures the previous build,
-   which made a landed fix read as ineffective.
+### Concurrent edits to linted source
+
+Comparing a sweep taken now against one taken hours
+ earlier attributed nine moved report locations to a plugin change,
+ when `package/config/tofu/src` had been edited twice in between by other work.
+ The tell was line numbers shifting by a constant while the message text stayed identical,
+ and `git log --since` over the named files confirmed it.
+ Both sides of a pair have to be swept against the same tree,
+ which for a historical plugin state means checking that state's plugin
+ sources into the current tree rather than reusing an old log.
+
+### Committing while a sweep runs
+
+Each package task rebuilds the plugin when its sources are stale,
+ so packages linted before and after a commit use different builds.
+ One such run reported 1880 findings where a clean run of the same commit reported 1931.
+
+### Invoking the wrapper directly
+
+`oxlint-wrapper.mjs` does not rebuild the oxlint config;
+ only the mise task's `ensureOxlintConfig()` does.
+ Probing through the wrapper after a source change silently measures the previous build,
+ which made a landed fix read as ineffective.
 
 ## Verified workarounds
 

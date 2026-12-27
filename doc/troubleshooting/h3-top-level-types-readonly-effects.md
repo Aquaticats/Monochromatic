@@ -220,7 +220,7 @@ Open and closed H3 issue and pull-request searches for `source maps dist package
     and its repository policy files contain no AI-assistance ban.
     This does not override the failed fault criterion.
 5.  **Fix likelihood** Not applicable because no H3 defect is claimed.
-6.  **Compatible prototype**
+6.  Compatible prototype
     The project-side resolver fix is implemented and covered by the disposable package fixture.
     An upstream prototype is neither necessary nor appropriate because criterion 1 fails.
 

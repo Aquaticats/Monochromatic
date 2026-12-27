@@ -28,8 +28,7 @@ and `touch` and `install -m 600` in the same folder succeed.
 The `ssh-keygen` AppArmor profile allows writes only to named places:
 
 - `/etc/apparmor.d/ssh-keygen` lines 24 and 25:
-  `owner @{user_ssh_dirs}/ rw,` and
-  `owner @{user_ssh_dirs}/* rwl -> @{user_ssh_dirs}/*,`
+  `owner @{user_ssh_dirs}/ rw,` and `owner @{user_ssh_dirs}/* rwl -> @{user_ssh_dirs}/*,`
 - `/etc/apparmor.d/local/ssh-keygen` lines 2,
   4,
   6,
@@ -67,8 +66,7 @@ What works:
 
 - `touch <scratch>/probe-key/test` by the unconfined shell exits 0.
 - `install -m 600 /dev/null <scratch>/probe-key/emptykey` exits 0.
-- The probe then used the host's existing managed keypair at
-  `~/.local/share/mvm/ovh/id_ed25519`,
+- The probe then used the host's existing managed keypair at `~/.local/share/mvm/ovh/id_ed25519`,
   which the `ssh` profile grants read access to,
   and SSH through the IAP tunnel succeeded.
 
@@ -85,8 +83,7 @@ The readings are summarized in the probe record
 - Widen `/etc/apparmor.d/local/ssh-keygen` for the run's scratch key path
   and reload the profile.
   Tradeoff:
-  this is a host change that only the coordinating session may
-  make;
+  this is a host change that only the coordinating session may make;
   the run did not widen it and did not move key generation elsewhere.
 - Widen the profiles for mvm's managed key folder,
   as was done for `~/.local/share/mvm/ovh` on 2026-11-28 and for `~/.local/share/mvm/gcloud` on 2026-12-19:

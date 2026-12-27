@@ -228,16 +228,16 @@ so there is no external tracker to file against.
 
 Walking the filing constraints anyway:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No;
   there is no upstream and the stale literals are ours,
   introduced by `113633b259`.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not applicable;
   the fix landed here as `34df734099`.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   Not applicable;
   the work is already committed in this repository.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   `34df734099` corrects the three layout literals and `03ca61953c` locks every discovery branch,
   with the guard-removal experiment recorded in [Verification](#verification).

@@ -126,8 +126,8 @@ per-item success and rejects the retired `completed` token.
 whose item outcome is not established;
 it is neither failure nor necessarily a pending task or a human click.
 
-**Location note,
-2026-12-15T17:35:00-05:00**:
+Location note,
+2026-12-15T17:35:00-05:00:
 neither the fixture nor its tests are on `main`;
 they exist on the prototype branches `prototype/music-player-cover-picker`
 and `prototype/music-player-first-run-access`,

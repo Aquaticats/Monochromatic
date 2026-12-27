@@ -7,14 +7,10 @@
 > [The move](../planning/claude-code-mcp-advisor.md) lists each old and new name.
 
 Note 2026-12-16T23:25:58-05:00:
-`package/advisor/core/src/advisor-client.ts`
-moved 2026-10-20 in `093f32832a`.
-`package/advisor/core/src/config.ts`
-moved 2026-10-20 in `093f32832a`.
-`package/advisor/core/src/rendering-summary.ts`
-moved 2026-10-20 in `093f32832a`.
-`package/advisor/core/src/tool-context-selection.ts`
-moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/advisor-client.ts` moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/config.ts` moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/rendering-summary.ts` moved 2026-10-20 in `093f32832a`.
+`package/advisor/core/src/tool-context-selection.ts` moved 2026-10-20 in `093f32832a`.
 
 Note 2026-11-09T16:51:44-05:00:
 `package/pi-shared/model-selection/src/cost-ranking.ts` is now
@@ -148,8 +144,7 @@ export const DEFAULT_CONFIG: Omit<AdvisorConfig, 'source'> = {
 };
 ```
 
-The paths this record names moved on 2026-10-20 to
-`package/advisor/core/src/` in `093f32832a`
+The paths this record names moved on 2026-10-20 to `package/advisor/core/src/` in `093f32832a`
 (refactor(agent-harness-shared-advisor):
 move the advisor core files).
 `package/pi-shared/model-selection/src/cost-ranking.ts` moved on 2026-10-20 to
@@ -696,28 +691,28 @@ No `.out-of-scope/` entry matches this incident.
 Open and closed issue and pull-request searches in `earendil-works/pi` for
 `AssistantMessageEventStream result error stopReason` found no duplicate.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
      No.
     Pi explicitly returns terminal error messages from `AssistantMessageEventStream.result()`
      and exposes a separate compaction-aware API.
     Advisor used both APIs incorrectly.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
      Upstream could change contracts,
      but no upstream change is required.
     The complete correction is inside `package/advisor/pi-plugin`.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
      Yes,
      Pi supports nested provider calls and custom tools.
     That does not make Pi responsible for Advisor's terminal-state and context-selection policy.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
      `CONTRIBUTING.md` allows understood AI-assisted code but requires issue prose in the contributor's own voice
       or a clearly AI-labelled follow-up.
     New-contributor issues are auto-closed pending maintainer review,
      and PRs require prior `lgtm` approval.
     No upstream contribution is warranted here.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
      Not applicable because the observed contracts are intentional and remain unchanged in `v0.83.0`.
-6.  **Have we prototyped a minimal upstream fix?**
+6.  Have we prototyped a minimal upstream fix?
      No upstream prototype is appropriate because constraint 1 fails.
     Constraints 1 to 5 do not all hold,
      so the auto-prototype gate does not trigger.

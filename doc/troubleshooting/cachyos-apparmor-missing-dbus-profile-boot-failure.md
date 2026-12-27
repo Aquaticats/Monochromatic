@@ -254,25 +254,25 @@ and KWin must be rechecked together after the real-policy cold boot.
 
 ## What does not work
 
-- **An empty `After=` in a drop-in.**
+- An empty `After=` in a drop-in.
   systemd retains dependencies.
   `systemctl show` still listed `apparmor.service`;
   an entire unit replacement plus masking the vendor drop-in would have been required.
   This approach was abandoned.
-- **A no-op enabled profile loader.**
+- A no-op enabled profile loader.
   It preserves `After=` only by introducing a new service state
   that the diagnostic did not need.
   The override was removed and the real loader restored.
-- **Treating the missing runtime directory as the first cause.**
+- Treating the missing runtime directory as the first cause.
   It is a downstream KWin failure caused by broken system startup.
   Merely exporting a fallback `XDG_RUNTIME_DIR` would not repair D-Bus or logind.
-- **Calling the KWin abort a profile denial.**
+- Calling the KWin abort a profile denial.
   No AVC exists in the failed boot's retained audit,
   and the process was `unconfined`.
-- **Restarting the working desktop's system or user bus as a test.**
+- Restarting the working desktop's system or user bus as a test.
   That would unnecessarily disrupt the recovered session.
   Static checks and a controlled reboot are the verification path.
-- **Claiming that disabling AppArmor in the bus XML removes all process confinement.**
+- Claiming that disabling AppArmor in the bus XML removes all process confinement.
   It disables optional bus-message mediation only;
   the exec-time profiles are distinct controls.
 
@@ -284,24 +284,24 @@ dbus-broker,
 or systemd.
 No new-issue draft is kept because there is nothing additive to file.
 
-1.  **Upstream fault:**
+1.  Upstream fault:
     the failed boot came from a local policy-free configuration that retained a mandatory exec-time profile name.
     KWin's null check and systemd's missing-profile failure are explicit designed behavior.
-2.  **Can upstream fix it:**
+2.  Can upstream fix it:
     no upstream patch is needed for the known missing-profile case.
     The local policy-free overrides address the diagnostic.
     The broker's limited mediation is separately documented by its own source and local configuration.
-3.  **Supported use case:**
+3.  Supported use case:
     the package's normal workflow expects the profile loader and profiles to exist before the broker transition.
     A deliberately policy-free diagnostic must clear the profile assignments locally.
-4.  **Contribution fit:**
+4.  Contribution fit:
     no contribution is proposed.
     This is not an upstream patch candidate.
-5.  **Likely fix:**
+5.  Likely fix:
     broker AppArmor support was already discussed in `bus1/dbus-broker` issue 169,
     and AppArmor enablement pull request 410 is merged.
     The local incident does not add a version-confirmed defect beyond those records.
-6.  **Prototype:**
+6.  Prototype:
     the consumer-side diagnostic overrides were installed,
     measured,
     and exercised in the successful policy-free boot.

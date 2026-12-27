@@ -214,25 +214,25 @@ None describes missing or smaller `<picture>` previews.
 
 No issue is drafted.
 
-1.  **Upstream fault?**
+1.  Upstream fault?
     Not assessable:
     the reported symptom (smaller art) was not reproduced,
     and the flaky missing previews could equally be Chrome's decode and lazy-load behavior
     under `captureBeyondViewport`.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Not assessed;
     there is no demonstrated cause.
-3.  **Supported use case?**
+3.  Supported use case?
     Full-page screenshots are supported (`README.md:139`);
     lazy images are not mentioned.
-4.  **Contribution welcome?**
+4.  Contribution welcome?
     No `CONTRIBUTING.md`,
     templates or filing policy was found;
     no AI-assistance ban.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown;
     sibling full-page reports are open with PRs pending.
-6.  **Minimal fix prototyped?**
+6.  Minimal fix prototyped?
     No. Constraints 1 and 2 cannot be answered for an unreproduced symptom,
     so the prototype gate is not entered.
     A new report would need a deterministic reproduction first,

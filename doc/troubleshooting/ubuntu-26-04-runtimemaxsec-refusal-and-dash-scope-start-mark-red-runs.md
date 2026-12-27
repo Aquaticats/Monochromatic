@@ -29,8 +29,7 @@ A process that leaves that process group cannot be stopped or found.
 
 The current source,
 after commit `102bb50bcd`,
-formats a confirmed refusal as one line built from
-`package/cargo-shadow/cli/src/bounded_run_fallback.rs:257-263`,
+formats a confirmed refusal as one line built from `package/cargo-shadow/cli/src/bounded_run_fallback.rs:257-263`,
 `package/cargo-shadow/cli/src/bounded_run_deadline_refusal.rs:217-219`,
 and `package/cargo-shadow/cli/src/bounded_run_containment.rs:376-380`:
 
@@ -67,8 +66,7 @@ input hashes,
 outputs,
 statuses and diff.
 
-A detached container ending when an accepted scope's own `RuntimeMaxSec` fires
-is a separate failure,
+A detached container ending when an accepted scope's own `RuntimeMaxSec` fires is a separate failure,
 covered by [the detached-container record][detached-container].
 
 ## Root cause
@@ -113,8 +111,7 @@ for property in route.limits.properties() {
 launch.arg(runtime_max_property(runtime_max));
 ```
 
-The [systemd v259 scope manual][systemd-v259-scope-manual]
-documents `RuntimeMaxSec=` for scopes from systemd 244:
+The [systemd v259 scope manual][systemd-v259-scope-manual] documents `RuntimeMaxSec=` for scopes from systemd 244:
 
 ```xml
 <!-- systemd v259, man/systemd.scope.xml:116-123, commit 9ca43348 -->
@@ -130,8 +127,7 @@ documents `RuntimeMaxSec=` for scopes from systemd 244:
 ```
 
 In systemd v259 both sides accept the property.
-[systemd v259's scope properties][systemd-v259-scope-properties]
-map the scope assignment to the bus property:
+[systemd v259's scope properties][systemd-v259-scope-properties] map the scope assignment to the bus property:
 
 ```c
 /* systemd v259, src/shared/bus-unit-util.c:2599-2601, commit 9ca43348 */
@@ -159,8 +155,7 @@ const sd_bus_vtable bus_scope_vtable[] = {
 ```
 
 In systemd v243 a scope knows no such property.
-The launcher's [`UNIT_SCOPE` branch][systemd-v243-scope-branch]
-handles only `TimeoutStopSec`,
+The launcher's [`UNIT_SCOPE` branch][systemd-v243-scope-branch] handles only `TimeoutStopSec`,
 cgroup settings and kill settings:
 
 ```c
@@ -203,8 +198,7 @@ const sd_bus_vtable bus_scope_vtable[] = {
 
 The launcher builds its property list in `transient_scope_set_properties`
 before the bus call,
-so its own unknown-assignment error is returned without
-a manager reply;
+so its own unknown-assignment error is returned without a manager reply;
 a newer launcher reaches a manager of that version and is
 answered with [the unknown-property error][systemd-v243-unknown-property]:
 
@@ -229,8 +223,7 @@ as it builds its property list before the bus call:
 ```
 
 The test host for systemd v259 in this page is **not** a manager refusal.
-The Ubuntu 26.04 guest with systemd `259.5-0ubuntu3` read back
-`RuntimeMaxUSec=30min 10s` for the launcher's `1810s`,
+The Ubuntu 26.04 guest with systemd `259.5-0ubuntu3` read back `RuntimeMaxUSec=30min 10s` for the launcher's `1810s`,
 and its 30 s arm was ended by the manager with
 `Scope reached runtime time limit. Stopping.` and `Failed with result 'timeout'.`
 ([the guest record][scope-deadline-guest]).
@@ -243,8 +236,7 @@ The refusal observed on Ubuntu 26.04 came from a second launcher,
 Ubuntu's `systemd-run` from `237-3ubuntu10`,
 talking to the same `259.5-0ubuntu3.4` manager.
 Without the property that launcher started a delegated scope with `/bin/true` and exited 0;
-adding only `RuntimeMaxSec=30s` gave
-`Unknown assignment: RuntimeMaxSec=30s` and exit 1.
+adding only `RuntimeMaxSec=30s` gave `Unknown assignment: RuntimeMaxSec=30s` and exit 1.
 The old launcher refuses its own assignment before asking the manager,
 which is why the sentence names no manager.
 A pre-244 manager would answer over the bus with
@@ -253,13 +245,10 @@ No machine with a manager older than 244 ran here;
 that wording rests on the v243 source quoted in this section and on the
 [bogus-property capture][refusal-words] from a systemd 262 host.
 
-The reading in
-[the scope-start record][scope-start-record]
-that Ubuntu 26.04's user manager refused `RuntimeMaxSec=`,
+The reading in [the scope-start record][scope-start-record] that Ubuntu 26.04's user manager refused `RuntimeMaxSec=`,
 and that the two failing mark tests there proved it,
 was wrong.
-The record [`what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md`][matched-check]
-states:
+The record [`what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md`][matched-check] states:
 
 ```text
 # what-dash-and-the-user-manager-did-with-the-same-stale-lockfile-2026-12-13.md
@@ -272,8 +261,7 @@ Both means `259.5-0ubuntu3` and `259.5-0ubuntu3.4`,
 and the selected 15 tests passed on the patch release
 ([the matched check][matched-check]).
 The two tests named in that round,
-`a_command_that_prints_the_launchers_words_runs_once` and
-`a_start_whose_mark_cannot_be_read_runs_once_and_says_so`
+`a_command_that_prints_the_launchers_words_runs_once` and `a_start_whose_mark_cannot_be_read_runs_once_and_says_so`
 (`package/cargo-shadow/cli/src/scope_start_mark_tests.rs:140,306`),
 deliberately print those two refusal sentences.
 No preserved trace identifies who emitted the old lines.
@@ -297,8 +285,7 @@ pub(crate) fn the_marker_script(descriptor: i32) -> String {
 ```
 
 Before `d3b3e0d611` the number was 200,
-so the line was
-`printf x 1>&200 || exit 1; exec 200>&-; exec "$@"`.
+so the line was `printf x 1>&200 || exit 1; exec 200>&-; exec "$@"`.
 Dash's parser accepts only a one-digit file descriptor in a redirection
 ([dash `fixredir`][dash-parser]):
 
@@ -332,8 +319,7 @@ so the failure belongs to the shell dash,
 not to systemd.
 The manager passes an inherited descriptor through a scope start
 (measured on systemd 239,
-255 and 259 in
-[the descriptor record][descriptor-200-record]).
+255 and 259 in [the descriptor record][descriptor-200-record]).
 
 The fix keeps a one-digit number but takes the lowest number from 3 to 9
 that the process does not hold:
@@ -360,10 +346,8 @@ if number > THE_MARKERS_HIGHEST_DESCRIPTOR_NUMBER {
 ```
 
 The reading end sits at 10 or more so it takes no number from the range,
-and if every number from 3 to 9 is held the start gets no mark (`Unknown`)
-instead of a line dash would refuse.
-[The descriptor-choice record][descriptor-choice-record]
-records the issue 6879 consequence:
+and if every number from 3 to 9 is held the start gets no mark (`Unknown`) instead of a line dash would refuse.
+[The descriptor-choice record][descriptor-choice-record] records the issue 6879 consequence:
 on a host whose manager refuses the deadline,
 a start with no mark runs the command no time.
 
@@ -428,8 +412,7 @@ For the other two verdicts,
 (`package/cargo-shadow/cli/src/scope_start_mark.rs:519-547`)
 says the command itself printed the words when a byte arrived,
 and says no retry was made and asks the person to check for effects when the mark was `Unknown`.
-The owner record at
-[`doc/handover/questions-for-the-owner.md:2781`](../../doc/handover/questions-for-the-owner.md)
+The owner record at [`doc/handover/questions-for-the-owner.md:2781`](../../doc/handover/questions-for-the-owner.md)
 states:
 "The Ubuntu runs for issue 6875 exposed a misleading warning.
 Codex corrected it in `102bb50bcd` and verified the refusal paths at 2026-12-13T07:15:07+00:00."
@@ -444,20 +427,17 @@ The Ubuntu 26.04 evidence carries:
   kernel `7.0.0-28-generic`,
   systemd `259.5-0ubuntu3` in the guest record and `259.5-0ubuntu3.4` in the matched check,
   dash `0.5.12-12ubuntu3`.
-- `cargo-shadow` `0.1.5-alpha.30` binaries built from `fdd5066663` (red)
-  and `d3b3e0d611` (fixed),
+- `cargo-shadow` `0.1.5-alpha.30` binaries built from `fdd5066663` (red) and `d3b3e0d611` (fixed),
   plus published `0.1.5-alpha.46` and `0.1.5-alpha.47`,
   cargo `1.102.0-nightly (17f7fa48a 2026-12-05)`,
   rustc `1.102.0-nightly (e25a27c33 2026-12-10)`
   ([the capture JSON][dash-capture]).
 - systemd source at tag `v259`
-  (`9ca433482f2281d71718718705ca8cd3bf562ad6`)
-  and tag `v243`
+  (`9ca433482f2281d71718718705ca8cd3bf562ad6`) and tag `v243`
   (`efb536d0cbe2e58f80e501d19999928c75e08f6a`),
   read through GitHub.
 - dash `0.5.12-12` source (`src/parser.c:605-622`),
-  and the local writing run's container `docker.io/library/node:26-slim`
-  with dash `0.5.12-12` inside `/bin/sh`.
+  and the local writing run's container `docker.io/library/node:26-slim` with dash `0.5.12-12` inside `/bin/sh`.
 
 The external source links in `Root cause` were opened in `agent-browser`
 on 2026-12-18 and each showed its quoted text except the Launchpad link,
@@ -489,8 +469,7 @@ systemctl --user --no-ask-password show <name>.scope \
 ```
 
 The full guest script that read back `RuntimeMaxUSec=30min 10s`
-and ended a lost-notification scope at its 30 s deadline is in
-[the guest record][scope-deadline-guest].
+and ended a lost-notification scope at its 30 s deadline is in [the guest record][scope-deadline-guest].
 
 The matched shadow check uses the same fixture and path for both commits:
 
@@ -505,9 +484,7 @@ Each binary was placed on `PATH` as `cargo` ahead of the same Rust installation,
 and the complete command,
 hashes,
 output,
-status and diff are in
-[the capture JSON][dash-capture]
-and [the matched-check record][matched-check].
+status and diff are in [the capture JSON][dash-capture] and [the matched-check record][matched-check].
 
 ### Patterns that work cleanly
 
@@ -523,11 +500,9 @@ and [the matched-check record][matched-check].
   and answered status 0.
 - The fixed binary from `d3b3e0d611` over the stale lockfile exited 0,
   updated only `version = "0.1.0"` to `version = "0.1.1"`,
-  and printed
-  `cargo-shadow: package/sample/fixture/Cargo.lock did not satisfy its manifests and was updated offline`.
+  and printed `cargo-shadow: package/sample/fixture/Cargo.lock did not satisfy its manifests and was updated offline`.
   Published `0.1.5-alpha.46` produced the same lockfile bytes.
-- The recorded Ubuntu test runs passed all 15 selected scope-start tests after
-  `102bb50bcd`,
+- The recorded Ubuntu test runs passed all 15 selected scope-start tests after `102bb50bcd`,
   including the dash control and the controls that feed the two refusal
   sentences from a command and from a stand-in launcher
   ([the matched check][matched-check]).
@@ -535,22 +510,18 @@ and [the matched-check record][matched-check].
 ### Patterns that fail
 
 - Under dash,
-  the line naming descriptor 200 answers
-  `sh: 1: Syntax error: Bad fd number` and status 2,
+  the line naming descriptor 200 answers `sh: 1: Syntax error: Bad fd number` and status 2,
   and writes no byte.
-  The pre-fix `0.1.5-alpha.30` binary over the stale lockfile therefore failed the
-  install step,
+  The pre-fix `0.1.5-alpha.30` binary over the stale lockfile therefore failed the install step,
   fell back to `--locked`,
-  and Cargo exited 101 with
-  `cannot update the lock file ... because --locked was passed to prevent this`.
+  and Cargo exited 101 with `cannot update the lock file ... because --locked was passed to prevent this`.
 - An Ubuntu `systemd-run` `237-3ubuntu10` talking to the
   `259.5-0ubuntu3.4` manager accepted neither the property nor the scope:
   `Unknown assignment: RuntimeMaxSec=30s`,
   exit 1.
   Without the property the same launcher exited 0.
 - A manager older than systemd 244 is read from v243 source:
-  its D-Bus vtable has no scope `RuntimeMaxUSec` and answers
-  `Cannot set property RuntimeMaxUSec, or unknown property.`
+  its D-Bus vtable has no scope `RuntimeMaxUSec` and answers `Cannot set property RuntimeMaxUSec, or unknown property.`
   No pre-244 manager ran on a machine here.
 - The original Ubuntu 26.04 round's two failing mark tests were not reproduced
   by the 15-test runs of 2026-12-13 and remain unexplained.
@@ -559,26 +530,24 @@ and [the matched-check record][matched-check].
 
 ## Verified workarounds
 
-- **Let `cargo-shadow` take its process-group fallback.**
+- Let `cargo-shadow` take its process-group fallback.
   On a host whose launcher or manager refuses the property,
   `run_bounded` remembers the refusal for the rest of the process and runs the
   command once in a process group of its own.
   Tradeoff:
   the manager enforces no deadline on that group;
   a process that calls `setsid` or leaves the group escapes cleanup;
-  and the weaker-path journal makes a later recovery wait for
-  `cargo-shadow acknowledge <journal directory>`.
-- **Use a `systemd-run` and a user manager that both know scope `RuntimeMaxSec=`.**
+  and the weaker-path journal makes a later recovery wait for `cargo-shadow acknowledge <journal directory>`.
+- Use a `systemd-run` and a user manager that both know scope `RuntimeMaxSec=`.
   Version 244 or later on both sides accepts the scope and its deadline.
   Tradeoff:
   the launcher must match a systemd new enough to know the assignment;
   a version 237 launcher with a version 259 manager still refuses,
   and a host with an older manager has no scope deadline to give.
-- **Write the start mark on a descriptor from 3 to 9 chosen at run time.**
+- Write the start mark on a descriptor from 3 to 9 chosen at run time.
   The fix in `d3b3e0d611`,
   published in `0.1.5-alpha.46`,
-  moves the reading end to 10 or more and takes the lowest free descriptor from 3 to 9
-  with `F_DUPFD_CLOEXEC`,
+  moves the reading end to 10 or more and takes the lowest free descriptor from 3 to 9 with `F_DUPFD_CLOEXEC`,
   so dash reads both redirections.
   Tradeoff:
   if the caller holds every number from 3 to 9 the start has no mark (`Unknown`);
@@ -591,27 +560,26 @@ and [the matched-check record][matched-check].
 
 ## What does not work
 
-- **Blaming Ubuntu 26.04's user manager for the `RuntimeMaxSec=` refusal.**
+- Blaming Ubuntu 26.04's user manager for the `RuntimeMaxSec=` refusal.
   Both tested systemd 259 managers accepted the scope deadline and ended scopes at it.
   The observed `Unknown assignment:` came from a version 237 launcher.
-- **Using the copied red transcript as a like-for-like control.**
-  The original red invocation used a different fixture and ended on Cargo's
-  `duplicate key` error;
+- Using the copied red transcript as a like-for-like control.
+  The original red invocation used a different fixture and ended on Cargo's `duplicate key` error;
   the merge note's lock-error reading did not match the capture.
   The matched check of 2026-12-13 is the red-and-green evidence.
-- **Treating a refusal line in standard error as proof the host refused it.**
+- Treating a refusal line in standard error as proof the host refused it.
   The command writes on the same standard error;
   a command that prints the launcher's words itself runs once and its own result stands.
   Only a start whose mark ended without a byte is retried.
-- **Keeping descriptor 200 with another form.**
+- Keeping descriptor 200 with another form.
   `1>&200`,
   `1>&10` and `eval "printf x 1>&$n"` all fail under dash with status 2;
   `exec 200>&-` fails too,
   and writing through `/dev/fd/200` does not solve the required close.
-- **Assuming an older manager ignores an unknown property and still starts the scope.**
+- Assuming an older manager ignores an unknown property and still starts the scope.
   It refuses the transient scope with the unknown-property error,
   so every command the run tried to start in that scope would fail.
-- **Changing `/bin/sh` to bash as the fix.**
+- Changing `/bin/sh` to bash as the fix.
   It changes every script on the host and is outside the tool's boundary;
   the launcher and manager version mismatch remains separately.
 
@@ -627,18 +595,13 @@ dash or cargo-shadow.
 
 ### Duplicate and work-in-progress searches on 2026-12-18
 
-- `gh search issues --repo systemd/systemd 'RuntimeMaxSec scope'`
-  returned no issues.
-- `gh search issues --repo systemd/systemd 'Unknown assignment RuntimeMaxSec'`
-  returned no issues.
-- `gh search issues --repo systemd/systemd 'Cannot set property RuntimeMaxUSec'`
-  returned no issues.
-- `gh search prs --repo systemd/systemd 'RuntimeMaxSec scope'`
-  returned only PR 43359,
+- `gh search issues --repo systemd/systemd 'RuntimeMaxSec scope'` returned no issues.
+- `gh search issues --repo systemd/systemd 'Unknown assignment RuntimeMaxSec'` returned no issues.
+- `gh search issues --repo systemd/systemd 'Cannot set property RuntimeMaxUSec'` returned no issues.
+- `gh search prs --repo systemd/systemd 'RuntimeMaxSec scope'` returned only PR 43359,
   `test: drop forgotten set +e`,
   unrelated to this path.
-- `gh search prs --repo systemd/systemd 'Unknown assignment scope'`
-  returned no matching pull requests.
+- `gh search prs --repo systemd/systemd 'Unknown assignment scope'` returned no matching pull requests.
 - The dash tracker search found [Debian bug 590920][debian-590920],
   `dash does not support multi-digit file descriptors`,
   reported 2010-07-30,
@@ -648,12 +611,11 @@ dash or cargo-shadow.
   Its report already shows the dash failure and the one-digit workaround.
   A 2011 reply quotes POSIX XCU 2.7 requiring at least descriptors 0 to 9,
   and says extending dash is not simple and the seven free numbers suffice.
-  Launchpad bug 249620 was named by that thread but answered 403 to
-  `agent-browser` on 2026-12-18 and is not cited.
+  Launchpad bug 249620 was named by that thread but answered 403 to `agent-browser` on 2026-12-18 and is not cited.
 
 ### Six constraints
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
    No for systemd:
    `RuntimeMaxSec=` on a scope is documented from version 244,
    the systemd 259 manager and launcher accept it,
@@ -663,26 +625,26 @@ dash or cargo-shadow.
    single-digit redirection is an existing recorded limitation and bug
    (Debian bug 590920) in the parser's `fixredir`,
    not a new fault of systemd or of cargo-shadow's file layout.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
    Systemd needs no fix for the 259 path;
    an already released 237 launcher cannot be changed.
    Dash could change `fixredir` to accept multi-digit descriptors,
    but the consumer-side fix in `d3b3e0d611` already avoids the failure.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
    Systemd supports scope deadlines from 244 onward,
    and its manual states the version.
    Debian's dash bug is open as a wishlist item tagged `upstream`;
    no support for multi-digit redirection is shown.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
    Not assessed for systemd because no filing is proposed.
    No contribution is proposed for dash;
    posting is forbidden by this task.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
    Not reached for systemd.
    For dash the 2010 report is merged with later duplicates,
    and no recent signal was read;
     no filing is proposed.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
    No upstream patch is needed or proposed.
    The two fixes that address the symptoms already live at this repository's boundary:
    the descriptor choice in `d3b3e0d611` and the refusal attribution in `102bb50bcd`.
@@ -694,33 +656,33 @@ No trust or blocklist system was searched because no filing is recommended.
 
 ### Filing readiness
 
-1.  **Latest release and other maintained lines:**
+1.  Latest release and other maintained lines:
    not run by this writing run.
    The recorded versions are Ubuntu 26.04 with systemd `259.5-0ubuntu3(.4)`,
    dash `0.5.12-12ubuntu3`,
     and `cargo-shadow` `0.1.5-alpha.30`,
     `.46` and `.47`;
    no newer release was checked.
-2.  **Prior art in the code:**
+2.  Prior art in the code:
    read systemd v243 and v259 source and dash `src/parser.c:605-622`;
    read the Debian bug 590920 thread.
-3.  **Target intake:**
+3.  Target intake:
    systemd's `.github/ISSUE_TEMPLATE/` holds `bug_report.yml` and `feature_request.yml`;
    their fields were not read because no filing is proposed.
-4.  **Automation on a new filing:**
+4.  Automation on a new filing:
    not checked because no filing is proposed.
-5.  **Duplicate,
-    work-in-progress and trust search on the day:**
+5.  Duplicate,
+    work-in-progress and trust search on the day:
    duplicate and pull-request searches are recorded in this section;
    no trust-system search was run because no filing is recommended.
-6.  **Reproduction exact as written:**
+6.  Reproduction exact as written:
    the marker-line harness ran in the capped Debian container;
    the Ubuntu 26.04 and matched shadow runs are the recorded captures of 2026-11-30 and 2026-12-13,
    not rerun by this writing run.
-7.  **Runnable reproduction repository for others:**
+7.  Runnable reproduction repository for others:
    not created;
     the task forbids publishing.
-8.  **Verdict:**
+8.  Verdict:
    not ready to file and not recommended.
    The open blocker is that there is no upstream defect to fix in the systemd path,
    and the dash path has an existing bug report with no new content needed.

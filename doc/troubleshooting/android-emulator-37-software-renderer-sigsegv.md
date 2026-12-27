@@ -312,8 +312,7 @@ close it with `adb emu kill` after `sync`.
 Emulator 37.3.10.0 (build 16970787) was started with `-ports 5672,5673` at 01:31:16
 while another run's emulator had been listening on both since before.
 It did not refuse:
-its log warns only that 5673 is
-"outside the recommended range [5555,5586]",
+its log warns only that 5673 is "outside the recommended range [5555,5586]",
 which it does for every port above that range,
 and says nothing of a port in use.
 Its unit was active until 01:35:17,
@@ -732,18 +731,18 @@ and `software renderer segmentation fault 37.1` found no issue that matched this
 stack,
 and host-GPU workaround.
 
-1.  **Really upstream's fault:**
+1.  Really upstream's fault:
      not established.
     The crashing code is packaged with Android Emulator,
     but the exact 37.1.11 source revision and the role of Fedora 44's host stack are unknown.
-2.  **Upstream can fix it:**
+2.  Upstream can fix it:
      yes if the defect reproduces in Google's matching build environment.
     They can update SwiftShader or alter software-renderer selection.
-3.  **Supported use case:**
+3.  Supported use case:
      yes.
     The emulator help advertises `-no-window` and `swiftshader_indirect`,
     and the release notes describe Linux software rendering.
-4.  **Contribution welcome:**
+4.  Contribution welcome:
      bug reports are welcome.
     The [Android bug-report guide][report-bugs] requests emulator version,
     host CPU,
@@ -751,10 +750,10 @@ and host-GPU workaround.
     diagnostics,
     and reproduction steps.
     No AI-assistance ban was found in the public mirror's `README.md` or the reporting guide.
-5.  **Likely fix:**
+5.  Likely fix:
      unknown.
     No matching tracker signal was found.
-6.  **Minimal fix prototyped:**
+6.  Minimal fix prototyped:
      no.
     The installed binary is stripped,
     public emulator source predates build `15917651`,

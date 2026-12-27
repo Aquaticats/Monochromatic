@@ -183,10 +183,8 @@ There is nothing additive to file and no external message was sent.
 
 ### Symptom
 
-`package/named-error/core` holds one base class that assigns
-`this.name = new.target.name`,
-so a subclass whose message is all it carries
-declares no constructor at all.
+`package/named-error/core` holds one base class that assigns `this.name = new.target.name`,
+so a subclass whose message is all it carries declares no constructor at all.
 Linting that package with oxlint `1.92.0` reported one finding per error class:
 
 ```text
@@ -195,19 +193,14 @@ Linting that package with oxlint `1.92.0` reported one finding per error class:
 ```
 
 The base class itself is reported too,
-with `NamedError` in place of a
-subclass name,
-because the rule inspects every class whose superclass
-identifier ends in
-`Error`,
+with `NamedError` in place of a subclass name,
+because the rule inspects every class whose superclass identifier ends in `Error`,
 whatever the constructor body holds.
 
 ### Root cause
 
 `node_modules/oxlint/package.json` identifies version `1.92.0`,
-and the rule source is
-`crates/oxc_linter/src/rules/unicorn/custom_error_definition.rs`
-at tag `oxlint_v1.92.0`,
+and the rule source is `crates/oxc_linter/src/rules/unicorn/custom_error_definition.rs` at tag `oxlint_v1.92.0`,
 commit `29daf901a1ea6b0a7a56c2b9d488bd2850d0abd4`.
 
 Which classes the rule inspects,
@@ -239,12 +232,10 @@ fn is_expected_string_literal(expr: &Expression, expected: &str) -> bool {
 }
 ```
 
-A constructor assignment must be a string literal equal to the class
-identifier,
+A constructor assignment must be a string literal equal to the class identifier,
 and the class-field form must be one as well:
 `new.target.name`,
-`NamedError.name` and `this.constructor.name` are all
-rejected.
+`NamedError.name` and `this.constructor.name` are all rejected.
 The rule's stated reason,
 from its documentation comment at line 81:
 
@@ -263,8 +254,7 @@ so no allow-list can exempt a derived name
 }
 ```
 
-The rule arrives through the `style` category configured in
-`package/config/oxlint/src/config-base.ts:23-31`,
+The rule arrives through the `style` category configured in `package/config/oxlint/src/config-base.ts:23-31`,
 and `denyWarnings: true` at line 31 turns its warning into a failure.
 
 ### Verification
@@ -291,8 +281,7 @@ and exited 1,
 and deleting that file returned `Found 0 warnings and 0 errors`.
 
 The passing catalog wraps only the error-class block,
-with the rule enabled on
-the line after the last class:
+with the rule enabled on the line after the last class:
 
 ```ts
 /* oxlint-disable unicorn/custom-error-definition -- <reason citing this doc> */
@@ -309,34 +298,27 @@ Found 0 warnings and 0 errors.
 
 Disable the rule around the error classes of a file that derives its names,
 with the reason naming this document,
-and enable it again on the line after the
-last such class.
+and enable it again on the line after the last such class.
 Every other file keeps the rule,
-so a hand-written error class that forgets its
-name is still reported.
+so a hand-written error class that forgets its name is still reported.
 
-The tradeoff is that the minification guarantee moves from the literal to the
-bundler configuration.
+The tradeoff is that the minification guarantee moves from the literal to the bundler configuration.
 Every rolldown config sets `mangle: false`:
 `package/config/rolldown/src/index.ts:64` documents it as
 "Mangle breaks func.name and makes output difficult for users to audit",
 with the same setting at `package/config/rolldown/src/index.client.ts:125` and
 `package/config/rolldown/src/index.node.ts:138`.
-What keeps that honest per package is a unit test that asserts an error's `name`
-against the built bundle,
+What keeps that honest per package is a unit test that asserts an error's `name` against the built bundle,
 which `package/cloudflare-worker/rand/src/errors.unit.test.ts`,
-`package/search-fetch/core/src/tool-exec.unit.test.ts` and
-`package/upstream-fork/conf/src/errors.unit.test.ts` do.
+`package/search-fetch/core/src/tool-exec.unit.test.ts` and `package/upstream-fork/conf/src/errors.unit.test.ts` do.
 A migrated package without such an assertion has no automatic check:
 `package/css/cli`,
 `package/mvm/cli`,
 `package/android-exempt-unused/cli` and `package/open-code-review-issue/cli` carry none today.
 
 One family cannot use the base class at all.
-The `TypeError` subclasses of `package/upstream-fork/conf` must keep extending
-`TypeError`,
-because upstream `conf` throws `TypeError` there and a caller's
-`instanceof TypeError` has to keep its answer.
+The `TypeError` subclasses of `package/upstream-fork/conf` must keep extending `TypeError`,
+because upstream `conf` throws `TypeError` there and a caller's `instanceof TypeError` has to keep its answer.
 They take the name from their own identifier instead
 (`this.name = InvalidKeyError.name`),
 which cannot drift from the class,
@@ -346,18 +328,14 @@ and the name for every one of them.
 ### What does not work
 
 - Rule options or an allow-list:
-  the installed schema declares the rule
-  `RuleNoConfig`,
+  the installed schema declares the rule `RuleNoConfig`,
   quoted in section `What does not work`.
-- A file-pattern override in `package/config/oxlint/src/overrides.ts` for
-  subclasses of `NamedError`:
+- A file-pattern override in `package/config/oxlint/src/overrides.ts` for subclasses of `NamedError`:
   no glob expresses "extends NamedError",
   so the override would have to name every migrated file,
-  and the list would grow with
-  each package the migration reaches.
+  and the list would grow with each package the migration reaches.
 - Keeping the literal in new code:
-  that reintroduces the drift between the
-  identifier and the name string that the base class exists to remove.
+  that reintroduces the drift between the identifier and the name string that the base class exists to remove.
 - Turning the rule off repo-wide:
   that is a lint loosening nobody approved,
   and it would let a hand-written error class report `Error` silently.
@@ -366,8 +344,7 @@ and the name for every one of them.
 
 Nothing to file,
 and the version bump changes nothing:
-the rule documents and
-tests this rejection,
+the rule documents and tests this rejection,
 its stated reason is minification safety,
 and the substrate is our own bundler configuration.
 The six-constraint walk in the first section of this file answers the same way

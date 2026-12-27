@@ -12,8 +12,7 @@ From another machine on the same local network:
 
 ## Root cause
 
-The server listened on a port other than the default (the `Port` line of
-`%ProgramData%\ssh\sshd_config`),
+The server listened on a port other than the default (the `Port` line of `%ProgramData%\ssh\sshd_config`),
 and no inbound firewall rule allowed that port.
 
 Microsoft's [OpenSSH install guide](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse)
@@ -60,8 +59,7 @@ Tradeoffs:
 it works only from the same subnet and while the network is marked Private,
 and every device on that subnet can reach the port.
 
-Key login for an administrator account also needs the public key in
-`%ProgramData%\ssh\administrators_authorized_keys`,
+Key login for an administrator account also needs the public key in `%ProgramData%\ssh\administrators_authorized_keys`,
 restricted to administrators and `SYSTEM`,
 as [Microsoft's key management guide](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_keymanagement)
 describes.

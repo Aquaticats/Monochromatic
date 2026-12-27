@@ -393,45 +393,45 @@ The comment above that function states the assumption and doubts it:
 That is `builtin/worktree.c:1361` to `builtin/worktree.c:1371`.
 Each of the nine is a state where that assumption holds and the doubt is right:
 
-- **a bisect in progress**:
+- a bisect in progress:
   the porcelain printer walks the changed,
   untracked and ignored entries and nothing else (`wt_shortstatus_print`,
   `wt-status.c:2293` to `wt-status.c:2300`).
   The operation's marks are read into the status structure by `wt_status_get_state` (`wt-status.c:1925`),
   which no porcelain line carries without `--branch`.
-- **an assume-unchanged entry**:
+- an assume-unchanged entry:
   the index marks the entry and the differ trusts the mark,
   so the file is never read (`diff-lib.c:246`,
   `read-cache.c:412`).
-- **a skip-worktree entry**:
+- a skip-worktree entry:
   the same places skip the entry altogether (`diff-lib.c:229`,
   `read-cache.c:410`).
-- **an unpopulated gitlink**:
+- an unpopulated gitlink:
   `validate_no_submodules` (`builtin/worktree.c:1250` to `:1290`) dies only when the registration holds a `modules` directory or when a gitlink's path answers as a populated submodule (`is_submodule_populated_gently`,
   `submodule.c:295`),
   and an unpopulated gitlink is in neither case;
   the last line it can die with is `builtin/worktree.c:1289`.
-- **an unborn `HEAD`**:
+- an unborn `HEAD`:
   `git worktree add --orphan` only runs `git symbolic-ref HEAD <ref>` (`make_worktree_orphan`,
   `builtin/worktree.c:409` to `:423`,
   the call at `:416`),
   so with an empty index and no untracked file there is nothing for the question to print.
-- **a `HEAD` in a reftable store**:
+- a `HEAD` in a reftable store:
   the worktree's own `HEAD` file is written as a placeholder,
   `write_file(path.buf, "ref: refs/heads/.invalid")` (`refs_create_refdir_stubs`,
   `refs.c:2202` to `:2208`,
   called for a worktree at `builtin/worktree.c:453`),
   and the references live in the reftable store,
   which the status question reads as usual.
-- **a status configured to hide untracked files**:
+- a status configured to hide untracked files:
   `wt_status_collect_untracked` returns before it looks at the tree when `s->show_untracked_files` is false (`wt-status.c:648` to `:649`),
   so the file that setting hides is never listed.
-- **a held `index.lock`**:
+- a held `index.lock`:
   the lock is no part of the question,
   and `git status` takes the index lock for writing only when it has something to write (`repo_hold_locked_index(r, &lock_file, 0)` at `wt-status.c:2794`),
   so the answer is the ordinary one and the lock is deleted with the registration.
-- **a rebase stopped at an `edit`,
-  `break` or failing `--exec` step with a clean tree**:
+- a rebase stopped at an `edit`,
+  `break` or failing `--exec` step with a clean tree:
   `rebase-merge/` stands in the Git directory and the index equals the commit it stopped on,
   so the question prints nothing.
 

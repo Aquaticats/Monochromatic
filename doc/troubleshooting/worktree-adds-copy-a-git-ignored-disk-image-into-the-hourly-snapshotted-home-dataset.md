@@ -597,7 +597,7 @@ An encryption root alone is not the same key".
 Measured,
 and stated only as what was measured:
 
-- **95 full copies of the image were caught by the evening's four snapshots**
+- 95 full copies of the image were caught by the evening's four snapshots
   and the 19:00 snapshot held none of them;
   six more image files appeared only as partial files in a stage folder.
 - **the two copies measured each cost the pool about 3.74 gigabytes** of `allocated`,

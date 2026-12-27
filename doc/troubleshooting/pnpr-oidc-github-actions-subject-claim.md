@@ -259,29 +259,29 @@ the stale half was our generated trust config.
 The 6-constraint check,
 walked explicitly:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No. Behavior,
     not bug:
     the customization API and the minted claim agree with each other and with GitHub's documented GUID form.
     Our generator pinned the previous shape.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Not applicable as a bug fix.
     GitHub could only change the documented feature.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     The customization exists exactly so trust policies can pin rename-stable subjects;
     the failing half was our pin.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not applicable when there is nothing to fix.
     No filing is proposed,
     so no contribution policy is exercised.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not applicable.
     Related trackers
     (`npm/cli#9969`,
     `integrations/terraform-provider-github#3548`) are other consumers adapting to the same claim shape,
     not evidence of an upstream defect.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     The minimal fix is on our side of the boundary and is recorded in "Verified workarounds":
     the generator change plus the regenerated config,
     measured against the minted claim.

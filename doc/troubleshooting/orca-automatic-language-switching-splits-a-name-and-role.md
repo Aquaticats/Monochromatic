@@ -63,8 +63,7 @@ and the page title still appeared before them.
 
 `package/nested-wayland-session/cli/tests/orca_browser_support/mod.rs`
 joins adjacent speech record texts with `%20` when building the transcript.
-A phrase spoken across consecutive records still matches the existing
-`Speak%20Target%20button` assertion,
+A phrase spoken across consecutive records still matches the existing `Speak%20Target%20button` assertion,
 any intervening record breaks the match,
 and the tests keep the same expected title and focused control strings.
 

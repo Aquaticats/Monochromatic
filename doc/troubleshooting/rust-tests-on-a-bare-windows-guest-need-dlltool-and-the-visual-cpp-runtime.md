@@ -359,10 +359,8 @@ rem 89 passed, 0 failed
 ### Catalog: patterns that fail
 
 - Variant 1:
-  minimal rustup `nightly-2026-12-22-x86_64-pc-windows-gnu`
-  with no `dlltool.exe` on `PATH`
-  fails compiling `windows-strings` with
-  `error: error calling dlltool 'dlltool.exe': program not found`,
+  minimal rustup `nightly-2026-12-22-x86_64-pc-windows-gnu` with no `dlltool.exe` on `PATH`
+  fails compiling `windows-strings` with `error: error calling dlltool 'dlltool.exe': program not found`,
   and repeats for `windows-result`.
 - Variant 2:
   `cargo-nextest.exe` 0.9.154 on the bare guest before `vc_redist.x64.exe`
@@ -371,15 +369,12 @@ rem 89 passed, 0 failed
 ### Catalog: patterns that work cleanly
 
 - Variant 1:
-  the same rustc toolchain with WinLibs `C:\mingw64\bin` on `PATH`
-  provides `dlltool.exe` and the MinGW gcc linker,
+  the same rustc toolchain with WinLibs `C:\mingw64\bin` on `PATH` provides `dlltool.exe` and the MinGW gcc linker,
   and the build proceeds.
 - Variant 2:
-  the same `cargo-nextest.exe` after installing `vc_redist.x64.exe`
-  starts normally.
+  the same `cargo-nextest.exe` after installing `vc_redist.x64.exe` starts normally.
 - Both together:
-  `cargo nextest run --locked` from `package/async-prompt/cli`
-  passed 89 of 89 tests.
+  `cargo nextest run --locked` from `package/async-prompt/cli` passed 89 of 89 tests.
 
 ### Source link check
 
@@ -449,21 +444,18 @@ so nothing is marked fileable.
 
 ### `.out-of-scope/` check
 
-This run searched `.out-of-scope/` for
-`dlltool|windows|msvc|nextest|vc_redist|rustup|mingw`
+This run searched `.out-of-scope/` for `dlltool|windows|msvc|nextest|vc_redist|rustup|mingw`
 and found no matching exemption.
 
 ### Duplicate and work-in-progress searches
 
 Searches run on 2026-12-23:
 
-- `gh search issues --repo rust-lang/rust "dlltool.exe program not found" --limit 10`
-  returned
+- `gh search issues --repo rust-lang/rust "dlltool.exe program not found" --limit 10` returned
   [#128944](https://github.com/rust-lang/rust/issues/128944) (open,
   procedural-macro unit tests),
   [#147229](https://github.com/rust-lang/rust/issues/147229) (open,
-  bootstrap with custom dlltool)
-  and [#140704](https://github.com/rust-lang/rust/issues/140704) (closed).
+  bootstrap with custom dlltool) and [#140704](https://github.com/rust-lang/rust/issues/140704) (closed).
 - [#140704][rust-issue-140704] is the exact native windows-gnu symptom:
   its body quotes `error calling dlltool 'dlltool.exe': program not found`
   and calls it the same bug as [#103939][rust-issue-103939].
@@ -471,8 +463,7 @@ Searches run on 2026-12-23:
   the maintainer comment says "Sorry,
   closing as duplicate."
   [#103939][rust-issue-103939] remains open for `raw-dylib` on Windows.
-- `gh search prs --repo rust-lang/rust "dlltool" --limit 20`
-  returned open pull requests
+- `gh search prs --repo rust-lang/rust "dlltool" --limit 20` returned open pull requests
   [#157712][rust-pr-157712] ("Stop using dlltool for generating import libraries on MinGW")
   and [#147274][rust-pr-147274] ("Do not use dlltool to create DLL Import Libraries for Windows"),
   plus closed pull request #161050
@@ -484,10 +475,8 @@ Searches run on 2026-12-23:
   both about test binaries failing to find a Rust standard-library DLL,
   not about `cargo-nextest.exe` itself failing to load its runtime.
 - `gh search issues --repo nextest-rs/nextest "VCRUNTIME140" --limit 20`
-  and `gh search issues --repo nextest-rs/nextest "Visual C++ redistributable" --limit 20`
-  returned no issues.
-- `gh search issues --repo nextest-rs/nextest "DLL not found windows" --limit 20`
-  returned unrelated issues;
+  and `gh search issues --repo nextest-rs/nextest "Visual C++ redistributable" --limit 20` returned no issues.
+- `gh search issues --repo nextest-rs/nextest "DLL not found windows" --limit 20` returned unrelated issues;
   `gh search prs --repo nextest-rs/nextest "windows dll" --limit 10` returned none.
 
 ### The 6-constraint check

@@ -294,7 +294,7 @@ Constraints 1 to 3 and 5 hold,
 but constraint 4 fails on direct maintainer evidence,
 so the decision is do not file.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes.
      mise exposes `components`/`targets`
     as first-class,
@@ -306,20 +306,20 @@ so the decision is do not file.
      yet mise applies these options only at first install and silently ignores them afterward.
      The silent divergence between declared and applied state is a defect,
      not merely a documentation gap.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
      The fix is not architecturally blocked,
      and upstream has already written it:
      closed PR #9839 (see "Existing upstream work") implements the same additive install-only predicate this doc
     prototyped.
      Constraint 2 passes.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Partly.
      `components` is documented and tested,
      but the maintainer questions whether mise should manage rust toolchains at all (the rust backend,
      see constraint 4),
      so support for this specific combination is shaky.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     No,
      and this is the constraint that fails.
      It fails on direct maintainer communication,
@@ -335,7 +335,7 @@ so the decision is do not file.
      the whole thread is about managing rust toolchains through mise,
     which is precisely this use case.
      A maintainer declining a comparable request is exactly the lean-no this constraint tests for.
-5.  **Have we prototyped a minimal fix compatible with their architecture?**
+5.  Have we prototyped a minimal fix compatible with their architecture?
     Yes.
      See "Prototype":
      a built-and-verified patch against commit `310e325`,
@@ -388,8 +388,8 @@ which fans out into many paginated requests and trips a secondary rate limit
    arrived at independently.
    The maintainer declined it as "too hacky" (constraint 4).
    <https://github.com/jdx/mise/pull/9839>
-- **PR #9988 "fix(rust):
-   include toolchain install options in lock identity"**
+- PR #9988 "fix(rust):
+   include toolchain install options in lock identity"
   (merged 2026-05-31).
    Records `profile`/`components`/`targets` in the lock
   identity so a default-profile lock entry is not treated as equivalent to one
@@ -398,8 +398,8 @@ which fans out into many paginated requests and trips a secondary rate limit
    not whether `mise install` reconciles an already-installed toolchain,
    so the reconcile-on-install behavior stayed declined.
   <https://github.com/jdx/mise/pull/9988>
-- **PR #10178 "fix(rust):
-   store toolchain options on idiomatic requests"**
+- PR #10178 "fix(rust):
+   store toolchain options on idiomatic requests"
   (open).
    Attaches `rust-toolchain.toml` options to the generated requests.
   Adjacent,

@@ -12,13 +12,11 @@ No capture reads or writes the account runtime folder.
 
 - `00-reproduction-and-control.txt`:
   full four-step run.
-  Outside the user namespace the first call creates a catatonit pause process and
-  the second keeps the same PID.
+  Outside the user namespace the first call creates a catatonit pause process and the second keeps the same PID.
   A nested user namespace with uid map `1000 1000 1` deletes `pause.pid`,
   exits `125` with the newuidmap error,
   and leaves the old pause process alive.
-  The next outside call exits `0` and creates a new pause process while the old
-  one is still alive.
+  The next outside call exits `0` and creates a new pause process while the old one is still alive.
   The script ends only those two PIDs after the capture.
 - `01-outside-create-pause-process.txt` to `03-inside-userns-c-shortcut-removes-pause-pid.txt`:
   the same shape from separate commands,
@@ -30,8 +28,7 @@ No capture reads or writes the account runtime folder.
   `strace -f -e trace=openat,setns,unlink,read` around
   `/usr/bin/podman unshare true` inside the working user namespace.
   The open of `/proc/<pid>/ns/user` fails `EACCES`,
-  the open of
-  `/proc/<pid>/environ` fails `EACCES`,
+  the open of `/proc/<pid>/environ` fails `EACCES`,
   and `pause.pid` is unlinked.
 - `05-inside-userns-go-path-removes-pause-pid.txt`:
   `podman search` from the same working user namespace.
@@ -39,11 +36,9 @@ No capture reads or writes the account runtime folder.
   Its warning is a logrus line,
   and it also deletes `pause.pid` and exits `125`.
 - `06-inside-userns-version-subcommand-keeps-pause-pid.txt`:
-  `podman version` from the same user namespace exits `0` and keeps
-  `pause.pid` at `1999214`.
+  `podman version` from the same user namespace exits `0` and keeps `pause.pid` at `1999214`.
 - `07-inside-userns-root-flag-version-removes-pause-pid.txt`:
-  `podman --version` from the same user namespace exits `0` but removes
-  `pause.pid`.
+  `podman --version` from the same user namespace exits `0` but removes `pause.pid`.
 - `08-outside-call-after-removal-creates-new-pause-process.txt`:
   an outside call after `07` exits `0` and writes a new `pause.pid`.
 - `15-private-runtime-inside-userns-still-cannot-create-pause.txt`:
@@ -51,22 +46,17 @@ No capture reads or writes the account runtime folder.
   so nothing outside is deleted,
   but `podman unshare true` still exits `125`
   because `newuidmap` cannot write the uid map.
-- `09-prototype-before-c-path-removes-pause-pid.txt` and
-  `10-prototype-before-go-path-removes-pause-pid.txt`:
+- `09-prototype-before-c-path-removes-pause-pid.txt` and `10-prototype-before-go-path-removes-pause-pid.txt`:
   the unmodified v6.2.1 tree with the probe.
-  `09` invokes `./podman-pause-probe` so the C shortcut runs and unlinks
-  `pause.pid`.
+  `09` invokes `./podman-pause-probe` so the C shortcut runs and unlinks `pause.pid`.
   `10` invokes `./pause-check` so argv[0] does not contain `podman`,
-  the C
-  shortcut does not run,
+  the C shortcut does not run,
   and the Go setup removes `pause.pid`.
-- `11-prototype-after-c-path-keeps-pause-pid.txt` and
-  `12-prototype-after-go-path-keeps-pause-pid.txt`:
+- `11-prototype-after-c-path-keeps-pause-pid.txt` and `12-prototype-after-go-path-keeps-pause-pid.txt`:
   the patched tree with the same probe.
   Both paths leave `pause.pid` in place and return the join error.
   The probe exits `0`.
-- `13-prototype-after-c-path-removes-dead-pid.txt` and
-  `14-prototype-after-go-path-removes-dead-pid.txt`:
+- `13-prototype-after-c-path-removes-dead-pid.txt` and `14-prototype-after-go-path-removes-dead-pid.txt`:
   the patched tree with `pause.pid` naming a PID that does not exist.
   Both paths still remove the stale file.
   The probe exits `1` here because its check expects a kept file;

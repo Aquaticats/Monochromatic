@@ -40,8 +40,7 @@ the daemon added temporary deny rules and dropped outbound packets silently.
 ## Verified workarounds
 
 Installed `/etc/opensnitchd/rules/000-allow-uv-managed-python.json` (`root:root`,
-mode `0600`)
-with `precedence: true` so it overrides any unanswered session deny rule.
+mode `0600`) with `precedence: true` so it overrides any unanswered session deny rule.
 Its saved copy is [the rule JSON](opensnitch-blocks-uv-managed-python-rule.json) beside this file,
 verified identical with `cmp`.
 

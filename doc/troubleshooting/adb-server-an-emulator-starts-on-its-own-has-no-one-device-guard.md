@@ -39,14 +39,16 @@ The journal lines of "Symptom" and the process list show this.
 The emulator's source was not read,
 so why and how often it calls `adb` is not traced.
 
-**Not a clash of adb versions.**
+### Not a clash of adb versions
+
 The run first put it down to the system's `adb` (37.0.1-android-tools) and the SDK's (37.0.3-16887417) differing.
 That is wrong:
 both report protocol 1.0.41,
 and in an isolated namespace with no USB device the SDK client left a server started by the system's `adb` in place,
 with the same process number and arguments.
 
-**Why the device was unauthorized is not established.**
+### Why the device was unauthorized is not established
+
 What was seen:
 it stayed unauthorized with the system's `adb` server and with a server the emulator had started,
 also after `-wipe-data`;

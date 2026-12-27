@@ -304,22 +304,22 @@ The `.out-of-scope/` directory has no GTK,
 Finder,
 or macOS drag-and-drop exemption.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     The inbound scheme encoding is a GTK regression,
     fixed upstream by merge request [!9966][gtk-mr-9966] in GTK 4.24.0.
     The outbound behavior is a backend limitation observed at the consumer boundary.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     The inbound fix exists upstream;
     no outbound GTK patch was proposed because the consumer-side AppKit shim works.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
     Finder file drag-and-drop is the expected behavior on macOS.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not evaluated because the inbound fix is already upstream and no outbound change is proposed.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     The inbound fix is merged in GTK 4.24.0;
     no maintainer signal is inferred for the outbound gap.
-6.  **Have we prototyped a minimal compatible fix?**
+6.  Have we prototyped a minimal compatible fix?
     The inbound fix is upstream;
     the outbound consumer-side shim is built and verified in `package/file-manager/app/src/mac_drag.rs`.
 

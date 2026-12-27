@@ -2,15 +2,15 @@
 
 ## Metadata
 
-- **Status:**
+- Status:
   Diagnosed,
   adopted,
   and reboot-verified.
   The domain now uses every optional API capability exposed by the installed `virtio-vga-gl` device.
   No comparative frame-time or latency benchmark was run.
-- **Diagnosed:**
+- Diagnosed:
   2026-08-02.
-- **Affected environment:**
+- Affected environment:
   virt-manager 5.1.0,
   libvirt 12.4.0,
   QEMU 11.0.0,
@@ -19,10 +19,10 @@
   host and guest Linux 7.1,
   host and guest Mesa 26.1,
   and an AMD Radeon RX 7600 host GPU.
-- **Scope:**
+- Scope:
   `bazzite-labwc-test`,
   the libvirt domain backed by `$HOME/labwc-vm-test/disk.qcow2`.
-- **Disposition:**
+- Disposition:
   Keep the enhanced profile because the user explicitly prefers current GPU
   API capability over the narrower stable baseline.
   The user explicitly accepted the session-wide loss of QEMU seccomp after reviewing the security tradeoff.
@@ -708,28 +708,28 @@ Duplicate searches found:
 
 The six filing constraints resolve as follows:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes for the missing stable XML and sandbox-safe Venus launch path.
     The current builds expose the features,
     but the default libvirt security policy cannot start Venus.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     QEMU can accept a pre-opened render-server descriptor,
     and libvirt can model both the descriptor and GPU properties.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
     Dedicated open QEMU,
     libvirt,
     and virt-manager issues cover each management layer.
-4.  **Would the repositories welcome a contribution?**
+4.  Would the repositories welcome a contribution?
     Yes.
     The issue text invites patches,
     and the checked contribution files do not exclude this feature class.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Plausible,
     but not promised.
     The issues remain open and include a prior server-descriptor patch design.
-6.  **Have we prototyped a minimal upstream fix?**
+6.  Have we prototyped a minimal upstream fix?
     No.
     This work verifies the failure,
     driver-wide workaround,

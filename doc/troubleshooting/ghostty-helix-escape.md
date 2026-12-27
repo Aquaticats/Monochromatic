@@ -314,29 +314,29 @@ No exact physical-Escape intermittent duplicate was found.
 
 The six constraints are:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Not established.
     The failing keypress was not captured at either side of the PTY,
 and both source trees contain the expected physical Escape path.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Unknown until the failing boundary is identified.
     Ghostty,
     Crossterm,
     or Helix could fix a defect in their owned layer if evidence locates one.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes in general.
     Ghostty encodes physical Escape,
     and Helix explicitly negotiates enhanced keyboard input and maps parsed Escape events.
-4.  **Would the repositories welcome the contribution?**
+4.  Would the repositories welcome the contribution?
     Ghostty requires an issue-triage discussion,
     first-contributor vouch,
     human review,
     and AI disclosure under `CONTRIBUTING.md` and `AI_POLICY.md`.
     Helix's `docs/CONTRIBUTING.md` welcomes tested bug fixes and has no AI prohibition in the inspected policy.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Unknown because no actionable report identifies an owned defect.
     No matching tracker thread contains maintainer direction.
-6.  **Have we prototyped a minimal compatible fix?**
+6.  Have we prototyped a minimal compatible fix?
     No.
     Constraints 1 and 5 fail,
     so the automatic prototype requirement does not trigger.

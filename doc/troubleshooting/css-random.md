@@ -239,10 +239,10 @@ That is the direct proof that `by` was the defect rather than absent support.
 The same run confirmed three further things,
 all previously spec-read rather than observed:
 
--   **The omitted key really is per-element.**
+-   The omitted key really is per-element.
     All 16 `shuffle-children` children drew distinct `order` values (`distinctOrders: 16`),
     so `auto` behaves as `element-scoped property-index-scoped`.
--   **`random()` with `@property` works end to end.**
+-   `random()` with `@property` works end to end.
     The footer ticker's `--ticker-seed` computed to `6`,
     not the registered `initial-value` of `0`,
     so a real draw happened.
@@ -389,24 +389,31 @@ That risk is now live and is tracked in issue #488.
 
 ## What does not work
 
--   **Trusting `https://www.w3.org/TR/css-values-5/`.**
-    It is the URL search engines and most write-ups surface,
-    and it has been wrong about this feature since 2024-11-11.
-    Cite `drafts.csswg.org/css-values-5/` instead.
--   **Using `@supports` as a proxy for "this works".**
-    `@supports (width: random(1px, 2px))` is a purely syntactic check.
-    It passes on engines whose `random()` support is substantially incomplete,
-    so it overstates support badly.
-    Test the exact sub-feature relied on,
-    for example `@supports (width: random(property-scoped, 1px, 2px))`.
--   **Assuming the omitted key shares one value.**
-    Covered under "Root cause";
-    the default is per-element.
--   **Round-tripping a declaration through `cssText`.**
-    Setting `height: random(100px, 200px)` serialises back as
-    `height: random(element-scoped ua-height-1, 100px, 200px)`,
-    because the specification requires the UA ident to survive serialisation.
-    Any test that string-compares declarations will break.
+### Trusting `https://www.w3.org/TR/css-values-5/`
+
+It is the URL search engines and most write-ups surface,
+and it has been wrong about this feature since 2024-11-11.
+Cite `drafts.csswg.org/css-values-5/` instead.
+
+### Using `@supports` as a proxy for "this works"
+
+`@supports (width: random(1px, 2px))` is a purely syntactic check.
+It passes on engines whose `random()` support is substantially incomplete,
+so it overstates support badly.
+Test the exact sub-feature relied on,
+for example `@supports (width: random(property-scoped, 1px, 2px))`.
+
+### Assuming the omitted key shares one value
+
+Covered under "Root cause";
+the default is per-element.
+
+### Round-tripping a declaration through `cssText`
+
+Setting `height: random(100px, 200px)` serialises back as
+`height: random(element-scoped ua-height-1, 100px, 200px)`,
+because the specification requires the UA ident to survive serialisation.
+Any test that string-compares declarations will break.
 
 ## Upstream filing decision
 
@@ -464,26 +471,26 @@ Searched `mdn/content` issues (open and closed) and pull requests.
 
 ### Six-constraint check
 
-1.  **Really upstream's fault?**
+1.  Really upstream's fault?
     Yes,
     for the MDN page.
     No,
     for our `cssRandom` bug,
     which was our own transcription error.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     It is a documentation edit to one file.
-3.  **Supporting this use case?**
+3.  Supporting this use case?
     Yes.
     MDN documents `random()` deliberately,
     including an interactive demo.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not assessed,
     because the question is moot:
     a fix is already open.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Already in progress via `mdn/content#44761`.
-6.  **Prototyped a minimal fix?**
+6.  Prototyped a minimal fix?
     Not applicable.
     An open pull request already implements the fix,
     so prototyping a competing patch would be waste.

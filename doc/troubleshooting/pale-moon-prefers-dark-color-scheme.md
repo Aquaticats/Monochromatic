@@ -187,22 +187,22 @@ Searches of Pale Moon and UXP issues and pull requests for `prefers-color-scheme
 and `Use dark colors` found no matching defect.
 The [existing forum thread][forum-explanation] already documents the intended control and exact GUI path.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
    No.
   The source,
    GUI,
    and runtime result agree.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
    Yes.
   The Colors dialog exposes the required choice.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
    Yes in general.
   `docs/CONTRIBUTING.md` in UXP requests focused issues and associated pull requests,
   and no AI-assistance prohibition was found.
-- **Will they likely fix it?**
+- Will they likely fix it?
    No fix is needed.
   Changing the default would reverse an explicit privacy and user-choice decision.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
    No.
   Constraints 1 and 5 fail,
   so the prototype requirement does not apply.
