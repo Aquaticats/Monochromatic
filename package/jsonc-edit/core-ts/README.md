@@ -147,26 +147,9 @@ The Rust port answers the same way for that address.
 
 The `pants --no-pantsd export-codegen //package/jsonc-edit/core-ts.bench:bench` task compares parsing against
 microsoft `jsonc-parser` and `jsonc-eslint-parser`.
-On a representative run (300 entries,
-3000 iterations,
-jsonc-edit parsing both inputs structurally):
-
-- Clean input:
-   jsonc-edit runs at roughly 2794 ops/s,
-  about level with microsoft `jsonc-parser` (2733 ops/s) and roughly six times faster than
-  `jsonc-eslint-parser` (479 ops/s).
-- Commented input:
-   jsonc-edit runs at roughly 3591 ops/s,
-  against microsoft `jsonc-parser` at 4193 ops/s and `jsonc-eslint-parser` at 876 ops/s,
-  while also retaining comments as queryable data the other two do not model.
-
-An earlier revision took a native `JSON.parse` shortcut for comment-free documents and
-measured roughly 11055 ops/s on clean input.
-That shortcut was removed because it dropped unedited number spellings (`1e0` emitted as
-`1`) and bypassed the 512-container nesting limit,
-both of which the supported behavior requires.
-The roughly fourfold clean-input cost is the measured price of that correctness;
-run the task to reproduce the numbers locally,
+[The parser foundation decision](../../../doc/decision/jsonc-edit-parser-foundation.md#amendment-2026-09-24-the-native-jsonparse-fast-path-is-removed)
+records the measured cost of both inputs and the `JSON.parse` shortcut that was removed.
+Run the task to reproduce the numbers locally,
 since they are machine-dependent.
 
 ## Comment model
