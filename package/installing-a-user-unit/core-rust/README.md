@@ -1,6 +1,6 @@
 # monochromatic-installing-a-user-unit
 
-What `cargo-shadow` and `podman-lean` both need to install a unit of the user's systemd manager
+What `cargo-shadow` and `podman-shadow lean` both need to install a unit of the user's systemd manager
 **without ever reloading that manager**:
 a reload of this workstation's manager once ended the graphical session
 (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).

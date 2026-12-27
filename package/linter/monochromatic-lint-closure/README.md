@@ -7,13 +7,11 @@ a loop,
 or a `match` cannot replace it.
 The decision and its evidence are in `doc/decision/rust-closure-lint-dylint.md` and `doc/planning/linter-selective-anonymous-functions.md`.
 `monochromatic-lint` runs it for every Rust package as the rule `rust/avoidable-closure`
-(`package/linter/monochromatic-lint/README.md`,
-section "Closure check"),
-so no package has a task of its own for it;
-the IDE's former `lint:closures` task was removed on 2026-10-19.
+([the linter's Closure check](../monochromatic-lint/README.md#closure-check)),
+so no package has a task of its own for it.
 The library path is the rule's `library` option in `monochromatic-lint.config.jsonc`.
-It replaced the syntax-only `rust/no-anonymous-functions` rule of `monochromatic-lint`,
-which was removed on 2026-10-18.
+It replaced the syntax-only `rust/no-anonymous-functions` rule of `monochromatic-lint`;
+that rule's removal and what a configuration that names it gets are in that section.
 
 ## Package name
 

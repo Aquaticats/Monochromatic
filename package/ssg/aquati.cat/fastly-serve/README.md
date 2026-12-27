@@ -39,17 +39,13 @@ which is the only place this repository writes a version;
 This app is a pnpm workspace member so that CI's one frozen install brings the publisher's CLI with it.
 
 `@fastly/js-compute` 4.4.2 brings `@bytecodealliance/weval`,
-which it asks for as `^0.5.1`.
-The dependency update resolves weval 0.5.2,
-published 2026-12-17T18:11:20.949Z.
-weval 0.5.2 reads the tar.xz release asset through `@napi-rs/tar`
-(`package/archive.js:4` and `:9`),
-not node-tar,
+which it asks for as `^0.5.1`;
+a normal dependency update resolves weval 0.5.2,
+which no longer reads node-tar,
 so `pnpm-workspace.yaml` holds no node-tar override or patch for it.
-The earlier node-tar 8 override and patch for weval 0.5.1,
-and the build that measured them on 2026-12-03,
-are recorded in
-`doc/troubleshooting/node-tar-8-extract-is-async-and-weval-calls-it-as-a-stream.md`.
+The [node-tar record](../../../../doc/troubleshooting/node-tar-8-extract-is-async-and-weval-calls-it-as-a-stream.md#current-state)
+gives the resolution date and source lines,
+and the earlier node-tar 8 override and patch for weval 0.5.1 with the build that measured them on 2026-12-03.
 
 ## The cache classes, which the publisher cannot send
 

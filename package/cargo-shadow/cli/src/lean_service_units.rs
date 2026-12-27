@@ -61,7 +61,7 @@ use crate::lean_policy::{
 /// Re-exports the manager's absent-unit answer under the name the service unit tests use.
 pub(crate) use monochromatic_installing_a_user_unit::manager_commands::absent_unit;
 /// Imports the reload-free manager steps this file uses,
-/// which `podman-lean` uses too.
+/// which `podman-shadow lean` uses too.
 use monochromatic_installing_a_user_unit::{
     manager_commands::{
         held_units,
