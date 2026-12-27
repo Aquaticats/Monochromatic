@@ -78,10 +78,10 @@ pub(crate) fn the_readiness_facts(readiness: &ReadinessFile) -> ReadinessFacts {
         RootFoldersFile::at(readiness.directory().to_path_buf(), readiness.owner());
     let folders: FoldersFacts = match folders_file.read() {
         Ok(None) => FoldersFacts::Unsaid,
-        Ok(Some(record)) if record.boot != filed.boot => FoldersFacts::Unsaid,
-        Ok(Some(record)) => FoldersFacts::Read {
-            state: record.state,
-            detail: record.detail,
+        Ok(Some(folders_record)) if folders_record.boot != filed.boot => FoldersFacts::Unsaid,
+        Ok(Some(folders_record)) => FoldersFacts::Read {
+            state: folders_record.state,
+            detail: folders_record.detail,
         },
         Err(why) => FoldersFacts::Unreadable {
             why,

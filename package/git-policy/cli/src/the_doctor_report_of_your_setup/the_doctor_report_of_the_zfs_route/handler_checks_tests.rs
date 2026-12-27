@@ -686,13 +686,16 @@ fn a_missing_folders_record_says_the_root_half_does_not_say_and_a_refusal_is_a_f
     };
     let super::CheckOutcome::Finding {
         field,
-        detail,
+        detail: refused_detail,
     } = check_readiness(&refused, LIVE_BOOT)
     else {
         panic!("not-ready folders are a finding");
     };
     assert_eq!(field, "folders");
-    assert!(detail.contains("Permission denied"), "{detail}");
+    assert!(
+        refused_detail.contains("Permission denied"),
+        "{refused_detail}"
+    );
 }
 
 /// No record at all is a finding:

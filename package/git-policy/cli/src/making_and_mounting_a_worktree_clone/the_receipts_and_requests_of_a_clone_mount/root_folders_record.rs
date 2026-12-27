@@ -19,7 +19,6 @@
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
-    READINESS_DIRECTORY,
     READINESS_DIRECTORY_MODE,
     READINESS_MODE,
     ReadyState,
@@ -32,10 +31,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     sync_directory,
     unlink_at,
 };
-use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_owned_directory::{
-    RootDirectoryRefusal,
-    make_and_prove,
-};
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_owned_directory::make_and_prove;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::instant_of_iso;
 use std::io::Read;
@@ -255,14 +251,6 @@ pub struct RootFoldersFile {
 }
 
 impl RootFoldersFile {
-    /// The place beside the release readiness record.
-    pub fn live() -> Self {
-        return RootFoldersFile {
-            directory: PathBuf::from(READINESS_DIRECTORY),
-            owner: 0,
-        };
-    }
-
     /// A place at a fixture directory,
     /// owned by the account the control expects.
     pub fn at(
