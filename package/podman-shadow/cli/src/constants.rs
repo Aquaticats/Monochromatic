@@ -1,7 +1,7 @@
 //! What:
 //! The fixed values of the podman shadow:
 //! the names it answers to,
-//! the files and variables its five quirks read,
+//! the files and variables its six quirks read,
 //! and the exit codes it uses itself.
 //! Why:
 //! One place names each value,

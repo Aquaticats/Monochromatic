@@ -76,7 +76,8 @@ use crate::lost_conmon_pid::{
 /// Import the pause note guard that refuses a call from a user namespace that cannot reach the pause process.
 use crate::pause_process_out_of_reach::{
     PauseNoteCheck,
-    refusal_if_call_would_lose_pause_note,
+    PauseNoteDecision,
+    decision_for_call,
 };
 /// Import command reading.
 use crate::podman_words::{
@@ -196,16 +197,18 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         .as_ref()
         .and_then(|words| return read_command(words));
     let runtime: PathBuf = runtime_dir();
-    if let Some(words) = &text_refs
-        && let Some(message) = refusal_if_call_would_lose_pause_note(
+    let pause_note_decision: PauseNoteDecision = match &text_refs {
+        Some(words) => decision_for_call(
             &PauseNoteCheck {
                 proc_root: PathBuf::from("/proc"),
                 state_dir: state_dir(&runtime),
                 own_uid: own_uid(),
             },
             words,
-        )
-    {
+        ),
+        None => PauseNoteDecision::Start,
+    };
+    if let PauseNoteDecision::Refuse(message) = &pause_note_decision {
         eprintln!("{OWN_NAME}: {message}");
         return PODMAN_GENERIC_ERROR_EXIT_CODE;
     }
@@ -320,5 +323,13 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         hops: hops + 1,
         skipped: guard_skipped,
     });
-    return replace_process(&real, &final_arguments, &guard_value);
+    return replace_process(
+        &real,
+        &final_arguments,
+        &guard_value,
+        matches!(
+            pause_note_decision,
+            PauseNoteDecision::StartWithoutRuntimeDir
+        ),
+    );
 }

@@ -6,27 +6,24 @@
 //! `pause.pid` and calls `check_stale_pause_pid` when that fails (`pkg/rootless/rootless_linux.c`).
 //! `is_pause_process` reads `/proc/<pid>/environ` and treats every error as "not a pause process",
 //! so a process in a user namespace of its own unlinks a pause process it may not see and then fails with 125.
-//! Only a call that would take that shortcut and actually names a pause process is refused;
-//! every doubt starts the real program.
+//! A call that needs a pause process is refused there,
+//! help and version calls go on without `XDG_RUNTIME_DIR` so Podman's shortcut cannot open the note,
+//! and every doubt starts the real program unchanged.
+//!
+//! The files of this folder,
+//! each using only the ones before it:
+//! what a call asks of Podman (`which_calls_need_the_pause_process.rs`),
+//! and whether Podman can reach the pause process (`reaching_the_pause_process.rs`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export type PauseNoteCheck = { procRoot: string; stateDir: string; ownUid: number };
-//! export function refusalIfCallWouldLosePauseNote(check: PauseNoteCheck, words: string[]): string | undefined
+//! export type PauseNoteDecision = { kind: 'start' } | { kind: 'startWithoutRuntimeDir' } | { kind: 'refuse'; message: string };
+//! export function decisionForCall(check: PauseNoteCheck, words: string[]): PauseNoteDecision
 //! ```
 
 /// Import the file-system calls for `/proc` and Podman's state folder.
 use std::fs;
-/// Import the open file type used to walk a user namespace upward.
-use std::fs::File;
-/// Import the descriptor traits the namespace parent call needs.
-use std::os::fd::{
-    AsRawFd,
-    FromRawFd,
-    OwnedFd,
-};
-/// Import the owner and file-identity fields of `/proc` entries.
-use std::os::unix::fs::MetadataExt;
 /// Import the borrowed and owned path types.
 use std::path::{
     Path,
@@ -38,34 +35,39 @@ use crate::constants::{
     NAMESPACE_HANDLES_FILE,
     PAUSE_PID_FILE,
 };
-/// Import the option family of `run` and `create`.
-use crate::options::CommandFamily;
-/// Import the `run`,
-/// `create` and `build` option scans that find a help or version request.
-use crate::podman_option_scans::{
-    scan_build,
-    scan_run_like,
-};
-/// Import the command reader and its command kinds.
-use crate::podman_words::{
-    CommandKind,
-    ScannedCommand,
-    read_command,
-};
+
+/// Whether Podman can enter or open the pause process named by `pause.pid`.
+mod reaching_the_pause_process;
+/// Which calls of Podman 6.2.1 touch its pause process or print help and the version.
+mod which_calls_need_the_pause_process;
 
 /// What:
-/// `MOST_NESTED_USER_NAMESPACES: usize` is the kernel's own limit on how deeply user namespaces may nest
-/// (`user_namespaces(7)`).
+/// `PauseNoteDecision` is what the shadow does with one call from a user namespace that cannot reach the pause
+/// process named by `pause.pid`.
 /// Why:
-/// `usize` matches the standard library's container lengths and loop counters;
-/// `u32` and `i32` are the sibling integer types for stored values rather than lengths.
-/// Bounding the walk keeps a broken kernel answer from looping forever.
+/// The three cases differ in whether the real Podman starts and with what environment:
+/// a call that needs a pause process is refused with Podman's own 125,
+/// a call that only prints help or the version goes on without `XDG_RUNTIME_DIR` so Podman's C shortcut cannot
+/// open the note,
+/// and every other call goes on unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_NESTED_USER_NAMESPACES = 32
+/// type PauseNoteDecision =
+///   | { kind: 'start' }
+///   | { kind: 'startWithoutRuntimeDir' }
+///   | { kind: 'refuse'; message: string };
 /// ```
-const MOST_NESTED_USER_NAMESPACES: usize = 32;
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum PauseNoteDecision {
+    /// Start the real Podman with the environment as it stands.
+    Start,
+    /// Start the real Podman with `XDG_RUNTIME_DIR` removed.
+    StartWithoutRuntimeDir,
+    /// Do not start the real Podman;
+    /// print this one line and answer Podman's own status 125.
+    Refuse(String),
+}
 
 /// What:
 /// `PauseNoteCheck` is everything this decision reads of the computer.
@@ -89,7 +91,7 @@ pub struct PauseNoteCheck {
 }
 
 /// What:
-/// `fn pids_of_a_pause_file(text: &str) -> Option<u32>` reads the process number one `pause.pid` holds.
+/// `fn pid_of_a_pause_file(text: &str) -> Option<u32>` reads the process number one `pause.pid` holds.
 /// Why:
 /// `Option<u32>` is the present-or-absent wrapper of Rust,
 /// where TS would write `number | undefined`;
@@ -168,323 +170,60 @@ fn own_user_namespace_is_the_first(proc_root: &Path) -> Option<bool> {
 }
 
 /// What:
-/// `fn asks_for_help(words: &[&str], start: usize) -> bool` says whether the words after `start` ask for help
-/// before a literal `--`.
+/// `pub fn decision_for_call(check: &PauseNoteCheck, words: &[&str]) -> PauseNoteDecision` decides what the shadow
+/// does with one call from a user namespace that may not see Podman's pause process.
 /// Why:
-/// Podman answers help before it joins any pause process;
-/// the call must go on unchanged and must not be refused.
+/// The ordinary call from the first user namespace pays only the one `uid_map` read and starts Podman unchanged;
+/// every doubtful read answers `Start`,
+/// so the real program is left to its own judgement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const asksForHelp = (words: string[], start: number): boolean =>
-///   words.slice(start).some(w => w === '--help' || w === '-h')
+/// export function decisionForCall(check: PauseNoteCheck, words: string[]): PauseNoteDecision
 /// ```
-fn asks_for_help(
-    words: &[&str],
-    start: usize,
-) -> bool {
-    for word in words.iter().skip(start) {
-        if *word == "--" {
-            return false;
-        }
-        if *word == "--help" || *word == "-h" {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
-/// `fn call_needs_a_pause_process(words: &[&str]) -> bool` says whether the words after `podman` name a call that
-/// Podman's own code sends through its pause process.
-/// Why:
-/// Help,
-/// version,
-/// `mount`,
-/// `machine`,
-/// `context`,
-/// `search`,
-/// `compose`,
-/// `container` and `image` mount or scp,
-/// `volume mount` and shell completion need no pause process
-/// (`can_use_shortcut` and the `ParentNSRequired` annotations of Podman 6.2.1);
-/// a call the shadow cannot read answers false so the real program starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const needsPause = (words: string[]): boolean => { /* command and option checks */ }
-/// ```
-fn call_needs_a_pause_process(words: &[&str]) -> bool {
-    let Some(found) = read_command(words) else {
-        return false;
-    };
-    if matches!(
-        found.kind,
-        CommandKind::Build | CommandKind::Run | CommandKind::Create
-    ) {
-        let help_in_options: bool = match found.kind {
-            CommandKind::Build => {
-                scan_build(words, found.options_start).is_some_and(|scan| return scan.saw_help)
-            }
-            CommandKind::Run => scan_run_like(words, found.options_start, CommandFamily::Run)
-                .is_some_and(|scan| return scan.saw_help),
-            CommandKind::Create => scan_run_like(words, found.options_start, CommandFamily::Create)
-                .is_some_and(|scan| return scan.saw_help),
-            _ => false,
-        };
-        return !help_in_options;
-    }
-    if asks_for_help(words, found.options_start) {
-        return false;
-    }
-    if matches!(
-        found.kind,
-        CommandKind::SystemMigrate | CommandKind::SystemReset
-    ) {
-        return true;
-    }
-    return command_path_needs_a_pause_process(words, &found);
-}
-
-/// What:
-/// `fn command_path_needs_a_pause_process(words: &[&str], found: &ScannedCommand) -> bool` checks the command words
-/// of a call the scanner only calls `other`.
-/// Why:
-/// Only these commands pass Podman without a pause process;
-/// every other command the scanner can read needs one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const otherNeedsPause = (words: string[], found: ScannedCommand): boolean => {
-///   const first = words[found.command_word_indices[0]];
-///   if (NO_PAUSE_COMMANDS.has(first)) return false;
-///   ...
-/// }
-/// ```
-fn command_path_needs_a_pause_process(
-    words: &[&str],
-    found: &ScannedCommand,
-) -> bool {
-    let first_index: usize = found.command_word_indices[0];
-    let first: &str = words[first_index];
-    if matches!(
-        first,
-        "mount" | "machine" | "version" | "context" | "search" | "compose" | "help" | "completion"
-    ) {
-        return false;
-    }
-    if let Some(second_index) = found.command_word_indices.get(1) {
-        let second: &str = words[*second_index];
-        if matches!(first, "container" | "image") && matches!(second, "mount" | "scp") {
-            return false;
-        }
-    }
-    if first == "volume"
-        && let Some(second) = words.get(first_index + 1)
-        && *second == "mount"
-    {
-        return false;
-    }
-    return true;
-}
-
-/// What:
-/// `fn base_name(bytes: &[u8]) -> &[u8]` is what follows the last slash of a command argument.
-/// Why:
-/// `/usr/bin/podman` and `podman` are one program;
-/// bytes are used because a command line need not be UTF-8.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const baseName = (a: Buffer) => a.subarray(a.lastIndexOf(47) + 1)
-/// ```
-fn base_name(bytes: &[u8]) -> &[u8] {
-    return bytes
-        .rsplit(|byte| return *byte == b'/')
-        .next()
-        .unwrap_or(bytes);
-}
-
-/// What:
-/// `fn is_pause_process(proc_folder: &Path, own_uid: u32) -> bool` says whether the process folder belongs to
-/// this account and is one of Podman's pause processes by its program and arguments.
-/// Why:
-/// `/proc/<pid>/environ` is never read here;
-/// Podman's pause process is `catatonit -P` or the `podman pause` fallback named in its own source
-/// (`pkg/rootless/rootless_linux.c`,
-/// `do_pause`).
-/// An unrelated live process keeps the real program starting so Podman can clean a stale number itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isPauseProcess = (folder: string, ownUid: number): boolean => { /* comm and cmdline checks */ }
-/// ```
-fn is_pause_process(
-    proc_folder: &Path,
-    own_uid: u32,
-) -> bool {
-    let Ok(metadata) = fs::metadata(proc_folder) else {
-        return false;
-    };
-    if metadata.uid() != own_uid {
-        return false;
-    }
-    let Ok(comm_text) = fs::read_to_string(proc_folder.join("comm")) else {
-        return false;
-    };
-    let comm: &str = comm_text.trim();
-    let Ok(raw_command_line) = fs::read(proc_folder.join("cmdline")) else {
-        return false;
-    };
-    let arguments: Vec<&[u8]> = raw_command_line
-        .split(|byte| return *byte == 0)
-        .filter(|part| return !part.is_empty())
-        .collect();
-    if comm == "catatonit" {
-        return arguments.len() == 2 && arguments[0] == b"catatonit" && arguments[1] == b"-P";
-    }
-    if comm == "podman pause" {
-        return arguments.len() == 1 && base_name(arguments[0]) == b"podman";
-    }
-    return false;
-}
-
-/// What:
-/// `fn same_namespace(left: &fs::Metadata, right: &fs::Metadata) -> bool` says whether two namespace handles name
-/// the same kernel namespace.
-/// Why:
-/// A namespace is identified by its device and inode number,
-/// which `/proc` puts on its `ns/*` handle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const sameNamespace = (a: Stats, b: Stats) => a.dev === b.dev && a.ino === b.ino
-/// ```
-fn same_namespace(
-    left: &fs::Metadata,
-    right: &fs::Metadata,
-) -> bool {
-    return left.dev() == right.dev() && left.ino() == right.ino();
-}
-
-/// What:
-/// `fn user_namespace_is_ours_or_below(check: &PauseNoteCheck, target: &File) -> bool` says whether `target`
-/// names this process's user namespace or a user namespace below it.
-/// Why:
-/// Podman can enter a namespace of its own or one below it;
-/// `NS_GET_PARENT` walks a namespace upward to the first user namespace,
-/// where the kernel answers `EPERM` and the walk stops.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const usernsIsOursOrBelow = (check: PauseNoteCheck, target: File): boolean => { /* ioctl NS_GET_PARENT */ }
-/// ```
-fn user_namespace_is_ours_or_below(
-    check: &PauseNoteCheck,
-    target: &File,
-) -> bool {
-    let own_path: PathBuf = check.proc_root.join("self").join("ns").join("user");
-    let Ok(own_metadata) = fs::metadata(own_path) else {
-        return false;
-    };
-    let Ok(target_metadata) = target.metadata() else {
-        return false;
-    };
-    if same_namespace(&own_metadata, &target_metadata) {
-        return true;
-    }
-    let Ok(mut current) = target.try_clone() else {
-        return false;
-    };
-    for _ in 0..MOST_NESTED_USER_NAMESPACES {
-        let parent_fd: libc::c_int =
-            unsafe { libc::ioctl(current.as_raw_fd(), libc::NS_GET_PARENT) };
-        if parent_fd < 0 {
-            return false;
-        }
-        let parent: File = File::from(unsafe { OwnedFd::from_raw_fd(parent_fd) });
-        let Ok(parent_metadata) = parent.metadata() else {
-            return false;
-        };
-        if same_namespace(&own_metadata, &parent_metadata) {
-            return true;
-        }
-        current = parent;
-    }
-    return false;
-}
-
-/// What:
-/// `fn podman_can_reach_the_pause_process(check: &PauseNoteCheck, proc_folder: &Path) -> bool` opens the same
-/// namespace handles Podman opens and asks whether its user namespace is ours or below ours.
-/// Why:
-/// Opening `ns/user` and `ns/mnt` is what Podman itself meets before it calls `check_stale_pause_pid`;
-/// a pause process it can open and join or enter is not one this shadow may refuse.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const podmanCanReach = (check: PauseNoteCheck, folder: string): boolean => {
-///   const user = tryOpen(`${folder}/ns/user`); const mnt = tryOpen(`${folder}/ns/mnt`);
-///   return user !== undefined && mnt !== undefined && usernsIsOursOrBelow(check, user);
-/// }
-/// ```
-fn podman_can_reach_the_pause_process(
-    check: &PauseNoteCheck,
-    proc_folder: &Path,
-) -> bool {
-    let Ok(user_namespace) = File::open(proc_folder.join("ns").join("user")) else {
-        return false;
-    };
-    if File::open(proc_folder.join("ns").join("mnt")).is_err() {
-        return false;
-    }
-    return user_namespace_is_ours_or_below(check, &user_namespace);
-}
-
-/// What:
-/// `pub fn refusal_if_call_would_lose_pause_note(check: &PauseNoteCheck, words: &[&str]) -> Option<String>`
-/// answers the one line that refuses a call that would make Podman delete its pause note.
-/// Why:
-/// `Option<String>` is Rust's present-or-absent wrapper,
-/// where TS would write `string | undefined`;
-/// `None` means the real program starts,
-/// and every unreadable or doubtful fact answers `None`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function refusalIfCallWouldLosePauseNote(check: PauseNoteCheck, words: string[]): string | undefined
-/// ```
-pub fn refusal_if_call_would_lose_pause_note(
+pub fn decision_for_call(
     check: &PauseNoteCheck,
     words: &[&str],
-) -> Option<String> {
-    if !call_needs_a_pause_process(words) {
-        return None;
+) -> PauseNoteDecision {
+    let uses_shortcut: bool = which_calls_need_the_pause_process::can_use_shortcut(words);
+    let help_or_version: bool =
+        which_calls_need_the_pause_process::call_asks_for_help_or_version(words);
+    let needs_pause: bool =
+        !help_or_version && which_calls_need_the_pause_process::call_needs_a_pause_process(words);
+    if !needs_pause && !uses_shortcut {
+        return PauseNoteDecision::Start;
     }
     let Some(is_first) = own_user_namespace_is_the_first(&check.proc_root) else {
-        return None;
+        return PauseNoteDecision::Start;
     };
     if is_first || check.own_uid == 0 {
-        return None;
+        return PauseNoteDecision::Start;
     }
     let handles: PathBuf = check.state_dir.join(NAMESPACE_HANDLES_FILE);
     if fs::metadata(handles).is_ok() {
-        return None;
+        return PauseNoteDecision::Start;
     }
     let pause_file: PathBuf = check.state_dir.join(PAUSE_PID_FILE);
-    let text: String = fs::read_to_string(&pause_file).ok()?;
-    let pid: u32 = pid_of_a_pause_file(&text)?;
+    let Ok(text) = fs::read_to_string(&pause_file) else {
+        return PauseNoteDecision::Start;
+    };
+    let Some(pid) = pid_of_a_pause_file(&text) else {
+        return PauseNoteDecision::Start;
+    };
     let proc_folder: PathBuf = check.proc_root.join(pid.to_string());
     if fs::metadata(&proc_folder).is_err() {
-        return None;
+        return PauseNoteDecision::Start;
     }
-    if podman_can_reach_the_pause_process(check, &proc_folder) {
-        return None;
+    if reaching_the_pause_process::podman_can_reach_the_pause_process(check, &proc_folder) {
+        return PauseNoteDecision::Start;
     }
-    if !is_pause_process(&proc_folder, check.own_uid) {
-        return None;
+    if !reaching_the_pause_process::is_pause_process(&proc_folder, check.own_uid) {
+        return PauseNoteDecision::Start;
     }
-    return Some(format!(
+    if help_or_version {
+        return PauseNoteDecision::StartWithoutRuntimeDir;
+    }
+    return PauseNoteDecision::Refuse(format!(
         "this call runs in a user namespace of its own, where Podman cannot reach the pause process {pid} named by {}; starting Podman here would make it delete that file and then fail, so nothing was started; call the same command from outside this namespace through your user manager: systemd-run --user --pipe --wait podman ...",
         pause_file.display()
     ));

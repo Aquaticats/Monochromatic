@@ -61,7 +61,7 @@ pub mod lost_conmon_pid;
 pub mod mountinfo;
 /// The option table of Podman 6.2.1 this shadow reads.
 pub mod options;
-/// Refuses a call from a user namespace that would make Podman delete its own `pause.pid`.
+/// Decides a call from a user namespace that would make Podman delete its own `pause.pid`.
 pub mod pause_process_out_of_reach;
 /// Reads the options of `run`,
 /// `create` and `build`.
