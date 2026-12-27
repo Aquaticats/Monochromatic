@@ -6586,8 +6586,7 @@ the words and how it is built.
       Date,
       Genre.
   3.  **Sound**:
-      Format with its bit depth ("FLAC,
-      24-bit"),
+      Format with its bit depth (`FLAC, 24-bit`),
       Bit rate,
       Sample rate,
       Channels,
@@ -6598,12 +6597,11 @@ the words and how it is built.
       File size,
       Modified,
       Created,
-      Picture ("JPEG,
-      1000 × 1000,
-      240 KB"),
+      Picture (`Front cover, JPEG, 1000 × 1000, 240 KB`),
       Encoder,
       Encoder settings,
-      Encoded by.
+      Encoded by,
+      Encoding date and Tagging date.
   5.  **People**:
       Composer,
       Lyricist,
@@ -6650,7 +6648,8 @@ the words and how it is built.
       AccurateRip.
   11. **Other tags**:
       whatever has no place so far,
-      under the name it has in the file.
+      under the name it has in the file,
+      and the names made for sorting.
       Data that is no text says only how much it is.
 - Everything stands in one list that scrolls,
   and nothing hides behind a "show more".
@@ -6663,6 +6662,13 @@ the words and how it is built.
   It is not drawn ([D19](#d19-no-album-art-permanently)).
 - Several values of one tag stand in one row.
   The same value from two kinds of tags in one file stands there once.
+- "Created" is left out where the system does not know it,
+  as on Android.
+- The duration is the measured one,
+  and the file's own until the song is measured.
+- What the old ID3v1 tag at the end of an MP3 says is used only where no other tag says it:
+  it cuts every text at 30 characters.
+- Technical data that iTunes writes as comments goes to "Other tags".
 - The file's words are shown as they are.
 - Reading comes from one package,
   `package/audio-file-facts/core-rust`,
