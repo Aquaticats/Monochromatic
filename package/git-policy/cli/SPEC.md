@@ -17637,6 +17637,10 @@ on the commit path:
   and recovery finishes it as any saved merge,
   so it is pushed once and landed worktrees are swept
   (`src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/saved_merges_made_again_on_a_moved_target.rs`).
+  When the target branch's upstream already holds a merge of the same two commits with the same tree
+  under another commit id,
+  recovery lands that merge instead of making a second,
+  so the branch and its upstream never diverge by two merges of one piece of work.
   A command waits,
   bounded by `MERGE_LOCK_CEILING`,
   for the commit service's own live hold on `index.lock`

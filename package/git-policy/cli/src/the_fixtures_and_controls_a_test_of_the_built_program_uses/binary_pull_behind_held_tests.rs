@@ -439,26 +439,17 @@ fn a_record_whose_owner_still_runs_does_not_keep_another_saved_merge_from_landin
 }
 
 /// What:
-///  The pull's saved merge lands and reaches origin,
-///  a second finisher publishes another merge of its parents,
-///  and the push the settle queued reconciles to one merge at the end.
+///  The pull's saved merge lands on the one merge another finisher published on origin,
+///  instead of making a second merge of the same work beside it.
 /// Why:
-///  Two merges of the same parents under two ids are one piece of work;
-///  a reconcile that asks only whether one tip is an ancestor of the other publishes a third merge.
+///  Recovery used to make its own merge commit even when the upstream already held a merge
+///  of the same parents and tree,
+///  leaving the branch and origin diverged by two merges of one piece of work.
 #[test]
 fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
     let fixture: Fixture = fixture("pull-saved-landed-one-merge");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
-    let markers_owed: PathBuf = fixture.root.join("markers-owed");
-    std::fs::create_dir(&markers_owed).expect("marker directory");
-    crate::support::give_service_environment(
-        &fixture,
-        PHASE_SIGNAL_VARIABLE,
-        format!("merge-push-owed:pause:{}", markers_owed.display()).as_str(),
-    );
     let repo: PathBuf = diverged_with_remote(&fixture);
-    // The held commit must not trigger an automatic merge of the old branch and the remote:
-    // this control is about the pull's saved merge being the one that lands and owes the push.
     git(
         &fixture,
         repo.as_path(),
@@ -529,9 +520,6 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
-    // Land the held commit first without its automatic push merging the old branch with the remote,
-    // and without recovery settling the saved merge in the same command:
-    // this control is about the saved merge landing on the moved branch and owing the push.
     git(
         &fixture,
         repo.as_path(),
@@ -543,108 +531,37 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
         .expect("the saved merge is held aside");
     std::fs::remove_file(lock.as_path()).expect("the lock goes after the pull saved its merge");
     let landed_held = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let landed_said: String = String::from_utf8_lossy(landed_held.stderr.as_slice()).into_owned();
     assert_eq!(
         landed_held.code,
         Some(0),
-        "the held commit lands: {}",
-        String::from_utf8_lossy(landed_held.stderr.as_slice())
+        "the held commit lands: {landed_said}"
     );
     assert_eq!(
         git_text(&fixture, repo.as_path(), &["log", "-1", "--format=%s"]).trim(),
         "held change",
-        "the status command landed the held commit: {}",
-        String::from_utf8_lossy(landed_held.stderr.as_slice())
+        "the status command landed the held commit: {landed_said}"
     );
     git(
         &fixture,
         repo.as_path(),
         &["config", "branch.main.remote", "origin"],
     );
-    std::fs::rename(held_records.as_path(), records.as_path()).expect("the saved merge comes back");
-    let mut settle = wrapped_commit(
-        &fixture,
-        repo.as_path(),
-        &["merge", "--no-edit", "--no-ff", "main"],
-    );
-    settle.env(
-        PHASE_SIGNAL_VARIABLE,
-        format!("merge-push-owed:pause:{}", markers_owed.display()),
-    );
-    settle
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped());
-    settle.env("MONOCHROMATIC_VERBOSE", "true");
-    let settle_child = monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut settle)
-        .expect("the settling command starts");
-    let owed_began = std::time::Instant::now();
-    while !markers_owed.join("merge-push-owed.reached").exists() {
-        let ended: bool = std::fs::read_to_string(format!("/proc/{}/stat", settle_child.id()))
-            .map(|stat| {
-                return stat
-                    .split(") ")
-                    .nth(1)
-                    .and_then(|rest| return rest.chars().next())
-                    == Some('Z');
-            })
-            .unwrap_or(true);
-        if ended {
-            let output = crate::support_observation::supervised_wait(settle_child, &[], || {});
-            let said: String = String::from_utf8_lossy(&output.stderr).into_owned();
-            panic!(
-                "the settle ended with {} before the push it owes: {said}",
-                output.status
-            );
-        }
-        assert!(
-            owed_began.elapsed() < std::time::Duration::from_secs(60),
-            "the settle reaches the push it owes\n{}",
-            evidence(&fixture, repo.as_path())
-        );
-        std::thread::sleep(std::time::Duration::from_millis(20));
-    }
-    let landed: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
+    let held_commit: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
         .trim()
         .to_owned();
-    assert_eq!(
-        git_text(
-            &fixture,
-            repo.as_path(),
-            &["rev-list", "--merges", "--count", &landed]
-        )
-        .trim(),
-        "1",
-        "the pull's saved merge landed once behind the held commit"
-    );
-    git(
-        &fixture,
-        repo.as_path(),
-        &[
-            "push",
-            "--quiet",
-            "--force",
-            "origin",
-            &format!("{landed}:refs/heads/main"),
-        ],
-    );
+    let feature: String = git_text(&fixture, repo.as_path(), &["rev-parse", "feature"])
+        .trim()
+        .to_owned();
     let tree: String = git_text(
         &fixture,
         repo.as_path(),
-        &["rev-parse", &format!("{landed}^{{tree}}")],
-    )
-    .trim()
-    .to_owned();
-    let first: String = git_text(
-        &fixture,
-        repo.as_path(),
-        &["rev-parse", &format!("{landed}^1")],
-    )
-    .trim()
-    .to_owned();
-    let second: String = git_text(
-        &fixture,
-        repo.as_path(),
-        &["rev-parse", &format!("{landed}^2")],
+        &[
+            "merge-tree",
+            "--write-tree",
+            held_commit.as_str(),
+            feature.as_str(),
+        ],
     )
     .trim()
     .to_owned();
@@ -655,9 +572,9 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
             "commit-tree",
             tree.as_str(),
             "-p",
-            first.as_str(),
+            held_commit.as_str(),
             "-p",
-            second.as_str(),
+            feature.as_str(),
             "-m",
             "another finisher's merge",
         ],
@@ -675,35 +592,95 @@ fn a_pull_merge_landed_and_another_merge_of_its_work_leave_one_merge() {
             &format!("{another}:refs/heads/main"),
         ],
     );
-    std::fs::write(markers_owed.join("merge-push-owed.release"), b"")
-        .expect("release the settling command");
-    let settle_output = crate::support_observation::supervised_wait(settle_child, &[], || {});
-    let settle_said: String = String::from_utf8_lossy(&settle_output.stderr).into_owned();
-    assert_eq!(
-        settle_output.status.code(),
-        Some(0),
-        "the settling command ends: {settle_said}"
-    );
-    crate::support_observation_waiting_for_the_after_commit_work::settle_service_work(
-        repo.as_path(),
-    );
-    let remote_main: String = git_text(
+    git(
         &fixture,
         repo.as_path(),
-        &[
-            "--git-dir",
-            fixture
-                .root
-                .join("remote.git")
-                .to_str()
-                .expect("remote path"),
-            "rev-list",
-            "--merges",
-            "--count",
-            "refs/heads/main",
-        ],
+        &["update-ref", "refs/remotes/origin/main", another.as_str()],
     );
-    assert_eq!(remote_main.trim(), "1", "one merge at the end on origin");
+    std::fs::rename(held_records.as_path(), records.as_path()).expect("the saved merge comes back");
+    let next: Observed = run_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]);
+    let next_said: String = String::from_utf8_lossy(next.stderr.as_slice()).into_owned();
+    assert_eq!(
+        next.code,
+        Some(0),
+        "the next command lands the saved merge on the finisher's merge: {next_said}"
+    );
+    let landed: String = git_text(&fixture, repo.as_path(), &["rev-parse", "main"])
+        .trim()
+        .to_owned();
+    assert_eq!(
+        landed, another,
+        "the branch adopts the merge already on origin instead of making a second: {next_said}"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &["rev-list", "--merges", "--count", &landed]
+        )
+        .trim(),
+        "1",
+        "the branch holds one merge behind the held commit: {next_said}"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &[
+                "--git-dir",
+                fixture
+                    .root
+                    .join("remote.git")
+                    .to_str()
+                    .expect("remote path"),
+                "rev-parse",
+                "refs/heads/main",
+            ]
+        )
+        .trim(),
+        another,
+        "origin holds the same one merge"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &[
+                "--git-dir",
+                fixture
+                    .root
+                    .join("remote.git")
+                    .to_str()
+                    .expect("remote path"),
+                "show",
+                "refs/heads/main:f.txt",
+            ]
+        )
+        .trim(),
+        "f.txt feature",
+        "the merged work reached origin"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            repo.as_path(),
+            &[
+                "--git-dir",
+                fixture
+                    .root
+                    .join("remote.git")
+                    .to_str()
+                    .expect("remote path"),
+                "rev-list",
+                "--merges",
+                "--count",
+                "refs/heads/main",
+            ]
+        )
+        .trim(),
+        "1",
+        "one merge at the end on origin"
+    );
     remove_settled(&fixture);
 }
 
