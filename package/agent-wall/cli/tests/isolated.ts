@@ -6,6 +6,7 @@ import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
+import { unpackRelease } from './release.ts';
 
 //region Keep the runner away from a real session
 
@@ -33,13 +34,13 @@ const clean = {
   CARGO_TARGET_DIR: '/build',
   CARGO_NET_OFFLINE: 'true',
   AW_INTEGRATION_TEST: '1',
-  AW_CODEX_WAKE: '/work/hosts/codex/wake.ts',
 };
 
-function client(agent: string) {
+function client({ agent, hosts, bin }: { agent: string; hosts: string; bin: string }) {
   const home = mkdtempSync('/build/' + agent + '-');
   const env = {
-    ...clean, HOME: home,
+    ...clean, HOME: home, PATH: bin + ':' + clean.PATH,
+    ...(hosts === 'hosts' ? { AW_CODEX_WAKE: '/work/hosts/codex/wake.ts' } : {}),
     AW_STATE_DIR: home + '/state', AW_RUNTIME_DIR: home + '/run',
     XDG_RUNTIME_DIR: home + '/xdg', XDG_STATE_HOME: home + '/data',
     XDG_CACHE_HOME: home + '/cache', XDG_CONFIG_HOME: home + '/config',
@@ -50,7 +51,7 @@ function client(agent: string) {
   run(agent, ['--version'], env);
   try {
     // The host fixtures have their own deadlines. This bound also covers a hung test runner.
-    run('node', ['--test', '--test-reporter=spec', 'hosts/' + agent + '/test.ts'], env, 120_000);
+    run('node', ['--test', '--test-reporter=spec', hosts + '/' + agent + '/test.ts'], env, 120_000);
   }
   finally {
     run('aw', ['shutdown'], env);
@@ -63,9 +64,12 @@ function client(agent: string) {
 
 run('cargo', ['fmt', '--all', '--check'], clean);
 run('cargo', ['clippy', '--locked', '--offline', '--all-targets', '--', '--deny', 'warnings'], clean);
-run('cargo', ['build', '--locked', '--offline'], clean);
-run('cargo', ['nextest', 'run', '--locked', '--offline', '--no-fail-fast', '--status-level', 'pass'], clean);
+const release = process.argv.includes('--release');
+const profile = release ? ['--release'] : [];
+run('cargo', ['build', '--locked', '--offline', ...profile], clean);
+run('cargo', ['nextest', 'run', '--locked', '--offline', ...profile, '--no-fail-fast', '--status-level', 'pass'], clean);
+const installation = release ? unpackRelease(clean) : { bin: '/build/debug', hosts: 'hosts' };
 for (const agent of ['claude', 'pi', 'codex', 'agy'])
-  client(agent);
+  client({ agent, ...installation });
 
 //endregion

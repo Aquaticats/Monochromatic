@@ -4,6 +4,8 @@ files(name="sources", sources=[
     "Cargo.toml", "Cargo.lock", "Containerfile", ".containerignore",
     "src/**/*.rs", "tests/*.rs", "tests/*.ts", "hosts/**/*.json", "hosts/**/*.ts",
     "hosts/claude/.claude-plugin/plugin.json", "tsconfig.json",
+    "hosts/**/*.md", "README.md", "LICENSES/*.txt",
+    "asset/readme/*.cast", "asset/readme/*.svg",
 ])
 
 adhoc_tool(
@@ -53,7 +55,7 @@ try {
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Containerfile", ".containerignore", "Cargo.toml", "Cargo.lock", "src/**", "tests/**", "hosts/**"],
+    workspace_invalidation_sources=["Containerfile", ".containerignore", "Cargo.toml", "Cargo.lock", "src/**", "tests/**", "hosts/**", "README.md", "asset/readme/**", "LICENSES/**"],
     extra_env_vars=["PATH", "HOME", "XDG_RUNTIME_DIR"],
     log_output=True,
 )
