@@ -77,12 +77,12 @@ export const ZED_CONTROL_WITHOUT_ORIGIN_SNAPSHOT_RULES = 'without-origin-snapsho
  The gut checkouts the suite makes: the add suite's fixture and the origin snapshot arm's checkout.
  */
 export const ZED_GUEST_CHECKOUT_PATH_PATTERN =
-  '{/home/zfs-step-10-fixture/monochromatic-git-checkout,/home/frozenlooker/Monochromatic}';
+  '/home/{zfs-step-10-fixture/monochromatic-git-checkout,frozenlooker/Monochromatic}';
 
 /**
  The account homes the suite's checkouts belong to: root, the delegated account and the origin arm's accounts.
  */
-export const ZED_GUEST_ACCOUNT_HOME_PATTERN = '{/root,/home/ubuntu,/home/frozenlooker}';
+export const ZED_GUEST_ACCOUNT_HOME_PATTERN = '/{root,home/ubuntu,home/frozenlooker}';
 
 /**
  Fill the local rules for one guest's checkout and account.
