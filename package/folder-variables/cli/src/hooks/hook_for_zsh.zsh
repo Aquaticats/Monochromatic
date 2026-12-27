@@ -1,6 +1,7 @@
 # What `folder-variables hook zsh` prints, and zsh loads from its start file.
 # Everything that begins with __folder_variables_ is only for this file.
-# The hook starts the program only when the folder, the project's file or the allowed file changed.
+# The hook compares the project's file and the text of both files with builtins alone,
+# and starts the program only when one of them changed.
 
 # Finds the nearest project file upwards and leaves it in __folder_variables_found.
 __folder_variables_find() {
@@ -23,53 +24,100 @@ __folder_variables_find() {
   done
 }
 
-# Answers whether a file is newer than the marker left by the last apply.
-__folder_variables_newer() {
+# Reads one file's exact bytes into __folder_variables_read_result with builtins alone.
+__folder_variables_read_file() {
   emulate -L zsh
   local file=$1
-  if [[ -n $file && -e $file && -e $__folder_variables_marker ]]; then
-    if [[ $file -nt $__folder_variables_marker ]]; then
-      return 0
-    fi
+  if [[ ! -f $file || ! -r $file ]]; then
+    __folder_variables_read_result=
+    return 1
   fi
-  return 1
+  local value=''
+  local read_status=0
+  IFS= read -r -d '' value < "$file" || read_status=$?
+  if (( read_status != 1 )); then
+    __folder_variables_read_result=
+    return 1
+  fi
+  __folder_variables_read_result=$value
+  return 0
 }
 
-# Answers whether the folder or one of the two files changed.
+# Captures which project file counts and the text of both files into __folder_variables_now_*.
+__folder_variables_capture() {
+  emulate -L zsh
+  __folder_variables_find
+  __folder_variables_now_project=$__folder_variables_found
+  __folder_variables_now_project_exists=0
+  __folder_variables_now_project_read=0
+  __folder_variables_now_project_text=
+  if [[ -n $__folder_variables_now_project ]]; then
+    __folder_variables_now_project_exists=1
+    if __folder_variables_read_file "$__folder_variables_now_project"; then
+      __folder_variables_now_project_read=1
+      __folder_variables_now_project_text=$__folder_variables_read_result
+    fi
+  fi
+  if [[ -z ${__folder_variables_allowed-} ]]; then
+    __folder_variables_allowed="${XDG_CONFIG_HOME:-$HOME/.config}/folder-variables/allowed.jsonc"
+  fi
+  __folder_variables_now_allowed_exists=0
+  __folder_variables_now_allowed_read=0
+  __folder_variables_now_allowed_text=
+  if [[ -e $__folder_variables_allowed ]]; then
+    __folder_variables_now_allowed_exists=1
+    if __folder_variables_read_file "$__folder_variables_allowed"; then
+      __folder_variables_now_allowed_read=1
+      __folder_variables_now_allowed_text=$__folder_variables_read_result
+    fi
+  fi
+}
+
+# Answers whether the remembered project or the text of either file changed.
 __folder_variables_changed() {
   emulate -L zsh
-  if [[ -z ${__folder_variables_folder-} ]]; then
+  __folder_variables_capture
+  if [[ ${__folder_variables_applied_ready-0} != 1 ]]; then
     return 0
   fi
-  if [[ $PWD != "$__folder_variables_folder" ]]; then
+  if [[ $__folder_variables_now_project != "${__folder_variables_applied_project-}" ]]; then
     return 0
   fi
-  if [[ ! -e $__folder_variables_marker ]]; then
+  if [[ $__folder_variables_now_project_exists != "${__folder_variables_applied_project_exists-}" ]]; then
     return 0
   fi
-  __folder_variables_find
-  if [[ $__folder_variables_found != "$__folder_variables_project" ]]; then
+  if [[ $__folder_variables_now_project_read != "${__folder_variables_applied_project_read-}" ]]; then
     return 0
   fi
-  local allowed_exists=0
-  if [[ -e $__folder_variables_allowed ]]; then
-    allowed_exists=1
-  fi
-  if [[ $allowed_exists != "$__folder_variables_allowed_exists" ]]; then
+  if [[ $__folder_variables_now_project_text != "${__folder_variables_applied_project_text-}" ]]; then
     return 0
   fi
-  if (( allowed_exists )); then
-    if __folder_variables_newer "$__folder_variables_allowed"; then
-      return 0
-    fi
+  if [[ $__folder_variables_now_allowed_exists != "${__folder_variables_applied_allowed_exists-}" ]]; then
+    return 0
   fi
-  if __folder_variables_newer "$__folder_variables_project"; then
+  if [[ $__folder_variables_now_allowed_read != "${__folder_variables_applied_allowed_read-}" ]]; then
+    return 0
+  fi
+  if [[ $__folder_variables_now_allowed_text != "${__folder_variables_applied_allowed_text-}" ]]; then
     return 0
   fi
   return 1
 }
 
-# Runs the program when something changed and evaluates the code it prints.
+# Remembers what the last apply saw.
+__folder_variables_remember() {
+  emulate -L zsh
+  __folder_variables_applied_ready=1
+  __folder_variables_applied_project=$__folder_variables_now_project
+  __folder_variables_applied_project_exists=$__folder_variables_now_project_exists
+  __folder_variables_applied_project_read=$__folder_variables_now_project_read
+  __folder_variables_applied_project_text=$__folder_variables_now_project_text
+  __folder_variables_applied_allowed_exists=$__folder_variables_now_allowed_exists
+  __folder_variables_applied_allowed_read=$__folder_variables_now_allowed_read
+  __folder_variables_applied_allowed_text=$__folder_variables_now_allowed_text
+}
+
+# Runs the program when something changed and evaluates the plain lines it prints.
 __folder_variables_ask() {
   emulate -L zsh
   if ! __folder_variables_changed; then
@@ -79,17 +127,10 @@ __folder_variables_ask() {
     return 0
   fi
   local output
-  if output=$(command folder-variables apply --shell zsh --folder "$PWD" --marker "$__folder_variables_marker"); then
+  if output=$(command folder-variables apply --shell zsh --folder "$PWD"); then
     eval "$output" || true
   fi
-  __folder_variables_folder=$PWD
-  __folder_variables_find
-  __folder_variables_project=$__folder_variables_found
-  if [[ -e $__folder_variables_allowed ]]; then
-    __folder_variables_allowed_exists=1
-  else
-    __folder_variables_allowed_exists=0
-  fi
+  __folder_variables_remember
   return 0
 }
 
@@ -107,12 +148,8 @@ __folder_variables_moved() {
 # Sets everything up once when the hook is loaded.
 if [[ -z ${__folder_variables_loaded-} ]]; then
   __folder_variables_loaded=1
-  typeset -g __folder_variables_folder=
-  typeset -g __folder_variables_project=
-  typeset -g __folder_variables_allowed_exists=0
-  typeset -g __folder_variables_found=
-  typeset -g __folder_variables_marker="${XDG_STATE_HOME:-$HOME/.local/state}/folder-variables/marker-$$"
   typeset -g __folder_variables_allowed="${XDG_CONFIG_HOME:-$HOME/.config}/folder-variables/allowed.jsonc"
+  typeset -g __folder_variables_applied_ready=0
   export FOLDER_VARIABLES_HOOK=1
   autoload -Uz add-zsh-hook
   add-zsh-hook chpwd __folder_variables_moved

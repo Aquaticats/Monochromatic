@@ -1,11 +1,12 @@
 # What `folder-variables hook fish` prints, and fish loads from its start file.
 # Everything that begins with __folder_variables_ is only for this file.
-# The hook starts the program only when the folder, the project's file or the allowed file changed.
+# The hook compares the project's file and the text of both files with builtins alone,
+# and starts the program only when one of them changed.
 
 # Finds the nearest project file upwards and leaves it in __folder_variables_found.
 function __folder_variables_find
   set -l dir $PWD
-  set -g __folder_variables_found
+  set -g __folder_variables_found ''
   while true
     set -l candidate "$dir/.folder-variables.jsonc"
     if test -f "$candidate"
@@ -19,51 +20,101 @@ function __folder_variables_find
   end
 end
 
-# Answers whether a file is newer than the marker left by the last apply.
-function __folder_variables_newer
-  set -l file $argv[1]
-  if test -n "$file"; and test -e "$file"; and test -e "$__folder_variables_marker"
-    if test "$file" -nt "$__folder_variables_marker"
-      return 0
-    end
+# Reads one file's exact bytes into __folder_variables_read_result with builtins alone.
+function __folder_variables_read_file --argument-names file
+  set --global __folder_variables_read_result ''
+  if not test -f "$file"; or not test -r "$file"
+    return 1
   end
-  return 1
+  set --local value ''
+  set --local rest ''
+  begin
+    read -z value
+    read -z rest
+  end < "$file"
+  if test -n "$rest"
+    return 1
+  end
+  set --global __folder_variables_read_result "$value"
+  return 0
 end
 
-# Answers whether the folder or one of the two files changed.
-function __folder_variables_changed
-  if test -z "$__folder_variables_folder"
-    return 0
-  end
-  if test "$PWD" != "$__folder_variables_folder"
-    return 0
-  end
-  if not test -e "$__folder_variables_marker"
-    return 0
-  end
+# Captures which project file counts and the text of both files into __folder_variables_now_*.
+function __folder_variables_capture
   __folder_variables_find
-  if test "$__folder_variables_found" != "$__folder_variables_project"
-    return 0
-  end
-  set -l allowed_exists no
-  if test -e "$__folder_variables_allowed"
-    set allowed_exists yes
-  end
-  if test "$allowed_exists" != "$__folder_variables_allowed_exists"
-    return 0
-  end
-  if test "$allowed_exists" = yes
-    if __folder_variables_newer "$__folder_variables_allowed"
-      return 0
+  set -g __folder_variables_now_project "$__folder_variables_found"
+  set -g __folder_variables_now_project_exists 0
+  set -g __folder_variables_now_project_read 0
+  set -g __folder_variables_now_project_text ''
+  if test -n "$__folder_variables_now_project"
+    set -g __folder_variables_now_project_exists 1
+    if __folder_variables_read_file "$__folder_variables_now_project"
+      set -g __folder_variables_now_project_read 1
+      set -g __folder_variables_now_project_text "$__folder_variables_read_result"
     end
   end
-  if __folder_variables_newer "$__folder_variables_project"
+  if not set -q __folder_variables_allowed; or test -z "$__folder_variables_allowed"
+    if set -q XDG_CONFIG_HOME; and test -n "$XDG_CONFIG_HOME"
+      set -g __folder_variables_allowed "$XDG_CONFIG_HOME/folder-variables/allowed.jsonc"
+    else
+      set -g __folder_variables_allowed "$HOME/.config/folder-variables/allowed.jsonc"
+    end
+  end
+  set -g __folder_variables_now_allowed_exists 0
+  set -g __folder_variables_now_allowed_read 0
+  set -g __folder_variables_now_allowed_text ''
+  if test -e "$__folder_variables_allowed"
+    set -g __folder_variables_now_allowed_exists 1
+    if __folder_variables_read_file "$__folder_variables_allowed"
+      set -g __folder_variables_now_allowed_read 1
+      set -g __folder_variables_now_allowed_text "$__folder_variables_read_result"
+    end
+  end
+end
+
+# Answers whether the remembered project or the text of either file changed.
+function __folder_variables_changed
+  __folder_variables_capture
+  if test "$__folder_variables_applied_ready" != 1
+    return 0
+  end
+  if test "x$__folder_variables_now_project" != "x$__folder_variables_applied_project"
+    return 0
+  end
+  if test "$__folder_variables_now_project_exists" != "$__folder_variables_applied_project_exists"
+    return 0
+  end
+  if test "$__folder_variables_now_project_read" != "$__folder_variables_applied_project_read"
+    return 0
+  end
+  if test "x$__folder_variables_now_project_text" != "x$__folder_variables_applied_project_text"
+    return 0
+  end
+  if test "$__folder_variables_now_allowed_exists" != "$__folder_variables_applied_allowed_exists"
+    return 0
+  end
+  if test "$__folder_variables_now_allowed_read" != "$__folder_variables_applied_allowed_read"
+    return 0
+  end
+  if test "x$__folder_variables_now_allowed_text" != "x$__folder_variables_applied_allowed_text"
     return 0
   end
   return 1
 end
 
-# Runs the program when something changed and evaluates the code it prints.
+# Remembers what the last apply saw.
+function __folder_variables_remember
+  set -g __folder_variables_applied_ready 1
+  set -g __folder_variables_applied_project "$__folder_variables_now_project"
+  set -g __folder_variables_applied_project_exists $__folder_variables_now_project_exists
+  set -g __folder_variables_applied_project_read $__folder_variables_now_project_read
+  set -g __folder_variables_applied_project_text "$__folder_variables_now_project_text"
+  set -g __folder_variables_applied_allowed_exists $__folder_variables_now_allowed_exists
+  set -g __folder_variables_applied_allowed_read $__folder_variables_now_allowed_read
+  set -g __folder_variables_applied_allowed_text "$__folder_variables_now_allowed_text"
+end
+
+# Runs the program when something changed and evaluates the plain lines it prints.
 function __folder_variables_ask
   if not __folder_variables_changed
     return 0
@@ -71,19 +122,12 @@ function __folder_variables_ask
   if not command -q folder-variables
     return 0
   end
-  set -l output (command folder-variables apply --shell fish --folder "$PWD" --marker "$__folder_variables_marker" | string collect)
+  set -l output (command folder-variables apply --shell fish --folder "$PWD" | string collect)
   set -l code $pipestatus[1]
   if test "$code" = 0; and test -n "$output"
     eval "$output"
   end
-  set -g __folder_variables_folder $PWD
-  __folder_variables_find
-  set -g __folder_variables_project $__folder_variables_found
-  if test -e "$__folder_variables_allowed"
-    set -g __folder_variables_allowed_exists yes
-  else
-    set -g __folder_variables_allowed_exists no
-  end
+  __folder_variables_remember
   return 0
 end
 
@@ -92,7 +136,7 @@ function __folder_variables_moved --on-variable PWD
   __folder_variables_ask
 end
 
-# Checks the two files at a prompt or before a command without starting a program when nothing changed.
+# Checks the two files at a prompt without starting a program when nothing changed.
 function __folder_variables_prompt --on-event fish_prompt
   __folder_variables_ask
 end
@@ -104,20 +148,8 @@ end
 # Sets everything up once when the hook is loaded.
 if not set -q __folder_variables_loaded
   set -g __folder_variables_loaded 1
-  set -g __folder_variables_folder
-  set -g __folder_variables_project
-  set -g __folder_variables_allowed_exists no
-  set -g __folder_variables_found
-  if set -q XDG_STATE_HOME; and test -n "$XDG_STATE_HOME"
-    set -g __folder_variables_marker "$XDG_STATE_HOME/folder-variables/marker-$fish_pid"
-  else
-    set -g __folder_variables_marker "$HOME/.local/state/folder-variables/marker-$fish_pid"
-  end
-  if set -q XDG_CONFIG_HOME; and test -n "$XDG_CONFIG_HOME"
-    set -g __folder_variables_allowed "$XDG_CONFIG_HOME/folder-variables/allowed.jsonc"
-  else
-    set -g __folder_variables_allowed "$HOME/.config/folder-variables/allowed.jsonc"
-  end
+  set -g __folder_variables_allowed ''
+  set -g __folder_variables_applied_ready 0
   set -gx FOLDER_VARIABLES_HOOK 1
   __folder_variables_ask
 end

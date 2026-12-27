@@ -54,7 +54,7 @@ pub struct Cli {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Command = { kind: 'hook'; shell: string } | { kind: 'doctor' } | { kind: 'apply'; shell: string; folder: string; marker?: string };
+/// type Command = { kind: 'hook'; shell: string } | { kind: 'doctor' } | { kind: 'apply'; shell: string; folder: string };
 /// ```
 #[derive(Debug, Subcommand)]
 pub enum Command {
@@ -77,8 +77,5 @@ pub enum Command {
         /// The folder the shell stands in.
         #[arg(long)]
         folder: String,
-        /// The marker file whose time the hook compares with the two files.
-        #[arg(long)]
-        marker: Option<String>,
     },
 }

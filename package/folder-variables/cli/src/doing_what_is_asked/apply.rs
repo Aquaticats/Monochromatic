@@ -6,24 +6,12 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function apply(options: { shell: Shell; folder: string; marker: string | undefined }): number
+//! function apply(options: { shell: Shell; folder: string }): number
 //! ```
 
-/// Import the file functions used to touch the marker.
+/// Import the path type.
 /// What:
-/// `fs::create_dir_all` and `fs::File::create` make the marker's folder and file.
-/// Why:
-/// The hook compares the two files' times against the marker.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { mkdirSync, writeFileSync } from 'node:fs';
-/// ```
-use std::fs;
-
-/// Import the path types.
-/// What:
-/// `Path` and `PathBuf` name the folder handed by the hook.
+/// `PathBuf` owns the folder handed by the hook.
 /// Why:
 /// The nearest project file is found from that folder.
 ///
@@ -31,10 +19,7 @@ use std::fs;
 /// ```ts
 /// // Built in: a path is a string.
 /// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// Import the ordered map.
 /// What:
@@ -207,12 +192,11 @@ struct ValueOutcome {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function apply(shell: Shell, folder: string, marker: string | undefined): number
+/// function apply(shell: Shell, folder: string): number
 /// ```
 pub fn apply(
     shell: Shell,
     folder: &str,
-    marker: Option<&str>,
 ) -> Result<i32, String> {
     let start: PathBuf = PathBuf::from(folder);
     let home: Option<String> = home_folder();
@@ -393,7 +377,6 @@ pub fn apply(
         &next_record,
         &after_values,
     );
-    touch_marker(marker)?;
     for line in messages {
         eprintln!("{line}");
     }
@@ -433,33 +416,4 @@ fn work_out_variable(
         pattern_text: worked.pattern_text,
         append_separator: separator,
     });
-}
-
-/// What:
-/// Makes the marker file whose time the hook compares with the two files.
-/// Why:
-/// A prompt without a change can then check only times and start no program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function touchMarker(marker: string | undefined): void {
-///   if (!marker) return;
-///   mkdirSync(dirname(marker), { recursive: true });
-///   writeFileSync(marker, '');
-/// }
-/// ```
-fn touch_marker(marker: Option<&str>) -> Result<(), String> {
-    let Some(marker_text) = marker else {
-        return Ok(());
-    };
-    let path: &Path = Path::new(marker_text);
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| {
-            return format!("cannot make marker folder {}: {error}", parent.display());
-        })?;
-    }
-    fs::File::create(path).map_err(|error| {
-        return format!("cannot touch marker {}: {error}", path.display());
-    })?;
-    return Ok(());
 }

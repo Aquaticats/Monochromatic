@@ -62,14 +62,13 @@ pub fn run_cli(cli: Cli) -> Result<i32, String> {
         Command::Apply {
             shell,
             folder,
-            marker,
         } => {
             let Some(shell_kind) = shells::shell_from_name(&shell) else {
                 return Err(format!(
                     "there is no shell code for \"{shell}\"; use bash, zsh or fish"
                 ));
             };
-            doing_what_is_asked::apply::apply(shell_kind, &folder, marker.as_deref())
+            doing_what_is_asked::apply::apply(shell_kind, &folder)
         }
     };
 }

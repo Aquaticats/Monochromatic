@@ -58,12 +58,10 @@ fn apply(
     folder: &PathBuf,
     extra_env: &[(&str, &str)],
 ) -> Output {
-    let marker: PathBuf = world.home.join("marker");
     let args: Vec<String> = vec![
         String::from("apply"),
         String::from("--shell=bash"),
         format!("--folder={}", folder.display()),
-        format!("--marker={}", marker.display()),
     ];
     return run_program(world, folder, &args, extra_env);
 }

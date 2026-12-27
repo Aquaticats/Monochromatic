@@ -63,7 +63,6 @@ fn run_apply(
     command.arg("apply");
     command.arg("--shell=bash");
     command.arg(format!("--folder={}", folder.display()));
-    command.arg(format!("--marker={}", world.home.join("marker").display()));
     command.current_dir(folder);
     command.env_clear();
     command.env("HOME", &world.home);
