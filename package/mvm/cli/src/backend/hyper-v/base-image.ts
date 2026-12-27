@@ -244,7 +244,7 @@ export async function hyperVBaseOf({
     /**
      Record of the base this call would use, when one stands.
      */
-    const record = current.record;
+    const { record, } = current;
     if (record !== undefined) {
       /**
        Recipe digest the record names.
@@ -290,13 +290,17 @@ export async function hyperVBaseOf({
     /**
      Recipe digest the newest base names.
      */
-    const newestDigest = newest.record.digest;
+    const { digest: newestDigest, } = newest.record;
     /**
      Whether the newest base carries this checkout's recipe digest.
      */
     const sameRecipe = (digest !== NO_LOCK_ROOT)
       && (newestDigest === digest);
-    if (sameRecipe && whole.length > 1) {
+    /**
+     Whether more than one whole base stands.
+     */
+    const severalBases = whole.length > 1;
+    if (sameRecipe && severalBases) {
       await removeOldBases({
         alias,
         fresh: newest.fileName,
