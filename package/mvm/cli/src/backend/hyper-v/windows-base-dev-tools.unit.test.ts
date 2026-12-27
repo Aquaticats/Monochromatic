@@ -1170,6 +1170,7 @@ await describe({
         expect(recipe.script,).toContain('core.autocrlf false',);
         expect(recipe.script,).toContain('core.longpaths true',);
         expect(recipe.script,).toContain('LongPathsEnabled /t REG_DWORD /d 1',);
+        expect(recipe.script,).toContain('--retry-all-errors',);
       },
       timeout: 60_000,
     },),
