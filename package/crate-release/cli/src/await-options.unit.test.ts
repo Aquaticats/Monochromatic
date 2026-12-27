@@ -21,6 +21,7 @@ import {
 import { parseCrateRegistry } from './crate-registry.ts';
 import { CrateReleaseError } from './error.ts';
 import { olderVersionsRuleOf } from './older-versions-on-crates-io.ts';
+import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 
 /**
  Registry the tests read.
@@ -40,8 +41,8 @@ const registry = parseCrateRegistry(JSON.stringify({
  @param argv - arguments after the script path
  @returns the parsed options
  */
-function parse(argv: readonly string[]) {
-  return parseAwaitArguments({ argv, root: '/repo', registry: () => registry });
+async function parse(argv: readonly string[]) {
+  return await parseAwaitArguments({ argv, root: '/repo', registry: () => registry });
 }
 
 /**
@@ -50,9 +51,9 @@ function parse(argv: readonly string[]) {
  @param action - call under test
  @returns the thrown value
  */
-function thrownBy(action: () => unknown): unknown {
+async function thrownBy(action: () => Promise<unknown>): Promise<unknown> {
   try {
-    action();
+    await action();
   }
   catch (error) {
     return error;
@@ -66,14 +67,16 @@ function thrownBy(action: () => unknown): unknown {
  @param argv - arguments after the script path
  @param mention - text the message must hold
  */
-function expectRefusal({
+async function expectRefusal({
   argv,
   mention,
 }: {
   readonly argv: readonly string[];
   readonly mention: string;
-}): void {
-  const caught = thrownBy(() => parse(argv));
+}): Promise<void> {
+  const caught = await thrownBy(async function runParse() {
+    return await parse(argv);
+  });
   expect(caught).toBeInstanceOf(CrateReleaseError);
   expect((caught as Error).message).toContain(mention);
 }
@@ -87,7 +90,7 @@ await describe({
         it({
           name: 'reads the crate, the run and the version with the publish check defaults',
           fn: async () => {
-            expect(parse(['--crate', 'forbidden-strings', '123456789', '0.6.1'])).toEqual({
+            expect(await parse(['--crate', 'forbidden-strings', '123456789', '0.6.1'])).toEqual({
               root: '/repo',
               crateName: 'forbidden-strings',
               manifestPath: `${registry.get('forbidden-strings')?.crateDirectory}/${manifestFileName}`,
@@ -103,7 +106,11 @@ await describe({
               userAgent: defaultUserAgent,
               maxTimeSeconds: defaultCurlMaxTimeSeconds,
               shipsReleaseArchives: true,
-              olderVersions: olderVersionsRuleOf({ registry, crateName: 'forbidden-strings' }),
+              olderVersions: olderVersionsRuleOf({
+                registry,
+                crateName: 'forbidden-strings',
+                repositoryFiles: await readRepositoryReleaseFiles({ root: '/repo' }),
+              }),
             });
           },
         }),
@@ -114,10 +121,10 @@ await describe({
               library: { crateDir: 'package/library', scope: 'library', githubRelease: { sourcePackage: true } },
             }));
             const argv = ['--crate', 'library', '123', '0.1.0-alpha.1'];
-            const byDefault = parseAwaitArguments({ argv, root: '/repo', registry: () => libraryRegistry });
+            const byDefault = await parseAwaitArguments({ argv, root: '/repo', registry: () => libraryRegistry });
             expect(byDefault.shipsReleaseArchives).toBe(true);
             expect(byDefault.assetTemplates).toEqual([sourcePackageAssetTemplate]);
-            const named = parseAwaitArguments({ argv: ['--asset-template', '{version}.txt', ...argv], root: '/repo', registry: () => libraryRegistry });
+            const named = await parseAwaitArguments({ argv: ['--asset-template', '{version}.txt', ...argv], root: '/repo', registry: () => libraryRegistry });
             expect(named.assetTemplates).toEqual(['{version}.txt']);
           },
         }),
@@ -130,7 +137,7 @@ await describe({
                 scope: 'file-enforcer/core-rust',
               },
             }));
-            const options = parseAwaitArguments({
+            const options = await parseAwaitArguments({
               argv: ['--crate', 'monochromatic-file-enforcer', '123', '0.1.3-alpha.1'],
               root: '/repo',
               registry: () => libraryRegistry,
@@ -141,21 +148,21 @@ await describe({
         it({
           name: 'reads the run out of the address that the dispatch command printed',
           fn: async () => {
-            const options = parse(['--crate', 'forbidden-strings', 'https://github.com/o/r/actions/runs/987', '0.6.1']);
+            const options = await parse(['--crate', 'forbidden-strings', 'https://github.com/o/r/actions/runs/987', '0.6.1']);
             expect(options.releaseRunId).toBe('987');
           },
         }),
         it({
           name: 'names the manifest of the crate that the registry lists, which holds the version a publish run must carry',
           fn: async () => {
-            const options = parse(['--crate', 'forbidden-strings', '987', '0.6.1']);
+            const options = await parse(['--crate', 'forbidden-strings', '987', '0.6.1']);
             expect(options.manifestPath).toBe(`${registry.get('forbidden-strings')?.crateDirectory}/${manifestFileName}`);
           },
         }),
         it({
           name: 'reads every publish check option, as the wait command does',
           fn: async () => {
-            const options = parse([
+            const options = await parse([
               '--crate',
               'forbidden-strings',
               '--workflow',
@@ -196,34 +203,34 @@ await describe({
         it({
           name: 'refuses a missing crate and a crate the registry does not list',
           fn: async () => {
-            expectRefusal({ argv: ['123', '0.6.1'], mention: '--crate' });
-            expectRefusal({ argv: ['--crate', 'nope', '123', '0.6.1'], mention: 'forbidden-strings' });
+            await expectRefusal({ argv: ['123', '0.6.1'], mention: '--crate' });
+            await expectRefusal({ argv: ['--crate', 'nope', '123', '0.6.1'], mention: 'forbidden-strings' });
           },
         }),
         it({
           name: 'refuses a run that is neither digits nor a run address, naming the argument',
           fn: async () => {
-            expectRefusal({ argv: ['--crate', 'forbidden-strings', 'abc', '0.6.1'], mention: '<run>' });
-            expectRefusal({ argv: ['--crate', 'forbidden-strings', 'https://github.com/o/r/pull/9', '0.6.1'], mention: '<run>' });
+            await expectRefusal({ argv: ['--crate', 'forbidden-strings', 'abc', '0.6.1'], mention: '<run>' });
+            await expectRefusal({ argv: ['--crate', 'forbidden-strings', 'https://github.com/o/r/pull/9', '0.6.1'], mention: '<run>' });
           },
         }),
         it({
           name: 'refuses a version that would change the meaning of a URL',
           fn: async () => {
-            expectRefusal({ argv: ['--crate', 'forbidden-strings', '123', '0.6.1/../x'], mention: '<version>' });
+            await expectRefusal({ argv: ['--crate', 'forbidden-strings', '123', '0.6.1/../x'], mention: '<version>' });
           },
         }),
         it({
           name: 'refuses the wrong number of positional arguments and says what they are',
           fn: async () => {
-            expectRefusal({ argv: ['--crate', 'forbidden-strings', '123'], mention: '<run> <version>' });
-            expectRefusal({ argv: ['--crate', 'forbidden-strings', '123', '0.6.1', 'x'], mention: '<run> <version>' });
+            await expectRefusal({ argv: ['--crate', 'forbidden-strings', '123'], mention: '<run> <version>' });
+            await expectRefusal({ argv: ['--crate', 'forbidden-strings', '123', '0.6.1', 'x'], mention: '<run> <version>' });
           },
         }),
         it({
           name: 'refuses the options of the wait command that name a crate by its crates.io name',
           fn: async () => {
-            expectRefusal({ argv: ['--crate', 'forbidden-strings', '--crate-name', 'x', '123', '0.6.1'], mention: '--crate-name' });
+            await expectRefusal({ argv: ['--crate', 'forbidden-strings', '--crate-name', 'x', '123', '0.6.1'], mention: '--crate-name' });
           },
         }),
       ],

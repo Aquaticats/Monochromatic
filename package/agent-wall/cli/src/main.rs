@@ -101,7 +101,10 @@ mod store;
 /// // Built in: an exception propagates with its cause chain:
 /// try { await acknowledge(); } catch (cause) { throw new Error('Acknowledging the wall notice', { cause }); }
 /// ```
-use anyhow::{Context, Result};
+use anyhow::{
+    Context,
+    Result,
+};
 /// What:
 ///     `Action` is the parsed command the user asked for.
 ///     `Response` is the service reply carrying output text and exit-control flags.
@@ -112,7 +115,10 @@ use anyhow::{Context, Result};
 /// ```ts
 /// import { Action, Response } from './command.rs';
 /// ```
-use command::{Action, Response};
+use command::{
+    Action,
+    Response,
+};
 /// Import the standard stream handles and process exit status type.
 /// What:
 ///     `std` is Rust's standard library.
@@ -131,7 +137,10 @@ use command::{Action, Response};
 /// process.exitCode = 2;
 /// ```
 use std::{
-    io::{self, Write},
+    io::{
+        self,
+        Write,
+    },
     process::ExitCode,
 };
 
@@ -188,8 +197,15 @@ fn run() -> Result<ExitCode> {
     }
     if let Some((agent, id, posts)) = ack {
         // ACK only after handing the reference to the host's output channel.
-        service::request(&paths, Action::Ack { agent, id, posts })
-            .context("Acknowledging the wall notice")?;
+        service::request(
+            &paths,
+            Action::Ack {
+                agent,
+                id,
+                posts,
+            },
+        )
+        .context("Acknowledging the wall notice")?;
     }
     if wake {
         // Claude's asyncRewake contract is exit 2 with a fixed reference on stderr.

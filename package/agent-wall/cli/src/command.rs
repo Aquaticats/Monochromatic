@@ -27,7 +27,11 @@ pub use crate::sessions::Caller;
 /// ```ts
 /// // Built in: throw new Error('message', { cause }) propagates a failure with context.
 /// ```
-use anyhow::{Context, Result, ensure};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
 /// Import the command line parser and its subcommand derive macro.
 /// What:
 ///     `clap` is the most used command line parser library for Rust.
@@ -44,7 +48,10 @@ use anyhow::{Context, Result, ensure};
 /// import { command, option, subcommand } from '@optique/core';
 /// const action = command('aw', { /* subcommands */ });
 /// ```
-use clap::{Parser, Subcommand};
+use clap::{
+    Parser,
+    Subcommand,
+};
 /// Import the serialization and deserialization derive macros.
 /// What:
 ///     `serde` is Rust's standard framework for converting data to and from formats.
@@ -59,8 +66,10 @@ use clap::{Parser, Subcommand};
 /// ```ts
 /// // Built in: JSON.stringify(value) and JSON.parse(text).
 /// ```
-use serde::{Deserialize, Serialize};
-/// Import the standard input module and the read trait.
+use serde::{
+    Deserialize,
+    Serialize,
+};
 /// Import the standard input module and the read trait.
 /// What:
 ///     `std` is Rust's standard library and `io` is its input and output module.
@@ -75,7 +84,10 @@ use serde::{Deserialize, Serialize};
 /// import { readFileSync } from 'node:fs';
 /// const text = readFileSync(0, 'utf8');
 /// ```
-use std::io::{self, Read};
+use std::io::{
+    self,
+    Read,
+};
 
 /// What:
 ///     `Options` is the root clap parser for the `aw` binary.
@@ -830,10 +842,17 @@ pub fn parse() -> Result<Action> {
             words.iter().any(|s| return !s.trim().is_empty()),
             "Provide message text or pipe it into aw send"
         );
-        return Ok(Action::Send { targets, words });
+        return Ok(Action::Send {
+            targets,
+            words,
+        });
     }
     let mut action = Options::parse_from(raw).command;
-    if let Action::Hook { payload, .. } = &mut action {
+    if let Action::Hook {
+        payload,
+        ..
+    } = &mut action
+    {
         *payload = serde_json::from_reader(io::stdin().lock())
             .context("Expected a JSON hook event on stdin")?;
         // Keep the prompt, tool arguments and result out of the service protocol.

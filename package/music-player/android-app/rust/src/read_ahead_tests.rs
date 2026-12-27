@@ -566,13 +566,14 @@ fn the_room_is_kept_and_short_memory_lets_the_next_one_go_first() {
         let [_, next] = player.held();
         return next.is_some_and(|kept| return kept.1.held_bytes() >= next_held);
     });
-    let reads_when_full = big_reads.load(Ordering::SeqCst);
-    std::thread::sleep(QUIET);
-    assert_eq!(
-        big_reads.load(Ordering::SeqCst),
-        reads_when_full,
-        "the next track read on past its room"
-    );
+    // The look at whether the next track is a film reads a piece of it on a thread of its own,
+    // before or after the room is full.
+    // A track that read on past its room would never come to rest.
+    wait_until("the next track reads no more", || {
+        let before = big_reads.load(Ordering::SeqCst);
+        std::thread::sleep(QUIET);
+        return big_reads.load(Ordering::SeqCst) == before;
+    });
     let held_next = player.held()[1].clone().expect("the next track is held");
     assert!(
         !held_next.1.is_whole(),

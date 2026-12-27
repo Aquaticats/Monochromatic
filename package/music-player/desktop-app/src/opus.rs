@@ -52,6 +52,8 @@ use symphonia::core::formats::{
     FormatReader,
     Track,
 };
+/// Import the time base type for packet timestamps.
+use symphonia::core::units::TimeBase;
 
 /// What:
 ///      `use crate::decode::{AudioSpec, Source, seek_format};` imports our spec record,
@@ -69,7 +71,11 @@ use symphonia::core::formats::{
 use crate::decode::{
     AudioSpec,
     Source,
+    container_duration_secs,
+    format_of,
+    frames_from_ticks,
     place_of,
+    reopen_after_the_end,
     seek_format,
 };
 
@@ -184,7 +190,7 @@ pub struct OpusSource {
     /// ```ts
     /// format: FormatReader;
     /// ```
-    format: Box<dyn FormatReader>,
+    format: Option<Box<dyn FormatReader>>,
     /// What:
     ///      `decoder: opus::Decoder`.
     ///  The libopus decoder VALUE (owned by this struct,
@@ -267,6 +273,9 @@ pub struct OpusSource {
     /// origin?: number;
     /// ```
     origin: Option<i64>,
+    /// The track's time base,
+    /// for packet timestamps.
+    time_base: Option<TimeBase>,
     /// What:
     ///     `place: Option<i64>` is the frame still to be reached after a seek.
     /// Why:
@@ -288,6 +297,8 @@ pub struct OpusSource {
     /// pending?: number[];
     /// ```
     pending: Option<Vec<f32>>,
+    /// Whether the reader has answered that there are no more packets.
+    ended: bool,
     /// What:
     ///     `last: LastSound` is the sound handed out last.
     /// Why:
@@ -341,42 +352,52 @@ impl OpusSource {
             // ```ts
             // const p = format.nextPacket(); // null at EOF
             // ```
-            let packet = match self.format.next_packet() {
-                // What:     `Ok(Some(p)) => p`. A packet was produced; unwrap it.
-                // Why:      We have something to decode.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // packet = p;
-                // ```
-                Ok(Some(p)) => p,
-                // What:     `Ok(None) => return Ok(Vec::new())`. End of stream -> empty Vec
-                //           (our signal).
-                // Why:      End of file -> stop cleanly.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return [];
-                // ```
-                Ok(None) => return Ok(Vec::new()),
-                // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
-                //           reset-required as end-of-track.
-                // Why:      Simple player: end instead of resetting.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (e.kind === "ResetRequired") return [];
-                // ```
-                Err(Error::ResetRequired) => return Ok(Vec::new()),
-                // What:     `Err(e) => return Err(e.into())`. Other errors: `.into()`
-                //           converts via the `From` impl to `PlayerError` and propagates.
-                // Why:      Surface genuine demux failures.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // throw toPlayerError(e);
-                // ```
-                Err(e) => return Err(e.into()),
+            let packet = {
+                let Some(format) = self.format.as_mut() else {
+                    return Err(PlayerError::Unsupported(
+                        "opus: the file is not open".to_string(),
+                    ));
+                };
+                match format.next_packet() {
+                    // What:     `Ok(Some(p)) => p`. A packet was produced; unwrap it.
+                    // Why:      We have something to decode.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // packet = p;
+                    // ```
+                    Ok(Some(p)) => p,
+                    // What:     `Ok(None) => return Ok(Vec::new())`. End of stream -> empty Vec
+                    //           (our signal).
+                    // Why:      End of file -> stop cleanly.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // return [];
+                    // ```
+                    Ok(None) => {
+                        self.ended = true;
+                        return Ok(Vec::new());
+                    }
+                    // What:     `Err(Error::ResetRequired) => return Ok(Vec::new())`. Treat
+                    //           reset-required as end-of-track.
+                    // Why:      Simple player: end instead of resetting.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (e.kind === "ResetRequired") return [];
+                    // ```
+                    Err(Error::ResetRequired) => return Ok(Vec::new()),
+                    // What:     `Err(e) => return Err(e.into())`. Other errors: `.into()`
+                    //           converts via the `From` impl to `PlayerError` and propagates.
+                    // Why:      Surface genuine demux failures.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // throw toPlayerError(e);
+                    // ```
+                    Err(e) => return Err(e.into()),
+                }
             };
 
             // What:     `if packet.track_id != self.track_id { continue; }`. Skip packets
@@ -400,11 +421,9 @@ impl OpusSource {
             // ```ts
             // this.origin ??= packet.pts + this.preSkip;
             // ```
+            let pts_frames = frames_from_ticks(self.time_base, OPUS_RATE, packet.pts.get());
             self.origin.get_or_insert(
-                packet
-                    .pts
-                    .get()
-                    .saturating_add(i64::try_from(self.pre_skip).unwrap_or(0)),
+                pts_frames.saturating_add(i64::try_from(self.pre_skip).unwrap_or(0)),
             );
 
             // What:     `let frames = self.decoder.decode_float(&packet.data, &mut self.scratch, false)?;`.
@@ -461,9 +480,7 @@ impl OpusSource {
             // const startsAt = packet.pts + (frames - samples.length / channels);
             // ```
             let skipped = frames.saturating_sub(samples.len() / self.channels);
-            let starts_at = packet
-                .pts
-                .get()
+            let starts_at = frames_from_ticks(self.time_base, OPUS_RATE, packet.pts.get())
                 .saturating_add(i64::try_from(skipped).unwrap_or(0));
             // What:     `.to_vec()` copies the borrowed samples into an owned list, and `drop_before_the_place` cuts off
             //           the frames before the place a seek asked for (`&mut self.place` lends the place).
@@ -636,6 +653,7 @@ impl OpusSource {
         // ```ts
         // const durationSecs = track.numFrames != null ? track.numFrames / 48000 : 0;
         // ```
+        let container_duration = container_duration_secs(format.as_ref());
         let duration_secs = match track.num_frames {
             // What:     `Some(n) => n as f64 / OPUS_RATE as f64`. Cast both to f64 before
             //           dividing (integer division would truncate).
@@ -646,14 +664,15 @@ impl OpusSource {
             // return n / 48000;
             // ```
             Some(n) => n as f64 / OPUS_RATE as f64,
-            // What:     `None => 0.0`. Unknown frame count -> unknown duration.
-            // Why:      Avoid guessing.
+            // What:     `None => container_duration.unwrap_or(0.0)`. Container media duration
+            //           answers for Matroska and WebM tracks with no frame count.
+            // Why:      Without it a long film has an unknown length.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // return 0;
+            // return containerDuration ?? 0;
             // ```
-            None => 0.0,
+            None => container_duration.unwrap_or(0.0),
         };
 
         // What:     `let spec = AudioSpec { rate: OPUS_RATE, channels: channels as u16, duration_secs };`.
@@ -690,15 +709,18 @@ impl OpusSource {
         // ```ts
         // const source = new OpusSource(format, decoder, trackId, channels, spec, scratch, preSkip);
         // ```
+        let time_base = track.time_base;
         let mut source = OpusSource {
-            format,
+            format: Some(format),
             decoder,
             track_id,
             channels,
             spec,
             scratch,
             pre_skip,
+            time_base,
             origin: None,
+            ended: false,
             place: None,
             pending: None,
             last: LastSound::default(),
@@ -826,7 +848,11 @@ impl Source for OpusSource {
         // const tail = this.last.from(place, rate);
         // if (tail) { this.place = tail.length ? undefined : place; this.pending = tail.length ? tail : undefined; return; }
         // ```
-        let (place, rate) = place_of(self.format.as_ref(), self.track_id, secs, self.origin)?;
+        if self.ended {
+            reopen_after_the_end(&mut self.format)?;
+            self.ended = false;
+        }
+        let (place, rate) = place_of(format_of(&self.format)?, self.track_id, secs, self.origin)?;
         if let Some(tail) = self.last.from(place, rate) {
             self.place = tail.is_empty().then_some(place);
             self.pending = (!tail.is_empty()).then_some(tail);
@@ -841,7 +867,7 @@ impl Source for OpusSource {
         // ```ts
         // seekFormat(this.format, this.trackId, place);
         // ```
-        seek_format(self.format.as_mut(), self.track_id, place)?;
+        seek_format(&mut self.format, self.track_id, place)?;
         self.place = Some(place);
         // The chunk decoded by `new` belongs to the start of the track.
         self.pending = None;

@@ -17,9 +17,15 @@
 /// import { Registration } from './sessions.rs';
 /// ```
 use crate::{
-    command::{Caller, Response},
+    command::{
+        Caller,
+        Response,
+    },
     delivery,
-    sessions::{self, Registration},
+    sessions::{
+        self,
+        Registration,
+    },
 };
 /// Import the application error result and validation helpers.
 /// What:
@@ -38,7 +44,11 @@ use crate::{
 /// // Built in: exceptions carry messages and causes:
 /// if (!['claude', 'agy', 'codex'].includes(agent)) throw new Error(`Unknown hook host ${agent}`);
 /// ```
-use anyhow::{Context, Result, ensure};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
 /// Import the SQLite database connection handle.
 /// What:
 ///     `rusqlite` is a Rust binding to the SQLite C library.
@@ -70,7 +80,10 @@ use rusqlite::Connection;
 /// const value: Value = JSON.parse(text);
 /// const response = { hookSpecificOutput: { hookEventName: event, additionalContext: text } };
 /// ```
-use serde_json::{Value, json};
+use serde_json::{
+    Value,
+    json,
+};
 /// Import the borrowed filesystem path type.
 /// What:
 ///     `Path` is a borrowed operating-system path slice with no ownership of its bytes.
@@ -105,7 +118,10 @@ use std::path::Path;
 ///   return undefined;
 /// }
 /// ```
-fn field<'a>(input: &'a Value, keys: &[&str]) -> Option<&'a str> {
+fn field<'a>(
+    input: &'a Value,
+    keys: &[&str],
+) -> Option<&'a str> {
     return keys.iter().find_map(|key| return input.get(key)?.as_str());
 }
 
