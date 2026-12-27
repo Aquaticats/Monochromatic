@@ -2545,7 +2545,6 @@ jobs:
             .cargo/
             .github/actions/
             chromapm.lock.json
-            forbidden-strings.append.txt
             package/async-prompt/cli/
             package/download-retry/core/
             package/forbidden-strings/cli/
