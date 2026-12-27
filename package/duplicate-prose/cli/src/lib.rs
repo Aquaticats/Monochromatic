@@ -108,6 +108,19 @@ mod passages;
 /// export * from './places.ts';
 /// ```
 pub mod places;
+
+/// Declare the module that weighs the scores of two places into one result.
+/// What:
+///     `pub mod place_rule;` links `src/place_rule.rs` into this crate as a public module.
+/// Why:
+///     Step 6 of "The method for places" needs this rule,
+///     and exporting it lets later report code call the same signals and result its tests check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // export * as placeRule from './placeRule.ts';
+/// ```
+pub mod place_rule;
 /// Declare the module that runs the report command.
 /// What:
 ///     `mod report;` links `src/report.rs` as a private module.
