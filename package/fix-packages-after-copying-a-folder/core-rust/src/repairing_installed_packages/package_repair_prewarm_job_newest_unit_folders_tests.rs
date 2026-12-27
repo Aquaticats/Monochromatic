@@ -54,18 +54,10 @@ fn a_fingerprint(
     config: u64,
     rustflags: serde_json::Value,
 ) -> serde_json::Value {
-    return serde_json::json!({
-        "rustc": rustc,
-        "features": features,
-        "declared_features": "[\"default\"]",
-        "target": target,
-        "profile": profile,
-        "path": 7,
-        "deps": deps,
-        "rustflags": rustflags,
-        "config": config,
-        "compile_kind": compile_kind,
-    });
+    let text: String = format!(
+        "{{\"rustc\":{rustc},\"features\":{features:?},\"declared_features\":\"[\\\"default\\\"]\",\"target\":{target},\"profile\":{profile},\"path\":7,\"deps\":{deps},\"rustflags\":{rustflags},\"config\":{config},\"compile_kind\":{compile_kind}}}"
+    );
+    return serde_json::from_str(text.as_str()).expect("the fingerprint JSON");
 }
 
 /// The lock the controls ask about.
@@ -91,7 +83,7 @@ fn a_source(name: &str) -> PathBuf {
 #[test]
 fn only_a_changed_rustc_deps_config_or_rustflags_leaves_the_older_result_out() {
     let source: PathBuf = a_source("unit-key-fields");
-    let empty: serde_json::Value = serde_json::json!([]);
+    let empty: serde_json::Value = serde_json::Value::Array(Vec::new());
     a_unit(
         source.as_path(),
         "debug",
@@ -165,7 +157,7 @@ fn only_a_changed_rustc_deps_config_or_rustflags_leaves_the_older_result_out() {
 #[test]
 fn changed_deps_or_flags_are_left_out_and_a_missing_fingerprint_is_copied() {
     let source: PathBuf = a_source("unit-key-deps-incomplete");
-    let empty: serde_json::Value = serde_json::json!([]);
+    let empty: serde_json::Value = serde_json::Value::Array(Vec::new());
     a_unit(
         source.as_path(),
         "debug",
@@ -179,7 +171,7 @@ fn changed_deps_or_flags_are_left_out_and_a_missing_fingerprint_is_copied() {
             "[]",
             0,
             10,
-            serde_json::json!([[1, "a"]]),
+            serde_json::from_str("[[1,\"a\"]]").expect("deps JSON"),
             4,
             empty.clone(),
         ),
@@ -198,7 +190,7 @@ fn changed_deps_or_flags_are_left_out_and_a_missing_fingerprint_is_copied() {
             "[]",
             0,
             10,
-            serde_json::json!([[2, "b"]]),
+            serde_json::from_str("[[2,\"b\"]]").expect("deps JSON"),
             4,
             empty.clone(),
         ),
@@ -217,7 +209,7 @@ fn changed_deps_or_flags_are_left_out_and_a_missing_fingerprint_is_copied() {
             "[]",
             0,
             10,
-            serde_json::json!([[2, "b"]]),
+            serde_json::from_str("[[2,\"b\"]]").expect("deps JSON"),
             4,
             empty.clone(),
         ),
@@ -236,9 +228,9 @@ fn changed_deps_or_flags_are_left_out_and_a_missing_fingerprint_is_copied() {
             "[]",
             0,
             10,
-            serde_json::json!([[2, "b"]]),
+            serde_json::from_str("[[2,\"b\"]]").expect("deps JSON"),
             4,
-            serde_json::json!(["--cfg=two"]),
+            serde_json::from_str("[\"--cfg=two\"]").expect("rustflags JSON"),
         ),
     );
     let incomplete: PathBuf = source.join("debug/build/library/incomplete");
@@ -267,7 +259,7 @@ fn changed_deps_or_flags_are_left_out_and_a_missing_fingerprint_is_copied() {
 #[test]
 fn the_lock_leaves_out_removed_packages_and_versions() {
     let source: PathBuf = a_source("unit-key-lock");
-    let empty: serde_json::Value = serde_json::json!([]);
+    let empty: serde_json::Value = serde_json::Value::Array(Vec::new());
     a_unit(
         source.as_path(),
         "debug",

@@ -11,18 +11,10 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 
 /// A complete fingerprint JSON.
 fn a_fingerprint() -> serde_json::Value {
-    return serde_json::json!({
-        "rustc": 1,
-        "features": "[]",
-        "declared_features": "[]",
-        "target": 2,
-        "profile": 3,
-        "path": 4,
-        "deps": [],
-        "rustflags": [],
-        "config": 5,
-        "compile_kind": 6,
-    });
+    return serde_json::from_str(
+        "{\"rustc\":1,\"features\":\"[]\",\"declared_features\":\"[]\",\"target\":2,\"profile\":3,\"path\":4,\"deps\":[],\"rustflags\":[],\"config\":5,\"compile_kind\":6}",
+    )
+    .expect("the fingerprint JSON");
 }
 
 /// What:
@@ -60,22 +52,22 @@ fn only_the_four_rebuild_fields_make_an_older_result_unusable() {
     let old: UnitFingerprint = UnitFingerprint {
         identity: String::from("same"),
         rustc: 1,
-        deps: serde_json::json!([]),
+        deps: serde_json::Value::Array(Vec::new()),
         config: 2,
-        rustflags: serde_json::json!([]),
+        rustflags: serde_json::Value::Array(Vec::new()),
     };
     let mut new: UnitFingerprint = old.clone();
     assert!(!unusable_beside_newest(&old, &new));
     new.rustc = 2;
     assert!(unusable_beside_newest(&old, &new));
     new.rustc = 1;
-    new.deps = serde_json::json!([[1]]);
+    new.deps = serde_json::from_str("[[1]]").expect("the deps JSON");
     assert!(unusable_beside_newest(&old, &new));
     new.deps = serde_json::json!([]);
     new.config = 3;
     assert!(unusable_beside_newest(&old, &new));
     new.config = 2;
-    new.rustflags = serde_json::json!(["--cfg=x"]);
+    new.rustflags = serde_json::from_str("[\"--cfg=x\"]").expect("the rustflags JSON");
     assert!(unusable_beside_newest(&old, &new));
     new.rustflags = serde_json::json!([]);
     new.identity = String::from("other");
