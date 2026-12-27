@@ -2059,12 +2059,14 @@ async function runWindowsGuestInner({
       /**
        Where the quoted progress path ends, or -1 when absent.
        */
-      const progressEnd = (progressStart === -1)
-        ? -1
-        : inner.indexOf(
+      const progressEnd = (function endOfProgress(): number {
+        if (progressStart === -1)
+          return -1;
+        return inner.indexOf(
           "'",
           progressStart + progressMarker.length,
         );
+      })();
       if (progressEnd > progressStart) {
         /**
          Progress file path the stand-in appends lines to.
@@ -2098,12 +2100,14 @@ async function runWindowsGuestInner({
     /**
      Where the digest ends after the marker, or -1 when absent.
      */
-    const digestEnd = (digestStart === -1)
-      ? -1
-      : recipeScript.indexOf(
+    const digestEnd = (function endOfDigest(): number {
+      if (digestStart === -1)
+        return -1;
+      return recipeScript.indexOf(
         "'",
         digestStart + digestMarker.length,
       );
+    })();
     /**
      Digest text the marker names, empty when absent.
      */
@@ -4211,9 +4215,10 @@ async function runPowerShellScript({
       await writeHyperVVms({
         alias: cleanAlias,
         vms: cleanVms.filter(function kept(entry,) {
-          return !((entry.folder === machineFolder)
-            || entry.folder.startsWith(`${machineFolder  }/`,)
-            || entry.folder.startsWith(`${machineFolder  }\\`,));
+          const sameFolder = entry.folder === machineFolder;
+          const insideFolder = entry.folder.startsWith(`${machineFolder  }/`,)
+            || entry.folder.startsWith(`${machineFolder  }\\`,);
+          return !(sameFolder || insideFolder);
         },),
       },);
     }

@@ -295,8 +295,12 @@ export function createHostRunCommitPort({
           signal,
           words,
         },): Promise<GuestCommandOutcome> {
-          if (signal?.aborted === true)
-            return { code: SIGINT_EXIT_STATUS, kind: 'exited', };
+          if (signal?.aborted === true) {
+            return {
+              code: SIGINT_EXIT_STATUS,
+              kind: 'exited',
+            };
+          }
           return await streamOutcome({
             name,
             ...(signal === undefined ? {} : { signal, }),

@@ -147,6 +147,11 @@ function guestOutputOf(text: string,): string {
  @param workFolder - work folder holding the pushed host script
 
  @throws Error when the install fails or prints no exit status
+
+ @example
+ ```ts
+ await installWindowsToolsInBakeMachine({ alias: 'x13-win', credentialsPath, machineId, onLine, recipeScript, workFolder });
+ ```
  */
 export async function installWindowsToolsInBakeMachine({
   alias,
@@ -233,6 +238,7 @@ export async function installWindowsToolsInBakeMachine({
       /**
        Answer so far, or the waiting marker before the host call ended.
        */
+      // oxlint-disable-next-line no-await-in-loop -- polls the running install until it answers
       const outcome = await Promise.race([
         installing.then(function answerOfInstall(answer,) {
           return {

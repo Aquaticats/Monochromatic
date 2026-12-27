@@ -99,7 +99,7 @@ export function preludeLinesOf(): readonly string[] {
     '    $env:Path = "$Directory;$env:Path"',
     '  }',
     '}',
-    'Invoke-MvmNative -Name \'long-paths\' -FilePath \'reg.exe\' -Arguments @(\'add\', \'HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem\', \'/v\', \'LongPathsEnabled\', \'/t\', \'REG_DWORD\', \'/d\', \'1\', \'/f\')',
+    String.raw`Invoke-MvmNative -Name 'long-paths' -FilePath 'reg.exe' -Arguments @('add', 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem', '/v', 'LongPathsEnabled', '/t', 'REG_DWORD', '/d', '1', '/f')`,
   ];
 }
 
