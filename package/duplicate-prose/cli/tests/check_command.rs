@@ -2110,8 +2110,8 @@ fn a_dismissed_pair_is_hidden_and_report_keeps_quiet_about_it() {
     expect_success(&report);
     let report_text: String = stdout_text(&report);
     assert!(
-        report_text.starts_with("groups: 0, passages: 0, files: 0, dismissed: 0\n"),
-        "report has no group at its higher cut-off:\n{report_text}"
+        report_text.starts_with("groups: 0, places: 0, files: 0, dismissed: 1\n"),
+        "report shares the cut-off of check and dismisses the pair too:\n{report_text}"
     );
     assert!(
         !report_text.contains("matches no group"),
@@ -2119,7 +2119,20 @@ fn a_dismissed_pair_is_hidden_and_report_keeps_quiet_about_it() {
     );
     assert!(
         !report_text.contains(identifier.as_str()),
-        "report must keep quiet about a dismissal only check uses:\n{report_text}"
+        "report must keep quiet about a dismissed pair:\n{report_text}"
+    );
+    // A stricter report no longer finds the pair,
+    // and `check` still shows it without the dismissal.
+    let strict: Output = fixture.run_report(&["--from", "1"]);
+    expect_success(&strict);
+    let strict_text: String = stdout_text(&strict);
+    assert!(
+        strict_text.starts_with("groups: 0, places: 0, files: 0, dismissed: 0\n"),
+        "no pair is as strong as equal text:\n{strict_text}"
+    );
+    assert!(
+        !strict_text.contains("matches no group"),
+        "a dismissal check uses is not stale in a stricter report:\n{strict_text}"
     );
 }
 

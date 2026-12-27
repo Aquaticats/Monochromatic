@@ -120,6 +120,19 @@ use crate::report_settings::{
     IGNORE_FILE_NAME,
     REPORT_PASSAGE_TEXT_CHARS,
 };
+/// Import the two printed lines of a place.
+/// What:
+///     `ShownPlace` holds what a person sees of one place,
+///     and its `plain_lines` builds the line with the heading and the line with the quoted statement.
+/// Why:
+///     The report and `check` show a place the same way,
+///     so the form stands in one file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { plainLines, type ShownPlace } from './shownPlace.ts';
+/// ```
+use crate::shown_place::ShownPlace;
 /// Import the statement cutter for places whose pair is only an equal text.
 /// What:
 ///     `statements_of_place` cuts one place text into statements with paragraph indices;
@@ -149,25 +162,6 @@ struct ChosenStatement {
     text: String,
     /// The 1-based source line of the paragraph that holds the chosen statement.
     line: usize,
-}
-
-/// What:
-///     Returns the innermost heading title of a place's title path.
-/// Why:
-///     The text report shows the heading that gives the place its context without its parent chain.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function innermostTitle(titles: string): string {
-///   return titles.split(' > ').at(-1) ?? '(top)';
-/// }
-/// ```
-fn innermost_title(titles: &str) -> &str {
-    // `rsplit_once` splits at the last separator so the deepest heading stays.
-    let Some((_outer, inner)) = titles.rsplit_once(" > ") else {
-        return titles;
-    };
-    return inner;
 }
 
 /// What:
@@ -447,8 +441,14 @@ pub(crate) fn write_report<W: Write>(
             let detail: &PlaceDetail = &details[*place_index];
             let chosen: ChosenStatement =
                 choose_statement(*place_index, place, detail, &members, statement_hits);
-            let heading_text: &str = innermost_title(detail.titles.as_str());
-            let place_line: String = format!("  {}:{}: {heading_text}", place.path, chosen.line);
+            // `check` prints a place with the same two lines.
+            let [place_line, statement_line]: [String; 2] = ShownPlace {
+                path: place.path.as_str(),
+                line: chosen.line,
+                titles: detail.titles.as_str(),
+                statement: chosen.text.as_str(),
+            }
+            .plain_lines();
             write_summary_line(output, "report", place_line.as_str())?;
             // `get` answers the earlier printed place of this text, or `None` for a new text.
             match first_place.get(place.text.as_str()) {
@@ -459,8 +459,6 @@ pub(crate) fn write_report<W: Write>(
                 }
                 None => {
                     first_place.insert(place.text.as_str(), (place.path.as_str(), chosen.line));
-                    let shortened: String = shorten_place_text(chosen.text.as_str());
-                    let statement_line: String = format!("    \"{shortened}\"");
                     write_summary_line(output, "report", statement_line.as_str())?;
                 }
             }

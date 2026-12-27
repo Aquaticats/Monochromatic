@@ -15,18 +15,6 @@
 //! // storedPairs(current: CurrentPlaces, from: number): StoredPairs
 //! ```
 
-/// Import the named check showing cut-off.
-/// What:
-///     `CHECK_SHOW_THRESHOLD` is the averaged `rerank-2.5` score from which `check` shows a pair;
-///     its sibling `CHECK_SECOND_MODEL_THRESHOLD` is the first model's threshold.
-/// Why:
-///     A dismissal for a pair only `check` shows must not be named stale by the report.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CHECK_SHOW_THRESHOLD } from './checkSettings.ts';
-/// ```
-use crate::check_settings::CHECK_SHOW_THRESHOLD;
 /// Import the pair evaluator and its answer variants.
 /// What:
 ///     `evaluate_place_pair` applies steps 3 to 6 to one pair of place texts and returns its best statements;
@@ -45,6 +33,18 @@ use crate::place_result::{
     StatementHit,
     evaluate_place_pair,
 };
+/// Import the shared cut-off of the place rule.
+/// What:
+///     `PLACE_RULE_SHOW_CUTOFF` holds the lowest shown result and the score between 0 and 1 it stands for.
+/// Why:
+///     A dismissal of a pair that `check` shows must not be named stale by the report,
+///     and `check` shows pairs from this cut-off up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PLACE_RULE_SHOW_CUTOFF } from './placeRule.ts';
+/// ```
+use crate::place_rule::PLACE_RULE_SHOW_CUTOFF;
 /// Import the one-pass score loader.
 /// What:
 ///     `load_stored_place_scores` reads all three score-step tables in one pass into memory;
@@ -404,6 +404,16 @@ pub(crate) fn stored_pairs(
             }
             PlacePairAnswer::RuledOut | PlacePairAnswer::EqualText => {}
             PlacePairAnswer::Scored(evaluation) => {
+                // `check` shows every pair from the shared cut-off up,
+                // also when `--from` asks this report for stronger ones only.
+                if evaluation.score >= PLACE_RULE_SHOW_CUTOFF.people_score {
+                    for (first, second) in current_pairs.iter() {
+                        check_pair_ids.insert(group_identifier(
+                            current.places.as_slice(),
+                            &[*first, *second],
+                        ));
+                    }
+                }
                 if evaluation.score < from {
                     continue;
                 }
@@ -442,24 +452,6 @@ pub(crate) fn stored_pairs(
                     }
                 }
             }
-        }
-    }
-    for ((first_hash, second_hash), forward_score) in scores.instructed_once.iter() {
-        if first_hash >= second_hash {
-            continue;
-        }
-        let Some(backward_score) = scores.instructed_once.get(&(*second_hash, *first_hash)) else {
-            continue;
-        };
-        let average: f64 = (forward_score + backward_score) / 2.0;
-        if average < CHECK_SHOW_THRESHOLD {
-            continue;
-        }
-        for (first, second) in places.pairs_of(first_hash, second_hash) {
-            check_pair_ids.insert(group_identifier(
-                current.places.as_slice(),
-                &[first, second],
-            ));
         }
     }
     // `usize` counts places whose text has no stored step 3 query answer.

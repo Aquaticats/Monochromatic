@@ -24,17 +24,19 @@
 ///     ruled-out,
 ///     equal and scored pairs,
 ///     and `PlacePairEvaluation` carries the best statement of each place;
-///     their sibling `StatementHit` is one statement with its score.
+///     their sibling `StatementHit` is one statement with its score,
+///     and `ScoreSource` is anything that answers stored scores.
 /// Why:
 ///     Check and report ask the same stored-score question and show the same rule result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { evaluatePlacePair, type PlacePairAnswer, type PlacePairEvaluation, type StatementHit } from './placeResult.ts';
+/// import { evaluatePlacePair, type PlacePairAnswer, type PlacePairEvaluation, type ScoreSource, type StatementHit } from './placeResult.ts';
 /// ```
 use crate::place_result::{
     PlacePairAnswer,
     PlacePairEvaluation,
+    ScoreSource,
     StatementHit,
     evaluate_place_pair,
 };
@@ -111,18 +113,6 @@ use crate::report_places::CurrentPlaces;
 /// import { storedPairs } from './reportScores.ts';
 /// ```
 use crate::report_scores::stored_pairs;
-/// Import the report score cut-off.
-/// What:
-///     `REPORT_THRESHOLD` is 0.72 from the accepted plan;
-///     its siblings are the shared place rule cut-offs.
-/// Why:
-///     Dismissed report groups are those the report itself would show at this cut-off.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { REPORT_THRESHOLD } from './reportSettings.ts';
-/// ```
-use crate::report_settings::REPORT_THRESHOLD;
 /// Import the prepared directional score lookup.
 /// What:
 ///     `ScoreLookup::score` answers one stored directional score or `None`;
@@ -337,7 +327,7 @@ pub(crate) fn shown_pairs(
     // `Vec::new()` holds the member sets of report groups whose identifiers are dismissed.
     let mut dismissed_group_members: Vec<HashSet<usize>> = Vec::new();
     if !dismissals.is_empty() {
-        let report_found = stored_pairs(current, REPORT_THRESHOLD)?;
+        let report_found = stored_pairs(current, PLACE_RULE_SHOW_CUTOFF.people_score)?;
         let groups = build_groups(current.places.as_slice(), report_found.pairs.as_slice());
         for group in groups {
             if dismissed_ids.contains(group.id.as_str()) {
@@ -352,10 +342,16 @@ pub(crate) fn shown_pairs(
     for pair in pairs.iter() {
         let first_place = &index.positions[pair.first];
         let second_place = &index.positions[pair.second];
+        // `&mut dyn ScoreSource` lends the database lookup as "anything that answers stored scores",
+        // which the report fills from memory instead.
+        let source: Option<&mut dyn ScoreSource> = match lookup.as_mut() {
+            Some(active) => Some(active),
+            None => None,
+        };
         let answer: PlacePairAnswer = evaluate_place_pair(
             first_place.text.as_str(),
             second_place.text.as_str(),
-            lookup.as_mut(),
+            source,
         )?;
         // `people_score` answers `None` for missing and ruled-out pairs and the score otherwise.
         let people_score: Option<f64> = answer.people_score();
