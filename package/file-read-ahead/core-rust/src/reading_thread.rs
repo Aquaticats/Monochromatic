@@ -6,13 +6,13 @@ use super::drive::{
     Opener,
     RaiseSign,
     Stamp,
+    Why,
 };
 /// Import the shared record.
 use super::held_pieces::{
     PIECE_BYTES,
     Shared,
     State,
-    Why,
 };
 /// Import the shared pointer.
 use std::sync::Arc;
@@ -284,6 +284,10 @@ fn fill(
             let mut guard = held;
             loop {
                 if !pause_goes_on(&guard, failed) {
+                    #[cfg(test)]
+                    {
+                        guard.pauses_ended_early += 1;
+                    }
                     break;
                 }
                 let left: Duration = deadline.saturating_duration_since(Instant::now());

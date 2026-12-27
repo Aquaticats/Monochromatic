@@ -978,6 +978,81 @@ unapproved and non-final.
   `lint.types` and a further real Amazon run were not finished
   before this turn ended.
 
+## Step 5: what holds now
+
+Written by Claude,
+2026-12-27;
+unapproved and non-final.
+
+- **IAM and STS go over HTTPS**:
+  `sts get-caller-identity`,
+  `iam get-instance-profile`,
+  `iam get-role-policy`,
+  `iam get-role`,
+  `iam create-role`,
+  `iam put-role-policy`,
+  `iam create-instance-profile`
+  and `iam add-role-to-instance-profile`
+  are read through `readAws` or changed through `writeAws`
+  (`src/backend/aws/aws-direct-iam-sts.ts`),
+  signed for the global endpoints `iam.amazonaws.com` and `sts.amazonaws.com`
+  in `us-east-1`.
+  The quotes from Amazon's endpoint references and botocore's endpoint rules
+  stand beside the code and the model tables
+  (`iam-answer-shapes.json`,
+  `sts-answer-shapes.json`).
+- **Repeats and uncertain answers**:
+  `PutRolePolicy` adds or updates an inline policy,
+  so repeating it is harmless
+  and it is asked again after a throttling or lost answer.
+  `CreateRole`,
+  `CreateInstanceProfile` and `AddRoleToInstanceProfile` answer
+  `EntityAlreadyExists` when repeated;
+  after an uncertain answer they look with `GetRole` or `GetInstanceProfile`
+  and throw the uncertain failure when what they made does not stand.
+- **The bake worker** uses the same direct IAM and STS calls,
+  so it starts no `aws` program for them.
+- **What stays on `aws`**:
+  `configure export-credentials` for the keys
+  and `ssm start-session` for every SSH and SCP connection.
+- **Controls**:
+  the local Amazon server answers IAM and STS Query XML through the machine
+  stand-in;
+  `run-commit.unit.test.ts` checks a whole run-commit starts `aws` only for
+  the keys and the connections;
+  `write-aws.unit.test.ts` checks a lost answer to `create-role` makes one role
+  and looks it up with `GetRole`;
+  all tests under `src/backend/aws`,
+  `lint.types`,
+  `build` and `oxlint` on the
+  changed files passed on a rented machine on 2026-12-27.
+- **Measured against Amazon on 2026-12-27**,
+  from source with `node`,
+  one `run-commit --vcpus 2 --memory 4 -- true` each,
+  taking turns old,
+  new,
+  old,
+  new:
+  old started 7 `aws` programs in each turn
+  (1 `configure export-credentials`,
+  1 `iam get-instance-profile`,
+  1 `iam get-role-policy`,
+  4 `ssm start-session`),
+  new started 5
+  (1 `configure export-credentials`,
+  4 `ssm start-session`);
+  wall seconds were 126.6,
+  140.1,
+  130.2 and 117.0,
+  so the two arms differ by less than the spread here and no time claim is made.
+  Each turn exited 0 and destroyed its machine.
+- **Not triggered live on the steady account**:
+  `sts get-caller-identity`,
+  IAM writes and the role-creation lookups.
+  The real run read IAM through HTTPS;
+  the write shapes are covered only by
+  the local server and unit controls.
+
 ## What is open
 
 - **Sign-in ended live**:
@@ -990,11 +1065,11 @@ unapproved and non-final.
   `InvalidClientTokenId`,
   `UnrecognizedClientException`) are listed in `failure.ts` without a live capture on this path.
 - **Writes**:
-  only reads were trialled.
-  `scheduler` (REST-JSON),
-  `iam` and `sts` Query XML requests,
-  and the pagination or wait behaviour of writes,
-  are unverified against Amazon.
+  only reads were trialled in the first trial.
+  Step 4 moved the EC2 and scheduler changes;
+  step 5 moved IAM and STS and a real run-commit read IAM over HTTPS,
+  but IAM writes and `sts get-caller-identity` were not triggered against
+  Amazon on the steady account.
 - **Throttling**:
   the trial's direct script retried `429`,
   `5xx` and `Throttling` responses with a quadratic pause up to eight attempts;

@@ -34,8 +34,8 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
 ## Current state at 2026-12-26
 
 - **Git wrapper.**
-  Release `0.6.1-alpha.147` is installed for the account since 2026-12-26 06:55
-  and as the root handler since 17:57.
+  Release `0.6.1-alpha.148` is installed for the account since 2026-12-26 18:59
+  and as the root handler since 19:01.
   `MINIMUM_GIT_VERSION` is 2.56.0;
   this computer has Git 2.56.1,
   while Arch has 2.98.0 since 2026-12-22.
@@ -78,6 +78,10 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   the kernel can empty the scope before the stop first looks,
   so the fault the test plants in the inspection was not always reached.
   Watch some push runs of `main` that contain the mend.
+  Its other tests that judge by the clock are being changed to prove an order (task 309,
+  `fix/cargo-shadow-tests-prove-an-order-and-not-a-duration`),
+  together with a fault of the program on Ubuntu 24.04:
+  systemd 255 does not turn the doubled dollar signs of a scope's command into single ones.
 - **`mvm`.**
   `auto` is the combined provider of this computer,
   Beam,
@@ -127,10 +131,11 @@ the others that of 2026-12-25 13:20.
 - **The root half of the next release** needs one touch of the owner's security key:
   ask first,
   then start one script ([the runbook][sudo-touch]).
-  The owner chose on 2026-12-26 to touch once for alpha.147 and once more for alpha.148.
-  Afterwards run `doctor` and look at real adds,
-  removals and pushes.
-- **Repairs of alpha.147 that close with one real use each**:
+  Afterwards run `doctor`,
+  look into the audit log for refusals of the profile `zed`,
+  and make one real add:
+  that would have shown the fault of alpha.148 at once.
+- **Repairs in the installed release that close with one real use each**:
   - an untouched copied file holds no landed worktree (task 244);
   - a typed push asks the remote again when the service moved it meanwhile (task 258);
   - a landed worktree stays only when another unfinished branch was built on its tip,
@@ -138,130 +143,73 @@ the others that of 2026-12-25 13:20.
   - the service lands a held commit by itself once its lock is gone (task 259);
   - a dead empty index lock holds no commit (task 246,
     issue 7289);
-  - the removal of a plain worktree that was cut off is finished by the next one (task 262).
-- **`doctor` of alpha.147 warns falsely of nine missing folders** (task 281).
-  The sweep of cut-off adds took 40 records away at the install,
-  as it should (task 223),
-  and left the one add that is really unfinished.
-  `doctor` explained missing folders from those records:
-  nine quiet lines became findings that speak of lost work.
-  Nothing is lost.
-  The next release leaves a mark for each,
-  `<slot>.swept`,
-  and `doctor` tells the truth from it.
-  The slots swept before have none:
-  `keep/slots-swept-without-a-mark.tsv` of the session's scratch folder holds what the service wrote about each.
-  After the install,
-  write the mark for exactly those and run `doctor`.
-- **The release after that** holds the two faster adds:
-  - `test/git-policy-cli-an-add-from-its-snapshot-with-old-roots-and-kills` (task 213):
-    an add takes its snapshot first and reads index,
-    `HEAD` and files from it,
-    so another session's commit no longer refuses the copy.
-    Two reads of 2026-12-26 found what keeps it out of alpha.147:
-    a program of the account can make the root half unmount a file system that is not the wrapper's,
-    and an add that starts again can destroy the clone of a worktree somebody already works in.
-    The reports are `root.md` and `order.md` in `keep/review-147-new-add/`.
-    Both are mended and read by the session;
-    a silent root half gives the worktree through Git's own checkout after one wait of 30 s.
-    The attack on the unmount runs on a real pool,
-    red on the old code and green on the new one,
-    and is joined (task 271).
-    The last red of the ZFS suite was a race in its control:
-    the service takes away an untouched copy together with its snapshot.
-  - `perf/git-policy-cli-an-add-follows-the-list-of-the-last-one` (task 254):
-    an add uses the leave-out list of an earlier add and asks the pool only for what changed since.
-    Of 910 real adds in 72 hours,
-    834 had an earlier list for the same tracked folders;
-    their searches took 29,347 s together,
-    18.3 s at the median.
-    On a real pool the search takes 33 to 34 ms with the list and 874 to 905 ms without.
-    Joined.
-    A try of the commit service to settle a cut-off add held a snapshot of the clone for 131 s;
-    now it lets go between groups of objects.
-    It needs the ZFS permission `diff` for the snapshots of the main checkout's dataset (`zfs allow -d`).
-    The owner gave it on 2026-12-26 at 17:57.
-    See with alpha.148 whether real adds use the list.
-  - `fix/git-policy-cli-root-follows-no-link-when-it-unmounts` (task 277):
-    the root half's last step before an unmount follows a link put there meanwhile.
-    Found by reading;
-    no attack has shown it.
-    Joined.
-  - `perf/git-policy-cli-build-folders-are-filled-soon-after-the-add` (task 121):
-    of 348 fillings the median waited 367 s,
-    behind housekeeping claimed before them.
-    They have a lane of their own and one line each in the timing log.
-    Joined;
-    measure the wait again from those lines after the install.
-  - `fix/git-policy-cli-a-file-older-than-its-worktree-always-keeps-it` (task 276):
-    an older folder moved into a worktree while its add still runs counts as brought by the add.
-    No real case is known.
-    Joined.
-
-  - `fix/git-policy-cli-an-add-takes-its-claim-from-the-service` (task 282):
-    an add typed again after a kill is refused while the commit service tries to settle the first one,
-    although `README.md` names that add as the way to finish.
-    A removal already gets the claim from the service;
-    an author gives the add the same way.
-
-  When all are joined,
-  one whole ZFS suite runs over them together.
-- **An add typed inside a linked worktree** (task 265) copies the ignored files of that worktree one by one:
-  268 s for 80,462 files on 2026-12-26.
-  It stays so:
-  [the accepted design](../decision/cli-git-zfs-worktree-design.md) clones only the main checkout
-  and never takes another origin than the caller's,
-  and of 1,088 adds in four days at most 17 made no clone.
-  An author adds one note that names the same command for the main checkout,
-  and three fields of the timing record:
-  whether a clone was made,
-  why not,
-  and from where the add was typed.
-- **The release gate compiles the fuzz and the bench package** (task 283),
-  joined into the next release.
-  A constant moved on 2026-12-25 had broken `cli.fuzz`,
-  and alpha.147 passed the gate all the same.
-- **alpha.148 is on `main` since 2026-12-26 18:33** (`6c6ad7c5d07`);
-  its publishing runs at GitHub since then,
-  and the install for the account follows by itself
-  (units `release-148-6360` and `install-148-6360`).
-  Its checks:
-  ZFS suite 135 of 135,
-  whole suite 15,842 of 15,843 and container tests 3,368 of 3,369.
-  The two reds were a list and a table that did not know a moved read and a new file;
-  both are mended and both tests ran green alone on the mended state.
-  Two second readers found no order of events that loses work
-  (`read-of-stopped-adds-and-the-stalled-landing-alpha-148-2026-12-26.md`
-  and `read-of-the-repeated-add-alpha-148-2026-12-26.md` in the kept notes of this work).
+  - the removal of a plain worktree that was cut off is finished by the next one (task 262);
+  - another session's commit no longer refuses the copy of an add (task 213);
+  - an add typed again after a kill takes its claim from the commit service (task 282),
+    and a killed add that went back runs again (task 287);
+  - two commands that meet one saved merge finish it (task 298);
+  - a stalled disk no longer uses up the service's open files (task 291).
+- **To measure with the installed release**:
+  - how long build folders wait to be filled (task 121):
+    before,
+    348 fillings waited 367 s at the median;
+    each has a line of its own in the timing log now;
+  - how long adds take and how many made no clone,
+    from the new fields of the timing record (tasks 114 and 265):
+    before,
+    the search for the leave-outs took 18.3 s at the median of 834 adds.
+- **alpha.148 is installed for the account since 2026-12-26 18:59 and as the root handler since 19:01.**
+  ZFS suite 135 of 135;
+  two second readers found no order of events that loses work.
   A control of the delegated account fails on every machine at Beam,
   whose kernel does not let an account read `/sys/kernel/btf/zfs`;
   at Google it passes.
-  Left to do after the install:
-  1.  write the 40 marks of the cut-off adds alpha.147 swept without one (`swept-marks-148.sh.txt`),
-      then run `doctor`;
-  2.  ask the owner for the touch of the key,
-      then replace the root handler (`one-touch-148.sh.txt`);
-  3.  remove `pi-ci-count-launcher`;
-  4.  see whether real adds use the leave-out list (task 254),
-      which has its permission on the dataset of the main checkout since 2026-12-26 17:57,
-      and measure adds,
-      fillings and disk use.
-- **Held commits** (task 268) go into the release after this one,
-  on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one` (`e5697d7ef08`).
-  The second merge of one pull was made by the reconcile of the automatic push,
-  which did not know a merge the remote holds under another id
-  (`auto_push_reconcile_run.rs`);
-  mended,
-  its control red without the mend and green with it.
-  Open are two pairs of folders that use each other and two pauses that block a thread
-  (an author since 17:52),
-  and a pull behind a held commit that fails now and then under load
-  (`fix/git-policy-cli-a-pull-behind-a-held-commit-under-load`).
-  Its cause is shown:
-  the service's fast-forward writes its record without the mark that keeps two merges of a worktree apart,
-  so a command that settles a saved merge beside it reads its files as half a merge and fails.
-  The first mend let one leftover record hold back every saved merge of the worktree;
-  sent back on 2026-12-26 at 18:44 with the order to take the mark instead.
+  Until 19:44 every new worktree became a plain checkout without `node_modules`,
+  because AppArmor refused the root helper its new folders;
+  the rules are loaded,
+  and adds are ZFS clones again
+  ([the record](../troubleshooting/git-worktree-add-makes-a-plain-checkout-because-apparmor-stops-the-root-helper.md)).
+  An add at 19:47 took 16 seconds,
+  with `node_modules` in 256 packages,
+  and used the leave-out list (task 254);
+  removing one took 3 seconds.
+  Three authors close what that showed,
+  for the next release:
+  - the plain way brings the ignored files too (task 305,
+    `fix/git-policy-cli-the-plain-way-brings-the-ignored-files-too`);
+  - root says why it does not answer,
+    and `doctor` knows it after an install (task 306,
+    `fix/git-policy-cli-root-says-why-it-does-not-answer`);
+  - the ZFS suite runs under the workstation's AppArmor rules,
+    which get a home in the repository (task 307,
+    `test/git-policy-cli-the-zfs-suite-runs-under-the-apparmor-rules`).
+
+  39 marks stand for the cut-off adds alpha.147 swept without one,
+  and `doctor` names 22 missing folders instead of 31.
+  Left to do:
+  measure fillings and disk use after a day.
+- **An unmounted worktree still takes Git commands**,
+  met for real with `pi-ci-count-launcher`:
+  a removal cut off on 2026-12-25 had unmounted it,
+  a merge then wrote 151 files into the bare folder below,
+  and after that neither `cancel-worktree-removal` nor a plain removal could go on,
+  because root mounts nothing over a folder with entries.
+  Nothing was lost;
+  its owner has removed it.
+  Two authors since 19:09,
+  for the next release:
+  no Git command writes beside an unmounted worktree (task 303,
+  `fix/git-policy-cli-no-git-beside-an-unmounted-worktree`),
+  and files found there are kept and the worktree is mounted again (task 304,
+  `fix/git-policy-cli-files-below-an-unmounted-worktree-are-kept`).
+- **Held commits** (task 268) go into the next release,
+  on `fix/git-policy-cli-a-new-commit-lands-behind-a-held-one`.
+  Both parts are written and read:
+  a second merge of one pull is not made again,
+  the folder loops and blocking pauses are gone,
+  and the service's fast-forward takes the mark that keeps two merges of a worktree apart.
+  An author joins them with alpha.148 since 19:47 and clears two reds of the whole suite,
+  one of them a saved merge that met a live index lock.
   Claude Sonnet reads the whole before it joins a release.
 - **Two commands that meet one saved merge together** (task 298) could both leave it to the next command,
   seen once in a whole suite on 2026-12-26 at 15:27;
@@ -299,13 +247,10 @@ the others that of 2026-12-25 13:20.
   A healthy pool keeps a round open for five seconds,
   so an open round says nothing.
   Nine controls are green and each is red without its line.
-  Both big suites run on it with alpha.148 merged in (unit `rwp-after-148-6360`).
-- **A real case for the next release**:
-  `.claude/worktrees/pi-ci-count-launcher`,
-  left by an add cut off on 2026-12-25 at 05:52 and by a removal that did not end
-  (`doctor` names it as `blocked-removal`);
-  its branch is on `main`.
-  Remove it with `git worktree remove` after the install of the next release and record what happens (tasks 223 and 262).
+  With alpha.148 merged in the whole suite has no new red,
+  one of 135 controls of the ZFS suite is red,
+  and Clippy names tabs in a comment;
+  its author mends both since 19:47.
 - **The linter's findings of the next release** (task 285) are cleared on the joined branch
   (337 changed files,
   2026-12-26 at 15:37);
@@ -500,38 +445,6 @@ the others that of 2026-12-25 13:20.
   12:20 (two) and 12:24.
   Node does not see such a limit.
   At most six run at once since 2026-12-26 13:34 (`1e2fb7a44a7`).
-  `fix/mvm-cli-amazon-calls-fit-the-free-memory` reads the control groups instead and does not land:
-  it is 1,800 lines,
-  and a full price listing takes 300 s with it in an agent's unit.
-  Delete it when task 290 is on `main`.
-- **`mvm` asks Amazon itself** (task 290).
-  Changes go over HTTPS too on `feat/mvm-cli-amazon-changes-go-over-https`;
-  it lands since 2026-12-26 18:43 (unit `land-amazon-changes-6360`).
-  `aws` runs a change only when it provably never left this computer,
-  so a lost answer never makes a second machine;
-  a real run at Amazon at 18:42 handed nothing to `aws` and left nothing behind.
-  After it come the calls for permissions and sign-in and the bake worker (step 5 of the plan).
-  A trial that only read gave the same answers as the program,
-  but its 6.4 s were no whole price listing:
-  it read the first price page of each region,
-  2,300 of 19,199 products.
-  The plan is `doc/planning/mvm-asks-amazon-without-the-aws-program.md` on `feat/mvm-cli-mvm-asks-amazon-directly`.
-  The keys,
-  the signed request and seven readers are on `main` since 2026-12-26 15:25 (`6e423b6fab3`);
-  seven real reads equal the program's answers,
-  but for one machine type for which Amazon itself answers two ways.
-  Every read goes through them,
-  measured here on 2026-12-26 in five rounds:
-  `list` starts 1 program and not 24 (2.9 s and not 8.7),
-  `sizes` 1 and not 94 (35.8 s and not 49.9).
-  A cold `sizes` reads 207 price pages and 153 MB,
-  each page about three seconds at Amazon,
-  so its time is Amazon's;
-  the answer is kept for later calls.
-  On `main` since 2026-12-26 16:57 (`60ae28e779a`).
-  The calls that change something are with an author since 16:53
-  (`feat/mvm-cli-amazon-changes-go-over-https`):
-  a request that may have reached Amazon never leads to a second machine.
 - **Reach and change Google's machines without `gcloud`** (task 247).
   On `main`,
   with a test that counts the programs one whole `run-commit` starts.
@@ -564,10 +477,8 @@ the others that of 2026-12-25 13:20.
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
   `auto` knows both computers on `main` since 2026-12-26 18:01 (`7d14c473234`),
   tried for real on both.
-  Next there:
-  a job that asks for a Windows screen goes to the Windows computer first (task 300,
-  `feat/mvm-cli-auto-sends-windows-screens-to-the-windows-computer`,
-  with an author since 18:00).
+  A job that asks for a Windows screen goes to the Windows computer first,
+  on `main` since 19:04 and tried for real.
   The owner answered on 2026-12-25:
   `auto` picks these computers for special jobs and overflow,
   and `wfwc` over SSH may allow what `winapp` needs.
