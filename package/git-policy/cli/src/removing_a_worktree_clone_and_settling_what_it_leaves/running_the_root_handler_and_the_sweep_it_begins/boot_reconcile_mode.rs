@@ -67,8 +67,15 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     ReadinessFile,
     ReadinessRecord,
+    ReadyState,
     SweepState,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_folders_record::{
+    RootFoldersFile,
+    RootFoldersRecord,
+};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_folders::prepare_base;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::OriginSnapshotMountPlaces;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::{Path, PathBuf};
 
@@ -205,6 +212,13 @@ fn run_at_with_the_step(
         Ok(()) => {}
         Err(reason) => return Err(format!("{said}\n{reason}")),
     }
+    // What: root writes what it could make of its folders into its own record beside the v1 readiness record.
+    // Why:  the v1 record keeps its exact shape for a mixed install, and doctor alone reads this one; a missing one is no finding.
+    let folders_file: RootFoldersFile =
+        RootFoldersFile::at(readiness.directory().to_path_buf(), readiness.owner());
+    if let Err(refusal) = folders_file.publish(&folders_record(&facts)) {
+        warn(TAG, refusal.as_str());
+    }
     match readiness.publish(&record_of(&facts, SweepState::Running)) {
         Ok(()) => {}
         Err(refusal) => return Err(format!("{said}\n{}", refusal.message())),
@@ -275,6 +289,30 @@ fn record_or_check_the_parent(
     {
         Ok(()) => Ok(()),
         Err(refusal) => Err(refusal.message()),
+    };
+}
+
+/// What:
+///  The root half's folders record for this boot.
+/// Why:
+///  `prepare_base` makes and proves every folder the origin snapshot mount route needs,
+///  so its answer is what the installed root half knows about its folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = foldersRecord(facts);
+/// ```
+fn folders_record(facts: &BootFacts) -> RootFoldersRecord {
+    let (state, detail): (ReadyState, String) =
+        match prepare_base(&OriginSnapshotMountPlaces::live(), None) {
+            Ok(_folders) => (ReadyState::Ready, String::new()),
+            Err(refusal) => (ReadyState::NotReady, refusal),
+        };
+    return RootFoldersRecord {
+        boot: facts.boot.clone(),
+        state,
+        detail,
+        time: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
     };
 }
 

@@ -101,3 +101,56 @@ fn a_file_that_cannot_be_read_is_refused() {
     std::fs::write(&invalid, [0xff_u8, 0xfe_u8]).expect("write invalid UTF-8");
     assert!(containers_conf_moves_storage(&invalid));
 }
+
+/// What:
+/// The same settings written in the other ways that TOML allows are found,
+/// and words inside of a text are no setting.
+/// Why:
+/// A reader that goes line by line misses the first four
+/// and takes the last one for a setting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const text of otherSpellings) expect(moves(text)).toBe(true);
+/// expect(moves(settingInsideOfAText)).toBe(false);
+/// ```
+#[test]
+fn settings_are_found_however_they_are_written() {
+    let root: tempfile::TempDir = scratch();
+    let cases: [(&str, &str); 4] = [
+        ("dotted", "engine.static_dir = \"/x\"\n"),
+        ("inline", "storage = { graphroot = \"/x\" }\n"),
+        ("quoted", "[\"engine\"]\n\"volume_path\" = '/x'\n"),
+        (
+            "below_the_options",
+            "[storage.options.overlay]\nmount_program = \"\"\"\n/x\"\"\"\n",
+        ),
+    ];
+    for (label, text) in cases {
+        let path: PathBuf = file_with(root.path(), &format!("{label}.conf"), text);
+        assert!(containers_conf_moves_storage(&path), "{label}");
+    }
+    let inside_a_text: PathBuf = file_with(
+        root.path(),
+        "inside_a_text.conf",
+        "[containers]\nannotations = [\"\"\"\n[storage]\ngraphroot = '/x'\n\"\"\"]\n",
+    );
+    assert!(!containers_conf_moves_storage(&inside_a_text));
+}
+
+/// What:
+/// A file that is no TOML is refused.
+/// Why:
+/// Podman does not start with such a file either,
+/// and nobody can say what it would set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(moves('[engine\nremote = maybe')).toBe(true);
+/// ```
+#[test]
+fn a_file_that_is_no_toml_is_refused() {
+    let root: tempfile::TempDir = scratch();
+    let path: PathBuf = file_with(root.path(), "broken.conf", "[engine\nremote = maybe\n");
+    assert!(containers_conf_moves_storage(&path));
+}

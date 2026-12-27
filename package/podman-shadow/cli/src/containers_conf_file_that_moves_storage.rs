@@ -21,6 +21,25 @@ use std::io::Read;
 /// Import the borrowed path type.
 use std::path::Path;
 
+/// Import the reader for TOML and the kinds of value it knows.
+/// What:
+///     `toml` is the usual library for the format that Podman's settings are written in.
+///     `Table` is one table with its keys,
+///     and `Value` is what can stand behind a key.
+/// Why:
+///     Texts of several lines,
+///     lists over several lines and quoted keys are all allowed in such a file,
+///     and a setting that is read wrongly could let the wrong folder count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parse } from 'smol-toml';
+/// ```
+use toml::{
+    Table,
+    Value,
+};
+
 /// What:
 /// `LARGEST_CONTAINERS_CONF_BYTES: u64 = 65_536` is the largest configuration file this reader reads.
 /// Why:
@@ -106,121 +125,80 @@ const STORAGE_OPTION_KEYS: [&str; 3] = [
 ];
 
 /// What:
-/// `fn without_comment(line: &str) -> &str` is a line cut before its `#` comment outside quoted strings.
+/// Answers whether a value sets something:
+/// `true`,
+/// a text,
+/// a list or a table that is not empty,
+/// and any number.
 /// Why:
-/// A `#` inside a quoted path or list is part of the value,
-/// while everything after a bare `#` is a comment.
+/// `remote = false` and `imagestore = ""` stand in the file that Podman brings along
+/// and change nothing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function withoutComment(line: string): string { /* scan chars, track quotes and escapes, cut at unquoted # */ }
+/// const setsSomething = (value: unknown): boolean => Array.isArray(value) ? value.length > 0 : typeof value === 'object' ? Object.keys(value).length > 0 : Boolean(value);
 /// ```
-fn without_comment(line: &str) -> &str {
-    let mut in_basic: bool = false;
-    let mut in_literal: bool = false;
-    let mut escaped: bool = false;
-    for (at, character) in line.char_indices() {
-        if in_basic {
-            if escaped {
-                escaped = false;
-            } else if character == '\\' {
-                escaped = true;
-            } else if character == '"' {
-                in_basic = false;
-            }
-            continue;
-        }
-        if in_literal {
-            if character == '\'' {
-                in_literal = false;
-            }
-            continue;
-        }
-        if character == '"' {
-            in_basic = true;
-        } else if character == '\'' {
-            in_literal = true;
-        } else if character == '#' {
-            return &line[..at];
-        }
-    }
-    return line;
+fn sets_something(value: &Value) -> bool {
+    // What: `match` looks which kind of value this is, and `*on` takes the `bool` out of its reference.
+    // Why: each kind has its own way of being empty.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // switch (kindOf(value)) { case 'boolean': return value; case 'string': return value !== ''; … default: return true; }
+    // ```
+    return match value {
+        Value::Boolean(on) => *on,
+        Value::String(text) => !text.is_empty(),
+        Value::Array(items) => !items.is_empty(),
+        Value::Table(entries) => !entries.is_empty(),
+        _ => true,
+    };
 }
 
 /// What:
-/// `fn section_of_header(line: &str) -> Option<String>` reads a TOML table header as dotted section names.
+/// Answers whether one of these keys sets something in a table.
 /// Why:
-/// The same key name means different things in `[containers]`,
-/// `[engine]` and `[storage]`.
+/// The three groups of keys are looked at in the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sectionOfHeader(line: string): string | undefined { if (!line.startsWith('[')) return undefined; return line.replace(/^\[+/, '').replace(/\]+$/, '').split('.').map(s => s.trim().replace(/^["']|["']$/g, '')).join('.'); }
+/// const anySets = (table: Table, keys: string[]): boolean => keys.some((key) => key in table && setsSomething(table[key]));
 /// ```
-fn section_of_header(line: &str) -> Option<String> {
-    if !line.starts_with('[') {
-        return None;
-    }
-    let inside: &str = line.trim_start_matches('[').trim_end_matches(']').trim();
-    let mut parts: Vec<String> = Vec::new();
-    for part in inside.split('.') {
-        let cleaned: &str = part.trim().trim_matches(['"', '\'']);
-        parts.push(cleaned.to_string());
-    }
-    return Some(parts.join("."));
-}
-
-/// What:
-/// `fn unquoted(value: &str) -> &str` is a TOML value without its surrounding quotes.
-/// Why:
-/// `""` is an empty string that moves nothing,
-/// while `"/elsewhere"` names a place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const unquoted = (value: string): string => value.length >= 2 && value[0] === value[value.length - 1] && (value[0] === '"' || value[0] === "'") ? value.slice(1, -1) : value;
-/// ```
-fn unquoted(value: &str) -> &str {
-    let bytes: &[u8] = value.as_bytes();
-    if bytes.len() >= 2 && bytes[0] == bytes[bytes.len() - 1] {
-        let quote: u8 = bytes[0];
-        if quote == b'"' || quote == b'\'' {
-            return &value[1..value.len() - 1];
-        }
-    }
-    return value;
-}
-
-/// What:
-/// `fn setting_moves(key: &str, value: &str) -> bool` says whether one key's value moves storage or names a
-/// remote.
-/// Why:
-/// `remote = false`,
-/// `transient_store = false`,
-/// an empty path and an empty list move nothing;
-/// every other value of these keys does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function settingMoves(key: string, value: string): boolean { const v = unquoted(value.trim()); if (key === 'remote' || key === 'transient_store') return v.toLowerCase() === 'true'; const compact = value.replace(/\s/g, ''); if (compact === '' || compact === '[]' || compact === '{}') return false; return v !== ''; }
-/// ```
-fn setting_moves(
-    key: &str,
-    value: &str,
+fn any_sets_something(
+    table: &Table,
+    keys: &[&str],
 ) -> bool {
-    let trimmed: &str = value.trim();
-    let plain: &str = unquoted(trimmed);
-    if key == "remote" || key == "transient_store" {
-        return plain.eq_ignore_ascii_case("true");
+    for key in keys {
+        if table.get(*key).is_some_and(sets_something) {
+            return true;
+        }
     }
-    let compact: String = trimmed
-        .chars()
-        .filter(|character| return !character.is_whitespace())
-        .collect();
-    if compact.is_empty() || compact == "[]" || compact == "{}" {
-        return false;
+    return false;
+}
+
+/// What:
+/// Answers whether the options of the storage name other stores,
+/// in `[storage.options]` itself or in a table below it,
+/// as `[storage.options.overlay]` is.
+/// Why:
+/// Podman reads `mount_program` in both places.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const optionsMove = (options: Table): boolean => anySets(options, KEYS) || Object.values(options).some((below) => isTable(below) && anySets(below, KEYS));
+/// ```
+fn storage_options_move(options: &Table) -> bool {
+    if any_sets_something(options, &STORAGE_OPTION_KEYS) {
+        return true;
     }
-    return !plain.is_empty();
+    for below in options.values() {
+        if let Value::Table(table) = below
+            && any_sets_something(table, &STORAGE_OPTION_KEYS)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -260,56 +238,40 @@ fn read_small(path: &Path) -> Result<String, String> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function containersConfMovesStorage(path: string): boolean {
-///   let text; try { text = readSmall(path); } catch { return true; }
-///   let section = '';
-///   for (const raw of text.split('\n')) {
-///     const line = withoutComment(raw).trim(); if (!line) continue;
-///     const header = sectionOfHeader(line); if (header !== undefined) { if (header.startsWith('engine.service_destinations')) return true; section = header; continue; }
-///     const at = line.indexOf('='); if (at < 0) continue;
-///     const key = line.slice(0, at).trim().replace(/^["']|["']$/g, ''); const value = line.slice(at + 1).trim();
-///     if (section === 'engine' && ENGINE_STORAGE_KEYS.includes(key) && settingMoves(key, value)) return true;
-///     if (section === 'storage' && STORAGE_KEYS.includes(key) && settingMoves(key, value)) return true;
-///     if (section.startsWith('storage.options') && STORAGE_OPTION_KEYS.includes(key) && settingMoves(key, value)) return true;
-///   }
-///   return false;
+///   let settings; try { settings = parse(readSmall(path)); } catch { return true; }
+///   return anySets(settings.engine ?? {}, ENGINE_STORAGE_KEYS)
+///     || anySets(settings.storage ?? {}, STORAGE_KEYS)
+///     || optionsMove(settings.storage?.options ?? {});
 /// }
 /// ```
 pub fn containers_conf_moves_storage(path: &Path) -> bool {
     let Ok(text) = read_small(path) else {
         return true;
     };
-    let mut section: String = String::new();
-    for raw in text.lines() {
-        let line: &str = without_comment(raw).trim();
-        if line.is_empty() {
-            continue;
-        }
-        if let Some(header) = section_of_header(line) {
-            if header.starts_with("engine.service_destinations") {
-                return true;
-            }
-            section = header;
-            continue;
-        }
-        let Some((key_part, value_part)) = line.split_once('=') else {
-            continue;
-        };
-        let key: &str = key_part.trim().trim_matches(['"', '\'']);
-        let value: &str = value_part.trim();
-        if section == "engine" && ENGINE_STORAGE_KEYS.contains(&key) && setting_moves(key, value) {
-            return true;
-        }
-        if section == "storage" && STORAGE_KEYS.contains(&key) && setting_moves(key, value) {
-            return true;
-        }
-        if section.starts_with("storage.options")
-            && STORAGE_OPTION_KEYS.contains(&key)
-            && setting_moves(key, value)
-        {
-            return true;
-        }
+    let Ok(settings) = text.parse::<Table>() else {
+        return true;
+    };
+    // What: `and_then(Value::as_table)` goes on only when the key is there and holds a table.
+    // Why: a file without `[engine]` or `[storage]` sets nothing there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const engine = isTable(settings.engine) ? settings.engine : undefined;
+    // ```
+    let engine: Option<&Table> = settings.get("engine").and_then(Value::as_table);
+    if engine.is_some_and(|table| return any_sets_something(table, &ENGINE_STORAGE_KEYS)) {
+        return true;
     }
-    return false;
+    let Some(storage) = settings.get("storage").and_then(Value::as_table) else {
+        return false;
+    };
+    if any_sets_something(storage, &STORAGE_KEYS) {
+        return true;
+    }
+    return storage
+        .get("options")
+        .and_then(Value::as_table)
+        .is_some_and(storage_options_move);
 }
 
 /// The tests of the configuration file reader.

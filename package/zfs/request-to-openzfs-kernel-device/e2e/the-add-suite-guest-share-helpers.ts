@@ -21,6 +21,10 @@ import {
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
+import {
+  GUEST_BACKENDS,
+  type GuestBackend,
+} from './guest-backend.ts';
 import type {
   GuestShare,
   GuestShareResult,
@@ -53,33 +57,75 @@ const LONGEST_WORK_OF_A_SUITE_GUEST: string = `${
 //region Guest-share helpers
 
 /**
- The option that has the provider delete a suite guest whatever happens here, or none where it has no such setting.
- A run that is killed destroys no guest: three machines of one stood idle for an hour on 2026-12-26.
+ The backend one share of a suite is made on.
 
- @param options - the run's options
+ A named backend is used as it is. Under `auto` the delegated account share is made at Google Cloud, because Beam's
+ kernel does not let an ordinary account read `/sys/kernel/btf/zfs`; every other share keeps `auto`.
 
- @returns the caller's own time, else the longest work of a suite guest at Google Cloud
+ @param options - the run's options, whose `name` is this share's name
+
+ @returns the backend this share is made on
 
  @example
  ```ts
- endOfASuiteGuest({ options }); // { deleteAfter: '9000s' }
+ backendForShareOf({ options }).kind; // 'auto'
+ ```
+ */
+export function backendForShareOf({
+  options,
+}: {
+  readonly options: Pick<Options, 'backend' | 'name'>;
+},): GuestBackend {
+  if ((options.backend
+    .kind
+    === 'auto')
+    && options.name
+      .endsWith('-account',))
+    return GUEST_BACKENDS.gcloud;
+  return options.backend;
+}
+
+/**
+ The options one suite guest is given: the backend it is made on and the provider's own end when it has one.
+
+ @param options - the run's options, whose `name` is this share's name
+
+ @returns this share's backend and the provider's own end
+
+ @example
+ ```ts
+ endOfASuiteGuest({ options }); // { backend: GUEST_BACKENDS.gcloud, deleteAfter: '9000s' }
+ ```
+ 
+ @example
+ ```ts
+ backendForShareOf({ options }).kind; // 'auto'
  ```
  */
 export function endOfASuiteGuest({
   options,
 }: {
-  readonly options: Pick<Options, 'backend' | 'deleteAfter'>;
-},): Pick<Options, 'deleteAfter'> {
+  readonly options: Pick<Options, 'backend' | 'deleteAfter' | 'name'>;
+},): Pick<Options, 'backend' | 'deleteAfter'> {
   /**
-   The caller's own time and the backend this run's guests are made on.
+   The backend this share is made on.
    */
-  const {
-    backend,
-    deleteAfter,
-  } = options;
+  const backend = backendForShareOf({ options, },);
+  /**
+   The caller's own time.
+   */
+  const { deleteAfter, } = options;
   if (deleteAfter !== undefined)
-    return { deleteAfter, };
-  return (backend.kind === 'gcloud') ? { deleteAfter: LONGEST_WORK_OF_A_SUITE_GUEST, } : {};
+    return {
+      backend,
+      deleteAfter,
+    };
+  return (backend.kind === 'gcloud')
+    ? {
+      backend,
+      deleteAfter: LONGEST_WORK_OF_A_SUITE_GUEST,
+    }
+    : { backend, };
 }
 
 /**

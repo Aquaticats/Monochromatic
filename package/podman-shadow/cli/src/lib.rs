@@ -67,6 +67,8 @@ pub mod manager_xdg_folders;
 pub mod mountinfo;
 /// The option table of Podman 6.2.1 this shadow reads.
 pub mod options;
+/// Decides a call from a user namespace that would make Podman delete its own `pause.pid`.
+pub mod pause_process_out_of_reach;
 /// Decides whether a call of podman can leave something behind.
 pub mod podman_calls_that_leave_things;
 /// Reads the options of `run`,

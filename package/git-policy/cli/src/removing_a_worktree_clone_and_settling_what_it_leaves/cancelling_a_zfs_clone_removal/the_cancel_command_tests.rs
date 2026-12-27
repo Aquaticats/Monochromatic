@@ -77,7 +77,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::CloneMount;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
-use std::cell::Cell;
+use std::cell::{
+    Cell,
+    RefCell,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -109,6 +112,30 @@ impl TheSlotMount for ATable {
         return CloneMount::Elsewhere {
             described: self.rows[0].described(),
         };
+    }
+}
+
+/// What:
+/// A mount table that says the clone is nowhere on the first read and at its slot after.
+/// Why:
+/// The reversal reads the table once before the request and once after the answer.
+struct ATableThatMounts {
+    reads: RefCell<usize>,
+}
+
+impl TheSlotMount for ATableThatMounts {
+    fn where_the_clone_stands(
+        &self,
+        clone_dataset: &str,
+        slot_path: &Path,
+    ) -> CloneMount {
+        let _ = (clone_dataset, slot_path);
+        let mut reads = self.reads.borrow_mut();
+        *reads += 1;
+        if *reads == 1 {
+            return CloneMount::Nowhere;
+        }
+        return CloneMount::AtItsSlot;
     }
 }
 
@@ -337,8 +364,14 @@ fn a_removal_already_cancelled_writes_no_request_and_still_removes_a_plan_that_w
 
 #[test]
 fn a_slot_that_is_not_being_removed_is_the_callers_mistake_and_takes_no_claim() {
-    let (repository, checkout): (RemovalFixture, PathBuf) =
+    let (mut repository, checkout): (RemovalFixture, PathBuf) =
         a_repository_with_its_pointer("cancel-command-not-a-removal");
+    for line in &mut repository.binding_lines {
+        if line == "phase=filled" {
+            *line = String::from("phase=cloned");
+        }
+    }
+    repository.write_the_binding();
     let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Mount);
     let home: PathBuf = fixture("cancel-command-home-idle");
     let order = an_order();
@@ -808,4 +841,66 @@ fn a_reversal_whose_mount_never_came_back_refuses_and_names_what_is_open() {
     let text: String = refusal.message();
     assert!(text.contains("mount request still stands"), "{text}");
     assert!(text.contains("every record is kept"), "{text}");
+}
+
+#[test]
+fn a_second_cancellation_moves_the_entries_aside_and_requests_the_mount_again() {
+    let (repository, checkout): (RemovalFixture, PathBuf) =
+        a_repository_with_its_pointer("cancel-command-second");
+    std::fs::write(repository.slot_path.join("notes.txt").as_path(), b"keep me")
+        .expect("a person's file in the bare slot folder");
+    let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Mount);
+    let home: PathBuf = fixture("cancel-command-second-home");
+    let order = an_order();
+    let request: RecordingMountRequest = RecordingMountRequest {
+        order: order.clone(),
+        answer: Ok(an_whole_answer(repository.slot_path.as_path(), 11)),
+    };
+    let staged: ScriptedStaged = ScriptedStaged {
+        order: order.clone(),
+        settlement: StagedSettlement::NoStagedFolder,
+    };
+    let claim: ScriptedClaim = ScriptedClaim {
+        order: order.clone(),
+        refusal: None,
+    };
+    let slot: CancelRequest = CancelRequest {
+        slot: String::from(SLOT),
+    };
+    let table: ATableThatMounts = ATableThatMounts {
+        reads: RefCell::new(0),
+    };
+    let input: TheCancelCommand<'_> = a_run(
+        &repository,
+        checkout.as_path(),
+        home.as_path(),
+        &pool,
+        &table,
+        &NeverRead,
+        &request,
+        &staged,
+        &claim,
+        &slot,
+    );
+    let outcome: TheCancellation = cancel_the_removal(&input)
+        .expect("the second cancellation goes on where the first stopped");
+    let report = outcome.report();
+    let kept = report
+        .entries_set_aside
+        .as_ref()
+        .expect("the person's file moved into a kept folder");
+    assert_eq!(
+        std::fs::read(kept.join("notes.txt").as_path()).expect("the file is kept"),
+        b"keep me"
+    );
+    assert!(!repository.slot_path.join("notes.txt").exists());
+    let text: String = report.lines().join("\n");
+    assert!(text.contains(kept.to_string_lossy().as_ref()), "{text}");
+    assert!(
+        steps(&order)
+            .iter()
+            .any(|step| return step.starts_with("request:mount:")),
+        "the clone's mount is requested again: {:?}",
+        steps(&order)
+    );
 }

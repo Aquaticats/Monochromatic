@@ -60,7 +60,7 @@ use crate::lean::command::{
     name = "podman-shadow",
     version,
     propagate_version = true,
-    about = "Shadows podman. Started under the name `podman` it deals with five Podman quirks and then replaces itself with the real podman, keeping standard output and the exit status podman's own. Started under its own name it runs the `lean` subcommand, which removes what Podman leaves behind after its age.",
+    about = "Shadows podman. Started under the name `podman` it deals with six Podman quirks and then replaces itself with the real podman, keeping standard output and the exit status podman's own. Started under its own name it runs the `lean` subcommand, which removes what Podman leaves behind after its age.",
     long_about = None,
     arg_required_else_help = true
 )]

@@ -44,10 +44,35 @@ fn the_window_asks_for_the_fonts_that_are_there() {
 /// test('only the two fonts are there', () => ...);
 /// ```
 #[test]
-fn only_the_two_fonts_are_there() {
+fn only_the_own_fonts_are_there() {
     let mut fonts: Collection = own_fonts();
     let mut names: Vec<String> = fonts.family_names().map(str::to_string).collect();
     names.sort();
     names.dedup();
-    assert_eq!(names, ["Roboto Flex", "Roboto Mono"]);
+    assert_eq!(
+        names,
+        ["Monochromatic Check Mark", "Roboto Flex", "Roboto Mono"]
+    );
+}
+
+/// Slint writes this sign into a menu itself,
+/// so nothing else in the program would show that it is missing.
+#[test]
+fn the_check_mark_of_a_menu_can_be_drawn() {
+    const CHECK_MARK: char = '✓';
+    let mut fonts: Collection = own_fonts();
+    // Slint asks these two for whatever the font of the text does not have.
+    for kind in [GenericFamily::SystemUi, GenericFamily::SansSerif] {
+        let families: Vec<FamilyId> = fonts.generic_families(kind).collect();
+        let mut has_it: Vec<bool> = Vec::new();
+        for (family, content) in families.into_iter().zip([FOR_TEXT, FOR_CHECK_MARKS]) {
+            let font = fonts
+                .family(family)
+                .and_then(|known| return known.default_font().cloned())
+                .expect("a font");
+            let letters = font.charmap_index().charmap(content).expect("letters");
+            has_it.push(letters.map(CHECK_MARK).is_some());
+        }
+        assert_eq!(has_it, [false, true], "{kind:?}");
+    }
 }

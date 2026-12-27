@@ -83,6 +83,11 @@ per-tool link-or-install branches,
 shared Rust toolchain with per-account Cargo home,
 missing package check and one dev-tools log line.
 
+On 2026-12-27 the expected prepare script files in `cases.json`
+were written anew from the package's Rust builders over the parsed JSON,
+not recaptured:
+the preparation installs no environment launcher.
+
 ## Terms covered
 
 The `native-rented-machine.unit.test.ts` terms covered here are `snapshotEntryNames`,

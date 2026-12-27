@@ -305,6 +305,7 @@ pub(super) fn finish_one_owed_copy(
         Some(&binding),
         ceiling,
         stderr,
+        false,
     ) {
         Ok(copied) => Ok(Some(finished_notice(
             add.destination.as_path(),

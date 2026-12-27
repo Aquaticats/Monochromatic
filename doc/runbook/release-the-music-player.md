@@ -420,6 +420,17 @@ and fails loudly on:
       that would delete its library and settings.
       When `adb devices` does not list the phone,
       say so in the handover and install it when the phone is plugged in again.
+      Before the app is started,
+      bring the phone's media volume down with `cmd audio set-volume 3 0`,
+      and with `input keyevent 25` when that is not enough,
+      until both `cmd media_session volume --stream 3 --get` and `streamVolume` under `STREAM_MUSIC`
+      in `dumpsys audio` read 0,
+      and read both again right before it plays.
+      When they do not read 0,
+      or nothing can be read,
+      play nothing.
+      `cmd media_session volume --stream 3 --set 0` does nothing and
+      [says nothing](../troubleshooting/android-ignores-a-volume-command-from-adb-without-an-error.md).
     - The computer:
       the steps of `INSTALL.txt` in the `linux-x64.tar.gz`.
       Leave a running player alone and tell the owner to quit it and start it again:
@@ -1719,7 +1730,16 @@ It is on the owner's computer since 2026-12-27T02:11-05:00
 ([D187](../../package/music-player/design/decisions.md)),
 installed by the coordinating Claude session over 0.2.1-alpha.3 by the steps of `INSTALL.txt` while the player ran:
 the installed program says its version and equals the published one byte for byte.
-The owner's phone was not plugged in and has not got it yet.
+It is on the owner's phone since 2026-12-27T04:06-05:00,
+installed over the version there by a script of the same session,
+which waited for the phone to be plugged in:
+the phone says 0.2.1-alpha.4 with the code 20104,
+the app came back with its song and place,
+played and paused,
+and the crash log has no line of it.
+That script played it loudly at night,
+because Android had ignored the command that sets the volume;
+step 9 of "Cut a release" says what is read back since then.
 
 The Flatpak file was not tried again:
 its packaging and the release workflow are those of the first alpha.

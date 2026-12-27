@@ -5,7 +5,7 @@
 //!  the locked Node,
 //!  pnpm and the repository linter,
 //!  each only where missing.
-//!  Pants and the environment launcher are the shared preparation's.
+//!  Pants is the shared preparation's.
 //!  Captured from `package/git-policy/cli/bin/native-rented-gate-prepare.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -414,7 +414,7 @@ pub fn gate_preparation_script_of(pins: &RentedMachinePins) -> String {
     lines.extend(dev_tools_marker_lines_of());
     lines.push(format!("mkdir --parents {RENTED_MACHINE_ROOT}"));
     lines.extend(step_function_lines_of("the-gate-preparation"));
-    // Pants and the launcher are not asked for again: the shared preparation has just installed them,
+    // Pants is not asked for again: the shared preparation has just installed it,
     // and a second `pants --version` as root downloads a second copy of Pants below /root.
     lines.extend(step_here_lines_of(
         "container-engine-check",

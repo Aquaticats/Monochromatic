@@ -308,6 +308,8 @@ fn listen_to_commands(
         .set_span_of_selected(own_span(seconds)));
     connect!(app, shared, on_duplicate, |page| page.duplicate_selected());
     connect!(app, shared, on_put_away, |page| page.put_selected_away());
+    connect!(app, shared, on_tell_about_copied_names, |page| page
+        .tell_about_copied_names());
     connect!(app, shared, on_bring_back, |page, graph| {
         let ids: Vec<i32> = if graph < 0 {
             page.hidden()

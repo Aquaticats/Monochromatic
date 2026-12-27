@@ -600,17 +600,16 @@ fn zfs_unmount_guest() {
     ask_to_unmount(sbin.as_str(), three.as_str(), three_nonce);
     ask_to_unmount(sbin.as_str(), four.as_str(), four_nonce);
     let binary: PathBuf = crate::support_installed_name::installed_name("unmount");
-    let first_link: PathBuf = binary.clone();
-    let second_link: PathBuf = binary.clone();
+    crate::support_installed_name::install_root_half(binary.as_path());
     let first: std::thread::JoinHandle<Output> = std::thread::spawn(move || {
-        let mut command: Command = Command::new(first_link);
+        let mut command: Command = crate::support_installed_name::installed_handler_command();
         // Each concurrent handler is waited for within `A_HANDLERS_CEILING`, so one that never answers ends this arm
         //  by name instead of holding the guest run.
         return output_of_within_bound(&mut command, A_HANDLERS_CEILING)
             .expect("the first concurrent handler starts");
     });
     let second: std::thread::JoinHandle<Output> = std::thread::spawn(move || {
-        let mut command: Command = Command::new(second_link);
+        let mut command: Command = crate::support_installed_name::installed_handler_command();
         // The second concurrent handler runs under the same window as the first.
         return output_of_within_bound(&mut command, A_HANDLERS_CEILING)
             .expect("the second concurrent handler starts");

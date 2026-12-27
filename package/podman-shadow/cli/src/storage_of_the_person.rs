@@ -152,7 +152,13 @@ fn environment_moves_storage(facts: &StorageFacts) -> bool {
 /// }
 /// ```
 fn in_the_first_user_namespace() -> bool {
+    /// The number that the kernel gives the first user namespace of every computer,
+    /// `USER_NS_INIT_INO` in its header `linux/nsfs.h`.
     const INITIAL_USER_NAMESPACE_INODE: u64 = 4_026_531_837;
+    /// The map of a namespace in which every number of a person stands for itself:
+    /// from 0,
+    /// to 0,
+    /// for as many numbers as 32 bits hold.
     const FULL_RANGE: [&str; 3] = ["0", "0", "4294967295"];
     let Ok(uid_text) = std::fs::read_to_string("/proc/self/uid_map") else {
         return false;

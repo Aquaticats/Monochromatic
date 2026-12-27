@@ -11,10 +11,8 @@
 //! const line = standingOfASlot(common, 'topic', record, slot, false);
 //! ```
 
-use super::{
-    Standing,
-    standing_of_a_slot,
-};
+use super::standing_of_a_slot;
+use super::super::unfinished_add_recovery_slots::Standing;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_words::Phase;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::record_naming;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -47,7 +45,14 @@ fn the_line_of_a_phase(
         registration.as_path(),
         Some(b"gitdir: /fixture/.git/worktrees/topic\n".to_vec()),
     );
-    return match standing_of_a_slot(common.as_path(), "topic", &record, slot.as_path(), false) {
+    return match standing_of_a_slot(
+        common.as_path(),
+        "topic",
+        &record,
+        slot.as_path(),
+        false,
+        None,
+    ) {
         Standing::Refused(line) => line,
         other => panic!("an unfilled folder is refused, not {other:?}"),
     };

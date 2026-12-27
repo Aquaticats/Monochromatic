@@ -299,3 +299,64 @@ fn an_origin_snapshot_request_without_a_matching_receipt_runs() {
         .expect("answer the snapshot request");
     assert_eq!(pending(), Ok(false), "its own snapshot receipt answers it");
 }
+
+/// An origin snapshot results folder that does not exist yet is no reading error,
+/// and a refusal filed in the clone mount results folder answers the request.
+#[test]
+fn an_absent_origin_results_folder_is_no_reading_error_and_the_fallback_answers() {
+    let event = EventIdentity::of(Some("pool"), Some("pool/clones/slot@save"));
+    let receipts = store("budget-origin-fallback");
+    let missing_origin = ReceiptsFolder::at(
+        fixture("budget-origin-fallback-never-made").join("receipts"),
+        rustix::process::geteuid().as_raw(),
+    );
+    let nonce = "3".repeat(NONCE_HEX_DIGITS);
+    let request_text: String = format!("v1|{nonce}|mount|{GUID}|99|7|1000|1|linux:1");
+    let mut property = NvList::new();
+    property.add_str("value", request_text.as_str());
+    property.add_str("source", CLONE);
+    let mut properties = NvList::new();
+    properties.add_nvlist(crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_request::ORIGIN_SNAPSHOT_MOUNT_PROPERTY, property);
+    let reader = OneClone {
+        properties,
+        failure: None,
+        calls: Cell::new(0),
+    };
+    let pending = || {
+        return event_names_unanswered_request(
+            &event,
+            PARENT,
+            &reader,
+            &receipts,
+            &missing_origin,
+            BOOT,
+        );
+    };
+    assert_eq!(
+        pending(),
+        Ok(true),
+        "an absent origin results folder is the ordinary state before the first answer, not a reading error"
+    );
+    let refusal = CloneMountReceipt {
+        dataset: DatasetGuid::parse(&GUID.to_string()).expect("guid"),
+        operation: MountOperation::Mount,
+        nonce: RequestNonce::parse(&nonce).expect("nonce"),
+        outcome: ReceiptOutcome::Refused,
+        mount: None,
+        failed_step: Some(String::from("places")),
+        errno: None,
+        said: Some(String::from(
+            "the folder could not be made: Permission denied",
+        )),
+        boot: String::from(BOOT),
+        time: now_iso(),
+    };
+    receipts
+        .publish_origin_snapshot_answer(&refusal)
+        .expect("the fallback refusal is filed");
+    assert_eq!(
+        pending(),
+        Ok(false),
+        "the refusal in the clone mount results folder answers the origin snapshot request"
+    );
+}

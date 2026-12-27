@@ -252,6 +252,7 @@ fn recover_transaction(
         &SnapshotSource::FromJournal(&journal_for_snapshot),
         ceiling,
         claim_moment,
+        false,
     )?;
     match outcome {
         // The add's claim names the stage this journal filled, and a kill between the journal's creation and the

@@ -98,6 +98,11 @@ for `@mdx-js/mdx` 3.1.1;
 `mdast-util-to-hast` 13.2.2 had 5,976.
 Nothing was removed.
 
+Measured again on 2026-12-27 with the same program:
+113,193 entries,
+104,643 dead,
+and 9 entries bound to a missing checkout still held by a living folder.
+
 ### One checkout, two checkouts, three kinds of override
 
 A throwaway workspace whose dependency `a` depends on the overridden name `b`,

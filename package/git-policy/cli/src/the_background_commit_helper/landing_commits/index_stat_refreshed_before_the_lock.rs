@@ -37,6 +37,7 @@
 
 /// The whole index in memory,
 ///  one entry of it and the reader that makes it.
+use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::mount_check_before_a_service_writes::wait_line_before_a_service_write;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::{
     FullEntry,
     FullIndex,
@@ -395,6 +396,9 @@ pub(crate) fn refresh_before_the_lock(
     // ```ts
     // let copy; try { copy = await PrivateCopy.beside(live, seq); } catch { return empty; }
     // ```
+    if wait_line_before_a_service_write(repository).is_some() {
+        return StatRefreshedBeforeTheLock::default();
+    }
     let Ok(copy) = PrivateCopy::beside(live, seq) else {
         return StatRefreshedBeforeTheLock::default();
     };

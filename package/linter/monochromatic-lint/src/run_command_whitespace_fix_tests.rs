@@ -41,6 +41,7 @@ const CONFIG_FILE: &str = "monochromatic-lint.config.jsonc";
 const EVERY_FIXABLE_RULE: &str = r#"[
   { "files": ["**/*.md", "**/*.mdx", "**/*.rs/*.md", "**/*.md/*.rs/*.md"], "rules": {
     "markdown/semantic-line-breaks": { "severity": "error" },
+    "markdown/no-emphasis-as-heading": { "severity": "error" },
     "markdown/commands-show-output": { "severity": "error" },
     "markdown/no-trailing-punctuation": { "severity": "error" },
     "markdown/no-bare-urls": { "severity": "error" },

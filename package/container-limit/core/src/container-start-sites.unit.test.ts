@@ -527,6 +527,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/podman-shadow/cli/src/lean/pause_processes/identity.rs',
     'package/podman-shadow/cli/src/lean/pause_processes_tests.rs',
     'package/podman-shadow/cli/src/lean/pass_tests.rs',
+    // Reads `/proc` and the words of a call to tell whether Podman's pause note is out of reach; it runs no program
+    // and starts no container.
+    'package/podman-shadow/cli/src/pause_process_out_of_reach/reaching_the_pause_process.rs',
+    'package/podman-shadow/cli/src/pause_process_out_of_reach/which_calls_need_the_pause_process.rs',
     // Runs the Podman commands its callers name, each within a time limit: it asks, lists and removes, and no
     // caller runs, creates or builds.
     'package/podman-shadow/cli/src/lean/podman_real/bounded_calls.rs',

@@ -8,6 +8,10 @@
  ```
  */
 
+import {
+  refuseZedDenialsLines,
+} from './apparmor-zed-profile.ts';
+
 /**
  Reuse the exact Cargo selection of the build. An unqualified nextest run would rebuild a wrapper
  without the test switches and let the interrupted adds go to completion.
@@ -72,11 +76,20 @@ export const asRoot = [
   'a_full_pool_at_the_snapshot_leaves_the_claim_the_slot_and_the_registration',
   'a_dirty_checkout_is_restored_to_the_commit_the_add_asks_for',
   'a_dirty_checkout_add_counts_the_git_listings_it_starts',
+  'slot_entries::a_removal_moves_the_files_aside_mounts_the_clone_and_removes_it',
+  'slot_entries::a_second_cancellation_moves_the_files_aside_and_mounts_the_clone_again',
+  'slot_entries::a_resumed_plan_with_new_work_in_a_remounted_clone_refuses_without_force',
+  'slot_entries::a_removal_refusing_after_moving_files_aside_names_the_kept_folder',
+  'slot_entries::a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat',
+  'slot_entries::a_removal_whose_requested_head_lost_its_clone_finishes_unforced',
+  'slot_entries::a_removal_whose_unknown_head_lost_its_clone_finishes_unforced',
   'unfinished_add::an_add_cut_off_after_its_clean_step_settles_by_itself',
   'unfinished_add::a_typed_add_takes_the_claim_from_a_held_try_and_finishes',
   'unfinished_add::an_add_typed_again_keeps_a_persons_edits_after_a_try_gave_way',
   'unfinished_add::a_typed_removal_succeeds_while_a_try_to_settle_is_held_open',
   'claims_and_kept::a_held_copies_fill_killed_around_the_exchange_is_finished',
+  'unfinished_add::a_command_in_an_unmounted_clone_asks_for_the_mount_and_refuses_when_it_cannot_come_back',
+  'unfinished_add::a_shell_in_the_bare_folder_enters_the_mounted_tree_on_its_next_command',
   'claims_and_kept::a_persons_edit_during_a_repeated_adds_comparison_keeps_the_tree',
   'claims_and_kept::a_persons_edit_in_a_held_copies_resumed_fill_keeps_the_tree',
   'claims_and_kept::an_unchanged_held_copies_killed_fill_is_finished',
@@ -89,6 +102,7 @@ export const asRoot = [
   'a_status_that_refreshes_times_between_the_snapshot_and_the_proof_refuses_nothing',
   'an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing',
   'old_roots_and_kills::a_root_half_without_the_request_ends_in_todays_order_and_says_so',
+  'old_roots_and_kills::a_root_half_that_cannot_make_its_folders_files_the_refusal_and_the_add_stops_at_once',
   'old_roots_and_kills::a_root_half_that_refuses_the_request_ends_in_todays_order_and_destroys_only_its_own',
   'old_roots_and_kills::a_kill_after_the_silent_root_checkout_then_the_same_add_and_remove_finish',
   'old_roots_and_kills::a_kill_at_each_way_back_stop_then_the_same_add_and_remove_leave_nothing',
@@ -414,6 +428,7 @@ export function addTestSteps({
     account ? 'log=/root/step10-account.log' : 'log=/root/step10-suite.log',
     `if ${runner} --no-fail-fast --status-level pass --filterset "${selection}" > "$log" 2>&1; then status=0; else status=$?; fi`,
     'tail --lines=100 "$log"',
+    ...refuseZedDenialsLines(),
     'test "$status" = 0',
     ...checkAddLog(role,),
   ];

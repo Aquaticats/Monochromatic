@@ -254,6 +254,7 @@ pub(crate) fn synchronize_after(
                     Some(&created.binding),
                     &CopyCeiling::unbounded(),
                     stderr,
+                    false,
                 )?;
             }
         }

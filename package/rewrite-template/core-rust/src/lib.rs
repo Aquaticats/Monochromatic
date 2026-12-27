@@ -5,31 +5,57 @@
 //! JavaScript-style lookups to indexes.
 //! No template text is evaluated as code.
 
+/// Which names a capture group may have.
 mod capture_names;
 
+/// Tells a group's name from every other text between `${` and `}`.
 use capture_names::is_identifier;
+/// Lets a program refuse a bad name in a pattern that has no replacement.
 pub use capture_names::validate_capture_names;
+/// `Regex` is the pattern a template belongs to,
+/// and `Captures` is one match of it.
 use regex::{
     Captures,
     Regex,
 };
+/// Finds the position of a group by its name while a template is compiled.
 use std::collections::HashMap;
+/// Writes a length into the text without a string of its own.
 use std::fmt::Write;
 
 /// The result of resolving a replacement against its pattern.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Template {
+    /// The pieces of the replacement,
+    /// in the order they are written.
     parts: Vec<Part>,
 }
 
 /// Both kinds of capture access resolve to the same position before matching.
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Part {
-    Literal(String),
-    Text(usize),
-    Length(usize),
+    /// Text that is written as it stands.
+    Literal(
+        /// The text,
+        /// with each `$$` already turned into one dollar sign.
+        String,
+    ),
+    /// What a group matched.
+    Text(
+        /// The group's position in the pattern,
+        /// where zero is the whole match.
+        usize,
+    ),
+    /// How many UTF-16 code units a group matched.
+    Length(
+        /// The group's position in the pattern,
+        /// where zero is the whole match.
+        usize,
+    ),
 }
 
+/// Say which spellings a template knows,
+/// beside the one that was refused.
 fn unsupported(input: &str) -> String {
     return format!(
         "unsupported rewrite template {input:?}. Use ${{name}} for captured text, ${{match[0]}} for the whole match, ${{match[1]}} for the first group, ${{name.length}} or ${{match[1].length}} for UTF-16 length, and $$ for a literal dollar sign."
@@ -80,6 +106,8 @@ fn resolve(
     return Ok(Part::Length(index));
 }
 
+/// Compiling happens once for a configuration,
+/// expanding once for each match.
 impl Template {
     /// Check names and references before any shell line or prompt value is changed.
     /// The only special prefixes are `$$` and `${`.

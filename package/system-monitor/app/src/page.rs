@@ -58,6 +58,13 @@ use crate::placing::{
 /// import { Selection } from './selection.ts';
 /// ```
 use crate::selection::Selection;
+/// What a person changed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Changes } from './what_was_changed.ts';
+/// ```
+use crate::what_was_changed::Changes;
 /// The description of a line.
 ///
 /// In TS you'd write (pseudocode):
@@ -94,6 +101,10 @@ struct Done {
     text: String,
     /// The number of the change.
     change: u32,
+    /// Whether it is a change of the page,
+    /// which can be taken back.
+    /// Copying a name is none.
+    is_a_change: bool,
 }
 
 /// The page.
@@ -133,6 +144,8 @@ pub struct Page {
     change: u32,
     /// What a person did last that is worth a message.
     done: Option<Done>,
+    /// Goes up with each message.
+    messages: u32,
 }
 
 /// The methods of the page.
@@ -277,10 +290,9 @@ impl Page {
     }
 
     /// What:
-    ///     Puts other graphs in place,
+    ///     Follows other changes than the ones until now,
     ///     like the ones of the settings file.
-    ///     Lines they do not name get their first graph.
-    ///     A graph with the same lines as before keeps its name,
+    ///     A graph with the same name as before keeps its number,
     ///     so it stays selected.
     /// Why:
     ///     A person who changed the file can take that back in the window too,
@@ -289,37 +301,18 @@ impl Page {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// useGraphs(graphs: Graph[]): void
+    /// useChanges(changes: Changes): void
     /// ```
-    pub fn use_graphs(
+    pub fn use_changes(
         &mut self,
-        graphs: Vec<Graph>,
+        changes: Changes,
     ) {
         let is_the_first: bool = self.known.all().is_empty();
         let saved: u32 = self.steps;
         let old: Arrangement = self.arrangement.clone();
-        self.arrangement.graphs.clear();
-        for graph in graphs {
-            let mut id: Option<i32> = None;
-            for before in &old.graphs {
-                // A copy has the same lines, and two graphs with one name could not be told apart.
-                if before.keys() == graph.keys() && self.arrangement.graph(before.id).is_none() {
-                    id = Some(before.id);
-                    break;
-                }
-            }
-            let name: i32 = match id {
-                Some(same) => same,
-                None => self.arrangement.new_id(),
-            };
-            self.arrangement.graphs.push(Graph {
-                id: name,
-                ..graph
-            });
-        }
-        self.arrangement.learn(&self.known);
+        self.arrangement.follow(changes, &self.known);
         self.remember(old);
-        // The file has these graphs already.
+        // The file has these changes already.
         self.steps = saved;
         if is_the_first {
             self.before.clear();
@@ -328,34 +321,14 @@ impl Page {
 
     /// Whether the graphs are as they were at the first start.
     pub fn is_as_at_first(&self) -> bool {
-        let mut first: Arrangement = Arrangement::default();
-        first.learn(&self.known);
-        if first.graphs.len() != self.arrangement.graphs.len() {
-            return false;
-        }
-        for (one, other) in first.graphs.iter().zip(&self.arrangement.graphs) {
-            // The names differ, so they are left out of the comparison.
-            let with_the_same_name: Graph = Graph {
-                id: one.id,
-                ..other.clone()
-            };
-            if *one != with_the_same_name {
-                return false;
-            }
-        }
-        return true;
+        return self.changes() == Changes::default();
     }
 
     /// What:
-    ///     The graphs to keep for the next start,
-    ///     or none when they are as they were at the first one.
-    /// Why:
-    ///     A person who changed nothing gets what a newer version of the program starts with.
-    pub fn graphs_to_keep(&self) -> Vec<Graph> {
-        if self.is_as_at_first() {
-            return Vec::new();
-        }
-        return self.arrangement.graphs.clone();
+    ///     What to keep for the next start:
+    ///     everything that is different from the first one.
+    pub fn changes(&self) -> Changes {
+        return self.arrangement.changes(&self.known);
     }
 
     /// Goes up each time a person changes the graphs,
@@ -403,11 +376,22 @@ impl Page {
         let before: u32 = self.change;
         self.remember(old);
         if self.change != before {
-            self.done = Some(Done {
-                text,
-                change: self.change,
-            });
+            self.tell(text, true);
         }
+    }
+
+    /// Says in words what a person did just now.
+    pub(crate) fn tell(
+        &mut self,
+        text: String,
+        is_a_change: bool,
+    ) {
+        self.messages = self.messages.wrapping_add(1);
+        self.done = Some(Done {
+            text,
+            change: self.change,
+            is_a_change,
+        });
     }
 
     /// What:
@@ -423,17 +407,25 @@ impl Page {
         };
     }
 
-    /// The number of the newest change.
+    /// The number of the newest message.
     /// A message with another number is another message,
     /// also when it has the same words.
-    pub fn change(&self) -> u32 {
-        return self.change;
+    pub fn message_number(&self) -> u32 {
+        return self.messages;
+    }
+
+    /// Whether the message is about something that can be taken back.
+    pub fn can_take_the_message_back(&self) -> bool {
+        return match &self.done {
+            Some(done) => done.is_a_change && done.change == self.change,
+            None => false,
+        };
     }
 
     /// Takes back what the message says,
-    /// and nothing when the message is out of date.
+    /// and nothing when the message is out of date or about no change.
     pub fn take_the_message_back(&mut self) {
-        if self.message().is_some() {
+        if self.can_take_the_message_back() {
             self.undo();
         }
     }
@@ -485,14 +477,11 @@ impl Page {
     /// Puts every graph back to how it was at the first start.
     /// This can be taken back too.
     pub fn start_over(&mut self) {
-        // New names alone would count as a change.
         if self.is_as_at_first() {
             return;
         }
         let old: Arrangement = self.arrangement.clone();
-        // The names go on counting, because the window still knows the old graphs by theirs.
-        self.arrangement.graphs.clear();
-        self.arrangement.learn(&self.known);
+        self.arrangement.follow(Changes::default(), &self.known);
         self.remember_and_tell(old, "Layout reset".to_string());
     }
 }
