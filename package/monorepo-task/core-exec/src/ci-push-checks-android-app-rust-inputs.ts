@@ -284,7 +284,7 @@ function namedFilesOf({
     /**
      The named groups of the match.
      */
-    const groups = match.groups;
+    const { groups, } = match;
     if (groups === undefined) continue;
     /**
      The target the directive names.
