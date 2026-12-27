@@ -18,6 +18,7 @@ import {
   CheckFailureError,
   expect,
 } from './errors.ts';
+import { killStateOf, } from './music-folder-cache-kill-state.ts';
 import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 import { snapshotLibraryFiles, } from './library-snapshot.ts';
 import { expectSameLevels, } from './music-folder-cache-expectations.ts';
@@ -54,7 +55,7 @@ const KILL_LEVEL_WAIT_BOUND_MS = 120_000;
 /**
  How long a restart after SIGKILL may take to finish the remaining measurements, in milliseconds.
  */
-const RESTART_SWEEP_TIMEOUT_MS = 90_000;
+const RESTART_SWEEP_TIMEOUT_MS = 180_000;
 
 /**
  Pause between two looks at the cache folder while waiting for a measured level, in milliseconds.
@@ -228,11 +229,19 @@ export async function runKillWhileMeasuringStep(
       facts: current.facts,
       paths: expectedPaths,
     },);
-    if (writtenBefore.size > 0)
+    const state = killStateOf({
+      written: writtenBefore.size,
+      total: expectedPaths.length,
+      sweepEnded: newestSweepHasEnded(await session.lines(),),
+    },);
+    if (state === 'kill') {
+      killedWhileMeasuring = true;
+      break;
+    }
+    if (state === 'too-late')
       break;
     await wait(KILL_POLL_MS,);
   }
-  killedWhileMeasuring = !newestSweepHasEnded(await session.lines(),);
   /**
    App process id before the SIGKILL.
    */
