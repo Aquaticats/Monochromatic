@@ -76,6 +76,47 @@ await describe({
     ),
     ...([
       [
+        'PowerShell doubles a single quote inside single quotes',
+        'pwsh',
+        ['echo', "it's",],
+        "sudo echo 'it''s'",
+      ],
+      [
+        'a shell named powershell quotes like PowerShell 7',
+        'powershell',
+        ['echo', "it's",],
+        "sudo echo 'it''s'",
+      ],
+    ] as const).map(([name, shell, words, shown,],) =>
+      it({
+        name: `shows where words end for the shell that started sudo: ${name}`,
+        fn: async () => {
+          expect(noticeText({
+            words,
+            shell,
+          },).body.split('\n',)[0],).toBe(shown,);
+        },
+      },)
+    ),
+    ...([
+      [
+        'fish escapes a backslash and a single quote inside single quotes',
+        ['echo', "a\\'b", 'a\\',],
+        String.raw`sudo echo 'a\\\'b' 'a\\'`,
+      ],
+    ] as const).map(([name, words, shown,],) =>
+      it({
+        name: `shows where words end for the shell that started sudo: ${name}`,
+        fn: async () => {
+          expect(noticeText({
+            words,
+            shell: 'fish',
+          },).body.split('\n',)[0],).toBe(shown,);
+        },
+      },)
+    ),
+    ...([
+      [
         'a line break, which would add a line to the notice',
         'a\nb',
         String.raw`sudo 'a\u{a}b'`,
