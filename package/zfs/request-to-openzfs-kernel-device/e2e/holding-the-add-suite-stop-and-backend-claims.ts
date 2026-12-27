@@ -302,7 +302,9 @@ export async function holdTheAddSuiteStopAndBackendClaims({
       'step10-suite.log',
     ),
     'utf8',
-  );
+  ).catch(function unreadableLog(error: unknown,) {
+    throw new Error(`the failed archive suite wrote no step10-suite.log: ${String(error,)}; it said: ${archiveFailureRun.said}`,);
+  },);
   /**
    The archive file moved into the suite's build folder.
    */
