@@ -78,10 +78,9 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'tool:dprint',
       'rust:rustfmt',
-      'task://package/forbidden-strings/cli:build',
       'task://package/terminal-recording/recorder:build',
     ],
-    reason: 'its tests format with dprint and the locked rustfmt, run the built scanner, and judge the built command of terminal-recorder',
+    reason: 'its tests format with dprint and the locked rustfmt, and judge the built command of terminal-recorder',
   },
   {
     folder: 'package/music-player/desktop-e2e',

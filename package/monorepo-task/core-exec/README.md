@@ -994,14 +994,16 @@ Tests never reach a real desktop or a real GitHub:
 `src/daily-update-plugin-bundles.unit.test.ts` and
 `src/daily-update-plugin-bundles-failures.unit.test.ts` cover taking the plugin bundles for the update commit,
 `src/daily-update-issues.unit.test.ts` the issue and its publishing,
-`src/daily-update-notification.unit.test.ts` reads the notification's call on a private bus,
-where a process of its own posts it,
-and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with
+`package/desktop-notification/core/src/daily-update-notification.unit.test.ts` reads the notification's call on a
+private bus,
+where a process of its own posts it through `package/monorepo-task/core-exec/src/daily-update-notify-owner.ts`,
+and `package/monorepo-task/core-exec/src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over
+a disposable repository with
 recording stand-ins for `gh`,
 `pants` and the compilers,
 and a notification service on a private bus,
 and fails when the run starts a check.
-The last two post to the notification package's recording service,
+Both post to the notification package's recording service,
 so they need Cargo,
 `dbus-daemon` and that package built.
 The whole-path suite is opt-in,

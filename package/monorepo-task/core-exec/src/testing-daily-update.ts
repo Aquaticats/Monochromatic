@@ -204,12 +204,8 @@ export type {
   RenderedIssue,
 } from './daily-update-package-check-types.ts';
 export { LISTED_ISSUE_LINES, } from './daily-update-check-outcome-words.ts';
-export {
-  errorWithWhatGitPrinted,
-  NOTIFICATION_BODY_CHARACTERS,
-  notifyOwner,
-  realEffects,
-} from './daily-update-effects.ts';
+export { errorWithWhatGitPrinted, realEffects, } from './daily-update-effects.ts';
+export { NOTIFICATION_BODY_CHARACTERS, notifyOwner, } from './daily-update-notify-owner.ts';
 export {
   calendarSpecsOf,
   firstLine,
