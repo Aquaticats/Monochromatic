@@ -27,8 +27,7 @@ with Node's V8 message `Cannot set property promises of function Stream(opts)` a
 [the decision layout](../../../doc/decision/readable-stream-shim.md#packagepnpm-overrideshim-readable-streamindexcjs)
 names the prototype that carries the accessor and why strict mode fails.
 
-`index.d.cts` declares that runtime export as
-`typeof import('node:stream').Readable & typeof import('node:stream')`:
+`index.d.cts` declares that runtime export as `typeof import('node:stream').Readable & typeof import('node:stream')`:
 a constructable `Readable` carrying every property `node:stream` declares,
 so a consumer of either module system constructs a `Readable` and reads the statics such as `Writable`
 with their `node:stream` types.
