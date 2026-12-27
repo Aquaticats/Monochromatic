@@ -118,14 +118,22 @@ await describe({
             runnerName: NAMESPACE_RUNNER,
           },);
         },);
-        expect(JSON.parse(rustLintShardMatrixOf({
+        /**
+         The legs of that many crates.
+         */
+        const matrix = rustLintShardMatrixOf({
           packages: crates.slice(
             0,
             tooFewByTheList,
           )
             .join(' ',),
           runnerName: NAMESPACE_RUNNER,
-        },),),).toStrictEqual(ONE_NAMESPACE_LEG,);
+        },);
+        /**
+         The same, read.
+         */
+        const legs: unknown = JSON.parse(matrix,);
+        expect(legs,).toStrictEqual(ONE_NAMESPACE_LEG,);
       },
     },),
   ],
