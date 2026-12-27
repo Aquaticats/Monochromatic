@@ -214,6 +214,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its search speed test compares wall-clock times, and beside other crates one of its two controls took 10.2 ms in each of its turns where the other took 1.7, so the comparison said nothing (run 51992088245)',
   },
   {
+    folder: 'package/podman-shadow/cli',
+    needs: ['user-namespaces',],
+    reason: 'its tests of a folder that Podman cannot see mount one inside a user namespace of their own',
+  },
+  {
     folder: 'package/podman/lean',
     needs: ['runs-alone',],
     reason: 'its cleanup speed test compares the processor time of one pass with that of a program that does nothing, and a pass took 8 ms alone (run 51989568214) and 34 beside other crates (run 51992088245), over its bound',
