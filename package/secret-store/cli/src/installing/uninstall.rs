@@ -67,7 +67,10 @@ use crate::telling_the_person::lines_for_a_person::{
 /// ```ts
 /// import { tell } from './telling_other_programs.ts';
 /// ```
-use crate::installing::telling_other_programs::tell;
+use crate::installing::{
+    files_for_containers::remove_files_for_containers,
+    telling_other_programs::tell,
+};
 
 /// What:
 /// A person and where everything is.
@@ -89,7 +92,9 @@ use crate::places_on_this_computer::{
         FOR_CONTAINERS,
         FOR_SUDO,
         GROUP,
+        HOOKS_FOR_CONTAINERS,
         MADE_THE_FOLDER,
+        RUNTIME_FOR_BUILDS,
         STATE,
         UNITS,
         all_certificates_of,
@@ -183,6 +188,10 @@ fn remove_what_all_share() -> Result<(), String> {
     }
     remove(Path::new(FOR_SUDO))?;
     remove(Path::new(FOR_CONTAINERS))?;
+    remove_files_for_containers(
+        Path::new(HOOKS_FOR_CONTAINERS),
+        Path::new(RUNTIME_FOR_BUILDS),
+    )?;
     remove(Path::new(COMMAND))?;
     if Path::new(MADE_THE_FOLDER).exists() {
         remove_if_empty(Path::new(CERTIFICATES))?;

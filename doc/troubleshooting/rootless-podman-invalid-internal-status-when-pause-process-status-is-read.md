@@ -217,6 +217,10 @@ and the container's own unit logged only its create,
 init,
 start and attach at 03:04.
 Why no pause process existed at that time is not established either.
+A call from a nested user namespace can delete the `pause.pid` of a live pause
+process and then fail with status 125,
+as shown in [the pause.pid deletion page][pause-pid-deletion];
+whether that caused the missing files recorded here is not established.
 
 The same happened on 2026-12-26,
 with one container that had been started at 22:31:23 from a `systemd-run --user --scope` of an agent.
@@ -403,3 +407,5 @@ or opened upstream by this record.
 
 Unapproved and non-final;
 the owner declares completion.
+
+[pause-pid-deletion]: rootless-podman-deletes-the-note-of-its-pause-process-from-another-user-namespace.md

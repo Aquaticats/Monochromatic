@@ -19,6 +19,7 @@ import {
   type PacmanKeyringMaker,
 } from './pacman-keyring.ts';
 import { quotedWord, } from './dev-tools-recipe-tool-lines.ts';
+import { SHELL_HISTORY_LOCATIONS, } from './shell-history-locations.ts';
 
 //region Helpers
 
@@ -77,7 +78,9 @@ export function machineTracesRemovalLinesOf({
     'rm --force /var/lib/systemd/credential.secret /var/lib/systemd/random-seed',
     'rm --force /etc/ssh/ssh_host_rsa_key /etc/ssh/ssh_host_rsa_key.pub /etc/ssh/ssh_host_ecdsa_key /etc/ssh/ssh_host_ecdsa_key.pub /etc/ssh/ssh_host_ed25519_key /etc/ssh/ssh_host_ed25519_key.pub /etc/ssh/ssh_host_dsa_key /etc/ssh/ssh_host_dsa_key.pub',
     'rm --force /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem',
-    'rm --force /root/.bash_history /home/*/.bash_history',
+    ...SHELL_HISTORY_LOCATIONS.map(function shellHistoryRemovalLine(location,) {
+      return `rm --force /root/${location.accountRelativePath} /home/*/${location.accountRelativePath}`;
+    },),
     'rm --recursive --force /root/.ssh /home/*/.ssh',
     'rm --recursive --force /var/lib/cloud/instances /var/lib/cloud/data /var/lib/cloud/sem',
     'rm --force /var/log/cloud-init.log /var/log/cloud-init-output.log',

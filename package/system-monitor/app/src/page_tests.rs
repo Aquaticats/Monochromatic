@@ -417,3 +417,41 @@ fn a_graph_can_start_hidden() {
     page.start_over();
     assert_eq!(page.hidden().len(), 1);
 }
+
+/// Copying a name changes nothing,
+/// so its message must not take back what was done before.
+#[test]
+fn a_message_about_no_change_takes_nothing_back() {
+    let mut page: Page = page_of(3);
+    widen(&mut page);
+    page.select_all();
+    page.tell_about_copied_names();
+    assert_eq!(page.message(), Some("Copied 3 names"));
+    assert!(!page.can_take_the_message_back());
+    let number: u32 = page.message_number();
+    page.take_the_message_back();
+    assert_eq!(width(&page), FIRST_WIDTH + 1);
+    // The same words once more are another message, which stays for its full time again.
+    page.tell_about_copied_names();
+    assert_ne!(page.message_number(), number);
+    // Any change outdates it.
+    page.undo();
+    assert_eq!(page.message(), None);
+    page.selection.clear();
+    page.selection.select(1);
+    page.tell_about_copied_names();
+    assert_eq!(page.message(), Some("Copied \"chip 1\""));
+    // A message about a change can be taken back as before.
+    page.put_selected_away();
+    assert!(page.can_take_the_message_back());
+    page.take_the_message_back();
+    assert_eq!(page.places().len(), 3);
+}
+
+#[test]
+fn nothing_selected_is_nothing_copied() {
+    let mut page: Page = page_of(2);
+    page.tell_about_copied_names();
+    assert_eq!(page.message(), None);
+    assert!(page.names_of_selected().is_empty());
+}

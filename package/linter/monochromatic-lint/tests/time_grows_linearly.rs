@@ -1,6 +1,6 @@
 //! What:
-//!  Times the linter's Markdown and Rust rules at two input sizes
-//!  over a page of list items and links,
+//!  Times the linter's Markdown and Rust rules at two input sizes over a page of list items and links,
+//!  a list of topics with explanations,
 //!  a file of many functions,
 //!  and one long paragraph,
 //!  and fails a test when the time grows much faster than the input.
@@ -531,6 +531,41 @@ fn time_growth_over_markdown_list_page_is_linear() {
         |text: &mut String| {
             // The timed check runs every selected rule over this text and asserts the tail finding.
             check_markdown_text(text.as_str(), &settings, MARKDOWN_TAIL_CODE);
+        },
+    );
+}
+
+/// What:
+///     An entire list of distinct topics with their own paragraphs.
+/// Why:
+///     The ordinary link list never reaches the sibling and collision checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function topicList(items: number): string
+/// ```
+fn topic_list(items: usize) -> String {
+    // A real parent enables the grouped content edit.
+    let mut text = String::from("# Topics\n\n");
+    for item in 0..items {
+        // Each name is distinct so the planner has to check all proposed headings.
+        text.push_str(&format!("- Topic {item}\n\n  Read the details.\n\n"));
+    }
+    return text;
+}
+
+/// A longer sibling list must not cause one scan of the entire list per topic.
+#[test]
+fn time_growth_over_markdown_topic_siblings_is_linear() {
+    // Reuse the ordinary list test's input sizes and rule selection.
+    let settings = markdown_settings();
+    time_growth::assert_time_grows_linearly(
+        "a list of topics and their explanations",
+        FIRST_LIST_ITEMS,
+        topic_list,
+        |text: &mut String| {
+            // Require a section finding in the timed path.
+            check_markdown_text(text.as_str(), &settings, "markdown/no-emphasis-as-heading");
         },
     );
 }

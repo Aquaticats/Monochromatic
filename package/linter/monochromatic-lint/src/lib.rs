@@ -248,7 +248,7 @@ pub mod markdown_duplicate_headings;
 mod markdown_finding;
 /// Fragment joins that put a word the old hard wrap cut back with its clause.
 mod markdown_fragment_joins;
-/// Internal report-only heading checks.
+/// Heading checks and explicit content repairs for misplaced section titles.
 #[doc(hidden)]
 pub mod markdown_headings;
 /// Repository `.lfsconfig` endpoint declarations.

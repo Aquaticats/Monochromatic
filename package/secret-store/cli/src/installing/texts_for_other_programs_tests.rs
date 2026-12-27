@@ -29,9 +29,11 @@ use std::path::Path;
 /// import { serviceFor /* ... */ } from './texts_for_other_programs.ts';
 /// ```
 use super::{
+    CONTAINERS,
     FIRST_RULES,
     door_for,
     for_apparmor,
+    for_containers_hooks,
     for_sudo,
     for_systemd,
     service_for,
@@ -48,7 +50,10 @@ use super::{
 /// ```
 use crate::{
     being_the_service::from_start_to_end::HANDED_OVER,
-    places_on_this_computer::a_person::Person,
+    places_on_this_computer::{
+        a_person::Person,
+        where_everything_is::HOOKS_FOR_CONTAINERS,
+    },
     reading_the_rules::rules_that_were_checked::Rules,
 };
 
@@ -75,6 +80,7 @@ fn every_place_is_filled() {
         door_for(&you, 4000),
         for_sudo(),
         for_apparmor(),
+        for_containers_hooks("/usr/local/bin/secret"),
     ] {
         let mut rest: &str = &text;
         while let Some((_, behind)) = rest.split_once('{') {
@@ -113,6 +119,19 @@ fn strange_paths_are_written_safely() {
     assert!(
         service_for(&person("/home/50%off"), 777)
             .contains("BindReadOnlyPaths=-/home/50%%off/.config/secret:")
+    );
+}
+
+/// Podman is told to look in the folder of our hook,
+/// and it keeps the folders of hooks that the person set.
+#[test]
+fn podman_keeps_the_hooks_of_the_person() {
+    assert!(CONTAINERS.contains(HOOKS_FOR_CONTAINERS), "{CONTAINERS}");
+    assert!(
+        CONTAINERS.contains(&format!(
+            "hooks_dir = [\"{HOOKS_FOR_CONTAINERS}\", {{append = true}}]"
+        )),
+        "{CONTAINERS}"
     );
 }
 

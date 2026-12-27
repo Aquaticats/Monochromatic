@@ -2,12 +2,11 @@
 //!  Heading-level,
 //!  single-title and emphasis-heading checks.
 //! Why:
-//!  Preserve the existing MD001,
-//!  MD025 and MD036 behavior over the native tree.
+//!  Read levels and distinguish inline emphasis from section titles on the same native tree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // Port the existing report-only heading checks without a new rule configuration surface.
+//! // Inspect headings and misplaced section titles without parsing the file again.
 //! ```
 
 /// Import the diagnostic and severity types that heading findings are reported with.
@@ -21,7 +20,10 @@ use crate::markdown_finding::{
     structure_failure,
 };
 /// Import the parsed Markdown source whose heading structure is inspected.
-use crate::markdown_source::MarkdownSource;
+use crate::markdown_source::{
+    MarkdownError,
+    MarkdownSource,
+};
 /// Import native heading data and shared finding construction.
 use satteri_ast::mdast::{
     MdastNodeType,
@@ -85,92 +87,45 @@ pub fn single_h1(
     return findings;
 }
 
-/// What:
-///  Sentence-ending punctuation accepted by the incumbent emphasis check.
-/// Why:
-///  Full-width punctuation and ASCII punctuation follow the same policy.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const punctuation = new Set(['.', ',', ';', ':', '!', '?', '。', '，', '；', '：', '！', '？']);
-/// ```
-const SENTENCE_PUNCTUATION: &[char] = &[
-    '.', ',', ';', ':', '!', '?', '。', '，', '；', '：', '！', '？',
-];
+/// Identify misplaced titles and the paragraphs that own them.
+#[path = "markdown_section_labels.rs"]
+mod section_labels;
+
+/// Build content edits only when the original section gives them a clear boundary.
+#[path = "markdown_section_repairs.rs"]
+mod section_repairs;
 
 /// What:
-///  Whether one character is the sentence-ending punctuation the policy keeps.
+///  Detect section titles in prose and lists through the existing heading rule.
 /// Why:
-///  `is_some_and` takes a plain function path,
-///  so the ending test stays a named predicate instead of a capture-free closure.
+///  A bold title paragraph can also be a list label.
+///  A single check owns the diagnostic and the complete sibling edit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isSentencePunctuation(character: string): boolean;
+/// function check(doc: MarkdownSource, severity: Severity): Diagnostic[];
 /// ```
-fn is_sentence_punctuation(character: char) -> bool {
-    return SENTENCE_PUNCTUATION.contains(&character);
+fn check_labels(
+    doc: &MarkdownSource,
+    severity: Severity,
+) -> Result<Vec<Diagnostic>, MarkdownError> {
+    // Collect reports before deciding which labels can safely move together.
+    let mut out = Vec::new();
+    let positions = section_labels::collect(doc, severity, &mut out)?;
+    if !positions.is_empty() {
+        section_repairs::attach_repairs(doc, &positions, &mut out)?;
+    }
+    return Ok(out);
 }
 
-/// Report emphasis-only paragraphs that are not sentences or list labels.
+/// Preserve the diagnostic for a failed bounded walk instead of returning partial findings.
 pub fn no_emphasis_as_heading(
-    context: &MarkdownSource,
+    doc: &MarkdownSource,
     severity: Severity,
 ) -> Vec<Diagnostic> {
-    let mut findings = Vec::new();
-    for id in context.visible_nodes() {
-        if context.kind(*id) != MdastNodeType::Paragraph {
-            continue;
-        }
-        // `Ok(found)` answers the bounded ancestry walk; `Err` means the parent index has a cycle, so this rule stops.
-        let in_list: bool = match context.has_ancestor(*id, MdastNodeType::ListItem) {
-            Ok(found) => found,
-            Err(error) => {
-                findings.push(structure_failure(
-                    context,
-                    "markdown/no-emphasis-as-heading",
-                    error,
-                ));
-                return findings;
-            }
-        };
-        // List labels such as `- **Note**` are allowed to be emphasis-only.
-        if in_list {
-            continue;
-        }
-        let children = context.children(*id);
-        if children.len() != 1 {
-            continue;
-        }
-        let child = children[0];
-        let kind = context.kind(child);
-        if kind != MdastNodeType::Emphasis && kind != MdastNodeType::Strong {
-            continue;
-        }
-        // `Ok(text)` is the emphasis text from the bounded descendant walk; `Err` means the child index has a cycle.
-        let text: String = match context.text_content(child) {
-            Ok(collected) => collected,
-            Err(error) => {
-                findings.push(structure_failure(
-                    context,
-                    "markdown/no-emphasis-as-heading",
-                    error,
-                ));
-                return findings;
-            }
-        };
-        let last = text.chars().last();
-        if last.is_some_and(is_sentence_punctuation) {
-            continue;
-        }
-        findings.push(finding(
-            context,
-            *id,
-            "markdown/no-emphasis-as-heading",
-            severity,
-            String::from("Emphasis used as a heading; use a real heading instead."),
-            None,
-        ));
+    // The failure has the source offset of the damaged index.
+    match check_labels(doc, severity) {
+        Ok(found) => return found,
+        Err(error) => return vec![structure_failure(doc, section_labels::RULE, error)],
     }
-    return findings;
 }

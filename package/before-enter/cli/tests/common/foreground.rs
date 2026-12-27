@@ -84,7 +84,7 @@ impl Session {
         line: &str,
         path: &Path,
     ) -> Result<Progress, String> {
-        return self.submit(&format!("{line}\r"), Some(path), SHELL_RESPONSE_LIMIT);
+        return self.submit(&format!("{line}\r"), Some(path));
     }
 
     /// Only the final key that runs a command can cause a fresh prompt.
@@ -94,7 +94,7 @@ impl Session {
         path: &Path,
     ) -> Result<Progress, String> {
         self.wait_for_question();
-        return self.submit(key, Some(path), SHELL_RESPONSE_LIMIT);
+        return self.submit(key, Some(path));
     }
 
     /// Drop and edit return to the line editor without completing a command.
@@ -104,7 +104,7 @@ impl Session {
         key: &str,
     ) -> Result<Progress, String> {
         self.wait_for_question();
-        return self.submit(key, None, SHELL_RESPONSE_LIMIT);
+        return self.submit(key, None);
     }
 
     /// A missing file after completion and a shell that never finished need different evidence.
@@ -112,16 +112,23 @@ impl Session {
         &mut self,
         input: &str,
         file: Option<&Path>,
-        limit: Duration,
     ) -> Result<Progress, String> {
         let mut events = Progress::default();
         let offset = self.raw.len();
+        self.answered_until = offset;
         let start = Instant::now();
-        self.write_text(input);
+        if let Err(error) = self.write_input(input) {
+            return Err(self.failure(
+                &format!("input write failed: {error}"),
+                file,
+                start,
+                &events,
+            ));
+        }
         events.input_written = Some(start.elapsed());
         let problem = loop {
             let previous_len = self.raw.len() - offset;
-            let remaining = limit.saturating_sub(start.elapsed());
+            let remaining = SHELL_RESPONSE_LIMIT.saturating_sub(start.elapsed());
             if remaining.is_zero() || !self.poll_once(remaining) {
                 if self.reader_stopped.is_some() {
                     break String::from("terminal reader stopped before completion");
@@ -151,6 +158,18 @@ impl Session {
                 return Ok(events);
             }
         };
+        return Err(self.failure(&problem, file, start, &events));
+    }
+
+    /// Report only the event times and the expected effect,
+    /// without the submitted text.
+    fn failure(
+        &mut self,
+        problem: &str,
+        file: Option<&Path>,
+        start: Instant,
+        events: &Progress,
+    ) -> String {
         let child = match self.child.as_mut().map(|child| return child.try_wait()) {
             Some(Ok(Some(status))) => format!("exited ({status:?})"),
             Some(Ok(None)) => String::from("running"),
@@ -159,10 +178,10 @@ impl Session {
         };
         let reader = self.reader_stopped.as_deref().unwrap_or("connected");
         let name = file.and_then(Path::file_name);
-        return Err(format!(
+        return format!(
             "{:?}: {problem}. Expected file {name:?}. Elapsed {:?}. Shell {child}. PTY reader {reader}. {events:?}",
             self.shell,
             start.elapsed()
-        ));
+        );
     }
 }

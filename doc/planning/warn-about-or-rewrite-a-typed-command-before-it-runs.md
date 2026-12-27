@@ -822,19 +822,8 @@ The program joins the pieces when it reads the rule,
 fills captures for each match and leaves the escaped reference for the shell.
 Using `${word}` for both the saved string and the capture would lose that distinction.
 
-## Proposal for held-command tests, 2026-12-27T04:31:53-05:00
+## Held-command tests, 2026-12-27T04:54:34-05:00
 
-Codex [replayed the file timeouts](../../package/before-enter/cli/doc/when-the-shell-tests-time-out-after-a-question.md).
-For a foreground command that must create a file,
-wait for the next prompt marker starting at the output offset saved just before submitting the command.
-Then check the file.
-For Escape,
-the relevant command is the next one the test types.
-Keep a bounded wait and report a missing marker separately from a completed command with a missing file.
-Keep the existing file waits for background commands and for tests where no prompt should return.
-
-I prefer this to extending the file deadline alone because it distinguishes the two failures.
-The experiment used the question driver's five-second limit.
-It could still time out on a longer stall.
-This is a test change for consideration,
-with no change to how long a person waits for the shell.
+The [test report](../../package/before-enter/cli/doc/when-the-shell-tests-time-out-after-a-question.md)
+covers the adopted change and its regression tests.
+Only the test driver waits for a new prompt before checking the command's effects.
