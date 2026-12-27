@@ -471,22 +471,23 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
         std::fs::write(folder.join(name), b"").expect("a fixture file is written");
     }
     let debug_file: PathBuf = folder.join(&names[0]);
-    let debug_baseline: Vec<isize> = handles_of(&explorer_windows(&shell));
-    let direct: Result<(), String> = super::select_item(&debug_file);
-    std::thread::sleep(Duration::from_secs(1));
-    let debug_windows: Vec<ExplorerWindow> = explorer_windows(&shell);
-    let mut debug_selected: Vec<String> = Vec::new();
-    for window in &debug_windows {
-        if debug_baseline.contains(&window.handle) {
-            continue;
+    if !debug_file.as_os_str().is_empty() {
+        let debug_baseline: Vec<isize> = handles_of(&explorer_windows(&shell));
+        let debug_direct: Result<(), String> = super::select_item(&debug_file);
+        std::thread::sleep(Duration::from_secs(1));
+        let debug_windows: Vec<ExplorerWindow> = explorer_windows(&shell);
+        let mut debug_selected: Vec<String> = Vec::new();
+        for window in &debug_windows {
+            if debug_baseline.contains(&window.handle) {
+                continue;
+            }
+            for path in &window.selected {
+                debug_selected.push(path.clone());
+            }
         }
-        for path in &window.selected {
-            debug_selected.push(path.clone());
-        }
+        close_windows_outside(&shell, &debug_baseline);
+        panic!("direct staying thread: {debug_direct:?} selected={debug_selected:?}");
     }
-    close_windows_outside(&shell, &debug_baseline);
-    panic!("direct staying thread: {direct:?} selected={debug_selected:?}");
-    #[allow(unreachable_code)]
     let mut chosen: Vec<&String> = Vec::new();
     for kind in 0..NAME_KINDS {
         let first: usize = kind * FILES_PER_NAME_KIND;
@@ -504,9 +505,12 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
         .expect("the worker thread starts");
         let answer: Answer = receiver.recv().expect("the answer arrives");
         if answer != Ok(Shown::Selected) {
-            let direct: Result<(), String> = super::select_item(&file);
+            let direct_now: Result<(), String> = super::select_item(&file);
             close_windows_outside(&shell, &baseline);
-            panic!("answer {answer:?} direct {direct:?} for {}", file.display());
+            panic!(
+                "answer {answer:?} direct {direct_now:?} for {}",
+                file.display()
+            );
         }
         let selected_paths: Vec<String> = wait_for_selection(&shell, &baseline, &file);
         close_windows_outside(&shell, &baseline);
