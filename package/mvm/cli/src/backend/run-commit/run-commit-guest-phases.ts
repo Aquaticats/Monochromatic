@@ -59,11 +59,13 @@ type PhaseLogger = {
 async function streamGuest({
   guestScript,
   machineName,
+  phase,
   port,
   signal,
 }: {
   readonly guestScript: string;
   readonly machineName: string;
+  readonly phase: 'setup' | 'command';
   readonly port: RunCommitPort;
   readonly signal: AbortSignal;
 },): Promise<GuestCommandOutcome> {
@@ -79,6 +81,7 @@ async function streamGuest({
   if (port.streamCommandOutcome !== undefined) {
     return await port.streamCommandOutcome({
       name: machineName,
+      phase,
       signal,
       words,
     },);
@@ -86,6 +89,7 @@ async function streamGuest({
   return {
     code: await port.streamCommand({
       name: machineName,
+      phase,
       signal,
       words,
     },),
@@ -164,6 +168,7 @@ export async function runRunCommitGuestPhases({
   const setup = await streamGuest({
     guestScript: setupScript,
     machineName,
+    phase: 'setup',
     port,
     signal,
   },);
@@ -213,6 +218,7 @@ export async function runRunCommitGuestPhases({
   const ran = await streamGuest({
     guestScript: commandScript,
     machineName,
+    phase: 'command',
     port,
     signal,
   },);
@@ -406,6 +412,7 @@ export async function runChosenPortCommand({
   if (port.templateBeforeCommand !== true) {
     return await port.streamCommand({
       name: machineName,
+      phase: 'single',
       signal,
       words: port.guestScriptWordsOf?.(script,)
         ?? [

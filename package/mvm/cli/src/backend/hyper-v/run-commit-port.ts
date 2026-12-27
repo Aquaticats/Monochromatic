@@ -32,11 +32,13 @@ import {
   requireWindowsRunCommitBase,
 } from './windows-run-commit-base.ts';
 import {
+  WINDOWS_RUN_COMMIT_COMMAND_PATH,
   WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
   WINDOWS_RUN_COMMIT_SETUP_PATH,
   windowsRunCommitCommand,
   windowsRunCommitSetupScript,
 } from './windows-run-commit-scripts.ts';
+import { WindowsMachineCommandLostError, } from './windows-machine-exec.ts';
 import { hyperVDataDir, } from './local-paths.ts';
 import { hyperVPushFile, } from './run-command.ts';
 import { endOneNotedMachine, } from './destroy.ts';
@@ -271,39 +273,46 @@ export function createHyperVRunCommitWindowsPort({
       },
       async streamCommandOutcome({
         name,
+        phase,
         signal,
         words,
       },) {
-        try {
+        /**
+         Words the guest runs, with both phase scripts pushed as files so a
+         long script or command stays under Windows' command line limit.
+         */
+        let runWords = words;
+        if ((phase !== undefined) && (words.length === 1)) {
           /**
-           Words the guest runs, with the setup script pushed as a file so it
-           stays under Windows' command line limit.
+           Guest file path this phase's script is pushed to and run from.
            */
-          let runWords = words;
-          if ((words.length === 1) && words[0]?.startsWith('# mvm-windows-run-commit-setup')) {
-            await mkdir(join(hyperVDataDir(), 'run-commit-scripts',), { mode: 0o700, recursive: true, },);
-            /**
-             Local scratch folder holding the setup script for its push.
-             */
-            const folder = await mkdtemp(join(hyperVDataDir(), 'run-commit-scripts', 'setup-',),);
-            await using _cleanup = {
-              async [Symbol.asyncDispose](): Promise<void> {
-                await rm(folder, { force: true, recursive: true, },);
-              },
-            };
-            /**
-             Local file holding the setup script.
-             */
-            const scriptPath = join(folder, 'setup.ps1',);
-            await writeFile(scriptPath, words[0], 'utf8',);
-            await hyperVPushFile({
-              guestPath: WINDOWS_RUN_COMMIT_SETUP_PATH,
-              ...(host === undefined ? {} : { host, }),
-              hostPath: scriptPath,
-              name,
-            },);
-            runWords = [`& '${WINDOWS_RUN_COMMIT_SETUP_PATH}'`,];
-          }
+          const guestPath = (phase === 'setup')
+            ? WINDOWS_RUN_COMMIT_SETUP_PATH
+            : WINDOWS_RUN_COMMIT_COMMAND_PATH;
+          await mkdir(join(hyperVDataDir(), 'run-commit-scripts',), { mode: 0o700, recursive: true, },);
+          /**
+           Local scratch folder holding this phase's script for its push.
+           */
+          const folder = await mkdtemp(join(hyperVDataDir(), 'run-commit-scripts', 'script-',),);
+          await using _cleanup = {
+            async [Symbol.asyncDispose](): Promise<void> {
+              await rm(folder, { force: true, recursive: true, },);
+            },
+          };
+          /**
+           Local file holding the script.
+           */
+          const scriptPath = join(folder, 'script.ps1',);
+          await writeFile(scriptPath, words[0], 'utf8',);
+          await hyperVPushFile({
+            guestPath,
+            ...(host === undefined ? {} : { host, }),
+            hostPath: scriptPath,
+            name,
+          },);
+          runWords = [`& '${guestPath}'`,];
+        }
+        try {
           /**
            Exit code the streamed guest script answered.
            */
@@ -319,11 +328,14 @@ export function createHyperVRunCommitWindowsPort({
           };
         }
         catch (error: unknown) {
-          return {
-            code: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
-            detail: `the connection to the Windows machine was lost, so the result is unknown: ${caughtValueText(error,)}`,
-            kind: 'connection-lost',
-          };
+          if ((error instanceof WindowsMachineCommandLostError) && error.started) {
+            return {
+              code: RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
+              detail: `the connection to the Windows machine was lost, so the result is unknown: ${caughtValueText(error,)}`,
+              kind: 'connection-lost',
+            };
+          }
+          throw error;
         }
       },
     },

@@ -33,6 +33,7 @@ import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
 import {
   WINDOWS_DEV_TOOLS_INSTALL_SCRIPT_PATH,
   WINDOWS_DEV_TOOLS_MANIFEST_PATH,
+  WINDOWS_RUN_COMMIT_COMMAND_PATH,
   WINDOWS_RUN_COMMIT_SETUP_PATH,
 } from '../../../dist/final/node/index.mjs';
 
@@ -1966,7 +1967,7 @@ async function recordWindowsRunCommitStep({
 }: {
   readonly kind: string;
   readonly script: string;
-},): Promise<void> {
+},): Promise<string> {
   /**
    Alias this call reaches.
    */
@@ -1974,14 +1975,15 @@ async function recordWindowsRunCommitStep({
     .MVM_FAKE_HOST_ALIAS
     ?? '';
   let recorded = script;
-  if (kind === 'setup') {
-    try {
-      recorded = await readFile(standInGuestFile(WINDOWS_RUN_COMMIT_SETUP_PATH,), 'utf8',);
-    }
-    catch (error: unknown) {
-      if (!Error.isError(error,))
-        throw error;
-    }
+  const guestPath = (kind === 'setup')
+    ? WINDOWS_RUN_COMMIT_SETUP_PATH
+    : WINDOWS_RUN_COMMIT_COMMAND_PATH;
+  try {
+    recorded = await readFile(standInGuestFile(guestPath,), 'utf8',);
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
   }
   await appendFile(
     join(
@@ -1994,6 +1996,7 @@ async function recordWindowsRunCommitStep({
       script: recorded,
     },)}\n`,
   );
+  return recorded;
 }
 
 /**
@@ -2441,8 +2444,9 @@ async function runWindowsGuestInner({
         stdout: windowsExecProgressOf({ status: 0, },),
       };
     }
-    if (body.includes('# mvm-windows-run-commit-command')) {
-      await recordWindowsRunCommitStep({
+    let emulationBody = body;
+    if (body.includes(WINDOWS_RUN_COMMIT_COMMAND_PATH)) {
+      emulationBody = await recordWindowsRunCommitStep({
         kind: 'command',
         script: body,
       },);
@@ -2458,7 +2462,7 @@ async function runWindowsGuestInner({
     /**
      Emulated result of the body.
      */
-    const emulated = emulateWindowsCommandBody(body,);
+    const emulated = emulateWindowsCommandBody(emulationBody,);
     /**
      Whether the world overrides the command output.
      */
@@ -2759,8 +2763,9 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
       .write('S 4242\nX 0\n',);
     return 0;
   }
-  if (body.includes('# mvm-windows-run-commit-command')) {
-    await recordWindowsRunCommitStep({
+  let emulationBody = body;
+  if (body.includes(WINDOWS_RUN_COMMIT_COMMAND_PATH)) {
+    emulationBody = await recordWindowsRunCommitStep({
       kind: 'command',
       script: body,
     },);
@@ -2768,7 +2773,7 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
   /**
    Emulated result of the body.
    */
-  const emulated = emulateWindowsCommandBody(body,);
+  const emulated = emulateWindowsCommandBody(emulationBody,);
   /**
    Status the command reports.
    */

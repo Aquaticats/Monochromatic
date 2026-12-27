@@ -52,7 +52,7 @@ export async function runCommitInAMachine({
   readonly host?: string;
   readonly kind: BackendKind;
 },): Promise<void> {
-  if ((args.image !== undefined) && (args.image !== '')) {
+  if (args.image !== undefined) {
     if (args.image !== 'windows') {
       throw new Error(`mvm run-commit does not support --image "${args.image}": leave out --image for a Linux machine, or use --image windows on --backend hyper-v`,);
     }

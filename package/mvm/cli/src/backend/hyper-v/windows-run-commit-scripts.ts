@@ -28,6 +28,11 @@ export const WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH: string = String.raw`C:\mvm-run-
  */
 export const WINDOWS_RUN_COMMIT_SETUP_PATH: string = String.raw`C:\s.ps1`;
 
+/**
+ Guest path the command script is pushed to and runs from.
+ */
+export const WINDOWS_RUN_COMMIT_COMMAND_PATH: string = String.raw`C:\c.ps1`;
+
 //endregion Constants
 
 //region Setup script
@@ -158,6 +163,7 @@ export function windowsRunCommitCommand({
   return [
     '# mvm-windows-run-commit-command',
     `Set-Location -LiteralPath ${directory}`,
+    `[Environment]::CurrentDirectory = ${directory}`,
     '$env:GIT_ASKPASS = \'\'',
     `$env:GIT_CONFIG_GLOBAL = ${gitConfig}`,
     '$env:GIT_CONFIG_NOSYSTEM = \'1\'',

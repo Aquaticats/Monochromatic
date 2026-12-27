@@ -152,7 +152,7 @@ export async function requireWindowsRunCommitBase({
    */
   const failed = (failure === NO_WINDOWS_BASE_BAKE_FAILURE)
     ? ''
-    : ` ${windowsBaseBakeFailedLine({
+    : `; ${windowsBaseBakeFailedLine({
       alias,
       reason: failure.reason,
     },)}`;
@@ -174,7 +174,7 @@ export async function requireWindowsRunCommitBase({
     : (((typeof expected) === 'symbol')
       ? 'no chromapm.lock.json was found at or above the working folder, so this checkout names no Windows dev-tools recipe'
       : `no fresh whole Windows base carrying this checkout's dev-tools recipe digest ${expected} stands on the host`);
-  throw new Error(`mvm run-commit --image windows needs the repository's dev tools in the Windows base, and ${reason}: ${bakeState}; ${failed}start the bake by hand with '${manual}', which runs in the background unit ${HYPER_V_WINDOWS_BASE_BAKE_UNIT}.service`);
+  throw new Error(`mvm run-commit --image windows needs the repository's dev tools in the Windows base, and ${reason}: ${bakeState}${failed}; start the bake by hand with '${manual}', which runs in the background unit ${HYPER_V_WINDOWS_BASE_BAKE_UNIT}.service`);
 }
 
 //endregion Refusal

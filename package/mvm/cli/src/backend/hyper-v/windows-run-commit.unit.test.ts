@@ -425,6 +425,7 @@ await describe({
       fn: async () => {
         const one = windowsRunCommitCommand({ words: ['Write-Output "hi"',], },);
         expect(one,).toContain(`Set-Location -LiteralPath '${WINDOWS_RUN_COMMIT_REPOSITORY_DIR}'`,);
+        expect(one,).toContain(`[Environment]::CurrentDirectory = '${WINDOWS_RUN_COMMIT_REPOSITORY_DIR}'`,);
         expect(one,).toContain(`$env:GIT_CONFIG_GLOBAL = '${WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH}'`,);
         expect(one,).toContain('Write-Output "hi"',);
         const several = windowsRunCommitCommand({ words: ['node.exe', 'a"b', '',], },);
@@ -512,6 +513,23 @@ await describe({
             badImage = error;
           }
           expect(String(badImage,),).toContain('does not support --image',);
+          let emptyImage: unknown;
+          try {
+            await runCommitInAMachine({
+              args: {
+                cmd: 'runCommit',
+                image: '',
+                words: ['true',],
+                pull: [],
+              },
+              backend: {} as never,
+              kind: 'hyper-v',
+            },);
+          }
+          catch (error: unknown) {
+            emptyImage = error;
+          }
+          expect(String(emptyImage,),).toContain('does not support --image ""',);
           let otherBackend: unknown;
           try {
             await runCommitInAMachine({
@@ -649,13 +667,22 @@ await describe({
           expect(text,).toContain('bake-dev-tools-template',);
           expect(text,).toContain('mvm-hyper-v-windows-base-bake',);
           expect(text,).toContain('no Windows dev-tools base bake runs',);
+          expect(text,).toContain(`no Windows dev-tools base bake runs on host ${HOST_ALIAS} now; start the bake by hand with '`,);
+          expect(text,).not.toContain('failed:',);
           expect(await standInMachines(world.state,),).toEqual([],);
+          await writeFile(
+            join(world.baseFolder, 'windows-base-bake-failure.json',),
+            JSON.stringify({ failedAt: new Date().toISOString(), reason: 'stand-in failure', },),
+          );
+          const failedRun = await runOnce();
+          expect(String(failedRun,),).toContain(`the last Windows dev-tools base bake on host ${HOST_ALIAS} failed: stand-in failure; start the bake by hand with '`,);
           await writeFile(
             join(world.baseFolder, 'making-tools.json',),
             JSON.stringify({ fileName: 'x.vhdx', startedAt: new Date().toISOString(), },),
           );
           const runningBake = await runOnce();
           expect(String(runningBake,),).toContain('runs already',);
+          expect(String(runningBake,),).toContain('failed: stand-in failure; start the bake by hand with \'',);
         },);
       },
       timeout: 60_000,
@@ -862,6 +889,109 @@ await mod.runCommitWithPorts({
           }, 'the command to start',);
           child.kill('SIGINT',);
           await once(child, 'close',);
+        },);
+        expect(await standInMachines(world.state,),).toEqual([],);
+        expect(await notesOf(world,),).toEqual([],);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'sends a command line far longer than Windows command line limit whole as a pushed file',
+      fn: async () => {
+        const world = await worldOf({},);
+        const fixture = await copyGitRepository({ root: join(ROOT, 'long-command-git',), },);
+        /**
+         Text much longer than Windows' command line limit, kept in the command script.
+         */
+        const longTail = 'Write-Output ok';
+        const longLine = `# ${'a'.repeat(40_000,)}\n${longTail}`;
+        await withEnv(envOf(world,), async () => {
+          const outcome = await runCommitWithPorts({
+            args: {
+              image: 'windows',
+              memoryGiB: 1,
+              quietReport: true,
+              vcpus: 1,
+              words: [longLine,],
+            },
+            attemptsFor: () => [{
+              create: { memoryGiB: 1, vcpus: 1, },
+              port: createHyperVRunCommitWindowsPort({ host: HOST_ALIAS, },),
+              provider: 'hyper-v',
+            },],
+            guestOs: 'windows',
+            root: fixture.work,
+            validateName: () => {},
+          },);
+          expect(outcome.exitCode,).toBe(0,);
+          const steps = await recordedSteps(world.state,);
+          expect(steps.find(function commandStep(step,) {
+            return step.kind === 'command';
+          },)?.script.includes(longLine,),).toBe(true,);
+        },);
+        expect(await standInMachines(world.state,),).toEqual([],);
+        expect(await notesOf(world,),).toEqual([],);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'reports a local folder failure before the script starts as the real error, not a lost connection',
+      fn: async () => {
+        const world = await worldOf({},);
+        const fixture = await copyGitRepository({ root: join(ROOT, 'local-fail-git',), },);
+        const blockedPath = join(world.root, 'blocked-data',);
+        await writeFile(blockedPath, 'not a folder\n',);
+        await withEnv(envOf(world, { [HYPER_V_DATA_DIR_ENV]: blockedPath, },), async () => {
+          let refused: unknown;
+          try {
+            await runCommitWithPorts({
+              args: { image: 'windows', memoryGiB: 1, quietReport: true, vcpus: 1, words: ['true',], },
+              attemptsFor: () => [{
+                create: { memoryGiB: 1, vcpus: 1, },
+                port: createHyperVRunCommitWindowsPort({ host: HOST_ALIAS, },),
+                provider: 'hyper-v',
+              },],
+              guestOs: 'windows',
+              root: fixture.work,
+              validateName: () => {},
+            },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).not.toContain('lost');
+          expect(String(refused,),).toContain('run-commit-scripts',);
+        },);
+        expect(await standInMachines(world.state,),).toEqual([],);
+        expect(await notesOf(world,),).toEqual([],);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'reports a push failure before the script starts as the real error, not a lost connection',
+      fn: async () => {
+        const world = await worldOf({ extraWorld: { windowsCorruptTransfer: true, }, },);
+        const fixture = await copyGitRepository({ root: join(ROOT, 'push-fail-git',), },);
+        await withEnv(envOf(world,), async () => {
+          let refused: unknown;
+          try {
+            await runCommitWithPorts({
+              args: { image: 'windows', memoryGiB: 1, quietReport: true, vcpus: 1, words: ['true',], },
+              attemptsFor: () => [{
+                create: { memoryGiB: 1, vcpus: 1, },
+                port: createHyperVRunCommitWindowsPort({ host: HOST_ALIAS, },),
+                provider: 'hyper-v',
+              },],
+              guestOs: 'windows',
+              root: fixture.work,
+              validateName: () => {},
+            },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).not.toContain('lost');
+          expect(String(refused,),).toContain('did not match',);
         },);
         expect(await standInMachines(world.state,),).toEqual([],);
         expect(await notesOf(world,),).toEqual([],);

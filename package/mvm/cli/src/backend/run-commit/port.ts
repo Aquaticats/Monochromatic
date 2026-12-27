@@ -161,6 +161,7 @@ export type RunCommitPort = {
    */
   readonly streamCommandOutcome?: (input: {
     readonly name: string;
+    readonly phase?: 'setup' | 'command' | 'single';
     readonly signal?: AbortSignal;
     readonly words: readonly string[];
   },) => Promise<GuestCommandOutcome>;
@@ -195,6 +196,7 @@ export type RunCommitPort = {
    */
   readonly streamCommand: (input: {
     readonly name: string;
+    readonly phase?: 'setup' | 'command' | 'single';
     readonly signal?: AbortSignal;
     readonly words: readonly string[];
   },) => Promise<number>;

@@ -155,6 +155,7 @@ export {
   windowsMachinePushFile,
 } from './windows-machine-host.ts';
 export {
+  WINDOWS_RUN_COMMIT_COMMAND_PATH,
   WINDOWS_RUN_COMMIT_GIT_CONFIG_PATH,
   WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
   WINDOWS_RUN_COMMIT_SETUP_PATH,

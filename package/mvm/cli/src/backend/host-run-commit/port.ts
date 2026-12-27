@@ -89,6 +89,7 @@ export type HostRunCommitOperations = {
    */
   readonly streamCommand: (input: {
     readonly name: string;
+    readonly phase?: 'setup' | 'command' | 'single';
     readonly signal?: AbortSignal;
     readonly words: readonly string[];
   },) => Promise<number>;
@@ -98,6 +99,7 @@ export type HostRunCommitOperations = {
    */
   readonly streamCommandOutcome?: (input: {
     readonly name: string;
+    readonly phase?: 'setup' | 'command' | 'single';
     readonly signal?: AbortSignal;
     readonly words: readonly string[];
   },) => Promise<GuestCommandOutcome>;
@@ -276,6 +278,7 @@ export function createHostRunCommitPort({
     },
     async streamCommand({
       name,
+      phase,
       signal,
       words,
     },): Promise<number> {
@@ -283,6 +286,7 @@ export function createHostRunCommitPort({
         return SIGINT_EXIT_STATUS;
       return await operations.streamCommand({
         name,
+        ...(phase === undefined ? {} : { phase, }),
         ...(signal === undefined ? {} : { signal, }),
         words,
       },);
@@ -292,6 +296,7 @@ export function createHostRunCommitPort({
       : {
         async streamCommandOutcome({
           name,
+          phase,
           signal,
           words,
         },): Promise<GuestCommandOutcome> {
@@ -303,6 +308,7 @@ export function createHostRunCommitPort({
           }
           return await streamOutcome({
             name,
+            ...(phase === undefined ? {} : { phase, }),
             ...(signal === undefined ? {} : { signal, }),
             words,
           },);
