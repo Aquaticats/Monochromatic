@@ -242,7 +242,7 @@ fn a_hung_song_that_arrives_late_is_ignored() {
         "the first read was answered before the second song played"
     );
     hung.release();
-    until("the released read answers", || hung.waiting() == 0);
+    until("the released read answers", || return hung.waiting() == 0);
     std::thread::sleep(Duration::from_millis(300));
     rig.drain();
     assert!(
@@ -846,7 +846,7 @@ fn pause_ends_the_hung_opening(
         "the waiting song was reported broken while the pause was answered"
     );
     hung.release();
-    until("the released read answers", || hung.waiting() == 0);
+    until("the released read answers", || return hung.waiting() == 0);
     // A short check that nothing comes: the paused song must not start by itself.
     let quiet_end = Instant::now() + Duration::from_millis(300);
     loop {
