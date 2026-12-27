@@ -19,10 +19,8 @@ import {
   shardMatrixOf,
 } from './ci-push-checks-per-package-shards.ts';
 import { orderedFoldersOf, } from './ci-push-checks-per-package-selection.ts';
-import {
-  PACKAGE_TEST_RUNNER_NEEDS,
-  type PackageRunnerNeed,
-} from './ci-push-checks-package-tests-runner-needs.ts';
+import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
+import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import {
   namespaceCanMeetNeedsOf,
   takesNamespaceMachineForTheTypeScriptJobs,

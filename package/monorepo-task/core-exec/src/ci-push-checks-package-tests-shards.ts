@@ -24,10 +24,8 @@ import {
 import {
   TESTED_PACKAGE_FILE_MILLISECONDS,
 } from './ci-push-checks-tested-package-file-times.data.ts';
-import {
-  PACKAGE_TEST_RUNNER_NEEDS,
-  type PackageRunnerNeed,
-} from './ci-push-checks-package-tests-runner-needs.ts';
+import type { PackageRunnerNeed, } from './ci-push-checks-package-tests-runner-needs.ts';
+import { PACKAGE_TEST_RUNNER_NEEDS, } from './ci-push-checks-tested-package-runner-needs.data.ts';
 import {
   namespaceCanMeetNeedsOf,
   takesNamespaceMachineForTheTypeScriptJobs,
