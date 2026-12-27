@@ -17,7 +17,6 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
     GuardWait,
     InstallGuard,
     TakeOutcome,
-    install_guard_holder_pid,
     install_guard_path,
     take_install_guard,
 };
@@ -134,24 +133,21 @@ pub(crate) async fn take_the_mark_awaiting_wait(
             return Ok(Err(held_mark_reason(git_dir, began.elapsed(), holder)));
         }
         let wait_dir: std::path::PathBuf = git_dir.to_path_buf();
-        let waited: (Result<GuardWait, String>, Option<i64>) = run_blocking_job(move || {
+        let waited: Result<GuardWait, String> = run_blocking_job(move || {
             let found: Result<GuardWait, RecoveryError> = wait_within(
                 wait_dir.as_path(),
                 remaining,
                 Cadence::standard(),
                 &mut std::io::stderr(),
             );
-            let answer: Result<GuardWait, String> = match found {
+            return match found {
                 Ok(value) => Ok(value),
                 Err(error) => Err(error.0),
             };
-            return (answer, install_guard_holder_pid(wait_dir.as_path()));
         })
         .await
         .map_err(blocking_job_error)?;
-        let (answer, holder_pid) = waited;
-        holder = holder_pid.or(holder);
-        match answer {
+        match waited {
             Err(reason) => return Ok(Err(reason)),
             Ok(GuardWait::Free | GuardWait::Released(_)) => {
                 crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("fast-forward-after-install-mark-wait");

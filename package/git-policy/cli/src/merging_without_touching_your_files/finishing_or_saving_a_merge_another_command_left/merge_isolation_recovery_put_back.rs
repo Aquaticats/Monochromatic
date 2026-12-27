@@ -95,7 +95,9 @@ pub(crate) async fn put_the_install_back_awaiting<W: std::io::Write + ?Sized>(
                 change.old_oid.as_str(),
             )
             .await
-            .map_err(|reason| partly_installed(RecoveryError(reason)))?;
+            .map_err(|reason| {
+                return partly_installed(RecoveryError(reason));
+            })?;
             FileWrite::Bytes {
                 bytes,
                 mode: change.old_mode.clone(),

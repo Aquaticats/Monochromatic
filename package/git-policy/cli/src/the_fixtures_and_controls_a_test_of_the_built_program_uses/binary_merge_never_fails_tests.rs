@@ -1090,6 +1090,7 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round: usize) {
     );
     std::fs::write(repo.join("f.txt"), b"shared change\n").expect("feature file");
     std::fs::write(repo.join("g.txt"), b"another file\n").expect("feature adds a file");
+    git(&fixture, repo.as_path(), &["add", "--", "g.txt"]);
     git(
         &fixture,
         repo.as_path(),
