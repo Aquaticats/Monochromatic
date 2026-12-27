@@ -186,7 +186,7 @@ pub fn offer_to_every_shell() -> Result<i32, String> {
     let chosen: Vec<Entry> = match choose(entries) {
         Ok(Some(chosen)) => chosen,
         Ok(None) => {
-            say("Nothing was changed.");
+            say("Your shells stay as they were.");
             return Ok(0);
         }
         Err(problem) => return Err(format!("the terminal cannot be read: {problem}")),
@@ -291,7 +291,7 @@ fn change(
     if changed > 0 {
         say("Terminals that are open now stay as they are.");
     } else if failed == 0 {
-        say("Nothing was changed.");
+        say("Your shells stay as they were.");
     }
     return Ok(i32::from(failed > 0));
 }

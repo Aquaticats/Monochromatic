@@ -393,6 +393,15 @@ What was tried or looked at and brings nothing:
 - A thread for the list of cards:
   `sysinfo::Gpus` cannot move between threads.
 
+GitHub's build is as fast as one made on the owner's computer.
+In turns,
+15 starts each,
+while more other work was going on than in the comparison with 0.1.0:
+231 ms in the middle and 110 ms at best for the published program,
+216 ms and 98 ms for the other.
+So 100 ms are reached when the computer has room,
+and not while it is this busy.
+
 A test holds the time of the program's own work below that of the driver,
 because a number of milliseconds would only tell how busy the test computer is.
 

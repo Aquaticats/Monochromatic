@@ -168,6 +168,47 @@ fn nothing_in_a_text_is_a_command() {
     }
 }
 
+/// Which `secret` starts is up to PATH,
+/// and PATH is up to the person.
+/// A function of that name would hide one that they put first.
+/// A shell that is not on this computer is left out.
+#[test]
+fn the_name_of_the_command_stays_free() {
+    let commands = Command::new("secret");
+    for (shell, options, question) in [
+        (
+            Shell::Fish,
+            vec!["--no-config"],
+            "functions --query secret; and echo taken; or echo free",
+        ),
+        (
+            Shell::Bash,
+            vec!["--norc", "--noprofile"],
+            "declare -F secret > /dev/null && echo taken || echo free",
+        ),
+        (
+            Shell::Zsh,
+            vec!["--no-rcs"],
+            "(( ${+functions[secret]} )) && echo taken || echo free",
+        ),
+    ] {
+        let steps: String = format!("{}\n{question}\n", script_for(shell, &commands));
+        let started = std::process::Command::new(shell.name())
+            .args(options)
+            .args(["-c", &steps])
+            .output();
+        let Ok(output) = started else {
+            continue;
+        };
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "free\n",
+            "{shell:?}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+}
+
 /// The functions of each script set a variable,
 /// let a program be typed as usual,
 /// and put everything back afterwards.
