@@ -130,14 +130,14 @@ fn place_record(
     gathered: &mut Gathered,
     record: &TagRecord,
 ) {
-    let entry = record.standard.as_ref().and_then(standard_tag_entry);
-    let Some(entry) = entry else {
+    let standard = record.standard.as_ref().and_then(standard_tag_entry);
+    let Some(found) = standard else {
         gathered
             .other
             .add_value(&record.raw_key, &record.raw_text, false);
         return;
     };
-    apply_entry(gathered, entry, &record.raw_text);
+    apply_entry(gathered, found, &record.raw_text);
 }
 
 /// Places an ID3v1 record only when no other tag filled its label.
@@ -145,8 +145,8 @@ fn place_id3v1_record(
     gathered: &mut Gathered,
     record: &TagRecord,
 ) {
-    let entry = record.standard.as_ref().and_then(standard_tag_entry);
-    let Some(entry) = entry else {
+    let standard = record.standard.as_ref().and_then(standard_tag_entry);
+    let Some(found) = standard else {
         if !gathered.other.has_label(&record.raw_key) {
             gathered
                 .other
@@ -154,8 +154,8 @@ fn place_id3v1_record(
         }
         return;
     };
-    if !entry_is_filled(gathered, &entry) {
-        apply_entry(gathered, entry, &record.raw_text);
+    if !entry_is_filled(gathered, &found) {
+        apply_entry(gathered, found, &record.raw_text);
     }
 }
 
