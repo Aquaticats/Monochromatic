@@ -68,6 +68,18 @@ pub const ALLOWED_LISTS_RELATIVE_PATH: &str = "monochromatic-dev/allowed-lists";
 pub const ALLOWED_LIST_FILE_NAME: &str = "list";
 
 /// What:
+/// The file name a `chromapm forbid` typed in a linked worktree leaves beside its allowed copy.
+/// Why:
+/// Rules 3 and 4 of the folder-list rules would otherwise let the worktree keep using the main checkout's allowance,
+/// and a person taking the allowance back in a worktree expects that allowance to stop there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WORKTREE_FORBIDDEN_FILE_NAME = 'forbidden'
+/// ```
+pub const WORKTREE_FORBIDDEN_FILE_NAME: &str = "forbidden";
+
+/// What:
 /// The mode the allowed copy gets from its creation:
 /// readable and writable by the person alone.
 /// Why:
@@ -420,6 +432,7 @@ pub fn allow_list(
     // ```
     match fs::read(&file) {
         Ok(existing) if existing.as_slice() == list_bytes => {
+            remove_worktree_forbidden(env, home, checkout)?;
             return Ok(AllowWrite {
                 file,
                 changed: false,
@@ -449,6 +462,14 @@ pub fn allow_list(
     };
     make_private_folders(base, parent)?;
     write_atomically_with_mode(&file, list_bytes, Some(PRIVATE_FILE_MODE))?;
+    // What: allowing a worktree's list again clears the marker an earlier `forbid` there left.
+    // Why: the new allowance is the worktree's own, and the marker must not make rule 2 stop holding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // removeWorktreeForbidden(env, home, checkout)
+    // ```
+    remove_worktree_forbidden(env, home, checkout)?;
     return Ok(AllowWrite {
         file,
         changed: true,
@@ -491,6 +512,16 @@ pub fn forbid_list(
             )));
         }
     };
+    // What: a linked worktree also gets the marker that stops rules 3 and 4 from using the main checkout's allowance.
+    // Why: removing only the worktree's own copy would leave the main checkout's allowed list applying there.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (linkedWorktreeOf(checkout) !== undefined) recordWorktreeForbidden(env, home, checkout)
+    // ```
+    if super::the_linked_worktree_of_a_checkout::linked_worktree_of(checkout).is_some() {
+        record_worktree_forbidden(env, home, checkout)?;
+    }
     if !removed {
         return Ok(ForbidWrite {
             file,
@@ -528,4 +559,128 @@ pub fn forbid_list(
         file,
         removed: true,
     });
+}
+
+/// What:
+/// Answers the marker file a `chromapm forbid` in a linked worktree leaves.
+/// Why:
+/// The shell hooks and `doctor` need the same path the writer uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function worktreeForbiddenFile(env: EnvMap, home: string, checkout: string): string {
+///   return join(dirname(allowedListFile(env, home, checkout)), WORKTREE_FORBIDDEN_FILE_NAME)
+/// }
+/// ```
+pub fn worktree_forbidden_file(
+    env: &EnvMap,
+    home: &Path,
+    checkout: &Path,
+) -> Result<PathBuf, ToolchainError> {
+    let allowed: PathBuf = allowed_list_file(env, home, checkout)?;
+    let folder: &Path = match allowed.parent() {
+        Some(folder) => folder,
+        None => {
+            return Err(ToolchainError::failure(format!(
+                "the allowed list path {} has no folder for a worktree's forbidden marker",
+                shown_in_a_sentence(&allowed)
+            )));
+        }
+    };
+    return Ok(folder.join(WORKTREE_FORBIDDEN_FILE_NAME));
+}
+
+/// What:
+/// Writes the marker a `chromapm forbid` in a linked worktree leaves,
+/// creating its private folders when they are missing.
+/// Why:
+/// A worktree may have had no allowed copy at all,
+/// and then rule 4 would still apply without a marker;
+/// writing it makes `forbid` win there too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function recordWorktreeForbidden(env: EnvMap, home: string, checkout: string): void {
+///   const marker = worktreeForbiddenFile(env, home, checkout)
+///   const root = allowedListsRoot(env, home)
+///   makePrivateFolders(dirname(root), dirname(marker))
+///   writeAtomicallyWithMode(marker, Buffer.from('forbidden\n'), 0o600)
+/// }
+/// ```
+pub fn record_worktree_forbidden(
+    env: &EnvMap,
+    home: &Path,
+    checkout: &Path,
+) -> Result<(), ToolchainError> {
+    let marker: PathBuf = worktree_forbidden_file(env, home, checkout)?;
+    let Some(parent) = marker.parent() else {
+        return Err(ToolchainError::failure(format!(
+            "the worktree forbidden marker {} has no folder to write it in",
+            shown_in_a_sentence(&marker)
+        )));
+    };
+    let root: PathBuf = allowed_lists_root(env, home);
+    let Some(base) = root.parent() else {
+        return Err(ToolchainError::failure(format!(
+            "the allowed lists folder {} has no folder above it to make",
+            shown_in_a_sentence(&root)
+        )));
+    };
+    make_private_folders(base, parent)?;
+    write_atomically_with_mode(&marker, b"forbidden\n", Some(PRIVATE_FILE_MODE))?;
+    return Ok(());
+}
+
+/// What:
+/// Removes the marker a `chromapm forbid` in a linked worktree leaves,
+/// when there is one.
+/// Why:
+/// `chromapm allow` or `chromapm install` in the worktree restores its allowance,
+/// and the marker must not keep rule 2 from holding there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeWorktreeForbidden(env: EnvMap, home: string, checkout: string): void {
+///   const marker = worktreeForbiddenFile(env, home, checkout)
+///   try { unlinkSync(marker) } catch (error) { if (error.code !== 'ENOENT') throw error }
+/// }
+/// ```
+fn remove_worktree_forbidden(
+    env: &EnvMap,
+    home: &Path,
+    checkout: &Path,
+) -> Result<(), ToolchainError> {
+    let marker: PathBuf = worktree_forbidden_file(env, home, checkout)?;
+    match fs::remove_file(&marker) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => {
+            return Err(ToolchainError::failure(format!(
+                "cannot remove the worktree forbidden marker {}: {error}",
+                shown_in_a_sentence(&marker)
+            )));
+        }
+    }
+    return Ok(());
+}
+
+/// What:
+/// Answers whether a linked worktree has the marker a `chromapm forbid` there leaves.
+/// Why:
+/// `doctor` reports which rule holds,
+/// and a forbidden worktree is rule 5 no matter what its own list says.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function isWorktreeForbidden(env: EnvMap, home: string, checkout: string): boolean {
+///   return existsSync(worktreeForbiddenFile(env, home, checkout))
+/// }
+/// ```
+pub fn is_worktree_forbidden(
+    env: &EnvMap,
+    home: &Path,
+    checkout: &Path,
+) -> Result<bool, ToolchainError> {
+    let marker: PathBuf = worktree_forbidden_file(env, home, checkout)?;
+    return Ok(marker.is_file());
 }

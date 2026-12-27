@@ -296,11 +296,35 @@ including `chromapm allow`,
 or `.cache/path.fish`,
 the files `file-enforcer` no longer writes,
 and says that the line is no longer needed.
+It also says which folder-list rule holds at the folder you stand in.
 
-The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`,
-and stops at a folder holding `.git`.
-So a worktree inside a checkout uses its own list,
-and the outer checkout's list does not apply inside it.
+The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`
+or `.git`.
+A folder whose `.git` is a file counts as a linked Git worktree only when that file names
+`<main checkout>/.git/worktrees/<name>` and the back pointer `<gitdir>/gitdir` names this worktree's own `.git`.
+A submodule,
+a relative gitdir,
+and a downloaded folder that claims another checkout's worktree are not linked worktrees.
+What applies in a linked worktree:
+
+- When the worktree's own folders list is allowed on its own path,
+  the hook uses the worktree's own folders.
+- Otherwise,
+  when the main checkout's list is allowed
+  and the worktree's own list has the same bytes as that allowed copy,
+  the hook uses the worktree's own folders.
+- Otherwise,
+  when the main checkout's list is allowed,
+  the hook uses the main checkout's allowed folders.
+  If the worktree has a list of its own that differs,
+  a person's shell gets the `chromapm allow` hint once on entering,
+  and an agent's shell gets no hint for this case.
+- When the main checkout's list is not allowed,
+  nothing is added and the hint behaves as before.
+
+`chromapm forbid` in a worktree leaves a marker beside that worktree's allowed copy,
+so rules 3 and 4 stop applying there;
+allowing the worktree's list again with `chromapm allow` or `chromapm install` removes the marker.
 It compares the checkout's list with the allowed copy byte for byte,
 using the shell's own builtins and no hash,
 no regular expression,
@@ -331,8 +355,8 @@ keeps the person's own `cd`,
 keeps PowerShell's own location handlers and key bindings,
 and leaves the exit status of the last command unchanged.
 
-A list that is not allowed adds no folder,
-and the hook says what to type each time you enter the project,
+A list that is not allowed adds no folder of its own,
+and when no rule above supplies the main checkout's folders the hook says what to type each time you enter the project,
 and again when its list changed,
 but not at every prompt and not while you move around inside of it:
 `chromapm allow`.
@@ -347,6 +371,8 @@ In an agent shell the folders `.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
 in that order,
 instead of behind the person's folders.
+That holds for rules 3 and 4 too,
+with the folders of the worktree for rule 3 and the folders of the main checkout for rule 4.
 The hook counts in shells without a prompt too.
 fish reads `~/.config/fish/config.fish` in a shell that is not interactive.
 A bash that is not interactive,

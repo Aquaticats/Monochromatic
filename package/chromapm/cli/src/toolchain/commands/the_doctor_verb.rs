@@ -99,6 +99,27 @@ use monochromatic_putting_a_hook_into_every_shell::{
 };
 
 /// What:
+/// The rule-line builder that says which folder-list rule holds at the current folder.
+/// Why:
+/// A person in a worktree needs to know which rule gives its tools on PATH.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ruleLineWhereStanding } from '../the_rule_that_holds_where_a_person_stands.ts';
+/// ```
+use super::super::the_rule_that_holds_where_a_person_stands::rule_line_where_standing;
+/// What:
+/// The directory the command was started in.
+/// Why:
+/// The rule is reported for the folder a person stands in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startDirectory } from './what_every_verb_prints.ts';
+/// ```
+use super::what_every_verb_prints::start_directory;
+
+/// What:
 /// The names of the files `file-enforcer` used to write for a checkout's `PATH`.
 /// Why:
 /// A start file that loads one of them is told that it is no longer needed and which one it is.
@@ -143,6 +164,9 @@ pub(super) fn doctor_verb(
         Err(problem) => findings.push(problem),
     }
     findings.extend(old_path_line_findings(home, &variable));
+    if let Some(rule_line) = rule_line_where_standing(home, env, &start_directory()) {
+        crate::notices::report_line(&rule_line);
+    }
     if findings.is_empty() {
         crate::notices::report_line("Everything is in order.");
         return 0;

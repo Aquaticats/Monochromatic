@@ -336,6 +336,21 @@ pub mod the_folders_a_checkout_adds_to_path;
 /// and `forbid` removes the copy and the empty folders around it.
 pub mod the_lists_a_person_allowed;
 
+/// What:
+/// Finds the main checkout of a linked Git worktree from its `.git` file and back pointer.
+/// Why:
+/// The folder-list rules let a worktree use its own allowed list or fall back to an allowed main checkout,
+/// and only a proven linked worktree may borrow an allowed checkout's folders.
+pub mod the_linked_worktree_of_a_checkout;
+
+/// What:
+/// Says which folder-list rule holds at the folder a person stands in.
+/// Why:
+/// `doctor` reports whether the folders on PATH come from the checkout's own allowed list,
+/// a worktree's matching list,
+/// or the main checkout's allowed list.
+pub mod the_rule_that_holds_where_a_person_stands;
+
 /// The tool environment (`ANDROID_HOME` and the like) as a generated JSON declaration.
 pub mod tool_env;
 

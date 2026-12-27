@@ -71,6 +71,107 @@ function __chromapm_read_file {
 }
 
 # What:
+#   Removes one trailing line end (a CRLF pair or a lone LF or CR) from a text.
+# Why:
+#   Git ends the `.git` file and the back pointer with a line break,
+#   and the value used as a path is the text before it.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function withoutOneLineEnd(text: string): string {
+#   let value = text;
+#   if (value.endsWith('\n')) value = value.slice(0, -1);
+#   if (value.endsWith('\r')) value = value.slice(0, -1);
+#   return value;
+# }
+# ```
+function __chromapm_without_line_end {
+  param([string]$value)
+  if ($value.EndsWith("`n", [System.StringComparison]::Ordinal)) {
+    $value = $value.Substring(0, $value.Length - 1)
+  }
+  if ($value.EndsWith("`r", [System.StringComparison]::Ordinal)) {
+    $value = $value.Substring(0, $value.Length - 1)
+  }
+  return $value
+}
+
+# What:
+#   Answers the main checkout of a linked Git worktree from this checkout's `.git` file and back pointer,
+#   or `$null` when this folder is not a linked worktree.
+# Why:
+#   Rules 3 and 4 let a linked worktree borrow an allowed main checkout's folder allowance,
+#   and the back pointer under `.git/worktrees/<name>/gitdir` proves the `.git` file belongs to this folder.
+#   It reads plain text with .NET file calls, so no program and no regular expression engine is started.
+#
+# In TS you'd write (pseudocode):
+# ```ts
+# function linkedWorktreeMain(root: string, rootPhys: string): string | null {
+#   const file = join(rootPhys, '.git');
+#   if (!isFile(file)) return null;
+#   const line = withoutOneLineEnd(readFile(file));
+#   if (!line.startsWith('gitdir: ')) return null;
+#   const gitdir = line.slice('gitdir: '.length);
+#   if (!gitdir.startsWith('/')) return null;
+#   for (const segment of gitdir.slice(1).split('/')) if (!segment || segment === '.' || segment === '..') return null;
+#   const marker = '/.git/worktrees/';
+#   const at = gitdir.lastIndexOf(marker);
+#   if (at <= 0) return null;
+#   const main = gitdir.slice(0, at);
+#   const name = gitdir.slice(at + marker.length);
+#   if (!name || name.includes('/') || name === '.' || name === '..') return null;
+#   const back = withoutOneLineEnd(readFile(join(gitdir, 'gitdir')));
+#   if (back !== join(rootPhys, '.git') && back !== join(root, '.git')) return null;
+#   return main;
+# }
+# ```
+function __chromapm_linked_worktree_main {
+  param([string]$root, [string]$root_phys)
+  $git_file = __chromapm_join $root_phys '.git'
+  if (-not [System.IO.File]::Exists($git_file)) {
+    return $null
+  }
+  if (-not (__chromapm_read_file $git_file)) {
+    return $null
+  }
+  $git_line = __chromapm_without_line_end $global:__chromapm_read_text
+  if (-not $git_line.StartsWith('gitdir: ', [System.StringComparison]::Ordinal)) {
+    return $null
+  }
+  $gitdir = $git_line.Substring(8)
+  if (-not $gitdir.StartsWith('/', [System.StringComparison]::Ordinal)) {
+    return $null
+  }
+  foreach ($segment in $gitdir.Substring(1).Split([char]'/')) {
+    if ($segment.Length -eq 0 -or $segment -ceq '.' -or $segment -ceq '..') {
+      return $null
+    }
+  }
+  $marker = '/.git/worktrees/'
+  $at = $gitdir.LastIndexOf($marker, [System.StringComparison]::Ordinal)
+  if ($at -le 0) {
+    return $null
+  }
+  $main = $gitdir.Substring(0, $at)
+  $name = $gitdir.Substring($at + $marker.Length)
+  if ($name.Length -eq 0 -or $name.IndexOf('/') -ge 0 -or $name -ceq '.' -or $name -ceq '..') {
+    return $null
+  }
+  $back_file = __chromapm_join $gitdir 'gitdir'
+  if (-not [System.IO.File]::Exists($back_file)) {
+    return $null
+  }
+  if (-not (__chromapm_read_file $back_file)) {
+    return $null
+  }
+  $back = __chromapm_without_line_end $global:__chromapm_read_text
+  if ($back -cne (__chromapm_join $root_phys '.git') -and $back -cne (__chromapm_join $root '.git')) {
+    return $null
+  }
+  return $main
+}
+
+# What:
 #   Answers whether this shell carries one of the variables that mark an agent shell.
 # Why:
 #   The hook must put the three shadow folders first for the same five variables the other shells use.
@@ -264,8 +365,11 @@ function __chromapm_init_state {
   # What: the initial applied root is a value no checkout's physical path can have.
   # Why: an inherited record must meet a refresh that takes its folders away even outside every checkout.
   $global:__chromapm_applied_root = 'chromapm-not-applied-yet'
+  $global:__chromapm_applied_base = 'chromapm-not-applied-yet'
   $global:__chromapm_applied_text = ''
+  $global:__chromapm_applied_own = ''
   $global:__chromapm_applied_allowed = 0
+  $global:__chromapm_applied_hintable = 0
   $global:__chromapm_hinted_root = ''
   $global:__chromapm_cached_root = ''
   $global:__chromapm_cached_phys = ''
@@ -387,7 +491,8 @@ function __chromapm_warn_not_allowed {
 }
 
 # What:
-#   Reads the current folder, its list, the allowed copy, and applies what holds.
+#   Reads the current folder, its list, the allowed copies and any linked worktree's main checkout,
+#   then applies the folders that hold there.
 # Why:
 #   It runs at shell start, after each folder change and before each prompt,
 #   so a change made in this terminal by `chromapm allow`, `forbid` or `install` counts at the next command.
@@ -398,13 +503,20 @@ function __chromapm_warn_not_allowed {
 #   initState();
 #   const root = findCheckoutRoot(process.cwd());
 #   const physical = root ? physicalPath(root) : '';
-#   const list = physical ? readFile(`${physical}/.chromapm/environment.list`) : { ok: false, text: '', key: '' };
-#   const allowed = physical && list.ok && sameBytes(list.key, allowedKey(physical));
-#   if (stateUnchanged(physical, allowed, list.key)) { warnOnceIfNeeded(); return; }
-#   restore();
-#   state = { physical, allowed, list: list.key };
-#   if (!physical || !allowed) { warnOnceIfNeeded(); return; }
-#   apply(physical, list.text);
+#   const own = physical ? readOwnList(physical) : none;
+#   const ownAllowed = own && allowedCopyMatches(physical, own.key);
+#   let base = ''; let applyText = ''; let applyKey = ''; let applyAllowed = 0; let hintable = 0;
+#   if (physical && ownAllowed) { base = physical; applyText = own.text; applyKey = own.key; applyAllowed = 1; }
+#   else if (physical && linkedWorktreeMain(root, physical) && !forbidMarker(physical)) {
+#     const main = physicalPath(mainRaw); const mainList = readAllowedCopy(main);
+#     if (mainList) { if (hasList && own.key === mainList.key) { base = physical; applyText = own.text; applyKey = own.key; applyAllowed = 1; }
+#       else { base = main; applyText = mainList.text; applyKey = mainList.key; applyAllowed = 1; if (hasList && !agent) hintable = 1; } }
+#   }
+#   if (physical && !applyAllowed && !ownAllowed && hasList) hintable = 1;
+#   if (stateUnchanged(physical, base, applyKey, applyAllowed, hintable)) { warnOnce(hintable); return; }
+#   restore(); state = { physical, base, applyKey, applyAllowed, hintable }; warnedRoot = '';
+#   if (!physical) return; if (!applyAllowed) { warnOnce(hintable); return; }
+#   apply(base, applyText);
 # }
 # ```
 function __chromapm_refresh {
@@ -412,7 +524,7 @@ function __chromapm_refresh {
   $dir = $PWD.Path
   $root = ''
   # What: the loop walks from the current folder up until it meets a list or a checkout edge.
-  # Why: The nearest list is the worktree's own list, and `.git` stops a worktree from using an outer checkout's list.
+  # Why: The nearest list is the worktree's own list, and `.git` names the worktree as the place the shell stands in.
   while ($true) {
     if ([System.IO.File]::Exists((__chromapm_join $dir '.chromapm/environment.list'))) {
       $root = $dir
@@ -420,6 +532,7 @@ function __chromapm_refresh {
     }
     $git_path = __chromapm_join $dir '.git'
     if ([System.IO.Directory]::Exists($git_path) -or [System.IO.File]::Exists($git_path)) {
+      $root = $dir
       break
     }
     if ($dir -eq '/') {
@@ -449,9 +562,17 @@ function __chromapm_refresh {
     $global:__chromapm_cached_root = ''
     $global:__chromapm_cached_phys = ''
   }
+  $state_home = [System.Environment]::GetEnvironmentVariable('XDG_STATE_HOME')
+  if ([string]::IsNullOrEmpty($state_home)) {
+    $home_dir = [System.Environment]::GetEnvironmentVariable('HOME')
+    if ([string]::IsNullOrEmpty($home_dir)) {
+      $home_dir = $HOME
+    }
+    $state_home = $home_dir + '/.local/state'
+  }
   $list_text = ''
   $list_key = ''
-  $allowed = 0
+  $own_allowed = 0
   $list_file = ''
   $has_list = 0
   if ($root_phys.Length -gt 0) {
@@ -461,14 +582,6 @@ function __chromapm_refresh {
       if (__chromapm_read_file $list_file) {
         $list_text = $global:__chromapm_read_text
         $list_key = $global:__chromapm_read_base64
-        $state_home = [System.Environment]::GetEnvironmentVariable('XDG_STATE_HOME')
-        if ([string]::IsNullOrEmpty($state_home)) {
-          $home_dir = [System.Environment]::GetEnvironmentVariable('HOME')
-          if ([string]::IsNullOrEmpty($home_dir)) {
-            $home_dir = $HOME
-          }
-          $state_home = $home_dir + '/.local/state'
-        }
         $relative = $root_phys
         if ($relative.StartsWith('/')) {
           $relative = $relative.Substring(1)
@@ -479,26 +592,117 @@ function __chromapm_refresh {
         if ([System.IO.File]::Exists($allowed_file)) {
           if (__chromapm_read_file $allowed_file) {
             if ($list_key -ceq $global:__chromapm_read_base64) {
-              $allowed = 1
+              $own_allowed = 1
             }
           }
         }
       }
     }
   }
-  if ($root_phys -ceq $global:__chromapm_applied_root -and $allowed -eq $global:__chromapm_applied_allowed -and $list_key -ceq $global:__chromapm_applied_text) {
-    if ($root_phys.Length -gt 0 -and $allowed -eq 1) {
+  $is_agent = 0
+  if (__chromapm_is_agent_shell) {
+    $is_agent = 1
+  }
+  $base_phys = ''
+  $apply_text = ''
+  $apply_key = ''
+  $apply_allowed = 0
+  $hintable = 0
+  if ($root_phys.Length -gt 0) {
+    if ($own_allowed -eq 1) {
+      # What: a checkout's own allowed list applies on its own path.
+      # Why: this is the original allowance of every checkout and of a worktree allowed on its own.
+      $base_phys = $root_phys
+      $apply_text = $list_text
+      $apply_key = $list_key
+      $apply_allowed = 1
+    } else {
+      $main_raw = __chromapm_linked_worktree_main $root $root_phys
+      $forbidden = 0
+      if ($null -ne $main_raw) {
+        $relative = $root_phys
+        if ($relative.StartsWith('/')) {
+          $relative = $relative.Substring(1)
+        }
+        if ([System.IO.File]::Exists($state_home + '/monochromatic-dev/allowed-lists/' + $relative + '/forbidden')) {
+          $forbidden = 1
+        }
+      }
+      if ($null -ne $main_raw -and $forbidden -eq 0) {
+        $main_phys = ''
+        $main_text = ''
+        $main_key = ''
+        $main_allowed = 0
+        if ([System.IO.Directory]::Exists($main_raw)) {
+          $main_phys = __chromapm_physical_path $main_raw
+          if ($main_phys.Length -gt 0) {
+            $main_list = __chromapm_join $main_phys '.chromapm/environment.list'
+            if ([System.IO.File]::Exists($main_list)) {
+              if (__chromapm_read_file $main_list) {
+                $main_text = $global:__chromapm_read_text
+                $main_key = $global:__chromapm_read_base64
+                $main_relative = $main_phys
+                if ($main_relative.StartsWith('/')) {
+                  $main_relative = $main_relative.Substring(1)
+                }
+                $main_allowed_file = $state_home + '/monochromatic-dev/allowed-lists/' + $main_relative + '/list'
+                if ([System.IO.File]::Exists($main_allowed_file)) {
+                  if (__chromapm_read_file $main_allowed_file) {
+                    if ($main_key -ceq $global:__chromapm_read_base64) {
+                      $main_allowed = 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        if ($main_allowed -eq 1) {
+          if ($has_list -eq 1 -and $list_key -ceq $main_key) {
+            # What: rule 3: the worktree's own list has the bytes the main checkout's allowed copy holds.
+            # Why: the person allowed exactly these relative folders for this repository.
+            $base_phys = $root_phys
+            $apply_text = $list_text
+            $apply_key = $list_key
+            $apply_allowed = 1
+          } else {
+            # What: rule 4: the worktree uses the main checkout's allowed list.
+            # Why: nobody can allow each worktree made each day, and the main checkout's allowance covers its worktrees.
+            $base_phys = $main_phys
+            $apply_text = $main_text
+            $apply_key = $main_key
+            $apply_allowed = 1
+            if ($has_list -eq 1 -and $is_agent -eq 0) {
+              $hintable = 1
+            }
+          }
+        }
+      }
+      if ($apply_allowed -eq 0 -and $has_list -eq 1) {
+        # What: rule 5, or a worktree whose own list is not allowed and whose main checkout is not allowed either.
+        # Why: a person needs the one thing to type, and an agent shell gets the hint as before.
+        $hintable = 1
+      }
+    }
+  }
+  if ($root_phys -ceq $global:__chromapm_applied_root -and $base_phys -ceq $global:__chromapm_applied_base -and $apply_allowed -eq $global:__chromapm_applied_allowed -and $apply_key -ceq $global:__chromapm_applied_text -and $list_key -ceq $global:__chromapm_applied_own -and $hintable -eq $global:__chromapm_applied_hintable) {
+    if ($hintable -eq 1) {
+      if ($global:__chromapm_hinted_root -cne $root_phys) {
+        __chromapm_warn_not_allowed $root_phys
+        $global:__chromapm_hinted_root = $root_phys
+      }
+    } else {
       $global:__chromapm_hinted_root = ''
-    } elseif ($root_phys.Length -gt 0 -and $has_list -eq 1 -and $global:__chromapm_hinted_root -cne $root_phys) {
-      __chromapm_warn_not_allowed $root_phys
-      $global:__chromapm_hinted_root = $root_phys
     }
     return
   }
   __chromapm_restore
   $global:__chromapm_applied_root = $root_phys
-  $global:__chromapm_applied_text = $list_key
-  $global:__chromapm_applied_allowed = $allowed
+  $global:__chromapm_applied_base = $base_phys
+  $global:__chromapm_applied_text = $apply_key
+  $global:__chromapm_applied_own = $list_key
+  $global:__chromapm_applied_allowed = $apply_allowed
+  $global:__chromapm_applied_hintable = $hintable
   # What: a change of the checkout, of its list or of what is allowed forgets the last hint.
   # Why: a person who enters the project again, or whose list changed, needs the hint again,
   #  and one who moves around inside of it does not.
@@ -506,26 +710,19 @@ function __chromapm_refresh {
   if ($root_phys.Length -eq 0) {
     return
   }
-  if ($allowed -eq 0) {
-    # What: an unallowed list adds nothing and is named once for this checkout.
-    # Why: The person needs the one thing to type without a warning before every prompt.
-    if ($has_list -eq 1 -and $global:__chromapm_hinted_root -cne $root_phys) {
-      __chromapm_warn_not_allowed $root_phys
-      $global:__chromapm_hinted_root = $root_phys
-    }
-    return
+  if ($hintable -eq 1) {
+    __chromapm_warn_not_allowed $root_phys
+    $global:__chromapm_hinted_root = $root_phys
   }
-  $global:__chromapm_hinted_root = ''
-  $is_agent = 0
-  if (__chromapm_is_agent_shell) {
-    $is_agent = 1
+  if ($apply_allowed -eq 0) {
+    return
   }
   if ($is_agent -eq 1) {
     # What: the three shadow folders are put first in the order search, pnpm, cargo.
     # Why: `.cache/path.bash` put them ahead of the real tools in an agent shell,
     #  and the loop prepends in reverse so the first named folder ends first on PATH.
     foreach ($relative_folder in @('.cache/cargo-shadow-bin', '.cache/pnpm-shadow-bin', '.cache/search-shadow-bin')) {
-      $full = __chromapm_join $root_phys $relative_folder
+      $full = __chromapm_join $base_phys $relative_folder
       if ([System.IO.Directory]::Exists($full)) {
         __chromapm_move_to_front $full
       }
@@ -534,7 +731,7 @@ function __chromapm_refresh {
   # What: every list line is one folder, a line starting with `#` is a comment, and a relative path inside the checkout is added.
   # Why: The hook adds no folder outside the checkout and no folder a PATH cannot carry,
   #  and a line is read as plain text, never as a pattern or something to run.
-  foreach ($line in $list_text.Split([char]"`n")) {
+  foreach ($line in $apply_text.Split([char]"`n")) {
     if ($line.Length -eq 0 -or $line.StartsWith('#')) {
       continue
     }
@@ -556,7 +753,7 @@ function __chromapm_refresh {
         continue
       }
     }
-    $full = __chromapm_join $root_phys $line
+    $full = __chromapm_join $base_phys $line
     if (-not (__chromapm_path_contains $full)) {
       $separator = [string][System.IO.Path]::PathSeparator
       $path_text = [System.Environment]::GetEnvironmentVariable('PATH')
