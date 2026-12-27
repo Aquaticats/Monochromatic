@@ -140,9 +140,6 @@ struct Progress {
     /// Why the writer stopped before the end,
     /// once it knows of it.
     failure: Option<String>,
-    /// Whether the command closed its input itself,
-    /// which means it ended or refused and its own status and words are the answer.
-    closed_by_the_command: bool,
 }
 
 impl InputProgress {
@@ -177,35 +174,11 @@ impl InputProgress {
         }
     }
 
-    /// Records that the command closed its input,
-    /// and why it stopped short.
-    /// Why:
-    ///   A command that exited zero after closing its input early still answered from a prefix,
-    /// while a command that exited nonzero or by a signal answers with its own words and status.
-    fn record_closed_by_the_command(
-        &self,
-        reason: String,
-    ) {
-        if let Ok(mut slot) = self.0.lock() {
-            slot.closed_by_the_command = true;
-            slot.failure = Some(reason);
-        }
-    }
-
-    /// Whether the command closed its own input before the request was written whole.
-    fn command_closed_input(&self) -> bool {
-        return match self.0.lock() {
-            Ok(slot) => slot.closed_by_the_command,
-            Err(_) => false,
-        };
-    }
-
     /// What the request could not be written whole for,
     /// or nothing when every byte reached the command.
     /// Why:
-    ///   A command that closed its input early still took a prefix,
-    /// so a status zero is not an answer to the whole request;
-    /// a nonzero status or signal is read as its own answer.
+    ///   A command that ended while bytes remain cannot have read them,
+    /// so the answer was made from a prefix of the request even where the writer had not yet noticed the broken pipe.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -265,11 +238,6 @@ impl InputWriter {
     /// or nothing when every byte reached the command.
     pub(crate) fn cut_short(&self) -> Option<String> {
         return self.progress.cut_short();
-    }
-
-    /// Whether the command closed its own input before the request was written whole.
-    pub(crate) fn command_closed_input(&self) -> bool {
-        return self.progress.command_closed_input();
     }
 }
 
@@ -347,8 +315,8 @@ fn write_within_the_window(
                 }
                 std::thread::sleep(FEEDING_PAUSE);
             }
-            // A command that closes its end before every byte was written ended or refused the request, so its own words
-            //  and status are the answer and this broken pipe is only noted.
+            // A command that closed its end before every byte was written answered from a prefix of the request: the loop runs
+            //  only while bytes remain, so nothing here is "what it wanted".
             Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => {
                 let reason: String = format!(
                     "it closed its input after {} of {} bytes, so {} of them were not written",
@@ -360,7 +328,7 @@ fn write_within_the_window(
                     "monochromatic-git-policy-cli",
                     format!("a second-pass command {reason}").as_str(),
                 );
-                progress.record_closed_by_the_command(reason);
+                progress.record(reason);
                 break;
             }
             Err(error) => {
