@@ -70,7 +70,12 @@ run('cargo', ['clippy', '--locked', '--offline', '--all-targets', '--', '--deny'
 const release = process.argv.includes('--release');
 const profile = release ? ['--release'] : [];
 run('cargo', ['build', '--locked', '--offline', ...profile], clean);
-run('cargo', ['nextest', 'run', '--locked', '--offline', ...profile, '--no-fail-fast', '--status-level', 'pass'], clean);
+const cargoAt = process.argv.indexOf('--cargo');
+const nextest = cargoAt === -1
+  ? ['cargo', 'nextest', 'run', '--locked', '--offline', ...profile, '--no-fail-fast', '--status-level', 'pass']
+  : process.argv.slice(cargoAt + 1);
+const [nextestProgram = 'cargo', ...nextestArguments] = nextest;
+run(nextestProgram, nextestArguments, clean);
 const installation = release ? unpackRelease(clean) : { bin: '/build/debug', hosts: 'hosts' };
 for (const agent of ['claude', 'pi', 'codex', 'agy'])
   client({ agent, ...installation });

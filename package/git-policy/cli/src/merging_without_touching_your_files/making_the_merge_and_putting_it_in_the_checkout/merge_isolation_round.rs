@@ -256,7 +256,13 @@ pub(crate) fn attempt_round(
         Some(0) => false,
         _ => return Err(Bail::Forward(None)),
     };
-    let start = read_the_two_commits(&session, git_dir, reference.as_str(), &shape, input.environment)?;
+    let start = read_the_two_commits(
+        &session,
+        git_dir,
+        reference.as_str(),
+        &shape,
+        input.environment,
+    )?;
     let opens_editor: bool = start.opens_editor;
     let config: MergeConfig = start.config;
     let fetched: Option<(String, String)> = start.fetched;
