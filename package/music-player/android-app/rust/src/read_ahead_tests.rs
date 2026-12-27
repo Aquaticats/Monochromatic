@@ -699,7 +699,11 @@ fn a_late_look_for_a_film_does_not_read_a_song_on_that_was_let_go() {
     wait_until("the second piece being read", || {
         return entered.load(Ordering::SeqCst);
     });
+    // The player lets a song go with these two calls;
+    // the second ends the look's wait for the end of the file,
+    // and the look goes on without it.
     held.allow(room, false);
+    held.interrupt_waiting_readers();
     limit_picture_room_of_held(&held, Some(length));
     assert!(
         held.has_nothing_to_read(),
