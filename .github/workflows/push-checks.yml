@@ -1970,6 +1970,7 @@ jobs:
         package/file-read-ahead/core-rust/**
         package/music-player/android-app/BUILD
         package/music-player/android-app/rust/**
+        package/music-player/desktop-app/src/scale_library_tests.rs
         package/music-player/paired-text/**
         package/music-player/search-core/**
         package/music-player/sound-output-recovery/**
