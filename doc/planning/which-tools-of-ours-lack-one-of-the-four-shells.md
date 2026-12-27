@@ -1422,6 +1422,61 @@ and the verdict.
   config or binless entry;
   no shell-facing code.
 
+## What happens with each finding
+
+Weighed by Claude on 2026-12-27.
+The owner decided that [a tool that lacks one of the four shells gets it](../decision/every-tool-of-ours-works-in-fish-bash-zsh-and-pwsh-and-installs-its-own-hook.md);
+the order here is Claude's.
+
+First,
+because something private can get out:
+
+- F9:
+  the driver of the Pi runs hides the keys that stand in the start files of all four shells.
+- F18:
+  `mvm` finds and removes the history of all four.
+  The session that looks after `mvm` does it.
+
+Next,
+because a person or an agent meets it:
+
+- F1 to F5:
+  the hooks and their installation are being built;
+  what is left of these findings afterwards becomes a task of its own.
+- F10 and F11:
+  the guards of the agents know scripts of fish and PowerShell,
+  and the tool for PowerShell that Claude Code has.
+  F12 and F13 come with them.
+- F15:
+  a line typed with `!` in Pi runs in the shell of the person.
+- F16:
+  a recording can be made in each shell,
+  and then F2 and F4 get theirs.
+- F19,
+  F21,
+  F22 and F23:
+  small ones,
+  in what is printed for a person to type.
+- F24 and F25:
+  the lines in the READMEs work wherever they are pasted.
+  Each package's own session does its lines.
+- F26:
+  the editor colors fish and PowerShell.
+- F8 and F17.
+
+Not done:
+
+- F6 and F7.
+  `environment/launcher` and the files `.cache/path.*` go away,
+  and the hook of `chromapm` takes their place.
+- F14.
+  Codex offers its hook only events of its Bash tool.
+  When that changes,
+  the hook needs a look.
+- F20.
+  A command in a Pants task is written for one shell on purpose,
+  and nobody types it.
+
 ## Findings
 
 Each finding names the file and line,
