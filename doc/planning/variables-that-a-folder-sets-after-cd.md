@@ -61,7 +61,7 @@ and after leaving it is what it was before.
   and this would get error prone with regex non-capturing groups."
   Every name of an entry goes with every one of its values.
   So names stand together only when they may have the same values,
-  and `folder-variables check` shows for each name what it may be.
+  and `folder-variables doctor` shows for each name what it may be.
 - A variable is set when one entry has a name,
   a value and a folder that fit.
   Nobody is asked about a project,
@@ -82,7 +82,7 @@ and after leaving it is what it was before.
   so entries add up and none takes away what another allows.
   Where the folders of two entries overlap,
   the values of both count there,
-  and `folder-variables check` says which entry allowed a value.
+  and `folder-variables doctor` says which entry allowed a value.
 - What no entry allows is not set.
   The terminal says so once and shows the line that would allow exactly this name and this value.
   The program never writes that line itself.
@@ -105,7 +105,7 @@ and after leaving it is what it was before.
   They count only when a pair names them letter by letter,
   as those that run code.
 - **A pattern that allows more than it seems is pointed out.**
-  `folder-variables check` names a value that fits any text,
+  `folder-variables doctor` names a value that fits any text,
   and a dot in the name of a site that is not written `[.]`.
   The pair counts all the same.
 - `PATH` is not set,
@@ -113,6 +113,22 @@ and after leaving it is what it was before.
 - The nearest file from the current folder upwards counts,
   and only that one.
   So a worktree has its own.
+
+## What `folder-variables doctor` says
+
+The name is the one that `secret doctor` and `wfwc doctor` have,
+and that people know from `mise doctor`,
+`brew doctor` and `npm doctor`.
+It changes nothing.
+
+- What is not in order:
+  the hook is not loaded in this terminal,
+  a file cannot be read or has a mistake,
+  or a pattern allows more than it seems.
+- What the project of the current folder gets,
+  what it does not get and why.
+  A value that is not allowed is no fault,
+  because that is what the file of the person is for.
 
 ## What must hold
 
