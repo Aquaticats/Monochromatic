@@ -76,6 +76,7 @@ const REPOSITORY_LOCK = join(
 await mkdir(join(homedir(), 'temp', 'agent',), { recursive: true, },);
 const ROOT = await mkdtemp(join(homedir(), 'temp', 'agent', 'hvrcwin-',),);
 const SHORT_RUNTIME = await mkdtemp(join(homedir(), 'temp', 'agent', 'mhw-',),);
+process.env.XDG_RUNTIME_DIR = SHORT_RUNTIME;
 
 /**
  SHA-256 of bytes in lower-case hexadecimal.
