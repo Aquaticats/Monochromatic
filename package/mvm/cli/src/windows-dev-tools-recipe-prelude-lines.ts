@@ -55,7 +55,7 @@ export function preludeLinesOf(): readonly string[] {
     'function Get-VerifiedDownload {',
     '  param([string]$Url, [string]$Destination, [string]$Sha256)',
     '  if (-not (Test-Path -LiteralPath $Destination)) {',
-    '    & curl.exe --fail --silent --show-error --location --retry 5 --retry-all-errors --output $Destination $Url 2>&1 | ForEach-Object { Write-Output $_ }',
+    '    & curl.exe --fail --silent --show-error --location --retry 5 --retry-all-errors --output $Destination $Url 2>&1 | ForEach-Object { Write-Output ([string]$_) }',
     '    if ($LASTEXITCODE -ne 0) { throw "mvm dev tools: download failed ($LASTEXITCODE) from $Url" }',
     '  }',
     '  $actual = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash.ToLowerInvariant()',
