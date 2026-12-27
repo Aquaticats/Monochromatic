@@ -1,0 +1,323 @@
+diff --git a/bindgen-tests/lib/src/interfaces.rs b/bindgen-tests/lib/src/interfaces.rs
+index 5a62db6..5d27075 100644
+--- a/bindgen-tests/lib/src/interfaces.rs
++++ b/bindgen-tests/lib/src/interfaces.rs
+@@ -2,7 +2,8 @@
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+ 
+-use std::sync::Arc;
++use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
++use std::sync::{Arc, Condvar, Mutex};
+ 
+ #[derive(uniffi::Object)]
+ pub struct TestInterface {
+@@ -44,6 +45,62 @@ pub fn clone_interface(interface: Arc<TestInterface>) -> Arc<TestInterface> {
+     interface
+ }
+ 
++static CLOSE_TEST_RELEASE: Mutex<bool> = Mutex::new(false);
++static CLOSE_TEST_RELEASE_CONDVAR: Condvar = Condvar::new();
++static CLOSE_TEST_DROPPED: AtomicU32 = AtomicU32::new(0);
++
++#[derive(uniffi::Object)]
++pub struct CloseTestInterface {
++    started: AtomicBool,
++}
++
++impl Drop for CloseTestInterface {
++    fn drop(&mut self) {
++        CLOSE_TEST_DROPPED.fetch_add(1, Ordering::SeqCst);
++    }
++}
++
++#[uniffi::export]
++impl CloseTestInterface {
++    #[uniffi::constructor]
++    pub fn new() -> Self {
++        Self {
++            started: AtomicBool::new(false),
++        }
++    }
++
++    pub fn started(&self) -> bool {
++        self.started.load(Ordering::SeqCst)
++    }
++
++    pub fn hold(&self) {
++        self.started.store(true, Ordering::SeqCst);
++        let mut released = CLOSE_TEST_RELEASE.lock().expect("release lock");
++        while !*released {
++            released = CLOSE_TEST_RELEASE_CONDVAR
++                .wait(released)
++                .expect("release wait");
++        }
++    }
++}
++
++#[uniffi::export]
++pub fn reset_close_test() {
++    *CLOSE_TEST_RELEASE.lock().expect("release lock") = false;
++    CLOSE_TEST_DROPPED.store(0, Ordering::SeqCst);
++}
++
++#[uniffi::export]
++pub fn release_close_test() {
++    *CLOSE_TEST_RELEASE.lock().expect("release lock") = true;
++    CLOSE_TEST_RELEASE_CONDVAR.notify_all();
++}
++
++#[uniffi::export]
++pub fn close_test_drop_count() -> u32 {
++    CLOSE_TEST_DROPPED.load(Ordering::SeqCst)
++}
++
+ // Test optional interfaces
+ #[uniffi::export]
+ pub fn roundtrip_optional_interface(
+diff --git a/uniffi-bindgen-kotlin-jni/src/bindings/templates/CallableBody.kt b/uniffi-bindgen-kotlin-jni/src/bindings/templates/CallableBody.kt
+index 9fa69c8..b2e2796 100644
+--- a/uniffi-bindgen-kotlin-jni/src/bindings/templates/CallableBody.kt
++++ b/uniffi-bindgen-kotlin-jni/src/bindings/templates/CallableBody.kt
+@@ -2,12 +2,26 @@
+ // There are too many arguments to pass them directly, so some are packed in a FFI buffer
+ val uniffiArgsBuffer = uniffi.Scaffolding.ffiBufferAlloc({{ args_buffer.size }}).order(java.nio.ByteOrder.nativeOrder())
+ {%- endif %}
++{%- if callable.has_borrowed_object_arguments() %}
++{%- for arg in callable.arguments_including_receiver() %}
++{%- if arg.is_passed_as_borrowed_object() %}
++var uniffiArgLowered{{ arg.index }}: kotlin.Long = 0L
++var uniffiArgRetained{{ arg.index }}: kotlin.Boolean = false
++{%- endif %}
++{%- endfor %}
++try {
++{%- endif %}
+ {%- for arg in callable.arguments_including_receiver() %}
+ {%- if let ArgumentFfi::Buffer { offset } = arg.ffi %}
+ {{ package.name }}.uniffi.{{ arg.ty.write_fn_kt() }}(uniffiArgsBuffer, {{ offset }}, {{ arg.name_kt() }})
+ {%- else %}
++{%- if arg.is_passed_as_borrowed_object() %}
++uniffiArgLowered{{ arg.index }} = {{ package.name }}.uniffi.{{ arg.lower_fn_kt() }}({{ arg.name_kt() }})
++uniffiArgRetained{{ arg.index }} = true
++{%- else %}
+ val uniffiArgLowered{{ arg.index }} = {{ package.name }}.uniffi.{{ arg.lower_fn_kt() }}({{ arg.name_kt() }})
+ {%- endif %}
++{%- endif %}
+ {%- endfor %}
+ 
+ val uniffiReturn = {{ package.name }}.uniffi.Scaffolding.{{ jni_method_name }}(
+@@ -49,3 +63,14 @@ return uniffiReturn
+ {%- endmatch %}
+ {%- endif %}
+ {%- endif %}
++{%- if callable.has_borrowed_object_arguments() %}
++} finally {
++    {%- for arg in callable.arguments_including_receiver() %}
++    {%- if arg.is_passed_as_borrowed_object() %}
++    if (uniffiArgRetained{{ arg.index }}) {
++        {{ arg.name_kt() }}.uniffiReleaseHandle()
++    }
++    {%- endif %}
++    {%- endfor %}
++}
++{%- endif %}
+diff --git a/uniffi-bindgen-kotlin-jni/src/bindings/templates/Class.kt b/uniffi-bindgen-kotlin-jni/src/bindings/templates/Class.kt
+index 1532afc..77f4d04 100644
+--- a/uniffi-bindgen-kotlin-jni/src/bindings/templates/Class.kt
++++ b/uniffi-bindgen-kotlin-jni/src/bindings/templates/Class.kt
+@@ -132,6 +132,7 @@ open class {{ cls.name_kt() }} : {{ cls.base_classes|join(", ") }} {
+     protected val uniffiCleanable: uniffi.Cleanable?
+ 
+     private val wasDestroyed = java.util.concurrent.atomic.AtomicBoolean(false)
++    private val callCounter = java.util.concurrent.atomic.AtomicLong(1)
+     {%- if java_8_compatible %}
+     /**
+      * @suppress
+@@ -149,7 +150,10 @@ open class {{ cls.name_kt() }} : {{ cls.base_classes|join(", ") }} {
+         // Only allow a single call to this method.
+         // TODO: maybe we should log a warning if called more than once?
+         if (this.wasDestroyed.compareAndSet(false, true)) {
+-            uniffiCleanable?.clean()
++            // This decrement always matches the initial count of 1 given at creation time.
++            if (this.callCounter.decrementAndGet() == 0L) {
++                uniffiCleanable?.clean()
++            }
+         }
+     }
+ 
+@@ -158,6 +162,28 @@ open class {{ cls.name_kt() }} : {{ cls.base_classes|join(", ") }} {
+         this.destroy()
+     }
+ 
++    internal fun uniffiRetainHandle(): kotlin.Long {
++        // Check and increment the call counter, to keep the object alive.
++        // This needs a compare-and-set retry loop in case of concurrent updates.
++        do {
++            val c = this.callCounter.get()
++            if (c == 0L) {
++                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
++            }
++            if (c == Long.MAX_VALUE) {
++                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
++            }
++        } while (!this.callCounter.compareAndSet(c, c + 1L))
++        return this.uniffiHandle
++    }
++
++    internal fun uniffiReleaseHandle() {
++        // This decrement always matches an increment performed by uniffiRetainHandle().
++        if (this.callCounter.decrementAndGet() == 0L) {
++            uniffiCleanable?.clean()
++        }
++    }
++
+     // Use a static inner class instead of a closure so as not to accidentally
+     // capture `this` as part of the cleanable's action.
+     private class UniffiCleanAction(private val uniffiHandle: kotlin.Long) : Runnable {
+@@ -177,11 +203,16 @@ open class {{ cls.name_kt() }} : {{ cls.base_classes|join(", ") }} {
+         if (uniffiHandle == 0.toLong()) {
+             throw uniffi.InternalException("uniffiCloneHandle() called on NoHandle object");
+         }
+-        return {{ package.name }}.uniffi.Scaffolding.{{ cls.jni_clone_name() }}(uniffiHandle).also {
+-            // Use a reachability fence to ensure this object isn't finalized while `handle` is
+-            // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
+-            // finalize this object and free the handle before Rust can clone it.
+-            this.uniffiReachabilityFence()
++        val handle = this.uniffiRetainHandle()
++        try {
++            return {{ package.name }}.uniffi.Scaffolding.{{ cls.jni_clone_name() }}(handle).also {
++                // Use a reachability fence to ensure this object isn't finalized while `handle` is
++                // "in-flight" to the Rust side of things.  Otherwise, it's possible that the GC could
++                // finalize this object and free the handle before Rust can clone it.
++                this.uniffiReachabilityFence()
++            }
++        } finally {
++            this.uniffiReleaseHandle()
+         }
+     }
+ 
+diff --git a/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Class.kt b/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Class.kt
+index a45275f..a31952f 100644
+--- a/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Class.kt
++++ b/uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Class.kt
+@@ -16,7 +16,7 @@ fun {{ handle_to_object }}(handle: kotlin.Long): {{ type_name }} {
+ 
+ @JvmName("{{ lower_object_ref }}")
+ fun {{ lower_object_ref }}(value: {{ type_name }}): kotlin.Long {
+-    return value.uniffiHandle
++    return value.uniffiRetainHandle()
+ }
+ 
+ {%- else %}
+@@ -42,7 +42,7 @@ fun {{ handle_to_object }}(handle: kotlin.Long): {{ type_name }} {
+ 
+ @JvmName("{{ lower_object_receiver_ref }}")
+ fun {{ lower_object_receiver_ref }}(value: {{ impl_class_name }}): kotlin.Long {
+-    return value.uniffiHandle
++    return value.uniffiRetainHandle()
+ }
+ {%- endif %}
+ 
+diff --git a/uniffi-bindgen-kotlin-jni/src/pipeline/callables.rs b/uniffi-bindgen-kotlin-jni/src/pipeline/callables.rs
+index 662965d..ed8d0aa 100644
+--- a/uniffi-bindgen-kotlin-jni/src/pipeline/callables.rs
++++ b/uniffi-bindgen-kotlin-jni/src/pipeline/callables.rs
+@@ -350,6 +350,11 @@ impl Callable {
+         matches!(self.kind, CallableKind::Constructor { primary: true, .. })
+     }
+ 
++    pub fn has_borrowed_object_arguments(&self) -> bool {
++        self.arguments_including_receiver()
++            .any(Argument::is_passed_as_borrowed_object)
++    }
++
+     /// FFI arguments, excluding the receiver
+     ///
+     /// The FFI buffer for the arguments comes last, if there is one.
+@@ -607,7 +612,9 @@ impl Argument {
+     }
+ 
+     pub fn is_passed_as_borrowed_object(&self) -> bool {
+-        matches!(&self.ffi, ArgumentFfi::Custom { lower_fn_kt, .. } if lower_fn_kt.starts_with("lowerObjectRef"))
++        matches!(&self.ffi, ArgumentFfi::Custom { lower_fn_kt, .. }
++            if lower_fn_kt.starts_with("lowerObjectRef")
++                || lower_fn_kt.starts_with("lowerObjectReceiverRef"))
+     }
+ }
+ 
+diff --git a/uniffi-bindgen-kotlin-jni/tests/tests/interfaces.kts b/uniffi-bindgen-kotlin-jni/tests/tests/interfaces.kts
+index 99024cf..dfad063 100644
+--- a/uniffi-bindgen-kotlin-jni/tests/tests/interfaces.kts
++++ b/uniffi-bindgen-kotlin-jni/tests/tests/interfaces.kts
+@@ -25,5 +25,41 @@ assert(en.i.getValue() == 1u)
+ // the following calls will fail if the argument name differs
+ testInterface.methodWithMultiWordArg(theArgument="test")
+ 
++// A method on a closed object throws before reaching Rust.
++val closedInterface = TestInterface(20u)
++closedInterface.close()
++assert(closedInterface.uniffiIsDestroyed)
++// A second close is harmless and leaves the object closed.
++closedInterface.close()
++try {
++    closedInterface.getValue()
++    error("Expected a method on a closed object to throw IllegalStateException")
++} catch (e: IllegalStateException) {
++    assert(e.message?.contains("TestInterface") == true)
++}
++
++// Passing a closed object by clone throws before reaching Rust.
++try {
++    cloneInterface(closedInterface)
++    error("Expected cloning a closed object to throw IllegalStateException")
++} catch (e: IllegalStateException) {
++    assert(e.message?.contains("TestInterface") == true)
++}
++
++// Closing while a call runs frees the Rust object only after that call ends.
++resetCloseTest()
++val closeDuringCall = CloseTestInterface()
++val closeCaller = Thread { closeDuringCall.hold() }
++closeCaller.start()
++while (!closeDuringCall.started()) {
++    Thread.sleep(1)
++}
++closeDuringCall.close()
++closeDuringCall.close()
++assert(closeTestDropCount() == 0u)
++releaseCloseTest()
++closeCaller.join()
++assert(closeTestDropCount() == 1u)
++
+ // Other bindgens test that we free references, but that's much harder for Kotlin.
+ // For now, we don't test this at all
+diff --git a/uniffi-bindgen-kotlin-jni/tests/tests/references.kts b/uniffi-bindgen-kotlin-jni/tests/tests/references.kts
+index b6455c5..c478019 100644
+--- a/uniffi-bindgen-kotlin-jni/tests/tests/references.kts
++++ b/uniffi-bindgen-kotlin-jni/tests/tests/references.kts
+@@ -14,3 +14,25 @@ assert(callDoubleValueRefArc(i, 3u) == 6u)
+ val t = createReferenceTestTraitInterface()
+ assert(callTripleValueTraitInterface(t, 10u) == 30u)
+ assert(callTripleValueTraitInterfaceRefArc(t, 10u) == 30u)
++
++// A closed object as the receiver, by reference and by clone, throws with its class name.
++val closed = ReferenceTestInterface()
++closed.close()
++try {
++    closed.doubleValue(2u)
++    error("Expected a method on a closed object to throw IllegalStateException")
++} catch (e: IllegalStateException) {
++    assert(e.message?.contains("ReferenceTestInterface") == true)
++}
++try {
++    callDoubleValue(closed, 3u)
++    error("Expected a closed object passed by reference to throw IllegalStateException")
++} catch (e: IllegalStateException) {
++    assert(e.message?.contains("ReferenceTestInterface") == true)
++}
++try {
++    callDoubleValueRefArc(closed, 3u)
++    error("Expected a closed object passed by clone to throw IllegalStateException")
++} catch (e: IllegalStateException) {
++    assert(e.message?.contains("ReferenceTestInterface") == true)
++}
