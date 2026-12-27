@@ -970,6 +970,11 @@ A WebM,
 Matroska or MP4 file with a picture plays as sound:
 its first audio track plays,
 and a picture-only file is refused as having no audio track.
+Seeking in a WebM or Matroska file reads from the file start,
+because Symphonia 0.6.1's cue seek divides millisecond cue times wrongly
+and lands near zero;
+see [](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
+
 
 - symphonia decoders:
    FLAC,

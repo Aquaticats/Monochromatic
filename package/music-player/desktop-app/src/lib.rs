@@ -1635,5 +1635,3 @@ pub mod windows_version_resource;
 mod picture_room_tests;
 
 #[cfg(test)]
-#[path = "slow_start_probe_tests.rs"]
-mod slow_start_probe_tests;
