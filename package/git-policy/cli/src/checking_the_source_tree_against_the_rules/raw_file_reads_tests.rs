@@ -301,7 +301,7 @@ const KEPT_SITES: &[(&str, usize, &str)] = &[
         "git-directory",
     ),
     (
-        "extra_working_folders_for_one_project/the_trash_a_worktree_removal_sets_aside/worktree_trash_exclude_line.rs",
+        "linux_file_and_disk_calls/the_names_a_trash_shares_and_the_manifest_it_records/worktree_trash_exclude_line.rs",
         1,
         "git-directory",
     ),

@@ -98,7 +98,12 @@ await describe({
       name: 'unsound: a custom maxDepth is not reflected in the result type',
       fn: async () => {
         const later = { y: 2, };
-        const merged = target.deepmergeCustom({ maxDepth: 1, },)({ r: { x: 1, }, }, { r: later, },);
+        const merged = target.deepmergeCustom({
+          maxDepth: 1,
+          onMaxDepth: function lastAtCap(present: readonly unknown[]) {
+            return present.at(-1,);
+          },
+        },)({ r: { x: 1, }, }, { r: later, },);
         expectTypeOf(merged,).toEqualTypeOf<{ r: { x: number; y: number; }; }>();
         expect(merged.r,).toBe(later,);
       },

@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-before-enter"
-version = "0.1.0-alpha.13"
+version = "0.1.0-alpha.14"
 categories = ["command-line-utilities"]
 edition = "2024"
 homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/before-enter/cli"
@@ -52,7 +52,10 @@ monochromatic-desktop-notification = { path = "../../desktop-notification/core-r
 # Reads the rule files (`.jsonc`) into the types of src/reading_rule_files/rules_as_written.rs.
 monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1", features = ["serde"] }
 
-# Matches rule patterns and expands their capture groups in rewrite templates.
+# Checks capture names and compiles the shared rewrite.with grammar.
+monochromatic-rewrite-template = { path = "../../rewrite-template/core-rust", version = "=0.1.0-alpha.1" }
+
+# Matches rule patterns and supplies captures to the rewrite template.
 regex = { workspace = true }
 
 # Reads single keys from the terminal for the question about a held line (src/answering_the_shell_and_the_person/asking_on_the_terminal.rs).

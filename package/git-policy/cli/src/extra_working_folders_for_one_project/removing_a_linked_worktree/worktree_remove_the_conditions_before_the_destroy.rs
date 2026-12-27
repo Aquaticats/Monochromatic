@@ -58,7 +58,7 @@ use crate::converting_the_main_checkout::worktree_convert_inspection::converting
 // import { recordedStageOf } from './worktree_convert_leftover_stage_record';
 // ```
 use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::worktree_convert_leftover_stage_record::recorded_stage_of;
-// What:     `use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_working_inside;` imports the walk of the process table that answers which process
+// What:     `use crate::removing_a_worktree_clone_and_settling_what_it_leaves::processes_working_inside_a_folder::worktree_process_inside::process_working_inside;` imports the walk of the process table that answers which process
 //           works in a folder by any readable evidence.
 // Why:      A process that worked in the worktree loses the folder and every file it holds at
 //           once, and Git's own removal deletes it just the same.
@@ -67,7 +67,7 @@ use crate::extra_working_folders_for_one_project::converting_a_linked_worktree::
 // ```ts
 // import { processWorkingInside } from '../worktree_process_inside';
 // ```
-use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_process_inside::process_working_inside;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::processes_working_inside_a_folder::worktree_process_inside::process_working_inside;
 // What:     `use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_a_worktree_inside_keeps_the_outer_one::a_worktree_inside_keeps_the_outer_one;`
 //           imports the reading of the worktrees this repository registers inside the one named.
 // Why:      A destroy takes a nested worktree's tracked edit and its record with the outer one,

@@ -310,7 +310,7 @@ export function dailyUpdateNotice(state: DailyUpdateState,): string {
       (state.timer
         .unitFileState
         === 'disabled')
-        ? `Restore it with: \`systemctl --user enable --now ${TIMER_UNIT}\``
+        ? `Restore it with: \`systemctl --user enable --no-reload --now ${TIMER_UNIT}\``
         : `Restore it with: \`${INSTALL_COMMAND}\` (from the main checkout)`,
     ].join('\n',);
   }

@@ -283,23 +283,6 @@ process.stderr.write('pants: unsupported fixture goal ' + String(goal) + '\\n');
 `;
 
 /**
- The stand-in environment launcher: runs the program after `exec --` with the fixture's own environment.
- */
-export const FAKE_LAUNCHER: string = `import { spawnSync } from 'node:child_process';
-const args = process.argv.slice(2);
-if (args[0] !== 'exec' || args[1] !== '--' || args.length < 3) {
-  process.stderr.write('launcher: usage: launcher exec -- <program> [arguments...]\\n');
-  process.exit(2);
-}
-const result = spawnSync(args[2], args.slice(3), {
-  cwd: process.cwd(),
-  env: process.env,
-  stdio: 'inherit',
-});
-process.exit(result.status ?? 1);
-`;
-
-/**
  The Pants targets the fixture repository exposes: the root update tasks, the sandbox writer and the package checks.
  */
 export const PANTS_FIXTURE_TARGETS: readonly {

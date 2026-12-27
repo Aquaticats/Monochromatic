@@ -331,9 +331,15 @@ fn an_unreadable_staging_lookup_cannot_rule_out_a_removal() {
 }
 
 #[test]
-fn a_slot_whose_clone_asks_for_a_mount_with_no_other_record_is_not_being_removed() {
-    let (repository, checkout): (RemovalFixture, PathBuf) =
+fn a_pending_add_whose_clone_asks_for_a_mount_is_not_being_removed() {
+    let (mut repository, checkout): (RemovalFixture, PathBuf) =
         a_repository_with_its_pointer("proof-pending-add");
+    for line in &mut repository.binding_lines {
+        if line == "phase=filled" {
+            *line = String::from("phase=cloned");
+        }
+    }
+    repository.write_the_binding();
     let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Mount);
     let home: PathBuf = fixture("proof-home-pending");
     match prove_the_slot_is_a_removals(&a_proof(
@@ -354,4 +360,20 @@ fn a_slot_whose_clone_asks_for_a_mount_with_no_other_record_is_not_being_removed
         ),
         other => panic!("a pending add refuses as no removal, not {other:?}"),
     }
+}
+
+#[test]
+fn a_filled_clone_whose_property_already_asks_for_the_mount_goes_on_as_a_cancellation() {
+    let (repository, checkout): (RemovalFixture, PathBuf) =
+        a_repository_with_its_pointer("proof-second-cancel");
+    let pool: ScriptedPool = a_pool_carrying(&repository, MountOperation::Mount);
+    let home: PathBuf = fixture("proof-home-second-cancel");
+    prove_the_slot_is_a_removals(&a_proof(
+        &repository,
+        home.as_path(),
+        checkout.as_path(),
+        &pool,
+        SLOT,
+    ))
+    .expect("a mount request on a filled clone is an unfinished cancellation");
 }

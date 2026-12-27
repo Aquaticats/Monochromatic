@@ -14,10 +14,12 @@
 //! ```
 
 /// What:
-/// imports crate::remote_prepare_downloaded_release_constants::RENTED_MACHINE_ACCOUNT.
+/// imports the rented machine account and the repository folder.
 /// Why:
 /// the module keeps each helper it reads named at its boundary.
 use crate::remote_prepare_downloaded_release_constants::RENTED_MACHINE_ACCOUNT;
+/// Import the repository folder that holds the package command folder.
+use crate::remote_prepare_machine_constants::RENTED_REPOSITORY_DIR;
 
 /// What:
 ///  `ACCOUNT_WORDS` are the words every account-started line begins with.
@@ -31,17 +33,6 @@ use crate::remote_prepare_downloaded_release_constants::RENTED_MACHINE_ACCOUNT;
 /// const ACCOUNT_WORDS = ['runuser', '--user', 'ubuntu', '--'];
 /// ```
 pub const ACCOUNT_WORDS: [&str; 4] = ["runuser", "--user", RENTED_MACHINE_ACCOUNT, "--"];
-
-/// What:
-///  `LAUNCHER_PATH_NODE_SCRIPT` is the Node program that prints the checkout search path.
-/// Why:
-///  Both gate scripts give the checks the launcher-computed path before the first Pants run.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const LAUNCHER_PATH_NODE_SCRIPT = 'import { computeEnvironment } from "@monochromatic-dev/environment-launcher/ts"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);';
-/// ```
-pub const LAUNCHER_PATH_NODE_SCRIPT: &str = "import { computeEnvironment } from \"@monochromatic-dev/environment-launcher/ts\"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);";
 
 /// What:
 ///  `GATE_PROGRAM_BUILD_LINE` builds the program that runs the whole gate.
@@ -83,23 +74,16 @@ pub const GATE_PROGRAM_WORDS: [&str; 1] =
 pub const CHECK_END_MARK: &str = "CHECKS-END:";
 
 /// What:
-///  `CHECK_PROGRAM_WORDS` are the launcher and Pants words that run one check target.
+///  `CHECK_PROGRAM_WORDS` are the Pants words that run one check target.
 /// Why:
-///  A rented machine has no user manager for systemd scopes,
-///  so the checks run through Pants supplied by the launcher.
+///  A rented machine has no user manager for systemd scopes and no environment launcher,
+///  so each check runs Pants directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CHECK_PROGRAM_WORDS = ['launcher', 'exec', '--', 'pants', '--no-pantsd', 'export-codegen'];
+/// const CHECK_PROGRAM_WORDS = ['pants', '--no-pantsd', 'export-codegen'];
 /// ```
-pub const CHECK_PROGRAM_WORDS: [&str; 6] = [
-    "launcher",
-    "exec",
-    "--",
-    "pants",
-    "--no-pantsd",
-    "export-codegen",
-];
+pub const CHECK_PROGRAM_WORDS: [&str; 3] = ["pants", "--no-pantsd", "export-codegen"];
 
 /// What:
 ///  `pub use … as …` hands on another module's list under a second name.
@@ -235,6 +219,20 @@ pub const STAMP_FILTER: &str = "awk '{ print systime(), $0; fflush() }'";
 /// ```
 pub fn line_as_the_account(line: &str) -> String {
     return format!("{} {line}", ACCOUNT_WORDS.join(" "));
+}
+
+/// What:
+///  `check_path_assignment` returns the shell environment assignment that puts the repository's package commands first on `PATH`.
+/// Why:
+///  the checks no longer run through the environment launcher,
+///  and the package commands stand in the repository's `node_modules/.bin`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkPathAssignment(): string { return `PATH=${RENTED_REPOSITORY_DIR}/node_modules/.bin:"$PATH"`; }
+/// ```
+pub fn check_path_assignment() -> String {
+    return format!("PATH={}/node_modules/.bin:\"$PATH\"", RENTED_REPOSITORY_DIR);
 }
 
 /// What:

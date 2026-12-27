@@ -29,12 +29,21 @@ use crate::arrangement::FIRST_WIDTH;
 /// ```
 use crate::lines_for_tests::{
     IN_A_ROW,
+    about_graphs,
     change,
     line,
+    names,
     order_of,
     page_of,
     page_with,
 };
+/// What was changed about one graph.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type GraphChanges } from './what_was_changed.ts';
+/// ```
+use crate::what_was_changed::GraphChanges;
 /// What a number counts.
 ///
 /// In TS you'd write (pseudocode):
@@ -158,9 +167,9 @@ fn starting_over_can_be_taken_back() {
 #[test]
 fn a_graph_without_any_line_takes_no_room() {
     let mut page: Page = page_with(Vec::new());
-    let mut saved: Arrangement = page_of(2).arrangement().clone();
-    saved.graphs[0].width = 7;
-    page.use_graphs(saved.graphs);
+    let mut saved: Page = page_of(2);
+    change(&mut saved, |arrangement| arrangement.graphs[0].width = 7);
+    page.use_changes(saved.changes());
     assert!(page.places().is_empty());
     page.learn(vec![line("chip 0", "one", Unit::Celsius, 0)]);
     assert_eq!(order_of(&page), [0]);
@@ -200,14 +209,15 @@ fn a_graph_stands_somewhere() {
 fn graphs_from_the_file_take_the_place_of_the_others() {
     let mut page: Page = page_of(3);
     page.selection.select(2);
-    let mut graphs: Vec<Graph> = page.arrangement().graphs.clone();
-    graphs.reverse();
-    for (number, graph) in graphs.iter_mut().enumerate() {
-        // The names in a file say nothing about the names in the window.
-        graph.id = number as i32;
-        graph.width = 5;
-    }
-    page.use_graphs(graphs);
+    let mut changes: Changes = about_graphs(&[(
+        "chip 1",
+        GraphChanges {
+            width: Some(5),
+            ..GraphChanges::default()
+        },
+    )]);
+    changes.order = names(&["chip 2", "chip 1"]);
+    page.use_changes(changes);
     assert_eq!(order_of(&page), [2, 1, 0]);
     assert_eq!(page.selected(), [2]);
     assert_eq!(page.steps(), 0);
@@ -226,7 +236,9 @@ fn graphs_from_the_file_take_the_place_of_the_others() {
 #[test]
 fn nothing_comes_before_the_file() {
     let mut page: Page = Page::default();
-    page.use_graphs(page_of(2).arrangement().graphs.clone());
+    page.use_changes(about_graphs(&[("chip 0#2", GraphChanges::default())]));
+    page.learn(vec![line("chip 0", "one", Unit::Celsius, 0)]);
+    assert_eq!(page.places().len(), 2);
     assert!(!page.can_undo());
 }
 
@@ -239,16 +251,17 @@ fn nothing_comes_before_the_file() {
 #[test]
 fn a_line_the_file_does_not_name_is_on_the_page_too() {
     let mut page: Page = page_of(3);
-    let mut graphs: Vec<Graph> = page.arrangement().graphs.clone();
-    graphs.remove(1);
-    page.use_graphs(graphs);
+    page.use_changes(Changes {
+        order: names(&["chip 2"]),
+        ..Changes::default()
+    });
     let keys: Vec<&String> = page
         .arrangement()
         .graphs
         .iter()
         .flat_map(|graph| return &graph.lines)
         .collect();
-    assert_eq!(keys, ["chip 0/one", "chip 1/one", "chip 2/one"]);
+    assert_eq!(keys, ["chip 2/one", "chip 0/one", "chip 1/one"]);
 }
 
 /// Only what a person changed is kept for the next start.
@@ -258,17 +271,21 @@ fn a_line_the_file_does_not_name_is_on_the_page_too() {
 /// test('an untouched page keeps no graphs', () => ...);
 /// ```
 #[test]
-fn an_untouched_page_keeps_no_graphs() {
+fn only_what_was_changed_is_kept() {
     let mut page: Page = page_of(2);
-    assert_eq!(page.graphs_to_keep(), []);
+    assert_eq!(page.changes(), Changes::default());
     widen(&mut page);
-    assert_eq!(page.graphs_to_keep(), page.arrangement().graphs);
+    let kept: Changes = page.changes();
+    assert_eq!(
+        (kept.graphs.len(), kept.graphs[0].1.width),
+        (1, Some(FIRST_WIDTH + 1))
+    );
     assert_eq!(page.steps(), 1);
     page.start_over();
-    assert_eq!(page.graphs_to_keep(), []);
+    assert_eq!(page.changes(), Changes::default());
     assert_eq!(page.steps(), 2);
     page.learn(vec![line("chip 2", "one", Unit::Celsius, 2)]);
-    assert_eq!(page.graphs_to_keep(), []);
+    assert_eq!(page.changes(), Changes::default());
     assert_eq!(page.steps(), 2);
 }
 
@@ -282,12 +299,14 @@ fn an_untouched_page_keeps_no_graphs() {
 #[test]
 fn copies_from_the_file_have_names_of_their_own() {
     let mut page: Page = page_of(1);
-    let one: Graph = page.arrangement().graphs[0].clone();
-    page.use_graphs(vec![one.clone(), one.clone(), one]);
+    page.use_changes(about_graphs(&[
+        ("chip 0#2", GraphChanges::default()),
+        ("chip 0#3", GraphChanges::default()),
+    ]));
     let first: Vec<i32> = order_of(&page);
     assert_eq!(first, [0, 1, 2]);
     // Reading the same file again keeps them.
-    page.use_graphs(page.arrangement().graphs.clone());
+    page.use_changes(page.changes());
     assert_eq!(order_of(&page), first);
 }
 
@@ -331,9 +350,9 @@ fn a_changed_file_outdates_a_message() {
     page.select_all();
     page.put_selected_away();
     let steps: u32 = page.steps();
-    let mut from_the_file: Vec<Graph> = page.arrangement().graphs.clone();
-    from_the_file[0].is_hidden = false;
-    page.use_graphs(from_the_file);
+    let mut from_the_file: Changes = page.changes();
+    from_the_file.hidden.remove(0);
+    page.use_changes(from_the_file);
     // The number of steps does not tell the two apart.
     assert_eq!(page.steps(), steps);
     assert_eq!(page.message(), None);

@@ -609,9 +609,9 @@ fn tap_song(use_held: bool) -> TapRun {
 }
 
 /// On the crate's imitated slow drive,
-/// a tapped song without a level asks the drive for its bytes once,
-/// not twice,
-/// and its estimate answers before the whole file,
+/// a tapped song without a level asks the drive for each of its bytes once,
+/// its estimate asks for none of its own,
+/// and the estimate answers before the whole file is there,
 /// three runs of each arm.
 #[test]
 fn a_tapped_song_asks_its_slow_drive_once_and_estimates_before_it_is_whole() {
@@ -628,14 +628,13 @@ fn a_tapped_song_asks_its_slow_drive_once_and_estimates_before_it_is_whole() {
             after.bytes_asked,
             after.bytes_at_estimate,
         );
-        assert_eq!(
-            before.bytes_asked,
-            before.length * 2,
-            "the old path reads the file twice"
+        assert!(
+            before.bytes_asked > before.length,
+            "without the held file the estimate asks the drive for bytes of its own"
         );
         assert_eq!(
             after.bytes_asked, after.length,
-            "the held path reads the file once"
+            "with it the drive gives every byte once and none for the estimate"
         );
         assert!(
             after.bytes_at_estimate < after.length,

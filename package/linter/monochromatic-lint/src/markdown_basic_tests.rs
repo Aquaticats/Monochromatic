@@ -103,19 +103,18 @@ fn single_h1_ignores_frontmatter_title() {
     );
 }
 
-/// Sentence punctuation,
-///  mixed paragraphs and emphasized list labels stay valid.
+/// Italics retain their sentence and list exceptions.
+/// Bold can emphasize a word in a sentence but never stand in for the whole line.
 #[test]
-fn emphasis_heading_exceptions_remain_exact() {
+fn emphasis_heading_preserves_inline_bold_and_the_italic_exceptions() {
     let findings = no_emphasis_as_heading(
         &document("**Heading**\n\n*Another*\n", false),
         Severity::Error,
     );
     assert_eq!(findings.len(), 2);
     for source in [
-        "**A sentence.**\n",
         "*Sentence？*\n",
-        "- **Label**\n",
+        "- **Run** the CLI.\n",
         "before **word** after\n",
         "> - *Label*\n",
     ] {
@@ -124,6 +123,44 @@ fn emphasis_heading_exceptions_remain_exact() {
             "{source}"
         );
     }
+}
+
+/// A label need not be repeated or separated by a blank line to hide a heading.
+#[test]
+fn emphasis_heading_reports_bold_lines_and_single_labels() {
+    for source in [
+        "**A sentence.**\n",
+        "- **Label**\n",
+        "1. **Label:** text\n",
+        "**Label**: text\n",
+        "> __Été__： texte\n",
+        "**Setup** - Install.\n",
+        "- **Résumé** — Install.\n",
+        "**What is wrong.**\nExplanation.\n",
+        "Before,\n**Status**\nafter.\n",
+        "- [ ] **Read:** the guide.\n",
+    ] {
+        // Check the actual parse, including quotes and the task marker.
+        let findings = no_emphasis_as_heading(&document(source, false), Severity::Error);
+        assert_eq!(findings.len(), 1, "{source}");
+    }
+}
+
+/// Real headings set the level of every generated sibling.
+#[test]
+fn emphasis_heading_fixes_siblings_and_respects_both_depth_limits() {
+    let source = "## Tools\n\n**Linux**\n\nUse Bash.\n\n**Windows:** Use PowerShell.\n";
+    // Both titles belong to Tools.
+    let findings = no_emphasis_as_heading(&document(source, false), Severity::Error);
+    assert_eq!(
+        fixed(source, &findings),
+        "## Tools\n\n### Linux\n\nUse Bash.\n\n### Windows\n\nUse PowerShell.\n"
+    );
+    let deep = "#### Four\n\n**Left**\n\n##### Five\n\n**Right**\n\n###### Six\n\n**Skip**\n";
+    // Children of level six would exceed Markdown's heading limit.
+    let reported = no_emphasis_as_heading(&document(deep, false), Severity::Error);
+    assert_eq!(reported.len(), 2);
+    assert_eq!(fixed(deep, &reported), deep);
 }
 
 /// A Markdown bare URL/email gets an autolink;

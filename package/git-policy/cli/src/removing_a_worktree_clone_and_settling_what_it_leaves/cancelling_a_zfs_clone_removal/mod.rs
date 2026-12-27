@@ -73,6 +73,9 @@
 //! - `the_reversing_request.rs`:
 //!   one `mount` request under a fresh nonce and the answer it must carry.
 //!
+//! - `the_entries_below_an_unmounted_clone.rs`:
+//!   moves the entries of a bare slot folder into a kept trash folder and asks for the mount.
+//!
 //! - `the_staged_state.rs`:
 //!   the staging folder,
 //!   its record and its claim settled on the answer.
@@ -171,6 +174,9 @@ pub mod the_cancelled_removal;
 
 /// The answer a removal that a holder stopped asks for.
 pub mod the_self_cancelling_answer;
+
+/// Moving files below an unmounted clone aside before mounting it again.
+pub(crate) mod the_entries_below_an_unmounted_clone;
 
 /// The guest arms of the cancel command.
 /// Compiled for tests only and run in the throwaway guest.

@@ -114,8 +114,12 @@ as `explain` does.
 
 A fresh checkout holds every committed output and none of the gitignored ones,
 so a plain `check` there exits 1 with a `drift-missing` line for each gitignored output.
-`--outputs <all|committed|local>` on `check` and `write` limits the command to one side of that split;
-`all` is the default and changes nothing.
+`--outputs <all|committed|local>` on `check` and `write` selects which outputs the command considers:
+`committed` for paths no `.gitignore` file matches,
+`local` for paths one matches,
+and `all`,
+the default,
+for both.
 The option takes exactly one value:
 `--outputs committed` and `--outputs=committed` are the same,
 a repeated `--outputs`,
@@ -125,38 +129,14 @@ and `--outputs` on `explain`,
 `watch` or the `user` commands are usage errors (exit 2).
 To cover both sides,
 omit the option.
-
-- The split is derived,
-  not declared.
-  A drifted path is local when the repository's `.gitignore` files ignore it,
-  and committed otherwise.
-  The evaluation follows git's rules:
-  the deepest `.gitignore` with a matching line decides,
-  `!` re-includes,
-  and nothing below an ignored directory can be re-included.
-  Only `.gitignore` files in the tree count.
-  `.git/info/exclude` and the global excludes file are left out on purpose,
-  so every clone and CI agree,
-  and no git process or `.git` directory is needed (it works on a `git archive` copy).
-- Why derived:
-  a per-rule field in the config would repeat what `.gitignore` already says,
-  could not split a rule whose outputs fall on both sides,
-  and would go stale the day an output's ignore line changes.
-- Drift outside the selected side is not reported,
-  not repaired by `write`,
-  and does not change the exit code.
-  Rule failures are not drift:
-  a failing rule fails the run under every scope.
-  The final `result` line gains an `outputs` member (`committed` or `local`) and names the side in its message,
-  so a clean scoped line is never read as covering more.
-- A tracked file that a `.gitignore` pattern matches counts as local,
-  because the index is not read.
-  A plain `check` after the local outputs exist still sees it.
-- A `.gitignore` line that cannot be compiled fails a scoped run with `gitignore-invalid` (exit 1) naming the file;
-  an unscoped run never reads these files.
-- `.gitignore` files are read through the engine's view,
-  so `write` revalidates them and `watch` watches them,
-  and a rule that plans a `.gitignore` is classified by the planned text.
+Drift outside the selected side is not reported,
+not repaired by `write`,
+and does not change the exit code;
+rule failures are not drift and fail the run under every scope.
+[The engine's Committed and local outputs section](../core-rust/README.md#committed-and-local-outputs)
+defines the split,
+what a scoped run reports,
+and why the split is derived rather than declared.
 
 Order for CI on a fresh checkout:
 
@@ -256,7 +236,8 @@ to place the checkout's tool directories on `PATH`:
 
 - `declaration` is the repo-relative path of the launcher's `repository-declaration.json`.
   Its `pathEntries` are the fixed folders such as `.cache/chromapm-bin`,
-  read from that declaration and never copied into the file-enforcer config.
+  read from that declaration through the view so the declaration has one owner and watch follows it,
+  and never copied into the file-enforcer config.
   Its optional `shellPathPrepend` array names entries from `pathEntries` that must stand
   ahead of the inherited `PATH` in agent shells,
   such as the checkout's shadow folders;
@@ -306,10 +287,9 @@ Bash filters an existing copy from the rest of `PATH` and fish uses `--move --pr
 In a person's shell those entries and the remaining declaration entries stand behind the current `PATH`,
 in declaration order,
 followed by the sorted package bin folders.
-No generated line holds a regular expression or calls `jq`,
-`sed`,
-`grep` or `awk`.
-A folder name holding `:` or a line break is refused with `path-entry-unrepresentable` naming it.
+No generated line holds a regular expression or calls another program.
+A folder name holding `:` or a line break is refused with `path-entry-unrepresentable` naming it;
+a missing or malformed declaration fails with `input-missing` or `declaration-invalid`.
 
 A shell loads the generated files by sourcing them:
 
@@ -373,9 +353,9 @@ links it into `default.target.wants` with
 and starts it by name with
 `systemctl --user --no-ask-password start file-enforcer-watch.service`.
 It writes no manager reload.
-A manager that has not loaded the unit reads the file this command wrote,
-and a manager that already holds a copy keeps it until its next boot or a reload a person runs
-(`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
+A manager that has not loaded the unit reads the file this command wrote;
+a manager that already holds a copy keeps it until its next boot or a reload a person runs
+([how a user manager reads unit files](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-unit-already-loaded-keeps-the-configuration-it-read-until-a-reload)).
 The owner chose this service on 2026-12-19
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 section "file-enforcer's watch at login").
@@ -436,12 +416,12 @@ the install clears its last run,
 stops it,
 waits up to 5 s for the manager to let it go,
 and then enables and starts the newly written file.
-A manager that started with the unit enabled keeps its copy until the next boot on this account,
-which lingers (`Linger=yes`),
-or until a reload a person runs;
+A manager that started with the unit enabled keeps its copy,
+so on this lingering account (`Linger=yes`) it reads the new file only after the next boot or a reload a person runs
+([the measurements of a held unit](../../../doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md#a-manager-that-started-with-the-unit-enabled-keeps-it-and-no-reload-free-step-makes-it-read-the-new-file));
 the install starts the older words again and ends 1 saying the written file waits for that read.
 No step of this package asks for a reload
-(`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
+([the record of this workstation's reload](../../../doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md)).
 `file-enforcer watch-service install` runs again the same way to restore it.
 
 Unapproved and non-final:

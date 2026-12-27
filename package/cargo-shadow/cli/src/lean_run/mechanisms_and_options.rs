@@ -70,7 +70,7 @@ pub struct RunOptions {
 /// a pass put last therefore starves only itself,
 /// so the whole-folder step and the other short mechanisms stand before the units pass.
 /// Podman's leftovers are not among them:
-/// `podman-lean` removes those (`package/podman/lean`).
+/// `podman-shadow lean` removes those (`package/podman-shadow/cli/src/lean`).
 pub const RUN_ORDER: [Mechanism; 4] = [
     Mechanism::Trees,
     Mechanism::Records,

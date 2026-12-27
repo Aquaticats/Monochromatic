@@ -11,10 +11,10 @@
 export {
   atStepStart,
   dailyUpdateGroups,
-  ENVIRONMENT_LAUNCHER_SCRIPT,
+  GRADLE_CHECKSUMS_STEP_PROGRAM,
   INSTALL_TIMEOUT_MS,
-  launcherExec,
   pantsTask,
+  programCommand,
   type PathSelector,
   type PeerHold,
   RESOLVE_TIMEOUT_MS,
@@ -23,6 +23,10 @@ export {
   type UpdateGroup,
   type UpdateStep,
 } from './daily-update-plan.ts';
+export {
+  CHECKOUT_FOLDERS_ON_SEARCH_PATH,
+  searchPathWithCheckoutFolders,
+} from './daily-update-checkout-folders-on-search-path.ts';
 export {
   absoluteOf,
   type CommandOutcome,
@@ -89,17 +93,21 @@ export {
 } from './daily-update-cpu-quota.ts';
 export {
   findOnPath,
-  type InstallCommandRunner,
-  installFailureReport,
-  type InstallReport,
-  main,
+  outputOf,
   renderUnit,
+  requireMainCheckout,
   SERVICE_LIMITS,
   SERVICE_UNIT_NAME,
   TIMER_ENABLE_COMMAND,
   TIMER_UNIT_NAME,
   UNIT_SOURCE_DIRECTORY,
-} from './daily-update-timer-install-logic.ts';
+} from './daily-update-timer-install-units.ts';
+export {
+  type InstallCommandRunner,
+  type InstallReport,
+  installFailureReport,
+} from './daily-update-timer-install-commands.ts';
+export { main, } from './daily-update-timer-install-logic.ts';
 export {
   isAlive,
   takeRunLock,

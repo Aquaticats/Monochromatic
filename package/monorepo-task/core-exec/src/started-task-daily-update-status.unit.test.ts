@@ -481,7 +481,7 @@ await describe({
             'The daily update timer is off: the service manager reports the timer unit disabled, so nothing has updated '
               + 'the toolchain, the machine-global tools or the dependency locks.',
             lastMoveLine(checkouts,),
-            `Restore it with: \`systemctl --user enable --now ${TIMER_UNIT}\``,
+            `Restore it with: \`systemctl --user enable --no-reload --now ${TIMER_UNIT}\``,
             '',
           ].join('\n',),
         );

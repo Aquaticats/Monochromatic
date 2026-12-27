@@ -1,0 +1,20 @@
+{
+  "native/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/whether_the_pool_or_the_root_half_still_works.rs": {
+    "crate": "cli",
+    "folder": "the_receipts_and_requests_of_a_clone_mount",
+    "file": "whether_the_pool_or_the_root_half_still_works",
+    "why": "It answers whether a receipt wait's request is still alive, reading the pool's write round and the process table, and stands beside the wait whose question it answers."
+  },
+  "native/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/the_words_of_a_receipt_wait.rs": {
+    "crate": "cli",
+    "folder": "the_receipts_and_requests_of_a_clone_mount",
+    "file": "the_words_of_a_receipt_wait",
+    "why": "It spells what a receipt wait last saw, why it ended and the timeout report a person reads, and stands beside the wait it reports on."
+  },
+  "native/making_and_mounting_a_worktree_clone/the_receipts_and_requests_of_a_clone_mount/root_folders_record.rs": {
+    "crate": "cli",
+    "folder": "the_receipts_and_requests_of_a_clone_mount",
+    "file": "root_folders_record",
+    "why": "It writes and reads the root half's own folders readiness record beside the v1 readiness record, which doctor alone reads without changing mixed-install attach records."
+  }
+}

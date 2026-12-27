@@ -91,6 +91,29 @@ Quoted from the chat:
   - Titles that were cut in a graph of the first size:
     ""Board temp" and "Board fans" (Recommended)".
     The box beside the pointer still says "motherboard".
+  - The settings file:
+    "JSONC (Recommended)",
+    and about how it is organized:
+    "very roundabout and backwards",
+    then "No,
+    we should look at prior arts first."
+    [What others do](../../../../doc/research/how-programs-store-what-a-person-changed-on-a-generated-page-prior-art-2026-12-27.md).
+    Then "Without "..."":
+    graphs named in `order` come first and all others follow.
+    Then "Build it like this (Recommended)" to the whole text of a file,
+    with `order`,
+    `hidden`,
+    `shown` and options by name,
+    `merged/1` with `made_of`,
+    `processor#2` for a copy and `split`.
+    The earlier questions had spoken of an example that nobody had shown.
+    "No need to migrate my existing settings.":
+    the old `settings.toml` is not read and not deleted.
+    "Is our jsonc-edit not good enough?"
+    and "Its output would be fine,
+    right?":
+    the file is read and written with `package/jsonc-edit/core-rust` as it is,
+    so every value stands in a line of its own.
 
 Everything below is **Written by Claude** and open to the owner's veto.
 

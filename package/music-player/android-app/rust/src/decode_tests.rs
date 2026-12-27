@@ -196,6 +196,7 @@ fn a_damaged_packet_is_skipped_and_a_failed_source_ends_the_track() {
         },
         pending: None,
         n_frames: None,
+        time_base: None,
         origin: None,
         place: None,
         ended: false,

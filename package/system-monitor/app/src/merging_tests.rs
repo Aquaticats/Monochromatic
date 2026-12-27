@@ -141,7 +141,9 @@ fn merging_adds_nothing_up_and_drops_nothing() {
     );
     assert!(!arrangement.graphs[0].is_total && !arrangement.graphs[0].is_stacked);
     // A new look at all lines must not give any of them a second graph.
-    assert!(!arrangement.learn(&all));
+    let before: Arrangement = arrangement.clone();
+    arrangement.learn(&all);
+    assert_eq!(arrangement.graphs, before.graphs);
 }
 
 /// Taking a merged graph apart gives back the graphs it was made of,
@@ -163,7 +165,7 @@ fn the_graphs_come_back_as_they_were() {
     // What is done to the merged graph is not done to the graphs in it.
     arrangement.graphs[0].is_total = true;
     arrangement.graphs[0].width = 10;
-    let pieces: Vec<i32> = take_apart(&mut arrangement, &[0]);
+    let pieces: Vec<i32> = take_apart(&mut arrangement, &[0], &all);
     assert_eq!(pieces.len(), 3);
     for (after, old) in arrangement.graphs.iter().zip(&before) {
         assert_eq!(
@@ -192,10 +194,10 @@ fn taking_apart_goes_one_step_at_a_time() {
     assert_eq!(pieces_in(&arrangement.graphs[0], &all), 2);
     assert_eq!(keys(&arrangement)[0].len(), 6);
 
-    let first_step: Vec<i32> = take_apart(&mut arrangement, &[0]);
+    let first_step: Vec<i32> = take_apart(&mut arrangement, &[0], &all);
     assert_eq!(first_step.len(), 2);
     assert_eq!(keys(&arrangement)[0].len(), 4);
-    let second_step: Vec<i32> = take_apart(&mut arrangement, &first_step[..1]);
+    let second_step: Vec<i32> = take_apart(&mut arrangement, &first_step[..1], &all);
     assert_eq!(
         keys(&arrangement),
         [
@@ -205,7 +207,7 @@ fn taking_apart_goes_one_step_at_a_time() {
         ]
     );
     arrangement.graphs[0].width = 10;
-    take_apart(&mut arrangement, &second_step[..1]);
+    take_apart(&mut arrangement, &second_step[..1], &all);
     assert_eq!(
         keys(&arrangement)[..2],
         [["thread 0/User"], ["thread 0/System"]]
@@ -227,7 +229,10 @@ fn a_single_line_stays_whole() {
     let before: Arrangement = arrangement.clone();
     let heat: i32 = arrangement.graphs[1].id;
     assert_eq!(pieces_in(&arrangement.graphs[1], &all), 0);
-    assert_eq!(take_apart(&mut arrangement, &[heat]), Vec::<i32>::new());
+    assert_eq!(
+        take_apart(&mut arrangement, &[heat], &all),
+        Vec::<i32>::new()
+    );
     assert_eq!(arrangement.graphs, before.graphs);
 }
 
@@ -288,7 +293,7 @@ fn a_line_that_is_gone_is_kept_and_not_counted() {
     assert_eq!(pieces_in(&with_a_disk, &all), 2);
     let mut arrangement: Arrangement = Arrangement::default();
     arrangement.graphs = vec![with_a_disk];
-    take_apart(&mut arrangement, &[0]);
+    take_apart(&mut arrangement, &[0], &all);
     assert_eq!(keys(&arrangement), [["a/Down"], ["gone/one"], ["a/Up"]]);
     let both: Graph = merged(0, vec![graph(1, &["a/Up"]), graph(2, &["b/Up"])]);
     assert_eq!(pieces_in(&both, &all), 2);
