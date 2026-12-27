@@ -709,12 +709,12 @@ await describe({
             bytes: 'old tool bytes',
             fileName: oldTool,
             folder,
-            madeAt: new Date(Date.now() - 25 * 3_600_000).toISOString(),
+            madeAt: new Date(Date.now() - (25 * 3_600_000)).toISOString(),
           },);
           await writeFile(`${oldToolPath}.json`, JSON.stringify({
             digest: 'b'.repeat(32,),
             fileName: oldTool,
-            madeAt: new Date(Date.now() - 25 * 3_600_000).toISOString(),
+            madeAt: new Date(Date.now() - (25 * 3_600_000)).toISOString(),
             sha256: sha256Of('old tool bytes',),
             size: Buffer.byteLength('old tool bytes',),
           },),);
