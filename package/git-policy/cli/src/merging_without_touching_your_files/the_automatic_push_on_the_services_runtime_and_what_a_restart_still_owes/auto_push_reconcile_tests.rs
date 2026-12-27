@@ -4194,11 +4194,13 @@ fn a_fast_forward_waits_for_an_install_mark_to_go_and_then_moves_the_branch() {
 fn a_fast_forward_takes_the_mark_of_a_holder_that_died_while_it_waited() {
     use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard::{
         TakeOutcome,
-        encode_transaction_owner,
         install_guard_path,
         take_install_guard,
     };
-    use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::current_transaction_owner;
+    use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+        current_transaction_owner,
+        encode_transaction_owner,
+    };
     let s = scenario("ar-ff-install-mark-holder-died");
     advance_remote(&s, "a.txt", "remote\n");
     let target = fetched_remote_tip(&s);
