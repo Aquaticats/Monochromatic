@@ -125,6 +125,14 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests start fish',
   },
   {
+    folder: 'package/folder-variables/cli',
+    needs: [
+      'apt:fish',
+      'apt:zsh',
+    ],
+    reason: 'its tests type into fish and zsh',
+  },
+  {
     folder: 'package/fs-id/cli',
     needs: ['apt:strace',],
     reason: 'its disk work test counts one plain question of the program under strace',

@@ -38,6 +38,20 @@ use super::{
 /// ```
 use crate::deciding::suggested_line::escape_json_text;
 
+/// Import the check for a name a shell can set.
+/// What:
+/// `is_a_shell_name` answers whether a text holds only letters and digits and underscores.
+/// The first one may not be a digit.
+/// Why:
+/// The names in a record end up in lines that the shell runs,
+/// and a record comes from outside of this program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isAShellName } from '../names_with_extra_power';
+/// ```
+use crate::names_with_extra_power::is_a_shell_name;
+
 /// Import the placed JSONC tree and its kinds.
 /// What:
 /// `place` parses JSONC into `PlacedValue` nodes with lines.
@@ -213,6 +227,16 @@ fn read_entry(item: &PlacedValue) -> Result<RecordEntry, String> {
         }
     }
     let name = name_text.ok_or_else(|| return String::from("a record entry has no \"name\""))?;
+    // What: a name with anything but letters, digits and underscores makes the whole record unreadable.
+    // Why: the name is printed without quotes in a line that the shell runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!isAShellName(name)) throw new Error(`"${name}" is not a name a shell can set`);
+    // ```
+    if !is_a_shell_name(&name) {
+        return Err(format!("\"{name}\" is not a name a shell can set"));
+    }
     let before =
         before_field.ok_or_else(|| return String::from("a record entry has no \"before\""))?;
     let mode = mode_text.ok_or_else(|| return String::from("a record entry has no \"mode\""))?;

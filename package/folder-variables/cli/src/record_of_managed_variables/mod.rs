@@ -166,8 +166,19 @@ impl Record {
             RecordMode::Append {
                 text,
                 separator,
-                value: _,
+                value,
             } => {
+                // What: nobody touched the variable since the project appended to it.
+                // Why: then what was there before is known letter by letter,
+                //  and nothing has to be looked for.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (current === entry.value) return entry.hadBefore ? entry.before : undefined;
+                // ```
+                if current.as_deref() == Some(value.as_str()) {
+                    return entry.had_before.then(|| return entry.before.clone());
+                }
                 let current_text: String = current?;
                 let outcome: Option<String> =
                     taking_an_append_back::remove_appended_text(&current_text, text, separator);

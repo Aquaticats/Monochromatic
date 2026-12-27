@@ -26,25 +26,17 @@
 //! export * from './rules_on_disk';
 //! ```
 
-/// Patterns that have to fit a text from start to end,
-/// re-exported so every rule keeps its path.
-pub mod patterns_for_the_whole_text {
-    /// What:
-    /// The pattern and the questions this crate asks it.
-    /// Why:
-    /// The checks live in one package that more than one program uses.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// export { Kind, Pattern, PatternProblem, any_fits } from '@monochromatic-dev/pattern-for-the-whole-text-core-rust';
-    /// ```
-    pub use monochromatic_pattern_for_the_whole_text::patterns_for_the_whole_text::{
-        Kind,
-        Pattern,
-        PatternProblem,
-        any_fits,
-    };
-}
+/// What:
+/// The pattern and the questions this crate asks it,
+/// under the name the module had while it lived in this folder.
+/// Why:
+/// The checks live in one package that more than one program uses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as patterns_for_the_whole_text from '@monochromatic-dev/pattern-for-the-whole-text-core-rust';
+/// ```
+pub use monochromatic_pattern_for_the_whole_text::patterns_for_the_whole_text;
 
 /// What the rules file may hold,
 /// before anything in it is checked.

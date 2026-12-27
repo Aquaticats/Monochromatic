@@ -293,6 +293,24 @@ pub fn apply(
                 Decision::Set {
                     entry: _,
                 } => {
+                    // What: `NotUnicode` is how `env::var` says that a variable is there but its bytes are no text.
+                    //  `matches!` asks only whether the answer has that shape.
+                    // Why: the record is text, so such a value could not be put back when the person leaves.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // if (isPresentButNoText(variable.name)) { messages.push(...); continue; }
+                    // ```
+                    if matches!(
+                        std::env::var(&variable.name),
+                        Err(std::env::VarError::NotUnicode(_))
+                    ) {
+                        messages.push(format!(
+                            "\"{}\" is not set: its value now is no text, so it could not be put back when you leave",
+                            variable.name
+                        ));
+                        continue;
+                    }
                     let before: Option<String> = match after_values.get(&variable.name) {
                         Some(value) => value.clone(),
                         None => std::env::var(&variable.name).ok(),

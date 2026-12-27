@@ -180,7 +180,9 @@ The allowed value pattern checks only the new text after inserting.
 On leaving,
 that item is taken out as a whole item between its separators,
 together with one separator,
-so no half words and no empty items are left;
+so no half words and no empty items are left.
+Several items appended at once go together.
+A value that nobody touched becomes exactly what it was;
 a value the person edited meanwhile stays as they left it.
 When nothing else is left and the variable was not there before,
 it is unset.
