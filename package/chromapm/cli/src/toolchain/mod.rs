@@ -302,6 +302,23 @@ pub mod scope;
 /// The `list` command.
 pub mod status_cmd;
 
+/// What:
+/// The one list of folders a checkout adds to `PATH`,
+/// its checked read,
+/// and the finder `allow` and `forbid` use from the current folder upward.
+/// Why:
+/// The shell hooks read the list under the checkout and compare it with the allowed copy under the person's state folder,
+/// so the list is built and checked in one place beside the install that writes it.
+pub mod the_folders_a_checkout_adds_to_path;
+
+/// What:
+/// The allowed copies of the folder lists a person allowed on this computer.
+/// Why:
+/// `install` copies its own list there,
+/// `allow` asks and copies one,
+/// and `forbid` removes the copy and the empty folders around it.
+pub mod the_lists_a_person_allowed;
+
 /// The tool environment (`ANDROID_HOME` and the like) as a generated JSON declaration.
 pub mod tool_env;
 
