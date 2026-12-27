@@ -109,7 +109,7 @@ hold({
 hold({
   claim: 'the step lists before it creates, and the calls come in that order',
   holds: (killedCalls[0] === '--backend ovh list')
-    && (killedCalls[1] === `--backend ovh create --needs-vm kernel-modules --end-with-process ${String(process.pid,)} --image Ubuntu 24.04 guest-a`),
+    && (killedCalls[1] === `--backend ovh create --needs-vm kernel-modules --image Ubuntu 24.04 guest-a`),
 },);
 
 //endregion A create the bound kills
@@ -229,7 +229,7 @@ hold({
 },);
 hold({
   claim: 'a create that works asks for the image word it was given',
-  holds: workedCalls.includes(`--backend ovh create --needs-vm kernel-modules --end-with-process ${String(process.pid,)} --image Ubuntu 24.04 guest-a`,),
+  holds: workedCalls.includes(`--backend ovh create --needs-vm kernel-modules --image Ubuntu 24.04 guest-a`,),
 },);
 
 /**
@@ -239,7 +239,7 @@ const sizedRun = await runTheCreateStep({ scenario: SIZED, },);
 hold({
   claim: 'a create forwards the size words its caller gave after the image word and before the name',
   holds: sizedRun.calls
-    .includes(`--backend beam create --needs-vm kernel-modules --end-with-process ${String(process.pid,)} --image Ubuntu 24.04 --vcpus 8 --memory 16 guest-a`,),
+    .includes(`--backend beam create --needs-vm kernel-modules --image Ubuntu 24.04 --vcpus 8 --memory 16 guest-a`,),
 },);
 
 /**
@@ -268,6 +268,13 @@ hold({
     .some(function isTheCreate(call: string,): boolean {
       return call.startsWith('--backend gcloud create ',)
         && call.endsWith(' --vcpus 8 --memory 32 --delete-after 27840s guest-a',);
+    },),
+},);
+hold({
+  claim: 'a single create step names no process its machine ends with, because its own process ends before the caller uses it',
+  holds: endedRun.calls
+    .every(function namesNoProcess(call: string,): boolean {
+      return !call.includes('--end-with-process',);
     },),
 },);
 

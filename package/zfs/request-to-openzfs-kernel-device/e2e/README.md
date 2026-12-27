@@ -1207,9 +1207,13 @@ whose machine choice and quota fallback are `mvm`'s own.
 Under `auto` the delegated account share is made at Google Cloud,
 because Beam's kernel does not let an account read `/sys/kernel/btf/zfs`;
 a named backend sends that share where it says.
-Every `mvm create` carries `--end-with-process <suite pid>`,
+Every `mvm create` of the suite carries `--end-with-process <suite pid>`,
 so a machine is ended by the next `mvm` command once the suite is gone,
 even after a `SIGKILL`;
+the single `create` step names no process,
+because its caller,
+such as the wrapper's release gate,
+goes on using the machine after the step has ended;
 a suite stopped by `SIGINT` or `SIGTERM` ends its remembered machines by name before it goes.
 `--suite-guests` sets the guest count,
 default two;
