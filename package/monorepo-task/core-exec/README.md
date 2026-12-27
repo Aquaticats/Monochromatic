@@ -5901,7 +5901,7 @@ and its `format.rust.check` checks;
 the package tests job's lint tasks whose every body runs a repository tool the package's runner needs,
 what the Kotlin linter's test target runs after its `lint.detekt` target,
 and a package lint task whose own bodies only compile through Gradle and whose lint tasks it starts run,
-when the package's test task runs (`ci-push-checks-lint-tasks-other-checks-cover.ts`);
+when the package's test task runs Gradle (`ci-push-checks-lint-tasks-other-checks-cover.ts`);
 the repository linter tasks whose name is `lint.monochromatic-lint`;
 and what the Rust tests job and the container tests job would choose from the `BUILD` files,
 window tests and inspections included,
