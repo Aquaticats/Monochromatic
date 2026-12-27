@@ -1,6 +1,10 @@
 # Local build is separate from verification. All test commands run inside the
 # fresh four-client image, with only loopback and no host bind mounts.
-files(name="sources", sources=["**/*", ".containerignore", "hosts/claude/.claude-plugin/plugin.json", "!target/**"])
+files(name="sources", sources=[
+    "Cargo.toml", "Cargo.lock", "Containerfile", ".containerignore",
+    "src/**/*.rs", "tests/*.rs", "tests/*.ts", "hosts/**/*.json", "hosts/**/*.ts",
+    "hosts/claude/.claude-plugin/plugin.json",
+])
 
 adhoc_tool(
     name="build",
@@ -25,11 +29,15 @@ adhoc_tool(
         "--input-type=module-typescript", "-e",
         """
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { cachyosBuildArguments } from '../../cachyos-image/core/src/cachyos-image.ts';
 const base = await cachyosBuildArguments({imageName:'agent-wall', alpineVariant:false});
-const temporary = mkdtempSync('target-wall-build-');
+// Keep anonymous registry metadata outside the watched source and build context.
+const parent = join(homedir(), 'temp', 'agent');
+mkdirSync(parent, {recursive:true, mode:0o700});
+const temporary = mkdtempSync(join(parent, 'agent-wall-build-'));
 try {
   const auth = join(temporary, 'auth.json');
   writeFileSync(auth, '{"auths":{}}');
