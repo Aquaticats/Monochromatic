@@ -145,7 +145,7 @@ fn a_header_read_does_not_read_the_whole_file() {
     let facts = read_facts(Box::new(source), Some("flac")).expect("flac reads");
     let read = counter.load(Ordering::Relaxed);
     assert!(read < original_len + 4096, "read {read} bytes");
-    assert!(facts.tag_records.len() >= 1);
+    assert!(!facts.tag_records.is_empty());
 }
 
 /// A tag text over the kept limit is left out and the rest of the file still reads.
