@@ -26340,7 +26340,8 @@ reset,
 clean,
 init) should drop `--quiet` too.
 No such run carries `--quiet` or `-q` where the option only hides messages or progress.
-Git's words are not discarded with the capture of the run:
+Git's words are not discarded with the capture of the run
+(`src/what_the_wrapper_and_the_commit_helper_say_to_each_other/log_lines_of_the_commit_service/inner_git_words.rs`):
 the service records them as one entry at priority `info` in its log,
 which is the file of the worktree's service beside its address and a line in the journal
 under the identifier every entry of the service carries,
