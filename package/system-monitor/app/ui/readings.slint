@@ -24,9 +24,17 @@ export struct GraphLook {
     headline: int,
     // The graph's own time span as text, or empty when it has that of all others.
     own-span: string,
-    // Tenths of the page.
+    // Twelfths of the page.
     width: int,
     height: int,
+}
+
+// The line a graph shows where its limit is.
+export struct Limit {
+    // From 0, far from the limit, to 1, at the limit or above it.
+    turned: float,
+    // Dots from the top of the drawing.
+    down: length,
 }
 
 // What the program knows, asked for one text or outline at a time.
@@ -37,9 +45,16 @@ export global Readings {
     in-out property <int> second;
     // The thread that reads has something new.
     callback take-readings();
+    // While the view is frozen it shows the moment at which that began. Reading goes on behind it.
+    in-out property <bool> is-frozen;
+    callback freeze(is-frozen: bool);
 
     pure callback line-outline(graph: int, line: int, width: length, height: length, second: int) -> string;
     pure callback band-outline(graph: int, line: int, width: length, height: length, second: int) -> string;
+    pure callback limit-line(graph: int, width: length, height: length, second: int) -> Limit;
+    // A short piece of a line, `down` dots from the top, or empty text for a line without gaps.
+    // `version` is that of the page: a merge gives a graph other lines.
+    pure callback sample-outline(graph: int, line: int, width: length, down: length, version: int) -> string;
     // `share` runs from 0 at the bottom of the scale to 1 at its top.
     pure callback scale-text(graph: int, share: float, width: length, height: length, second: int) -> string;
     // A text as long as the longest number of the scale.
@@ -55,6 +70,10 @@ export global Readings {
     // What lies under the pointer: `share` runs from 0 at the left edge of a graph to 1 at its right one.
     // When nothing was read then, the texts below are the newest ones.
     pure callback has-readings-under(graph: int, share: float, second: int) -> bool;
+    // The whole seconds that lie between that place and the newest reading.
+    pure callback seconds-under(graph: int, share: float) -> int;
+    // Where so many seconds ago are on another graph, or -1 when it shows no reading from then.
+    pure callback share-at(graph: int, seconds-ago: int, second: int) -> float;
     pure callback age-text-under(graph: int, share: float, second: int) -> string;
     pure callback text-under(graph: int, line: int, share: float, second: int) -> string;
     pure callback sum-text-under(graph: int, share: float, second: int) -> string;
@@ -71,6 +90,8 @@ export global Pointer {
     in-out property <int> graph: -1;
     in-out property <GraphLook> look;
     in-out property <float> share;
+    // The same place in time. Every other graph marks it where it is on its own scale of time.
+    in-out property <int> seconds-ago;
     // Dots from the top of the drawing.
     in-out property <length> down;
     // The place in the window.

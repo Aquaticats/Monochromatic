@@ -366,11 +366,11 @@ fn a_lock_that_opens_meanwhile_ends_the_retries() {
         "no new generation while retrying"
     );
     call_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the first quiet keystore call ran");
     cache.advance_keystore_retry_clock(KEYSTORE_RETRY_SPACING);
     call_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("a retry call ran before the lock opened");
     cache.try_folder_locks(vec!["Album".to_string()]);
     cache.advance_keystore_retry_clock(KEYSTORE_RETRY_SPACING + Duration::from_millis(1));
@@ -442,7 +442,7 @@ fn a_page_lookup_during_the_retries_answers_without_measures_and_without_waiting
     );
     cache.advance_keystore_retry_clock(KEYSTORE_RETRY_SPACING);
     started_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("the retry call reached the blocking quiet keystore source");
 
     let lookup_cache = cache.clone();
@@ -453,7 +453,7 @@ fn a_page_lookup_during_the_retries_answers_without_measures_and_without_waiting
         let _ = lookup_tx.send(lookup);
     });
     let lookup = lookup_rx
-        .recv_timeout(crate::time_limits_for_tests::A_HANG)
+        .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
         .expect("a page lookup returns while the retry's keystore call is blocked");
     assert_eq!(
         lookup.decisions.len(),

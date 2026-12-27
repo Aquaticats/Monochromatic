@@ -71,7 +71,7 @@ fn wait_for_gain(
 ) -> bool {
     // What:     Poll until the reader answers the wanted gain or the wait counts as a hang.
     // Why:      A failed table write should fail the test instead of hanging.
-    let deadline = Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     loop {
         if let Some(gain) = cache.gain_of_path(path)
             && (gain - want).abs() < 1e-6

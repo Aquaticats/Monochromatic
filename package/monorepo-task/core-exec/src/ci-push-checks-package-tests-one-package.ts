@@ -300,6 +300,8 @@ export async function outcomeOf({
     windowTestTask,
     testTasks,
     lintTasks,
+    serialTaskReasons,
+    taskReachedAddresses,
   } = await tools.checksOf(folder,);
   if (split && (partFiles.length === 0)) {
     return {
@@ -452,6 +454,8 @@ export async function outcomeOf({
     windowTestTask,
     testTasks,
     lintTasks,
+    serialTaskReasons,
+    taskReachedAddresses,
     tools,
     ...(split ? { unitTestFiles: partFiles, } : {}),
     ...(split && (!(work?.includesOtherWork ?? true)) ? { otherWork: false, } : {}),

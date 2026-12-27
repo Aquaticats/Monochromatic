@@ -546,8 +546,3 @@ pub use crate::gains_of_tracks_held_in_memory::{
 /// placed in the build directory instead of `/tmp`.
 #[cfg(test)]
 mod test_scratch;
-
-/// Holds the one hang limit and the one place a time counts,
-/// for the tests.
-#[cfg(test)]
-pub(crate) mod time_limits_for_tests;

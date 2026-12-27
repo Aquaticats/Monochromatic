@@ -29,9 +29,9 @@ use crate::search_index_parts::{
 };
 use crate::search_results::SearchState;
 use crate::search_results::oracle::oracle_search_library;
-use crate::time_limits_for_tests::A_HANG;
 use crate::track::Track;
 use crate::track_entries::file_name_of;
+use monochromatic_waiting_in_tests::A_HANG;
 
 // What: The desktop feed's batch size, used for the 100-part layout.
 // Why: One of the two app batch sizes the round compares.
