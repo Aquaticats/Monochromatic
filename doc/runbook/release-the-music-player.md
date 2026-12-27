@@ -42,8 +42,7 @@ attestations and GitHub pre-release stay as for any version.
 It leaves no Flatpak repository update,
 and an existing tag still skips it without failing.
 So whoever installs an alpha's Flatpak file sees `flatpak update` refuse the older version of the repository
-("Update is older than current version")
-and stays on the alpha until the next plain version is published.
+("Update is older than current version") and stays on the alpha until the next plain version is published.
 
 ## Default release path
 
@@ -152,8 +151,7 @@ at `https://music-player-flatpak.aquaticat.workers.dev`,
 so a client installs and updates from there.
 The GitHub environment `music-player-flatpak` holds the secrets
 `MUSIC_PLAYER_FLATPAK_WRITE_TOKEN` and `MUSIC_PLAYER_FLATPAK_GPG_PRIVATE_KEY`.
-The job `build-flatpak` also uses that environment to sign the single file's commit and embed the committed
-public key,
+The job `build-flatpak` also uses that environment to sign the single file's commit and embed the committed public key,
 and `publish-flatpak` checks the secret's public halves against that key file before any upload.
 [The Flatpak repository runbook](music-player-flatpak-repository.md) makes,
 restores or rotates them.
@@ -227,7 +225,7 @@ In its first run,
 played a clicked song after 9 ms instead of 19,
 and closed in 39 ms instead of 17,
 which the job refuses.
-**Written by Claude:**
+Written by Claude:
 that stays as it is,
 because closing takes the window off the screen first and then saves.
 
@@ -352,8 +350,7 @@ and fails loudly on:
     The push starts the production workflow.
 
 5.  Watch the run:
-    `gh run list --workflow music-player-release.yml` and
-    `gh run watch <run id> --interval 60`
+    `gh run list --workflow music-player-release.yml` and `gh run watch <run id> --interval 60`
     ([why a minute](../troubleshooting/gh-run-watch-asks-for-every-job-and-rate-limit-shows-another-count.md)).
     The `tests` job beside the builds runs the Rust tests of the crates the player is built from,
     through `.github/actions/release-rust-tests`,
@@ -1515,7 +1512,7 @@ The automatic insertion has yet to run on a new production version.
 ### Published Music Player 0.2.0 (2026-12-26T08:58:43-05:00)
 
 The [production workflow][platforms-0200] published [0.2.0][release-0200] from `f160018bb95`.
-**Written by Claude:**
+Written by Claude:
 the coordinating Claude session started the run,
 checked the files and wrote this record.
 
@@ -1566,7 +1563,7 @@ The first alpha of the player,
 [0.2.1-alpha.1][release-021a1],
 came out by the push of its version (`a033c35d17d`,
 [run][platforms-021a1]).
-**Written by Claude:**
+Written by Claude:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1602,7 +1599,7 @@ because the player's repository still serves 0.2.0.
 [0.2.1-alpha.2][release-021a2] came out by the merge of its version (`82226990491`,
 [run][platforms-021a2]),
 32 minutes after the push.
-**Written by Claude:**
+Written by Claude:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1645,7 +1642,7 @@ its packaging and the release workflow are those of the first alpha.
 [0.2.1-alpha.3][release-021a3] came out by the merge of its version (`1be360180f6`,
 [run][platforms-021a3]),
 33 minutes after the push.
-**Written by Claude:**
+Written by Claude:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 
@@ -1689,7 +1686,7 @@ its packaging and the release workflow are those of the first alpha.
 [0.2.1-alpha.4][release-021a4] came out by the merge of its version (`d0683413d8f`,
 [run][platforms-021a4]),
 36 minutes after the push.
-**Written by Claude:**
+Written by Claude:
 the coordinating Claude session started it under the owner's standing permission for alphas,
 checked the files and wrote this record.
 

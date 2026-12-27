@@ -52,10 +52,10 @@ The **Relaunch** action restarts every Helium window.
 
 Record the current values of these entries if the previous configuration must be restorable:
 
-- **Vulkan**
-- **Skia Graphite**
-- **Hardware-accelerated video decode**
-- **Force enable WebGPU interop**
+- Vulkan
+- Skia Graphite
+- Hardware-accelerated video decode
+- Force enable WebGPU interop
 
 ## Steps
 
@@ -164,14 +164,14 @@ Only restore it when reproducing the failure.
 
 The diagnosed profile started with these values:
 
-- **Vulkan**:
-   **Enabled**
-- **Skia Graphite**:
-   **Enabled**
-- **Hardware-accelerated video decode**:
-   **Disabled**
-- **Force enable WebGPU interop**:
-   **Default**
+- Vulkan:
+   Enabled
+- Skia Graphite:
+   Enabled
+- Hardware-accelerated video decode:
+   Disabled
+- Force enable WebGPU interop:
+   Default
 
 For each entry,
 open its URL from the **Steps** section,
