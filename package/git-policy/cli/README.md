@@ -443,6 +443,9 @@ run the real Git unchanged.
    and computes the merge from Git objects,
   and a saved merge whose index write meets a brief live Git lock looks again once and finishes,
   while a lock that stays leaves the merge whole on its side ref and the command goes on,
+  and a merge's install leaves a marker beside its record before its first write,
+  so a merged file over the branch's old entry counts as that install's work only while the marker stands,
+  while a record left by 0.6.1-alpha.148 is judged as that release judged it,
    commits it with the parents,
   message and signing native Git would use,
    and lets Git's own fast-forward update move the checkout to it.
