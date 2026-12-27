@@ -184,9 +184,7 @@ impl<F: Drive> Drive for TakingTurns<F> {
         offset: u64,
         into: &mut [u8],
     ) -> std::io::Result<usize> {
-        self.turns.begin_read(&mut self.held);
-        let result = self.file.read_at(offset, into);
-        self.turns.end_read(&self.held);
-        return result;
+        let _turn = self.turns.take();
+        return self.file.read_at(offset, into);
     }
 }
