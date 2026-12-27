@@ -21,16 +21,15 @@ use super::super::the_destruction_plan_a_control_plants::{
 use super::{
     Fixture,
     guest,
+    output_of_the_started_child,
 };
-use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
+use git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::plans_folder;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_property_names::DESIRED_STATE_PROPERTY;
-use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::{
-    HeadWord,
-    PlanAttempt,
-    PlanSnapshot,
-    SnapshotOutcome,
-};
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::HeadWord;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use std::os::unix::process::ExitStatusExt as _;
 use std::path::PathBuf;
+use std::process::Output;
 
 /// One add mounted,
 /// then unmounted with a person's file under the bare slot folder.
@@ -49,6 +48,40 @@ fn an_unmounted_clone_with_a_file(name: &str) -> (Fixture, PathBuf, PathBuf) {
     let kept_file: PathBuf = slot.join("notes.txt");
     std::fs::write(kept_file.as_path(), b"keep these words").expect("a person's file");
     return (fixture, slot, kept_file);
+}
+
+/// Run one wrapper command with a real handler until the switch kills it at `point`.
+fn a_wrapper_killed_at(
+    fixture: &Fixture,
+    point: &str,
+    arguments: &[&str],
+) -> Output {
+    let mut command: std::process::Command =
+        fixture.wrapper_command_at(fixture.root.as_path(), arguments);
+    command.env("CLI_GIT_TEST_ONLY_ZFS_REMOVAL_DIES_AT", point);
+    let child = spawn_owned(&mut command).expect("the wrapper command starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let killed: Output = output_of_the_started_child(child);
+    assert_eq!(
+        killed.status.signal(),
+        Some(libc::SIGKILL),
+        "the removal is killed at {point}: {}",
+        String::from_utf8_lossy(killed.stderr.as_slice())
+    );
+    return killed;
+}
+
+/// The plan file the real removal wrote for one slot.
+fn the_real_plan_path(
+    fixture: &Fixture,
+    record: &git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_record::BindingRecord,
+) -> PathBuf {
+    return plans_folder(fixture.common().as_path()).join(
+        record
+            .clone_guid
+            .expect("the binding names its clone GUID")
+            .file_name(),
+    );
 }
 
 /// The one kept folder the message names under the checkout's trash parent.
@@ -119,48 +152,30 @@ fn a_removal_killed_after_its_first_snapshot_finishes_by_the_plain_repeat() {
     let snapshot: String = format!("{clone}@first");
     let made = fixture.zfs(&["snapshot", snapshot.as_str()]);
     assert!(made.status.success(), "the clone's snapshot is made");
-    let snapshot_guid = fixture.zfs_value("guid", snapshot.as_str());
-    let snapshot_txg = fixture.zfs_value("createtxg", snapshot.as_str());
     assert!(fixture.unmount(name), "the fixture unmounts the clone");
     let record = fixture.binding(name).expect("the add wrote its binding");
-    let plan = APlanAControlPlants {
-        clone: ACloneAPlanNames {
-            clone_dataset: record.clone_dataset.clone(),
-            clone_guid: record.clone_guid.expect("the binding names its clone GUID"),
-            clone_createtxg: record
-                .clone_createtxg
-                .expect("the binding names its creation group"),
-            origin_dataset: record
-                .origin_dataset
-                .clone()
-                .expect("the binding names its origin"),
-            origin_snapshot: record.origin_snapshot.clone(),
-            ..ACloneAPlanNames::a_fixture_clone(
-                fixture.common().as_path(),
-                record.clone_dataset.as_str(),
-                record.clone_guid.expect("the binding names its clone GUID"),
-            )
-        },
-        head: HeadWord::Present,
-        attempts: vec![PlanAttempt {
-            snapshot: PlanSnapshot {
-                name: snapshot,
-                guid: DatasetGuid::parse(snapshot_guid.as_str())
-                    .expect("the snapshot GUID is canonical"),
-                createtxg: snapshot_txg.parse().expect("the txg is a number"),
-            },
-            attempt: 0,
-            outcome: SnapshotOutcome::Destroyed,
-            errno: None,
-        }],
-    };
-    let _plan_path: PathBuf = plant(&plan);
-    let unmount_request: String =
-        format!("{DESIRED_STATE_PROPERTY}=v1:0a1b2c3d4e5f60718293a4b5c6d7e8f9:unmount");
-    let set = fixture.zfs(&["set", unmount_request.as_str(), clone.as_str()]);
+    let _killed = a_wrapper_killed_at(
+        &fixture,
+        "after-first-snapshot",
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("a text path"),
+        ],
+    );
+    let plan_path: PathBuf = the_real_plan_path(&fixture, &record);
+    let plan_text: String =
+        std::fs::read_to_string(plan_path.as_path()).expect("the real removal wrote its plan");
+    assert!(plan_text.contains("head=present\n"), "{plan_text}");
+    assert!(plan_text.contains(snapshot.as_str()), "{plan_text}");
     assert!(
-        set.status.success(),
-        "the standing request is the plan's unmount"
+        fixture.dataset_stands(clone.as_str()),
+        "the killed removal left the clone standing"
+    );
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the killed removal left the clone unmounted"
     );
     let removed = fixture.run_wrapper_at_with_handler(
         fixture.root.as_path(),
@@ -294,12 +309,13 @@ fn a_removal_refusing_after_moving_files_aside_names_the_kept_folder() {
 }
 
 /// What:
-///  A removal whose standing plan has the given head,
-///  whose clone the pool no longer has,
+///  A removal whose real plan has the given head after the pool destroyed the clone,
+///  and no dataset stands,
 ///  finishes without force and takes the slot,
 ///  the registration and the records with it.
 /// Why:
-///  A run killed after the pool destroyed the clone and before the plan says gone leaves no request on the clone,
+///  A run killed after the pool destroyed the clone and before the plan says gone leaves the plan's head as requested;
+///  the unknown head is the one word changed on that same real plan,
 ///  so the removal proves the clone gone from the pool and resumes instead of refusing as unmounted.
 fn a_removal_of_a_plan_whose_clone_is_gone_finishes(
     name: &str,
@@ -317,33 +333,30 @@ fn a_removal_of_a_plan_whose_clone_is_gone_finishes(
     let record = fixture.binding(name).expect("the add wrote its binding");
     let clone: String = fixture.clone(name);
     assert!(fixture.unmount(name), "the fixture unmounts the clone");
-    let destroyed = fixture.zfs(&["destroy", "-r", clone.as_str()]);
-    assert!(
-        destroyed.status.success(),
-        "the pool destroys the clone: {}",
-        String::from_utf8_lossy(destroyed.stderr.as_slice())
-    );
-    let plan = APlanAControlPlants {
-        clone: ACloneAPlanNames {
-            clone_createtxg: record
-                .clone_createtxg
-                .expect("the binding names its creation group"),
-            origin_dataset: record
-                .origin_dataset
-                .clone()
-                .expect("the binding names its origin"),
-            origin_snapshot: record.origin_snapshot.clone(),
-            ..ACloneAPlanNames::a_fixture_clone(
-                fixture.common().as_path(),
-                record.clone_dataset.as_str(),
-                record.clone_guid.expect("the binding names its clone GUID"),
-            )
-        },
-        head,
-        attempts: Vec::new(),
-    };
-    let _plan_path: PathBuf = plant(&plan);
     let slot: PathBuf = fixture.slot(name);
+    let _killed = a_wrapper_killed_at(
+        &fixture,
+        "after-head-destroy",
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("a text path"),
+        ],
+    );
+    assert!(
+        !fixture.dataset_stands(clone.as_str()),
+        "the pool destroyed the clone"
+    );
+    let plan_path: PathBuf = the_real_plan_path(&fixture, &record);
+    let plan_text: String =
+        std::fs::read_to_string(plan_path.as_path()).expect("the real removal wrote its plan");
+    assert!(plan_text.contains("head=requested\n"), "{plan_text}");
+    if head == HeadWord::Unknown {
+        let changed: String = plan_text.replacen("head=requested\n", "head=unknown\n", 1);
+        assert_ne!(changed, plan_text);
+        std::fs::write(plan_path.as_path(), changed).expect("the plan's head word changes");
+    }
     let removed = fixture.run_wrapper_at_with_handler(
         fixture.root.as_path(),
         &[
