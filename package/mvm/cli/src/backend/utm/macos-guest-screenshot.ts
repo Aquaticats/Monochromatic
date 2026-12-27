@@ -231,9 +231,14 @@ rm -f -- ${posixQuote(request,)} ${posixQuote(done,)} ${posixQuote(failed,)} ${p
     throw new Error(`macOS machine ${name} (UTM ${identifier}) on host ${alias} did not answer a picture request within ${String(waitMs,)} ms; its helper runs but wrote no picture, so no file was written`,);
   }
   /**
-   Trimmed standard error of the host call, or its absence named.
+   Trimmed standard error of the host call.
    */
-  const stderr = answer.stderr.trim() || 'none';
+  const trimmedStderr = answer.stderr
+    .trim();
+  /**
+   Trimmed standard error, or its absence named.
+   */
+  const stderr = trimmedStderr || 'none';
   throw new Error(`macOS machine ${name} (UTM ${identifier}) on host ${alias} gave no screen picture: the Mac answered "${printed.slice(
     0,
     REPLY_EXCERPT_CHARS,

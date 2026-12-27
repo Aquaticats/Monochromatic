@@ -66,24 +66,11 @@ await appendFile(
 );
 
 /**
- Answers one screenshot request in an attempt folder as the real helper's timer
- does: reads the request, removes it, and writes the picture and marker or the
- failure marker from the stand-in's mode.
+ Reads the stand-in's screenshot mode from its state file.
 
- @param folder - attempt folder holding the request
+ @returns the mode word, or `ok` when the file is absent
  */
-async function answerScreenshotRequest(folder: string,): Promise<void> {
-  /**
-   Request file the helper watches for.
-   */
-  const request = join(folder, 'screenshot.request',);
-  if (!await stands(request,))
-    return;
-  await unlink(request,);
-  /**
-   Mode naming what the picture request answers.
-   */
-  let mode = 'ok';
+async function screenshotMode(): Promise<string> {
   try {
     /**
      Mode file text.
@@ -95,12 +82,37 @@ async function answerScreenshotRequest(folder: string,): Promise<void> {
       ),
       'utf8',
     );
-    mode = text.trim();
+    return text.trim();
   }
   catch (error: unknown) {
     if (!Error.isError(error,))
       throw error;
+    return 'ok';
   }
+}
+
+/**
+ Answers one screenshot request in an attempt folder as the real helper's timer
+ does: reads the request, removes it, and writes the picture and marker or the
+ failure marker from the stand-in's mode.
+
+ @param folder - attempt folder holding the request
+ */
+async function answerScreenshotRequest(folder: string,): Promise<void> {
+  /**
+   Request file the helper watches for.
+   */
+  const request = join(
+    folder,
+    'screenshot.request',
+  );
+  if (!await stands(request,))
+    return;
+  await unlink(request,);
+  /**
+   Mode naming what the picture request answers.
+   */
+  const mode = await screenshotMode();
   if (mode === 'silent')
     return;
   if (mode === 'failed') {

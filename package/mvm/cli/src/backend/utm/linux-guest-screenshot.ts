@@ -181,13 +181,19 @@ export async function saveLinuxGuestScreenshot({
   /**
    Trimmed standard error of the guest command.
    */
-  const stderr = result.stderr.trim();
+  const stderr = result.stderr
+    .trim();
   /**
    Trimmed standard output of the guest command.
    */
-  const stdout = result.stdout.trim();
+  const stdout = result.stdout
+    .trim();
   if (result.exitCode !== 0) {
-    throw new Error(`reading the screen of Linux machine ${name} (UTM ${identifier}) on host ${alias} failed with status ${String(result.exitCode,)}: ${stderr || stdout || 'no output'}`,);
+    /**
+     What the guest printed as its reason, or its absence named.
+     */
+    const reason = stderr || stdout || 'no output';
+    throw new Error(`reading the screen of Linux machine ${name} (UTM ${identifier}) on host ${alias} failed with status ${String(result.exitCode,)}: ${reason}`,);
   }
   if (kind === 'NOFB') {
     throw new Error(`Linux machine ${name} (UTM ${identifier}) on host ${alias} has no display to picture, so use its serial console with mvm exec ${name} -- <command> instead; no file was written`,);
