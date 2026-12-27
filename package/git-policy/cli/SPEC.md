@@ -6338,12 +6338,8 @@ What its answers mean for a person:
   A skip is not a pass:
   nothing was proved about the account's namespaces,
   and the person sees that in the line.
-  `doctor` reports the same skip without running an add:
-  the call,
-  the number it answered,
-  the three settings,
-  the reason the kernel answers there,
-  and what the person can do about it
+  `doctor` reports the same skip without running an add;
+  [Doctor](#doctor) lists the four lines it prints
   (`src/making_and_mounting_a_worktree_clone/the_account_companion_of_the_zfs_add/`).
 - Every other answer refuses that add's managed attach and prints one line:
   `managed add refused: the account companion's <step> failed: <what failed>;
