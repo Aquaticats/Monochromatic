@@ -57,6 +57,13 @@ use crate::duplicating::{
     put_away,
     spare,
 };
+/// What a graph is called.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { titleOf } from './graph_names.ts';
+/// ```
+use crate::graph_names::title_of;
 /// Merging graphs and taking them apart.
 ///
 /// In TS you'd write (pseudocode):
@@ -85,6 +92,13 @@ use crate::what_fits_together::{
     why_not_add_up,
     why_not_merge,
 };
+/// The sentence about hidden graphs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { putAwayText } from './words_for_hidden_graphs.ts';
+/// ```
+use crate::words_for_hidden_graphs::put_away_text;
 /// What:
 ///     `HashSet` remembers which values it holds,
 ///     each one once,
@@ -151,29 +165,6 @@ fn shared<T: PartialEq + Copy>(values: &[T]) -> Option<T> {
         }
     }
     return Some(first);
-}
-
-/// What:
-///     How many graphs were hidden and how many copies removed,
-///     in words.
-fn put_away_text(
-    hidden: usize,
-    removed: usize,
-) -> String {
-    let graphs: String = match hidden {
-        1 => "Graph hidden".to_string(),
-        _ => format!("{hidden} graphs hidden"),
-    };
-    let copies: String = match removed {
-        1 => "Copy removed".to_string(),
-        _ => format!("{removed} copies removed"),
-    };
-    return match (hidden, removed) {
-        (_, 0) => graphs,
-        (0, _) => copies,
-        // The second half of a sentence starts with a small letter.
-        _ => format!("{graphs}, {}", copies.to_lowercase()),
-    };
 }
 
 /// What the menu does to the page.
@@ -397,9 +388,19 @@ impl Page {
         let ids: Vec<i32> = self.selected();
         let old: Arrangement = self.arrangement.clone();
         // Copies are gone, and the others are only hidden.
-        let removed: usize = spare(&old, &ids).len();
+        let copies: Vec<i32> = spare(&old, &ids);
+        let mut hidden: Vec<String> = Vec::new();
+        let mut removed: Vec<String> = Vec::new();
+        for graph in &old.graphs {
+            let title: String = title_of(&drawn_lines(graph, &self.known), &self.known);
+            if copies.contains(&graph.id) {
+                removed.push(title);
+            } else if ids.contains(&graph.id) {
+                hidden.push(title);
+            }
+        }
         put_away(&mut self.arrangement, &ids);
-        self.remember_and_tell(old, put_away_text(ids.len() - removed, removed));
+        self.remember_and_tell(old, put_away_text(&hidden, &removed));
     }
 
     /// The graphs that were put away and whose lines are there.

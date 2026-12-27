@@ -55,25 +55,28 @@ fn bound(limit: Duration) -> Bound {
 fn a_child_that_outlives_its_bound_is_stopped_and_named() {
     let directory = crate::test_scratch::scratch();
     let marker = directory.path().join("started");
-    let started = Instant::now();
+    let finished = directory.path().join("payload-finished");
     let pid_file = directory.path().join("payload-pid");
-    // The payload lives far longer than any bound the retries reach, so a run that ends is ended by its bound.
-    let script: String = format!(
-        "echo $$ > {}; : > {}; exec sleep 600",
-        pid_file.display(),
-        marker.display()
-    );
 
     // An attempt whose bound ended before the payload wrote its marker is repeated with a longer one (the bound counts scope startup).
     let (result, limit, judged) = crate::cgroup_test_support::run_until_the_payload_started(
         Duration::from_secs(2),
         &|| {
             let _ = std::fs::remove_file(&marker);
+            let _ = std::fs::remove_file(&finished);
         },
         &|| {
             return marker.exists();
         },
         &mut |limit| {
+            // The payload writes `finished` only after a fallback longer than its bound, so `finished` absent when the call returns proves the child was stopped at its bound and not waited for.
+            let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
+            let script: String = format!(
+                "echo $$ > {pid}; : > {marker}; i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}",
+                pid = pid_file.display(),
+                marker = marker.display(),
+                finished = finished.display(),
+            );
             return output_within(
                 Command::new("sh").args(["-c", &script]),
                 None,
@@ -88,12 +91,15 @@ fn a_child_that_outlives_its_bound_is_stopped_and_named() {
         !crate::contain_counterexample_tests::is_running(pid_in(&pid_file)),
         "the payload still runs after the run returned at its bound"
     );
-    // With the first bound the child (five seconds) is stopped at the bound and not waited for.
+    // The judged run ended at its bound, and the payload's own end was still to come: it was stopped at the bound and not waited for.
     assert!(
-        judged >= limit && judged < limit + crate::bounded_run::QUIESCE_BOUND * 2,
-        "the judged run ended after {judged:?}, not at its bound of {limit:?}; the child was waited for or the bound was overshot"
+        judged >= limit,
+        "the judged run ended after {judged:?}, before its bound of {limit:?}"
     );
-    let _ = started;
+    assert!(
+        !finished.exists(),
+        "the judged run waited for the payload to end by itself: {finished:?} appeared"
+    );
     assert!(
         marker.exists(),
         "the payload never started, so the bound was not the command's lifetime"
@@ -141,27 +147,44 @@ fn a_child_that_finishes_returns_its_output() {
 /// A grandchild that keeps the pipes open after the child exited does not hold the caller.
 #[test]
 fn a_grandchild_that_keeps_the_pipes_open_does_not_hold_the_caller() {
-    let started = Instant::now();
+    let directory = crate::test_scratch::scratch();
+    let release: std::path::PathBuf = directory.path().join("release");
+    let finished: std::path::PathBuf = directory.path().join("finished");
+    let pid_file: std::path::PathBuf = directory.path().join("grandchild-pid");
+    let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
+    let script: String = format!(
+        "(i=0; while [ ! -e {release} ] && [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}) & echo $! > {pid}; echo done",
+        release = release.display(),
+        finished = finished.display(),
+        pid = pid_file.display(),
+        looks = looks,
+    );
 
     // `None`: the present or the absent value of an `Option`.
     // Borrow `&bound`: lends the value without copying or giving it away.
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     let output = output_within(
-        Command::new("sh").args(["-c", "sleep 5 & echo done"]),
+        Command::new("sh").args(["-c", &script]),
         None,
         &bound(Duration::from_secs(10)),
     )
     .expect("runs");
 
-    // Macro `assert!`: builds or prints text (or a list) from a template.
+    // The gate stayed closed and the grandchild still held the pipes when the caller returned: the caller did not wait for them.
     assert!(
-        started.elapsed() < Duration::from_secs(3),
-        "{:?}",
-        started.elapsed()
+        !release.exists() && !finished.exists(),
+        "the caller waited for the grandchild to end: {release:?} or {finished:?} appeared"
     );
     // Borrow `&output.stdout`: lends the value without copying or giving it away.
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "done");
+    let pid: i32 = pid_in(&pid_file);
+    if crate::contain_counterexample_tests::is_running(pid) {
+        crate::contain_counterexample_tests::stop_quietly(pid);
+        let _ = crate::cgroup_test_support::wait_up_to(Duration::from_secs(10), &|| {
+            return !crate::contain_counterexample_tests::is_running(pid);
+        });
+    }
 }
 
 /// Output larger than a pipe buffer does not deadlock,
@@ -320,8 +343,7 @@ fn a_descendant_is_stopped_with_its_parent_at_the_bound() {
     let (workspace, transaction) = delegated_transaction();
     let directory = crate::test_scratch::scratch();
     let pid_file = directory.path().join("pid");
-    // Macro `format!`: builds or prints text (or a list) from a template.
-    let script = format!("sleep 30 & echo $! > {}; sleep 30", pid_file.display());
+    let finished = directory.path().join("descendant-finished");
 
     // `None`: the present or the absent value of an `Option`.
     // Borrow `&script`: lends the value without copying or giving it away.
@@ -331,6 +353,7 @@ fn a_descendant_is_stopped_with_its_parent_at_the_bound() {
         Duration::from_millis(400),
         &|| {
             let _ = std::fs::remove_file(&pid_file);
+            let _ = std::fs::remove_file(&finished);
         },
         &|| {
             return std::fs::read_to_string(&pid_file).is_ok_and(|text| {
@@ -338,6 +361,13 @@ fn a_descendant_is_stopped_with_its_parent_at_the_bound() {
             });
         },
         &mut |limit| {
+            let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
+            // The descendant touches `finished` only after a fallback longer than the bound; absent at return means it was stopped at the bound.
+            let script = format!(
+                "(i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}) & echo $! > {pid}; i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done",
+                pid = pid_file.display(),
+                finished = finished.display(),
+            );
             return output_within(
                 Command::new("sh").args(["-c", &script]),
                 None,
@@ -349,8 +379,12 @@ fn a_descendant_is_stopped_with_its_parent_at_the_bound() {
     // Macro `assert!`: builds or prints text (or a list) from a template.
     assert!(result.is_err());
     assert!(
-        judged >= limit && judged < limit + crate::bounded_run::QUIESCE_BOUND * 2,
-        "the judged run ended after {judged:?}, not at its bound of {limit:?}"
+        judged >= limit,
+        "the judged run ended after {judged:?}, before its bound of {limit:?}"
+    );
+    assert!(
+        !finished.exists(),
+        "the judged run waited for the descendant to end by itself: {finished:?} appeared"
     );
     // Borrow `&pid_file`: lends the value without copying or giving it away.
     // Macro `assert!`: builds or prints text (or a list) from a template.
@@ -424,30 +458,37 @@ fn a_descendant_in_another_session_that_holds_the_pipes_is_stopped_and_the_outpu
     let (workspace, transaction) = delegated_transaction();
     let directory = crate::test_scratch::scratch();
     let pid_file = directory.path().join("pid");
+    let release = directory.path().join("release");
+    let finished = directory.path().join("finished");
     let limit: Duration = Duration::from_secs(10);
-    let lifetime: u64 = limit.as_secs() * 4;
-    // The descendant writes its pid, and the direct program waits (with a cap of its own) for that file before it ends.
+    let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
+    let looks_of_the_handshake: u128 =
+        crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 10;
+    // The descendant writes its pid, holds the pipes until a release the test never gives before the answer, and touches `finished` only after a fallback longer than the bound.
     let script = format!(
-        "setsid sh -c 'echo $$ > {pid}.part; mv {pid}.part {pid}; exec sleep {lifetime}' & i=0; while [ ! -s {pid} ] && [ $i -lt 500 ]; do sleep 0.01; i=$((i+1)); done; echo started",
-        pid = pid_file.display()
+        "setsid sh -c 'echo $$ > {pid}.part; mv {pid}.part {pid}; i=0; while [ ! -e {release} ] && [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}' & i=0; while [ ! -s {pid} ] && [ $i -lt {looks_of_the_handshake} ]; do sleep 0.01; i=$((i+1)); done; echo started",
+        pid = pid_file.display(),
+        release = release.display(),
+        finished = finished.display(),
+        looks = looks,
+        looks_of_the_handshake = looks_of_the_handshake,
     );
 
-    let started = Instant::now();
     let result = output_within(
         Command::new("sh").args(["-c", &script]),
         None,
         &bound(limit),
     );
-    let elapsed: Duration = started.elapsed();
 
     let output = result.expect("the holder of the pipe was stopped, so the output is complete");
     assert!(
         pid_file.exists(),
         "the descendant was not established before the direct program ended"
     );
+    // The release was never given and the descendant's own end was not reached: the answer did not come from waiting for the holder of the pipes.
     assert!(
-        elapsed < limit,
-        "the call answered after {elapsed:?}, not within its bound {limit:?}: it waited for the holder of the pipes"
+        !release.exists() && !finished.exists(),
+        "the call waited for the holder of the pipes to end by itself"
     );
     assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "started");
     assert!(
@@ -519,13 +560,14 @@ fn a_scope_that_starts_slower_than_the_first_bound_is_retried_with_a_longer_boun
         ..crate::control_group::RouteSettings::default()
     }));
     let pid_file = directory.path().join("pid");
-    let script = format!("sleep 30 & echo $! > {}; sleep 30", pid_file.display());
+    let finished = directory.path().join("finished");
     let attempts: std::cell::Cell<u32> = std::cell::Cell::new(0);
 
     let (result, limit, judged) = crate::cgroup_test_support::run_until_the_payload_started(
         Duration::from_millis(400),
         &|| {
             let _ = std::fs::remove_file(&pid_file);
+            let _ = std::fs::remove_file(&finished);
         },
         &|| {
             return std::fs::read_to_string(&pid_file).is_ok_and(|text| {
@@ -534,6 +576,12 @@ fn a_scope_that_starts_slower_than_the_first_bound_is_retried_with_a_longer_boun
         },
         &mut |limit| {
             attempts.set(attempts.get() + 1);
+            let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
+            let script = format!(
+                "(i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}) & echo $! > {pid}; i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done",
+                pid = pid_file.display(),
+                finished = finished.display(),
+            );
             return output_within(
                 Command::new("sh").args(["-c", &script]),
                 None,
@@ -556,11 +604,14 @@ fn a_scope_that_starts_slower_than_the_first_bound_is_retried_with_a_longer_boun
         matches!(result, Err(RunError::TimedOut { .. })),
         "the judged run did not end at its bound: {result:?}"
     );
-    // Sixth pass, group 9: the judged attempt itself ended at its enlarged bound (a run that waited for the shell and its sleeps to end
-    // would also be a timeout, but it would take as long as they live).
+    // Sixth pass, group 9: the judged attempt itself ended at its enlarged bound; the shell's own end was still to come, so the run did not wait for it.
     assert!(
-        judged >= limit && judged < limit + crate::bounded_run::QUIESCE_BOUND * 2,
-        "the judged run ended after {judged:?}, not at its bound of {limit:?}"
+        judged >= limit,
+        "the judged run ended after {judged:?}, before its bound of {limit:?}"
+    );
+    assert!(
+        !finished.exists(),
+        "the judged run waited for the shell and its sleeps to end by themselves: {finished:?} appeared"
     );
     assert!(gone_soon(pid_in(&pid_file)), "the descendant still runs");
     drop(transaction);
@@ -700,22 +751,30 @@ fn a_working_child_outlives_its_quiet_window_and_answers() {
 /// and a person reading that stop must be told it was not a hang.
 #[test]
 fn a_working_child_stops_at_the_ceiling_and_says_so() {
+    let directory = crate::test_scratch::scratch();
+    let finished: std::path::PathBuf = directory.path().join("finished");
     let ceiling: Duration = Duration::from_secs(1);
     let bound: Bound = bound(ceiling);
     let started: Instant = Instant::now();
+    // The child writes `finished` only after it would have ended by itself, so absent at the return means the ceiling stopped it.
+    let script: String = format!(
+        "i=0; while [ $i -lt 100 ]; do printf x >&2; sleep 0.1; i=$((i+1)); done; : > {}",
+        finished.display()
+    );
     let result = output_within_until_no_sign_of_work(
-        Command::new("sh").args([
-            "-c",
-            "i=0; while [ $i -lt 100 ]; do printf x >&2; sleep 0.1; i=$((i+1)); done",
-        ]),
+        Command::new("sh").args(["-c", &script]),
         None,
         &bound,
         THE_QUIET_WINDOW_OF_A_WORKING_CHILD,
     );
     let elapsed: Duration = started.elapsed();
     assert!(
-        elapsed >= ceiling && elapsed < Duration::from_secs(4),
-        "the working child was not stopped at its ceiling of {ceiling:?}: {elapsed:?}"
+        elapsed >= ceiling,
+        "the working child was stopped before its ceiling of {ceiling:?}: {elapsed:?}"
+    );
+    assert!(
+        !finished.exists(),
+        "the call waited for the working child to end by itself: {finished:?} appeared"
     );
     let message: String = result
         .expect_err("the ceiling ends a working child")

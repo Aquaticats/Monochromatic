@@ -728,7 +728,7 @@ fn two_folders_of_the_same_name_queued_together_are_both_tried() {
     assert!(!service.report_folder_locks(folder.clone(), rows.clone()));
     assert!(!service.report_folder_locks(folder, stale));
     drop(release);
-    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while !service.is_cache_open() && std::time::Instant::now() < deadline {
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
@@ -836,7 +836,7 @@ fn the_end_of_a_walk_waits_for_the_folders_it_reported() {
             } else {
                 service.walk_ended(UNIT.to_owned());
             }
-            let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+            let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
             while service.queued_reads_for_test() == 0 {
                 assert!(
                     std::time::Instant::now() < deadline,

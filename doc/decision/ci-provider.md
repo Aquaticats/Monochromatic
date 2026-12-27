@@ -117,6 +117,14 @@ at which the month's units last between eleven and twelve days.
 A unit beyond the plan costs $0.0015
 ([Namespace's prices](https://namespace.so/pricing)),
 so a month of such days would cost about $610 more.
+Usage beyond the plan is charged,
+and the page names no limit that would stop the machines
+([what happens beyond the plan](https://namespace.so/docs/workspaces/billing-and-limits#what-if-i-go-over-my-plan-limits)).
+The owner,
+on 2026-12-26:
+"The plan includes a lot of cache storage."
+So the size of a cache volume is no reason to make one smaller.
+Namespace also [sponsors the CI of open-source projects](https://namespace.so/oss) that apply for it.
 It was a day of many landings,
 and most Rust jobs of its last hours found an empty cache,
 which makes one take 300 units in place of 50;

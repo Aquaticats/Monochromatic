@@ -186,7 +186,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use crate::linux::recording_server::PrivateBus;
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 // What: the fallback notification opens, is replaced in place and is closed over a real private bus.
 // Why: these are the zbus 6 calls (`Proxy::new`, `call`, `DBusProxy`) the indicator makes, run through `block_on`;

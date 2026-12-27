@@ -351,15 +351,26 @@ fn a_message_says_what_became_of_the_graphs() {
     page.select_all();
     page.duplicate_selected();
     page.put_selected_away();
-    assert_eq!(page.message(), Some("Copy removed"));
+    // One graph is called by its title, so the message for the next one is another one.
+    let title: String = line("chip 0", "one", Unit::Celsius, 0).first_graph.title;
+    assert_eq!(
+        page.message(),
+        Some(format!("Copy of {title} removed").as_str())
+    );
     page.duplicate_selected();
     page.select_all();
     page.put_selected_away();
-    assert_eq!(page.message(), Some("Graph hidden"));
+    assert_eq!(page.message(), Some(format!("{title} hidden").as_str()));
     // What was let go of is still there to undo.
     page.forget_the_message();
     assert_eq!(page.message(), None);
     assert!(page.can_undo());
     page.start_over();
     assert_eq!(page.message(), Some("Layout reset"));
+    // The graph is there again, and so is a copy of it: one of the two is only hidden.
+    page.select_all();
+    page.duplicate_selected();
+    page.select_all();
+    page.put_selected_away();
+    assert_eq!(page.message(), Some("1 graph hidden, 1 copy removed"));
 }

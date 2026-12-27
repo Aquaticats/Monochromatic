@@ -45,7 +45,7 @@ const SEVERAL: usize = 8;
 const WATCH: Duration = Duration::from_millis(100);
 
 /// How long a test waits for something that has to come.
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// Songs that are read one after another,
 /// as at a song change.

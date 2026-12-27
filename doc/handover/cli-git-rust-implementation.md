@@ -78,14 +78,20 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   the kernel can empty the scope before the stop first looks,
   so the fault the test plants in the inspection was not always reached.
   Watch some push runs of `main` that contain the mend.
-  Its other tests that judged by the clock now prove an order,
-  and arguments reach the program unchanged on every systemd (task 309,
-  `fix/cargo-shadow-tests-prove-an-order-and-not-a-duration`):
-  read,
-  and landing by itself when nothing is red only in the new state.
-  A test of the namespaced Cargo failed once at GitHub without saying why (task 311,
-  `fix/cargo-shadow-a-failed-namespaced-cargo-says-why`);
-  its author looks for the cause since 21:44 on 2026-12-26.
+  Its other tests that judged by the clock prove an order,
+  and arguments reach the program unchanged on every systemd,
+  on `main` since 2026-12-26 22:12 (task 309,
+  `7a3a5676c97`):
+  on systemd 255 a dollar sign in an argument was doubled,
+  which made 144 of its tests fail on a machine set up as GitHub's.
+  A test of the namespaced Cargo failed once at GitHub without saying why (task 311):
+  a hundred repeats on a rented machine set up as GitHub's were green,
+  so the cause is unknown;
+  since 2026-12-26 23:01 (`c45738c797b`) every such failure on `main` prints the program's last lines,
+  and the next red names it.
+  The release `0.1.5-alpha.69` with all of this was started at 23:02
+  (unit `release-cargo-shadow-69-6360`);
+  it is there when `gh release view monochromatic-cargo-shadow-v0.1.5-alpha.69` answers.
 - **`mvm`.**
   `auto` is the combined provider of this computer,
   Beam,
@@ -222,24 +228,68 @@ the others that of 2026-12-25 13:20.
   - files found there are moved aside whole and the worktree is mounted again (task 304,
     `fix/git-policy-cli-files-below-an-unmounted-worktree-are-kept`);
     read and joined.
-- **The branch of the next release** is
-  `fix/git-policy-cli-unmounted-worktrees-patient-removals-and-truthful-adds` (`ad79979a560`):
+- **The branch of the next release** is `fix/git-policy-cli-root-gives-its-reasons-and-is-tested-under-apparmor`:
   the waiting removal,
   the files below an unmounted worktree,
-  and the plain way with its ignored files.
-  Its whole run and its ZFS suite go since 21:37 on 2026-12-26 (units `n149-join-2-6360` and `n149-zfs-2-6360`).
-  To join when green and read:
+  the plain way with its ignored files,
   root's reasons (task 306),
-  the AppArmor suite (task 307) and Git beside an unmounted worktree (task 303).
+  the ZFS suite under the AppArmor rules (task 307) and no Git beside an unmounted worktree (task 303).
+  At `50de296c1a3` its ZFS suite passed with 140 of 140 under those rules,
+  and its whole run had one new red,
+  a rule about how tests start root's half,
+  mended since.
+  A Claude Sonnet reader then found six points
+  (`keep/read-of-the-next-release-149-2026-12-26.md` in this work's scratch folder until the release is out).
+  None is in the installed release in this form.
+  Each is mended by its author on the branch it came from,
+  which first takes the join:
+  - a removal killed after its plan,
+    a mount back by the next Git command and new work there:
+    the next unforced removal destroyed that work
+    (`fix/git-policy-cli-files-below-an-unmounted-worktree-are-kept`,
+    with the refusal that did not say where moved files are).
+    Mended and shown red without its lines;
+    back at its author since 23:00,
+    because a removal cut off while it destroyed would have needed `--force` to finish;
+  - the copy on the plain way refuses for ever when a file already stands:
+    mended,
+    read and joined at 23:07 (`e4ef6112623`);
+  - two commands at once get a false refusal,
+    and files in the bare folder make root refuse without the way out named
+    (`fix/git-policy-cli-no-git-beside-an-unmounted-worktree`).
+    Mended;
+    back at its author since 23:05,
+    because a command beside a removal waited where it was refused at once before,
+    and root's reason was lost.
+    The control of a shell in the bare folder passed without its line,
+    was written again,
+    and runs without its line on a real pool (unit `red-shell-6360`);
+  - the wait did not see a root pass started by ZED:
+    mended on the join (`fb7d85b2f2b`).
+
+  Then:
+  the join,
+  its whole run and ZFS suite,
+  the linter (two top docs without a file each and one loop of folders:
+  `refactor/git-policy-cli-no-loop-between-worktree-folders`,
+  since 23:08),
+  the same reader on the mends,
+  the release,
+  and the owner's touch for root's half.
 - **ZFS suites starve each other at Google** (task 308):
   five at once each held some machines while 128 processors were full,
   and one ran no test in 30 minutes.
   One suite runs for a whole join,
   never one for each branch of it.
-  Its author lets a suite use several providers,
-  end its machines when it is stopped,
-  and hold nothing while it waits
+  Its author makes the archive's machine first,
+  lets `auto` choose the provider,
+  and ends the machines with the suite
   (`feat/zfs-the-add-suite-takes-another-cloud-and-ends-its-machines`).
+  `mvm create --end-with-process` (task 312) ends a machine once its process is gone.
+- **A version with a guard taken out is made only inside a rented machine.**
+  On 2026-12-26 from 22:27 to 22:37 a worktree of task 312 held one for a red proof
+  and used that `mvm` for real:
+  it ended at least seven machines of live runs at Beam.
 - **Held commits** (task 268) go into a release only when the findings of two second reads are mended.
   A commit lands in its order behind an earlier one that waits for a lock,
   and a pull or merge behind it is saved and lands after it,
@@ -247,29 +297,22 @@ the others that of 2026-12-25 13:20.
   ZFS suite 135 of 135.
   Two Claude Sonnet readers found sixteen points on 2026-12-26,
   seven of which can lose work.
-  Five authors mend them since 20:54,
-  each on a branch of its own from that commit;
-  they are joined afterwards and read once more:
-  - what shows that a merge was installed is a marker and no guess from files
-    (on the branch itself).
-    The guess is needed by no control:
-    twenty rounds without it gave the same results;
-  - a saved pull waits,
-    and no command waits for a lock that stays
-    (`fix/git-policy-cli-a-saved-pull-waits-and-no-command-waits-for-a-lock`);
-  - a commit left out of a held batch is told so (task 310,
-    `fix/git-policy-cli-a-commit-left-out-of-a-held-batch-is-told-so`):
-    **alpha.148 has this fault too**.
-    When two commits of one worktree name the same file and their batch is held by a lock,
-    the second is told "made and held" with exit 0 while its change is only in the working file;
-  - two held commits of one file both land
-    (`fix/git-policy-cli-two-held-commits-of-one-file-both-land`).
-    The second is carried with the first as its merge base,
-    decided by Claude because `git commit -- <paths>` records the files as they stand;
-  - a saved merge waits while its branch is locked
-    (`fix/git-policy-cli-a-saved-merge-waits-while-its-branch-is-locked`).
-    One control of the joined branch is red in every run because of it:
-    `a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip`.
+  All are mended but one:
+  the branch holds the marker of an install,
+  the commit left out of a held batch (task 310;
+  **alpha.148 has this fault too**:
+  the second commit of one file is told "made and held" with exit 0
+  while its change is only in the working file),
+  the saved pull and two held commits of one file,
+  joined and read by Claude (`dbea57d243e`).
+  Open:
+  a saved merge beside a held commit that conflicts
+  (`fix/git-policy-cli-a-saved-merge-waits-while-its-branch-is-locked`),
+  whose author makes the whole run on the join of all four.
+  After it:
+  the ZFS suite once,
+  one read of the join,
+  and a release of its own.
 - **Two commands that meet one saved merge together** (task 298) could both leave it to the next command,
   seen once in a whole suite on 2026-12-26 at 15:27;
   nothing is lost.
@@ -504,11 +547,9 @@ the others that of 2026-12-25 13:20.
 - **Reach and change Google's machines without `gcloud`** (task 247).
   On `main`,
   with a test that counts the programs one whole `run-commit` starts.
-  The tunnel of its own gives up right after a machine is made,
-  because Google does not know the new machine for some seconds,
-  and `gcloud` then takes over (ten of ten fallbacks in the logs).
-  `fix/mvm-cli-a-tunnel-asks-again-while-google-does-not-know-the-machine` lets it ask again.
-  Closes after a real run without `gcloud`.
+  Its own tunnel asks again while Google does not know a new machine yet,
+  on `main` since 2026-12-26 22:10 (`addece17b7a`).
+  Closes after some ordinary runs without `gcloud`.
 - **A command at Beam that prints more than Beam passes on** keeps its exit status,
   on `main` since 2026-12-26 16:35 (`b6a455d7443`).
 - **The time of a command at Beam** is on `main`.
@@ -530,15 +571,14 @@ the others that of 2026-12-25 13:20.
   files come back,
   and Ctrl-C leaves nothing);
   it is on `main` since 2026-12-26 15:56 (`c1bbb2714fe`).
-  The dev tools stand in its Linux base
-  (`feat/mvm-cli-dev-tools-in-the-bases-of-the-windows-computer`,
-  read;
-  the tools step of a run went from 24 seconds to none).
-  Before it lands,
-  every bake starts from a fresh Ubuntu image,
-  no longer from the base of the day before.
+  The dev tools stand in its Linux base since 2026-12-26 22:54 (`bdaa7644866`):
+  every bake starts from the Ubuntu image Canonical offers now,
+  takes 467 s beside the runs,
+  and the tools step of a run went from 24 seconds to none.
   Next:
-  `run-commit` in a Windows machine,
+  `run-commit` in a Windows machine
+  (what it needs is looked up on `docs/planning-run-commit-in-a-windows-machine` since 22:57,
+  and the page is read before anybody builds it),
   a kept template for the second run,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
   `auto` knows both computers on `main` since 2026-12-26 18:01 (`7d14c473234`),
@@ -557,12 +597,8 @@ the others that of 2026-12-25 13:20.
   ending 6.4 s.
   `run-commit` in a fresh Linux machine works there
   and is on `main` since 2026-12-26 16:26 (`347c3dcc06b`).
-  The dev tools stand in its Linux base
-  (`feat/mvm-cli-dev-tools-in-the-bases-of-the-mac`,
-  read;
-  a base that is only too old is used while a fresh one is made beside it).
-  Before it lands,
-  the bases of two recipes stand beside each other for their day.
+  The dev tools stand in its Linux base,
+  on `main` since 2026-12-26 23:05 (`838a6eaa0ab`).
   Left:
   the base of the Windows for Arm machine without a click.
   Pictures of a Windows for Arm machine are on `main` since 2026-12-26 13:39 (`c453b37ff54`):

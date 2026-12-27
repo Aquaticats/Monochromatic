@@ -27,6 +27,30 @@ import {
 export type DevToolsSystem = 'cachyos' | 'ubuntu';
 
 /**
+ One processor architecture a recipe's downloads can target.
+
+ @example
+ ```ts
+ const architecture: DevToolsArchitecture = 'arm64';
+ ```
+ */
+export type DevToolsArchitecture = 'arm64' | 'x64';
+
+/**
+ Every architecture the recipe can target; `x64` is the default so every image
+ made before Haswell or Arm existed stays the same byte for byte.
+
+ @example
+ ```ts
+ DEV_TOOLS_ARCHITECTURES.includes('arm64'); // true
+ ```
+ */
+export const DEV_TOOLS_ARCHITECTURES: readonly DevToolsArchitecture[] = [
+  'x64',
+  'arm64',
+];
+
+/**
  Every system the recipe prepares, in the order a refusal lists them.
 
  @example

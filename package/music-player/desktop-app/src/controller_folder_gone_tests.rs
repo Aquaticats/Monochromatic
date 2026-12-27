@@ -233,7 +233,7 @@ impl Rig {
         what: &str,
         done: fn(&Rig) -> bool,
     ) {
-        let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+        let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         while !done(self) {
             assert!(Instant::now() < deadline, "it did not happen: {what}");
             self.controller.poll_folder_presence();
@@ -250,7 +250,7 @@ impl Rig {
         what: &str,
         done: fn(&Rig) -> bool,
     ) {
-        let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+        let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
         while !done(self) {
             assert!(Instant::now() < deadline, "it did not happen: {what}");
             self.controller.poll_music_folder_events();
@@ -786,7 +786,7 @@ fn a_folder_gone_before_its_library_is_opened_stays_gone() {
         std::thread::sleep(Duration::from_millis(5));
     }
     // Then the turns of the engine, in its order.
-    let deadline = Instant::now() + crate::refresh_test_support::HANG_LIMIT;
+    let deadline = Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while !controller.music_folder_start.folder_gone
         || controller.music_folder_start.pending_open.is_some()
         || !controller.folder_questions.is_idle()

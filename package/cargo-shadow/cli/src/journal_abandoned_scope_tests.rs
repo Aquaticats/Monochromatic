@@ -877,7 +877,25 @@ fn show_property(
 fn the_recovery_stops_asking_when_the_whole_step_s_budget_is_gone() {
     let directory = scratch();
     let root = repository();
-    let (program, log) = recording_systemctl(directory.path(), "exec sleep 600");
+    let finished: PathBuf = directory.path().join("the-stalled-stop-ended-by-itself");
+    let fifo: PathBuf = directory.path().join("a-stalled-stop-waits-here");
+    assert!(
+        std::process::Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .expect("mkfifo")
+            .success(),
+        "mkfifo {fifo:?}"
+    );
+    let (program, log) = recording_systemctl(
+        directory.path(),
+        &format!(
+            "exec bash -c 'exec 3<> \"$1\"; read -r -t {hang} -u 3 line; : > \"$2\"' bash '{fifo}' '{finished}'",
+            hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
+            fifo = fifo.display(),
+            finished = finished.display(),
+        ),
+    );
     use_program_for_test(Some(program));
     // Three scopes of one journal, each abandoned by every fact the step reads: recorded and gone, empty, named.
     let mut records: String = String::new();
@@ -904,8 +922,12 @@ fn the_recovery_stops_asking_when_the_whole_step_s_budget_is_gone() {
     use_program_for_test(None);
 
     assert!(
-        took < budget + Duration::from_secs(1),
-        "a recovery step with a budget of {budget:?} held the workspace lock for {took:?}"
+        took >= budget,
+        "a recovery step with a budget of {budget:?} answered in {took:?}, before its budget"
+    );
+    assert!(
+        !finished.exists(),
+        "the recovery waited for the stalled stop to end by itself: {finished:?} appeared"
     );
     assert_eq!(
         calls(&log).len(),

@@ -71,7 +71,7 @@ use std::sync::mpsc;
 use std::thread;
 
 /// Import the one hang limit every test waits under.
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// Build a distinct sorted test key from an index.
 /// What:

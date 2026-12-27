@@ -39,26 +39,14 @@ use std::time::{
     Instant,
 };
 
-/// How long a test waits for something that has to come.
-use crate::time_limits_for_tests::A_HANG;
-
-/// How long a look between two waits is.
-const LOOK: Duration = Duration::from_millis(2);
+/// How long a test waits for something that has to come,
+/// and the wait that gives up at it.
+use monochromatic_waiting_in_tests::{
+    A_HANG,
+    wait_until,
+};
 /// How long a check that nothing more comes watches.
 const QUIET: Duration = Duration::from_millis(50);
-
-/// Waits until `done` answers true;
-/// a test that would hang fails instead.
-fn until(
-    what: &str,
-    mut done: impl FnMut() -> bool,
-) {
-    let start = Instant::now();
-    while !done() {
-        assert!(start.elapsed() < A_HANG, "never saw {what}");
-        std::thread::sleep(LOOK);
-    }
-}
 
 /// Whether any of this process's open files is `path`.
 fn is_open(path: &std::path::Path) -> bool {
@@ -252,7 +240,7 @@ fn the_next_is_held_only_once_the_playing_one_is_whole() {
         }),
         Some(playing_length),
     );
-    until("the playing file waiting for its second piece", || {
+    wait_until("the playing file waiting for its second piece", || {
         return playing_entered.load(Ordering::SeqCst);
     });
     let early_reads = Arc::new(AtomicUsize::new(0));
@@ -278,7 +266,7 @@ fn the_next_is_held_only_once_the_playing_one_is_whole() {
     let (lock, signalled) = &*playing_gate;
     *lock.lock().expect("gate") = true;
     signalled.notify_all();
-    until("the playing file whole", || {
+    wait_until("the playing file whole", || {
         return player.playing_is_whole();
     });
     let next_reads = Arc::new(AtomicUsize::new(0));
@@ -291,7 +279,7 @@ fn the_next_is_held_only_once_the_playing_one_is_whole() {
         }),
         Some(next_length),
     ));
-    until("the next track whole", || {
+    wait_until("the next track whole", || {
         return player.held()[1]
             .as_ref()
             .is_some_and(|kept| return kept.1.is_whole());
@@ -320,7 +308,7 @@ fn a_skip_during_the_fetch_reuses_the_held_next() {
         }),
         Some(playing_length),
     );
-    until("the playing track whole", || {
+    wait_until("the playing track whole", || {
         return player.playing_is_whole();
     });
 
@@ -342,7 +330,7 @@ fn a_skip_during_the_fetch_reuses_the_held_next() {
         }),
         Some(next_length),
     ));
-    until("the next track waiting for its second piece", || {
+    wait_until("the next track waiting for its second piece", || {
         return next_entered.load(Ordering::SeqCst);
     });
     assert_eq!(player.held()[1].as_ref().map(|kept| return kept.0), Some(2));
@@ -391,7 +379,7 @@ fn a_skip_during_the_fetch_reuses_the_held_next() {
         .read_to_end(&mut rest)
         .expect("the rest of the track arrives");
     assert_eq!(rest.len() as u64 + PIECE_BYTES as u64, next_length);
-    until("the next track whole", || return player.playing_is_whole());
+    wait_until("the next track whole", || return player.playing_is_whole());
     let offsets = next_offsets.lock().expect("offsets").clone();
     assert_eq!(
         offsets.iter().filter(|at| return **at == 0).count(),
@@ -422,7 +410,7 @@ fn a_repeat_holds_one_copy_and_a_skip_lets_the_wrong_next_go() {
         }),
         Some(playing_length),
     );
-    until("the playing track whole", || {
+    wait_until("the playing track whole", || {
         return player.playing_is_whole();
     });
 
@@ -437,9 +425,9 @@ fn a_repeat_holds_one_copy_and_a_skip_lets_the_wrong_next_go() {
         }),
         Some(next_length),
     ));
-    until("the next track held", || return player.held()[1].is_some());
+    wait_until("the next track held", || return player.held()[1].is_some());
     let kept_next = player.held()[1].clone().expect("the next track is held");
-    until("the next track whole", || return kept_next.1.is_whole());
+    wait_until("the next track whole", || return kept_next.1.is_whole());
     drop(kept_next);
 
     // Repeat one: the track that follows is the one that plays.
@@ -514,7 +502,7 @@ fn a_repeat_holds_one_copy_and_a_skip_lets_the_wrong_next_go() {
         }),
         Some(wrong_length),
     ));
-    until("the next track held again", || {
+    wait_until("the next track held again", || {
         return player.held()[1].is_some();
     });
     let other_reads = Arc::new(AtomicUsize::new(0));
@@ -547,7 +535,7 @@ fn the_room_is_kept_and_short_memory_lets_the_next_one_go_first() {
         }),
         Some(playing_length),
     );
-    until("the playing track whole", || {
+    wait_until("the playing track whole", || {
         return player.playing_is_whole();
     });
 
@@ -562,8 +550,8 @@ fn the_room_is_kept_and_short_memory_lets_the_next_one_go_first() {
         }),
         Some(big_length),
     ));
-    until("the next track held", || return player.held()[1].is_some());
-    until("the next track reading", || {
+    wait_until("the next track held", || return player.held()[1].is_some());
+    wait_until("the next track reading", || {
         return big_reads.load(Ordering::SeqCst) > 0;
     });
     let [playing_kept, _next] = player.held();
@@ -574,7 +562,7 @@ fn the_room_is_kept_and_short_memory_lets_the_next_one_go_first() {
     // One piece is kept back behind what lies ahead, and the leading place is not moved.
     let next_room = 8 * PIECE_BYTES - playing_bytes;
     let next_held = (next_room / PIECE_BYTES).saturating_sub(1) * PIECE_BYTES;
-    until("the next track fills its room", || {
+    wait_until("the next track fills its room", || {
         let [_, next] = player.held();
         return next.is_some_and(|kept| return kept.1.held_bytes() >= next_held);
     });
@@ -640,7 +628,7 @@ fn a_leaving_volume_lets_a_half_read_next_go_and_closes_its_file() {
         }),
         Some(playing_length),
     );
-    until("the playing track whole", || {
+    wait_until("the playing track whole", || {
         return player.playing_is_whole();
     });
     let next_reads = Arc::new(AtomicUsize::new(0));
@@ -660,7 +648,7 @@ fn a_leaving_volume_lets_a_half_read_next_go_and_closes_its_file() {
         }),
         Some(next_length),
     ));
-    until("the next track waiting for its second piece", || {
+    wait_until("the next track waiting for its second piece", || {
         return next_entered.load(Ordering::SeqCst);
     });
     assert!(!player.let_go_of_unfinished_next(), "nothing whole remains");
@@ -671,7 +659,7 @@ fn a_leaving_volume_lets_a_half_read_next_go_and_closes_its_file() {
     let (lock, signalled) = &*next_gate;
     *lock.lock().expect("gate") = true;
     signalled.notify_all();
-    until("the next track's file closed", || {
+    wait_until("the next track's file closed", || {
         return next_closed.load(Ordering::SeqCst);
     });
     assert_eq!(
@@ -696,7 +684,7 @@ fn a_whole_next_stays_when_its_volume_leaves() {
         }),
         Some(playing_length),
     );
-    until("the playing track whole", || {
+    wait_until("the playing track whole", || {
         return player.playing_is_whole();
     });
     let next_reads = Arc::new(AtomicUsize::new(0));
@@ -710,7 +698,7 @@ fn a_whole_next_stays_when_its_volume_leaves() {
         }),
         Some(next_length),
     ));
-    until("the next track whole", || {
+    wait_until("the next track whole", || {
         return player.held()[1]
             .as_ref()
             .is_some_and(|kept| return kept.1.is_whole());
@@ -748,7 +736,7 @@ fn the_track_held_next_stays_while_the_playing_one_repeats() {
     let playing_file = wav_holding(2 * PIECE_BYTES);
     let playing_length = playing_file.metadata().expect("its length").len();
     let _first_round = player.play(1, Box::new(playing_file), Some(playing_length));
-    until("the playing track whole", || {
+    wait_until("the playing track whole", || {
         return player.playing_is_whole();
     });
     let next_reads = Arc::new(AtomicUsize::new(0));
@@ -762,7 +750,7 @@ fn the_track_held_next_stays_while_the_playing_one_repeats() {
         }),
         Some(next_length),
     ));
-    until("the next track whole", || {
+    wait_until("the next track whole", || {
         return player.whole_next_file(2).is_some();
     });
     let reads_before = next_reads.load(Ordering::SeqCst);

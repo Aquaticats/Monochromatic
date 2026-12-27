@@ -35,6 +35,7 @@ name = "monochromatic-file-read-ahead"
 version = "0.1.0"
 dependencies = [
  "monochromatic-time-growth-with-input-size",
+ "monochromatic-waiting-in-tests",
  "tracing",
 ]
 
@@ -44,6 +45,10 @@ version = "0.1.0"
 dependencies = [
  "rustix",
 ]
+
+[[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "pin-project-lite"

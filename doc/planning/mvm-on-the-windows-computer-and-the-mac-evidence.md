@@ -3173,3 +3173,274 @@ account or owner machine name is written here.
   its `notes` folder was empty,
   UTM listed no `mvm-auto-trial-*` machine,
   and the disposable key folder was empty.
+
+## Dev tools in the Linux base on the Mac
+
+**Written by Claude**,
+2026-12-27,
+unapproved and non-final.
+Measured on host `m1` through the worktree's `node package/mvm/cli/src/cli.ts`,
+with a disposable `MVM_UTM_DATA_DIR` under the run's scratch folder and a short
+`XDG_RUNTIME_DIR`;
+one machine stood at a time,
+and the old baseline used a separate host root
+`/Volumes/MacData/mvm-mac-dev-tools-old` so the kept base stayed untouched.
+
+### The base and the real run
+
+The kept Linux base was made anew by the first run after commit `9921d378319`:
+its `base.json` holds `recipeDigest: e3017640963d9b9bea1c887da0a6832e` and
+`madeAt: 2026-12-27T01:45:17.557Z`.
+The run's command
+`uname -m; command -v node; node --version; git --version; cargo --version; echo MVM-OK`
+printed `aarch64`,
+`/usr/local/bin/node`,
+`v26.15.1`,
+`git version 2.56.1`,
+`cargo 1.103.0-nightly`,
+`cargo-shadow 0.1.5-alpha.68`,
+and `MVM-OK`;
+the run report was setup 388.24 s,
+command 0.10 s,
+longest setup part `asking, booting and first connection 243.92 s`,
+with base making included in that run's create.
+The run's copy was destroyed and UTM listed only the kept `mvm-base` stopped.
+
+### Time of a whole run-commit, two bases ready before each run
+
+Each run used the same command
+`uname -m; git log -1 --format=%h; ls package | head`,
+which names no pinned tool and so installs none during setup.
+The old base had no dev tools and was made by the old main code in the separate
+host root before the runs;
+the new base is the kept one with `madeAt: 2026-12-27T01:45:17.557Z`.
+
+- new,
+  2026-12-27T02:19:56Z:
+  setup 129.25 s,
+  longest setup part checkout 117.87 s,
+  command 0.00 s,
+  exit 0.
+- new,
+  2026-12-27T02:28:20Z:
+  setup 118.27 s,
+  checkout 105.97 s,
+  command 0.01 s,
+  exit 0.
+- old,
+  2026-12-27T02:33:42Z:
+  setup 164.79 s,
+  checkout 151.47 s,
+  command 0.00 s,
+  exit 0.
+- old,
+  2026-12-27T02:37:41Z:
+  setup 131.57 s,
+  checkout 119.02 s,
+  command 0.00 s,
+  exit 0.
+
+The order was new,
+new,
+old,
+old,
+not the requested old,
+new,
+old,
+new;
+the spread between two runs of one kind (new 118 to 129 s,
+old 132 to 165 s)
+is larger than the 3 to 36 s gap between the second new and second old run,
+so these four numbers do not rank the two bases.
+No base making was part of any of these four numbers.
+Afterwards the separate old host root and its UTM row were removed;
+only the kept base stood under `/Volumes/MacData/mvm`.
+
+### Green check and red proofs, 2026-12-27
+
+On a rented Beam machine from commit `4bd5f18c0ea`:
+`//package/mvm/cli:build` BUILD=0,
+`//package/mvm/cli:lint.types` TYPES=0,
+oxlint 0 warnings and 0 errors,
+OXLINT=0,
+`//:buildAndTest` on the changed test files passed:
+dev-tools-recipe 19 tests,
+dev-tools-recipe-pins 3,
+utm-base-freshness 8,
+utm.unit 29,
+utm-base 13,
+run-commit.unit 5.
+
+Four controls were shown red by patching the source inside the rented machine,
+then rebuilding and rerunning the one test file;
+each patch was restored after:
+
+- `row.name !== UTM_BASE_DISPLAY_NAME` changed to `startsWith`:
+  `deleteBaseRows removes only the exact mvm-base row` failed with
+  `expected [ 'UUID-OWNER' ] to deeply equal [ 'UUID-COPY', 'UUID-OWNER' ]`.
+- the `deleted.status !== 0` throw disabled:
+  `deleteBaseRows refuses with UTM's answer when a delete fails` failed with
+  `expected 'undefined' to include 'deleting the stale base row UUID-BASE…'`.
+- the `fresh !== undefined` branch of `chooseUtmBase` disabled:
+  `prefers a fresh base of this recipe over an older one` failed with
+  `expected { base: { …(2) }, kind: 'stale' } to deeply equal { base: { …(2) }, kind: 'fresh' }`.
+- `truncate -s` in the base build script changed to `echo no-truncate`:
+  `links the qemu-img helper to UTM frameworks` failed with
+  `expected 'set -e\nmkdir -p \'/Volumes/MacData/m…' to include 'truncate -s "$wanted_bytes" "$disk"'`.
+
+### Separate recipes, base removal race and bake wait line, 2026-12-27
+
+On a rented Beam machine from commit `bc9425c5c97`:
+`//package/mvm/cli:build` BUILD=0,
+`//package/mvm/cli:lint.types` TYPES=0,
+oxlint 0 warnings and 0 errors,
+OXLINT=0,
+utm-base-freshness 9 tests,
+utm-base 16 tests and utm 30 tests all passed.
+No real Mac run was made because no script sent to the Mac changed:
+only local hold handling,
+base selection and removal changed.
+
+Old-base removal now takes bases past a day and older bases of the kept recipe,
+leaving a younger base of another recipe until its day ends.
+Removal runs under the Mac's hold once the candidate list is nonempty,
+and a call with nothing to remove takes no hold wait.
+A machine checks its chosen base folder again under the same hold before the copy,
+choosing a standing base again when it left.
+A call that starts while a bake note stands waits up to four minutes on the hold
+and prints a line naming the base bake and the about four minutes.
+
+Four controls failed red when patched inside the rented machine,
+then rebuilt and rerun:
+
+- removal condition changed to `return true`:
+  `removes bases of the kept recipe and bases past a day, keeping a younger base of another recipe` failed with
+  `expected false to equal true` on the younger other-recipe base folder.
+- hold wrapper around removal bypassed:
+  `waits for the Mac hold before removing old bases, leaving them when the hold stays taken` failed with
+  `expected 'REMOVED' to include 'held by another maker'`.
+- `standingBaseForCopy` call in create replaced by the first base:
+  `chooses a standing base again when its chosen base leaves before the copy` failed with
+  `ENOENT: no such file or directory, lstat '.../host-root/base/mvm-base.utm'`.
+- waiting line removed:
+  `waits for another living process building here, says why and how long, and never ends it` failed with
+  `expected '' to include 'waiting for the Mac's hold for up to four minutes: a base bake holds it'`.
+
+## Linux Hyper-V base with dev tools, 2026-12-27
+
+**Written by Claude**,
+unapproved and non-final.
+Measured on `x13-win` through `mvm --backend hyper-v` from this worktree.
+
+- A fresh base made with commit `6cc04403e67` is
+  `ubuntu-24.04-amd64-20261227T014804Z-ba9b700d17ab.vhdx`,
+  its `.json` record carries the same digest
+  `ba9b700d17ab19ffa9237c827d03f353`,
+  and the old base went when no child disk named it.
+- Inside the base,
+  `cat /opt/mvm-dev-tools/manifest` starts with that digest;
+  `git --version`,
+  `node --version`,
+  `pants` and the other manifest tools answered from a `run-commit` checkout folder.
+- `run-commit --prefix hv --vcpus 2 --memory 2 -- 'uname -a; git log -1 --format=%h; ls package | head'`
+  on the new base:
+  setup 181.81 s,
+  checkout 160.45 s,
+  tools 0 s,
+  machine create 21.36 s,
+  command 0.01 s.
+  The old plain-base run of the same command on 2026-12-26 had
+  setup 144.66 s,
+  checkout 120.57 s,
+  tools about 24 s;
+  the base now skips the recipe install,
+  and the checkout time varies with the host's network.
+- A `run-commit` whose command named `pants` installed the workspace dependencies (`pants --version` selected the workspace preparation),
+  which took 3 min 26 s in the guest;
+  the new base does not change that rule,
+  which every backend shares.
+  A command that names neither a package nor a pinned tool starts no workspace install.
+
+### Follow-up, 2026-12-27 02:17
+
+- Checks on a rented Beam machine `windows-dev-tools`:
+  `//package/mvm/cli:build` printed `BUILD=0`,
+  `//package/mvm/cli:lint.types` printed `TYPES=0`,
+  `launcher exec -- oxlint <changed files>` printed
+  `Found 0 warnings and 0 errors` and `OXLINT=0`,
+  and the three unit test files printed
+  `[PASS] base-image.unit.test.ts: 8 tests`,
+  `[PASS] base-image-dev-tools.unit.test.ts: 5 tests`,
+  `[PASS] hyper-v.unit.test.ts: 9 tests`.
+- With the new controls removed on a rented machine and the package rebuilt,
+  `base-image.unit.test.ts` failed with
+  `expected true to equal false` at line 730 (old base removal)
+  and `expected false to equal true` at line 833 (old base kept while a child stands),
+  and `base-image-dev-tools.unit.test.ts` failed on the digest file name,
+  the one-day renewal,
+  the seed `poweroff` and the `-SizeBytes 50GB` script line.
+- The fresh base `ubuntu-24.04-amd64-20261227T014804Z-ba9b700d17ab.vhdx`
+  has a record with the same digest `ba9b700d17ab19ffa9237c827d03f353`;
+  the old base was removed by the bake's own old-base step.
+- Inside that base,
+  from `/root/mvm-run-commit/repository`,
+  `node`,
+  `pnpm`,
+  `pants`,
+  `monochromatic-lint`,
+  `cargo-nextest`,
+  `cargo-shadow`,
+  `cargo`,
+  `rustc`,
+  `rustup`,
+  `git`,
+  `git-lfs`,
+  `podman`
+  and `ssh` answered with the versions the manifest names.
+- The second new-base run of the same command as the old run took:
+  setup 220.48 s,
+  checkout 199.00 s,
+  tools 0 s.
+  Checkout time varied from 160.45 s to 199.00 s across the two new runs;
+  the tools step was 0 s in both because the base's manifest matched
+  `ba9b700d17ab19ffa9237c827d03f353`.
+
+### Fresh plain source and bake failure report, 2026-12-27 03:07
+
+- A bake on `x13-win` made a new plain base
+  `ubuntu-24.04-amd64-20261227T023406Z.vhdx` from Canonical's current cloud image
+  (publisher digest matched the cached image),
+  then baked the dev-tools base
+  `ubuntu-24.04-amd64-20261227T025047Z-ba9b700d17ab.vhdx` from that plain base in 467 s.
+  It removed the old tool base `...014804Z-ba9b700d17ab.vhdx`
+  and kept the newest plain base.
+- After that bake,
+  `run-commit` on `x13-win` printed
+  the Linux uname,
+  commit `2ebcd36a` and
+  `digest=ba9b700d17ab19ffa9237c827d03f353`;
+  setup 166.23 s,
+  checkout 143.76 s,
+  command 0.01 s,
+  machine gone in 3 s.
+- Host state after the run:
+  only `Win11-GPUP`,
+  the newest plain base,
+  the newest tool base,
+  and the
+  existing Windows base files;
+  no `mvm-*` scheduled task and no test machine.
+- Checks on rented `windows-dev-tools`:
+  `BUILD=0`,
+  `TYPES=0`,
+  `OXLINT=0` with
+  `Found 0 warnings and 0 errors`,
+  `[PASS] base-image.unit.test.ts: 9 tests`,
+  `[PASS] base-image-dev-tools.unit.test.ts: 6 tests`,
+  `[PASS] hyper-v.unit.test.ts: 9 tests`.
+- Controls cover a plain base being made when the publisher's digest differs or none stands,
+  sparing the newest plain base,
+  removing older plain and old tool bases,
+  keeping a base of another recipe younger than a day,
+  preferring a tool base of this recipe over a younger plain base,
+  and the guest's EFI status file and watch/parse result.

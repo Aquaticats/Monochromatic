@@ -183,7 +183,8 @@ impl Driven {
         tracks: usize,
         looks: u64,
     ) {
-        let deadline: Instant = Instant::now() + Duration::from_secs(900);
+        // A whole large library is opened under this wait, which is long work and not one answer.
+        let deadline: Instant = Instant::now() + monochromatic_waiting_in_tests::A_HANG * 3;
         loop {
             let arrived = std::mem::take(&mut *self.reports.lock().expect("reports"));
             for report in arrived {
