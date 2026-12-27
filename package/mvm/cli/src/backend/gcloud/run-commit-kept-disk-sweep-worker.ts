@@ -14,7 +14,10 @@ import {
   writeBackgroundMessage,
 } from '../background-process.ts';
 import { providerRecordsDir, } from '../provider-records.ts';
-import { maskGcloudText, shortProjectForm, } from './masking.ts';
+import {
+  maskGcloudText,
+  shortProjectForm,
+} from './masking.ts';
 import { isRecord, } from './record-fields.ts';
 import { sendGcloudWriteUntilItAnswers, } from './gcloud-write-until-it-answers.ts';
 import type { GcloudProject, } from './runner.ts';
@@ -193,6 +196,9 @@ export async function runGcloudKeptDiskSweepWorker({
           : ((answer.status === undefined)
             ? 'ended by a signal'
             : `exited ${String(answer.status,)}`));
+      /**
+       Sentence naming the command and how it ended.
+       */
       const exited = `gcloud compute disks delete ${how}`;
       return providerText === '' ? exited : `${exited}: ${providerText}`;
     }

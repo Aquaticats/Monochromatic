@@ -63,6 +63,12 @@ const GCLOUD_ANSWER_MAX_PAUSE_MS = 15_000;
 //region Shapes
 
 /**
+ Sentinel a write answer callback returns when the call answered rather than
+ staying unanswered.
+ */
+export const GCLOUD_CALL_ANSWERED: unique symbol = Symbol('GCLOUD_CALL_ANSWERED: the call answered',);
+
+/**
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
@@ -188,8 +194,6 @@ export function isGcloudCallThatGotNoAnswer(error: unknown,): boolean {
 
  @param signal - abort signal that ends the wait at once, when any
 
- @returns what the wait settles to
-
  @example
  ```ts
  await pauseForAnAnswer({ delayMs: 1_000 });
@@ -214,7 +218,7 @@ async function pauseForAnAnswer({
   /**
    Timer that ends the delay, kept so abort can clear it.
    */
-  const timer = { handle: undefined as ReturnType<typeof setTimeout> | undefined, };
+  const timer: { handle?: ReturnType<typeof setTimeout>; } = {};
   /**
    Ends this wait once, clearing the timer and removing the abort listener.
    */
@@ -251,7 +255,8 @@ async function pauseForAnAnswer({
  answer when one was seen, when any
 
  @param unanswered - why a returned answer is one that got no answer, or
- undefined when it answered, for a write that answers instead of throwing
+ {@link GCLOUD_CALL_ANSWERED} when it answered, for a write that answers
+ instead of throwing
 
  @param what - operation named in the failure and in the debug line
 
@@ -277,7 +282,7 @@ export async function askGcloudUntilItAnswers<Answer,>({
 }: {
   readonly ask: (attempt: number,) => Promise<Answer>;
   readonly signal?: AbortSignal;
-  readonly unanswered?: (answer: Answer,) => string | undefined;
+  readonly unanswered?: (answer: Answer,) => string | typeof GCLOUD_CALL_ANSWERED;
   readonly what: string;
 },): Promise<Answer> {
   /**
@@ -291,7 +296,7 @@ export async function askGcloudUntilItAnswers<Answer,>({
   /**
    Pause between two tries, doubled after each one up to the named limit.
    */
-  let pauseMs = gcloudAnswerPauseMs();
+  const pause = { ms: gcloudAnswerPauseMs(), };
   /**
    Failures that kept the call from answering, oldest first.
    */
@@ -299,19 +304,22 @@ export async function askGcloudUntilItAnswers<Answer,>({
   /**
    Last answer seen, when the call returns answers rather than throwing.
    */
-  const last = { answer: undefined as Answer | undefined, };
+  const last: { answer?: Answer; } = {};
   for (let attempt = 0; ; attempt += 1) {
     if ((attempt > 0) && ((signal?.aborted === true) || (Date.now() >= deadline)))
       break;
     try {
       // oxlint-disable-next-line no-await-in-loop -- one try of the call at a time, so a late answer is awaited before the next
+      /**
+       What this try answered.
+       */
       const answer = await ask(attempt,);
       last.answer = answer;
       /**
-       Why this answer got no answer, or undefined when it answered.
+       Why this answer got no answer, or the answered sentinel when it answered.
        */
-      const noAnswer = unanswered?.(answer,);
-      if (noAnswer === undefined)
+      const noAnswer = unanswered?.(answer,) ?? GCLOUD_CALL_ANSWERED;
+      if (noAnswer === GCLOUD_CALL_ANSWERED)
         return answer;
       if (signal?.aborted === true)
         return answer;
@@ -334,13 +342,20 @@ export async function askGcloudUntilItAnswers<Answer,>({
      Milliseconds left before the bound, for the pause about to begin.
      */
     const remainingMs = deadline - Date.now();
+    /**
+     Pause this wait takes, never longer than what the bound leaves.
+     */
+    const delayMs = Math.min(
+      pause.ms,
+      remainingMs,
+    );
     // oxlint-disable-next-line no-await-in-loop -- pause between two tries of the same call
     await pauseForAnAnswer({
-      delayMs: Math.min(pauseMs, remainingMs,),
+      delayMs,
       ...((signal === undefined) ? {} : { signal, }),
     },);
-    pauseMs = Math.min(
-      pauseMs * 2,
+    pause.ms = Math.min(
+      pause.ms * 2,
       GCLOUD_ANSWER_MAX_PAUSE_MS,
     );
   }

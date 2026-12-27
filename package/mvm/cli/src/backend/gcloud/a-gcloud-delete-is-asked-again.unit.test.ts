@@ -306,7 +306,7 @@ await describe({
             url,
           );
         },);
-        const answer = await withGcloudHttpsEnvironment({
+        const measured = await withGcloudHttpsEnvironment({
           apiUrl: server.apiUrl,
           extra: {
             [GCLOUD_ANSWER_PAUSE_ENV]: String(PAUSE_MS,),
@@ -315,24 +315,24 @@ await describe({
           fixture,
           work: async () => {
             const started = Date.now();
-            const answer = await deleteGcloudInstance({
+            const outcome = await deleteGcloudInstance({
               fullName: FULL_NAME,
               project: projectOf(fixture,),
               zone: ZONE,
             },);
             return {
-              answer,
               elapsedMs: Date.now() - started,
+              outcome,
             };
           },
         },);
-        expect(answer.answer.status,).toBe(0,);
+        expect(measured.outcome.status,).toBe(0,);
         expect(seenAt.length,).toBe(3,);
         const firstGap = (seenAt[1] ?? 0) - (seenAt[0] ?? 0);
         const secondGap = (seenAt[2] ?? 0) - (seenAt[1] ?? 0);
         expect(firstGap,).toBeGreaterThanOrEqual(PAUSE_MS * MINIMUM_SHARE,);
         expect(secondGap,).toBeGreaterThanOrEqual((2 * PAUSE_MS) * MINIMUM_SHARE,);
-        expect(answer.elapsedMs,).toBeLessThanOrEqual(WAIT_MS + SLACK_MS,);
+        expect(measured.elapsedMs,).toBeLessThanOrEqual(WAIT_MS + SLACK_MS,);
         expect(standIn.state.instances.size,).toBe(0,);
       },
     },),
@@ -380,7 +380,7 @@ await describe({
           },
         },);
         expect(result.answer.apiUnanswered,).toBe(true,);
-        expect(result.answer.status === undefined || result.answer.status !== 0,).toBe(true,);
+        expect((result.answer.status === undefined) || (result.answer.status !== 0),).toBe(true,);
         expect(state.deletes,).toBeGreaterThanOrEqual(2,);
         expect(result.elapsedMs,).toBeGreaterThanOrEqual(SHORT_WAIT_MS - SHORT_PAUSE_MS,);
         expect(result.elapsedMs,).toBeLessThanOrEqual(SHORT_WAIT_MS + SLACK_MS,);

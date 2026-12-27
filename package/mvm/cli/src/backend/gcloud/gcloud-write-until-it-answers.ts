@@ -9,10 +9,12 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   askGcloudUntilItAnswers,
+  GCLOUD_CALL_ANSWERED,
   GcloudNoAnswerError,
 } from './a-gcloud-call-that-got-no-answer.ts';
 import {
@@ -50,12 +52,12 @@ const l = tagged({ tag: 'mvm', },);
  writeGotNoAnswer({ status: 0, stderr: '', stdout: '', timedOut: false }); // undefined
  ```
  */
-function writeGotNoAnswer(answer: GcloudAnswer,): string | undefined {
+function writeGotNoAnswer(answer: GcloudAnswer,): string | typeof GCLOUD_CALL_ANSWERED {
   if (answer.apiUnanswered === true)
     return (answer.stderr === '') ? 'the Google Cloud API gave no answer' : answer.stderr;
   if (answer.timedOut)
     return (answer.stderr === '') ? 'the command did not finish before its deadline' : answer.stderr;
-  return undefined;
+  return GCLOUD_CALL_ANSWERED;
 }
 
 /**
@@ -72,6 +74,9 @@ function writeGotNoAnswer(answer: GcloudAnswer,): string | undefined {
  ```
  */
 function writeAnswerSaysNotFound(answer: GcloudAnswer,): boolean {
+  /**
+   Both answer streams lower-cased, read only here and never quoted.
+   */
   const text = `${answer.stderr}${answer.stdout}`.toLowerCase();
   return text.includes('notfound',) || text.includes('not found',);
 }
@@ -123,7 +128,7 @@ function unansweredAfterTheBound({
     return last;
   return {
     apiUnanswered: true,
-    stderr: (failure === undefined) ? '' : String(failure,),
+    stderr: (failure === undefined) ? '' : caughtValueText(failure,),
     stdout: '',
     timedOut: false,
   };
@@ -166,6 +171,9 @@ async function writeResourceIsGone({
 },): Promise<boolean> {
   try {
     if (kind === 'instances') {
+      /**
+       Machines the listing holds in the zone.
+       */
       const machines = await listGcloudMachines({
         project,
         zones: [zone,],
@@ -174,6 +182,9 @@ async function writeResourceIsGone({
         return machine.fullName === name;
       },);
     }
+    /**
+     Disks the listing holds in the zone.
+     */
     const disks = await listGcloudDisks({
       project,
       zones: [zone,],
@@ -254,11 +265,11 @@ export async function sendGcloudWriteUntilItAnswers({
   /**
    Last answer a try gave, for the bound's listing decision and failure words.
    */
-  const last = { answer: undefined as GcloudAnswer | undefined, };
+  const last: { answer?: GcloudAnswer; } = {};
   /**
    Error the helper threw when the bound passed, when it threw.
    */
-  const bound = { error: undefined as unknown, };
+  const bound: { error?: unknown; } = {};
   try {
     return await askGcloudUntilItAnswers({
       ask: async function oneWrite(attempt,): Promise<GcloudAnswer> {
