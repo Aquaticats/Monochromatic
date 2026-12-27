@@ -1,6 +1,5 @@
 //! The clock a pass judges ages by,
-//! and the one state in which the wall clock is not the clock its files
-//! were written on:
+//! and the one state in which the wall clock is not the clock its files were written on:
 //! a wall clock set forward,
 //! told from ordinary time by the machine's own boot clock.
 //! What a program adds is its record's names (`ClockNames`) and how it writes a file (`SaveRecord`).
