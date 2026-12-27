@@ -64,14 +64,23 @@ pub(super) fn refuse_with_receipt(
         None,
         Some(step),
         None,
-        Some(said.clone()),
+        Some(crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::said_that_fits(said.as_str())),
         boot,
         time,
     );
-    if let Err(refusal) = places.receipts.publish(&receipt) {
+    // What: a refusal whose own results folder cannot be made is filed in the clone mount results folder instead.
+    // Why:  that folder already stands and the account's wait reads the refusal there, so one failed mkdir never leaves the add waiting its whole bound.
+    if let Err(refusal) = places.receipts.publish(&receipt)
+        && let Err(fallback) = places
+            .fallback_receipts
+            .publish_origin_snapshot_answer(&receipt)
+    {
         return Err(format!(
-            "the origin snapshot mount refusal could not be filed ({})",
-            refusal.message()
+            "the origin snapshot mount refusal could not be filed in {} ({}) nor in {} ({})",
+            places.receipts.directory().display(),
+            refusal.message(),
+            places.fallback_receipts.directory().display(),
+            fallback.message()
         ));
     }
     return Ok(format!(

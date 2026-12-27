@@ -546,6 +546,14 @@ pub(super) const ALLOWED: &[Allowed] = &[
               store ends it. The entry goes when the recovery path is a task, where an awaited `tokio::time::sleep` ends the pause",
     },
     Allowed {
+        file: "the_background_commit_helper/running_the_steps_of_one_zfs_add_one_after_another/the_mount_request_and_seams_of_a_command_above_an_unmounted_clone.rs",
+        rule: "blocking-sleep",
+        why: "the pause between looks for the mount of a worktree another command is bringing back, on the same synchronous recovery \
+              route before real Git runs; it holds the calling command thread, not a worker of the runtime, and the mount, a removal's \
+              plan or the bound of the wait ends it. The entry goes when the recovery path is a task, where an awaited \
+              `tokio::time::sleep` ends the pause",
+    },
+    Allowed {
         file: "making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/add_route_plan.rs",
         rule: "blocking-sleep",
         why: "the control-only hold between two of the add's steps, on the synchronous ZFS add route that `run_a_zfs_add` enters; it holds the \

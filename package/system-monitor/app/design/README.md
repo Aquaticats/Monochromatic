@@ -91,6 +91,14 @@ Quoted from the chat:
   - Titles that were cut in a graph of the first size:
     ""Board temp" and "Board fans" (Recommended)".
     The box beside the pointer still says "motherboard".
+  - The settings file:
+    "JSONC (Recommended)",
+    and about how it is organized:
+    "very roundabout and backwards",
+    then "No,
+    we should look at prior arts first."
+    [What others do](../../../../doc/research/how-programs-store-what-a-person-changed-on-a-generated-page-prior-art-2026-12-27.md).
+    Neither is built yet.
 
 Everything below is **Written by Claude** and open to the owner's veto.
 

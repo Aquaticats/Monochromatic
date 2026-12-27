@@ -469,11 +469,12 @@ fn staging_name(
 /// A staging file left behind is named after one of these and the process that staged it,
 /// and a name that begins with something else is another program's file,
 /// which no pass removes.
-const THE_RECORDS_A_PASS_STAGES: [&str; 4] = [
+const THE_RECORDS_A_PASS_STAGES: [&str; 5] = [
     PROGRESS_FILE_NAME,
     crate::lean_clock::CLOCK_RECORD_FILE_NAME,
     crate::lean_age_record::ACCESS_RECORD_FILE_NAME,
     crate::lean_mounts::MOUNT_RECORD_FILE_NAME,
+    crate::lean_units_memory::UNITS_MEMORY_FILE_NAME,
 ];
 
 /// What:
@@ -591,6 +592,29 @@ pub(crate) fn remove_the_staging_files_of_processes_that_are_gone(directory: &Pa
 /// ```ts
 /// const stagingFileProcess = (name: string): number | undefined => { if (!name.endsWith('.new')) return undefined; const stem = name.slice(0, -4); const dash = stem.lastIndexOf('-'); if (dash === -1) return undefined; const count = stem.slice(dash + 1); if (!/^[0-9]+$/.test(count)) return undefined; const dot = stem.lastIndexOf('.'); if (dot === -1) return undefined; if (!THE_RECORDS_A_PASS_STAGES.includes(stem.slice(0, dot))) return undefined; const number = Number(stem.slice(dot + 1, dash)); return Number.isInteger(number) ? number : undefined }
 /// ```
+/// What:
+/// `fn is_ascii_digit_byte(byte: u8) -> bool` says a byte of a staging name's count is a digit.
+/// Why:
+/// A name with another byte is not one this pass staged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isAsciiDigitByte = (byte: number): boolean => byte >= 48 && byte <= 57;
+/// ```
+fn is_ascii_digit_byte(byte: u8) -> bool {
+    return byte.is_ascii_digit();
+}
+
+/// What:
+/// `fn staging_file_process(name: &str) -> Option<u32>` is the process number of the pass that staged this name,
+/// and nothing when the name is not one of this tool's staging names.
+/// Why:
+/// The name is `<record>.<process>-<count>.new`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stagingFileProcess = (name: string): number | undefined => ...;
+/// ```
 fn staging_file_process(name: &str) -> Option<u32> {
     // What: `without_suffix` is the name with `.new` taken off. `?` is the propagation operator: when the value before it is the
     // absent variant of `Option`, the function returns that absence at once, which is `None` here.
@@ -616,11 +640,7 @@ fn staging_file_process(name: &str) -> Option<u32> {
     // ```ts
     // if (count.length === 0 || ![...count].every((c) => c >= '0' && c <= '9')) return undefined
     // ```
-    if count.is_empty()
-        || !count.bytes().all(|byte| {
-            return byte.is_ascii_digit();
-        })
-    {
+    if count.is_empty() || !count.bytes().all(is_ascii_digit_byte) {
         return None;
     }
     // What: `record` and `number` are what is left split at its last dot, or the absence the `?` passes on when there is none.

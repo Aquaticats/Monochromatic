@@ -142,6 +142,9 @@ pub struct ProfileOutcome {
     /// Units a planner kept unjudged for a reason the pass states once,
     /// such as a file system that has not recorded reads for the whole bar yet.
     pub withheld: usize,
+    /// The first second at which this directory's answer can differ by age alone,
+    /// or nothing when no age changes it.
+    pub next_due: Option<i64>,
     /// Refusals,
     /// with the reason of each.
     pub refusals: Vec<String>,
@@ -247,6 +250,7 @@ pub fn apply_removals(
     };
     outcome.without_a_use_file = first.without_a_use_file;
     outcome.withheld = first.withheld;
+    outcome.next_due = first.next_due;
     for line in &first.kept_notes {
         emit(log, line.clone());
     }
@@ -270,6 +274,7 @@ pub fn apply_removals(
         return outcome;
     }
     if dry_run {
+        outcome.next_due = Some(now);
         outcome.units = first.units.len();
         outcome.incremental = first.incremental.len();
         outcome.bytes = bytes_of_removals(&first, deadline);
@@ -293,9 +298,13 @@ pub fn apply_removals(
         Guard::Ready(ready) => ready,
         Guard::TableUnread(unread) => {
             outcome.table_unread = Some(unread);
+            outcome.next_due = Some(now);
             return outcome;
         }
         Guard::Skip(reason) => {
+            if reason.starts_with("busy") || reason.starts_with("a build is queued") {
+                outcome.next_due = Some(now);
+            }
             outcome.skipped = Some(reason);
             return outcome;
         }
@@ -314,6 +323,7 @@ pub fn apply_removals(
     };
     outcome.without_a_use_file = second.without_a_use_file;
     outcome.withheld = second.withheld;
+    outcome.next_due = second.next_due;
     let claimed: Vec<Claimed> = claim_all(&guarded, &second, &trash, &mut outcome, log);
     drop(guarded);
     for entry in claimed {

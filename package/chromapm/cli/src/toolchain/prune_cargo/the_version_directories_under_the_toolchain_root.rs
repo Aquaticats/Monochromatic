@@ -83,8 +83,6 @@ use super::super::archive_staging::{
 };
 /// Imports the link name that says a tool directory is one this repository publishes.
 use super::super::cargo_installs::CURRENT_LINK_NAME;
-/// Imports the reader of the version a `current` link names beside the versions.
-use super::super::the_current_link_beside_versions::version_named_by_current_link;
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
 /// Imports the name a tool id becomes as a directory under the toolchain root,
@@ -98,6 +96,8 @@ use super::super::published_archive::{
     is_finished,
     version_names,
 };
+/// Imports the reader of the version a `current` link names beside the versions.
+use super::super::the_current_link_beside_versions::version_named_by_current_link;
 /// Imports the known locks this run named,
 /// which the read taken again before each deletion walks.
 use super::super::worktrees::KnownLocks;

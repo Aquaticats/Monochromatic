@@ -735,16 +735,13 @@ counted in pixels" below.
 
 ### Fix
 
-A tile handed over for the next frame brings its slices with it.
-`GpuTile::submit_tile` (`src/native/gpu_tile.rs`) now takes the window and,
-when the device is held
-(`Inner::prepare_tile`,
+The fix is the hand-over rule in [The code view on the GPU](../../package/ide/app/README.md#the-code-view-on-the-gpu):
+`GpuTile::submit_tile` (`src/native/gpu_tile.rs`) takes the window and,
+when the device is held (`Inner::prepare_tile`,
 `src/native/gpu_tile/source.rs`) and the new tile's textures differ in size from the last one's,
-makes the textures and gives the window the slices at once,
-in the call from `show`,
-outside any frame.
-The frame that follows draws the scenes into those textures before the items are drawn,
-and shows the tile.
+makes the textures and gives the window their slices in the call from `show`,
+outside any frame;
+the frame that follows draws the scenes into them and shows the tile.
 The notifier keeps the old step for a tile handed over before the first frame,
 when no device is held yet,
 and asks for one more frame when it replaced the slices (`request_redraw`,
@@ -916,9 +913,10 @@ and the fix is the one of the code column.
 
 ### The first tile
 
-A tile handed over before the window's device is held (the first frame has not run) has no textures to make,
-so `Inner::prepare_tile` returns an empty outcome and the notifier makes the textures and the slices inside the first
-frame.
+A tile handed over before the window's device is held (the first frame has not run) has no textures to make:
+`Inner::prepare_tile` returns an empty outcome,
+and the notifier makes the textures and the slices inside the first frame
+([The code view on the GPU](../../package/ide/app/README.md#the-code-view-on-the-gpu)).
 The notifier closure in `bind` (`src/native/gpu_tile.rs`) then gives the window the slices
 (`outcome.apply(&active)`) and asks for the next frame (`request_redraw`),
 because the window does not show a slice list it was given inside a frame.
@@ -1081,13 +1079,13 @@ no switch handed over a single picture.
 
 #### The fix
 
-`GpuTile::submit_minimap` (`src/native/gpu_tile.rs`) now takes the window and,
+The fix follows the hand-over rule in [The code view on the GPU](../../package/ide/app/README.md#the-code-view-on-the-gpu):
+`GpuTile::submit_minimap` (`src/native/gpu_tile.rs`) takes the window and,
 when the device is held (`Inner::prepare_minimap`,
 `src/native/gpu_tile/slice.rs`) and the new picture's textures differ in size from the last one's,
-makes the textures and gives the window the slices and the picture's place at once,
-in the call from `apply`,
-outside any frame.
-The frame that follows draws the chunks into those textures before the items are drawn.
+makes the textures and gives the window the slices and the picture's place in the call from `apply`,
+outside any frame;
+the frame that follows draws the chunks into those textures before the items are drawn.
 A picture of the shape the last one had changes nothing outside the frame,
 and its place is set in the frame as before (the second test in section `The fix` checks both).
 The grouping of the chunks into textures (`shape`) and the place of the textures (`placement`) are shared by the

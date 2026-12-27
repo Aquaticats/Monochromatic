@@ -223,6 +223,8 @@ When the plan declares at least one tool,
 chromapm's own command folder,
 `.cache/chromapm-bin`,
 stands first in the list without the plan naming it.
+A plan that names it among its `folders` says itself where it stands,
+for a checkout with commands that must win over the locked programs.
 A folder named literally is left out while it does not exist;
 a `*` matches only existing folders.
 
@@ -265,6 +267,89 @@ pnpm has no verb for allowing or forbidding a folder list,
 so these two names stand outside the pnpm-named verbs.
 This does not protect against a program that already runs as the person,
 which can change the list or the allowed copy itself.
+
+## Hooks in fish, bash and zsh
+
+`chromapm hook bash`,
+`chromapm hook zsh` and `chromapm hook fish` print the shell text that
+puts a checkout's folders on `PATH` while the shell is inside that checkout.
+Load it in the shell's start file:
+
+```bash
+# ~/.bashrc
+eval "$(chromapm hook bash)"
+```
+
+```zsh
+# ~/.zshrc
+eval "$(chromapm hook zsh)"
+```
+
+```fish
+# ~/.config/fish/config.fish
+chromapm hook fish | source
+```
+
+The hook walks up from the current folder to the nearest folder that holds
+`.chromapm/environment.list`,
+and stops at a folder holding `.git`.
+So a worktree inside a checkout uses its own list,
+and the outer checkout's list does not apply inside it.
+It compares the checkout's list with the allowed copy byte for byte,
+using the shell's own builtins and no hash,
+no regular expression,
+no `jq` and no other program.
+An allowed list's folders come behind the person's own folders.
+A folder the person adds or removes meanwhile stays as they left it,
+and a folder that was already on `PATH` before the hook came is never duplicated or taken away.
+Leaving a checkout takes away exactly the folders the hook added.
+The hook keeps the folders it added in the exported variable `CHROMAPM_FOLDERS_ON_PATH`,
+colon-joined in `PATH` order,
+and unsets it when it added none.
+A shell started from inside a checkout inherits that record with `PATH`,
+adopts the recorded folders that are still on `PATH`,
+takes them away,
+and adds what its own folder needs;
+a recorded folder no longer on `PATH` is ignored,
+and nothing outside the record is taken away.
+`cd project && command`,
+`pushd` and `popd` work in all three shells,
+and the next command after `chromapm allow`,
+`chromapm forbid` or `chromapm install` sees the change
+without another `cd`.
+The hook works with `set -e`,
+`set -u` and `pipefail` in bash,
+keeps a person's own `PROMPT_COMMAND` and `fish_prompt`,
+keeps the person's own `cd`,
+`pushd` and `popd` functions in bash,
+and leaves the exit status of the last command unchanged.
+
+A list that is not allowed adds no folder,
+and the hook says what to type each time you enter the project,
+and again when its list changed,
+but not at every prompt and not while you move around inside of it:
+`chromapm allow`.
+
+The hook recognizes an agent shell by the same variables `.cache/path.bash` names:
+`CLAUDECODE`,
+`CLAUDE_CODE_ENTRYPOINT`,
+`MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING`,
+`PI_CODING_AGENT`
+and `CODEX_THREAD_ID`.
+In an agent shell the folders `.cache/search-shadow-bin`,
+`.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
+in that order,
+instead of behind the person's folders.
+For a bash that is not interactive,
+such as an agent's `bash -c 'cd project && command'`,
+put `eval "$(chromapm hook bash)"` in the file `BASH_ENV` names,
+or pass its functions with `export -f` from a shell that loaded the hook.
+For a zsh that is not interactive,
+load the hook from `~/.zshenv` instead of `~/.zshrc`.
+fish reads `~/.config/fish/config.fish` in a shell that is not interactive too.
+
+The hook runs no program on an ordinary prompt or `cd`,
+and the package's speed test compares a shell with the hook against one without it in alternating turns.
 
 ## The C library the Linux archive needs
 

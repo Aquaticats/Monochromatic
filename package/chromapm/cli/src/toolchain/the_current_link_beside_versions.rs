@@ -39,8 +39,6 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports the version comparison every newest-wins rule uses.
-use crate::version::compare_versions;
 /// Imports the link name `current`.
 use super::cargo_installs::CURRENT_LINK_NAME;
 /// Imports the toolchain error type.
@@ -62,6 +60,8 @@ use super::published_archive::first_bin_of_tool;
 use super::tool_env::tool_home;
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+/// Imports the version comparison every newest-wins rule uses.
+use crate::version::compare_versions;
 
 /// What:
 /// What settling one tool's `current` link did.
@@ -329,7 +329,8 @@ pub fn settle_after_install(
             if relative_target_inside(&directory, &target).is_none() {
                 return Ok(CurrentLinkOutcome::ForeignEntry {
                     path: link,
-                    description: "a symbolic link that points outside the tool directory".to_string(),
+                    description: "a symbolic link that points outside the tool directory"
+                        .to_string(),
                 });
             }
         }
@@ -355,8 +356,7 @@ pub fn settle_after_install(
         });
     }
     let first_bin: &str = first_bin_of_tool(tool);
-    let wanted_target: PathBuf =
-        link_target_for_version(&directory, &tool.version, first_bin);
+    let wanted_target: PathBuf = link_target_for_version(&directory, &tool.version, first_bin);
     let named: Option<String> = version_named_by_current_link(&directory);
     // What: `fs::metadata` follows the link,
     //  so it answers only when the version that the link leads to is there.

@@ -149,6 +149,7 @@ fn failed_installation_never_stays_pending() {
         &SnapshotSource::Staged(&staged),
         &crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling::unbounded(),
         None,
+        false,
     )
     .expect("journal fault-free");
     match outcome {
@@ -223,6 +224,7 @@ fn interrupted_installation_resumes_from_its_log() {
         &SnapshotSource::FromJournal(&rebuilt_from),
         &crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling::unbounded(),
         None,
+        false,
     )
     .expect("completed");
     match outcome {
@@ -374,6 +376,7 @@ fn a_destination_replaced_after_the_check_is_not_installed_into() {
         &SnapshotSource::FromJournal(&pending),
         &crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_ceiling::CopyCeiling::unbounded(),
         None,
+        false,
     )
     .expect_err("the registration is gone");
     assert!(

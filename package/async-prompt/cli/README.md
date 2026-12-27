@@ -243,8 +243,9 @@ Its second line has `jobs`,
   `$1` or `${1}` to `${match[1]}` and `${len:name}` to `${name.length}`.
   The old length counted Unicode scalar values.
   The template supports these lookups without running JavaScript.
-  Arrays,
-  spread syntax and `Intl.Segmenter` are unsupported.
+  We found no use for arrays,
+  spread syntax or `Intl.Segmenter` in rewrites,
+  so the [shared parser](../../rewrite-template/core-rust/README.md) leaves them out.
   A template naming a group the pattern does not hold is refused when the configuration is read,
   with a notice.
   `value` names which value of a multi-value segment the rewrite applies to,
@@ -253,7 +254,7 @@ Its second line has `jobs`,
   Patterns are those of the Rust `regex` library,
   which has no look-around and no backreferences.
   In both `rewrite.replace` and `output-pattern`,
-  every capture name must also be a valid JavaScript identifier.
+  every capture name must also be a valid variable name in a JavaScript module.
   Rename groups such as `word.length`,
   `match[1]` and reserved words such as `class`,
   even if the template never mentions them.
