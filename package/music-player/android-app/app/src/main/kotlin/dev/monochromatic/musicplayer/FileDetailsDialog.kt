@@ -62,7 +62,7 @@ import dev.monochromatic.musicplayer.core.FileDetailsRow
 import dev.monochromatic.musicplayer.core.FileFactGroup
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TabletopRowHop
-import dev.monochromatic.musicplayer.core.bandInList
+import dev.monochromatic.musicplayer.core.TabletopTextBlock
 import dev.monochromatic.musicplayer.core.TrackFileInfo
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.core.fileDetailRows
@@ -72,6 +72,7 @@ import dev.monochromatic.musicplayer.core.fileDetailsFolder
 import dev.monochromatic.musicplayer.core.fileDetailsPlacement
 import dev.monochromatic.musicplayer.core.layoutFactGroups
 import dev.monochromatic.musicplayer.core.splitLongTextRows
+import dev.monochromatic.musicplayer.core.tabletopRowHopFor
 import dev.monochromatic.musicplayer.core.trackFileNameOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -230,7 +231,7 @@ internal val fileDetailsDialog: @Composable (
                     bottom = FILE_DETAILS_EDGE_INSET_DP.dp,
                 )
                 Box(modifier = padded, contentAlignment = Alignment.Center) {
-                    FileDetailsSurface(
+                    fileDetailsSurface(
                         track = track,
                         answered = answered,
                         tall = openedTall,
@@ -251,7 +252,7 @@ internal val fileDetailsDialog: @Composable (
  * Why: The surface sizes itself from the window, keeps Close fixed and lays out only visible rows.
  */
 @Composable
-private fun FileDetailsSurface(
+private fun fileDetailsSurface(
     track: Track,
     answered: Boolean,
     tall: Boolean,
@@ -367,7 +368,7 @@ private fun FileDetailsSurface(
             .testTag(FILE_DETAILS_DIALOG_TAG),
         shape = AlertDialogDefaults.shape,
         color = AlertDialogDefaults.containerColor,
-        tonalElevation = AlertDialogDefaults.tonalElevation,
+        tonalElevation = 0.dp,
     ) {
         Column(modifier = Modifier.padding(FILE_DETAILS_SURFACE_PADDING)) {
             // The title hops past a horizontal hinge as its own text block.
@@ -451,9 +452,9 @@ private fun FileDetailsSurface(
                             item(key = "group-$groupIndex-row-$rowIndex") {
                                 Box(Modifier.fillMaxWidth().tabletopRowOffset(child = rowChild, hop = listHop)) {
                                     when (rowLayout) {
-                                        is FileDetailsRow.Cells -> FactCellsRow(rowLayout.cells, cellWidthDp)
-                                        is FileDetailsRow.Wide -> FactWideRow(rowLayout.label, rowLayout.value)
-                                        is FileDetailsRow.Chapter -> FactChapterRow(
+                                        is FileDetailsRow.Cells -> factCellsRow(rowLayout.cells, cellWidthDp)
+                                        is FileDetailsRow.Wide -> factWideRow(rowLayout.label, rowLayout.value)
+                                        is FileDetailsRow.Chapter -> factChapterRow(
                                             time = rowLayout.time,
                                             title = rowLayout.title,
                                             timeColumnWidthDp = timeColumnWidthDp,
@@ -486,7 +487,7 @@ private fun FileDetailsSurface(
 
 /** Draws one row of equal-width cells filled from left to right with the 16 dp gap. */
 @Composable
-private fun FactCellsRow(
+private fun factCellsRow(
     cells: List<FactCell>,
     cellWidth: Dp,
 ) {
@@ -515,7 +516,7 @@ private fun FactCellsRow(
 
 /** Draws a full-width fact or long text with the label above its wrapped value. */
 @Composable
-private fun FactWideRow(
+private fun factWideRow(
     label: String,
     value: String,
 ) {
@@ -539,7 +540,7 @@ private fun FactWideRow(
 
 /** Draws one chapter with its time in the narrow column and its title right beside it. */
 @Composable
-private fun FactChapterRow(
+private fun factChapterRow(
     time: String,
     title: String,
     timeColumnWidthDp: Dp,

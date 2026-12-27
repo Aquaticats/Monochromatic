@@ -119,24 +119,25 @@ internal fun layoutFactGroup(
         }
     }
     for (row in group.rows) {
-        if (row.standsBelowItsLabel) {
-            flush()
-            rows.add(FileDetailsRow.Wide(label = row.label, value = row.value))
-            continue
-        }
-        if (group.heading == CHAPTERS_HEADING) {
-            flush()
-            rows.add(FileDetailsRow.Chapter(time = row.label, title = row.value))
-            continue
-        }
-        if (row.label !in CELL_KEEPING_LABELS && measureValueWidthPx(row.value) > cellWidthPx) {
-            flush()
-            rows.add(FileDetailsRow.Wide(label = row.label, value = row.value))
-            continue
-        }
-        pending.add(FactCell(label = row.label, value = row.value))
-        if (pending.size == columns) {
-            flush()
+        when {
+            row.standsBelowItsLabel -> {
+                flush()
+                rows.add(FileDetailsRow.Wide(label = row.label, value = row.value))
+            }
+            group.heading == CHAPTERS_HEADING -> {
+                flush()
+                rows.add(FileDetailsRow.Chapter(time = row.label, title = row.value))
+            }
+            row.label !in CELL_KEEPING_LABELS && measureValueWidthPx(row.value) > cellWidthPx -> {
+                flush()
+                rows.add(FileDetailsRow.Wide(label = row.label, value = row.value))
+            }
+            else -> {
+                pending.add(FactCell(label = row.label, value = row.value))
+                if (pending.size == columns) {
+                    flush()
+                }
+            }
         }
     }
     flush()
