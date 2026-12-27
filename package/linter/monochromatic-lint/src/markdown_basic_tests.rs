@@ -27,6 +27,10 @@ use crate::markdown_links::{
 };
 use crate::markdown_source::MarkdownSource;
 
+/// Section conversion needs exact Markdown and MDX output checks.
+#[path = "markdown_section_labels_tests.rs"]
+mod section_labels;
+
 /// Parse one exact source through the native adapter.
 fn document(
     source: &str,
@@ -148,7 +152,7 @@ fn emphasis_heading_reports_bold_lines_and_single_labels() {
 
 /// Real headings set the level of every generated sibling.
 #[test]
-fn emphasis_heading_fixes_siblings_and_respects_both_depth_limits() {
+fn emphasis_heading_fixes_siblings_through_level_six() {
     let source = "## Tools\n\n**Linux**\n\nUse Bash.\n\n**Windows:** Use PowerShell.\n";
     // Both titles belong to Tools.
     let findings = no_emphasis_as_heading(&document(source, false), Severity::Error);
@@ -156,11 +160,14 @@ fn emphasis_heading_fixes_siblings_and_respects_both_depth_limits() {
         fixed(source, &findings),
         "## Tools\n\n### Linux\n\nUse Bash.\n\n### Windows\n\nUse PowerShell.\n"
     );
-    let deep = "#### Four\n\n**Left**\n\n##### Five\n\n**Right**\n\n###### Six\n\n**Skip**\n";
+    let deep = "#### Four\n\n**Left:** Go left.\n\n##### Five\n\n**Right:** Go right.\n\n###### Six\n\n**Skip**\n";
     // Children of level six would exceed Markdown's heading limit.
     let reported = no_emphasis_as_heading(&document(deep, false), Severity::Error);
     assert_eq!(reported.len(), 2);
-    assert_eq!(fixed(deep, &reported), deep);
+    assert_eq!(
+        fixed(deep, &reported),
+        "#### Four\n\n##### Left\n\nGo left.\n\n##### Five\n\n###### Right\n\nGo right.\n\n###### Six\n\n**Skip**\n"
+    );
 }
 
 /// A Markdown bare URL/email gets an autolink;

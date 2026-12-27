@@ -2,12 +2,11 @@
 //!  Heading-level,
 //!  single-title and emphasis-heading checks.
 //! Why:
-//!  Preserve the existing MD001,
-//!  MD025 and MD036 behavior over the native tree.
+//!  Read levels and distinguish inline emphasis from section titles on the same native tree.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // Port the existing report-only heading checks without a new rule configuration surface.
+//! // Inspect headings and misplaced section titles without parsing the file again.
 //! ```
 
 /// Import the diagnostic and severity types that heading findings are reported with.
@@ -16,10 +15,7 @@ use crate::diagnostic::{
     Severity,
 };
 /// Import node findings and the processing failure reported when the document's structure cannot be walked.
-use crate::markdown_finding::{
-    finding,
-    structure_failure,
-};
+use crate::markdown_finding::finding;
 /// Import the parsed Markdown source whose heading structure is inspected.
 use crate::markdown_source::MarkdownSource;
 /// Import native heading data and shared finding construction.
@@ -86,91 +82,20 @@ pub fn single_h1(
 }
 
 /// What:
-///  Sentence-ending punctuation accepted by the incumbent emphasis check.
+///  Detect section titles in prose and lists through the existing heading rule.
 /// Why:
-///  Full-width punctuation and ASCII punctuation follow the same policy.
+///  A bold title paragraph can also be a list label.
+///  A single check owns the diagnostic and the complete sibling edit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const punctuation = new Set(['.', ',', ';', ':', '!', '?', '。', '，', '；', '：', '！', '？']);
+/// export { noEmphasisAsHeading } from './markdown-section-labels';
 /// ```
-const SENTENCE_PUNCTUATION: &[char] = &[
-    '.', ',', ';', ':', '!', '?', '。', '，', '；', '：', '！', '？',
-];
+#[path = "markdown_section_labels.rs"]
+mod section_labels;
+/// Keep the public entry point shared by dispatch and the fuzz harness.
+pub use section_labels::no_emphasis_as_heading;
 
-/// What:
-///  Whether one character is the sentence-ending punctuation the policy keeps.
-/// Why:
-///  `is_some_and` takes a plain function path,
-///  so the ending test stays a named predicate instead of a capture-free closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isSentencePunctuation(character: string): boolean;
-/// ```
-fn is_sentence_punctuation(character: char) -> bool {
-    return SENTENCE_PUNCTUATION.contains(&character);
-}
-
-/// Report emphasis-only paragraphs that are not sentences or list labels.
-pub fn no_emphasis_as_heading(
-    context: &MarkdownSource,
-    severity: Severity,
-) -> Vec<Diagnostic> {
-    let mut findings = Vec::new();
-    for id in context.visible_nodes() {
-        if context.kind(*id) != MdastNodeType::Paragraph {
-            continue;
-        }
-        // `Ok(found)` answers the bounded ancestry walk; `Err` means the parent index has a cycle, so this rule stops.
-        let in_list: bool = match context.has_ancestor(*id, MdastNodeType::ListItem) {
-            Ok(found) => found,
-            Err(error) => {
-                findings.push(structure_failure(
-                    context,
-                    "markdown/no-emphasis-as-heading",
-                    error,
-                ));
-                return findings;
-            }
-        };
-        // List labels such as `- **Note**` are allowed to be emphasis-only.
-        if in_list {
-            continue;
-        }
-        let children = context.children(*id);
-        if children.len() != 1 {
-            continue;
-        }
-        let child = children[0];
-        let kind = context.kind(child);
-        if kind != MdastNodeType::Emphasis && kind != MdastNodeType::Strong {
-            continue;
-        }
-        // `Ok(text)` is the emphasis text from the bounded descendant walk; `Err` means the child index has a cycle.
-        let text: String = match context.text_content(child) {
-            Ok(collected) => collected,
-            Err(error) => {
-                findings.push(structure_failure(
-                    context,
-                    "markdown/no-emphasis-as-heading",
-                    error,
-                ));
-                return findings;
-            }
-        };
-        let last = text.chars().last();
-        if last.is_some_and(is_sentence_punctuation) {
-            continue;
-        }
-        findings.push(finding(
-            context,
-            *id,
-            "markdown/no-emphasis-as-heading",
-            severity,
-            String::from("Emphasis used as a heading; use a real heading instead."),
-            None,
-        ));
-    }
-    return findings;
-}
+/// Build content edits only when the original section gives them a clear boundary.
+#[path = "markdown_section_repairs.rs"]
+mod section_repairs;
