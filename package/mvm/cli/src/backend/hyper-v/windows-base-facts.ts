@@ -163,7 +163,10 @@ export function baseFileNameAtWindows({
     '',
     );
   return `${HYPERV_WINDOWS_BASE_FILE_PREFIX}-${day}T${clock}Z${
-    digest === undefined ? '' : `-${digest.slice(0, BASE_NAME_DIGEST_HEX_LENGTH,)}`
+    digest === undefined ? '' : `-${digest.slice(
+      0,
+      BASE_NAME_DIGEST_HEX_LENGTH,
+    )}`
   }.vhdx`;
 }
 

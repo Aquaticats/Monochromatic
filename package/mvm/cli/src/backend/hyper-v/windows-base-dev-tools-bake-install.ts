@@ -57,8 +57,9 @@ function progressLogLineOf(line: string,): string {
   const guestLine = line.startsWith(PROGRESS_LINE_PREFIX,)
     ? line.slice(PROGRESS_LINE_PREFIX.length,)
     : line;
+  // Windows ends a line with a carriage return before the newline, which would stand in the log as text.
   return guestLine.startsWith('mvm dev tools:',)
-    ? guestLine
+    ? guestLine.trimEnd()
     : '';
 }
 
@@ -89,7 +90,10 @@ function logNewProgressLines({
   /**
    Complete lines only, without a trailing partial line.
    */
-  const complete = lines.slice(0, -1,);
+  const complete = lines.slice(
+    0,
+    -1,
+  );
   for (; state.seen < complete.length; state.seen += 1) {
     /**
      Guest step line, empty when the line is not one to log.
@@ -191,7 +195,10 @@ export async function installWindowsToolsInBakeMachine({
       machineId,
       progressPath,
     },),
-    scriptBase64: Buffer.from(recipeScript, 'utf8',)
+    scriptBase64: Buffer.from(
+      recipeScript,
+      'utf8',
+    )
       .toString('base64',),
     scriptPath: recipeScriptPath,
   },);
@@ -277,7 +284,8 @@ export async function installWindowsToolsInBakeMachine({
    */
   const guestOutput = finalProgress.trim() !== ''
     ? guestOutputOf(finalProgress,)
-    : installed.stdout.trim();
+    : installed.stdout
+      .trim();
   /**
    Exit status the guest install script returned.
    */
@@ -288,11 +296,12 @@ export async function installWindowsToolsInBakeMachine({
   const installExit = (parsedExit === NO_TOOLS_INSTALL_EXIT)
     ? parseToolsInstallExit(installed.stdout,)
     : parsedExit;
-  if ((installed.status !== 0) || ((typeof installExit) !== 'number') || (installExit !== 0)) {
+  if ((installed.status !== 0) || ((typeof installExit) !== 'number')
+    || (installExit !== 0)) {
     /**
      Last part of the guest output, bounded for a readable error.
      */
-     const tail = (guestOutput.length > INSTALL_OUTPUT_TAIL_CHARS)
+    const tail = (guestOutput.length > INSTALL_OUTPUT_TAIL_CHARS)
       ? guestOutput.slice(-INSTALL_OUTPUT_TAIL_CHARS,)
       : guestOutput;
     throw new Error(`installing the Windows dev tools in the bake machine on host ${alias} failed: host status ${String(installed.status,)} and install exit ${toolsInstallExitText(installExit,)}. The old bases stay whole. Last output: ${tail}`,);

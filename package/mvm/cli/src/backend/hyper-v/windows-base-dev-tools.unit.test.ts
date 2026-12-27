@@ -280,7 +280,7 @@ async function lockRootOf({
       /**
        Node row of the lock.
        */
-      const nodeRow = parsed.tools['node'];
+      const nodeRow = parsed.tools.node;
       if ((nodeRow === undefined) || ((typeof nodeRow.version) !== 'string'))
         throw new Error('the lock holds no node row',);
       nodeRow.version = changeNodeRelease;
@@ -562,8 +562,8 @@ function guestFileOf({
     '/',
   )
     .replaceAll(
-      ':',
-      '',
+    ':',
+    '',
     );
   return join(
     state,
@@ -1124,12 +1124,14 @@ await describe({
             ].toSorted(function byName(left, right) {
               return left.localeCompare(right,);
             },),);
-            expect(names.includes(first.slice(
+            expect(
+              names.includes(first.slice(
               Math.max(
                 first.lastIndexOf('/'),
                 first.lastIndexOf('\\',),
               ) + 1,
-            ),),).toBe(false,);
+            ),),
+            ).toBe(false,);
             /**
              Plain base record and bytes, unchanged by the second bake.
              */
@@ -1161,7 +1163,7 @@ await describe({
         /**
          Milliseconds the stand-in takes to answer the install host call.
          */
-        const INSTALL_DELAY_MS = 2500;
+        const INSTALL_DELAY_MS = 2_500;
         /**
          Default host command bound, far below the install call's own time.
          */
@@ -1500,14 +1502,14 @@ await describe({
           /**
            Digest the lock names.
            */
-          const digest = await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => {
-            return await windowsBaseDevToolsDigestOf({
+          const digest = await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => 
+            await windowsBaseDevToolsDigestOf({
               plain: {
                 fileName: plainName,
                 size: plain.size,
               },
-            },);
-          },);
+            },)
+          ,);
           if ((typeof digest) === 'symbol')
             throw new Error('the checkout holds no lock digest',);
           const baked = await bakeWindowsBaseDevTools({
@@ -1534,14 +1536,14 @@ await describe({
         const { recipe, } = await (async function made(): Promise<{ recipe: Awaited<ReturnType<typeof windowsBaseDevToolsRecipeOf>>; }> {
           const lockRoot = await lockRootOf({ folder: join(SCRATCH, 'name-case',), },);
           return {
-            recipe: await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => {
-              return await windowsBaseDevToolsRecipeOf({
+            recipe: await withEnv({ MVM_DEV_TOOLS_LOCK_ROOT: lockRoot, }, async () => 
+              await windowsBaseDevToolsRecipeOf({
                 plain: {
                   fileName: 'windows-server-2025-eval-20260102T030405Z.vhdx',
                   size: 123,
                 },
-              },);
-            },),
+              },)
+            ,),
           };
         })();
         if ((typeof recipe) === 'symbol')

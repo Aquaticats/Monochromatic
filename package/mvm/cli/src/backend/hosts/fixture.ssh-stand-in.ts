@@ -1997,14 +1997,20 @@ async function runWindowsGuestInner({
       /**
        Where the quoted progress path ends, or -1 when absent.
        */
-      const progressEnd = (progressStart < 0)
+      const progressEnd = (progressStart === -1)
         ? -1
-        : inner.indexOf("'", progressStart + progressMarker.length,);
+        : inner.indexOf(
+          "'",
+          progressStart + progressMarker.length,
+        );
       if (progressEnd > progressStart) {
         /**
          Progress file path the stand-in appends lines to.
          */
-        const progressPath = inner.slice(progressStart + progressMarker.length, progressEnd,);
+        const progressPath = inner.slice(
+          progressStart + progressMarker.length,
+          progressEnd,
+        );
         await writeFile(
           progressPath,
           'MVM_LOG mvm dev tools: step done node 1.2s\n',
@@ -2030,14 +2036,20 @@ async function runWindowsGuestInner({
     /**
      Where the digest ends after the marker, or -1 when absent.
      */
-    const digestEnd = (digestStart < 0)
+    const digestEnd = (digestStart === -1)
       ? -1
-      : recipeScript.indexOf("'", digestStart + digestMarker.length,);
+      : recipeScript.indexOf(
+        "'",
+        digestStart + digestMarker.length,
+      );
     /**
      Digest text the marker names, empty when absent.
      */
     const digest = (digestEnd > digestStart)
-      ? recipeScript.slice(digestStart + digestMarker.length, digestEnd,)
+      ? recipeScript.slice(
+        digestStart + digestMarker.length,
+        digestEnd,
+      )
       : '';
     await mkdir(
       join(
@@ -2104,7 +2116,10 @@ async function runWindowsGuestInner({
       /**
        Marker entry text between the quotes.
        */
-      const entry = line.slice(3, entryEnd,);
+      const entry = line.slice(
+        3,
+        entryEnd,
+      );
       if (entry.includes('=',))
         markerEntries.push(entry,);
     }
@@ -4082,9 +4097,9 @@ async function runPowerShellScript({
       await writeHyperVVms({
         alias: cleanAlias,
         vms: cleanVms.filter(function kept(entry,) {
-          return !(entry.folder === machineFolder
-            || entry.folder.startsWith(machineFolder + '/',)
-            || entry.folder.startsWith(machineFolder + '\\',));
+          return !((entry.folder === machineFolder)
+            || entry.folder.startsWith(`${machineFolder  }/`,)
+            || entry.folder.startsWith(`${machineFolder  }\\`,));
         },),
       },);
     }

@@ -4,7 +4,10 @@
  @module
  */
 
-export { fileNameOf, newestWholeFirst, } from './windows-base-listing.ts';
+export {
+  fileNameOf,
+  newestWholeFirst,
+} from './windows-base-listing.ts';
 
 //region Constants
 

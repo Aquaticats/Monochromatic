@@ -5,12 +5,18 @@
  @module
  */
 
-import { MS_PER_HOUR, MS_PER_MINUTE, } from '@monochromatic-dev/const-core/ts';
+import {
+  MS_PER_HOUR,
+  MS_PER_MINUTE,
+} from '@monochromatic-dev/const-core/ts';
 
 import { writeHostText, } from '../hosts/host-files.ts';
 import { hostPath, } from './base-image-facts.ts';
 import { runPowerShell, } from './base-image-host.ts';
-import { deadlineDestroyScript, parseCreatedMachineId, } from './create-scripts.ts';
+import {
+  deadlineDestroyScript,
+  parseCreatedMachineId,
+} from './create-scripts.ts';
 import { registerDeadlineTaskScript, } from './scheduled-task.ts';
 import {
   WINDOWS_BASE_COMPUTER_NAME,

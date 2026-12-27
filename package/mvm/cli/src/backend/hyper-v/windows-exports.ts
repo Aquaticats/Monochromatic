@@ -150,7 +150,6 @@ export {
 } from './windows-machine-wait.ts';
 export { registerMachineDeadline, } from './windows-machine-deadline.ts';
 export {
-  windowsMachineExec,
   windowsMachineMarkerOf,
   windowsMachinePullFile,
   windowsMachinePushFile,
@@ -169,5 +168,8 @@ export {
   windowsMachineExecRetryDelayMs,
   windowsMachineExecStartTimeoutMs,
 } from './windows-machine-exec-bounds.ts';
-export { WindowsMachineCommandLostError, } from './windows-machine-exec.ts';
+export {
+  WindowsMachineCommandLostError,
+  windowsMachineExec,
+} from './windows-machine-exec.ts';
 export { runWindowsMachineHostScriptLines, } from './windows-machine-host-script.ts';

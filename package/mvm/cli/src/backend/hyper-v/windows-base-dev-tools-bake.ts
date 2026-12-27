@@ -130,11 +130,13 @@ export async function bakeWindowsBaseDevToolsOnHost({
    */
   const plainNeedsMaking = (newestPlain?.record === undefined)
     || windowsBaseNeedsRenewal({
-      madeAt: Date.parse(newestPlain.record.madeAt,),
+      madeAt: Date.parse(newestPlain.record
+        .madeAt,),
       now,
     },)
     || (windowsBaseRanOut({
-      madeAt: Date.parse(newestPlain.record.madeAt,),
+      madeAt: Date.parse(newestPlain.record
+        .madeAt,),
       now,
     },) !== '');
   /**
@@ -174,7 +176,8 @@ export async function bakeWindowsBaseDevToolsOnHost({
   const recipe = await windowsBaseDevToolsRecipeOf({
     plain: {
       fileName: plain.fileName,
-      size: plain.record.size,
+      size: plain.record
+        .size,
     },
     ...((givenRoot === undefined) ? {} : { root: givenRoot, }),
   },);

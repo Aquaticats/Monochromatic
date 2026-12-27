@@ -163,7 +163,8 @@ export async function windowsBaseOf({
     return await windowsBaseDevToolsDigestOf({
       plain: {
         fileName: plain.fileName,
-        size: plain.record.size,
+        size: plain.record
+          .size,
       },
       root: rootFolder,
     },);
@@ -299,7 +300,9 @@ export async function windowsBaseOf({
          Whether the chosen base carries this checkout's recipe digest.
          */
         const sameRecipe = ((typeof expected) === 'string')
-          && (chosen.record?.digest === expected);
+          && (chosen.record
+            ?.digest
+            === expected);
         if (sameRecipe && (whole.length > 1)) {
           await removeOldBases({
             alias,

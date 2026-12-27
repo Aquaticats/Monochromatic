@@ -9,7 +9,10 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { hostRootFolder, } from '../hosts/host-files.ts';
 import { baseFolderOf, } from './base-image-facts.ts';
-import { ignoreLine, oneHyperVHost, } from './base-image-bake-on-host-helpers.ts';
+import {
+  ignoreLine,
+  oneHyperVHost,
+} from './base-image-bake-on-host-helpers.ts';
 import { bakeWindowsBaseDevToolsOnHost, } from './windows-base-dev-tools-bake.ts';
 import {
   clearWindowsBaseBakeFailure,

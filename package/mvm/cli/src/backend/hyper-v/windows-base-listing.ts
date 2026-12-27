@@ -54,11 +54,15 @@ export function newestWholeFirst(bases: readonly FoundBase[],): readonly FoundBa
       /**
        Moment the left base was made.
        */
-      const leftAt = Date.parse(left.record?.madeAt ?? '',);
+      const leftAt = Date.parse(left.record
+        ?.madeAt
+        ?? '',);
       /**
        Moment the right base was made.
        */
-      const rightAt = Date.parse(right.record?.madeAt ?? '',);
+      const rightAt = Date.parse(right.record
+        ?.madeAt
+        ?? '',);
       return rightAt - leftAt;
     },);
 }
