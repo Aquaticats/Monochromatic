@@ -10,10 +10,13 @@
 //! the list builds rows one at a time,
 //! and where a value wraps depends on text measured by Slint's font context.
 
-/// Imports the Slint row and cell types the window list draws.
-use crate::{FactCell, FileFact};
 /// Imports the Slint list-model wrapper for a row's cells.
 use crate::ui_screen::model_of;
+/// Imports the Slint row and cell types the window list draws.
+use crate::{
+    FactCell,
+    FileFact,
+};
 /// Imports the facts package's group and row types.
 use monochromatic_audio_file_facts::FactGroup;
 
@@ -113,7 +116,10 @@ fn push_below(
     value: &str,
     kind: i32,
 ) {
-    for (index, part) in super::split::split_below_text(value).into_iter().enumerate() {
+    for (index, part) in super::split::split_below_text(value)
+        .into_iter()
+        .enumerate()
+    {
         let mut row = empty_row(kind);
         if index == 0 {
             row.label = label.into();
