@@ -37,6 +37,24 @@ at the newest main revision recorded in `rust-catalog.toml`.
 because the setting has the same name upstream.
 No release contains the setting yet,
 so the three catalog entries stay on one git revision until 0.34 or a later release has it.
+How that revision is kept current was checked on 2026-12-27:
+`branch = "main"` is refused by the catalog parser (`package/dependency-catalog/core-native/src/catalog_entry.rs`
+has a `branch` remedy and accepts only `git`,
+`package`,
+`rev` and `version`),
+so the catalog carries a revision.
+Cargo itself accepts `branch` and `cargo update` moves a branch lock entry to the new head,
+and `cargo-shadow update` runs `cargo generate-lockfile`,
+which resolves a branch entry to the newest head;
+the release-age and trust checks read only `registry+` lock entries,
+so a Git source is not judged by them.
+Moving the revision therefore needs a small daily-update step that reads the newest `mozilla/uniffi-rs` main commit
+and rewrites the three catalog revisions before the update runs.
+The daily update commits and pushes before any build or test runs,
+so GitHub push checks fail after a breaking commit already reached main;
+nothing gates the Android tests before the push or reverts the commit.
+`package/music-player/android-app/bin/uniffi-lock-agreement.unit.test.ts` fails when a lock file names a UniFFI crate
+at a commit other than the one `rust-catalog.toml` pins.
 On a phone `System.loadLibrary` loads the packaged library once,
 so the app itself was never affected by the host test's multiple copies.
 The Robolectric-only `loadPlayerLibrary()` now loads one copy per class loader too,
