@@ -129,7 +129,7 @@ async function attemptStep(
     const archive = await packedArchiveOf({ version, },);
     await installSuitePackages();
     /**
-     The unpacked program, from the packed file.
+     The program path the suite runs, unpacked from the packed file.
      */
     const program = await unpackPackedProgram({
       archive,
@@ -150,6 +150,9 @@ async function attemptStep(
      The job user's session environment.
      */
     const sessionEnv = await bringUpUserSession();
+    /**
+     The audio daemons, ended when this block exits.
+     */
     await using audio = await startAudio({
       out: folders.output,
       env: sessionEnv,

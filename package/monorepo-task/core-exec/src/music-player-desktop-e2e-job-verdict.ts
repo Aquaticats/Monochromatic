@@ -62,10 +62,10 @@ function opensWithPassedCount(line: string,): boolean {
    The count before the first space.
    */
   const digits = line.slice(0, space,);
-  if (![...digits,].every(function isDigit(character: string,): boolean {
-    return ('0' <= character) && (character <= '9');
-  },))
-    return false;
+  for (const character of digits) {
+    if ((character < '0') || (character > '9'))
+      return false;
+  }
   return line.slice(space,).startsWith(' passed, ',);
 }
 
