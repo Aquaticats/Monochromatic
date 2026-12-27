@@ -294,6 +294,8 @@ const MEMORY_CLOCK: &str = "mclk";
 ///     The memory of a graphics card stays at its highest clock speed for hours,
 ///     and a graph shows only the limit that is closest.
 ///     In one graph with the core it would hide how close the core is to its own.
+///     It says which of a few steps the driver has chosen and not how busy the memory is,
+///     so its graph starts hidden.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -316,6 +318,7 @@ fn first_graph(
         key: format!("{what}/{}", chip.key),
         title: format!("{} {title}", chip.title),
         stacked: false,
+        starts_hidden: shows == Shows::MemoryClock,
         place: chip.place(shows),
     };
 }

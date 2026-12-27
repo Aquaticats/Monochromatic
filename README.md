@@ -77,10 +77,6 @@ alongside [`stylistic`](package/oxlint-plugin/stylistic/),
 and [`test-import`](package/oxlint-plugin/test-import/) plugins.
 
 **Wayland-native desktop applications**:
-[`file-manager/app`](package/file-manager/app/) is a native file manager
-presenting a Niri-like horizontal strip of columns on GTK4,
-with native Wayland drag-and-drop.
-[`terminal/app`](package/terminal/app/) is a Slint terminal backed by Ghostty's libghostty-vt core.
 [`system-monitor/app`](package/system-monitor/app/) draws everything the computer reports as line graphs on one page,
 the used space of ZFS pools included.
 [`nested-wayland-session/cli`](package/nested-wayland-session/cli/) hosts one Wayland client
@@ -354,16 +350,14 @@ package/
   build-tool/               Build tooling (CSS processor)
   claude-code-plugin/       Claude Code plugins and hooks (guardrail, statusline,
                               bash-output-filter, claude-spawn)
-  cli/                      CLI tools (mvm, vmsync, terminal-exec, fy, rgffplay,
+  cli/                      CLI tools (mvm, terminal-exec, fy, rgffplay,
                               markdown-lint, mutation-test, unused-export,
                               WireGuard helpers, forbidden-strings scanner,
                               nested Wayland compositor)
   config/                   Shared configurations (cosign, dotfiles, dprint, oxlint,
                               rolldown, tofu, typescript, lfs-r2-worker)
-  desktop-app/              Desktop applications (GTK4/Qt/Electron file managers,
-                              Slint terminal, Electron infrastructure)
   dev-script/               Developer utilities (file-enforcer, catalog-tighten,
-                              deps-cube, page-weight, vm-builder, watch-restart)
+                              deps-cube, page-weight)
   figma/                    Figma and Penpot tooling (kiwi parser, to-penpot converter)
   fuzz/                     Coverage-guided fuzzing harnesses (forbidden-strings)
   git-policy/               Policy-aware git wrapper (native Rust executable) and its fuzz sidecar
@@ -383,7 +377,6 @@ package/
                               spawn)
   pi-shared/                Shared Pi plugin logic (model selection, model review)
   rolldown-plugin/          Rolldown/tsdown plugins (import-attributes)
-  runtime-error/            Runtime error reproductions (bun)
   rust-module/              Rust libraries (forbidden-regex, jsonc-edit)
   search-fetch/             Web search and page fetch (core, mcp, pi-plugin, dsh-plugin)
   shim/                     API-compatible dependency shims
@@ -394,7 +387,8 @@ package/
   webapp-productivity/      Productivity apps (done, doodle widget, rss, wc)
 package-paused/             Paused packages (inference-canary, monochromatic stylesheet,
                               webapp-forge, webapp-search, webapp-edu, hall-monitor,
-                              editord)
+                              editord, file manager, terminal, vmsync, vm-builder,
+                              watch-restart)
 package-deprecated/         Deprecated packages retained for reference
 ```
 

@@ -1,5 +1,11 @@
 # wc
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 Generates a single self-contained HTML file that computes text statistics
 and word frequency live in the browser,
 with no server and no network requests after the page loads.

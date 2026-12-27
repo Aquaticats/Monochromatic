@@ -56,6 +56,7 @@ fn with_a_fan_at(speed: f64) -> Monitor {
         readings: vec![free(3_000.0), up_to(60.0, 120.0), free(speed)],
         missing: None,
         skipped: 0,
+        is_the_last_once_more: false,
     });
     return monitor;
 }

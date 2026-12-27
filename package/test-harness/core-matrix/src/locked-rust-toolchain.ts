@@ -1,7 +1,7 @@
 /**
  The Rust toolchain that `chromapm.lock.json` records, for container builds that install Rust themselves.
 
- Rationale: the Containerfiles of `package/terminal/app`, `package/nested-wayland-session/cli`,
+ Rationale: the Containerfiles of `package-paused/terminal/app`, `package/nested-wayland-session/cli`,
  `package/music-player/desktop-app` and `package/forbidden-strings/core` once carried a hand-kept copy of the lock's
  nightly that went stale; they now take it as a build argument from their callers, and this module is where callers read it.
  */

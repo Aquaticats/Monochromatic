@@ -1,0 +1,111 @@
+//! What:
+//!     Starts the built `monochromatic-system-monitor` in the repository's nested compositor,
+//!     hides a graph,
+//!     asks for a reset of the layout in the menu,
+//!     says no and then yes,
+//!     and looks into the settings file each time.
+//! Why:
+//!     One wrong click must not undo an evening of arranging,
+//!     and only a run with a window shows that the question is there and that both answers do what they say.
+//!
+//! Run through `pants --no-pantsd export-codegen //package/system-monitor/app:test.wayland`,
+//! which builds the program and the compositor first.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! describe('the built program', () => { ... });
+//! ```
+
+/// What:
+///     The crate that starts a program in a headless compositor,
+///     under a shorter name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as headless from '@monochromatic-dev/nested-wayland-session-starting-a-program-in-a-test';
+/// ```
+use monochromatic_nested_wayland_session_starting_a_program_in_a_test as headless;
+
+/// What the settings file says of a graph that is not on the page.
+const HIDDEN: &str = "hidden = true";
+
+/// What:
+///     How often the up key is pressed in the open menu until `Reset layout…` is chosen.
+///     The settings,
+///     freezing and the hints are below it.
+const STEPS_FROM_THE_END_OF_THE_MENU: usize = 4;
+
+/// Presses keys one after the other.
+fn press(
+    session: &headless::Session,
+    keys: &[&str],
+) {
+    for key in keys {
+        assert_eq!(session.ask(&format!("key {key}")), "ok", "{key}");
+        // A menu and a dialog need a moment before they take the next key.
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+}
+
+/// Opens the question whether the layout is to be reset.
+fn ask_for_a_reset(session: &headless::Session) {
+    press(session, &["f10"]);
+    press(session, &["up"; STEPS_FROM_THE_END_OF_THE_MENU]);
+    press(session, &["return"]);
+}
+
+/// `#[ignore = "..."]` leaves the test out of an ordinary run and says why.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test.skip('a reset is asked about first', () => ...);
+/// ```
+#[test]
+#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+fn a_reset_is_asked_about_first() {
+    let folder: headless::TestFolder =
+        headless::TestFolder::new(env!("CARGO_TARGET_TMPDIR"), "system-monitor-reset");
+    let settings: std::path::PathBuf = folder
+        .home()
+        .join(".config/monochromatic-dev/system-monitor/settings.toml");
+    // `env!("CARGO_BIN_EXE_...")` is the path of this package's built program.
+    let mut session: headless::Session = headless::start(
+        &folder,
+        env!("CARGO_BIN_EXE_monochromatic-system-monitor"),
+        // Slint refuses a driver that draws on the processor unless it is told to take it.
+        &[("SLINT_WGPU_CPU", "1".as_ref())],
+    );
+    // How many graphs the file has that are not on the page.
+    let hidden = || -> usize {
+        let text: String = std::fs::read_to_string(&settings).unwrap_or_default();
+        return text.matches(HIDDEN).count();
+    };
+    session.wait_until("window of the system monitor", |current| {
+        return current
+            .windows()
+            .contains("app-id=monochromatic.system-monitor ");
+    });
+    session.wait_until("hidden graph in the settings file", |current| {
+        press(current, &["home", "delete"]);
+        return hidden() > 0;
+    });
+    let before: usize = hidden();
+    // Escape means no. The settings are saved once a second, so two seconds would show a change.
+    ask_for_a_reset(&session);
+    press(&session, &["escape"]);
+    std::thread::sleep(std::time::Duration::from_secs(2));
+    assert_eq!(hidden(), before, "the first answer was no");
+    // The keyboard starts at the button that changes nothing, and Tab goes to the other one.
+    ask_for_a_reset(&session);
+    press(&session, &["tab", "return"]);
+    session.wait_until("graphs that are all back", |_current| {
+        return hidden() < before;
+    });
+    assert_eq!(session.ask("close 0"), "ok", "{}", session.logs());
+    let log: String = session.wait_for_end();
+    assert_eq!(
+        headless::lines_reporting_a_failure(&log),
+        Vec::<&str>::new(),
+        "lines reporting a failure in:\n{log}"
+    );
+}

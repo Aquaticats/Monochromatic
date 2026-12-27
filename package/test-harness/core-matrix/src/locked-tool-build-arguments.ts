@@ -1,7 +1,7 @@
 /**
  Build arguments that hand a tool of `chromapm.lock.json` to a container build, for tools a Containerfile installs itself.
 
- Rationale: the Containerfiles of `package/terminal/app` and `package/music-player/desktop-app` once carried a hand-kept
+ Rationale: the Containerfiles of `package-paused/terminal/app` and `package/music-player/desktop-app` once carried a hand-kept
  Zig version and checksums, and the Containerfiles of `package/ide/app` a hand-kept `cargo-about` version, so the images
  froze a tool that the lock moves every day. They now declare build arguments with no default, and their callers read the
  values here. The build context is a package directory, so the Containerfile itself cannot read the lock.
