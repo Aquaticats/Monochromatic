@@ -7573,6 +7573,12 @@ each summary naming the position the cut landed at (issue 6299).
 The feed is read as it is written,
 so a line its writer has not finished is no record yet and is left alone:
 that is what `src/whole-lines-of-a-feed.ts` does for every reader of a feed.
+A driver waiting for the work a run left running asks the feed on every watch tick,
+so `src/feed-text-kept-while-the-file-is-unchanged.ts` keeps the text it last read
+and answers it again while the feed's metadata is unchanged;
+a tick that re-read a 90,068 byte feed 20 times read 1,801,652 characters in 43 read calls,
+and the same wait with the kept text read 90,363 characters in 24 read calls
+(measured on 2026-12-27 in alternating runs).
 
 A read that fails after the agent ended its turn does not end the run at once.
 The driver asks again on every look while that failure stands,
@@ -8330,10 +8336,17 @@ so the run's unit journal holds it,
 and a session that reads a journal meets a stuck run there,
 without opening a folder or starting a watch.
 The finished runs are read when the first call opens and then only when an open call passes the limit already held,
-which costs this machine's runs folder 2,882 ms a reading
-(3,128 finished runs and 191,119 finished calls,
-read with `evidenceFromRunsFolder` on 2026-11-30),
-and a folder that gives no limit yet is read once per `LOOK_INTERVAL_MILLISECONDS`,
+and what they said is kept beside the runs folder in `.<runs folder name>-finished-evidence.json`:
+the metadata stamps of every finished run's `summary.json` build its key,
+so a new finished run,
+a removed one or a replaced summary reads the feeds again,
+and a start that meets the same finished runs answers from the small cache file instead.
+Measured on 2026-12-27 on the runs folder holding 402 finished runs and 414 feeds:
+one reading with `evidenceFromRunsFolder` read 107.48 MB of characters,
+48.58 MB from the disk,
+in 2,611 read calls and 0.841 s,
+while the cached answer read 302 bytes in 3 read calls and 0.026 s.
+A folder that gives no limit yet is read once per `LOOK_INTERVAL_MILLISECONDS`,
 the five minutes the watch leaves between two of its looks,
 rather than on every look.
 
