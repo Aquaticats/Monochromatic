@@ -1580,7 +1580,7 @@ which named the path twice
   and every failure on this path after the program started is "not quiescent".
   The warning about signalling members individually appears only when the stop reaches that step
   after a failed write.
-  A write returning `ENODEV` can race the removal of a group.
+  A write to `cgroup.kill` or an open of `cgroup.events` returning `ENODEV` can race the removal of a group.
   The warning stays quiet only if a separate read proves that group empty or confirms its absence.
   Other write errors remain visible even then.
   If the population or the absence cannot be verified,
