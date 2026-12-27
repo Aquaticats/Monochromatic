@@ -837,7 +837,7 @@ impl Fixture {
         let mut command: Command = if restored.is_some() {
             super::support_installed_name::installed_handler_command()
         } else {
-            Command::new(binary)
+            super::support_installed_name::handler_command(binary.as_path())
         };
         command
             .env(
