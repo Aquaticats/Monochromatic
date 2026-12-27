@@ -61,10 +61,22 @@ use crate::local_proxy::{
 };
 /// Import the real podman lookup.
 use crate::lookup::find_in_path;
+/// Import the conmon pid repair.
+use crate::lost_conmon_pid::{
+    LostConmonCheck,
+    repair,
+};
 /// Import command reading.
 use crate::podman_words::{
     ScannedCommand,
     read_command,
+};
+/// Import the runtime layout and account facts.
+use crate::this_account::{
+    containers_run_dir,
+    own_uid,
+    runtime_dir,
+    state_dir,
 };
 
 /// What:
@@ -140,7 +152,28 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     let scanned: Option<ScannedCommand> = text_refs
         .as_ref()
         .and_then(|words| return read_command(words));
+    let runtime: PathBuf = runtime_dir();
     let mut notices: Vec<String> = Vec::new();
+    let lost_check: LostConmonCheck = LostConmonCheck {
+        proc_root: PathBuf::from("/proc"),
+        run_root: containers_run_dir(&runtime),
+        state_dir: state_dir(&runtime),
+        own_uid: own_uid(),
+    };
+    match repair(&lost_check) {
+        Ok(repairs) if !repairs.is_empty() => {
+            let mut parts: Vec<String> = Vec::new();
+            for one in repairs {
+                parts.push(format!("{} (pid {})", one.container_id, one.pid));
+            }
+            notices.push(format!(
+                "put the missing conmon pid back for {}",
+                parts.join(", ")
+            ));
+        }
+        Ok(_) => {}
+        Err(why) => notices.push(format!("could not check the conmon pid files: {why}")),
+    }
     let mut final_arguments: Vec<OsString> = arguments;
     if let (Some(found), Some(words)) = (&scanned, &text_refs) {
         let mut insertions: Vec<(usize, Vec<OsString>)> = Vec::new();
