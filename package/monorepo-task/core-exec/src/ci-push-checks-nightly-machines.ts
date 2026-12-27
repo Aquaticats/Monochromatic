@@ -118,8 +118,8 @@ export function boundedRunOf({
 },): boolean {
   if (kind === 'schedule') return true;
   if (kind !== 'dispatch') return false;
-  if (namedChecks.length !== 0) return false;
-  if (namedPackages.length !== 0) return false;
+  if (namedChecks.length > 0) return false;
+  if (namedPackages.length > 0) return false;
   return namedCases.length === 0;
 }
 
@@ -199,7 +199,10 @@ export function slottedMatrixOf({
    Each leg with its slot number, and the next slot after the last leg that took one.
    */
   const slotted = parsed.reduce(
-    function withSlot(state: SlottedMatrixState, leg: unknown,): SlottedMatrixState {
+    function withSlot(
+      state: SlottedMatrixState,
+      leg: unknown,
+    ): SlottedMatrixState {
       if (!isObjectRecord(leg,)) {
         throw new Error(`a matrix leg must be a JSON object: ${matrix}`,);
       }

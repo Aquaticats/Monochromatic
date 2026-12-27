@@ -107,6 +107,9 @@ export function outputLinesOf({
           slotCount,
         },)
         : undefined;
+      /**
+       The matrix text with its slots, and the next slot number after it.
+       */
       const {
         matrix: slottedMatrix,
         nextSlot: afterSlot,
