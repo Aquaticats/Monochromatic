@@ -42,12 +42,6 @@ use monochromatic_audio_file_facts::{
     ordered_groups,
 };
 
-use crate::{
-    AppWindow,
-    FactCell,
-    FileDetails,
-    FileFact,
-};
 use crate::ui_screen::read_state;
 use crate::ui_test_support::{
     advance,
@@ -57,16 +51,22 @@ use crate::ui_test_support::{
     settle,
     tap,
 };
+use crate::{
+    AppWindow,
+    FactCell,
+    FileDetails,
+    FileFact,
+};
 
 use super::cells::{
     BELOW,
     CELLS,
-    LONG_TEXT,
     CHAPTER,
     DIVIDER,
     FOLDER,
     FactMeasure,
     HEADING,
+    LONG_TEXT,
     NAME,
     READING,
     dialog_rows,
@@ -1154,7 +1154,7 @@ fn measure_open_level_scroll(
     let layout_probe =
         ElementHandle::find_by_element_id(&app, "FileDetailsDialog::fact-line").count();
     let open_time = open_started.elapsed();
-    crate::time_limits_for_tests::hold_to_the_limit(
+    crate::test_modules::time_limits_for_tests::hold_to_the_limit(
         open_time,
         FRAME_BAR,
         &format!("opening {what} ({layout_probe} rows built)"),
@@ -1169,7 +1169,7 @@ fn measure_open_level_scroll(
     );
     settle();
     let level_time = level_started.elapsed();
-    crate::time_limits_for_tests::hold_to_the_limit(
+    crate::test_modules::time_limits_for_tests::hold_to_the_limit(
         level_time,
         FRAME_BAR,
         &format!("late level for {what}"),
@@ -1178,7 +1178,7 @@ fn measure_open_level_scroll(
     tap(&app, "PageDown");
     advance(16);
     let scroll_time = scroll_started.elapsed();
-    crate::time_limits_for_tests::hold_to_the_limit(
+    crate::test_modules::time_limits_for_tests::hold_to_the_limit(
         scroll_time,
         FRAME_BAR,
         &format!("scrolling {what}"),
@@ -1265,7 +1265,11 @@ fn cell_rows_share_column_starts_and_a_long_chapter_stays_inside() {
     app.set_details_open(true);
     settle();
     let cells: Vec<(f32, f32, f32, f32)> = boxes_of(&app, "FactCellView::root");
-    assert!(cells.len() >= 6, "both cell rows are built: {}", cells.len());
+    assert!(
+        cells.len() >= 6,
+        "both cell rows are built: {}",
+        cells.len()
+    );
     for column in 0..3 {
         assert!(
             (cells[column].0 - cells[3 + column].0).abs() < 0.5,
@@ -1280,8 +1284,7 @@ fn cell_rows_share_column_starts_and_a_long_chapter_stays_inside() {
     }
     assert!(cells[1].2 == cells[4].2);
     let (card_x, _, card_w, _) = box_of(&app, "FileDetailsDialog::card");
-    let (title_x, _, title_w, title_h) =
-        box_of(&app, "FactLine::chapter-title");
+    let (title_x, _, title_w, title_h) = box_of(&app, "FactLine::chapter-title");
     assert!(
         title_x >= card_x && title_x + title_w <= card_x + card_w + 0.5,
         "the long chapter title stays inside the card: x={title_x} w={title_w} card=({card_x}, {card_w})"
