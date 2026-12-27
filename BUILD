@@ -6762,7 +6762,6 @@ files(
         "playwright/active-package-discovery.ts",
         "playwright/harness-routes.json",
         "playwright/test-harness.html",
-        "README.md",
         "rust-catalog.toml",
         "rustfmt.toml",
         "sandbox-deps.json",
