@@ -1,5 +1,9 @@
 //! Builds the finished rows in the order of D188.
 
+/// Import the chapter record type.
+use crate::chapter_facts::ChapterFacts;
+/// Import the picture record type.
+use crate::picture_facts::PictureFacts;
 /// Import the audio facts type.
 use crate::public_types::AudioFileFacts;
 /// Import the public group type.
@@ -10,10 +14,6 @@ use crate::public_types::FactRow;
 use crate::public_types::KnownByTheApp;
 /// Import the prepared facts type.
 use crate::public_types::PreparedFacts;
-/// Import the chapter record type.
-use crate::chapter_facts::ChapterFacts;
-/// Import the picture record type.
-use crate::picture_facts::PictureFacts;
 /// Import the tag gathering helpers.
 use crate::tag_gathering::{
     FILE_ORDER,
@@ -75,16 +75,15 @@ pub(crate) fn finalize_facts(facts: &mut AudioFileFacts) {
 
 /// The finished rows in the order of D188;
 /// `None` for a file that could not be read.
-pub fn ordered_groups(facts: Option<&AudioFileFacts>, app: &KnownByTheApp) -> Vec<FactGroup> {
+pub fn ordered_groups(
+    facts: Option<&AudioFileFacts>,
+    app: &KnownByTheApp,
+) -> Vec<FactGroup> {
     let mut groups: Vec<FactGroup> = Vec::new();
     match facts {
         Some(present) => {
             let prepared = &present.prepared;
-            push_if_rows(
-                &mut groups,
-                "",
-                prepared.recording.clone(),
-            );
+            push_if_rows(&mut groups, "", prepared.recording.clone());
             groups.push(sound_group(Some(present), app));
             groups.push(file_group(app, &prepared.file_rows));
             push_if_rows(&mut groups, PEOPLE_HEADING, prepared.people.clone());
@@ -104,7 +103,11 @@ pub fn ordered_groups(facts: Option<&AudioFileFacts>, app: &KnownByTheApp) -> Ve
 }
 
 /// Pushes a group only when it has rows.
-fn push_if_rows(groups: &mut Vec<FactGroup>, heading: &str, rows: Vec<FactRow>) {
+fn push_if_rows(
+    groups: &mut Vec<FactGroup>,
+    heading: &str,
+    rows: Vec<FactRow>,
+) {
     if rows.is_empty() {
         return;
     }
@@ -116,15 +119,16 @@ fn push_if_rows(groups: &mut Vec<FactGroup>, heading: &str, rows: Vec<FactRow>) 
 
 /// Builds the Sound group;
 /// empty fields say Unknown.
-fn sound_group(facts: Option<&AudioFileFacts>, app: &KnownByTheApp) -> FactGroup {
+fn sound_group(
+    facts: Option<&AudioFileFacts>,
+    app: &KnownByTheApp,
+) -> FactGroup {
     let mut rows: Vec<FactRow> = Vec::new();
-    let duration_secs = app
-        .duration_secs
-        .or_else(|| {
-            return facts.and_then(|present| {
-                return present.duration_secs;
-            });
+    let duration_secs = app.duration_secs.or_else(|| {
+        return facts.and_then(|present| {
+            return present.duration_secs;
         });
+    });
     let format_value = match facts {
         Some(present) if !present.format_name.is_empty() => match present.bits_per_sample {
             Some(bits) => format!(
@@ -193,7 +197,10 @@ fn sound_group(facts: Option<&AudioFileFacts>, app: &KnownByTheApp) -> FactGroup
 
 /// Builds the File group;
 /// size and the dates the app knows always show.
-fn file_group(app: &KnownByTheApp, file_rows: &[FactRow]) -> FactGroup {
+fn file_group(
+    app: &KnownByTheApp,
+    file_rows: &[FactRow],
+) -> FactGroup {
     let mut rows: Vec<FactRow> = Vec::new();
     let size_value = app.size_bytes.map(human_size).unwrap_or_else(|| {
         return "Unknown".to_string();
@@ -248,7 +255,10 @@ fn chapter_rows(chapters: &[ChapterFacts]) -> Vec<FactRow> {
 }
 
 /// Builds a one-line row whose text is cleaned.
-fn simple_row(label: &str, value: &str) -> FactRow {
+fn simple_row(
+    label: &str,
+    value: &str,
+) -> FactRow {
     return FactRow {
         label: label.to_string(),
         value: single_line(value),

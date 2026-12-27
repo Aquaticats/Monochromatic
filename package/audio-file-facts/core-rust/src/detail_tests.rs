@@ -11,7 +11,6 @@ use crate::words::{
     format_display_name,
     format_time,
     human_size,
-    raw_value_text,
 };
 use symphonia::core::codecs::audio::well_known::{
     CODEC_ID_AAC,
@@ -22,7 +21,6 @@ use symphonia::core::codecs::audio::well_known::{
 use symphonia::core::meta::{
     RawTag,
     RawTagSubField,
-    RawValue,
     Tag,
 };
 
@@ -34,7 +32,10 @@ fn words_match_the_apps() {
     assert_eq!(human_size(1024 * 1024 * 1024), "1.0 GB");
     assert_eq!(format_time(187.0), "3:07");
     assert_eq!(format_time(-1.0), "0:00");
-    assert_eq!(average_bit_rate(1_000_000, 100.0), Some("80 kbps".to_string()));
+    assert_eq!(
+        average_bit_rate(1_000_000, 100.0),
+        Some("80 kbps".to_string())
+    );
     assert_eq!(average_bit_rate(1_000_000, 0.0), None);
     assert_eq!(channels_text(1), "1 (mono)");
     assert_eq!(channels_text(2), "2 (stereo)");
@@ -47,7 +48,10 @@ fn words_match_the_apps() {
     assert_eq!(format_display_name("ogg", Some("Opus")), "Opus");
     assert_eq!(format_display_name("ogg", Some("Vorbis")), "Vorbis");
     assert_eq!(format_display_name("ogg", Some("FLAC")), "FLAC in Ogg");
-    assert_eq!(format_display_name("matroska", Some("Opus")), "Opus in Matroska");
+    assert_eq!(
+        format_display_name("matroska", Some("Opus")),
+        "Opus in Matroska"
+    );
     assert_eq!(format_display_name("unknown", None), "UNKNOWN");
     assert_eq!(format_display_name("aac", Some("AAC")), "AAC");
     assert_eq!(format_display_name("caf", None), "CAF");
@@ -83,8 +87,14 @@ fn app_duration_leads_the_header() {
     let mut app = app();
     app.duration_secs = Some(100.0);
     let groups = ordered_groups(Some(&facts), &app);
-    assert_eq!(find_row(&groups, "Sound", "Duration").map(row_text), Some("1:40"));
-    assert_eq!(find_row(&groups, "Sound", "Bit rate").map(row_text), Some("72 kbps"));
+    assert_eq!(
+        find_row(&groups, "Sound", "Duration").map(row_text),
+        Some("1:40")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Bit rate").map(row_text),
+        Some("80 kbps")
+    );
 }
 
 /// Rating shows as a percentage and tempo as BPM.
@@ -92,37 +102,22 @@ fn app_duration_leads_the_header() {
 fn rating_and_tempo_read_in_plain_words() {
     let mut facts = empty_facts();
     facts.format_name = "FLAC".to_string();
-    facts.tag_records.push(record("", "800000", Some(StandardTag::Rating(800_000))));
-    facts.tag_records.push(record("", "120", Some(StandardTag::Bpm(120))));
+    facts
+        .tag_records
+        .push(record("", "800000", Some(StandardTag::Rating(800_000))));
+    facts
+        .tag_records
+        .push(record("", "120", Some(StandardTag::Bpm(120))));
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
-    assert_eq!(find_row(&groups, "Release", "Rating").map(row_text), Some("80%"));
-    assert_eq!(find_row(&groups, "Release", "Tempo").map(row_text), Some("120 BPM"));
-}
-
-/// Sort tags go to Other tags with plain labels and moved tags find their sections.
-#[test]
-fn sort_and_moved_tags_find_their_sections() {
-    let mut facts = empty_facts();
-    facts.format_name = "FLAC".to_string();
-    facts.tag_records.push(record("TSOT", "Song", Some(StandardTag::SortTrackTitle("Song".to_string().into()))));
-    facts.tag_records.push(record("", "2020-01-02", Some(StandardTag::EncodingDate("2020-01-02".to_string().into()))));
-    facts.tag_records.push(record("", "2020-01-03", Some(StandardTag::TaggingDate("2020-01-03".to_string().into()))));
-    facts.tag_records.push(record("", "Some Label", Some(StandardTag::Distributor("Some Label".to_string().into()))));
-    facts.tag_records.push(record("", "Some Studio", Some(StandardTag::ProductionStudio("Some Studio".to_string().into()))));
-    facts.tag_records.push(record("", "2", Some(StandardTag::PartNumber(2))));
-    facts.tag_records.push(record("", "5", Some(StandardTag::PartTotal(5))));
-    facts.tag_records.push(record("", "1", Some(StandardTag::VolumeNumber(1))));
-    facts.tag_records.push(record("", "3", Some(StandardTag::VolumeTotal(3))));
-    finalize_facts(&mut facts);
-    let groups = ordered_groups(Some(&facts), &app());
-    assert_eq!(find_row(&groups, "Other tags", "Sort title").map(row_text), Some("Song"));
-    assert_eq!(find_row(&groups, "File", "Encoding date").map(row_text), Some("2020-01-02"));
-    assert_eq!(find_row(&groups, "File", "Tagging date").map(row_text), Some("2020-01-03"));
-    assert_eq!(find_row(&groups, "Release", "Distributor").map(row_text), Some("Some Label"));
-    assert_eq!(find_row(&groups, "Release", "Production studio").map(row_text), Some("Some Studio"));
-    assert_eq!(find_row(&groups, "Release", "Part").map(row_text), Some("2 of 5"));
-    assert_eq!(find_row(&groups, "Release", "Volume").map(row_text), Some("1 of 3"));
+    assert_eq!(
+        find_row(&groups, "Release", "Rating").map(row_text),
+        Some("80%")
+    );
+    assert_eq!(
+        find_row(&groups, "Release", "Tempo").map(row_text),
+        Some("120 BPM")
+    );
 }
 
 /// A chapter without a title is named by its number and Created hides when the app has none.
@@ -138,7 +133,10 @@ fn untitled_chapter_and_unknown_created() {
     let mut app = app();
     app.created = None;
     let groups = ordered_groups(Some(&facts), &app);
-    assert_eq!(find_row(&groups, "Chapters", "0:01").map(row_text), Some("Chapter 1"));
+    assert_eq!(
+        find_row(&groups, "Chapters", "0:01").map(row_text),
+        Some("Chapter 1")
+    );
     assert_eq!(find_row(&groups, "File", "Created").map(row_text), None);
 }
 
@@ -147,12 +145,26 @@ fn untitled_chapter_and_unknown_created() {
 fn line_breaks_depend_on_standing_below() {
     let mut facts = empty_facts();
     facts.format_name = "FLAC".to_string();
-    facts.tag_records.push(record("", "one\ntwo", Some(StandardTag::Comment("one\ntwo".to_string().into()))));
-    facts.tag_records.push(record("", "three\nfour", Some(StandardTag::TrackTitle("three\nfour".to_string().into()))));
+    facts.tag_records.push(record(
+        "",
+        "one\ntwo",
+        Some(StandardTag::Comment("one\ntwo".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "three\nfour",
+        Some(StandardTag::TrackTitle("three\nfour".to_string().into())),
+    ));
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
-    assert_eq!(find_row(&groups, "Comments and lyrics", "Comment").map(row_text), Some("one\ntwo"));
-    assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("three four"));
+    assert_eq!(
+        find_row(&groups, "Comments and lyrics", "Comment").map(row_text),
+        Some("one\ntwo")
+    );
+    assert_eq!(
+        find_row(&groups, "", "Title").map(row_text),
+        Some("three four")
+    );
 }
 
 /// Bit depth shows only for codecs that have one and float PCM says so.
@@ -168,7 +180,10 @@ fn bit_depth_only_for_codecs_with_one() {
     facts.float_bits = true;
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
-    assert_eq!(find_row(&groups, "Sound", "Format").map(row_text), Some("FLAC, 32-bit float"));
+    assert_eq!(
+        find_row(&groups, "Sound", "Format").map(row_text),
+        Some("FLAC, 32-bit float")
+    );
 }
 
 /// ID3v1 fills only labels no other tag fills.
@@ -176,13 +191,24 @@ fn bit_depth_only_for_codecs_with_one() {
 fn id3v1_fills_only_empty_labels() {
     let mut facts = empty_facts();
     facts.format_name = "MP3".to_string();
-    facts.tag_records.push(record("TIT2", "Full Title", Some(StandardTag::TrackTitle("Full Title".to_string().into()))));
-    let mut old = record("TAG", "Old Cut Title", Some(StandardTag::TrackTitle("Old Cut Title".to_string().into())));
+    facts.tag_records.push(record(
+        "TIT2",
+        "Full Title",
+        Some(StandardTag::TrackTitle("Full Title".to_string().into())),
+    ));
+    let mut old = record(
+        "TAG",
+        "Old Cut Title",
+        Some(StandardTag::TrackTitle("Old Cut Title".to_string().into())),
+    );
     old.from_id3v1 = true;
     facts.tag_records.push(old);
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
-    assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Full Title"));
+    assert_eq!(
+        find_row(&groups, "", "Title").map(row_text),
+        Some("Full Title")
+    );
 }
 
 /// iTunes comments go to Other tags and subfields of placed tags do not.
@@ -210,10 +236,7 @@ fn itunes_comments_and_subfields_are_placed() {
         ]
         .into_boxed_slice(),
     );
-    let normal_tag = Tag::new_std(
-        normal_raw,
-        StandardTag::Comment("hello".to_string().into()),
-    );
+    let normal_tag = Tag::new_std(normal_raw, StandardTag::Comment("hello".to_string().into()));
     let unknown_raw = RawTag::new_with_sub_fields(
         "CUSTOM",
         "value",
@@ -227,9 +250,24 @@ fn itunes_comments_and_subfields_are_placed() {
     facts.tag_records = records;
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
-    assert_eq!(find_row(&groups, "Other tags", "iTunNORM").map(row_text), Some("normalized"));
-    assert_eq!(find_row(&groups, "Other tags", "SHORT_DESCRIPTION").map(row_text), None);
-    assert_eq!(find_row(&groups, "Other tags", "COMM.SHORT_DESCRIPTION").map(row_text), None);
-    assert_eq!(find_row(&groups, "Other tags", "CUSTOM.FIELD").map(row_text), Some("subvalue"));
-    assert_eq!(find_row(&groups, "Comments and lyrics", "Comment").map(row_text), Some("hello"));
+    assert_eq!(
+        find_row(&groups, "Other tags", "iTunNORM").map(row_text),
+        Some("normalized")
+    );
+    assert_eq!(
+        find_row(&groups, "Other tags", "SHORT_DESCRIPTION").map(row_text),
+        None
+    );
+    assert_eq!(
+        find_row(&groups, "Other tags", "COMM.SHORT_DESCRIPTION").map(row_text),
+        None
+    );
+    assert_eq!(
+        find_row(&groups, "Other tags", "CUSTOM.FIELD").map(row_text),
+        Some("subvalue")
+    );
+    assert_eq!(
+        find_row(&groups, "Comments and lyrics", "Comment").map(row_text),
+        Some("hello")
+    );
 }

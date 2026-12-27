@@ -1,18 +1,18 @@
 //! The chapters a file tells:
 //! where each starts and what it is called.
 
-/// Import the chapter group item type.
-use symphonia::core::meta::ChapterGroupItem;
+/// Import the text cleaner.
+use crate::words::clean_text;
+/// Import the raw value writer.
+use crate::words::raw_value_text;
 /// Import the chapter group type.
 use symphonia::core::meta::ChapterGroup;
+/// Import the chapter group item type.
+use symphonia::core::meta::ChapterGroupItem;
 /// Import the standard tag type to find a chapter title.
 use symphonia::core::meta::StandardTag;
 /// Import the tag type to find a raw title.
 use symphonia::core::meta::Tag;
-/// Import the raw value writer.
-use crate::words::raw_value_text;
-/// Import the text cleaner.
-use crate::words::clean_text;
 
 /// One chapter:
 /// its start in seconds and its title when the file has one.
@@ -25,7 +25,10 @@ pub(crate) struct ChapterFacts {
 }
 
 /// Walks nested chapter groups with a work stack and copies each chapter out.
-pub(crate) fn collect_chapters(group: &ChapterGroup, chapters: &mut Vec<ChapterFacts>) {
+pub(crate) fn collect_chapters(
+    group: &ChapterGroup,
+    chapters: &mut Vec<ChapterFacts>,
+) {
     let mut stack: Vec<&ChapterGroup> = vec![group];
     while let Some(current) = stack.pop() {
         for item in current.items.iter().rev() {

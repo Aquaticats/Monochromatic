@@ -1,13 +1,13 @@
 //! Small invented sound file builders for the package tests.
 
+/// Import the cursor that holds the invented bytes.
+use std::io::Cursor;
 /// Import the byte counter used by the read-once test.
 use std::io::{
     Read,
     Seek,
     SeekFrom,
 };
-/// Import the cursor that holds the invented bytes.
-use std::io::Cursor;
 /// Import the shared atomic counter.
 use std::sync::Arc;
 /// Import the atomic load and store orderings.
@@ -29,7 +29,10 @@ pub(crate) struct CountingSource {
 /// Reading and seeking the counted cursor.
 impl Read for CountingSource {
     /// Reads bytes and adds the count to the shared total.
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+    fn read(
+        &mut self,
+        buf: &mut [u8],
+    ) -> std::io::Result<usize> {
         let count = self.inner.read(buf)?;
         self.read_bytes.fetch_add(count, Ordering::Relaxed);
         return Ok(count);
@@ -39,7 +42,10 @@ impl Read for CountingSource {
 /// Seeking within the counted cursor.
 impl Seek for CountingSource {
     /// Moves the cursor and counts no bytes.
-    fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
+    fn seek(
+        &mut self,
+        position: SeekFrom,
+    ) -> std::io::Result<u64> {
         return self.inner.seek(position);
     }
 }
@@ -58,7 +64,10 @@ impl MediaSource for CountingSource {
 }
 
 /// Appends a 24-bit big-endian number.
-pub(crate) fn push_u24(out: &mut Vec<u8>, value: u32) {
+pub(crate) fn push_u24(
+    out: &mut Vec<u8>,
+    value: u32,
+) {
     out.push(((value >> 16) & 0xff) as u8);
     out.push(((value >> 8) & 0xff) as u8);
     out.push((value & 0xff) as u8);
@@ -82,7 +91,10 @@ pub(crate) fn flac_crc8(bytes: &[u8]) -> u8 {
 
 /// Builds a small FLAC file with Vorbis comments,
 /// an optional picture and one frame header.
-pub(crate) fn flac_file(comments: &[String], with_picture: bool) -> Vec<u8> {
+pub(crate) fn flac_file(
+    comments: &[String],
+    with_picture: bool,
+) -> Vec<u8> {
     let mut out = b"fLaC".to_vec();
     let mut info: Vec<u8> = Vec::new();
     info.extend_from_slice(&4096u16.to_be_bytes());
@@ -195,7 +207,13 @@ pub(crate) fn id3v2_file(frames: &[(&str, &str)]) -> Vec<u8> {
 }
 
 /// Builds an ID3v1 tag of 128 bytes with a track number.
-pub(crate) fn id3v1_tag(title: &str, artist: &str, album: &str, year: &str, track: u8) -> Vec<u8> {
+pub(crate) fn id3v1_tag(
+    title: &str,
+    artist: &str,
+    album: &str,
+    year: &str,
+    track: u8,
+) -> Vec<u8> {
     let mut buf = vec![0u8; 128];
     buf[..3].copy_from_slice(b"TAG");
     buf[3..3 + title.len()].copy_from_slice(title.as_bytes());
@@ -220,7 +238,7 @@ pub(crate) fn ape_tag(items: &[(&str, &str)]) -> Vec<u8> {
     let mut out = payload.clone();
     out.extend_from_slice(b"APETAGEX");
     out.extend_from_slice(&2000u32.to_le_bytes());
-    out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+    out.extend_from_slice(&((payload.len() + 32) as u32).to_le_bytes());
     out.extend_from_slice(&(items.len() as u32).to_le_bytes());
     out.extend_from_slice(&0x4000_0000u32.to_le_bytes());
     out.extend_from_slice(&[0u8; 8]);

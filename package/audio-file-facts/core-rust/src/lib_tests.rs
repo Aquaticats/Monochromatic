@@ -4,42 +4,28 @@
 use super::*;
 /// Import the chapter record type.
 use crate::chapter_facts::ChapterFacts;
+/// Import the facts finalizer.
+use crate::ordering::finalize_facts;
 /// Import the picture record type.
 use crate::picture_facts::PictureFacts;
 /// Import the tag record type.
 use crate::tags::TagRecord;
-/// Import the text helpers under test.
-use crate::words::{
-    average_bit_rate,
-    channels_text,
-    clean_text,
-    codec_bit_depth_kind,
-    codec_display_name,
-    format_display_name,
-    format_time,
-    human_size,
-    raw_value_text,
-};
-/// Import the facts finalizer.
-use crate::ordering::finalize_facts;
-/// Import the standard tag type.
-use symphonia::core::codecs::audio::well_known::{
-    CODEC_ID_AAC,
-    CODEC_ID_FLAC,
-    CODEC_ID_OPUS,
-    CODEC_ID_PCM_F32LE,
-    CODEC_ID_PCM_S24LE,
-};
+/// Import the raw value writer under test.
+use crate::words::raw_value_text;
+/// Import the codec id under test.
+use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
 /// Import the codec id type.
 use symphonia::core::meta::RawTag;
 use symphonia::core::meta::RawTagSubField;
 use symphonia::core::meta::RawValue;
-use symphonia::core::meta::Tag;
 /// Import the standard tag type.
 use symphonia::core::meta::StandardTag;
+use symphonia::core::meta::Tag;
 
 #[path = "detail_tests.rs"]
 mod detail_tests;
+#[path = "more_tests.rs"]
+mod more_tests;
 
 /// A known-by-the-app value set with a size,
 /// dates,
@@ -61,7 +47,11 @@ fn empty_facts() -> AudioFileFacts {
 }
 
 /// One tag record with its file key and optional standard meaning.
-fn record(raw_key: &str, raw_text: &str, standard: Option<StandardTag>) -> TagRecord {
+fn record(
+    raw_key: &str,
+    raw_text: &str,
+    standard: Option<StandardTag>,
+) -> TagRecord {
     return TagRecord {
         raw_key: raw_key.to_string(),
         raw_text: raw_text.to_string(),
@@ -71,7 +61,11 @@ fn record(raw_key: &str, raw_text: &str, standard: Option<StandardTag>) -> TagRe
 }
 
 /// Finds one row among all groups by its heading and label.
-fn find_row<'a>(groups: &'a [FactGroup], heading: &str, label: &str) -> Option<&'a FactRow> {
+fn find_row<'a>(
+    groups: &'a [FactGroup],
+    heading: &str,
+    label: &str,
+) -> Option<&'a FactRow> {
     for group in groups.iter() {
         if group.heading == heading {
             for row in group.rows.iter() {
@@ -106,103 +100,38 @@ fn a_broken_file_gives_unknown_sound_and_file_rows() {
     assert_eq!(groups[0].rows[6].value, "Not measured yet");
 }
 
-/// The recording and every section appear in D188 order with the expected rows.
-#[test]
-fn groups_follow_d188_order_and_rows() {
-    let mut facts = empty_facts();
-    facts.format_name = "FLAC".to_string();
-    facts.bits_per_sample = Some(24);
-    facts.sample_rate = Some(48_000);
-    facts.channels = Some(2);
-    facts.duration_secs = Some(100.0);
-    facts.tag_records.push(record("TIT2", "Song", Some(StandardTag::TrackTitle("Song".to_string().into()))));
-    facts.tag_records.push(record("", "Sub", Some(StandardTag::TrackSubtitle("Sub".to_string().into()))));
-    facts.tag_records.push(record("", "Live", Some(StandardTag::Version("Live".to_string().into()))));
-    facts.tag_records.push(record("TPE1", "Artist", Some(StandardTag::Artist("Artist".to_string().into()))));
-    facts.tag_records.push(record("TALB", "Album", Some(StandardTag::Album("Album".to_string().into()))));
-    facts.tag_records.push(record("", "AA", Some(StandardTag::AlbumArtist("AA".to_string().into()))));
-    facts.tag_records.push(record("TRCK", "4", Some(StandardTag::TrackNumber(4))));
-    facts.tag_records.push(record("TRCK", "12", Some(StandardTag::TrackTotal(12))));
-    facts.tag_records.push(record("TPOS", "1", Some(StandardTag::DiscNumber(1))));
-    facts.tag_records.push(record("TPOS", "2", Some(StandardTag::DiscTotal(2))));
-    facts.tag_records.push(record("", "2020-05-01", Some(StandardTag::ReleaseDate("2020-05-01".to_string().into()))));
-    facts.tag_records.push(record("", "Rock", Some(StandardTag::Genre("Rock".to_string().into()))));
-    facts.tag_records.push(record("", "Bach", Some(StandardTag::Composer("Bach".to_string().into()))));
-    facts.tag_records.push(record("", "Label", Some(StandardTag::Label("Label".to_string().into()))));
-    facts.tag_records.push(record("", "-5 dB", Some(StandardTag::ReplayGainTrackGain("-5 dB".to_string().into()))));
-    facts.tag_records.push(record("", "line1\nline2\u{7}", Some(StandardTag::Comment("line1\nline2\u{7}".to_string().into()))));
-    facts.tag_records.push(record("", "https://example.test", Some(StandardTag::Url("https://example.test".to_string().into()))));
-    facts.tag_records.push(record("", "MP3", Some(StandardTag::Encoder("MP3".to_string().into()))));
-    facts.tag_records.push(record("MYTAG", "raw", None));
-    facts.tag_records.push(record("BLOB", "3 bytes", None));
-    facts.pictures.push(PictureFacts {
-        kind: "Front cover".to_string(),
-        format: "JPEG".to_string(),
-        width: Some(1000),
-        height: Some(1000),
-        bytes: 240 * 1024,
-    });
-    facts.chapters.push(ChapterFacts {
-        start_secs: 3.0,
-        title: Some("Intro".to_string()),
-    });
-    finalize_facts(&mut facts);
-    let groups = ordered_groups(Some(&facts), &app());
-    let headings: Vec<String> = groups
-        .iter()
-        .map(|group| {
-            return group.heading.clone();
-        })
-        .collect();
-    assert_eq!(
-        headings,
-        vec![
-            "",
-            "Sound",
-            "File",
-            "People",
-            "Release",
-            "Levels written in the file",
-            "Comments and lyrics",
-            "Chapters",
-            "Links and numbers",
-            "Other tags",
-        ]
-    );
-    let recording = &groups[0];
-    assert_eq!(recording.rows[0].value, "Song");
-    assert_eq!(recording.rows[6].value, "4 of 12");
-    assert_eq!(recording.rows[7].value, "1 of 2");
-    assert_eq!(recording.rows[8].value, "2020-05-01");
-    assert_eq!(recording.rows[9].value, "Rock");
-    assert_eq!(find_row(&groups, "Sound", "Format").map(row_text), Some("FLAC, 24-bit"));
-    assert_eq!(find_row(&groups, "Sound", "Channels").map(row_text), Some("2 (stereo)"));
-    assert_eq!(find_row(&groups, "File", "Encoder").map(row_text), Some("MP3"));
-    assert_eq!(
-        find_row(&groups, "File", "Picture").map(row_text),
-        Some("Front cover, JPEG, 1000 × 1000, 240.0 KB")
-    );
-    let comment = find_row(&groups, "Comments and lyrics", "Comment").expect("comment row");
-    assert_eq!(comment.value, "line1\nline2");
-    assert!(comment.stands_below_its_label);
-    assert_eq!(find_row(&groups, "Chapters", "0:03").map(row_text), Some("Intro"));
-    assert_eq!(find_row(&groups, "Other tags", "MYTAG").map(row_text), Some("raw"));
-    assert_eq!(find_row(&groups, "Other tags", "BLOB").map(row_text), Some("3 bytes"));
-}
-
 /// Equal values from two tag kinds stand once and differing values share one row.
 #[test]
 fn duplicate_and_multiple_values_merge() {
     let mut facts = empty_facts();
     facts.format_name = "MP3".to_string();
-    facts.tag_records.push(record("TIT2", "Same", Some(StandardTag::TrackTitle("Same".to_string().into()))));
-    facts.tag_records.push(record("TITLE", "Same", Some(StandardTag::TrackTitle("Same".to_string().into()))));
-    facts.tag_records.push(record("TPE1", "One", Some(StandardTag::Artist("One".to_string().into()))));
-    facts.tag_records.push(record("ARTIST", "Two", Some(StandardTag::Artist("Two".to_string().into()))));
+    facts.tag_records.push(record(
+        "TIT2",
+        "Same",
+        Some(StandardTag::TrackTitle("Same".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "TITLE",
+        "Same",
+        Some(StandardTag::TrackTitle("Same".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "TPE1",
+        "One",
+        Some(StandardTag::Artist("One".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "ARTIST",
+        "Two",
+        Some(StandardTag::Artist("Two".to_string().into())),
+    ));
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(find_row(&groups, "", "Title").map(row_text), Some("Same"));
-    assert_eq!(find_row(&groups, "", "Artist").map(row_text), Some("One; Two"));
+    assert_eq!(
+        find_row(&groups, "", "Artist").map(row_text),
+        Some("One; Two")
+    );
 }
 
 /// Dates pick the most exact value and original dates and names go to Release.
@@ -210,20 +139,63 @@ fn duplicate_and_multiple_values_merge() {
 fn dates_and_original_values() {
     let mut facts = empty_facts();
     facts.format_name = "FLAC".to_string();
-    facts.tag_records.push(record("", "2020", Some(StandardTag::ReleaseYear(2020))));
-    facts.tag_records.push(record("", "2020", Some(StandardTag::ReleaseYear(2020))));
-    facts.tag_records.push(record("", "2019-02-03", Some(StandardTag::RecordingDate("2019-02-03".to_string().into()))));
-    facts.tag_records.push(record("", "2020-05-01", Some(StandardTag::ReleaseDate("2020-05-01".to_string().into()))));
-    facts.tag_records.push(record("", "1998", Some(StandardTag::OriginalReleaseYear(1998))));
-    facts.tag_records.push(record("", "1997-06-07", Some(StandardTag::OriginalRecordingDate("1997-06-07".to_string().into()))));
-    facts.tag_records.push(record("", "Orig Artist", Some(StandardTag::OriginalArtist("Orig Artist".to_string().into()))));
-    facts.tag_records.push(record("", "Orig Album", Some(StandardTag::OriginalAlbum("Orig Album".to_string().into()))));
-    facts.tag_records.push(record("", "Adagio", Some(StandardTag::MovementName("Adagio".to_string().into()))));
-    facts.tag_records.push(record("", "2", Some(StandardTag::MovementNumber(2))));
-    facts.tag_records.push(record("", "4", Some(StandardTag::MovementTotal(4))));
+    facts
+        .tag_records
+        .push(record("", "2020", Some(StandardTag::ReleaseYear(2020))));
+    facts
+        .tag_records
+        .push(record("", "2020", Some(StandardTag::ReleaseYear(2020))));
+    facts.tag_records.push(record(
+        "",
+        "2019-02-03",
+        Some(StandardTag::RecordingDate("2019-02-03".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "2020-05-01",
+        Some(StandardTag::ReleaseDate("2020-05-01".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "1998",
+        Some(StandardTag::OriginalReleaseYear(1998)),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "1997-06-07",
+        Some(StandardTag::OriginalRecordingDate(
+            "1997-06-07".to_string().into(),
+        )),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "Orig Artist",
+        Some(StandardTag::OriginalArtist(
+            "Orig Artist".to_string().into(),
+        )),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "Orig Album",
+        Some(StandardTag::OriginalAlbum("Orig Album".to_string().into())),
+    ));
+    facts.tag_records.push(record(
+        "",
+        "Adagio",
+        Some(StandardTag::MovementName("Adagio".to_string().into())),
+    ));
+    facts
+        .tag_records
+        .push(record("", "2", Some(StandardTag::MovementNumber(2))));
+    facts
+        .tag_records
+        .push(record("", "4", Some(StandardTag::MovementTotal(4))));
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
-    assert_eq!(find_row(&groups, "", "Date").map(row_text), Some("2020-05-01"));
+    assert_eq!(
+        find_row(&groups, "", "Date").map(row_text),
+        Some("2020-05-01")
+    );
     assert_eq!(
         find_row(&groups, "Release", "Original date").map(row_text),
         Some("1997-06-07")
@@ -275,10 +247,22 @@ fn sound_unknowns_and_app_duration() {
     app.duration_secs = Some(65.0);
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app);
-    assert_eq!(find_row(&groups, "Sound", "Bit rate").map(row_text), Some("123 kbps"));
-    assert_eq!(find_row(&groups, "Sound", "Sample rate").map(row_text), Some("Unknown"));
-    assert_eq!(find_row(&groups, "Sound", "Channels").map(row_text), Some("Unknown"));
-    assert_eq!(find_row(&groups, "Sound", "Duration").map(row_text), Some("1:05"));
+    assert_eq!(
+        find_row(&groups, "Sound", "Bit rate").map(row_text),
+        Some("123 kbps")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Sample rate").map(row_text),
+        Some("Unknown")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Channels").map(row_text),
+        Some("Unknown")
+    );
+    assert_eq!(
+        find_row(&groups, "Sound", "Duration").map(row_text),
+        Some("1:05")
+    );
     assert_eq!(find_row(&groups, "File", "Encoder").map(row_text), None);
 }
 

@@ -2,15 +2,15 @@
 //! kept as their file key,
 //! display text and standard meaning.
 
-/// Import the standard tag type from symphonia.
-use symphonia::core::meta::StandardTag;
-/// Import the tag type from symphonia.
-use symphonia::core::meta::Tag;
 /// Import the text cleaner and raw value writer.
 use crate::words::{
     clean_text,
     raw_value_text,
 };
+/// Import the standard tag type from symphonia.
+use symphonia::core::meta::StandardTag;
+/// Import the tag type from symphonia.
+use symphonia::core::meta::Tag;
 
 /// Most tag records kept from one file;
 /// more tags beyond this are left out to keep rows bounded.
@@ -38,7 +38,11 @@ pub(crate) struct TagRecord {
 
 /// Copies every tag and its subfields into records,
 /// in file order.
-pub(crate) fn collect_tags(tags: &[Tag], from_id3v1: bool, records: &mut Vec<TagRecord>) {
+pub(crate) fn collect_tags(
+    tags: &[Tag],
+    from_id3v1: bool,
+    records: &mut Vec<TagRecord>,
+) {
     for tag in tags {
         if records.len() >= MAX_TAG_RECORDS {
             return;

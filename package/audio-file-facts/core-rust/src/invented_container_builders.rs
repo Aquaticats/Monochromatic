@@ -1,7 +1,10 @@
 //! Invented MP4 and Matroska file builders for the package tests.
 
 /// Builds an MP4 atom with a four-byte kind and its body.
-pub(crate) fn atom(kind: &[u8], body: &[u8]) -> Vec<u8> {
+pub(crate) fn atom(
+    kind: &[u8],
+    body: &[u8],
+) -> Vec<u8> {
     let mut out = Vec::new();
     out.extend_from_slice(&((body.len() as u32) + 8).to_be_bytes());
     out.extend_from_slice(kind);
@@ -52,7 +55,10 @@ pub(crate) fn mp4_file() -> Vec<u8> {
 }
 
 /// Appends an EBML element with an eight-byte size.
-pub(crate) fn ebml(id: &[u8], payload: &[u8]) -> Vec<u8> {
+pub(crate) fn ebml(
+    id: &[u8],
+    payload: &[u8],
+) -> Vec<u8> {
     let mut out = id.to_vec();
     out.push(0x01);
     let size = payload.len() as u64;
@@ -64,7 +70,10 @@ pub(crate) fn ebml(id: &[u8], payload: &[u8]) -> Vec<u8> {
 }
 
 /// Appends an EBML unsigned integer element.
-pub(crate) fn ebml_uint(id: &[u8], value: u64) -> Vec<u8> {
+pub(crate) fn ebml_uint(
+    id: &[u8],
+    value: u64,
+) -> Vec<u8> {
     let mut payload: Vec<u8> = Vec::new();
     let mut started = false;
     for shift in (0..8).rev() {
@@ -78,13 +87,19 @@ pub(crate) fn ebml_uint(id: &[u8], value: u64) -> Vec<u8> {
 }
 
 /// Appends an EBML string element.
-pub(crate) fn ebml_string(id: &[u8], text: &str) -> Vec<u8> {
+pub(crate) fn ebml_string(
+    id: &[u8],
+    text: &str,
+) -> Vec<u8> {
     return ebml(id, text.as_bytes());
 }
 
 /// Builds a small Matroska file with an audio PCM track and TITLE and ARTIST tags.
 pub(crate) fn mkv_file() -> Vec<u8> {
-    let ebml_header = ebml(&[0x1A, 0x45, 0xDF, 0xA3], &ebml_string(&[0x42, 0x82], "matroska"));
+    let ebml_header = ebml(
+        &[0x1A, 0x45, 0xDF, 0xA3],
+        &ebml_string(&[0x42, 0x82], "matroska"),
+    );
     let mut info_payload = ebml_string(&[0x4D, 0x80], "test");
     info_payload.extend_from_slice(&ebml_string(&[0x57, 0x41], "test"));
     let info = ebml(&[0x15, 0x49, 0xA9, 0x66], &info_payload);
@@ -106,7 +121,10 @@ pub(crate) fn mkv_file() -> Vec<u8> {
     let mut tag_payload = targets;
     tag_payload.extend_from_slice(&ebml(&[0x67, 0xC8], &simple_title));
     tag_payload.extend_from_slice(&ebml(&[0x67, 0xC8], &simple_artist));
-    let tags = ebml(&[0x12, 0x54, 0xC3, 0x67], &ebml(&[0x73, 0x73], &tag_payload));
+    let tags = ebml(
+        &[0x12, 0x54, 0xC3, 0x67],
+        &ebml(&[0x73, 0x73], &tag_payload),
+    );
     let cluster = ebml(&[0x1F, 0x43, 0xB6, 0x75], &[]);
     let mut segment_payload = info;
     segment_payload.extend_from_slice(&tracks_payload);

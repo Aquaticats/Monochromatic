@@ -1,12 +1,12 @@
 //! Rows collected by label:
 //! duplicate values stand once and different values share one row.
 
-/// Import the map from label to row entry.
-use std::collections::HashMap;
 /// Import the public row type.
 use crate::public_types::FactRow;
 /// Import the text cleaner.
 use crate::words::clean_text;
+/// Import the map from label to row entry.
+use std::collections::HashMap;
 
 /// One row being collected:
 /// its label,
@@ -36,22 +36,22 @@ pub(crate) struct RowBag {
 
 /// Collecting values into a row per label.
 impl RowBag {
-    /// Makes an empty bag.
-    pub(crate) fn new() -> RowBag {
-        return RowBag {
-            entries: Vec::new(),
-            by_label: HashMap::new(),
-        };
-    }
-
     /// Says whether a row with this label already has a value.
-    pub(crate) fn has_label(&self, label: &str) -> bool {
+    pub(crate) fn has_label(
+        &self,
+        label: &str,
+    ) -> bool {
         return self.by_label.contains_key(label);
     }
 
     /// Adds a value under its label,
     /// keeping one copy of an equal value.
-    pub(crate) fn add_value(&mut self, label: &str, value: &str, stands_below: bool) {
+    pub(crate) fn add_value(
+        &mut self,
+        label: &str,
+        value: &str,
+        stands_below: bool,
+    ) {
         let cleaned = clean_text(value);
         if cleaned.is_empty() {
             return;
@@ -78,7 +78,12 @@ impl RowBag {
 
     /// Adds a dated value,
     /// keeping the most exact rank and every distinct value at that rank.
-    pub(crate) fn add_ranked(&mut self, label: &str, value: &str, rank: u8) {
+    pub(crate) fn add_ranked(
+        &mut self,
+        label: &str,
+        value: &str,
+        rank: u8,
+    ) {
         let cleaned = clean_text(value);
         if cleaned.is_empty() {
             return;
@@ -113,7 +118,10 @@ impl RowBag {
 
     /// Turns the collected rows into finished rows,
     /// common labels first in the given order.
-    pub(crate) fn rows_in_order(&self, priority: &[&str]) -> Vec<FactRow> {
+    pub(crate) fn rows_in_order(
+        &self,
+        priority: &[&str],
+    ) -> Vec<FactRow> {
         let mut ordered: Vec<&RowValue> = self.entries.iter().collect();
         ordered.sort_by_key(|entry| {
             let rank = priority
