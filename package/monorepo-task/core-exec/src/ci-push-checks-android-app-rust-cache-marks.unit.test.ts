@@ -165,6 +165,48 @@ function extraEnvVarsOf(block: string,): readonly string[] {
 }
 
 /**
+ The script a target's `-e` argument carries.
+
+ @param block - the target's own text
+
+ @returns the decoded script
+
+ @throws {@link Error} When the target has no `-e` script line
+ */
+function scriptOf(block: string,): string {
+  /**
+   The target's lines.
+   */
+  const lines = block.split('\n',);
+  /**
+   Where `-e` stands.
+   */
+  const index = lines.findIndex(function isE(line: string,): boolean {
+    return line.trim()
+      === '"-e",';
+  },);
+  if (index === (-1)) {
+    throw new Error('the target declares no -e script',);
+  }
+  /**
+   The raw JSON string line, without its trailing comma.
+   */
+  const trimmed = (lines[index + 1] ?? '')
+    .trim();
+  const raw = trimmed.endsWith(',')
+    ? trimmed.slice(0, -1)
+    : trimmed;
+  /**
+   The decoded script.
+   */
+  const script: unknown = JSON.parse(raw,);
+  if (typeof script !== 'string') {
+    throw new Error('the -e script is not a string',);
+  }
+  return script;
+}
+
+/**
  What one task's body left after two runs.
  */
 type TwiceRun = {
@@ -272,7 +314,12 @@ if (args.includes('build') && outputIndex !== -1) {
   /**
    The command Pants runs for this target.
    */
-  const command = [process.execPath, ...target.args,];
+  const command = [
+    process.execPath,
+    '--input-type=module-typescript',
+    '-e',
+    scriptOf(target.text,),
+  ];
   /**
    What the second run printed to standard output.
    */
@@ -284,6 +331,9 @@ if (args.includes('build') && outputIndex !== -1) {
       cwd: rustFolder,
       env,
     },);
+    if (output.status !== 0) {
+      throw new Error(`${task.name} exited ${String(output.status,)}: ${output.stderr}`,);
+    }
     secondStdout = output.stdout;
   }
   return {
@@ -314,8 +364,10 @@ await describe({
            The task's declaration.
            */
           const target = targets.get(task.name,);
-          expect(target,).toBeDefined();
-          expect(extraEnvVarsOf(target?.text ?? ''),).toContain('GITHUB_ACTIONS',);
+          if (target === undefined) {
+            throw new Error(`${BUILD_PATH} declares no target named ${task.name}`,);
+          }
+          expect(extraEnvVarsOf(target.text),).toContain('GITHUB_ACTIONS',);
         }
       },
     },),
