@@ -537,8 +537,9 @@ impl State {
                 None => self.first_missing(0, leading),
             };
         }
-        // It does not fit: keep what lies ahead, and the one piece behind.
-        return self.first_missing(leading, leading + room - 1);
+        // Trial: read on past the room.
+        let _ = room;
+        return self.first_missing(leading, count);
     }
 }
 
