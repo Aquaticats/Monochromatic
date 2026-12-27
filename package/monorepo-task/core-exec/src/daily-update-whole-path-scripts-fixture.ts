@@ -404,17 +404,4 @@ export const PANTS_FIXTURE: string = `${
   )
 }\n`;
 
-/**
- The programs of this package that steps of the update run by their path in the repository, each with what stands in for
- it: the fixture repository holds no crate to fetch for and no Gradle build.
- */
-export const CORE_EXEC_STAND_INS: readonly Readonly<Record<'path' | 'content', string>>[] = [
-  {
-    path: 'package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts',
-    content: 'process.exit(0);\n',
-  },
-  {
-    path: 'package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts',
-    content: 'console.log(\'No Gradle build declares other libraries than its checksum file was written from.\');\n',
-  },
-];
+export { CORE_EXEC_STAND_INS, } from './daily-update-whole-path-core-exec-stand-ins.ts';

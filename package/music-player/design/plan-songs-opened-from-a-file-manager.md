@@ -646,22 +646,17 @@ From the documents and the sources:
 
 Built as (**Written by Claude**,
 not approved):
-add `application:openURLs:` to the class `WinitApplicationDelegate` with `class_addMethod`
-after Slint has made its event loop and before it runs,
-and set the delegate again.
+the crate adds `application:openURLs:` to the class `WinitApplicationDelegate` with `class_addMethod`,
+and the player calls it after Slint has made its event loop and before it runs;
+[`opened-files` README](../../opened-files/core-rust/README.md#on-macos)
+holds the method,
+its fallback,
+the path bytes and the headless tests.
 Another project describes the same way and says it has
 [not run it on a Mac](https://github.com/jessolmstead/greycard/blob/main/docs/notes/148-the-finders-open.md).
 The method stores the paths in the same `DeliveryState` as on Linux
 and hands them on through the same `Holder::deliver_to`,
 so it works before the window stands and after.
-The method reads each `NSURL`'s path bytes with `fileSystemRepresentation`,
-keeping spaces,
-letters outside ASCII and non-UTF-8 names
-(`package/opened-files/core-rust/src/macos.rs`,
-Written by Claude).
-When `WinitApplicationDelegate` or the app's delegate is not there under that name,
-one warning line is logged and the player starts as today;
-the macOS tests cover that and the added method headless.
 
 Tried on a GitHub `macos-15` runner (macOS 15.8.3,
 2026-12-25,
@@ -669,8 +664,14 @@ Tried on a GitHub `macos-15` runner (macOS 15.8.3,
 The trial built the release player,
 assembled and ad-hoc signed the app bundle,
 installed it in `/Applications` and registered it with `lsregister`.
-The added method was called for every open while the player was closed and while it ran,
-and `the running player took songs from a later start` named the paths and file counts.
+The added method was called for every open while the player was closed and while it ran:
+`open -a` with one song and three songs at once,
+a folder,
+one song from each of two folders,
+a name with spaces,
+an umlaut and CJK letters,
+and `open <song>` without `-a` as the default WAV handler chosen inside the runner;
+`the running player took songs from a later start` named the paths and file counts.
 The two pictures beside this plan are from that trial:
 [a song opened while closed](mac-opens-songs-one-song.png) shows `First Tone.wav` on its letter page `F`
 with `No sound output`,
@@ -769,16 +770,6 @@ The way not taken first is a handler for the Apple event `odoc`,
 registered when `NSApplicationWillFinishLaunchingNotification` comes;
 it replaces AppKit's own handler,
 and stays as the second way if the added method is not called.
-
-Shown by the trial on the GitHub runner (above):
-opening with `open -a` while the player is closed and while it runs,
-one song and three songs at once,
-a folder,
-one song from each of two folders,
-a name with spaces,
-an umlaut and CJK letters,
-the default handler for WAV chosen inside the runner,
-and `lsregister -dump` naming the claimed types.
 
 Still to be tried on the Mac,
 with the signed and notarized bundle:
@@ -1669,30 +1660,10 @@ Each is one run.
    the same in a real GNOME and Plasma session.
 6. **Built and tried on the GitHub macOS runner** (Written by Claude,
    not approved):
-   macOS:
-   document types in `Info.plist`,
-   the added method.
-   Built:
-   the plist's Alternate audio and folder types,
-   the method added to `WinitApplicationDelegate` after Slint's event loop exists and before
-   it runs,
-   paths from file URL bytes,
-   the same `DeliveryState` and `deliver_to` as Linux,
-   one log line and a normal start when the class or delegate is absent,
-   and headless tests for the added method and the plist's extensions.
-   Shown on a GitHub `macos-15` runner on 2026-12-25:
-   the ad-hoc signed bundle installed in `/Applications` received `open -a` while closed and while
-   running,
-   three songs at once,
-   a folder,
-   one song from each of two folders,
-   a name with spaces,
-   an umlaut and CJK letters,
-   and `open <song>` without `-a` as the default WAV handler;
-   `lsregister -dump` named the claimed types;
-   the runner had no sound device,
-   so the window showed `No sound output` and the log named the chosen song.
-   Not shown:
+   macOS document types and the added method,
+   with the trial and what remains to try,
+   are in [macOS](#macos).
+   Not shown there:
    a signed and notarized bundle in Finder,
    a Dock drop,
    the privacy question in Downloads,

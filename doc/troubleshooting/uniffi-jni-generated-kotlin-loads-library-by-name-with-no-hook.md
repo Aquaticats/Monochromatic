@@ -23,6 +23,52 @@ which Codex opened on 2026-12-20T19:31:33-05:00.
 The [development manual][next-manual] now documents the option.
 The [published generator][published-jni] was still at 0.33.0 on 2026-12-21.
 
+## What holds on 2026-12-27
+
+The fork's only commit was the `loader_function` setting,
+merged upstream as `2e66b4d8e031` in [pull request 3130][loader-merge] on 2026-12-21.
+The repository no longer uses a fork.
+`rust-catalog.toml` pins these three UniFFI entries:
+`uniffi`,
+`uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`.
+They point at `https://github.com/mozilla/uniffi-rs`,
+at the newest main revision recorded in `rust-catalog.toml`.
+`package/music-player/search-core/uniffi.toml` keeps its `loader_function` setting unchanged,
+because the setting has the same name upstream.
+No release contains the setting yet,
+so the three catalog entries stay on one git revision until 0.34 or a later release has it.
+Each entry carries only `git` and `rev`;
+`rev` is the commit Cargo manifests and lock files build,
+and the catalog parser is unchanged from main.
+Before `cargo-shadow update`,
+the daily update runs `update-catalog-branch-revisions.ts`,
+whose named constant lists the repositories and branches it follows:
+for each followed repository it finds the catalog lines with that `git` value and a `rev`,
+asks `git ls-remote` once,
+writes the newest commit into all of them,
+and lets `file-enforcer` and `cargo-shadow` move the manifests and locks after it.
+Other Git entries in the catalog are never touched.
+A followed repository that no catalog line names is an error,
+so a stale list is noticed.
+When the server gives no answer,
+the entry stays and one line says so.
+A commit that breaks the app is found by the checks after the push,
+as with every other dependency.
+`package/music-player/android-app/bin/uniffi-lock-agreement.unit.test.ts` fails when a lock file names a UniFFI crate
+at a commit other than the one `rust-catalog.toml` pins.
+On a phone `System.loadLibrary` loads the packaged library once,
+so the app itself was never affected by the host test's multiple copies.
+The Robolectric-only `loadPlayerLibrary()` now loads one copy per class loader too,
+because the JVM links each native method into whichever loaded copy comes first by path,
+and from 2026-12-23 each copy holds its own `UNIFFI_SCAFFOLDING` state set by `initialize()`.
+The same UniFFI commit `3c41e07ccb2e` had six search tests red with the old loader
+and all green with one copy per class loader,
+nothing else changed.
+On 2026-12-27 a rented machine ran the full `:app:testDebugUnitTest` at that revision with the one-copy loader:
+2733 committed app tests completed with 14 skipped and 0 failures,
+including `PlayerLibraryLoadsOneCopyTest`.
+The history below records the fork and the checks made on 2026-12-20 and 2026-12-21.
+
 ## Symptom
 
 The generated shared Kotlin file `uniffi/Uniffi.kt` contains an object `Scaffolding` whose
@@ -307,8 +353,11 @@ The reproduction uses the same absolute path for both calls.
   `search-core/uniffi.toml` sets `loader_function = "dev.monochromatic.musicplayer.loadPlayerLibrary"`,
   so the generated `uniffi/Uniffi.kt:431` calls `dev.monochromatic.musicplayer.loadPlayerLibrary()`,
   and `SharedSearchBindingsHostTest` passes.
-  The catalog's three UniFFI entries now pin
-  `https://github.com/Aquaticat/uniffi-rs` at rev `5e58bb004d0b8bf822142bc5d42d85568d8e268d`;
+  The catalog's three UniFFI entries then pinned
+  `https://github.com/Aquaticat/uniffi-rs` at rev `5e58bb004d0b8bf822142bc5d42d85568d8e268d`.
+  Note 2026-12-27:
+  they now point at `https://github.com/mozilla/uniffi-rs`,
+  at the revision `rust-catalog.toml` records.
   `file-enforcer` wrote their `[workspace.dependencies]` tables and `cargo-shadow install`
   regenerated `Cargo.lock` in `search-core`,
   `android-app/rust` and `uniffi-bindgen`.
@@ -396,8 +445,10 @@ and the unchanged `System.loadLibrary` call without it.
 
 The catalog's `uniffi`,
 `uniffi-bindgen-kotlin-jni` and
-`uniffi-bindgen-kotlin-jni-runtime` entries in `rust-catalog.toml` now carry one `git` and `rev`
-pin to `https://github.com/Aquaticat/uniffi-rs` at commit `5e58bb004d0b8bf822142bc5d42d85568d8e268d`.
+`uniffi-bindgen-kotlin-jni-runtime` entries in `rust-catalog.toml` then carried one `git` and `rev`
+pin to `https://github.com/Aquaticat/uniffi-rs` at commit `5e58bb004d0b8bf822142bc5d42d85568d8e268d`
+(updated on 2026-12-27 to `https://github.com/mozilla/uniffi-rs`,
+at the revision `rust-catalog.toml` records).
 `file-enforcer` regenerated their `[workspace.dependencies]` tables,
 and `cargo-shadow install` regenerated `Cargo.lock` in `search-core`,
 `android-app/rust` and `uniffi-bindgen`.
@@ -636,8 +687,7 @@ The [workspace configuration suggestion][workspace-note] was a side note.
 This revision introduces no new configuration format.
 
 Codex checked the rendered manual and changelog,
-`cargo fmt --all --check` and
-`cargo clippy --locked --package uniffi-bindgen-kotlin-jni --all-targets -- -D warnings`.
+`cargo fmt --all --check` and `cargo clippy --locked --package uniffi-bindgen-kotlin-jni --all-targets -- -D warnings`.
 The music player still pins the first fork commit.
 The owner chose "A.
 Post the reply (Recommended)."
@@ -723,6 +773,9 @@ Codex checked the registry for [`uniffi`][published-uniffi],
 All still listed 0.33.0 as their latest version.
 `git tag --contains 2e66b4d8` found no tagged release with the change.
 Keep the catalog entries together on the fork until a published release includes the setting.
+Note 2026-12-27:
+the catalog entries are now together on mozilla/uniffi-rs main at the revision `rust-catalog.toml` records;
+keep them together on one git revision until 0.34 or a later published release includes the setting.
 
 ### Final checks on 2026-12-21T13:19:13-05:00
 
