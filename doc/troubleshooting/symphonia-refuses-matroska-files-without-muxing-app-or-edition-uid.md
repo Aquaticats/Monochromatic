@@ -144,8 +144,9 @@ crates.io checksum
 `d015c5c0558864665894b3f4cbd95e10abb01b9c868e751c72670f326a56360e`,
 at tag `v0.6.1`
 (commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`).
-The same lines are present on `main` at commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a`
-([segment.rs on main][main-info]).
+The same checks are present on `main` at commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a`
+([Info checks on main][main-info],
+[EditionUID check on main][main-edition]).
 The runs used `ffmpeg` and `ffprobe` 6.1.1-3ubuntu5,
 `mkvmerge` and `mkvpropedit` v82.0,
 Python 3.12.3,
@@ -473,14 +474,16 @@ does not map can be dropped.
 
 For the Matroska file missing `EditionUID`,
 the same remux exits 0 and keeps the audio,
-both
-attachments,
-chapters,
-and tags,
-but still does not write an `EditionUID`.
+both attachments,
+the chapter,
+and the `TITLE` tag,
+but drops `creation_time` and the track's `LanguageIETF` element (`0x22B59D`),
+rewrites the tag structure and container,
+and still does not write an `EditionUID`.
 The reproducer still returns `DecodeError("mkv: missing edition uid")`.
 Tradeoff:
 none of the wanted fix was gained,
+some metadata was lost,
 and the container was rewritten anyway.
 
 ## What does not work
@@ -572,8 +575,11 @@ neither touches `MuxingApp`,
 `WritingApp`,
 or `EditionUID`.
 
-No open or draft pull request and no branch named for `main`, `rel-0.5`, `dev-0.6`, or
-`0.6.1-no_std` was working on these elements.
+The remote branches on 2026-12-26 were `main`,
+`rel-0.5`,
+`dev-0.6`,
+and `0.6.1-no_std`;
+no open or draft pull request on any of them was working on these elements.
 Open pull requests touching `symphonia-format-mkv/src/segment.rs` are #691 (`FlagDefault`, open),
 #694 (accurate seeks), #709 (`DiscardPadding`), #705 (standalone tags), and #662 (`CueTime` seek);
 none changes the missing-element checks for the elements in this document.
@@ -745,6 +751,7 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
 [demuxer-error]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-format-mkv/src/demuxer.rs#L668-L698
 [demuxer-probe]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-format-mkv/src/demuxer.rs#L553-L561
 [demuxer-read]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-format-mkv/src/demuxer.rs#L126-L157
+[main-edition]: https://github.com/pdeljanov/Symphonia/blob/a0fded45fa47152393f544ce1a65fa56c9b3a46a/symphonia-format-mkv/src/segment.rs#L1851
 [main-info]: https://github.com/pdeljanov/Symphonia/blob/a0fded45fa47152393f544ce1a65fa56c9b3a46a/symphonia-format-mkv/src/segment.rs#L1031-L1036
 [readme]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/README.md?plain=1#L83
 [repro-rs]: symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid-repro.rs
