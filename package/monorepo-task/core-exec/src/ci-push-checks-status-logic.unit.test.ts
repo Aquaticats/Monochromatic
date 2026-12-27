@@ -39,6 +39,7 @@ const LOGGER_FUZZ = idOf({ id: 'logger-fuzz', },);
 const TOML_FUZZ = idOf({ id: 'toml-edit-fuzz', },);
 const PLUGIN_BUNDLES = idOf({ id: 'plugin-bundles', },);
 const OXLINT = idOf({ id: 'oxlint-packages', },);
+const PACKAGE_TESTS = idOf({ id: 'package-tests', },);
 const FSD = idOf({ id: 'fs-id-macos', },);
 const RUST_LINT = idOf({ id: 'rust-lint', },);
 const RUST_TESTS = idOf({ id: 'rust-tests', },);
@@ -729,6 +730,20 @@ await describe({
               },);
               expect(report.verdict,).toBe('failed',);
               expect(report.detail,).toContain('could not be read',);
+            }
+          },
+        },),
+        it({
+          name: 'answers failed when an Oxlint or package-tests Namespace leg is red though the job stayed green',
+          fn: async () => {
+            for (const id of [OXLINT, PACKAGE_TESTS,]) {
+              const red = rustLegReportOf({
+                id,
+                matrix: ONE_NAMESPACE_LEG,
+                outcomes: { '1': FAILED, },
+              },);
+              expect(red.verdict,).toBe('failed',);
+              expect(red.detail,).toContain('leg 1 ended "failure"',);
             }
           },
         },),

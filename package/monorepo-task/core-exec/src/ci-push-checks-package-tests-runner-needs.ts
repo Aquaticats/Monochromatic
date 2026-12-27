@@ -17,9 +17,9 @@ export type PackageRunnerNeed = {
    */
   readonly folder: string;
   /**
-   One of `user-manager`, `user-namespaces`, `system-node`, `scanner`, `tool:<name>`, `rust`, `rust:<component>`,
-   `apt:<package>`, `task:<Pants address>`, `image:<container image>`, `lfs:<include patterns>` or
-   `env:<name>=<value>`.
+   One of `user-manager`, `user-namespaces`, `system-node`, `own-control-group`, `hwmon`, `mount-proc`, `podman`,
+   `scanner`, `jar`, `android-sdk`, `tool:<name>`, `rust`, `rust:<component>`, `apt:<package>`, `task:<Pants address>`,
+   `image:<container image>`, `lfs:<include patterns>` or `env:<name>=<value>`.
    */
   readonly needs: readonly string[];
   /**
@@ -63,6 +63,30 @@ export type LegNeeds = {
    */
   readonly systemNode: boolean;
   /**
+   Whether one needs the process in a control group of its own rather than the root group.
+   */
+  readonly ownControlGroup: boolean;
+  /**
+   Whether one reads the hardware monitoring sysfs folder `/sys/class/hwmon`.
+   */
+  readonly hwmon: boolean;
+  /**
+   Whether one mounts `/proc` in a PID namespace of its own.
+   */
+  readonly mountProc: boolean;
+  /**
+   Whether one runs Podman inside a privileged container.
+   */
+  readonly podman: boolean;
+  /**
+   Whether one runs a JDK's `jar`, which GitHub's image carries and the Namespace image lacks.
+   */
+  readonly jdk: boolean;
+  /**
+   Whether one runs the Android SDK's tools, which GitHub's image carries and the Namespace image lacks.
+   */
+  readonly androidSdk: boolean;
+  /**
    Whether one drives the released forbidden-strings scanner on `PATH`.
    */
   readonly scanner: boolean;
@@ -87,7 +111,7 @@ export type LegNeeds = {
 /**
  The needs that are a single word, each with the field that says it is needed.
  */
-const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'systemNode' | 'scanner' | 'rustToolchain'> = new Map([
+const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'systemNode' | 'ownControlGroup' | 'hwmon' | 'mountProc' | 'podman' | 'jdk' | 'androidSdk' | 'scanner' | 'rustToolchain'> = new Map([
   [
     'user-manager',
     'userManager',
@@ -99,6 +123,30 @@ const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'system
   [
     'system-node',
     'systemNode',
+  ],
+  [
+    'own-control-group',
+    'ownControlGroup',
+  ],
+  [
+    'hwmon',
+    'hwmon',
+  ],
+  [
+    'mount-proc',
+    'mountProc',
+  ],
+  [
+    'podman',
+    'podman',
+  ],
+  [
+    'jar',
+    'jdk',
+  ],
+  [
+    'android-sdk',
+    'androidSdk',
   ],
   [
     'scanner',
@@ -421,6 +469,12 @@ export function legNeedsOf({
     userManager: false,
     userNamespaces: false,
     systemNode: false,
+    ownControlGroup: false,
+    hwmon: false,
+    mountProc: false,
+    podman: false,
+    jdk: false,
+    androidSdk: false,
     scanner: false,
     rustToolchain: false,
   };
