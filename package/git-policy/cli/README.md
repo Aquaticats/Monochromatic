@@ -4589,43 +4589,13 @@ a removal can stop holders including the shell that launched the command.
 It spares the command itself,
 the machine's first process,
 and the account's own user manager with every control group above the command's own unit,
-through `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_act_the_removal_asks_for.rs`:
-the removal's order asks the forced arm three times,
+the removal's order asks the forced arm three times:
 twice before it asks the root handler for the unmount and once after the plan.
-The first of the two positions before the unmount is the read of this account's holders and every refusal it makes
-(`the_read_and_its_refusals_before_the_locks_answer`,
-over the holders its own fresh scan named):
-a command the service manager started whose control-group line names no unit,
-a command whose own control-group line could not be read,
-a holder's record this account may not read,
-a namespace whose tasks could not be listed,
-a read of what a task holds that was refused,
-and a holder of a kind the table does not end by ending its blockers.
-A locked holder that is a service unit of this account's own user manager is no refusal there:
-its row's ending is that manager's stop,
-which the act makes after every refusal it can prove,
-and the read of the line that names the unit is what tells the two locked rows apart.
-That read stands before the removal answers a person's lock,
-so a refusal there leaves the worktree mounted at its slot,
+A refusal before the unmount leaves the worktree mounted at its slot,
 the person's lock standing where they wrote it,
-no plan written and no process ended
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/the_holder_refusals_before_the_unmount.rs`),
-and those are the reads `the_tasks_the_act_weighs` makes
-(`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`):
-no never-end set,
-no requester and no plan.
-The same read answers at the resumed entry of a clone whose destruction plan an earlier run left,
-where it stands before that entry's own preparation rewrites anything:
-a removal that adopts a plan asks for the unmount a second time,
-and the read and every refusal it makes come before that preparation,
-with the endings after the last refusal it can make and before that request.
-The second position is the endings in place
-(`end_the_holders_the_read_passed`),
-which stand after the last refusal the removal can make from a read and before the unmount,
-because a shell standing in the clone keeps that unmount refused:
-it weighs the rows the first position read again from each holder's own record,
-so it never ends a holder the first position refused by name,
-and the lines of what it ended are printed in the removal's report beside the line of a lock two forces deleted.
+no plan written and no process ended;
+[the forced arm](SPEC.md#the-forced-arm-reached-by-two-forces-and-ending-the-holders-it-names) in `SPEC.md`
+lists the reads and the endings of each position.
 One scan of the mount namespaces answers both positions,
 and the act after the plan makes a fresh one,
 so a two-force removal reads this account's holders twice before the unmount and once after the plan.
@@ -4784,11 +4754,9 @@ so every holder there that descends from that root is handed to the child rather
 A path that holds a `..` part climbs out of that root and names a group the namespace does not hold,
 so a holder there is refused by the half no force count ends,
 because by its text such a group cannot be told from the account's own user manager's.
-What this caller does not reach is the structural stage of one holder namespace,
-and its unmount stage;
-the `T_release` wait the destroy is re-asked under it does reach,
-because every removal asks that seam;
-and the rounds beside this one build the two stages.
+The rounds beside this one build the structural stage of one holder namespace and its unmount stage;
+[the forced arm](SPEC.md#the-forced-arm-reached-by-two-forces-and-ending-the-holders-it-names) in `SPEC.md`
+states what this caller reaches and the re-ask every removal asks.
 
 The child the act runs in is reached by a command whose holder is the command's own session leader,
 one of its ancestors,

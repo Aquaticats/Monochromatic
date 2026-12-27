@@ -9395,19 +9395,13 @@ a holder's record this account may not read,
 a namespace whose tasks could not be listed,
 a read of what a task holds that was refused,
 and a holder of a kind the table does not end by ending its blockers) and ends nothing.
-A read the holder scan could not finish is not one of them:
-by the owner's answer of 2026-12-01 no unfinished read of the scan stops a two-force removal,
-at either placement,
-and the report prints how many reads were unfinished
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-"One answer of 2026-12-01:
-no unfinished read of the holder scan stops a two-force removal").
 Those are the reads `the_tasks_the_act_weighs`
 (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`)
 makes,
 with no never-end set,
 requester or plan,
 which is what lets them run before the unmount as well as after the plan.
+A read the holder scan could not finish makes none of these refusals.
 A two-force removal therefore reads this account's holders twice before the unmount
 and once after the plan.
 One scan of the mount namespaces answers the two positions before the unmount,
@@ -9669,17 +9663,8 @@ The executable therefore builds the arm itself and threads it down every frame o
 and the seam it travels by lives in `foundation`
 (`src/the_parts_that_run_as_root_and_the_scans_they_make/the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam/the_holders_a_forced_removal_hands_over.rs`),
 which every one of those frames already names.
-The count reaches the arm in three places,
-and only two forces reach it at all:
-`the_read_and_its_refusals_before_the_locks_answer`,
-before the entry answers a person's lock and asks the root handler for the unmount,
-and `end_the_holders_the_read_passed`,
-after the last refusal the removal can make from a read and before that request,
-both over the holders one fresh scan saw;
-and `before_the_removal_acts` once,
-after the entry unmounted the clone and wrote the plan,
-and before this removal's first destroy,
-over the holders a second fresh scan saw.
+Only two forces reach the arm at all:
+the count reaches it at the two positions before the unmount and at `before_the_removal_acts` after the plan.
 At one force or none the removal's entry stops at those holders after the plan,
 with the sentence that says the clone stays unmounted and names `cancel-worktree-removal`,
 and the root handler's unmount turn has already refused a holder its own scan named
