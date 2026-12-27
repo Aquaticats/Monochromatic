@@ -16,7 +16,7 @@ import { Focus } from "focus.slint";
 import { TrackListPane, TrackListRow } from "tracks.slint";
 import { SearchPage, SearchRow } from "search.slint";
 import { FeedbackOverlay, FeedbackItem } from "overlays.slint";
-import { FileDetails, FileDetailsDialog } from "file_details.slint";
+import { FileDetails, FileFact, FileDetailsDialog } from "file_details.slint";
 import { FirstRunPane, FirstRunWords, FirstRunInControls } from "first_run.slint";
 import { TrackMenu, TrackMenuItem } from "menu.slint";
 import { SettingsPage, SettingsTemplateRow } from "settings.slint";
@@ -407,10 +407,16 @@ export component AppWindow inherits Window {
     // The Settings line's Learn more action hands the help address to the host; it opens nothing itself.
     callback folder-write-notice-learn-more(string);
     in property <FileDetails> file-details;
+    in property <[FileFact]> file-facts;
+    // Multiplier for the dialog's text; 2.0 reproduces the 200 percent capture.
+    in property <float> details-text-scale: 1.0;
     in-out property <bool> details-open;
+    callback details-closed();
     changed details-open => {
         if (root.details-open) {
             details-panel.reset(Focus.ring-visible);
+        } else {
+            root.details-closed();
         }
     }
     callback menu-request(int);
@@ -1125,6 +1131,8 @@ export component AppWindow inherits Window {
     details-panel := FileDetailsDialog {
         visible: root.details-open;
         details: root.file-details;
+        facts: root.file-facts;
+        text-scale: root.details-text-scale;
         dismiss => { root.details-open = false; }
     }
 

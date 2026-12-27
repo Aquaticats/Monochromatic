@@ -1050,6 +1050,23 @@ fn toast_texts(app: &AppWindow) -> Vec<String> {
 }
 
 /// What:
+/// `fact_value` gives the value of the File details row named `label`.
+fn fact_value(
+    app: &AppWindow,
+    label: &str,
+) -> Option<String> {
+    let rows = app.get_file_facts();
+    for index in 0..rows.row_count() {
+        if let Some(row) = rows.row_data(index)
+            && row.label.as_str() == label
+        {
+            return Some(row.value.to_string());
+        }
+    }
+    return None;
+}
+
+/// What:
 /// `run_menu_action` opens the menu on the first track row and runs one action with the fake effects.
 fn run_menu_action(
     fail: bool,
@@ -1157,8 +1174,11 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
         details.folder,
         path.parent().expect("a folder").display().to_string()
     );
-    assert_eq!(details.duration, "Unknown");
-    assert_eq!(details.peak, "Not measured yet");
+    assert_eq!(fact_value(&app, "Duration").as_deref(), Some("Unknown"));
+    assert_eq!(
+        fact_value(&app, "True peak").as_deref(),
+        Some("Not measured yet")
+    );
     // Feed the same updates as the background analysis, first estimated and then exact.
     for exact in [false, true] {
         let measure = music_player::track_measure::TrackMeasure {
@@ -1170,10 +1190,15 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
             &app,
             &music_player::command::Update::Measures(vec![(path.clone(), measure)]),
         );
-        let updated = app.get_file_details();
-        assert_eq!(updated.duration, "2:05");
+        assert_eq!(
+            fact_value(&app, "Duration").as_deref(),
+            Some("2:05")
+        );
         let suffix = if exact { "" } else { " (sampled)" };
-        assert_eq!(updated.peak, format!("−1.5 dBTP{suffix}"));
+        assert_eq!(
+            fact_value(&app, "True peak").as_deref(),
+            Some(format!("−1.5 dBTP{suffix}").as_str())
+        );
     }
     // Keyboard dismissal is confined to the dialog.
     tap(&app, "Escape");
@@ -1295,7 +1320,14 @@ fn file_details_close_button_and_backdrop_dismiss_without_playing_a_track() {
             left_click(&app, x + width / 2.0, y + height / 2.0);
         }
         assert!(!app.get_details_open());
-        assert!(host.sent_texts().is_empty());
+        assert!(
+            !host
+                .sent_texts()
+                .iter()
+                .any(|text| text == "play" || text == "toggle" || text == "select 0"),
+            "closing file details plays nothing: {:?}",
+            host.sent_texts()
+        );
     }
 }
 

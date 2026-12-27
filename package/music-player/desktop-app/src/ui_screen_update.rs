@@ -79,6 +79,7 @@ use music_player::prepared_track_list::free_elsewhere;
 /// ```
 use super::{
     project,
+    read_screen,
     write_screen,
 };
 
@@ -213,6 +214,16 @@ pub(crate) fn apply_update(
             }
             app.set_playing(*on);
             crate::ui_state_log::emit(app, "playing");
+        }
+        Update::PlaybackLevel {
+            path,
+            gain,
+        } => {
+            // Only the open dialog for this file takes its own level.
+            if read_screen().details_target.as_deref() == Some(path.as_path()) {
+                write_screen().details_playback_level = *gain;
+                crate::ui_file_details::refresh_details(app);
+            }
         }
         Update::Measures(measures) | Update::CachedMeasures(measures) => {
             let shown_changed = {

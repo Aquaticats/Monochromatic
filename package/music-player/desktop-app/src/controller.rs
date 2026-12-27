@@ -352,6 +352,10 @@ pub(crate) struct Controller {
     /// The track paths the last visible-row lookup asked for,
     /// sent to the actor as the visible search results that can start next.
     pub(crate) visible_paths: Vec<PathBuf>,
+    /// The path whose File details dialog is open,
+    /// when one is;
+    /// its rows take the playback level from each new decision.
+    pub(crate) watched_details: Option<PathBuf>,
     /// What:
     ///      `peak_generation: u64`.
     ///  Monotonic identifier for each loaded current track.
@@ -646,6 +650,7 @@ impl Controller {
             audio: monochromatic_sound_engine::RingProducer::new(),
             no_sound_output: false,
             visible_paths: Vec::new(),
+            watched_details: None,
             peak_generation: 0,
             pending_peak: None,
             previous_peaks: Vec::new(),

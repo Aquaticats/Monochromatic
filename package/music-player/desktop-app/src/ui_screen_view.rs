@@ -247,6 +247,9 @@ pub struct ScreenState {
     /// detailsTarget?: { path: string };
     /// ```
     pub details_target: Option<Arc<std::path::Path>>,
+    /// Linear attenuation gain of the inspected file's newest decision,
+    /// or `None` before one exists.
+    pub details_playback_level: Option<f32>,
     /// Whether the engine has reported the opened folder,
     /// even when it reported that none is open.
     pub root_known: bool,

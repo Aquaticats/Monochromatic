@@ -377,6 +377,7 @@ impl Controller {
                 self.open_named(paths, start_playing, session.auto_play_on_select);
             }
             Command::RetryKeystoreUnlock => self.peaks.retry_unlock(),
+            Command::WatchFileDetails(path) => self.watch_file_details(path),
             Command::Quit => {}
             Command::WindowLostFront => self.flush_listening_state_now(),
         }

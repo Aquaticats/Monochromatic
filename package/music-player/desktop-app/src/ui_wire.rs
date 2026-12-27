@@ -235,6 +235,10 @@ pub(crate) fn wire_host_callbacks(
     wire_transport(app, host);
     wire_library(app, host);
     wire_keys(app, host);
+    let details_host = Rc::clone(host);
+    app.on_details_closed(move || {
+        details_host.send(Command::WatchFileDetails(None));
+    });
     end_stale_hover(app);
 }
 

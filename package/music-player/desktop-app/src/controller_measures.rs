@@ -71,6 +71,28 @@ pub(crate) fn display_name_of(root: &Path) -> String {
 impl Controller {
     /// A skip detaches the gain,
     /// but the background worker is already measuring and caching the file.
+    /// Watch the file whose File details dialog is open and send its playback level now.
+    /// Why:
+    /// the dialog shows how much the player turns the song down from playback's own decision;
+    /// the controller answers at once for a known level and again when a new decision lands.
+    pub(crate) fn watch_file_details(
+        &mut self,
+        path: Option<PathBuf>,
+    ) {
+        let Some(path) = path else {
+            self.watched_details = None;
+            return;
+        };
+        let gain = self
+            .known_gain(&path)
+            .or_else(|| self.music_folder_start.measured_gain(&path));
+        self.watched_details = Some(path.clone());
+        self.emit(Update::PlaybackLevel {
+            path,
+            gain,
+        });
+    }
+
     pub(crate) fn retire_pending_peak(&mut self) {
         if let Some(pending) = self.pending_peak.take() {
             self.previous_peaks.push(pending);
@@ -164,7 +186,21 @@ impl Controller {
                 measures,
             } => {
                 if generation == self.analysis_generation {
+                    let watched = self.watched_details.as_ref().and_then(|path| {
+                        measures.iter().any(|(found, _)| found == path).then(|| {
+                            let gain = self
+                                .known_gain(path)
+                                .or_else(|| self.music_folder_start.measured_gain(path));
+                            (path.clone(), gain)
+                        })
+                    });
                     self.emit(Update::CachedMeasures(measures));
+                    if let Some((path, gain)) = watched {
+                        self.emit(Update::PlaybackLevel {
+                            path,
+                            gain,
+                        });
+                    }
                 } else {
                     tracing::debug!(generation, "dropped metadata from a replaced queue");
                 }
@@ -191,8 +227,23 @@ impl Controller {
                 if ours.is_empty() {
                     return;
                 }
+                let watched = self.watched_details.as_ref().and_then(|path| {
+                    ours.iter().any(|(found, _)| found == path).then(|| {
+                        let gain = self
+                            .music_folder_start
+                            .measured_gain(path)
+                            .or_else(|| self.known_gain(path));
+                        (path.clone(), gain)
+                    })
+                });
                 self.forget_reports_of_decoded(&ours);
                 self.emit(Update::Measures(ours));
+                if let Some((path, gain)) = watched {
+                    self.emit(Update::PlaybackLevel {
+                        path,
+                        gain,
+                    });
+                }
             }
             SweepReport::Progress {
                 generation,
@@ -308,6 +359,12 @@ impl Controller {
         let measures = vec![(path.to_path_buf(), measure_from_decision(decision))];
         self.forget_reports_of_decoded(&measures);
         self.emit(Update::Measures(measures));
+        if self.watched_details.as_deref() == Some(path) {
+            self.emit(Update::PlaybackLevel {
+                path: path.to_path_buf(),
+                gain: Some(decision.gain),
+            });
+        }
     }
 
     /// Keep row marks independent from the desktop notification history.
