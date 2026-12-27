@@ -181,6 +181,19 @@ fn set_memory_limit(
     session.memory_limit_mb = chosen;
 }
 
+/// Set the app volume percentage in the record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setAppVolumePercent(session: Session, percent: number): void
+/// ```
+fn set_app_volume_percent(
+    session: &mut Session,
+    percent: u8,
+) {
+    session.app_volume_percent = percent;
+}
+
 /// Loads and saves sessions.
 impl Session {
     /// Converts permissive input into current state.
@@ -212,6 +225,7 @@ impl Session {
                 stored.memory_limit.as_ref(),
                 crate::memory_limit::largest_megabytes(),
             ),
+            app_volume_percent: crate::app_volume::stored_or_full(stored.app_volume.as_ref()),
         };
     }
 
@@ -250,9 +264,21 @@ impl Session {
             Some(object) => object.get(crate::memory_limit::SESSION_KEY).cloned(),
             None => None,
         };
+        // What:     Read the raw JSON of the app volume field before serde builds the permissive record.
+        // Why:      One corrupt value then becomes full volume without failing the whole session parse.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const appVolume = value?.app_volume_percent;
+        // ```
+        let app_volume: Option<serde_json::Value> = match value.as_object() {
+            Some(object) => object.get(crate::app_volume::SESSION_KEY).cloned(),
+            None => None,
+        };
         let mut stored: StoredSession = serde_json::from_value(value)?;
         stored.text_sizes = text_sizes;
         stored.memory_limit = memory_limit;
+        stored.app_volume = app_volume;
         return Ok(stored);
     }
 
@@ -403,6 +429,29 @@ impl Session {
     /// which logs a failure.
     pub fn save_memory_limit(chosen: Option<usize>) -> std::io::Result<()> {
         Session::update_later("the memory limit setting", chosen, set_memory_limit);
+        return Ok(());
+    }
+
+    /// What:
+    /// `load_app_volume_percent` reads the app volume setting;
+    /// full volume when the file has none or an unreadable value.
+    /// Why:
+    /// the window and the engine start from the saved percentage,
+    /// and an old file without the key means 100%.
+    #[must_use]
+    pub fn load_app_volume_percent() -> u8 {
+        return Session::load().app_volume_percent;
+    }
+
+    /// What:
+    /// `save_app_volume_percent` writes the app volume setting and keeps every other field as it is.
+    /// Why:
+    /// the Settings slider saves here when a drag ends or a key changes it,
+    /// and the playback record is rewritten by the controller separately.
+    /// The save happens on the saving thread,
+    /// which logs a failure.
+    pub fn save_app_volume_percent(percent: u8) -> std::io::Result<()> {
+        Session::update_later("the app volume setting", percent, set_app_volume_percent);
         return Ok(());
     }
 

@@ -620,13 +620,15 @@ await describe({
               headCommit: HEAD,
               decisions,
               recordsDetail: '1 run(s) read',
+              bounded: false,
             },),).toContain('check-oxlint-packages-packages=package/app/core package/consumer/core package/example/core package/red/core',);
             expect(outputLinesOf({
               event: 'push',
               headCommit: HEAD,
               decisions,
               recordsDetail: '1 run(s) read',
-            },),).toContain('check-oxlint-packages-matrix=[{"shard":1,"shards":1}]',);
+              bounded: false,
+            },),).toContain('check-oxlint-packages-matrix=[{"shard":1,"shards":1,"slot":0}]',);
             expect(recordedOf(`record oxlint-packages ${OXLINT_PACKAGES_MARKER} state=1:package/red/core`,),)
               .toStrictEqual([{
                 id: 'oxlint-packages',

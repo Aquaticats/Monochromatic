@@ -285,6 +285,46 @@ await describe({
             expect(result.violation,).toBeUndefined();
           },
         },),
+        ...[
+          String.raw`C:\Users`,
+          'c:/windows/',
+          String.raw`'C:\Program Files'`,
+          String.raw`'D:\Program Files (x86)'`,
+          String.raw`C:\ProgramData`,
+        ].map(function windowsFolderCase(folder,) {
+          return it({
+            name: `refuses to remove ${folder}, a folder of Windows itself`,
+            fn: async function testFolderOfWindows(): Promise<void> {
+              /**
+               Deletion check result for a folder of Windows.
+               */
+              const result = await checkPowerShellCommand({
+                command: `Remove-Item -Recurse ${folder}`,
+                cwd: fixtureRoot,
+              },);
+              expect(result.violation?.kind,).toBe('literal-rm-path',);
+            },
+          },);
+        },),
+        ...[
+          String.raw`C:\scratch`,
+          String.raw`C:\Users\Public\scratch`,
+          String.raw`C:\windows-old-copy`,
+        ].map(function otherFolderCase(folder,) {
+          return it({
+            name: `allows removing ${folder}, which is not a folder of Windows itself`,
+            fn: async function testOtherFolder(): Promise<void> {
+              /**
+               Deletion check result for a folder that only stands near one of Windows.
+               */
+              const result = await checkPowerShellCommand({
+                command: `Remove-Item -Recurse ${folder}`,
+                cwd: fixtureRoot,
+              },);
+              expect(result.violation,).toBeUndefined();
+            },
+          },);
+        },),
         ...DRIVES_WITHOUT_FILES.map(function driveCase(drive,) {
           return it({
             name: `allows Remove-Item on the ${drive} drive`,

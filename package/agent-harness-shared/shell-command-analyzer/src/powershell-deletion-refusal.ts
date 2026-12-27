@@ -24,7 +24,7 @@ const POWERSHELL_LITERAL_RM_PATH_RULE: string = [
   'The rule forbids PowerShell variables such as `$target` and `$env:TEMP` in a deletion path,',
   'because an unset or empty value widens what gets deleted while the command still looks narrow;',
   'a subexpression such as `$(...)`, an array expression, or another computed path is unreadable for the same reason.',
-  'A target that is `/`, `C:\\`, the account home folder, a top-level folder,',
+  'A target that is `/`, `C:\\`, the account home folder, a top-level folder such as `C:\\Users`,',
   'a path holding `//`, or a path with a segment `undefined` or `null` is refused too,',
   'because that is the shape an empty value collapses to.',
 ]

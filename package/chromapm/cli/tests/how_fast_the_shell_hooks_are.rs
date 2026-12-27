@@ -1,6 +1,7 @@
 //! What:
 //! How much longer a prompt refresh and a `cd` take in bash,
-//! zsh and fish with the hook than without it,
+//! zsh,
+//! fish and pwsh with the hook than without it,
 //! measured by turns between the two shells in the same run.
 //! Why:
 //! The hook runs on every prompt and every `cd`,
@@ -16,7 +17,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // how-fast-the-shell-hooks-are.test.ts
-//! for (const shell of ['bash', 'zsh', 'fish']) {
+//! for (const shell of ['bash', 'zsh', 'fish', 'pwsh']) {
 //!   const times = rounds.map(() => timeArm(false) + timeArm(true));
 //!   expect(median(subject) / median(control)).toBeLessThanOrEqual(BOUND);
 //! }
@@ -79,15 +80,15 @@ use std::time::{
 };
 
 /// What:
-/// the three shells whose hooks are measured.
+/// the four shells whose hooks are measured.
 /// Why:
-/// all three are promised to be fast enough not to slow a person down.
+/// all four are promised to be fast enough not to slow a person down.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SHELLS = ['bash', 'zsh', 'fish'];
+/// const SHELLS = ['bash', 'zsh', 'fish', 'pwsh'];
 /// ```
-const SHELLS: [&str; 3] = ["bash", "zsh", "fish"];
+const SHELLS: [&str; 4] = ["bash", "zsh", "fish", "pwsh"];
 
 /// What:
 /// how many times one turn of `:` is typed for the prompt measurement.
@@ -127,10 +128,11 @@ const ROUNDS: usize = 5;
 /// The most times as long as the shell without the hook the shell with it may take on a prompt refresh.
 /// Why:
 /// Measured with this test's own printout on 2026-12-27 on this machine:
-/// bash took 1.99 times the control (107 us more per prompt),
-/// zsh took 3.40 times (140 us more per prompt),
-/// and fish took 1.00 times (11 us more per prompt).
-/// zsh's control is only 5.9 ms for a hundred prompts,
+/// bash took 1.81 times the control (113 us more per prompt),
+/// zsh took 2.94 times (126 us more per prompt),
+/// fish took 1.00 times (9 us more per prompt),
+/// and pwsh took 1.06 times (985 us more per prompt).
+/// zsh's control is only 6.5 ms for a hundred prompts,
 /// so its ratio is the one that sets the bound.
 /// Reading the two files one character after the other took zsh 34 ms more per prompt.
 /// 8 leaves room for a loaded machine while catching a hook that starts a program.
@@ -148,9 +150,10 @@ const PROMPT_MOST_TIMES: f64 = 8.0;
 /// A visit takes the hook through every folder of the list twice,
 /// once to add it and once to take it away.
 /// Measured with this test's own printout on 2026-12-27 on a computer with much else to do:
-/// bash took 64 times as long (14.2 ms more for each visit),
-/// zsh 37 times (6.9 ms more),
-/// and fish 30 times (20.4 ms more).
+/// bash took 71 times as long (13.2 ms more for each visit),
+/// zsh 35 times (5.5 ms more),
+/// fish 37 times (14.5 ms more),
+/// and pwsh 2.52 times (31.1 ms more).
 /// The hook as it was in the morning took bash some 900 times as long,
 /// because it walked through all of PATH once for each folder.
 /// 200 lies well apart from both.
@@ -224,7 +227,7 @@ fn prompt_times(
     fixture: &shell_hooks::Fixture,
     shell: &str,
 ) -> (Duration, Duration) {
-    let commands: String = ":\n".repeat(PROMPT_LINES);
+    let commands: String = format!("{}\n", shell_hooks::noop_line(shell)).repeat(PROMPT_LINES);
     let mut control_times: Vec<Duration> = Vec::new();
     let mut hook_times: Vec<Duration> = Vec::new();
     for round in 0..ROUNDS {
@@ -292,6 +295,14 @@ fn unavoidable(
             "PATH=$long\n",
             "PATH=$short\n",
         ),
+        "pwsh" => (
+            format!("$long = '{long}'\n$short = $env:PATH\n"),
+            format!(
+                "$null = [System.IO.File]::ReadAllBytes('{list}')\n$null = [System.IO.File]::ReadAllBytes('{allowed}')\n"
+            ),
+            "$env:PATH = $long\n",
+            "$env:PATH = $short\n",
+        ),
         _ => (
             format!("set --global long (string split : -- '{long}')\nset --global short $PATH\n"),
             format!("read -z one < '{list}'\nread -z two < '{allowed}'\n"),
@@ -325,11 +336,22 @@ fn cd_times(
         body.push_str(&format!("cd '{project}'\ncd '{outside}'\n"));
     }
     let hook_text: String = shell_hooks::hook_text(shell);
-    let hook_script: PathBuf = fixture.directory.path().join(format!("cd-hook.{shell}"));
-    let control_script: PathBuf = fixture.directory.path().join(format!("cd-control.{shell}"));
+    let extension: &str = if shell == "pwsh" { "ps1" } else { shell };
+    let hook_script: PathBuf = fixture
+        .directory
+        .path()
+        .join(format!("cd-hook.{extension}"));
+    let control_script: PathBuf = fixture
+        .directory
+        .path()
+        .join(format!("cd-control.{extension}"));
     fs::write(&hook_script, format!("{hook_text}\n{body}")).expect("write the hook script");
     fs::write(&control_script, unavoidable(fixture, shell)).expect("write the control script");
-    let shell_program: String = shell_hooks::program_path(shell);
+    let shell_program: String = if shell == "pwsh" {
+        shell_hooks::pwsh_binary()
+    } else {
+        shell_hooks::program_path(shell)
+    };
     let path_value: String = shell_hooks::base_path(fixture);
     let run = |script: &PathBuf| -> Duration {
         let started = Instant::now();
@@ -345,6 +367,15 @@ fn cd_times(
             "zsh" => (
                 &shell_program,
                 vec!["-f".to_string(), script.display().to_string()],
+            ),
+            "pwsh" => (
+                &shell_program,
+                vec![
+                    "-NoLogo".to_string(),
+                    "-NoProfile".to_string(),
+                    "-File".to_string(),
+                    script.display().to_string(),
+                ],
             ),
             _ => (
                 &shell_program,

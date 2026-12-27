@@ -136,6 +136,17 @@ mod ui_text_size;
 /// ```
 mod ui_memory;
 
+/// What:
+/// `mod ui_app_volume;` loads the window binding for the app's own volume slider in Settings (D194).
+/// Why:
+/// the slider is heard while it moves and saved when the drag ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as uiAppVolume from "./ui_app_volume";
+/// ```
+mod ui_app_volume;
+
 /// Pure template helpers for the desktop window:
 /// track fields from display paths,
 /// the playing-track subtitle,

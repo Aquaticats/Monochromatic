@@ -87,6 +87,50 @@ function isWindowsDriveRoot(value: string,): boolean {
 }
 
 /**
+ Folders right under a Windows drive that hold Windows itself, its programs or every person's files, in lower case.
+ Another folder there may be any small folder of a person, so it is not among them.
+ */
+const FOLDERS_OF_WINDOWS: ReadonlySet<string> = new Set([
+  'program files',
+  'program files (x86)',
+  'programdata',
+  'users',
+  'windows',
+],);
+
+/**
+ Reports whether a normalized path is a folder of Windows right under a drive, in any case and with or without a
+ separator at its end.
+
+ @param value - path with forward slashes
+
+ @returns true for a folder such as `C:/Users`
+
+ @example
+ ```ts
+ isFolderOfWindows('c:/users/'); // true
+ ```
+ */
+function isFolderOfWindows(value: string,): boolean {
+  if (!isWindowsDriveRoot(value.slice(
+    0,
+    DRIVE_ROOT_WITH_SEPARATOR_LENGTH,
+  ),))
+    return false;
+  /**
+   What follows the drive root, in lower case, because Windows does not tell the cases apart.
+   */
+  const below = value.slice(DRIVE_ROOT_WITH_SEPARATOR_LENGTH,)
+    .toLowerCase();
+  return FOLDERS_OF_WINDOWS.has(below.endsWith(SEPARATOR,)
+    ? below.slice(
+      0,
+      -SEPARATOR.length,
+    )
+    : below,);
+}
+
+/**
  Reads why a PowerShell deletion target names more than the path it looks like.
  
  @param value - target value after quote removal
@@ -123,6 +167,8 @@ export function powerShellCollapsedTargetReason({
   );
   if (isWindowsDriveRoot(normalized,))
     return 'the filesystem root';
+  if (isFolderOfWindows(normalized,))
+    return 'a top-level folder';
   /**
    Existing collapse rules applied to the normalized path.
    */

@@ -26,6 +26,10 @@ import {
   type RefRunner,
   type RepositoryAccess,
 } from './release-refs.ts';
+import {
+  readRepositoryReleaseFiles,
+  type RepositoryReleaseFiles,
+} from './repository-release-files.ts';
 import { commitPaths } from './release-steps.ts';
 
 /**
@@ -61,13 +65,15 @@ export type ReleaseRun = {
    */
   readonly crate: string;
   /**
-   The crate's paths a bump writes, absent when the registry lists no such crate.
+   The crate's directory, absent when the registry lists no such crate.
    */
   readonly entry?: {
     readonly crateDirectory: string;
-    readonly pinFiles: readonly string[];
-    readonly lockDirectories: readonly string[];
   };
+  /**
+   The repository snapshot whose pin files and lock directories a bump writes, read once when absent.
+   */
+  readonly repositoryFiles?: RepositoryReleaseFiles;
   /**
    Reads the version the crate's manifest holds in the checkout.
    */
@@ -180,9 +186,19 @@ async function assertOnlyTheBump({
   readonly run: RefRunner;
 }): Promise<void> {
   /**
+   The repository snapshot whose pin files and lock directories a bump writes.
+   */
+  const repositoryFiles = releaseRun.repositoryFiles ?? await readRepositoryReleaseFiles({ root: releaseRun.root });
+  /**
    The files a bump of the crate writes.
    */
-  const written = new Set(commitPaths(entry));
+  const written = new Set(commitPaths({
+    crateDirectory: entry.crateDirectory,
+    ...repositoryFiles.filesOf({
+      crateName: releaseRun.crate,
+      crateDirectory: entry.crateDirectory
+    }),
+  }));
   /**
    The files the commit changes that no bump writes.
    */

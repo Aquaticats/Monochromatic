@@ -354,6 +354,12 @@ class TrackFileOpsTest {
         assertEquals("audio/flac", mimeTypeFor("A.FLAC"))
         assertEquals("audio/mpeg", mimeTypeFor("b.mp3"))
         assertEquals("audio/mp4", mimeTypeFor("c.m4a"))
+        assertEquals("audio/webm", mimeTypeFor("D.WEBM"))
+        assertEquals("audio/webm", mimeTypeFor("d.webm"))
+        assertEquals("audio/x-matroska", mimeTypeFor("E.MKV"))
+        assertEquals("audio/x-matroska", mimeTypeFor("e.mkv"))
+        assertEquals("audio/x-matroska", mimeTypeFor("F.MKA"))
+        assertEquals("audio/x-matroska", mimeTypeFor("f.mka"))
     }
 
     // What:     `mimeTypeForUnknownExtensionIsGeneric` checks an extension the table does not know.

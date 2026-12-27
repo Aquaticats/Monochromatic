@@ -9,8 +9,8 @@ import {
   ciJobRunsWithoutAContainer,
 } from './ci-job-runs-without-a-container.ts';
 
-void test('runs the tasks on the host in the rust-lint and rust-tests jobs', () => {
-  for (const job of ['rust-lint', 'rust-tests']) {
+void test('runs the tasks on the host in the rust-lint, rust-tests and release tests jobs', () => {
+  for (const job of ['rust-lint', 'rust-tests', 'tests']) {
     assert.equal(CI_JOBS_RUNNING_WITHOUT_A_CONTAINER.includes(job), true);
     assert.equal(ciJobRunsWithoutAContainer({ environment: { GITHUB_JOB: job } }), true);
   }
@@ -20,7 +20,6 @@ void test('keeps the container path outside those jobs', () => {
   for (const environment of [
     {},
     { GITHUB_JOB: '' },
-    { GITHUB_JOB: 'tests' },
     { GITHUB_JOB: 'quick' },
     { GITHUB_JOB: 'closure-rust' },
   ]) {

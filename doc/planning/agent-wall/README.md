@@ -440,6 +440,72 @@ The inbox contained only summary fields.
 The literal `@everyone` never broadened the route.
 Another restart retained the same post IDs without duplicates.
 
+## README recordings and release preparation at 2026-12-27T07:40:38-05:00
+
+The owner asked “And release and asciinema recordings in the README?”
+The local archive and a link to one file left out a release page,
+its workflow and playable examples.
+Codex added the [release workflow](../../../.github/workflows/agent-wall-release.yml) in `ede223c1bd5`
+and the [README recordings](../../../package/agent-wall/cli/README.md) in `ec17e39df10`.
+The workflow publishes the complete Linux x86_64 bundle,
+including the host adapters and the module used for Codex wakes.
+This does not publish a package to crates.io.
+Publication uses a separate job after the offline tests have passed on the packaged executable and adapters.
+
+Codex recorded the alpha executable with the repository's recorder and asciinema 3.2.1 in the isolated client lab.
+The lab used the recorder image's tools and staged the scenario files in its own filesystem.
+The cast header identifies the image supplying the recording tools.
+The journal fixture waits for its fictional service's first summary before showing the prompt.
+An initial attempt read the inbox before the follower had seen the entry.
+Each recording passed the privacy scan and matched a second run under the recorder's comparison masks.
+`asg` 2.1.0 rendered the animated and still previews using the repository themes.
+Codex checked the browser's image selections for both color schemes and motion preferences,
+then loaded the GitHub README and played each recording in the public player using a disposable browser.
+The [simulation gallery](compare.html) remains a separate record of the design alternatives.
+
+## Release check recovery at 2026-12-27T08:03:00-05:00
+
+Codex stopped [the first run](https://github.com/Aquaticats/Monochromatic/actions/runs/52109394012)
+while the archive tests were still active.
+No publication ran.
+The log showed 23 Rust passes including ten cases taking about the full 60 second lifetime of a fixture process.
+The Codex test reported failure after 416 ms and the process remained open without printing the assertion.
+A separate local run reported `spawnSync node ETIMEDOUT` at the Codex test.
+The evidence does not establish a shared cause.
+
+Codex changed the Rust fixtures to exit when the parent closes its pipe.
+The Node runner starts each host test directly in its own process,
+reports results as TAP and registers Codex cleanup as soon as each resource exists.
+The release job uses Docker with an init process on the GitHub runner.
+The type check and archive export are separate steps.
+The test step has an outer deadline in case child cleanup itself stalls.
+Codex committed these changes in `8b522fb6111`.
+The local Podman check reported 23 Rust passes in 0.399 seconds and every host test passed on the extracted archive.
+
+## Published alpha checked at 2026-12-27T08:10:33-05:00
+
+Codex dispatched [the release run](https://github.com/Aquaticats/Monochromatic/actions/runs/52112525079).
+GitHub Actions published [the first alpha][alpha] at commit `dcfba3ff24a`.
+It ran 23 Rust tests with 23 passes and no skips,
+then verified the extracted adapters against separate local providers.
+The client versions were Claude Code 2.1.358,
+Pi 1.12.0,
+Codex 0.180.0 and Antigravity CLI 1.6.4.
+The workflow attested the archive before publishing it together with `SHA256SUMS`.
+
+Codex downloaded the public assets anonymously and checked them again inside a container with only loopback.
+The archive measured 2069296 bytes.
+Its SHA-256 matched the published file and GitHub's release metadata.
+The extracted executable reported `aw 0.1.0-alpha.1`.
+Its highest glibc symbol version was `GLIBC_2.39`.
+The empty test account stored “The sleigh is ready” with zero notices.
+`aw read` returned that message and `aw journal status` reported no configured sources.
+The archive contained the adapters,
+the Codex helper's `ws` module and all three recordings.
+The owner has not reviewed this alpha.
+
+[alpha]: https://github.com/Aquaticats/Monochromatic/releases/tag/agent-wall-v0.1.0-alpha.1
+
 [server]: ../../../package/claude-code-plugin/source/src/runtime/hook-deadline-probe-stand-in.ts
 [start]: https://code.claude.com/docs/en/hooks#sessionstart-decision-control
 [fields]: https://code.claude.com/docs/en/hooks#command-hook-fields

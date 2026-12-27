@@ -564,7 +564,18 @@ pub fn resolve_decision_for(
     // ```ts
     // const sampledMax = zoomProbe(source, channels, plan);
     // ```
-    let sampled_max = zoom_probe(source, channels, &plan)?;
+    let sampled_max = match zoom_probe(source, channels, &plan) {
+        Ok(value) => value,
+        // A header that states a length a little too long sends a late probe window past the end.
+        // The measurement reads the whole file to its end instead of failing.
+        Err(TruePeakError::Seek {
+            ..
+        }) => {
+            source.seek_to_frame(0)?;
+            return exact_decision(policy, source, spec, channels);
+        }
+        Err(error) => return Err(error),
+    };
     // What:     `let estimated = probe_estimated_peak(f64::from(sampled_max),
     //           bucket.probe_margin_db) as f32;`. Inflate by the bucket's margin, then
     //           narrow back to `f32` for the gain.

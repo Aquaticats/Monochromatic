@@ -260,6 +260,58 @@ fn shell_script_is_read_as_bash() {
     );
 }
 
+/// Fish scripts use the pinned fish grammar.
+///
+/// What:
+///  `fish_script_is_read_as_fish` checks that a `.fish` file is recognized as the `fish` language
+///       and that its `# note` comment is painted with the `comment` role.
+/// Why:
+///   A fish user's hook and configuration files are `.fish` files,
+///  so they must paint like a `.sh` file instead of staying plain text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('fish script is read as fish', () => {
+///   assertReadsAs('/project/run.fish', 'echo "cat" # note\n', 'fish', 'comment', '# note');
+/// });
+/// ```
+#[test]
+fn fish_script_is_read_as_fish() {
+    assert_reads_as(
+        "/project/run.fish",
+        "echo \"cat\" # note\n",
+        "fish",
+        "comment",
+        "# note",
+    );
+}
+
+/// PowerShell scripts use the pinned PowerShell grammar.
+///
+/// What:
+///  `powershell_script_is_read_as_powershell` checks that a `.ps1` file is recognized as the `powershell` language
+///       and that its `# note` comment is painted with the `comment` role.
+/// Why:
+///   A PowerShell 7 user's hook and configuration files are `.ps1` files,
+///  so they must paint like a `.sh` file instead of staying plain text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('powershell script is read as powershell', () => {
+///   assertReadsAs('/project/run.ps1', "$name = 'cat' # note\n", 'powershell', 'comment', '# note');
+/// });
+/// ```
+#[test]
+fn powershell_script_is_read_as_powershell() {
+    assert_reads_as(
+        "/project/run.ps1",
+        "$name = 'cat' # note\n",
+        "powershell",
+        "comment",
+        "# note",
+    );
+}
+
 /// The repository's extensionless Gradle wrappers are recognized only by their shebang.
 #[test]
 fn extensionless_shell_wrapper_is_read_as_bash_by_shebang() {

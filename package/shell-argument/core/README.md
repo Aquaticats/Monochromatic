@@ -31,6 +31,16 @@ for example `@monochromatic-dev/shell-argument-core/ts/shell-quote.ts`.
   and spelling each single quote as `'\''`.
   A value that holds NUL is refused with `ShellArgumentError`,
   because no shell argument can hold NUL.
+- `shellQuoteForShell({ value, shell })` encodes a value as one shell word for `bash`,
+  `zsh`,
+  `fish` or `pwsh` (PowerShell 7 and newer),
+  expanding to exactly the value in that shell.
+  Bash and zsh take the `shellQuote` spelling.
+  Fish reads only `\\` and `\'` as escapes inside single quotes,
+  so both characters are escaped there.
+  PowerShell 7 ends a single-quoted text at the ASCII apostrophe and at the Unicode single quotation marks U+2018 to U+201B,
+  so all five are doubled.
+  A value that holds NUL is refused with `ShellArgumentError` for every shell.
 - `usesOnly`,
   `startsThenUses`,
   `hyphenateOutside` and `isPositiveWholeNumber` check or rewrite text against a set of
@@ -46,18 +56,24 @@ for example `@monochromatic-dev/shell-argument-core/ts/shell-quote.ts`.
 result with the value,
 then pins the exact spelling for plain values,
 embedded single quotes and the empty value.
+It also hands the quoted form of every adversarial value to a real `bash`,
+`zsh`,
+`fish` and `pwsh`,
+each starting a real `node` program that prints the bytes of its one argument,
+and compares those bytes with the value's UTF-8 bytes.
 `src/adversarial-fixture.ts` holds the values:
 spaces,
-both quote kinds,
+both quote kinds including the curly quotation marks PowerShell 7 treats as quotes,
 `$`,
 command separators,
 substitution,
 globs,
-backslashes,
+backslashes including a trailing one,
 option-looking text,
 line breaks,
 tabs,
-`printf` directives and non-ASCII text.
+`printf` directives,
+an empty value and non-ASCII text.
 
 ## Tasks
 
