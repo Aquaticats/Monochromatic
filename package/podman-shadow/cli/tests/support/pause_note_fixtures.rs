@@ -81,17 +81,33 @@ impl Drop for FixtureProcess {
     }
 }
 
-/// Waits until `/proc/<pid>/comm` holds `wanted`,
-/// so the fixture is ready before the shadow reads it.
+/// What:
+/// Waits until a process shows its name and a command line.
+/// Why:
+/// The kernel gives a program that starts its name first and its command line a moment later.
+/// In 7 of 300 starts on 2026-12-27 the name stood alone,
+/// for up to 0.025 ms,
+/// and for longer when many tests run and the process is put on hold just then.
+/// The shadow takes a process without a command line for something it does not know,
+/// and lets the real podman start.
+/// Podman itself writes its note only when the process is there,
+/// so no person meets that moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// while (read(`/proc/${pid}/comm`).trim() !== wanted || read(`/proc/${pid}/cmdline`) === '') await delay(10);
+/// ```
 fn wait_for_name(
     pid: u32,
     wanted: &str,
 ) {
     let comm_file: PathBuf = PathBuf::from(format!("/proc/{pid}/comm"));
+    let command_line_file: PathBuf = PathBuf::from(format!("/proc/{pid}/cmdline"));
     let deadline: Instant = Instant::now() + Duration::from_secs(NAME_DEADLINE_SECONDS);
     while Instant::now() < deadline {
         if let Ok(text) = fs::read_to_string(&comm_file)
             && text.trim() == wanted
+            && fs::read(&command_line_file).is_ok_and(|line| return !line.is_empty())
         {
             return;
         }

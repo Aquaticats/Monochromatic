@@ -116,7 +116,9 @@ use self::image_pass::ImagePass;
 pub use self::judgement::{
     ImageJudgement,
     judge_images,
+    judge_images_with,
     judge_volumes,
+    judge_volumes_with,
 };
 /// Re-exports why a listed thing stays.
 pub use self::kept::{
@@ -210,6 +212,40 @@ pub fn clean_podman(
     deadline: &Deadline,
     log: &mut Vec<String>,
 ) -> PodmanOutcome {
+    return clean_podman_with(
+        api,
+        references,
+        None,
+        grace_seconds,
+        now,
+        dry_run,
+        deadline,
+        log,
+    );
+}
+
+/// What:
+/// `pub fn clean_podman_with(api, references, keep_all_named, grace_seconds, now, dry_run, deadline, log)` is
+/// `clean_podman` with the reason a pass keeps every named image and volume.
+/// Why:
+/// A pass with no remembered checkout,
+/// or with one it cannot read,
+/// keeps every named image and volume while it still removes what is unnamed or ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function cleanPodmanWith(api: PodmanApi, refs: Set<string>, keepAllNamed: KeepCause | undefined, graceSeconds: number, now: number, dryRun: boolean, deadline: Deadline, log: string[]): PodmanOutcome
+/// ```
+pub fn clean_podman_with(
+    api: &dyn PodmanApi,
+    references: &HashSet<String>,
+    keep_all_named: Option<KeepCause>,
+    grace_seconds: i64,
+    now: i64,
+    dry_run: bool,
+    deadline: &Deadline,
+    log: &mut Vec<String>,
+) -> PodmanOutcome {
     let mut outcome: PodmanOutcome = PodmanOutcome::default();
     match (api.images(), api.containers()) {
         (Ok(images), Ok(containers)) => {
@@ -251,8 +287,14 @@ pub fn clean_podman(
                 }
                 container_images.push(container.image_id.clone());
             }
-            let mut judged =
-                judge_images(&images, &container_images, references, grace_seconds, now);
+            let mut judged = judge_images_with(
+                &images,
+                &container_images,
+                references,
+                keep_all_named,
+                grace_seconds,
+                now,
+            );
             outcome.kept_images = std::mem::take(&mut judged.keep);
             // What: a `HashSet` holds each value once, so after every row's id went in its `len` is the number of images.
             // Why: one image has one row per tag, and the summary's numbers have to add up to the images listed, counted apart from
@@ -299,7 +341,8 @@ pub fn clean_podman(
             if dry_run {
                 volumes.append(&mut freed_with_their_containers(api, &mut outcome));
             }
-            let (remove, keep) = judge_volumes(&volumes, references, grace_seconds, now);
+            let (remove, keep) =
+                judge_volumes_with(&volumes, references, keep_all_named, grace_seconds, now);
             outcome.kept_volumes = keep;
             for name in remove {
                 if deadline.passed() {
