@@ -356,7 +356,9 @@ fn run_git_bytes_starting_with(
     //  only the part of it that went (the fourth review's finding 7). A command that closed its input itself is only noted,
     //  so its words and status below are the answer.
     let ended: InputWriteEnd = watch_the_write
-        .try_recv()
+        .recv_timeout(
+            crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query_input::WRITER_SETTLE_CEILING,
+        )
         .unwrap_or(InputWriteEnd::Deadline);
     if input.is_some()
         && !matches!(
