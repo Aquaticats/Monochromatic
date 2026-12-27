@@ -265,7 +265,7 @@ pub fn copy_file_exclusive_with(
     // What: both files of the clone take room from the process's budget of open files before either is opened.
     // Why:  a clone that opened without a bound could leave the process at its open-file limit.
     // In TS: `const both = await holdOpenFileRoom(2);`
-    let both = hold_open_file_room(1);
+    let both = hold_open_file_room(2);
     let opened_source: std::io::Result<std::fs::File> =
         crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_plain_file(source);
     let mut input: std::fs::File = match opened_source {
@@ -290,6 +290,14 @@ pub fn copy_file_exclusive_with(
         .open(destination);
     let mut output: std::fs::File = match created_destination {
         Ok(file) => file,
+        // What: the process or the system is out of open files, so the copy reads the source whole, closes it, and
+        //       makes the destination afterwards, holding one file open at a time.
+        // Why:  a filling that met the limit of open files still finishes when it needs one descriptor and not two.
+        Err(error) if is_out_of_open_files(&error) => {
+            drop(input);
+            drop(both);
+            return copy_holding_one_file_at_a_time(source, destination);
+        }
         // What: exclusive creation found a file already there, so this copy made nothing.
         // Why:  that file belongs to another command and must never be removed by this copy's caller.
         //
