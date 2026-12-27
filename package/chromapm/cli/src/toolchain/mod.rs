@@ -721,3 +721,7 @@ mod the_sentences_about_a_killed_install_tests;
 /// The unit tests of the tool environment declaration.
 #[cfg(test)]
 mod tool_env_tests;
+
+/// The controls of the `current` link beside the versions of a tool whose variable names its folder.
+#[cfg(test)]
+mod the_current_link_beside_versions_tests;
