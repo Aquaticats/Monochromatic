@@ -464,6 +464,10 @@ with tests against stand-ins for the host's programs and one real run:
     Windows for Arm.
 9.  Development tools in the bases,
     then `run-commit` for each system.
+    The Linux base on the Mac now bakes the shared dev-tools recipe for Arm,
+    is made again after a day or a changed recipe,
+    and `mvm --backend utm run-commit` uses the Arm manifest;
+    where its time went is in [the evidence](mvm-on-the-windows-computer-and-the-mac-evidence.md#dev-tools-in-the-linux-base-on-the-mac).
 10. `auto` knows the hosts,
     as the owner decides:
     it asks hyper-v and utm places only for jobs no cloud or local machine offers (macOS,

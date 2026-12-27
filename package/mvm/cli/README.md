@@ -5549,6 +5549,21 @@ Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
 
+On the Mac the UTM base carries the same recipe for Arm (`devToolsRecipeOf` with `architecture: 'arm64'`):
+Node,
+pnpm,
+Pants,
+the linter,
+`cargo-shadow`,
+`cargo-nextest`,
+static Podman,
+git-lfs,
+rustup and the Rust toolchain use their `linux-arm64` or `aarch64` artifacts,
+with the same Ubuntu package list.
+The base records the recipe digest and the moment it was made,
+is made again after a day or when the digest changes,
+and `mvm --backend utm run-commit` prepares its guest with the Arm recipe so it skips the install when the base's manifest matches.
+
 The recipe's Git stands at `/usr/local/bin/git` and at `/usr/bin/git`.
 On Ubuntu the recipe diverts `/usr/bin/git` locally with `dpkg-divert` to `/usr/bin/git.distrib`,
 then links `/usr/bin/git` to `/opt/mvm-dev-tools/git/bin/git`.
