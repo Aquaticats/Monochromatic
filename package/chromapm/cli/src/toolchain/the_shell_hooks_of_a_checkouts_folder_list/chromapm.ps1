@@ -1,4 +1,4 @@
-# What `chromapm hook pwsh` prints.
+# What `chromapm init pwsh` prints.
 # It puts the folders a checkout's list names on PATH while the shell is inside that checkout,
 # behind the person's own folders,
 # and takes exactly those folders away on leaving.

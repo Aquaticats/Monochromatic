@@ -979,6 +979,7 @@ fn help_names_the_native_commands_and_no_forwarding_mode() {
     assert!(help.contains("Usage: chromapm"), "{help}");
     for verb in [
         "install", "add", "update", "outdated", "list", "bin", "setup", "store", "cache", "prune",
+        "init", "doctor",
     ] {
         help_line(&help, verb);
     }

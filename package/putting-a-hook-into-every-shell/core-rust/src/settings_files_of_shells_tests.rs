@@ -160,16 +160,15 @@ fn lines_written_by_hand_count_as_there() {
             ],
         ),
         (
-            Tool::new(
-                "chromapm",
-                "# chromapm",
-                "chromapm hook",
-                &[Shell::Fish, Shell::Bash, Shell::Zsh],
-            ),
+            Tool::new("chromapm", "# chromapm", "chromapm init", &Shell::ALL),
             vec![
-                (Shell::Bash, "eval \"$(chromapm hook bash)\""),
-                (Shell::Zsh, "eval \"$(chromapm hook zsh)\""),
-                (Shell::Fish, "chromapm hook fish | source"),
+                (Shell::Bash, "eval \"$(chromapm init bash)\""),
+                (Shell::Zsh, "eval \"$(chromapm init zsh)\""),
+                (Shell::Fish, "chromapm init fish | source"),
+                (
+                    Shell::Pwsh,
+                    "Invoke-Expression (chromapm init pwsh | Out-String)",
+                ),
             ],
         ),
         (

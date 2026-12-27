@@ -37,6 +37,7 @@
 //! export * from './offering_the_list_of_shells';
 //! export * from './offering_to_a_tool_without_a_hooked_shell';
 //! export * from './offering_to_every_shell';
+//! export * from './offering_to_a_tool_without_a_hooked_shell';
 //! ```
 
 /// Writes lines for the person or for the log of the system.
@@ -80,3 +81,6 @@ pub mod offering_to_a_tool_without_a_hooked_shell;
 /// The modes without a question,
 /// and the list and the offer for callers.
 pub mod offering_to_every_shell;
+
+/// The shells without the line and the offer when none has it.
+pub mod offering_to_a_tool_without_a_hooked_shell;

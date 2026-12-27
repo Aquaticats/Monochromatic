@@ -13,7 +13,8 @@ whose tests write start files in a home folder of their own and start real fish,
 bash,
 zsh and pwsh.
 Open:
-the other four tools do not call this package yet,
+`chromapm` calls this package,
+the other tools do not yet,
 and the Windows branch of PowerShell's profile path is written but was not run on Windows.
 
 Puts a tool's hook into the start file of every shell it has a hook for.
@@ -29,7 +30,7 @@ A tool decides these things:
   which says what the line does and which command changes it,
 - how its hook is started,
   written without the shell name,
-  such as `secret init` or `chromapm hook`,
+  such as `secret init` or `chromapm init`,
 - which shells it has a hook for,
 - whether the hook also counts in a shell in which nobody types,
   such as the one an agent starts.
@@ -62,8 +63,9 @@ not in a tool.
   An agent is not asked,
   and gets one sentence with `--every-shell` in it.
 
-In `chromapm` and `folder-variables` the word was `hook`,
+In `folder-variables` the word was `hook`,
 and nobody uses it yet.
+In `chromapm` a line with the old `hook` command is replaced by the new line.
 
 ## What is written
 
