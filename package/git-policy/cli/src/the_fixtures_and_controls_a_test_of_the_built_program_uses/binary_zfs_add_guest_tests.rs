@@ -6004,6 +6004,10 @@ mod unfinished_add;
 #[path = "binary_zfs_add_settle_death_guest_tests.rs"]
 mod settle_death;
 
+/// Files in the bare slot folder below an unmounted clone are kept before the mount returns.
+#[path = "binary_zfs_add_slot_entries_guest_tests.rs"]
+mod slot_entries;
+
 //endregion The grant split, as the delegated account
 
 /// Both files are written after the mount has recorded its untouched tree.

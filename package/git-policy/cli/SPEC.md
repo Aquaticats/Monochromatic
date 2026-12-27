@@ -8833,7 +8833,9 @@ and the removal's command path asks the same reversal at its stop points through
   A lookup error other than a missing name refuses cancellation with exit `1` and names the file.
   A plan or an unmount request independently proves a removal.
   The later cleanup can still retain staging records.
-- A slot no removal has touched refuses with the command's own sentence and exit `2`,
+- A slot no removal has touched,
+  or one whose binding is still an unfinished add,
+  refuses with the command's own sentence and exit `2`,
   because nothing about the slot is a removal to cancel.
   That answer is the whole of what this release does with such a slot,
   and it reads the slot's records and never the pool.
@@ -8849,7 +8851,22 @@ and the removal's command path asks the same reversal at its stop points through
   reports every snapshot already destroyed,
   and restores none of them.
 - When the mount still needs reversing,
-  it asks the handler for one `mount` request under a fresh nonce and checks the receipt and the live mount.
+  it first checks that no process works in the bare slot folder,
+  moves every entry in that folder except its `.git` pointer into one new kept folder named by forty lowercase hexadecimal digits under `.claude/cli-git-trash`,
+  and reports that folder's path in its answer.
+  The move is one rename on one filesystem:
+  when the kept folder cannot stand on the slot's filesystem nothing is moved and the message says so.
+  The kept folder carries a kept trash manifest with no recorded entries,
+  so the scan on Git commands stays silent about it,
+  the trash service never empties it,
+  and `doctor` names it once as files to keep or remove.
+  Both commands take the slot's claim before moving any entry,
+  so two commands or a command and the service cannot move and mount beside each other.
+  It then asks the handler for one `mount` request under a fresh nonce,
+  waits for that request's answer with its bound,
+  and checks the receipt and the live mount.
+  A `mount` request already on a `filled` clone with no plan and no staged record is an unfinished cancellation,
+  so a second cancellation goes on where the first stopped instead of refusing as nothing to cancel.
   The check for permission to remove the staging folder and record runs after that.
   A retained folder can therefore return exit 1 after the clone is back.
   The report identifies the failed cleanup and leaves the mount and the folder in place.

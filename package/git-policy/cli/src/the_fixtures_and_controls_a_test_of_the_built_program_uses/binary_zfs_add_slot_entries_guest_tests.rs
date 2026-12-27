@@ -1,0 +1,123 @@
+//! What:
+//!  Guest arms that put files in the bare slot folder below an unmounted clone,
+//!  then run `git worktree remove` and `cancel-worktree-removal`.
+//! Why:
+//!  The move is one rename per entry,
+//!  the kept folder stands under `.claude/cli-git-trash`,
+//!  and the mount the command asks for is answered by the real handler while the command waits.
+//!  The guest is the only place a real ZFS mount answers that request.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! const removed = runWorktreeRemoveAfterMovingFilesAside(fixture, 'slot-entries-remove');
+//! expect(removed.status.success()).toBe(true);
+//! ```
+
+use super::{
+    Fixture,
+    guest,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
+
+/// One add mounted,
+/// then unmounted with a person's file under the bare slot folder.
+fn an_unmounted_clone_with_a_file(name: &str) -> (Fixture, PathBuf, PathBuf) {
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let added = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add finishes: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    assert!(fixture.unmount(name), "the fixture unmounts the clone");
+    let slot: PathBuf = fixture.slot(name);
+    let kept_file: PathBuf = slot.join("notes.txt");
+    std::fs::write(kept_file.as_path(), b"keep these words").expect("a person's file");
+    return (fixture, slot, kept_file);
+}
+
+/// The one kept folder the wrapper made under the checkout's trash parent.
+fn the_one_kept_folder(fixture: &Fixture) -> PathBuf {
+    let parent: PathBuf = fixture.root.join(".claude").join("cli-git-trash");
+    let mut folders: Vec<PathBuf> = Vec::new();
+    for entry in std::fs::read_dir(parent.as_path())
+        .expect("the trash parent is there")
+        .flatten()
+    {
+        if entry.path().is_dir() {
+            folders.push(entry.path());
+        }
+    }
+    assert_eq!(folders.len(), 1, "one kept folder stands: {folders:?}");
+    return folders.remove(0);
+}
+
+#[test]
+fn a_removal_moves_the_files_aside_mounts_the_clone_and_removes_it() {
+    if !guest() {
+        return;
+    }
+    let (fixture, slot, _kept_file) = an_unmounted_clone_with_a_file("slot-entries-remove");
+    let removed = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &["worktree", "remove", slot.to_str().expect("a text path")],
+    );
+    let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
+    assert!(removed.status.success(), "{said}");
+    let kept: PathBuf = the_one_kept_folder(&fixture);
+    assert!(
+        said.contains(kept.to_string_lossy().as_ref()),
+        "the message names where the files are now: {said}"
+    );
+    assert_eq!(
+        std::fs::read(kept.join("notes.txt").as_path()).expect("the file is kept"),
+        b"keep these words"
+    );
+    assert!(!slot.exists() || !slot.join("notes.txt").exists(), "{said}");
+    fixture.clear_one_slot("slot-entries-remove");
+}
+
+#[test]
+fn a_second_cancellation_moves_the_files_aside_and_mounts_the_clone_again() {
+    if !guest() {
+        return;
+    }
+    let (fixture, slot, _kept_file) = an_unmounted_clone_with_a_file("slot-entries-cancel");
+    let name: &str = "slot-entries-cancel";
+    let clone: String = fixture.clone(name);
+    let _set = fixture.zfs(&[
+        "set",
+        "org.monochromatic:git-worktree-clone-mount-state=v1:1a2b3c4d5e6f708192a3b4c5d6e7f809:unmount",
+        clone.as_str(),
+    ]);
+    let cancelled = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &[
+            "monochromatic-git-policy-cli",
+            "cancel-worktree-removal",
+            "--",
+            name,
+        ],
+    );
+    let said: String = String::from_utf8_lossy(cancelled.stderr.as_slice()).into_owned();
+    assert!(cancelled.status.success(), "{said}");
+    let kept: PathBuf = the_one_kept_folder(&fixture);
+    assert!(
+        said.contains(kept.to_string_lossy().as_ref()),
+        "the message names where the files are now: {said}"
+    );
+    assert_eq!(
+        std::fs::read(kept.join("notes.txt").as_path()).expect("the file is kept"),
+        b"keep these words"
+    );
+    assert!(
+        fixture.mounted_at(slot.as_path()),
+        "the clone stands mounted at its slot again: {said}"
+    );
+    fixture.clear_one_slot(name);
+}

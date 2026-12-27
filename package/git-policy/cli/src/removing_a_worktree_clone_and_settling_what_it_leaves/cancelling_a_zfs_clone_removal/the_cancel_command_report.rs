@@ -69,6 +69,11 @@ pub struct TheCancelReport {
     /// What is still open after the mount is back or after a refusal,
     /// one sentence per item.
     pub open: Vec<String>,
+    /// The kept folder the entries of the bare slot folder moved into,
+    /// where any moved.
+    pub(crate) entries_set_aside: Option<std::path::PathBuf>,
+    /// Whether this run looked at the bare slot folder's entries.
+    pub(crate) entries_were_checked: bool,
 }
 
 impl TheCancelReport {
@@ -153,6 +158,17 @@ impl TheCancelReport {
             )),
         }
         lines.push(format!("The clone is {}.", self.mount_state));
+        if self.entries_were_checked {
+            match &self.entries_set_aside {
+                Some(folder) => lines.push(format!(
+                    "The entries that lay in the bare slot folder were moved to {}, where every one of them is kept until you remove that folder.",
+                    folder.display()
+                )),
+                None => lines.push(String::from(
+                    "No entry lay in the bare slot folder except its `.git` pointer, so nothing was moved aside.",
+                )),
+            }
+        }
         match &self.staged {
             Some(StagedSettlement::NoStagedFolder) => lines.push(String::from("No staging folder, record or claim stood for this clone.")),
             Some(StagedSettlement::Removed { record, claim }) => lines.push(format!(

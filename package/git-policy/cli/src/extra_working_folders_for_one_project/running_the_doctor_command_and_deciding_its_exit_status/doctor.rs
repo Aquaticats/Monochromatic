@@ -107,6 +107,7 @@ use super::what_a_short_report_counts::{
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_doctor_report::doctor_unfinished_adds_report;
 /// What `doctor` says of the copies adds set aside.
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::doctor_set_aside_clones_report;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_entries_below_an_unmounted_clone::kept_slot_entries_doctor_report;
 use std::path::{
     Path,
     PathBuf,
@@ -565,7 +566,7 @@ impl DoctorRead {
         // What:     the filesystem section, then the route's section, in the order a person reads them.
         // Why:      The route's checks name the checkout the filesystem section just described, and the route is printed last.
         let section: String = format!(
-            "{}{}{}{}{}{}",
+            "{}{}{}{}{}{}{}",
             (sections.filesystem)(&viewpoint),
             (sections.worktree_place)(&viewpoint),
             (sections.route)(&viewpoint),
@@ -574,7 +575,8 @@ impl DoctorRead {
             //  in one short line at most.
             doctor_unfinished_adds_report(location.common_directory.as_path()),
             // The copies adds set aside: what keeps one, and how to read and remove it.
-            doctor_set_aside_clones_report(location.common_directory.as_path())
+            doctor_set_aside_clones_report(location.common_directory.as_path()),
+            kept_slot_entries_doctor_report(location.common_directory.as_path())
         );
         if hooks.is_empty() && findings.hooks.is_empty() && shims.is_empty() {
             // No report names a pathname, so the explanation is text and `Finished::explaining` is the shape it takes.

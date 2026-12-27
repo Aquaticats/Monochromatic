@@ -3940,6 +3940,18 @@ The add can resume.
 An ordinary removal keeps the folder and registration because the clone's contents cannot be checked there.
 Use one force only when you intend to discard the clone and its contents.
 The usual identity and holder checks still apply.
+When files lie in that bare folder below an unmounted clone,
+`git worktree remove <slot>` and `git monochromatic-git-policy-cli cancel-worktree-removal <slot>`
+move everything except the `.git` pointer into one new kept folder under `.claude/cli-git-trash`
+and name that folder in the message,
+then request the mount and wait with a bound before going on.
+Nothing moves while a process works in the folder or when the move cannot be one rename on one filesystem;
+the message then says so and nothing was changed.
+The kept folder says it is a kept trash with no recorded entries,
+so the scan on Git commands does not name it again,
+the trash service leaves it alone,
+and `doctor` names it once for a person to remove.
+Both commands hold the slot's claim while they move the entries and ask for the mount.
 
 `git worktree remove` of a slot the binding record proves is a whole worktree removes that clone,
 whatever options the command carries (`-f -f` and every other spelling Git accepts,

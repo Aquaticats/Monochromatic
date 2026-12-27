@@ -84,8 +84,16 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     TheRemovalAnswer,
     complete_the_bound_clones_removal,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_entries_below_an_unmounted_clone::{
+    SetAsideOutcome,
+    SetAsideRefusal,
+    mount_a_clone_at_its_slot,
+    set_aside_entries_below_unmounted_clone,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_entry::RemovalEntry;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_force::RemovalForce;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::read_the_recorded_binding;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::take_the_removals_claim;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reading::read_the_removal;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::{
     LiveRemovalReads,
@@ -409,7 +417,7 @@ pub fn the_removal_with(
     // A pending add with a recorded clone and no mount can still resume. Its lone pointer
     // looks like an ordinary interrupted checkout. Removing just that folder and registration
     // would orphan the dataset when the proof fallback stopped after unmounting (issue 7191).
-    let unmounted_clone: bool = matches!(
+    let mut unmounted_clone: bool = matches!(
         &at.state,
         SlotRouteState::KnownUnmountedClone { .. }
             | SlotRouteState::PendingAdd {
@@ -425,6 +433,87 @@ pub fn the_removal_with(
         );
     if !whole_clone {
         return None;
+    }
+    let mut set_aside_line: Option<String> = None;
+    if request.target.is_dir() && matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. }) {
+        let recorded = match read_the_recorded_binding(request.common_dir, slot.as_str()) {
+            Ok(recorded) => recorded,
+            Err(stop) => {
+                return Some(BoundSlotRemovalAnswer {
+                    stderr: format!("{}\n", stop.message()),
+                    code: REFUSED_EXIT_CODE,
+                });
+            }
+        };
+        let checkout: &Path = request.common_dir.parent().unwrap_or(request.common_dir);
+        let _recovery_claim = match take_the_removals_claim(request.common_dir, slot.as_str()) {
+            Ok(claim) => claim,
+            Err(stop) => {
+                return Some(BoundSlotRemovalAnswer {
+                    stderr: format!(
+                        "The bare slot folder below the unmounted clone `{slot}` was not touched, because this removal could not take the slot's claim: {}\n",
+                        stop.message()
+                    ),
+                    code: REFUSED_EXIT_CODE,
+                });
+            }
+        };
+        match set_aside_entries_below_unmounted_clone(
+            checkout,
+            request.common_dir,
+            slot.as_str(),
+            recorded.slot_path.as_path(),
+        ) {
+            Ok(SetAsideOutcome::NothingToMove) => {}
+            Ok(SetAsideOutcome::Moved {
+                folder,
+            }) => {
+                if let Err(said) = mount_a_clone_at_its_slot(
+                    request.common_dir,
+                    recorded.clone_dataset.as_str(),
+                    recorded.clone_guid,
+                    recorded.slot_path.as_path(),
+                ) {
+                    return Some(BoundSlotRemovalAnswer {
+                        stderr: format!(
+                            "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder. The clone could not be mounted: {said} Nothing was removed. Ways forward: run `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` to try the mount again, then inspect your files under that folder before trying removal again.\n",
+                            folder.display()
+                        ),
+                        code: REFUSED_EXIT_CODE,
+                    });
+                }
+                at = crate::extra_working_folders_for_one_project::reading_the_state_and_link_of_a_worktree_clone::the_slot_at_with(
+                    request.common_dir,
+                    slot.as_str(),
+                    request.target,
+                    readings.sources.mounts,
+                    readings.sources.intents,
+                );
+                unmounted_clone = matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. });
+                set_aside_line = Some(format!(
+                    "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder.\n",
+                    folder.display()
+                ));
+            }
+            Err(refusal) => {
+                let said: String = match refusal {
+                    SetAsideRefusal::InUse {
+                        why,
+                    } => format!(
+                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`, because a process still works there: {why} Nothing was removed. Ways forward: end those processes, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
+                    ),
+                    SetAsideRefusal::Refused {
+                        said,
+                    } => format!(
+                        "Nothing was moved in the bare slot folder below the unmounted clone `{slot}`: {said} Nothing was removed. Ways forward: fix what refused the read or rename, then run `git worktree remove -- {slot}` or `git monochromatic-git-policy-cli cancel-worktree-removal -- {slot}` again."
+                    ),
+                };
+                return Some(BoundSlotRemovalAnswer {
+                    stderr: format!("{said}\n"),
+                    code: REFUSED_EXIT_CODE,
+                });
+            }
+        }
     }
     // Git runs its cleanliness proof only while the command carries no force, and this route answers before Git does, so the
     //  same reading has to be made here or a removal would destroy a worktree Git would have kept. A clone unmounted from its
@@ -481,6 +570,9 @@ pub fn the_removal_with(
             _ => TheOpeningLinesArm::Refused,
         },
     });
+    if let Some(line) = &set_aside_line {
+        stderr.push_str(line.as_str());
+    }
     // The mount and the plan can change while this command runs.
     // Keep the evidence from the check and replace the advice for an idle worktree.
     at.report.next_safe_action = String::from(

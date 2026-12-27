@@ -2238,6 +2238,49 @@ fn an_unmounted_clone_refuses_without_force_and_one_force_passes() {
 }
 
 /// What:
+///  A live claim keeps every entry of the bare slot folder where it is,
+///  because the removal takes the slot's claim before it moves anything.
+#[test]
+fn a_live_claim_keeps_the_bare_folders_entries_in_place() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("removal-claim-before-move");
+    std::fs::write(fixture.slot_path.join("notes.txt").as_path(), b"keep me")
+        .expect("a person's file in the bare slot folder");
+    let _held = crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::take_the_removals_claim(
+        fixture.common_dir.as_path(),
+        SLOT,
+    )
+    .expect("the control holds the slot's claim");
+    let mounts: ScriptedMountTable = nothing_is_mounted();
+    let intents: ScriptedIntent = no_intent_asked();
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let refusal: BoundSlotRemovalAnswer = the_removal_with(
+        &TheSlotRemoval {
+            target: fixture.slot_path.as_path(),
+            common_dir: fixture.common_dir.as_path(),
+            force: RemovalForce::none(),
+            cleanliness: &AWorktreeNoControlMayRead,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+            compare_clone_cleanup: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_compare_clone_cleanup::no_compare_clone_cleanup,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    )
+    .expect("a claimed slot refuses the removal");
+    assert_eq!(refusal.code, REFUSED_EXIT_CODE);
+    assert!(refusal.stderr.contains("claim"), "{}", refusal.stderr);
+    assert_eq!(
+        std::fs::read(fixture.slot_path.join("notes.txt").as_path()).expect("the file stays"),
+        b"keep me"
+    );
+    remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
 ///  A removal that resumes a plan its own earlier run wrote goes on without force and reads no cleanliness,
 ///  because that run read the clone while it was mounted.
 /// Why:

@@ -40,6 +40,11 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_arguments::CancelRequest;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::cancel_refusal::CancelRefusal;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_entries_below_an_unmounted_clone::{
+    SetAsideOutcome,
+    SetAsideRefusal,
+    set_aside_entries_below_unmounted_clone,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_cancelling_sequence::{
     TheReversalDone,
     TheReversalRequest,
@@ -78,7 +83,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_z
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_identities::RecordedBinding;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::CloneMount;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  Everything one run of the command drives.
@@ -264,9 +272,54 @@ fn act_under_the_claim(
                 nonce: None,
                 mount_id: None,
                 open,
+                entries_set_aside: None,
+                entries_were_checked: false,
             },
         });
     }
+    let mut moved_to: Option<PathBuf> = None;
+    let entries_were_checked: bool = matches!(where_it_stands, CloneMount::Nowhere);
+    if entries_were_checked {
+        let outcome = match set_aside_entries_below_unmounted_clone(
+            input.checkout,
+            input.common_dir,
+            input.request.slot.as_str(),
+            proved.slot_path.as_path(),
+        ) {
+            Ok(outcome) => outcome,
+            Err(refusal) => {
+                return Err(match refusal {
+                    SetAsideRefusal::InUse {
+                        why,
+                    } => CancelRefusal::TheSlotFolderIsInUse {
+                        slot: input.request.slot.clone(),
+                        processes: why,
+                    },
+                    SetAsideRefusal::Refused {
+                        said,
+                    } => CancelRefusal::TheSlotEntriesCouldNotBeSetAside {
+                        slot: input.request.slot.clone(),
+                        said,
+                    },
+                });
+            }
+        };
+        if let SetAsideOutcome::Moved {
+            folder,
+        } = outcome
+        {
+            moved_to = Some(folder);
+        }
+    }
+    let with_moved_note = |refusal: CancelRefusal| -> CancelRefusal {
+        return match &moved_to {
+            Some(folder) => CancelRefusal::TheFilesWereMovedAside {
+                said: refusal.message(),
+                folder: folder.clone(),
+            },
+            None => refusal,
+        };
+    };
     let reversal: TheReversalDone = match reverse_the_removal(&TheReversalRequest {
         common_dir: input.common_dir,
         recorded,
@@ -297,10 +350,12 @@ fn act_under_the_claim(
                         nonce: None,
                         mount_id: None,
                         open: vec![refusal.message()],
+                        entries_set_aside: moved_to.clone(),
+                        entries_were_checked,
                     },
                 });
             }
-            return Err(refusal);
+            return Err(with_moved_note(refusal));
         }
     };
     let after: CloneMount = input.mounts.where_the_clone_stands(
@@ -308,12 +363,14 @@ fn act_under_the_claim(
         proved.slot_path.as_path(),
     );
     if !counts_as_at_its_slot(&after) {
-        return Err(CancelRefusal::TheMountStateIsNotTheAnswers {
-            said: format!(
-                "the handler answered `done` and this process's mount table says the clone is {}.",
-                slot_word(&after)
-            ),
-        });
+        return Err(with_moved_note(
+            CancelRefusal::TheMountStateIsNotTheAnswers {
+                said: format!(
+                    "the handler answered `done` and this process's mount table says the clone is {}.",
+                    slot_word(&after)
+                ),
+            },
+        ));
     }
     return Ok(TheCancellation::Reversed {
         report: TheCancelReport {
@@ -329,6 +386,8 @@ fn act_under_the_claim(
             nonce: Some(reversal.nonce),
             mount_id: Some(reversal.mount_id),
             open: Vec::new(),
+            entries_set_aside: moved_to,
+            entries_were_checked,
         },
     });
 }
