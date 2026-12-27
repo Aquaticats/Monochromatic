@@ -509,7 +509,9 @@ export async function evidenceFromFinishedRunsKept({
   /**
    The runs the memory file remembered, none when its format or a line was wrong.
    */
-  const memory: ReadMemory = { runs: new Map(), valid: false, };
+  const memory: ReadMemory = (previous.text === undefined)
+    ? { runs: new Map(), valid: false, }
+    : rememberedRunsOfText({ text: previous.text, },);
   /**
    The run folders the runs folder holds now, in name order.
    */
