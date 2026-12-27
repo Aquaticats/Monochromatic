@@ -93,12 +93,15 @@ and is told when a site is not in them.
   An older one would connect to any address,
   so without that answer the door refuses.
 - **The certificates lie in memory,**
-  under a name made from their content,
-  so nothing grows with each start.
-  Containers with the same certificates share that folder.
-  So nobody removes it,
-  also not after a mistake,
-  and each file in it is written in one step.
+  in a folder of their own for each container,
+  and that folder goes when the container ends.
+  One folder for all containers with the same certificates was built first,
+  and it was still there after the last container and after `secret uninstall`.
+  A container that never starts must not leave its folder either.
+- **A container in the network of this computer has no door,**
+  so nothing could remove a folder for it.
+  It gets the certificates of this computer,
+  and not those of its image with ours added.
 - **Podman without root asks us as somebody else.**
   Its hooks run where the person has the number 0.
   Places on this computer go by the number outside of there,
@@ -178,6 +181,31 @@ pods,
 the real service,
 and a container that runs as root of the computer.
 
+### With real containers
+
+On 2026-12-27 both halves together were tried on a rented machine,
+with a real installation,
+Podman 6.2.1 and images of Debian,
+Alpine,
+Fedora and Arch
+([report](stand-ins-inside-containers-evidence/trial-with-real-containers-by-deepseek-2026-12-27.txt)).
+The site in the rules got the real key,
+another site got the stand-in,
+and the container never held the real key.
+That was so with curl,
+Python and Node.js,
+as another person,
+with `--read-only`,
+`--no-hosts` and `--network=host`,
+in a pod,
+with `podman-compose`,
+after a second start and in each step of a build.
+`--network=none` stayed without anything,
+a container without a stand-in was the same as without us,
+and after `secret uninstall` nothing was left.
+With a stand-in `podman run` took 1.03 times as long,
+which is less than one start differs from the next.
+
 ## What stays as it is
 
 - A stand-in counts only while its terminal is open.
@@ -186,6 +214,17 @@ and a container that runs as root of the computer.
   so such a container is not recognized.
 - A program with its own list of certificates does not trust the service,
   in a container as anywhere else.
+- `podman exec` starts a program with the variables that Podman wrote down,
+  and ours are not among them.
+  So such a program does not meet the door.
+  `podman-shadow` could add them,
+  which nobody has decided.
+- Node.js pays attention to the settings for a go-between only in newer versions:
+  22.23.4 did,
+  and the 20.19.2 of Debian did not.
+- `podman build --env NAME` writes the stand-in into the image,
+  as it writes every variable.
+  `--build-arg` and `--secret` do not.
 
 ## The way that came before
 

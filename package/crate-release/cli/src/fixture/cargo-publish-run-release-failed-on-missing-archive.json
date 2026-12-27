@@ -1,0 +1,937 @@
+{
+  "attempt": 1,
+  "conclusion": "failure",
+  "createdAt": "2026-12-27T09:27:19Z",
+  "jobs": [
+    {
+      "completedAt": "2026-12-27T09:42:19Z",
+      "conclusion": "success",
+      "databaseId": 161064783580,
+      "name": "detect",
+      "startedAt": "2026-12-27T09:41:00Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-27T09:41:02Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-27T09:41:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:41:47Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-27T09:41:02Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:42:12Z",
+          "conclusion": "success",
+          "name": "Set up the pinned Node and the workspace packages the program imports",
+          "number": 3,
+          "startedAt": "2026-12-27T09:41:47Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:42:16Z",
+          "conclusion": "success",
+          "name": "Detect every crate's version bump and label",
+          "number": 4,
+          "startedAt": "2026-12-27T09:42:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:42:16Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 8,
+          "startedAt": "2026-12-27T09:42:16Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:42:16Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 9,
+          "startedAt": "2026-12-27T09:42:16Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161064783580"
+    },
+    {
+      "completedAt": "2026-12-27T09:43:15Z",
+      "conclusion": "success",
+      "databaseId": 161065395076,
+      "name": "publish-crate-alpha (monochromatic-chromapm)",
+      "startedAt": "2026-12-27T09:42:26Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-27T09:42:27Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-27T09:42:26Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:09Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-27T09:42:27Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:13Z",
+          "conclusion": "success",
+          "name": "Publish the crate",
+          "number": 3,
+          "startedAt": "2026-12-27T09:43:09Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:13Z",
+          "conclusion": "success",
+          "name": "Post Publish the crate",
+          "number": 5,
+          "startedAt": "2026-12-27T09:43:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:13Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 6,
+          "startedAt": "2026-12-27T09:43:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:13Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 7,
+          "startedAt": "2026-12-27T09:43:13Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065395076"
+    },
+    {
+      "completedAt": "2026-12-27T09:45:01Z",
+      "conclusion": "success",
+      "databaseId": 161065395090,
+      "name": "build-binary (monochromatic-chromapm, x86_64-unknown-linux-gnu)",
+      "startedAt": "2026-12-27T09:42:21Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-27T09:42:23Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-27T09:42:22Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:42:23Z",
+          "conclusion": "skipped",
+          "name": "Let Git write long paths (Windows)",
+          "number": 2,
+          "startedAt": "2026-12-27T09:42:23Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:06Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 3,
+          "startedAt": "2026-12-27T09:42:23Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:15Z",
+          "conclusion": "success",
+          "name": "Install the Rust toolchain chromapm.lock.json names",
+          "number": 4,
+          "startedAt": "2026-12-27T09:43:06Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:15Z",
+          "conclusion": "skipped",
+          "name": "Install the system packages this build needs",
+          "number": 5,
+          "startedAt": "2026-12-27T09:43:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:15Z",
+          "conclusion": "success",
+          "name": "Add rust target",
+          "number": 6,
+          "startedAt": "2026-12-27T09:43:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:15Z",
+          "conclusion": "success",
+          "name": "Show the toolchain that builds the release",
+          "number": 7,
+          "startedAt": "2026-12-27T09:43:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:56Z",
+          "conclusion": "success",
+          "name": "Build binary",
+          "number": 8,
+          "startedAt": "2026-12-27T09:43:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:56Z",
+          "conclusion": "skipped",
+          "name": "Check the musl binary is statically linked",
+          "number": 9,
+          "startedAt": "2026-12-27T09:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:56Z",
+          "conclusion": "skipped",
+          "name": "Check the Windows binary needs no Visual C++ runtime",
+          "number": 10,
+          "startedAt": "2026-12-27T09:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:56Z",
+          "conclusion": "success",
+          "name": "Smoke-run the binary",
+          "number": 11,
+          "startedAt": "2026-12-27T09:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:56Z",
+          "conclusion": "skipped",
+          "name": "Smoke-run the binaries",
+          "number": 12,
+          "startedAt": "2026-12-27T09:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:57Z",
+          "conclusion": "success",
+          "name": "Package binary archive",
+          "number": 13,
+          "startedAt": "2026-12-27T09:44:56Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:57Z",
+          "conclusion": "success",
+          "name": "Verify the archive",
+          "number": 14,
+          "startedAt": "2026-12-27T09:44:57Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:59Z",
+          "conclusion": "success",
+          "name": "Attest binary provenance",
+          "number": 15,
+          "startedAt": "2026-12-27T09:44:57Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:00Z",
+          "conclusion": "success",
+          "name": "Upload archive as workflow artifact",
+          "number": 16,
+          "startedAt": "2026-12-27T09:44:59Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:00Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 32,
+          "startedAt": "2026-12-27T09:45:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:01Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 33,
+          "startedAt": "2026-12-27T09:45:00Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065395090"
+    },
+    {
+      "completedAt": "2026-12-27T09:45:08Z",
+      "conclusion": "success",
+      "databaseId": 161065395093,
+      "name": "build-binary (monochromatic-chromapm, x86_64-unknown-linux-musl)",
+      "startedAt": "2026-12-27T09:42:25Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-27T09:42:28Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-27T09:42:26Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:42:28Z",
+          "conclusion": "skipped",
+          "name": "Let Git write long paths (Windows)",
+          "number": 2,
+          "startedAt": "2026-12-27T09:42:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:13Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 3,
+          "startedAt": "2026-12-27T09:42:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:21Z",
+          "conclusion": "success",
+          "name": "Install the Rust toolchain chromapm.lock.json names",
+          "number": 4,
+          "startedAt": "2026-12-27T09:43:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:31Z",
+          "conclusion": "success",
+          "name": "Install the system packages this build needs",
+          "number": 5,
+          "startedAt": "2026-12-27T09:43:21Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:34Z",
+          "conclusion": "success",
+          "name": "Add rust target",
+          "number": 6,
+          "startedAt": "2026-12-27T09:43:31Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:34Z",
+          "conclusion": "success",
+          "name": "Show the toolchain that builds the release",
+          "number": 7,
+          "startedAt": "2026-12-27T09:43:34Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:00Z",
+          "conclusion": "success",
+          "name": "Build binary",
+          "number": 8,
+          "startedAt": "2026-12-27T09:43:34Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:00Z",
+          "conclusion": "success",
+          "name": "Check the musl binary is statically linked",
+          "number": 9,
+          "startedAt": "2026-12-27T09:45:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:00Z",
+          "conclusion": "skipped",
+          "name": "Check the Windows binary needs no Visual C++ runtime",
+          "number": 10,
+          "startedAt": "2026-12-27T09:45:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:00Z",
+          "conclusion": "success",
+          "name": "Smoke-run the binary",
+          "number": 11,
+          "startedAt": "2026-12-27T09:45:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:00Z",
+          "conclusion": "skipped",
+          "name": "Smoke-run the binaries",
+          "number": 12,
+          "startedAt": "2026-12-27T09:45:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:01Z",
+          "conclusion": "success",
+          "name": "Package binary archive",
+          "number": 13,
+          "startedAt": "2026-12-27T09:45:00Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:01Z",
+          "conclusion": "success",
+          "name": "Verify the archive",
+          "number": 14,
+          "startedAt": "2026-12-27T09:45:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:04Z",
+          "conclusion": "success",
+          "name": "Attest binary provenance",
+          "number": 15,
+          "startedAt": "2026-12-27T09:45:01Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:06Z",
+          "conclusion": "success",
+          "name": "Upload archive as workflow artifact",
+          "number": 16,
+          "startedAt": "2026-12-27T09:45:04Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:06Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 32,
+          "startedAt": "2026-12-27T09:45:06Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:45:06Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 33,
+          "startedAt": "2026-12-27T09:45:06Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065395093"
+    },
+    {
+      "completedAt": "2026-12-27T09:44:18Z",
+      "conclusion": "success",
+      "databaseId": 161065395117,
+      "name": "build-binary (monochromatic-chromapm, aarch64-unknown-linux-gnu)",
+      "startedAt": "2026-12-27T09:42:23Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-27T09:42:25Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-27T09:42:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:42:25Z",
+          "conclusion": "skipped",
+          "name": "Let Git write long paths (Windows)",
+          "number": 2,
+          "startedAt": "2026-12-27T09:42:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:08Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 3,
+          "startedAt": "2026-12-27T09:42:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:13Z",
+          "conclusion": "success",
+          "name": "Install the Rust toolchain chromapm.lock.json names",
+          "number": 4,
+          "startedAt": "2026-12-27T09:43:08Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:13Z",
+          "conclusion": "skipped",
+          "name": "Install the system packages this build needs",
+          "number": 5,
+          "startedAt": "2026-12-27T09:43:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:13Z",
+          "conclusion": "success",
+          "name": "Add rust target",
+          "number": 6,
+          "startedAt": "2026-12-27T09:43:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:13Z",
+          "conclusion": "success",
+          "name": "Show the toolchain that builds the release",
+          "number": 7,
+          "startedAt": "2026-12-27T09:43:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:11Z",
+          "conclusion": "success",
+          "name": "Build binary",
+          "number": 8,
+          "startedAt": "2026-12-27T09:43:13Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:11Z",
+          "conclusion": "skipped",
+          "name": "Check the musl binary is statically linked",
+          "number": 9,
+          "startedAt": "2026-12-27T09:44:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:11Z",
+          "conclusion": "skipped",
+          "name": "Check the Windows binary needs no Visual C++ runtime",
+          "number": 10,
+          "startedAt": "2026-12-27T09:44:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:11Z",
+          "conclusion": "success",
+          "name": "Smoke-run the binary",
+          "number": 11,
+          "startedAt": "2026-12-27T09:44:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:11Z",
+          "conclusion": "skipped",
+          "name": "Smoke-run the binaries",
+          "number": 12,
+          "startedAt": "2026-12-27T09:44:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:11Z",
+          "conclusion": "success",
+          "name": "Package binary archive",
+          "number": 13,
+          "startedAt": "2026-12-27T09:44:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:12Z",
+          "conclusion": "success",
+          "name": "Verify the archive",
+          "number": 14,
+          "startedAt": "2026-12-27T09:44:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:14Z",
+          "conclusion": "success",
+          "name": "Attest binary provenance",
+          "number": 15,
+          "startedAt": "2026-12-27T09:44:12Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:16Z",
+          "conclusion": "success",
+          "name": "Upload archive as workflow artifact",
+          "number": 16,
+          "startedAt": "2026-12-27T09:44:14Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:16Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 32,
+          "startedAt": "2026-12-27T09:44:16Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:16Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 33,
+          "startedAt": "2026-12-27T09:44:16Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065395117"
+    },
+    {
+      "completedAt": "2026-12-27T09:44:43Z",
+      "conclusion": "success",
+      "databaseId": 161065395123,
+      "name": "build-binary (monochromatic-chromapm, aarch64-unknown-linux-musl)",
+      "startedAt": "2026-12-27T09:42:23Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-27T09:42:25Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-27T09:42:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:42:25Z",
+          "conclusion": "skipped",
+          "name": "Let Git write long paths (Windows)",
+          "number": 2,
+          "startedAt": "2026-12-27T09:42:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:10Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 3,
+          "startedAt": "2026-12-27T09:42:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:15Z",
+          "conclusion": "success",
+          "name": "Install the Rust toolchain chromapm.lock.json names",
+          "number": 4,
+          "startedAt": "2026-12-27T09:43:10Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:36Z",
+          "conclusion": "success",
+          "name": "Install the system packages this build needs",
+          "number": 5,
+          "startedAt": "2026-12-27T09:43:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:37Z",
+          "conclusion": "success",
+          "name": "Add rust target",
+          "number": 6,
+          "startedAt": "2026-12-27T09:43:36Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:43:37Z",
+          "conclusion": "success",
+          "name": "Show the toolchain that builds the release",
+          "number": 7,
+          "startedAt": "2026-12-27T09:43:37Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:35Z",
+          "conclusion": "success",
+          "name": "Build binary",
+          "number": 8,
+          "startedAt": "2026-12-27T09:43:37Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:35Z",
+          "conclusion": "success",
+          "name": "Check the musl binary is statically linked",
+          "number": 9,
+          "startedAt": "2026-12-27T09:44:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:35Z",
+          "conclusion": "skipped",
+          "name": "Check the Windows binary needs no Visual C++ runtime",
+          "number": 10,
+          "startedAt": "2026-12-27T09:44:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:35Z",
+          "conclusion": "success",
+          "name": "Smoke-run the binary",
+          "number": 11,
+          "startedAt": "2026-12-27T09:44:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:35Z",
+          "conclusion": "skipped",
+          "name": "Smoke-run the binaries",
+          "number": 12,
+          "startedAt": "2026-12-27T09:44:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:36Z",
+          "conclusion": "success",
+          "name": "Package binary archive",
+          "number": 13,
+          "startedAt": "2026-12-27T09:44:35Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:36Z",
+          "conclusion": "success",
+          "name": "Verify the archive",
+          "number": 14,
+          "startedAt": "2026-12-27T09:44:36Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:38Z",
+          "conclusion": "success",
+          "name": "Attest binary provenance",
+          "number": 15,
+          "startedAt": "2026-12-27T09:44:36Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:40Z",
+          "conclusion": "success",
+          "name": "Upload archive as workflow artifact",
+          "number": 16,
+          "startedAt": "2026-12-27T09:44:38Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:40Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 32,
+          "startedAt": "2026-12-27T09:44:40Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:44:40Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 33,
+          "startedAt": "2026-12-27T09:44:40Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065395123"
+    },
+    {
+      "completedAt": "2026-12-27T09:57:20Z",
+      "conclusion": "cancelled",
+      "databaseId": 161065395169,
+      "name": "build-binary (monochromatic-chromapm, aarch64-apple-darwin)",
+      "startedAt": "2026-12-27T09:42:19Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065395169"
+    },
+    {
+      "completedAt": "2026-12-27T09:42:19Z",
+      "conclusion": "skipped",
+      "databaseId": 161065396679,
+      "name": "async-prompt-speed",
+      "startedAt": "2026-12-27T09:42:19Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065396679"
+    },
+    {
+      "completedAt": "2026-12-27T09:42:19Z",
+      "conclusion": "skipped",
+      "databaseId": 161065397171,
+      "name": "test-crate (${{ matrix.crate }})",
+      "startedAt": "2026-12-27T09:42:19Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065397171"
+    },
+    {
+      "completedAt": "2026-12-27T09:42:19Z",
+      "conclusion": "skipped",
+      "databaseId": 161065397583,
+      "name": "detection-result",
+      "startedAt": "2026-12-27T09:42:19Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065397583"
+    },
+    {
+      "completedAt": "2026-12-27T09:42:19Z",
+      "conclusion": "skipped",
+      "databaseId": 161065397863,
+      "name": "publish-crate (${{ matrix.crate }})",
+      "startedAt": "2026-12-27T09:42:19Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065397863"
+    },
+    {
+      "completedAt": "2026-12-27T09:42:19Z",
+      "conclusion": "skipped",
+      "databaseId": 161065398240,
+      "name": "publish-crate-stage-2 (${{ matrix.crate }})",
+      "startedAt": "2026-12-27T09:42:19Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065398240"
+    },
+    {
+      "completedAt": "2026-12-27T09:42:19Z",
+      "conclusion": "skipped",
+      "databaseId": 161065398933,
+      "name": "publish-crate-stage-3 (${{ matrix.crate }})",
+      "startedAt": "2026-12-27T09:42:20Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161065398933"
+    },
+    {
+      "completedAt": "2026-12-27T09:58:17Z",
+      "conclusion": "failure",
+      "databaseId": 161070762581,
+      "name": "create-release-alpha (monochromatic-chromapm)",
+      "startedAt": "2026-12-27T09:57:27Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-27T09:57:29Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-27T09:57:28Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:58:11Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-27T09:57:29Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:58:15Z",
+          "conclusion": "failure",
+          "name": "Create the release",
+          "number": 3,
+          "startedAt": "2026-12-27T09:58:11Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:58:15Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 6,
+          "startedAt": "2026-12-27T09:58:15Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:58:15Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 7,
+          "startedAt": "2026-12-27T09:58:15Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161070762581"
+    },
+    {
+      "completedAt": "2026-12-27T09:57:20Z",
+      "conclusion": "skipped",
+      "databaseId": 161070764234,
+      "name": "create-release (${{ matrix.crate }})",
+      "startedAt": "2026-12-27T09:57:20Z",
+      "status": "completed",
+      "steps": [],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161070764234"
+    },
+    {
+      "completedAt": "2026-12-27T09:59:42Z",
+      "conclusion": "success",
+      "databaseId": 161071086056,
+      "name": "merge-release",
+      "startedAt": "2026-12-27T09:58:24Z",
+      "status": "completed",
+      "steps": [
+        {
+          "completedAt": "2026-12-27T09:58:25Z",
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "startedAt": "2026-12-27T09:58:24Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:59:08Z",
+          "conclusion": "success",
+          "name": "Checkout",
+          "number": 2,
+          "startedAt": "2026-12-27T09:58:25Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:59:39Z",
+          "conclusion": "success",
+          "name": "Set up the pinned Node and the workspace packages the program imports",
+          "number": 3,
+          "startedAt": "2026-12-27T09:59:08Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:59:39Z",
+          "conclusion": "success",
+          "name": "Merge the version bump into the default branch",
+          "number": 4,
+          "startedAt": "2026-12-27T09:59:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:59:39Z",
+          "conclusion": "success",
+          "name": "Post Checkout",
+          "number": 8,
+          "startedAt": "2026-12-27T09:59:39Z",
+          "status": "completed"
+        },
+        {
+          "completedAt": "2026-12-27T09:59:39Z",
+          "conclusion": "success",
+          "name": "Complete job",
+          "number": 9,
+          "startedAt": "2026-12-27T09:59:39Z",
+          "status": "completed"
+        }
+      ],
+      "url": "https://github.com/Aquaticats/Monochromatic/actions/runs/52088047303/job/161071086056"
+    }
+  ],
+  "status": "completed",
+  "workflowName": "cargo-publish"
+}
