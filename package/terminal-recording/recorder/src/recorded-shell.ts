@@ -21,6 +21,7 @@ import {
 export const RECORDED_SHELL_NAMES = [
   'bash',
   'fish',
+  'zsh',
 ] as const;
 
 /**
@@ -89,6 +90,38 @@ function fishStartupFileContent(): string {
 }
 
 /**
+ Start file of the invented zsh shell. zsh runs with `ZDOTDIR` pointing at
+ the folder holding this file and with global rc files off, so this file is
+ the only start file zsh reads, and it sources the scenario's own `~/.zshrc`
+ when one was placed there. Because a start file exists, zsh never asks the
+ new-user questions of `zsh-newuser-install`.
+
+ @returns start file text staged as `recording-zsh/.zshrc`
+ */
+function zshStartupFileContent(): string {
+  return [
+    '# Invented shell start-up for the recording: sets the invented prompt,',
+    '# prepares the invented runtime folder, keeps shell history out of the',
+    '# throwaway home, and sources a scenario\'s own ~/.zshrc when it has one.',
+    `PROMPT='${INVENTED_IDENTITY.user}@${INVENTED_IDENTITY.hostname}:%~$ '`,
+    '# The option prints zsh\'s end-of-line mark and clears the row at every',
+    '# prompt in the recording pseudo-terminal; off, the prompt stays plain.',
+    'unsetopt PROMPT_SP',
+    'HISTFILE=',
+    'SAVEHIST=0',
+    'unset ZDOTDIR',
+    'if [[ -n "$XDG_RUNTIME_DIR" && ! -d "$XDG_RUNTIME_DIR" ]]; then',
+    '  mkdir --parents -- "$XDG_RUNTIME_DIR"',
+    '  chmod 700 -- "$XDG_RUNTIME_DIR"',
+    'fi',
+    'if [[ -f "$HOME/.zshrc" ]]; then',
+    '  source "$HOME/.zshrc"',
+    'fi',
+    '',
+  ].join('\n',);
+}
+
+/**
  Every shell entry by the name a scenario writes in its `shell` field.
  */
 export const RECORDED_SHELLS: Readonly<Record<RecordedShellName, RecordedShell>> = {
@@ -116,6 +149,21 @@ export const RECORDED_SHELLS: Readonly<Record<RecordedShellName, RecordedShell>>
       {
         relativePath: 'recording-fish',
         content: fishStartupFileContent(),
+      },
+    ],
+  },
+  zsh: {
+    name: 'zsh',
+    executable: '/usr/bin/zsh',
+    // ZDOTDIR points zsh at the staged start file, so zsh reads it and not a
+    // person's files; a start file there also stops the new-user questions
+    // of zsh-newuser-install. --no-globalrcs keeps the image's /etc/zshrc out.
+    command:
+      'ZDOTDIR=/recording/input/recording-zsh /usr/bin/zsh --no-globalrcs --interactive',
+    startupFiles: [
+      {
+        relativePath: 'recording-zsh/.zshrc',
+        content: zshStartupFileContent(),
       },
     ],
   },
