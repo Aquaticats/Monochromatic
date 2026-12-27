@@ -50,6 +50,27 @@ The [JavaScript named capture proposal][proposal] uses `$<name>` in replacement 
 to distinguish captures from variables in the calling JavaScript.
 There is no calling JavaScript in these rule files.
 
+## Release verification, 2026-12-27T04:12:17-05:00
+
+Codex released [before-enter 0.1.0-alpha.14][before-release] and [async-prompt 0.1.0-alpha.13][prompt-release]
+from `98caa44957b` and installed both through the account's `chromapm` plan.
+Only their lock entries changed.
+With both hooks loaded in a fresh Bash session in a disposable home,
+`echo cat eats fish` became `echo cat likes fish length 4`
+using `${animal}`,
+`${match[2]}` and `${match[2].length}`.
+The prompt showed `a*(x2)b` for the test account `a🐈b`.
+`before-enter info` read all 17 local rules in 12 files without a diagnostic.
+
+The Pants `test` targets passed 7 shared library tests and 472 prompt tests.
+The prompt speed workflow separately passed all 5 timing tests.
+The test of the unavailable PowerShell hook for `before-enter` stayed skipped.
+Four interactive tests failed in the first `before-enter` suite.
+The full suite passed all 183 on a rerun with the same source.
+The cause of the first failures remains unknown.
+
+[before-release]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-before-enter-v0.1.0-alpha.14
+[prompt-release]: https://github.com/Aquaticats/Monochromatic/releases/tag/monochromatic-async-prompt-v0.1.0-alpha.13
 [before]: ../../package/before-enter/cli/README.md#rewrite-templates
 [prompt]: ../../package/async-prompt/cli/README.md#the-account-mask-and-how-to-change-it
 [library]: ../../package/rewrite-template/core-rust/README.md

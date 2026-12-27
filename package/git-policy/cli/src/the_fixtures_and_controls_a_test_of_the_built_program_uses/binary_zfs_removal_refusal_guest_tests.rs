@@ -937,13 +937,17 @@ fn zfs_removal_refusal_guest() {
     // It is the arm's own child (`spawn_owned`), so it leads a process group of its own and the test thread's fixtures
     // end it however this arm ends.
     let sweeper_binary: PathBuf = super::support_installed_name::installed_name("sweep");
+    let sweeper_words: Vec<String> =
+        super::support_installed_name::handler_words(sweeper_binary.as_path());
     let mut sweeper_command: Command = Command::new("sh");
     sweeper_command
         .args([
             "-c",
-            "while :; do \"$0\" >/dev/null 2>&1; sleep 1; done",
-            shown(sweeper_binary.as_path()),
+            "while :; do \"$@\" >/dev/null 2>&1; sleep 1; done",
+            "sweeper",
+            sweeper_words[0].as_str(),
         ])
+        .args(sweeper_words.iter().skip(1))
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());

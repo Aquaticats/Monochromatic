@@ -184,13 +184,36 @@ fn zfs_momentary_holder_guest_an_open_folder_behind_a_following_copy_is_named() 
         );
         std::thread::sleep(Duration::from_millis(50));
     }
+    // A second holder of the same account in the host's own namespace,
+    // with its working folder outside the clone and only a folder descriptor below the worktree.
+    let mut own_command: Command = Command::new("sh");
+    own_command
+        .args(["-c", "exec 3<\"$1\"; cd /; exec sleep 600", "sh"])
+        .arg(shown(slot.as_path()));
+    let own_holder: Child = spawn_owned(&mut own_command).expect("the own-namespace holder starts");
+    let own_number: u32 = own_holder.id();
+    let own_descriptor: String = format!("/proc/{own_number}/fd/3");
+    let own_deadline: Instant = Instant::now() + THE_NOTICES_DEADLINE;
+    while std::fs::read_link(own_descriptor.as_str()).ok().as_deref() != Some(slot.as_path()) {
+        assert!(
+            Instant::now() < own_deadline,
+            "the own-namespace holder never opened the folder"
+        );
+        std::thread::sleep(Duration::from_millis(50));
+    }
     let removed: std::process::Output = remove_with_handler(&arm);
     let said: String = Arm::said(&removed);
     println!("MOMENTARY-HOLDER arm=follower said={said}");
     end_the_holder(holder);
+    end_the_holder(own_holder);
     assert_eq!(removed.status.code(), Some(1), "{said}");
     assert!(said.contains(WAITING_WORDS), "{said}");
     assert!(said.contains(&format!("process {number}")), "{said}");
+    assert!(said.contains("(sleep)"), "{said}");
+    assert!(
+        said.contains(&format!("process {own_number} (sleep)")),
+        "the holder with only a folder open is named with its program and process number: {said}"
+    );
     assert!(mount_row(slot.as_path()).is_some(), "{said}");
     println!("MOMENTARY-HOLDER arm=follower done");
     arm.tear_down();

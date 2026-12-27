@@ -168,7 +168,7 @@ fn adopt(
     inode: u64,
 ) -> Arm {
     let binary: PathBuf = crate::support_installed_name::installed_name("adoption");
-    let mut command: Command = Command::new(binary);
+    let mut command: Command = crate::support_installed_name::handler_command(binary.as_path());
     command
         .args(crate::support_installed_name::root_mode_words())
         .arg("adopt-worktree-parent")

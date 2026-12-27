@@ -70,9 +70,12 @@ and is told when a site is not in them.
   so there is no door,
   only the variables and the certificates.
 - **An image is a stranger.**
-  Its list of certificates is read without following a link out of the image,
-  only when it is an ordinary file,
-  and only up to a limit.
+  Its list of certificates is read up to a limit.
+  In images of Arch and Fedora that list is a link,
+  so links are followed,
+  and the kernel keeps every one of them inside of the image.
+  What is no ordinary file or too large is passed over for the next usual place,
+  and without any the list of this computer counts.
 - **Nothing stays in an image:**
   no variable,
   no file,
@@ -92,6 +95,24 @@ and is told when a site is not in them.
 - **The certificates lie in memory,**
   under a name made from their content,
   so nothing grows with each start.
+  Containers with the same certificates share that folder.
+  So nobody removes it,
+  also not after a mistake,
+  and each file in it is written in one step.
+- **Podman without root asks us as somebody else.**
+  Its hooks run where the person has the number 0.
+  Places on this computer go by the number outside of there,
+  and the owner of a running program by the one inside,
+  because that is how the kernel shows each.
+- **Every connection at the door stands for itself.**
+  None gets the answer of another one,
+  and none waits for a slow one.
+  When there are too many,
+  they wait instead of failing.
+- **A container without files for names,**
+  as with `--no-hosts`,
+  gets a stand-in all the same,
+  and the door works with empty ones.
 
 ## What a reviewer broke
 
@@ -105,6 +126,15 @@ a mistake in the hook stopped the container,
 `--network=host` got nothing,
 and one overlong name blocked the door.
 All of these are requirements now.
+
+Claude read the code that was built after it,
+before anything was tried with real images,
+and found more:
+the number of the person,
+the lists that are links,
+the shared folder,
+and connections that got each other's answers.
+They stand in the list as well.
 
 Two of its points stay as they are:
 

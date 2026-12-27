@@ -246,7 +246,7 @@ What remains unshown is a recorded blank frame with a reset list in the real win
   in the call that hands the tile or picture over
   (`Inner::prepare_tile`,
   `Inner::prepare_minimap`),
-  as the IDE does.
+  as the IDE does ([The code view on the GPU](../../package/ide/app/README.md#the-code-view-on-the-gpu)).
   The frame that follows draws the scenes into those textures before it draws the items,
   and the list is up to date when the frame starts.
   Tradeoff:
@@ -266,7 +266,7 @@ What remains unshown is a recorded blank frame with a reset list in the real win
 ## What does not work
 
 - Asking for one more frame after every in-frame replacement
-  (the design of commit `e0b6493f30` in the troubleshooting doc of the blank code column):
+  (the design of commit `e0b6493f30` in [the blank code column record](typescript-7-inlay-hints-outside-the-requested-range.md#a-press-whose-hint-request-is-skipped-leaves-the-code-column-blank)):
   it draws the tile one frame late and the user sees the blank frame.
 - Reading the harness's snapshot to prove the fix:
   it does show the blank frame,

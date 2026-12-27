@@ -186,7 +186,10 @@ export type Run = {
 
  @returns the environment the step's `mvm` calls are given
  */
-async function writeTheScenario({ scenario, standInPrograms = {}, }: {
+async function writeTheScenario({
+  scenario,
+  standInPrograms = {},
+}: {
   readonly scenario: Omit<Scenario, 'bounds'>;
   readonly standInPrograms?: Readonly<Record<string, string>>;
 },): Promise<Readonly<Record<string, string>>> {
@@ -223,7 +226,10 @@ async function writeTheScenario({ scenario, standInPrograms = {}, }: {
   );
   await Promise.all(
     Object.entries(standInPrograms,)
-      .map(async function oneProgram([programName, programText,]: readonly [string, string,],): Promise<void> {
+      .map(async function oneProgram([programName, programText,]: readonly [
+        string,
+        string,
+      ],): Promise<void> {
         await writeFile(
           join(
             PATH_FOLDER,
@@ -415,7 +421,10 @@ export async function runTheGuestRecipe({
       ...(keepGuest ? ['--keep-guest',] : []),
     ],
     {
-      env: await writeTheScenario({ scenario, standInPrograms, },),
+      env: await writeTheScenario({
+        scenario,
+        standInPrograms,
+      },),
       stdio: [
         'ignore',
         'ignore',

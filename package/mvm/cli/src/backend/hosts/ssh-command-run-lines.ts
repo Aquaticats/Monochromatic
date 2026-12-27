@@ -10,12 +10,18 @@
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
-  hostKeptOptions,
+  openHostConnection,
+  hostConnectionStands,
+} from './open-host-connection.ts';
+import {
+  hostCommandTimeoutMs,
+  hostKeptOnlyOptions,
   hostSshCommand,
 } from './ssh-command.ts';
 import {
   hostConnectionBroke,
   hostWasNeverSent,
+  type HostSshAnswer,
 } from './ssh-client.ts';
 import { runHostSshStream, } from './ssh-stream-client.ts';
 import {
@@ -32,6 +38,17 @@ import {
  Logger root for mvm after removing the package log shim.
  */
 const l = tagged({ tag: 'mvm', },);
+
+/**
+ Returned when a socket already stands, so the call may travel the connection
+ without opening it.
+ */
+const NO_OPEN_NEEDED: unique symbol = Symbol('a socket already stands, so no ssh process opens it',);
+
+/**
+ Returned when the call may go on over the kept connection.
+ */
+const CALL_GOES_ON: unique symbol = Symbol('a kept connection carries this command',);
 
 /**
  Runs one long-lived command on a host with no deadline, handing each line its
@@ -104,9 +121,9 @@ export async function runOnHostLines({
     folder: folderPath,
   },);
   /**
-   Options of this call: the kept connection's.
+   Options of this call: it only travels the kept connection.
    */
-  const options = hostKeptOptions(socket,);
+  const options = hostKeptOnlyOptions(socket,);
   /**
    Program and leading words that run ssh.
    */
@@ -133,6 +150,71 @@ export async function runOnHostLines({
     },);
   }
   /**
+   Opens the kept connection when its socket is not there.
+
+   @returns what the opener answered, or undefined when a socket stands
+   */
+  async function openWhenAbsent(): Promise<HostSshAnswer | typeof NO_OPEN_NEEDED> {
+    if (await hostConnectionStands(socket,))
+      return NO_OPEN_NEEDED;
+    return await openHostConnection({
+      alias,
+      deadlineMs: hostCommandTimeoutMs(),
+      folder: folderPath,
+      ...(signal === undefined ? {} : { signal, }),
+      socket,
+    },);
+  }
+  /**
+   Answers the call from what opening the connection answered, or undefined
+   when the opener succeeded.
+
+   @param opened - what the opener answered
+
+   @param retried - whether this opener followed a connection that was never
+   sent this call
+
+   @returns the call's answer, or {@link CALL_GOES_ON} to go on
+   */
+  async function openedAnswer({
+    opened,
+    retried,
+  }: {
+    readonly opened: HostSshAnswer | typeof NO_OPEN_NEEDED;
+    readonly retried: boolean;
+  },): Promise<Awaited<ReturnType<typeof runOnHostLines>> | typeof CALL_GOES_ON> {
+    if ((typeof opened) === 'symbol')
+      return CALL_GOES_ON;
+    if ((opened.status === undefined) || hostConnectionBroke(opened.messages,)) {
+      rl.warn(`the kept SSH connection to host ${alias} broke, so mvm dropped it for the next call to make again`,);
+      await dropKeptConnection({
+        alias,
+        folder: folderPath,
+        socket,
+      },);
+      throw new HostConnectionBrokeError({ alias, },);
+    }
+    if (opened.status !== 0) {
+      return {
+        ...(opened.timedOut ? {} : { status: opened.status, }),
+        aborted: opened.timedOut,
+        messages: opened.messages,
+        retried,
+        stderr: opened.stderr,
+      };
+    }
+    return CALL_GOES_ON;
+  }
+  /**
+   Answer of the first opener, when one ran.
+   */
+  const firstOpened = await openedAnswer({
+    opened: await openWhenAbsent(),
+    retried: false,
+  },);
+  if (firstOpened !== CALL_GOES_ON)
+    return firstOpened;
+  /**
    What the call over the kept connection answered.
    */
   const answer = await once();
@@ -152,6 +234,15 @@ export async function runOnHostLines({
       folder,
       socket,
     },);
+    /**
+     Answer of the opener that made the connection anew, when one ran.
+     */
+    const reopenedAnswer = await openedAnswer({
+      opened: await openWhenAbsent(),
+      retried: true,
+    },);
+    if (reopenedAnswer !== CALL_GOES_ON)
+      return reopenedAnswer;
     /**
      What the call on the connection made again answered.
      */

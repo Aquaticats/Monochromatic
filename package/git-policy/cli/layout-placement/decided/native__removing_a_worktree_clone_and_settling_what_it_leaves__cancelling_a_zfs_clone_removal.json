@@ -1,0 +1,8 @@
+{
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/cancelling_a_zfs_clone_removal/the_entries_below_an_unmounted_clone.rs": {
+    "crate": "cli",
+    "folder": "cancelling_a_zfs_clone_removal",
+    "file": "the_entries_below_an_unmounted_clone",
+    "why": "It moves the entries of a bare slot folder into a kept trash folder and asks for the mount, so it stands with the cancellation that needs it."
+  }
+}

@@ -35,7 +35,6 @@ import {
   hostBackend,
 } from '../hosts/host-backend.ts';
 import { hyperVBaseOf, } from './base-image.ts';
-import { bakeHyperVDevToolsBaseFromEnvironment, } from './base-image-bake-command.ts';
 import {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
@@ -593,6 +592,23 @@ async function runCommitBackendCommand(args: Parameters<NonNullable<Backend['run
 }
 
 /**
+ Runs the Hyper-V dev-tools base bake command that the hidden command line
+ names.
+
+ @example
+ ```ts
+ await bakeHyperVDevToolsTemplateCommand();
+ ```
+ */
+async function bakeHyperVDevToolsTemplateCommand(): Promise<void> {
+  /**
+   Module running the backend's dev-tools base bake command.
+   */
+  const { bakeHyperVDevToolsBaseFromEnvironment, } = await import('./base-image-bake-command.ts');
+  await bakeHyperVDevToolsBaseFromEnvironment();
+}
+
+/**
  The Hyper-V host backend.
  */
 export const hyperVBackend: Backend = (function assembled(): Backend {
@@ -608,7 +624,7 @@ export const hyperVBackend: Backend = (function assembled(): Backend {
   },);
   return {
     ...shared,
-    bakeDevToolsTemplate: bakeHyperVDevToolsBaseFromEnvironment,
+    bakeDevToolsTemplate: bakeHyperVDevToolsTemplateCommand,
     create: createBackendMachine,
     destroy: destroyBackendMachine,
     destroyAll: destroyAllBackendMachines,

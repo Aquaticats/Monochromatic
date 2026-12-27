@@ -384,6 +384,26 @@ pub fn target_hexadecimal(target: &Path) -> String {
     return path_as_hexadecimal(target);
 }
 
+/// The test-only switch that ends a removal at one named point.
+const REMOVAL_DIES_AT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_ZFS_REMOVAL_DIES_AT";
+
+/// What:
+///  End this process by `SIGKILL` when the test-only switch names `point`.
+/// Why:
+///  A guest control lets a real removal write its own plan and then kills it at the exact boundary,
+///  so the plan the next removal resumes is the one the removal itself made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (testOnly('CLI_GIT_TEST_ONLY_ZFS_REMOVAL_DIES_AT') === point) process.kill(process.pid, 'SIGKILL');
+/// ```
+pub(crate) fn the_removal_dies_at(point: &str) {
+    if crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(REMOVAL_DIES_AT_VARIABLE).as_deref() == Some(point) {
+        // SAFETY: the call sends this process a signal and touches nothing else.
+        unsafe { libc::raise(libc::SIGKILL) };
+    }
+}
+
 /// Controls stay out of the release executable.
 #[cfg(test)]
 #[path = "plan_record_tests.rs"]

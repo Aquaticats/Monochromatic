@@ -65,6 +65,9 @@
 //!   and the comparison every attach makes.
 //! - `clone_mount_readiness_parse.rs`:
 //!   the record's parse and its own refusals.
+//! - `root_folders_record.rs`:
+//!   the root half's own folders record,
+//!   written beside the v1 readiness record and read by doctor alone.
 //! - `clone_mount_readiness_file_refusals.rs`:
 //!   why the readiness directory or its record was refused,
 //!   and the sentence a person reads.
@@ -117,10 +120,14 @@
 //!   the original claim a waiting command can retry once.
 //! - `the_request_a_clone_receipt_answers.rs`:
 //!   the fields a receipt must match before the caller can accept it.
+//! - `whether_the_pool_or_the_root_half_still_works.rs`:
+//!   whether the clone's pool writing slowly or root's installed pass keeps the wait alive.
+//! - `the_words_of_a_receipt_wait.rs`:
+//!   what a wait last saw,
+//!   why it ended without an answer and the timeout report.
 //! - `mount_request_wait.rs`:
-//!   the wrapper's wait for a matching receipt,
-//!   what it last saw,
-//!   the provisional mount-request deadline and the timeout report.
+//!   the wrapper's bounded wait for a matching receipt,
+//!   its poll loop and its provisional mount-request deadline.
 //! - `unanswered_requests_while_the_helper_runs.rs`:
 //!   the commit server's receipt and claim checks around a slow device read.
 //!
@@ -193,11 +200,21 @@ pub mod clone_mount_readiness_admission;
 /// The readiness record's parse.
 pub mod clone_mount_readiness_parse;
 
+/// The root half's own folders record,
+/// written beside the v1 readiness record and read by doctor alone.
+pub(crate) mod root_folders_record;
+
 /// The root-owned readiness directory and its file.
 pub mod clone_mount_readiness_file;
 
 /// The withdrawal of one boot's readiness record.
 pub mod clone_mount_readiness_file_withdraw;
+
+/// Whether the pool's write round or root's pass keeps a wait alive.
+pub(crate) mod whether_the_pool_or_the_root_half_still_works;
+
+/// What a receipt wait last saw and why it ended.
+pub mod the_words_of_a_receipt_wait;
 
 /// The wrapper's wait for a matching receipt and its deadline.
 pub mod mount_request_wait;
@@ -366,10 +383,8 @@ pub use local_user_property::{
 /// The wrapper's wait,
 /// its stale-result rule and its provisional deadline.
 pub use mount_request_wait::{
-    LastObservation,
     MOUNT_REQUEST_POLL_INTERVAL,
     PROVISIONAL_MOUNT_REQUEST_DEADLINE,
-    WaitRefusal,
     wait_for_answer,
 };
 pub use the_request_a_clone_receipt_answers::{
@@ -377,6 +392,10 @@ pub use the_request_a_clone_receipt_answers::{
     ReceiptStanding,
     StaleReason,
     standing_of,
+};
+pub use the_words_of_a_receipt_wait::{
+    LastObservation,
+    WaitRefusal,
 };
 
 /// The nonce and its refusal.
