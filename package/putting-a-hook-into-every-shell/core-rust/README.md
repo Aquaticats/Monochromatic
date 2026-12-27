@@ -13,9 +13,9 @@ whose tests write start files in a home folder of their own and start real fish,
 bash,
 zsh and pwsh.
 Open:
-`chromapm` calls this package,
-the other tools do not yet,
-and the Windows branch of PowerShell's profile path is written but was not run on Windows.
+`async-prompt` does not call this package yet,
+because it ships for Windows,
+where this package does not build yet.
 
 Puts a tool's hook into the start file of every shell it has a hook for.
 Fish,
