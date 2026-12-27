@@ -12,8 +12,6 @@ Symphonia 0.6.1 refuses two real files during probing while `ffprobe` reads them
 The first error comes from reading the `Info` element in `symphonia-format-mkv-0.6.1/src/segment.rs:1031-1036`;
 the second comes from reading `EditionEntryElement` at `segment.rs:1851`.
 Probing with a `Hint` that names the file extension and with an empty `Hint` returns the same error.
-The two files are described only as two real files;
-no owner folder was inspected.
 
 ## Root cause
 
@@ -534,9 +532,6 @@ for example by requiring an upstream fix,
 catching and explaining the probe
 refusal,
 or normalising files before enqueueing them.
-The project's requirement for this work is recorded in this task's brief;
-this document records
-why the endings cannot simply be added while the reader still refuses these files.
 
 ## Upstream filing decision
 
