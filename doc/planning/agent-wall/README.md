@@ -42,6 +42,7 @@ Browsing an alternative leaves it unselected.
 The screenshots collect the final frames from the [standalone recordings](recording/).
 
 - [Walkthrough and installation](frames/walkthrough-and-installation.png)
+- [Service lifecycle and Claude Code Mods](frames/service-and-claude-mods.png)
 - [Runtime, storage and reach](frames/runtime-storage-and-reach.png)
 - [Reading and filtering the journal](frames/reading-and-filtering-the-journal.png)
 - [Journal posts and addressing](frames/journal-posts-and-addressing.png)
@@ -101,7 +102,7 @@ Codex wrote and checked the proposal.
 The recordings landed in `8a5f435c99c`,
 the HTML in `489474acbfa`,
 and the dependency list in `1280023e89c`.
-The owner has yet to select alternatives.
+The owner had yet to select alternatives at that check.
 
 - `asciinema convert --output-format txt` reproduced the expected text of all 44 recordings.
   A byte comparison matched every embedded recording to its file.
@@ -123,6 +124,36 @@ The owner has yet to select alternatives.
   Live hooks,
   sessions,
   storage and journal ingestion remain untested.
+
+## Service comparison at 2026-12-27T04:43:45-05:00
+
+The owner chose the [runtime and enrollment model](../../decision/agent-wall.md).
+Codex added service and mod recordings in `e48cc42a0d0` and updated [the page](compare.html) in `9dbef4dc5c3`.
+The [original alternatives](compare.html?history=dependencies#native-hooks) remain available for reference.
+
+The [lifecycle](compare.html#lazy-start) illustrates a single service per account,
+started by a client,
+reused across projects and replaced on version changes.
+The [idle comparison](compare.html#clients-keep-alive) shows the difference between a last client leaving
+and a journal subscription keeping the service active.
+The [Claude comparison](compare.html#mod-listener) distinguishes a mod receiving a notice from waking a model.
+
+The installed Claude Code 2.1.358 validator rejected a disposable mod importing `node:sqlite`.
+It accepted a mod using the process API.
+A Claude plugin test with a stub command and clock exercised plugin-attributed prompt submission.
+No live agent received a notice.
+
+The [shared Rust launcher](../../../package/starting-and-watching-programs/core-rust/README.md)
+offers readiness checks and detached startup.
+Its warning that the library is unfinished matters when deciding whether to depend on it.
+The [Git wrapper](../../../package/git-policy/cli/Cargo.toml#L155) already uses the crate.
+
+Codex checked the final frames and seeking in the current view at 390 and 1440 CSS pixels.
+All 51 embedded recordings matched their standalone files.
+The real Helium browser rendered the updated heading and first cast in a disposable profile.
+One headless run printed `SharedImageManager::ProduceMemory` errors on standard error.
+The same check with `--disable-gpu` rendered the page without those diagnostics.
+No browser setting changed.
 
 The next step is to settle service activity and the remaining integrations with the owner.
 Review the resulting design with another model vendor before requesting confirmation.
