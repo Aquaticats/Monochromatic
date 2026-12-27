@@ -17,12 +17,14 @@ which is UniFFI's Kotlin generator for the JNI backend (`src/main.rs` of this cr
 UniFFI expects a downstream crate to own a small bindgen executable that calls its library's `main()`;
 this crate is that executable for the music player:
 its `src/main.rs` returns `uniffi_bindgen_kotlin_jni::main()` unchanged.
-The dependency is pinned in `[catalogs.pinned]` in `rust-catalog.toml` to `mozilla/uniffi-rs`
-at main commit `3c41e07ccb2e` for its `loader_function` setting,
+The dependency is pinned in `[catalogs.pinned]` in `rust-catalog.toml` to the newest
+`mozilla/uniffi-rs` main revision for its `loader_function` setting,
 merged upstream as `2e66b4d8e031` (pull request 3130),
 because the Kotlin generator,
 the JNI runtime and the `uniffi` crate must agree on one version:
 the generated Kotlin and the generated Rust scaffolding call each other by name.
+No release contains the setting yet;
+move the three entries back to crates.io exact pins together when 0.34 or a later release has it.
 The crate is private (`publish = false`) and licensed `LGPL-3.0-or-later` like its sibling crates.
 
 ## How a build calls it

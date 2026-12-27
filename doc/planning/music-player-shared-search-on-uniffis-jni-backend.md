@@ -29,7 +29,7 @@ which covers this implementation and the proposed engine work.
   shared matching tables and ICU4X root order for Search and the folder picker.
   Note 2026-12-27:
   the loader setting merged upstream as `2e66b4d8e031` (pull request 3130),
-  so `rust-catalog.toml` now pins `mozilla/uniffi-rs` main at `3c41e07ccb2e`.
+  so `rust-catalog.toml` now pins the newest `mozilla/uniffi-rs` main revision.
   [The loader record][loader] includes the reproduction and upstream verification.
 - The `#[allow(unsafe_op_in_unsafe_fn, clippy::all, clippy::pedantic, clippy::restriction, clippy::nursery)]`
   on the generated scaffolding module is approved.

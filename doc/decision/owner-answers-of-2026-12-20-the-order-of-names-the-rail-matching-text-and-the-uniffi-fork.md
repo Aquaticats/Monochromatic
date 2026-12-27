@@ -125,8 +125,8 @@ The repository no longer pins the fork.
 `rust-catalog.toml` pins these three UniFFI entries:
 `uniffi`,
 `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`.
-They point at `https://github.com/mozilla/uniffi-rs`.
-The revision is `3c41e07ccb2e576b955ef0a3b5db4e652844b51c`.
+They point at `https://github.com/mozilla/uniffi-rs`,
+and `rust-catalog.toml` records the revision.
 No release contains the setting yet.
 
 [proposal]: ../planning/music-player-shared-search-tie-order-collator-proposal.md

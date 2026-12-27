@@ -162,7 +162,7 @@ was merged upstream as `2e66b4d8e031` in pull request 3130 on 2026-12-21.
 The repository now pins these three UniFFI entries:
 `uniffi`,
 `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`.
-They point at `https://github.com/mozilla/uniffi-rs`.
-The revision is `3c41e07ccb2e576b955ef0a3b5db4e652844b51c`.
+They point at `https://github.com/mozilla/uniffi-rs`,
+and `rust-catalog.toml` records the revision.
 `package/music-player/search-core/uniffi.toml` keeps the same `loader_function` setting.
 No release contains the setting yet.

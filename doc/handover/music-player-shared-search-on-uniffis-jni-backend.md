@@ -68,9 +68,10 @@ The desktop's restore notice handles both answer orders and its cache actor dele
 - UniFFI [merged the loader setting](https://github.com/mozilla/uniffi-rs/pull/3130#event-40151262931).
   On 2026-12-27 `uniffi`,
   `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime` moved together in `rust-catalog.toml`
-  to `https://github.com/mozilla/uniffi-rs` at main commit `3c41e07ccb2e576b955ef0a3b5db4e652844b51c`;
+  to `https://github.com/mozilla/uniffi-rs`,
+  at the newest main revision recorded in that file;
   no release contains the setting yet.
-  Move the three entries to crates.io exact pins together when a release does.
+  Move the three entries to crates.io exact pins together when 0.34 or a later release has it.
   [The loader record][loader] has the reproduction and verification.
 - The cache treats a first launch with no sealed secret as a lost key before it asks the keystore.
   A running launch only asks again on opening a folder after retries end.

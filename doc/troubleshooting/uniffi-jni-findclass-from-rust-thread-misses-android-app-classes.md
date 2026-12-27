@@ -19,7 +19,8 @@ from PR #3124,
 resolves this cause by having the generated `initialize` capture the generated file class in a global reference and cache static methods against it.
 The three `FindClass` sites in Root cause no longer run on an attached Rust-created thread for generated scaffolding calls,
 and the upstream `trait_interfaces.kts` test now calls a foreign trait on a Rust thread.
-This repository now pins that commit in `rust-catalog.toml`.
+This repository now pins the newest mozilla/uniffi-rs main revision in `rust-catalog.toml`,
+which includes that commit.
 This round verified the change from the upstream source and tests,
 not by reproducing the Android failure on a device.
 

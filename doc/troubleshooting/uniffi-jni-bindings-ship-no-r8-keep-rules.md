@@ -19,7 +19,8 @@ Codex verified the arm64 release on the Pixel 6 on 2026-12-20T20:22:33-05:00.
 Note 2026-12-27:
 `rust-catalog.toml` now pins `uniffi`,
 `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`
-to `https://github.com/mozilla/uniffi-rs` at commit `3c41e07ccb2e576b955ef0a3b5db4e652844b51c`.
+to `https://github.com/mozilla/uniffi-rs`,
+at the revision recorded in `rust-catalog.toml`.
 The 2026-12-20 release APK was built with the then-pinned fork commit `5e58bb004d0b8bf822142bc5d42d85568d8e268d`.
 
 ## Symptom

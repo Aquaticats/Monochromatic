@@ -1,13 +1,12 @@
-# UniFFI JNI Kotlin bindings at 3c41e07 call freed memory after close and free it during a running call
+# UniFFI JNI Kotlin bindings call freed memory after close and free it during a running call
 
 Status:
 unapproved and non-final.
 **Written by Claude** on 2026-12-27.
 No reviewer has checked it and the owner has not accepted it.
-It reads UniFFI's source at `mozilla/uniffi-rs` main.
-The commit is `3c41e07ccb2e576b955ef0a3b5db4e652844b51c`.
-It is from 2026-12-23.
-This repository now pins it in `rust-catalog.toml`.
+It reads UniFFI's source at `mozilla/uniffi-rs` main,
+at the revision `rust-catalog.toml` pins
+(`3c41e07ccb2e576b955ef0a3b5db4e652844b51c` when read on 2026-12-27).
 The owner read no upstream text and nothing was filed or commented upstream.
 
 ## Symptom
@@ -28,7 +27,7 @@ and no `IllegalStateException` names the class.
 ### The receiver and borrowed arguments read `uniffiHandle` without checking `wasDestroyed`
 
 `uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Class.kt:17-20`
-at commit `3c41e07ccb2e576b955ef0a3b5db4e652844b51c`:
+at the revision read on 2026-12-27:
 
 ```kotlin
 @JvmName("{{ lower_object_ref }}")
@@ -138,9 +137,9 @@ The counter is needed to defer `uniffiCleanable?.clean()` until the last retaine
 ## Verification
 
 - Version under test:
-  `mozilla/uniffi-rs` main `3c41e07ccb2e576b955ef0a3b5db4e652844b51c` (2026-12-23).
-  This repository pins that commit for `uniffi`,
-  `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`.
+  the `mozilla/uniffi-rs` main revision `rust-catalog.toml` pins for `uniffi`,
+  `uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`
+  (`3c41e07ccb2e576b955ef0a3b5db4e652844b51c` on 2026-12-23 when measured on 2026-12-27).
 - Source trace:
   the templates and `class.rs` lines in Root cause.
 - Patch and tests:
