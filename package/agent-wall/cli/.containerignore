@@ -1,0 +1,12 @@
+*
+!Cargo.toml
+!Cargo.lock
+!src/
+!src/**/*.rs
+!tests/
+!tests/*.rs
+!tests/*.ts
+!hosts/
+!hosts/**/*.json
+!hosts/**/*.ts
+!hosts/**/*.md
