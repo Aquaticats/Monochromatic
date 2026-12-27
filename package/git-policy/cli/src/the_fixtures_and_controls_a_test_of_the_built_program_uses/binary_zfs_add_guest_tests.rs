@@ -175,7 +175,7 @@ enum InstalledRootHalfSetAside {
 impl InstalledRootHalfSetAside {
     fn take() -> Self {
         let link: PathBuf =
-            PathBuf::from(super::INSTALLED_ROOT_HALF_FOLDER).join(super::INSTALLED_ROOT_HALF_NAME);
+            PathBuf::from(INSTALLED_ROOT_HALF_FOLDER).join(INSTALLED_ROOT_HALF_NAME);
         match std::fs::symlink_metadata(link.as_path()) {
             Ok(metadata) if metadata.file_type().is_symlink() => {
                 return Self::Symlink(
@@ -195,7 +195,7 @@ impl InstalledRootHalfSetAside {
 impl Drop for InstalledRootHalfSetAside {
     fn drop(&mut self) {
         let link: PathBuf =
-            PathBuf::from(super::INSTALLED_ROOT_HALF_FOLDER).join(super::INSTALLED_ROOT_HALF_NAME);
+            PathBuf::from(INSTALLED_ROOT_HALF_FOLDER).join(INSTALLED_ROOT_HALF_NAME);
         let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
         match self {
             Self::Symlink(target) => {
