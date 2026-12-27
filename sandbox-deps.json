@@ -4137,7 +4137,7 @@
       },
       "yuku": {
         "kind": "store",
-        "version": "0.30.2"
+        "version": "0.31.0"
       }
     },
     "package/mutation-test/cli-cargo-mutants": {
@@ -4209,7 +4209,7 @@
       },
       "yuku": {
         "kind": "store",
-        "version": "0.30.2"
+        "version": "0.31.0"
       }
     },
     "package/mutation-test/cli.fixture": {
@@ -4467,11 +4467,11 @@
     "package/open-code-review-issue/cli": {
       "@inquirer/checkbox": {
         "kind": "store",
-        "version": "7.0.2(@types/node@26.6.12)"
+        "version": "7.1.0(@types/node@26.6.12)"
       },
       "@inquirer/input": {
         "kind": "store",
-        "version": "7.0.2(@types/node@26.6.12)"
+        "version": "7.0.3(@types/node@26.6.12)"
       },
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -7491,7 +7491,7 @@
       },
       "deepmerge-ts": {
         "kind": "store",
-        "version": "8.0.3"
+        "version": "9.0.0"
       },
       "fast-check": {
         "kind": "store",

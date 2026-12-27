@@ -116,6 +116,19 @@ and the catalog's three UniFFI entries are pinned to that commit.
 The fork is public.
 Nothing goes upstream until the owner has read the pull request's text.
 
+Note 2026-12-27:
+The fork option was carried out.
+Its one commit,
+the `loader_function` setting,
+was merged upstream as `2e66b4d8e031` in pull request 3130 on 2026-12-21.
+The repository no longer pins the fork.
+`rust-catalog.toml` pins these three UniFFI entries:
+`uniffi`,
+`uniffi-bindgen-kotlin-jni` and `uniffi-bindgen-kotlin-jni-runtime`.
+They point at `https://github.com/mozilla/uniffi-rs`,
+and `rust-catalog.toml` records the revision.
+No release contains the setting yet.
+
 [proposal]: ../planning/music-player-shared-search-tie-order-collator-proposal.md
 [matching]: ../planning/music-player-shared-search-matching-text-on-android-and-in-the-crate-what-differs.md
 [earlier]: owner-answers-of-2026-12-20-shared-search-on-uniffis-jni-backend.md

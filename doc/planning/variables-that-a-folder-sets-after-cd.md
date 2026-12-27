@@ -1,0 +1,142 @@
+# Variables that a folder sets after `cd`
+
+## Status
+
+Being built since 2026-12-27,
+as `package/folder-variables/cli`.
+The owner wrote:
+"Build also a dedicated small cd env var manager anyway.
+In the user wide config file,
+the user specifies which env vars and values (as pairs of regexes) are allowed."
+Everything else here was chosen by Claude.
+
+This changes one sentence of
+[the decision about chromapm and the launcher](../decision/chromapm-adds-folders-to-path-after-cd-and-the-environment-launcher-goes.md):
+"Nothing of ours sets other variables in a terminal."
+Folders on `PATH` stay with chromapm,
+and this program never touches `PATH`.
+
+## What a person sees
+
+A project says what it wants,
+in `.folder-variables.jsonc`:
+
+```jsonc
+// ~/work/some-project/.folder-variables.jsonc
+{
+  "HCLOUD_LOCATION": "nbg1"
+}
+```
+
+The person says once what any project may set,
+in one file for the whole account:
+
+```jsonc
+// ~/.config/folder-variables/allowed.jsonc
+{
+  // Everything is a regex and has to fit the whole text.
+  // "in" are the folders of projects. ~ is your home folder.
+  "allowed": [
+    { "name": "HCLOUD_LOCATION", "value": ["[a-z]{3}[0-9]"], "in": ["~/work/.*"] },
+    {
+      "name": "AWS_PROFILE",
+      "value": ["production", "staging"],
+      "in": ["~/work/customer-a", "~/work/customer-b"]
+    }
+  ]
+}
+```
+
+After `cd` into the project the variable is set,
+and after leaving it is what it was before.
+
+## How it decides
+
+- **An entry has one name and lists for the rest.**
+  The owner chose that on 2026-12-27:
+  "One name (regex),
+  regex[] for each of the rest.
+  Always regex."
+  With a list of names,
+  every name would go with every value,
+  also where nobody meant it.
+- A variable is set when one entry fits its name,
+  one of its values fits and one of its folders is that of the project.
+  Nobody is asked about a project,
+  and there is no list of trusted ones.
+- **Every entry has to say in which folders it counts.**
+  The owner chose that on 2026-12-27 ("Always"),
+  against Claude's recommendation to leave it optional.
+  An entry without `in` is a mistake in the file.
+  The folder is the one that holds the file of the project,
+  by its real path,
+  so a link into an allowed folder does not help a project elsewhere.
+  Whoever wants a value everywhere writes `.*`.
+- What no pair allows is not set.
+  The terminal says so once and shows the line that would allow exactly this name and this value.
+  The program never writes that line itself.
+- Without the file of the person nothing is ever set.
+  With a mistake in it nothing is set either,
+  and the terminal says where the mistake is.
+- **Some names make programs run other code,**
+  such as `LD_PRELOAD`,
+  `NODE_OPTIONS`,
+  `BASH_ENV`,
+  `EDITOR` and `GIT_SSH_COMMAND`.
+  A pair counts for one of them only when it names it letter by letter.
+  So `.*` does not open that door by accident,
+  and a person who wants it can still say so.
+- **Some names lead a connection somewhere else,**
+  such as `HTTPS_PROXY`,
+  `NPM_CONFIG_REGISTRY`,
+  `SSL_CERT_FILE` and `AWS_ENDPOINT_URL`.
+  With one of them a downloaded project could have a key sent to itself.
+  They count only when a pair names them letter by letter,
+  as those that run code.
+- **A pattern that allows more than it seems is pointed out.**
+  `folder-variables check` names a value that fits any text,
+  and a dot in the name of a site that is not written `[.]`.
+  The pair counts all the same.
+- `PATH` is not set,
+  and the message says that chromapm adds folders.
+- The nearest file from the current folder upwards counts,
+  and only that one.
+  So a worktree has its own.
+
+## What must hold
+
+- `cd project && command` works in fish,
+  bash and zsh.
+- A variable that the person changed meanwhile stays as they left it.
+- It works beside the hooks of chromapm and of `secret`,
+  whatever order they are loaded in.
+- A prompt without a change starts no program.
+- A program that already runs as the person can change the file of the person.
+  That is not something this protects against.
+
+## What others do
+
+Read on 2026-12-27.
+No program was found that decides about the variables of a folder by pairs of patterns.
+
+- **sudo** has the same pair for variables,
+  in another place:
+  "if the pattern includes an equal sign (=),
+  both the variables name and value must match"
+  (`env_keep` in the manual of `sudoers`).
+  Its patterns know only `*`.
+- **Emacs** has the same idea for the settings that a folder brings along
+  ([Safety of File Variables](https://www.gnu.org/software/emacs/manual/html_node/emacs/Safe-File-Variables.html)):
+  a list of pairs of a name and a value that count without a question,
+  and a class of "risky" names that such a question never adds to the list.
+  It asks about everything else,
+  and it can trust a whole folder.
+- **sshd** lets a person allow names with patterns (`AcceptEnv`),
+  and not values.
+  Its manual warns of `LD_PRELOAD`.
+- **direnv**,
+  **mise**,
+  **shadowenv** and [cascade](https://github.com/unrss/cascade) ask about a file or a folder as a whole.
+  What is allowed then can do anything.
+- [envy](https://github.com/mre/envy) keeps the values themselves in the file of the person,
+  so a project brings nothing.

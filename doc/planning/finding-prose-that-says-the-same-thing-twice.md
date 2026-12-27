@@ -733,8 +733,45 @@ The report of 2026-12-26T17:55:44-05:00 had 8828 groups,
 A shared source changes every document made from it.
 A record that must keep the words of its day gets a link or a dismissal with its reason instead.
 
+### Clearing the repeats
+
+The owner asked for the repeats of the first full report to be dealt with.
+It had 9979 groups,
+2133 of them from a score of 0.75 up and 458 from 0.9 up.
+The work starts with the strongest,
+and stops at 0.75 until the owner has seen examples of what is left.
+
+Notes copied word for word into many records came first,
+such as the one on the rename of the Git wrapper.
+Each keeps its date and the current name and links to the one full list.
+
+Then four families of documents were tried,
+one agent for each,
+with DeepSeek writing and Claude reading every change:
+the READMEs of three shadow tools,
+two notes on one terminal behavior,
+the configuration of the Git wrapper in its README and its specification,
+and the READMEs of the music player beside its design decisions.
+Three of the four took out too much.
+A README then said only that `SPEC.md` has the rule,
+or sent a person who wants to install the player to a page for developers.
+The rule that came of it is in [the README of the tool](../../package/duplicate-prose/cli/README.md#report).
+
+The agents also judged each group they were given.
+At a score of 0.75 or more they called 18 of 117 not a repeat,
+and 47 a repeat that each reader needs in place.
+Below 0.75 they called 46 of 93 not a repeat.
+These families were picked because they repeat most,
+so the shares do not hold for the whole report.
+
+Comparing copies also finds outdated ones:
+the README of the Git wrapper still said that certain lock files are removed,
+which its specification had changed.
+
 ## Open
 
+- Clearing the groups from 0.9 up is under way,
+  and those from 0.75 to 0.9 follow.
 - The rule and its cut-offs rest on 1524 pairs that two models judged,
   Claude Sonnet and DeepSeek.
   No person judged any.

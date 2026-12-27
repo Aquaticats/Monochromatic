@@ -23,14 +23,8 @@ Note 2026-12-16T23:25:58-05:00:
 `package/git-policy/cli/src/policy-engine/commit-transaction-recovery-completion.ts` left the tree on 2026-10-13 in `642b6d72cb`.
 
 Note 2026-11-04T22:23:58-05:00:
-the program `cli-git-native` is renamed `monochromatic-git-policy-cli`,
-the command word `git cli-git` becomes `git monochromatic-git-policy-cli`,
-the settings file `cli-git.config.jsonc` becomes `monochromatic-git-policy-cli.config.jsonc`,
-and the folders,
-logs and service units that carry `cli-git` carry `monochromatic-git-policy-cli`
-(the list is in `doc/planning/git-policy-cli-program-rename.md`).
-The new names arrive with the first release after this date;
-this repository switches its installed program and its settings file when it installs that release.
+`cli-git-native` and `git cli-git` are now `monochromatic-git-policy-cli` and `git monochromatic-git-policy-cli`;
+[the rename](../planning/git-policy-cli-program-rename.md) lists the other new names.
 This record keeps the names of its time.
 
 Note 2026-11-09T16:55:17-05:00:

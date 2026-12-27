@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-27T01:25:59-05:00.
+as of 2026-12-27T02:20:03-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -114,26 +114,26 @@ Being worked on:
   Nobody waits less for it,
   since the app's own unit tests are the longest leg.
   Whether the split by task still fits is the question after that.
-- **A red Rust crate names its first red test alone**,
-  because `cargo nextest run` stops there:
-  run 52059526475 ran 508 of the 832 tests of `ide/app` and named one of fifteen red ones.
-  `fix/monorepo-task-core-exec-a-red-crate-names-every-red-test` lets the job run a red crate to its end.
 - **The narrowed checks have not run yet**:
   no pull request has yet run with the checks narrowed for a version-only pull request
   or a new package-list entry,
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **Two tests turn `main` red now and then**:
-  - the speed test of one very long line in `forbidden-strings/cli` (`scanning_one_very_long_line_is_linear`)
-    measured 9.7 and 8.4 times the time for four times the input in run 52061703067,
-    above its limit of 8,
-    and its cause is not known;
-    `fix/forbidden-strings-cli-the-long-line-speed-test-judges-the-scan-alone` looks for it;
-  - a test of `async-prompt/cli` (`empty_fresh_results_clear_the_folders_kept_values`)
-    asks whether the worker is gone as soon as the worker has removed its folder,
-    which the worker does before it ends;
-    the Git session has it.
+- **`main` is red since run 52071599303 until `deepmerge-ts` 9 is followed**:
+  the daily update of 2026-12-27 moved that library over a major version,
+  and `package/upstream-fork/deepmerge-ts.fuzz` still describes version 8;
+  `fix/upstream-fork-deepmerge-ts-fuzz-follows-version-9` follows it.
+- **A few tests turn `main` red now and then**:
+  - the tests of `rss/app` and `done/app` find a free port,
+    let it go and start their server on it,
+    and a test beside them can take it in between;
+    the server then logs `listening on undefined` (run 52071599303);
+    `fix/test-servers-listen-on-a-port-the-system-chooses` lets the system choose the port;
+  - a test of `music-player/desktop-app` (`a_deleted_file_leaves_the_list_and_nothing_is_decoded`,
+    run 52069167487)
+    waits for the third of three songs alone before it counts what was measured;
+    the player's session has it.
 
 ## Main is red and does not say why
 

@@ -31,7 +31,6 @@ import {
   isCommandAboutWhatABackendKeeps,
   runACommandAboutWhatABackendKeeps,
 } from './commands-about-what-a-backend-keeps.ts';
-import { forwardBackendResult, } from './forward-backend-result.ts';
 import { keepLogLinesOffStandardOutput, } from './keep-log-lines-off-standard-output.ts';
 import { printListing, } from './list-command.ts';
 import {
@@ -341,14 +340,15 @@ async function dispatch(): Promise<void> {
   else if (args.cmd
     === 'exec') {
     /**
-     Execution result with stdout, stderr, and exit code.
+     Module running one command in an existing machine, loaded only when the
+     command line names one.
      */
-    const result = await backend.exec({
-      name: args.name,
-      standardInput: args.standardInput ? 'forward' : 'end',
-      words: args.words,
+    const { runExecCommand, } = await import('./run-exec-command.ts');
+    await runExecCommand({
+      args,
+      backend,
+      kind,
     },);
-    forwardBackendResult(result,);
   }
   else if (args.cmd
     === 'runCommit') {
