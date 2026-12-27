@@ -162,6 +162,57 @@ impl Drop for RootHalfWithoutTheRequest {
     }
 }
 
+/// What the installed root half was before a `zed` handler start set it aside:
+/// a symlink target,
+/// a file's bytes and mode,
+/// or nothing.
+enum InstalledRootHalfSetAside {
+    Symlink(PathBuf),
+    File(Vec<u8>, std::fs::Permissions),
+    Absent,
+}
+
+impl InstalledRootHalfSetAside {
+    fn take() -> Self {
+        let link: PathBuf =
+            PathBuf::from(super::INSTALLED_ROOT_HALF_FOLDER).join(super::INSTALLED_ROOT_HALF_NAME);
+        match std::fs::symlink_metadata(link.as_path()) {
+            Ok(metadata) if metadata.file_type().is_symlink() => {
+                return Self::Symlink(
+                    std::fs::read_link(link.as_path()).expect("the old root half link reads"),
+                );
+            }
+            Ok(metadata) => {
+                let bytes: Vec<u8> =
+                    std::fs::read(link.as_path()).expect("the old root half reads");
+                return Self::File(bytes, metadata.permissions());
+            }
+            Err(_) => return Self::Absent,
+        }
+    }
+}
+
+impl Drop for InstalledRootHalfSetAside {
+    fn drop(&mut self) {
+        let link: PathBuf =
+            PathBuf::from(super::INSTALLED_ROOT_HALF_FOLDER).join(super::INSTALLED_ROOT_HALF_NAME);
+        let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
+        match self {
+            Self::Symlink(target) => {
+                std::os::unix::fs::symlink(target, link.as_path())
+                    .expect("the old root half link returns");
+            }
+            Self::File(bytes, permissions) => {
+                std::fs::write(link.as_path(), bytes.as_slice())
+                    .expect("the old root half returns");
+                std::fs::set_permissions(link.as_path(), permissions.clone())
+                    .expect("the old root half's mode returns");
+            }
+            Self::Absent => {}
+        }
+    }
+}
+
 /// The kernel's mount number of the mount standing at `path`,
 /// or zero.
 fn mount_id_at(path: &Path) -> u64 {
@@ -772,10 +823,22 @@ impl Fixture {
         super::zfs_sweep_guest::forget_the_sweep_window();
         let binary: PathBuf =
             super::support_installed_name::installed_name_for("add-handler", &self.wrapper);
-        // What: the handler starts at the installed path, under `zed` when the guest loaded it.
-        // Why:  the `zed` profile allows executing the handler only at its installed path.
-        let _ = &binary;
-        let mut command: Command = super::support_installed_name::installed_handler_command();
+        // What: under `zed` the handler starts at the installed path, so an old-root stand-in there is
+        //  set aside for this start and put back after it.
+        // Why:  the `zed` profile allows executing the handler only at its installed path, and the old-root
+        //  controls need their help text at that same path while the real handler still mounts clones.
+        let restored: Option<InstalledRootHalfSetAside> = if crate::zfs_zed_profile_is_enforced() {
+            let set_aside: InstalledRootHalfSetAside = InstalledRootHalfSetAside::take();
+            crate::support_installed_name::install_root_half(self.wrapper.as_path());
+            Some(set_aside)
+        } else {
+            None
+        };
+        let mut command: Command = if restored.is_some() {
+            super::support_installed_name::installed_handler_command()
+        } else {
+            Command::new(binary)
+        };
         command
             .env(
                 "PATH",
