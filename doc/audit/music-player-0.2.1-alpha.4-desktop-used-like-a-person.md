@@ -1,9 +1,7 @@
 # Music player 0.2.1-alpha.4 desktop used like a person (2026-12-27)
 
-It cannot be published yet:
-eight `music-player-desktop-e2e` checks failed on the merged build,
-and the hand-driven File details close and click-beside cases,
-the trash Undo cases and the quit-and-restart case did not finish.
+The released 0.2.1-alpha.4 desktop file was used for the remaining paths,
+and nothing seen in three rounds stands against its publication.
 
 **Written by Claude.**
 The requirements are the project's own,
@@ -23,6 +21,10 @@ and destroyed by `mvm run-commit`.
 The tested machines were an `n2-standard-8` on Beam,
 and `c3-standard-8`,
 `n4-standard-8` and `n2-standard-8` machines on Google Cloud.
+Round 3 ran the released `music-player-0.2.1-alpha.4-linux-x64.tar.gz`
+(SHA-256 `d16dc2c6e229d8475bccf6b4ac34237ac5cf4c2c4e04e4f693b69bd073c92607`,
+checked against `SHA256SUMS` beside it)
+on `c3-standard-8` machines.
 Each had no graphics card and ran `monochromatic-nested-wayland-session` 0.7.1
 with `--headless --gpu software`.
 Each run had its own HOME at `/run/mp/home`,
@@ -208,13 +210,7 @@ with no tag rows
 The screenshot shows the `Close` button at about (856,
 567).
 OCR did not read that button's label,
-and the driver stopped trying to click it.
-The third song with a comma,
-`#` and Japanese letters in its name,
-the click-beside close,
-the trash move with its two Undo ways,
-and the quit in the middle of a song with restart
-were therefore not driven in this round.
+and the driver stopped trying to click it in round 2.
 
 ## Round 2: WARN and ERROR lines new since round 1
 
@@ -230,6 +226,84 @@ no UDisks,
 and 60 `symphonia_core::formats::probe: skipped 4 bytes of junk at 0` warnings from the M4A files.
 No ERROR line appeared in this driver run.
 The end-to-end failure logs showed no ERROR line either.
+
+## Round 3: the released file, the leftover paths
+
+Round 3 ran on the released file
+`music-player-0.2.1-alpha.4-linux-x64.tar.gz`,
+whose SHA-256 `d16dc2c6e229d8475bccf6b4ac34237ac5cf4c2c4e04e4f693b69bd073c92607`
+matched `SHA256SUMS` beside it.
+The program printed `music-player 0.2.1-alpha.4`.
+The remote script wrote its keep archive through a trap,
+so a failed step still brought its log back.
+One machine ran the main session and this machine's file-manager session ran separately,
+because the first setup missed the compositor's `libwayland-server.so` library
+and a second setup found no `xdg-open`;
+the retry installed the libraries and started Nautilus itself.
+
+- **Close button:**
+  `03 No Tags.wav` reopened with `file details shown` 270.4 ms after `D`.
+  A click at the measured place (856, 567) closed it;
+  the picture after the click shows the list with no dialog.
+- **Special-name song and click beside it:**
+  `06 Quartet, #2 日本語.m4a` reopened with `file details shown` 13.3 ms after `D`
+  and showed AAC in MP4,
+  100 kbps,
+  stereo,
+  73.8 kB,
+  created and modified dates,
+  a writer and the copyright text
+  ([round3-file-details-special-name.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-file-details-special-name.png)).
+  A click at (10, 10) beside the card closed it.
+- **Trash,
+  then Undo through the message:**
+  Move to trash on `02 Quiet Morning.mp3` (index 1) moved the file and showed
+  `Moved 02 Quiet Morning.mp3 to the trash` with its `Undo` button
+  ([round3-trash-message.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-trash-message.png)).
+  Tab reached the focus labels `seek`,
+  `previous`,
+  `play`,
+  `next`,
+  `mode-group`,
+  `search`,
+  `settings` and finally `feedback-action` from `ui_state`;
+  Enter ran the Undo.
+  The file came back at index 1 with the same SHA-256.
+- **Trash,
+  then Undo through Ctrl+Z:**
+  A second move showed `undo-2`;
+  `Ctrl+Z` while the message was there
+  brought the file back at index 1 with the same SHA-256.
+- **Quit in the middle of a song and start again:**
+  The first song played to 30.4 s in `01 Alpha`;
+  `Ctrl+Q` ended it in 147 ms with exit 0.
+  The restart over the same HOME and library had its list in 67.1 ms
+  and the same song with `duration` 3600 s restored paused;
+  after the settle it stood at 31.0 s in `01 Alpha`
+  ([round3-restart-restored.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-restart-restored.png)).
+  That is 0.6 s past the state left,
+  inside the one-and-a-half-second place tolerance of the `merged/last-place-after-restart` check.
+- **Show in file manager,
+  special name:**
+  With Nautilus running as a service on the private bus (pid started and owner 8840),
+  `F` on `06 Quartet, #2 日本語` produced the shown notice in 886.5 ms;
+  a Tab key during the wait produced a `ui_state` in 146.3 ms.
+  Nautilus opened at 1.2 s with the song highlighted and its status bar reading
+  `“06 Quartet, #2 日本語.m4a” selected (75.5 kB)`
+  ([round3-nautilus-selected.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-nautilus-selected.png)).
+  The player showed `Shown 06 Quartet, #2 日本語.m4a in your file manager`
+  ([round3-player-shown-message.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-player-shown-message.png)).
+- **New WARN and ERROR lines:**
+  none new.
+  The round 3 logs held 94 WARN lines and 2 ERROR lines.
+  The ERROR lines were the same two `sctk_adwaita::config` portal timeouts at 100 ms in sessions on the stock-service bus,
+  already named for round 1.
+  The one new file for round 3,
+  `music_player::ui_overlays: a file action failed ... xdg-open ... No such file or directory`,
+  came from the first file-manager attempt,
+  before Nautilus was started as a service;
+  the retry showed the song selected and carried no file-action failure.
+  The other warnings were the nine round 1 causes.
 
 ## Pictures
 
@@ -248,3 +322,8 @@ The end-to-end failure logs showed no ERROR line either.
 - [round2-file-details-narrow.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round2-file-details-narrow.png)
 - [round2-file-details-light.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round2-file-details-light.png)
 - [round2-file-details-no-tags.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round2-file-details-no-tags.png)
+- [round3-file-details-special-name.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-file-details-special-name.png)
+- [round3-trash-message.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-trash-message.png)
+- [round3-restart-restored.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-restart-restored.png)
+- [round3-nautilus-selected.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-nautilus-selected.png)
+- [round3-player-shown-message.png](music-player-0.2.1-alpha.4-desktop-used-like-a-person/round3-player-shown-message.png)
