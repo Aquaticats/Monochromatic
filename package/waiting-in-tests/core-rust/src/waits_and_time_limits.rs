@@ -209,12 +209,10 @@ pub(crate) fn returns_within_a_hang_within<T: Send + 'static>(
     action: impl FnOnce() -> T + Send + 'static,
 ) -> T {
     let (done_tx, done_rx) = mpsc::channel::<T>();
-    let worker = thread::spawn(
-        move || {
-            let answer: T = action();
-            let _ = done_tx.send(answer);
-        },
-    );
+    let worker = thread::spawn(move || {
+        let answer: T = action();
+        let _ = done_tx.send(answer);
+    });
     let Ok(answer) = done_rx.recv_timeout(limit) else {
         panic!("{what}");
     };
@@ -270,14 +268,12 @@ pub(crate) fn returns_while_held_within<T>(
     let timed_out = Arc::new(AtomicBool::new(false));
     let flag = Arc::clone(&timed_out);
     let (stop_tx, stop_rx) = mpsc::channel::<()>();
-    let guard = thread::spawn(
-        move || {
-            if stop_rx.recv_timeout(limit).is_err() {
-                flag.store(true, Ordering::SeqCst);
-                release();
-            }
-        },
-    );
+    let guard = thread::spawn(move || {
+        if stop_rx.recv_timeout(limit).is_err() {
+            flag.store(true, Ordering::SeqCst);
+            release();
+        }
+    });
     let answer: T = action();
     let _ = stop_tx.send(());
     guard.join().expect("the guard thread finishes");
