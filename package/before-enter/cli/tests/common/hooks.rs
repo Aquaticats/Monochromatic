@@ -848,10 +848,9 @@ impl Session {
         &mut self,
         line: &str,
     ) {
-        let offset: usize = self.raw.len();
         // Enter sends this byte and not a line end.
         self.write_text(&format!("{line}\r"));
-        self.wait_for_line_done(offset);
+        self.wait_quiet(Duration::from_millis(250));
     }
 
     /// What:
