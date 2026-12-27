@@ -17660,7 +17660,8 @@ now inside these bounds:
   (one that names nobody does not keep the lock),
   that no process of a complete scan (Linux,
   every readable process,
-  within `HOLDER_SCAN_TIME_BUDGET`) has open,
+  within `HOLDER_SCAN_TIME_BUDGET`;
+  a scan that did not finish removes nothing) has open,
   this process has no other descriptor on,
   and no live Git using this very index is removed and the commit lands (owner,
   2026-11-07,
@@ -17676,6 +17677,7 @@ now inside these bounds:
   and a descriptor record that cannot be read keeps nothing.
   A process which cannot be read keeps nothing:
   the scan counts it as unreadable in the proof and it does not keep the lock.
+  A descriptor whose record names the lock and which the scan cannot identify still keeps the lock.
   The removed lock and any PID file that named nobody are set aside in the common Git directory's
   `monochromatic-git-policy-cli/discarded/<stamp>` folder as `index.lock-inode-<inode>`.
   The service removes it for a commit,
