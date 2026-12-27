@@ -48,7 +48,7 @@ import {
   optionsPlanArbitrary,
   parallelCollectionsArbitrary,
 } from './options-arbitraries.ts';
-import { ModelMaxDepthError, } from './model.ts';
+import { ModelMaxDepthError, } from './model-max-depth-error.ts';
 import {
   buildIntoOptions,
   buildOptions,

@@ -78,8 +78,7 @@ await describe({
         const merge = target.deepmergeCustom({
           mergeRecords: function capture(_values, utils, meta,) {
             if ((meta !== undefined) && (Reflect.get(meta, 'key',) === 'child')) {
-              observed.push(meta,);
-              observed.push(utils.metaDataUpdater(meta, {
+              observed.push(meta, utils.metaDataUpdater(meta, {
                 key: 'probe',
                 result: 2,
                 values: [1,],

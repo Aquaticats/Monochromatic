@@ -36,7 +36,8 @@ import {
 } from './arbitraries.ts';
 import { mergeArgumentsArbitrary, } from './argument-arbitraries.ts';
 import { fuzzRunPlan, } from './fuzz-budget.ts';
-import { modelMerge, ModelMaxDepthError, } from './model.ts';
+import { ModelMaxDepthError, } from './model-max-depth-error.ts';
+import { modelMerge, } from './model.ts';
 import {
   NO_MISMATCH,
   shapeMismatch,

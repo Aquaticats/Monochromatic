@@ -4,12 +4,9 @@
  @module
  */
 
-import {
-  DEFAULT_MAX_DEPTH,
-  kindOf,
-  ModelMaxDepthError,
-  type ValueKind,
-} from './model.ts';
+import { DEFAULT_MAX_DEPTH, } from './model.ts';
+import { ModelMaxDepthError, } from './model-max-depth-error.ts';
+import { kindOf, type ValueKind, } from './model-value-kind.ts';
 import {
   applyFilter,
   customResult,
@@ -373,9 +370,13 @@ export function mergeAt(position: Position,): unknown {
     },);
   }
   if (depth >= context.maxDepth) {
-    if (context.plan.onMaxDepth === 'absent')
+    /**
+     Cap handler choice of the plan.
+     */
+    const { onMaxDepth, } = context.plan;
+    if (onMaxDepth === 'absent')
       throw new ModelMaxDepthError(context.maxDepth,);
-    if (context.plan.onMaxDepth === 'defaultMerge')
+    if (onMaxDepth === 'defaultMerge')
       return present.at(-1,);
     return maxDepthReplacement();
   }

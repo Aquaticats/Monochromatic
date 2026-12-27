@@ -16,11 +16,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { JSON_CASES, } from './json-case.ts';
-import {
-  kindOf,
-  modelMerge,
-  ModelMaxDepthError,
-} from './model.ts';
+import { ModelMaxDepthError, } from './model-max-depth-error.ts';
+import { modelMerge, } from './model.ts';
+import { kindOf, } from './model-value-kind.ts';
 import {
   NO_MISMATCH,
   shapeMismatch,

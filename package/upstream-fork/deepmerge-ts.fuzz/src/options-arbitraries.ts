@@ -358,7 +358,12 @@ export function intoPlanArbitrary({ fast, }: { readonly fast: boolean; },): Arbi
       'false',
       'defaultMerge',
       'first',
-      ...(fast ? [] : ['metaProbe', 'metaTag',] as const),
+      ...(fast
+        ? []
+        : [
+          'metaProbe',
+          'metaTag',
+        ] as const),
     ),
     mergeSets: choice,
     onMaxDepth: fast

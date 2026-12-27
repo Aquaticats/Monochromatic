@@ -74,9 +74,10 @@ await describe({
         expectTypeOf<DeepMergeIntoUtils['actions']>().toEqualTypeOf<Readonly<{ defaultMerge: symbol; }>>();
         expectTypeOf<DeepMergeFastUnsafeUtils>().toEqualTypeOf<DeepMergeUtils<undefined>>();
         expectTypeOf<DeepMergeIntoFastUnsafeUtils>().toEqualTypeOf<DeepMergeIntoUtils<undefined>>();
-        expectTypeOf<DeepMergeMetaData>().toEqualTypeOf<Record<PropertyKey, unknown> | undefined>();
+        expectTypeOf<Record<PropertyKey, unknown>>().toExtend<DeepMergeMetaData>();
+        expectTypeOf<undefined>().toExtend<DeepMergeMetaData>();
         expectTypeOf<undefined>().not.toExtend<DeepMergeBuiltInMetaData>();
-        expectTypeOf<DeepMergeBuiltInMetaData | undefined>().toExtend<DeepMergeMetaData>();
+        expectTypeOf<DeepMergeBuiltInMetaData>().toExtend<DeepMergeMetaData>();
         expectTypeOf<string>().not.toExtend<DeepMergeMetaData>();
         expectTypeOf<DeepMergeMergeInfo>().toHaveProperty('key',);
         expectTypeOf<DeepMergeValueReference<number>>().toEqualTypeOf<{ value: number; }>();

@@ -31,6 +31,58 @@ export type ActionUtils = {
 type IntoSlot = { value: unknown; };
 
 /**
+ Standard `onMaxDepth` handler requesting last-wins merging.
+
+ @param _values - Values at the cap, ignored.
+
+ @param utils - Utils carrying the action symbols.
+
+ @returns The default-merge action.
+ */
+function defaultAtCap(_values: readonly unknown[], utils: ActionUtils,): symbol {
+  return utils.actions
+    .defaultMerge;
+}
+
+/**
+ Standard `onMaxDepth` handler replacing the capped position.
+
+ @returns Fresh replacement marker.
+ */
+function replaceAtCap(): Record<PropertyKey, unknown> {
+  return maxDepthReplacement();
+}
+
+/**
+ Into `onMaxDepth` handler requesting last-wins merging.
+
+ @param _slot - Target slot, ignored.
+
+ @param _values - Values at the cap, ignored.
+
+ @param utils - Utils carrying the action symbols.
+
+ @returns The default-merge action.
+ */
+function defaultAtCapInto(
+  _slot: Readonly<IntoSlot>,
+  _values: readonly unknown[],
+  utils: ActionUtils,
+): symbol {
+  return utils.actions
+    .defaultMerge;
+}
+
+/**
+ Into `onMaxDepth` handler replacing the target slot.
+
+ @param slot - Target slot to write.
+ */
+function replaceAtCapInto(slot: Readonly<IntoSlot>,): void {
+  Reflect.set(slot, 'value', maxDepthReplacement(),);
+}
+
+/**
  Returned by into functions that wrote the slot themselves: any symbol other
  than `actions.defaultMerge` means "no action".
  */
@@ -273,18 +325,10 @@ export function buildOptions(plan: OptionsPlan,): Record<string, unknown> {
     options.maxDepth = INVALID_MAX_DEPTH[plan.maxDepth];
   if (plan.metaUpdater === 'tagging')
     options.metaDataUpdater = taggingUpdater();
-  if (plan.onMaxDepth === 'defaultMerge') {
-    options.onMaxDepth = function defaultAtCap(
-      _values: readonly unknown[],
-      utils: ActionUtils,
-    ) {
-      return utils.actions.defaultMerge;
-    };
-  } else if (plan.onMaxDepth === 'replacement') {
-    options.onMaxDepth = function replaceAtCap() {
-      return maxDepthReplacement();
-    };
-  }
+  if (plan.onMaxDepth === 'defaultMerge')
+    options.onMaxDepth = defaultAtCap;
+  else if (plan.onMaxDepth === 'replacement')
+    options.onMaxDepth = replaceAtCap;
   return options;
 }
 
@@ -406,18 +450,9 @@ export function buildIntoOptions(plan: OptionsPlan,): Record<string, unknown> {
     else if (choice !== 'absent')
       options[name] = customIntoFunction(choice,);
   }
-  if (plan.onMaxDepth === 'defaultMerge') {
-    options.onMaxDepth = function defaultAtCapInto(
-      _slot: IntoSlot,
-      _values: readonly unknown[],
-      utils: ActionUtils,
-    ) {
-      return utils.actions.defaultMerge;
-    };
-  } else if (plan.onMaxDepth === 'replacement') {
-    options.onMaxDepth = function replaceAtCapInto(slot: IntoSlot,) {
-      slot.value = maxDepthReplacement();
-    };
-  }
+  if (plan.onMaxDepth === 'defaultMerge')
+    options.onMaxDepth = defaultAtCapInto;
+  else if (plan.onMaxDepth === 'replacement')
+    options.onMaxDepth = replaceAtCapInto;
   return options;
 }

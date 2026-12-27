@@ -36,7 +36,12 @@ import {
   ignoreEvent,
   mergeAt,
 } from './options-model-core.ts';
-import { kindOf, ModelMaxDepthError, } from './model.ts';
+import {
+  ModelMaxDepthError,
+} from './model-max-depth-error.ts';
+import {
+  kindOf,
+} from './model-value-kind.ts';
 import {
   type ModelEvent,
   SKIP,
@@ -142,7 +147,11 @@ function applyRootWriteBack(
     readonly result: unknown;
   },
 ): unknown {
-  if ((result === target) || ((typeof result) !== 'object') || (result === null))
+  if (
+    (result === target)
+    || ((typeof result) !== 'object')
+    || (result === null)
+  )
     return target;
   /**
    Kind of the target, which decides whether a replacement can apply.
@@ -153,22 +162,25 @@ function applyRootWriteBack(
   /**
    Prototype the target shell keeps.
    */
-  const prototype: unknown = Object.getPrototypeOf(target,);
+  const prototype = Reflect.getPrototypeOf(target,);
   if (targetKind === 'record') {
     /**
      Fresh record with the target's prototype and the result's own keys.
      */
-    const copy: object = Object.create(
-      ((typeof prototype) === 'object') ? prototype : null,
-    ) as object;
+    const copy: Record<PropertyKey, unknown> = {};
+    Reflect.setPrototypeOf(copy, prototype,);
     for (const key of Reflect.ownKeys(result,)) {
+      const value = Reflect.get(
+        result,
+        key,
+      );
       Reflect.defineProperty(
         copy,
         key,
         {
           configurable: true,
           enumerable: true,
-          value: Reflect.get(result, key,),
+          value,
           writable: true,
         },
       );
@@ -180,15 +192,19 @@ function applyRootWriteBack(
      Fresh array with the target's prototype, holes, and extra properties.
      */
     const copy: unknown[] = [];
-    Reflect.setPrototypeOf(
-      copy,
-      ((typeof prototype) === 'object') ? prototype : null,
-    );
+    Reflect.setPrototypeOf(copy, prototype,);
     for (const key of Reflect.ownKeys(result,)) {
       if (key === 'length')
         continue;
-      if (((typeof key) === 'string') && String(Number(key,),) === key) {
-        copy[Number(key,)] = Reflect.get(result, key,);
+      const value = Reflect.get(
+        result,
+        key,
+      );
+      if (
+        ((typeof key) === 'string')
+        && (String(Number(key,),) === key)
+      ) {
+        copy[Number(key,)] = value;
       } else {
         Reflect.defineProperty(
           copy,
@@ -196,35 +212,34 @@ function applyRootWriteBack(
           {
             configurable: true,
             enumerable: true,
-            value: Reflect.get(result, key,),
+            value,
             writable: true,
           },
         );
       }
     }
-    copy.length = (result as readonly unknown[]).length;
+    const length = Reflect.get(
+      result,
+      'length',
+    );
+    if ((typeof length) === 'number')
+      copy.length = length;
     return copy;
   }
-  if (targetKind === 'set') {
+  if ((targetKind === 'set') && (result instanceof Set)) {
     /**
      Fresh Set with the result's elements and the target's prototype.
      */
-    const copy = new Set(result as ReadonlySet<unknown>,);
-    Reflect.setPrototypeOf(
-      copy,
-      ((typeof prototype) === 'object') ? prototype : null,
-    );
+    const copy = new Set(result,);
+    Reflect.setPrototypeOf(copy, prototype,);
     return copy;
   }
-  if (targetKind === 'map') {
+  if ((targetKind === 'map') && (result instanceof Map)) {
     /**
      Fresh Map with the result's entries and the target's prototype.
      */
-    const copy = new Map(result as ReadonlyMap<unknown, unknown>,);
-    Reflect.setPrototypeOf(
-      copy,
-      ((typeof prototype) === 'object') ? prototype : null,
-    );
+    const copy = new Map(result,);
+    Reflect.setPrototypeOf(copy, prototype,);
     return copy;
   }
   return target;
