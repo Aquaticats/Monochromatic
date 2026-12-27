@@ -184,8 +184,6 @@ const server = serve(
   { port: PORT, },
 );
 
-l.info(`listening on ${server.url}`,);
-
 try {
   await server.ready();
 }
@@ -195,3 +193,5 @@ catch (error: unknown) {
     { cause: error, },
   );
 }
+
+l.info(`listening on ${server.url}`,);
