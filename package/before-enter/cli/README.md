@@ -231,7 +231,7 @@ The recording shows `before-enter info` with one rule file in the invented home:
 Patterns are those of the Rust `regex` library,
 which has no look-around and no backreferences.
 `not` and named rules cover most of what look-around is used for.
-Every capture name in a pattern must also be a JavaScript identifier.
+Every capture name in a pattern must also be a valid variable name in a JavaScript module.
 This applies even to unused groups and conditions.
 Rename groups such as `word.length`,
 `match[1]` or the reserved word `class` before using them.
@@ -259,8 +259,9 @@ An unknown group or unsupported expression turns the rule off.
 Check the message in `before-enter info`.
 The templates do not run JavaScript.
 The index in `${match[1]}` selects a capture directly.
-Arrays,
-spread and `Intl.Segmenter` are unsupported.
+We found no use for arrays,
+spread syntax or `Intl.Segmenter` in rewrites,
+so the [shared parser](../../rewrite-template/core-rust/README.md) leaves them out.
 
 When updating older rules,
 change `$word` to `${word}`,
