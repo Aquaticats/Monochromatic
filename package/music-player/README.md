@@ -1097,7 +1097,7 @@ The same page provides [checksums](#verify-a-download) and license notices.
   The runtime comes from Flathub.
   It can read your Music folder from the installation on,
   and asks the system about drives so an eject lets go of them.
-  The [desktop app's README](desktop-app/README.md#flatpak) has the details.
+  The [desktop app's README](desktop-app/README.md#flatpak) says how the file and the repository are built.
 - Android:
   `music-player-<version>-android-arm64-v8a.apk` for phones,
   tablets and foldables (64-bit ARM),
