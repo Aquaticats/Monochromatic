@@ -7,7 +7,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Shell = 'bash' | 'zsh' | 'fish';
+//! type Shell = 'bash' | 'zsh' | 'fish' | 'pwsh';
 //! function shellName(shell: Shell): string;
 //! ```
 
@@ -40,6 +40,9 @@ pub enum Shell {
     /// fish,
     /// which keeps an unfinished command open and hands it over whole.
     Fish,
+    /// pwsh,
+    /// PowerShell 7 or newer.
+    Pwsh,
 }
 
 /// What:
@@ -57,12 +60,13 @@ pub fn shell_name(shell: Shell) -> &'static str {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const names: Record<Shell, string> = { bash: 'bash', zsh: 'zsh', fish: 'fish' };
+    // const names: Record<Shell, string> = { bash: 'bash', zsh: 'zsh', fish: 'fish', pwsh: 'pwsh' };
     // return names[shell];
     // ```
     return match shell {
         Shell::Bash => "bash",
         Shell::Zsh => "zsh",
         Shell::Fish => "fish",
+        Shell::Pwsh => "pwsh",
     };
 }
