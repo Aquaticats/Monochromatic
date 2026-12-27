@@ -62,11 +62,8 @@ on:
 
 permissions: {}
 
-# One connection to GitHub can crawl through the whole download of the repository: in run 52000722095 one machine's
-# checkout of this branch took over 17 minutes. Git ends a transfer that stays under this many bytes each second for this
-# many seconds, and the checkout action then starts it again, three times at most (push-checks.yml sets the same). The
-# repository variable NO_ENFORCE_DOWNLOAD_SPEED turns the limit off for a connection that is always slow.
 env:
+  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.
   GIT_HTTP_LOW_SPEED_LIMIT: ${{ (vars.NO_ENFORCE_DOWNLOAD_SPEED == 'true') && '0' || '1000000' }}
   GIT_HTTP_LOW_SPEED_TIME: '60'
 
@@ -424,6 +421,8 @@ jobs:
       attestations: write
     env:
       VERSION: ${{ needs.detect.outputs.version }}
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     # The step programs live in this repository, and a job that only downloads artifacts has no checkout; only the folder
     # the programs import from is checked out. It comes first, because the checkout empties the workspace.
@@ -496,6 +495,8 @@ jobs:
       REF: ${{ github.ref }}
       REPO: ${{ github.repository }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
     # The step programs live in this repository, and a job that only downloads artifacts has no checkout; only the folder
     # the programs import from is checked out. It comes first, because the checkout empties the workspace.
