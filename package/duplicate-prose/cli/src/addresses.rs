@@ -1,7 +1,7 @@
 //! What:
-//!     Takes mail addresses out of a passage's text and leaves a stand-in where each stood.
+//!     Takes mail addresses out of a place's text and leaves a stand-in where each stood.
 //! Why:
-//!     Every passage is sent to Voyage,
+//!     Every place is sent to Voyage,
 //!     and no comparison needs to know whose address a sentence names.
 //!
 //! In TS you'd write (pseudocode):

@@ -3,16 +3,16 @@
 //!     hashes each group's paths and texts into its identifier,
 //!     measures how far its files lie apart and orders the groups.
 //! Why:
-//!     Chained pairs can relate hundreds of passages that have little to do with each other,
-//!     so a passage joins a group only when its pairs with at least half of the passages already in it are reported ones.
-//!     A pair whose passages do not come into one group this way gets a group of its own,
+//!     Chained pairs can relate hundreds of places that have little to do with each other,
+//!     so a place joins a group only when its pairs with at least half of the places already in it are reported ones.
+//!     A pair whose places do not come into one group this way gets a group of its own,
 //!     so no reported pair is lost,
 //!     and far-apart copies should come first when two groups score nearly the same.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // reportGrouping.ts
-//! // buildGroups(passages, pairs): ReportGroup[]
+//! // buildGroups(places, pairs): ReportGroup[]
 //! ```
 
 /// Import the maps and sets that hold adjacency,
@@ -22,7 +22,7 @@
 ///     and `HashSet` keeps unique values;
 ///     their siblings `BTreeMap` and `BTreeSet` keep sorted order.
 /// Why:
-///     Pair adjacency and group membership are looked up by passage index while grouping.
+///     Pair adjacency and group membership are looked up by place index while grouping.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,19 +51,19 @@ use crate::report_group_identity::{
 };
 /// Import the shared records.
 /// What:
-///     `ReportPassage` is the passage record,
+///     `ReportPlace` is the place record,
 ///     `ScoredPair` is the edge record and `ReportGroup` is the group record;
-///     their siblings are the scan result and current passages.
+///     their siblings are the scan result and current places.
 /// Why:
-///     Grouping reads scored pairs and passages and returns the ordered report groups.
+///     Grouping reads scored pairs and places and returns the ordered report groups.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReportGroup, ReportPassage, ScoredPair } from './reportModel.ts';
+/// import type { ReportGroup, ReportPlace, ScoredPair } from './reportModel.ts';
 /// ```
 use crate::report_model::{
     ReportGroup,
-    ReportPassage,
+    ReportPlace,
     ScoredPair,
 };
 /// Import the folder-distance bonus.
@@ -82,19 +82,19 @@ use crate::report_settings::FOLDER_DISTANCE_BONUS;
 /// What:
 ///     Groups the scored pairs and orders the groups for the report.
 /// Why:
-///     Each round joins what belongs together and leaves the pairs whose passages went into different groups.
+///     Each round joins what belongs together and leaves the pairs whose places went into different groups.
 ///     Those pairs go into the next round,
 ///     so in the end each pair stands in a group,
-///     and a passage may stand in several.
+///     and a place may stand in several.
 ///     A round always places its strongest pair,
 ///     so the rounds come to an end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function buildGroups(passages: ReportPassage[], pairs: ScoredPair[]): ReportGroup[]
+/// function buildGroups(places: ReportPlace[], pairs: ScoredPair[]): ReportGroup[]
 /// ```
 pub(crate) fn build_groups(
-    passages: &[ReportPassage],
+    places: &[ReportPlace],
     pairs: &[ScoredPair],
 ) -> Vec<ReportGroup> {
     let mut report_groups: Vec<ReportGroup> = Vec::new();
@@ -122,12 +122,12 @@ pub(crate) fn build_groups(
             }
         }
         let mut members_of: HashMap<usize, Vec<usize>> = HashMap::new();
-        for (passage, number) in group_of {
-            members_of.entry(number).or_default().push(passage);
+        for (place, number) in group_of {
+            members_of.entry(number).or_default().push(place);
         }
         for (number, members) in members_of {
             if let Some(score) = scores.get(&number) {
-                report_groups.push(report_group(passages, members, *score));
+                report_groups.push(report_group(places, members, *score));
             }
         }
         waiting = left_over;
@@ -156,46 +156,46 @@ fn rank(group: &ReportGroup) -> f64 {
 }
 
 /// What:
-///     Turns the passages of one group into the form the report prints.
+///     Turns the places of one group into the form the report prints.
 /// Why:
-///     The identifier must not depend on the order in which the passages joined,
+///     The identifier must not depend on the order in which the places joined,
 ///     so they are sorted by path and line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function reportGroup(passages: ReportPassage[], members: number[], score: number): ReportGroup
+/// function reportGroup(places: ReportPlace[], members: number[], score: number): ReportGroup
 /// ```
 fn report_group(
-    passages: &[ReportPassage],
+    places: &[ReportPlace],
     mut members: Vec<usize>,
     score: f64,
 ) -> ReportGroup {
     members.sort_by(|left, right| {
-        let left_passage: &ReportPassage = &passages[*left];
-        let right_passage: &ReportPassage = &passages[*right];
-        return left_passage
+        let left_place: &ReportPlace = &places[*left];
+        let right_place: &ReportPlace = &places[*right];
+        return left_place
             .path
-            .cmp(&right_passage.path)
-            .then_with(|| return left_passage.start_line.cmp(&right_passage.start_line))
+            .cmp(&right_place.path)
+            .then_with(|| return left_place.start_line.cmp(&right_place.start_line))
             .then_with(|| return left.cmp(right));
     });
     return ReportGroup {
-        id: group_identifier(passages, members.as_slice()),
+        id: group_identifier(places, members.as_slice()),
         score,
-        folder_distance: group_folder_distance(passages, members.as_slice()),
-        passages: members,
+        folder_distance: group_folder_distance(places, members.as_slice()),
+        places: members,
     };
 }
 
 /// What:
 ///     Goes through the pairs once,
 ///     strongest first,
-///     and answers the number of the group each passage came into.
+///     and answers the number of the group each place came into.
 /// Why:
 ///     A group only grows:
-///     a passage joins it,
+///     a place joins it,
 ///     or a smaller group joins it whole.
-///     So two passages that came together stay together,
+///     So two places that came together stay together,
 ///     and every group holds at least the pair it began with.
 ///
 /// In TS you'd write (pseudocode):
@@ -244,13 +244,13 @@ fn join_pairs(pairs: &[ScoredPair]) -> HashMap<usize, usize> {
                     };
                 let all_go: bool = groups[smaller]
                     .iter()
-                    .all(|passage| return goes_with(*passage, &groups[larger], &partners));
+                    .all(|place| return goes_with(*place, &groups[larger], &partners));
                 if all_go {
                     // `take` moves the smaller group out and leaves an empty one in its place.
                     let moved: HashSet<usize> = std::mem::take(&mut groups[smaller]);
-                    for passage in moved {
-                        groups[larger].insert(passage);
-                        group_of.insert(passage, larger);
+                    for place in moved {
+                        groups[larger].insert(place);
+                        group_of.insert(place, larger);
                     }
                 }
             }
@@ -260,21 +260,21 @@ fn join_pairs(pairs: &[ScoredPair]) -> HashMap<usize, usize> {
 }
 
 /// What:
-///     Says whether a passage has reported pairs with at least half of a group.
+///     Says whether a place has reported pairs with at least half of a group.
 /// Why:
-///     One pair is enough to say that two passages agree,
+///     One pair is enough to say that two places agree,
 ///     but in a long chain the ends have nothing to do with each other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function goesWith(passage: number, group: Set<number>, partners: Map<number, number[]>): boolean
+/// function goesWith(place: number, group: Set<number>, partners: Map<number, number[]>): boolean
 /// ```
 fn goes_with(
-    passage: usize,
+    place: usize,
     group: &HashSet<usize>,
     partners: &HashMap<usize, Vec<usize>>,
 ) -> bool {
-    let Some(known) = partners.get(&passage) else {
+    let Some(known) = partners.get(&place) else {
         return false;
     };
     let in_group: usize = known

@@ -4640,6 +4640,18 @@ the fixtures several test files share) is declared in `src/lib.rs`.
 `tests/shim.rs` starts the built binary as `cargo` against a fake cargo.
 One install case runs the real cargo against a path-only workspace and skips with a message when no cargo is on PATH.
 
+A control that starts this test binary again for one named test reads the child's own output through
+`monochromatic-disposable-test-folders`' `child_test_process`.
+`finished` requires `running 1 test`,
+and `passed` requires `1 passed` too,
+because a name that matches no test makes libtest print `running 0 tests` and exit 0.
+`src/refusal_journal_next_runs_tests.rs` starts its next-run helper through `finished`,
+which also proves the child started before a helper body replaces itself with cargo,
+and `run_the_time_namespace_fixture_child` in `src/round_fourteen_tests.rs` uses `passed`.
+A control whose child leaves a marker file,
+a result file,
+a strace log or a printed line of its own already fails when the child runs nothing and keeps its own check.
+
 Four guards read this crate's own sources:
 the ban on a lean tool starting cargo or itself (`src/lean_no_recursion_tests.rs`),
 the guard of the lazy trace (`src/bounded_run_trace_guard_tests.rs`),

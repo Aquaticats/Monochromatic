@@ -117,11 +117,15 @@ use std::{
         Arc,
         OnceLock,
         mpsc::{
+            Receiver,
             Sender,
             channel,
         },
     },
-    time::Instant,
+    time::{
+        Duration,
+        Instant,
+    },
 };
 /// What:
 ///     Chooses which messages of the program are printed,
@@ -136,6 +140,38 @@ use tracing_subscriber::EnvFilter;
 /// What a person reads when no window can be opened.
 const NO_WINDOW: &str = "Monochromatic System Monitor could not open a window. \
 It needs a desktop that runs Wayland or X11 and a graphics card with a Vulkan driver";
+
+/// What:
+///     The longest the window waits for the first look at the readings.
+/// Why:
+///     A page without graphs that fills a moment later helps nobody,
+///     so the window comes with its graphs.
+///     The next look is due after a second.
+///     One that takes longer is stuck,
+///     for example at a network folder that no longer answers,
+///     and the window has to open without it.
+const LONGEST_WAIT: Duration = Duration::from_secs(1);
+
+/// What:
+///     Waits until the first look is over,
+///     or until the time is.
+///     The answer says whether there was one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waitForTheFirstLook = ({ firstLook, longest }: Args): Promise<boolean> =>
+///   Promise.race([firstLook.then(() => true), wait(longest).then(() => false)]);
+/// ```
+fn wait_for_the_first_look(
+    first_look: &Receiver<()>,
+    longest: Duration,
+) -> bool {
+    let is_over: bool = first_look.recv_timeout(longest).is_ok();
+    if !is_over {
+        tracing::warn!(?longest, "the window opens before the first look is over");
+    }
+    return is_over;
+}
 
 /// Tells the window that readings are waiting for it.
 fn take_readings(window: App) {
@@ -160,6 +196,7 @@ type PlaceOfTheWindow = Arc<OnceLock<slint::Weak<App>>>;
 /// ```
 fn start_reading(
     sender: Sender<Moment>,
+    has_looked: Sender<()>,
     window: PlaceOfTheWindow,
 ) -> std::io::Result<()> {
     // `Builder` is `thread::spawn` with a name, which a debugger and `top` show.
@@ -171,6 +208,8 @@ fn start_reading(
                 if sender.send(moment).is_err() {
                     return;
                 }
+                // Only the first look is waited for. After it nobody listens, which is no fault.
+                let _ = has_looked.send(());
                 if let Some(weak) = window.get()
                     && weak.upgrade_in_event_loop(take_readings).is_err()
                 {
@@ -205,8 +244,9 @@ pub fn run() -> anyhow::Result<()> {
         .with_writer(std::io::stderr)
         .init();
     let (sender, moments) = channel();
+    let (has_looked, first_look) = channel();
     let place: PlaceOfTheWindow = PlaceOfTheWindow::default();
-    start_reading(sender, Arc::clone(&place))
+    start_reading(sender, has_looked, Arc::clone(&place))
         .context("The thread that reads could not be started")?;
     let card = std::thread::Builder::new()
         .name("open-graphics-card".to_string())
@@ -225,6 +265,8 @@ pub fn run() -> anyhow::Result<()> {
     // From here on the thread calls the window. What it read before is taken right away.
     // `set` fails only when the place is filled already.
     let _ = place.set(app.as_weak());
+    wait_for_the_first_look(&first_look, LONGEST_WAIT);
+    drop(first_look);
     app.global::<Readings>().invoke_take_readings();
     tracing::debug!(after = ?began.elapsed(), "the window is made");
     app.show().context(NO_WINDOW)?;
@@ -236,3 +278,9 @@ pub fn run() -> anyhow::Result<()> {
     shared.borrow_mut().save();
     return Ok(());
 }
+
+/// The controls of this file,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "program_tests.rs"]
+mod tests;

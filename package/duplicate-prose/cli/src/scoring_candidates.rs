@@ -1,7 +1,7 @@
 //! What:
-//!     Searches the stored passage vectors for candidate pairs:
-//!     every passage's nearest neighbours for `score`,
-//!     or only the chosen passages' neighbours for `check`.
+//!     Searches the stored place vectors for candidate pairs:
+//!     every place's nearest neighbours for `score`,
+//!     or only the chosen places' neighbours for `check`.
 //! Why:
 //!     One search rule leaves out same-file and never-compared pairs,
 //!     so both commands deduplicate and judge pairs the same way.
@@ -9,8 +9,8 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // scoringCandidates.ts
-//! export function computeCandidatePairs(index: PassageIndex, threads: number): CandidatePair[]
-//! export function computeCandidatePairsForPassages(index: PassageIndex, chosenPassages: number[], threads: number): CandidatePair[]
+//! export function computeCandidatePairs(index: PlaceIndex, threads: number): CandidatePair[]
+//! export function computeCandidatePairsForPlaces(index: PlaceIndex, chosenPlaces: number[], threads: number): CandidatePair[]
 //! ```
 
 /// Import the vector answer record.
@@ -18,7 +18,7 @@
 ///     `Neighbour` is one answer entry with an index and similarity;
 ///     its siblings are the vector collection and its search error.
 /// Why:
-///     The pair builder reads each neighbour's vector index from this record.
+///     The pair builder reads each neighbour's vector index and similarity from this record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -45,53 +45,62 @@ use std::collections::{
 
 /// Import the pair and index records from the scoring index.
 /// What:
-///     `CandidatePair` names two passage indexes,
-///     and `PassageIndex` holds their paths,
+///     `CandidatePair` names two place indexes,
+///     and `PlaceIndex` holds their paths,
 ///     positions and vector rows;
-///     their siblings are the listed passage and passage position records.
+///     their siblings are the listed place and place position records.
 /// Why:
-///     The search reads only the facts `build_passage_index` prepared.
+///     The search reads only the facts `build_place_index` prepared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { CandidatePair, PassageIndex } from './scoringIndex.ts';
+/// import type { CandidatePair, PlaceIndex } from './scoringIndex.ts';
 /// ```
 use crate::scoring_index::{
     CandidatePair,
-    PassageIndex,
+    PlaceIndex,
 };
-/// Import the named neighbour count.
+/// Import the named neighbour count and similarity floor.
 /// What:
-///     `NEAREST_NEIGHBOURS_PER_PASSAGE` is 5 from the accepted plan;
-///     its siblings are the search thread default and second-model threshold.
+///     `NEAREST_NEIGHBOURS_PER_PLACE` is 10.
+///     `MINIMUM_CANDIDATE_SIMILARITY` is 0.5.
+///     Their siblings are the search thread default and second-model threshold.
 /// Why:
-///     Both searches take exactly the plan's number of nearest neighbours.
+///     Both come from step 2 of "The method for places",
+///     in `doc/planning/finding-prose-that-says-the-same-thing-twice.md`.
+///     That step takes the ten nearest places in other files,
+///     and keeps only those with a similarity of 0.5 or more.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { NEAREST_NEIGHBOURS_PER_PASSAGE } from './scoring_settings.ts';
+/// import { MINIMUM_CANDIDATE_SIMILARITY, NEAREST_NEIGHBOURS_PER_PLACE } from './scoring_settings.ts';
 /// ```
-use crate::scoring_settings::NEAREST_NEIGHBOURS_PER_PASSAGE;
+use crate::scoring_settings::{
+    MINIMUM_CANDIDATE_SIMILARITY,
+    NEAREST_NEIGHBOURS_PER_PLACE,
+};
 
 /// What:
 ///     Runs the nearest neighbour search and returns each unordered candidate pair once.
 /// Why:
-///     Same-file passages and configured never-compared pairs are left out by the search rule,
-///     while equal-text passages in different files remain candidates to get their score of 1.
+///     Same-file places and configured never-compared pairs are left out by the search rule,
+///     while equal-text places in different files remain candidates to get their score of 1.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function computeCandidatePairs(index: PassageIndex, threads: number): CandidatePair[]
+/// function computeCandidatePairs(index: PlaceIndex, threads: number): CandidatePair[]
 /// ```
 pub(crate) fn compute_candidate_pairs(
-    index: &PassageIndex,
+    index: &PlaceIndex,
     threads: usize,
 ) -> Result<Vec<CandidatePair>, String> {
     // `comparison_rule` builds the same-file and forbidden-pair check the chosen search uses.
     let rule = comparison_rule(index);
+    // `nearest_all` answers the ten nearest other vectors per row with an index and similarity each,
+    // and does not drop low similarities itself; the similarity floor is applied below.
     let answers = index
         .vectors
-        .nearest_all(NEAREST_NEIGHBOURS_PER_PASSAGE, rule, threads)
+        .nearest_all(NEAREST_NEIGHBOURS_PER_PLACE, rule, threads)
         .map_err(|error| {
             return format!(
                 "nearest neighbour search failed: {error}; check the --threads value and the stored vectors, then run duplicate-prose score again"
@@ -107,39 +116,41 @@ pub(crate) fn compute_candidate_pairs(
 }
 
 /// What:
-///     Runs the nearest neighbour search only for chosen passages.
+///     Runs the nearest neighbour search only for chosen places.
 /// Why:
-///     A check of a change scores pairs with a touched passage and never compares two untouched passages.
+///     A check of a change scores pairs with a touched place and never compares two untouched places.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function computeCandidatePairsForPassages(index: PassageIndex, chosenPassages: number[], threads: number): CandidatePair[]
+/// function computeCandidatePairsForPlaces(index: PlaceIndex, chosenPlaces: number[], threads: number): CandidatePair[]
 /// ```
-pub(crate) fn compute_candidate_pairs_for_passages(
-    index: &PassageIndex,
-    chosen_passages: &[usize],
+pub(crate) fn compute_candidate_pairs_for_places(
+    index: &PlaceIndex,
+    chosen_places: &[usize],
     threads: usize,
 ) -> Result<Vec<CandidatePair>, String> {
-    if chosen_passages.is_empty() {
+    if chosen_places.is_empty() {
         return Ok(Vec::new());
     }
-    // `vec![usize::MAX; ...]` maps every passage index to the vector row that holds its bytes.
-    let mut row_of_passage: Vec<usize> = vec![usize::MAX; index.positions.len()];
-    for (row, passage) in index.vector_to_passage.iter().enumerate() {
-        row_of_passage[*passage] = row;
+    // `vec![usize::MAX; ...]` maps every place index to the vector row that holds its bytes.
+    let mut row_of_place: Vec<usize> = vec![usize::MAX; index.positions.len()];
+    for (row, place) in index.vector_to_place.iter().enumerate() {
+        row_of_place[*place] = row;
     }
-    // `map` turns each chosen passage index into the vector row the search must query.
-    let queries: Vec<usize> = chosen_passages
+    // `map` turns each chosen place index into the vector row the search must query.
+    let queries: Vec<usize> = chosen_places
         .iter()
-        .map(|passage| return row_of_passage[*passage])
+        .map(|place| return row_of_place[*place])
         .collect();
     // `comparison_rule` keeps same-file and configured never-compared pairs out of the answer.
     let rule = comparison_rule(index);
+    // `nearest_chosen` answers the ten nearest other vectors per query with an index and similarity each,
+    // and the similarity floor is applied below while turning answers into pairs.
     let answers = index
         .vectors
         .nearest_chosen(
             queries.as_slice(),
-            NEAREST_NEIGHBOURS_PER_PASSAGE,
+            NEAREST_NEIGHBOURS_PER_PLACE,
             rule,
             threads,
         )
@@ -156,15 +167,15 @@ pub(crate) fn compute_candidate_pairs_for_passages(
 }
 
 /// What:
-///     Builds the rule that allows comparing passages only across files that the settings permit.
+///     Builds the rule that allows comparing places only across files that the settings permit.
 /// Why:
-///     Both the all-passage search and the chosen-passage search skip the same forbidden pairs.
+///     Both the all-place search and the chosen-place search skip the same forbidden pairs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function comparisonRule(index: PassageIndex): (queryVector: number, candidateVector: number) => boolean
+/// function comparisonRule(index: PlaceIndex): (queryVector: number, candidateVector: number) => boolean
 /// ```
-fn comparison_rule(index: &PassageIndex) -> impl Fn(usize, usize) -> bool + Sync + '_ {
+fn comparison_rule(index: &PlaceIndex) -> impl Fn(usize, usize) -> bool + Sync + '_ {
     // `HashMap::new()` maps each path name to its id so settings pairs can be resolved.
     let mut path_ids: HashMap<&str, usize> = HashMap::new();
     for (path_id, path) in index.paths.iter().enumerate() {
@@ -187,14 +198,14 @@ fn comparison_rule(index: &PassageIndex) -> impl Fn(usize, usize) -> bool + Sync
         forbidden.insert(ordered);
     }
     let positions = &index.positions;
-    let vector_to_passage = &index.vector_to_passage;
+    let vector_to_place = &index.vector_to_place;
     // The closure borrows the path facts,
     // owns the forbidden set and runs on the search's worker threads.
     return move |query_vector: usize, candidate_vector: usize| -> bool {
-        let query_passage: usize = vector_to_passage[query_vector];
-        let candidate_passage: usize = vector_to_passage[candidate_vector];
-        let query_path: usize = positions[query_passage].path_id;
-        let candidate_path: usize = positions[candidate_passage].path_id;
+        let query_place: usize = vector_to_place[query_vector];
+        let candidate_place: usize = vector_to_place[candidate_vector];
+        let query_path: usize = positions[query_place].path_id;
+        let candidate_path: usize = positions[candidate_place].path_id;
         if query_path == candidate_path {
             return false;
         }
@@ -208,32 +219,39 @@ fn comparison_rule(index: &PassageIndex) -> impl Fn(usize, usize) -> bool + Sync
 }
 
 /// What:
-///     Turns directed nearest-neighbour answers into sorted unordered passage pairs.
+///     Turns directed nearest-neighbour answers into sorted unordered place pairs,
+///     keeping only answers whose similarity reaches the named floor.
 /// Why:
 ///     Worked from either direction,
-///     a pair must be counted and scored once.
+///     a pair must be counted and scored once,
+///     and the search library returns its nearest neighbours regardless of how low their similarity is,
+///     so the floor is checked here where each answer's similarity is in view.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function candidatePairsFromAnswers(index: PassageIndex, queries: number[], answers: Neighbour[][]): CandidatePair[]
+/// function candidatePairsFromAnswers(index: PlaceIndex, queries: number[], answers: Neighbour[][]): CandidatePair[]
 /// ```
 fn candidate_pairs_from_answers(
-    index: &PassageIndex,
+    index: &PlaceIndex,
     queries: &[usize],
     answers: &[Vec<Neighbour>],
 ) -> Vec<CandidatePair> {
-    let vector_to_passage = &index.vector_to_passage;
+    let vector_to_place = &index.vector_to_place;
     // `Vec::new()` collects every directed answer pair before sorting removes duplicates.
     let mut pairs: Vec<CandidatePair> = Vec::new();
     for (query_position, neighbours) in answers.iter().enumerate() {
         let query_vector: usize = queries[query_position];
-        let query_passage: usize = vector_to_passage[query_vector];
+        let query_place: usize = vector_to_place[query_vector];
         for neighbour in neighbours {
-            let candidate_passage: usize = vector_to_passage[neighbour.index];
-            let (first, second): (usize, usize) = if query_passage < candidate_passage {
-                (query_passage, candidate_passage)
+            let similarity: f32 = neighbour.similarity;
+            if similarity < MINIMUM_CANDIDATE_SIMILARITY {
+                continue;
+            }
+            let candidate_place: usize = vector_to_place[neighbour.index];
+            let (first, second): (usize, usize) = if query_place < candidate_place {
+                (query_place, candidate_place)
             } else {
-                (candidate_passage, query_passage)
+                (candidate_place, query_place)
             };
             pairs.push(CandidatePair {
                 first,
@@ -245,3 +263,16 @@ fn candidate_pairs_from_answers(
     pairs.dedup();
     return pairs;
 }
+
+/// What:
+///     The unit controls of candidate selection that need no files or server.
+/// Why:
+///     They pin the named neighbour count and similarity floor through the real search.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // scoring-candidates.test.ts
+/// ```
+#[cfg(test)]
+#[path = "scoring_candidates_tests.rs"]
+mod tests;

@@ -34,6 +34,24 @@ use std::sync::mpsc::{
 /// ```
 use std::time::Instant;
 
+/// Import the rerank model names and instructions that name the three score steps.
+/// What:
+///     `RERANK_LITE_MODEL` and `RERANK_INSTRUCTED_MODEL` name the models,
+///     and both instructions name steps 3 to 5;
+///     their siblings are the request limits.
+/// Why:
+///     Each answer is counted under its own step in the summary spent totals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RERANK_INSTRUCTION_ONCE, RERANK_INSTRUCTION_SAYS, RERANK_INSTRUCTED_MODEL, RERANK_LITE_MODEL } from './rerankApi.ts';
+/// ```
+use crate::rerank_api::{
+    RERANK_INSTRUCTED_MODEL,
+    RERANK_INSTRUCTION_ONCE,
+    RERANK_INSTRUCTION_SAYS,
+    RERANK_LITE_MODEL,
+};
 /// Import the stored answer and score row types.
 /// What:
 ///     `RerankAnswerRecord` carries one paid request's scores and cost,
@@ -127,13 +145,51 @@ pub(crate) struct StoreMessage {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RunTotals = { tokens: number; usDollars: number };
+/// type RunTotals = { tokens: number; usDollars: number; stepTokens: [number, number, number]; stepUsDollars: [number, number, number] };
 /// ```
 pub(crate) struct RunTotals {
     /// Total tokens all paid rerank requests reported.
     pub tokens: u64,
     /// Total US dollars all paid rerank requests cost.
     pub us_dollars: f64,
+    /// Tokens of each of the three score steps in step order.
+    pub step_tokens: [u64; 3],
+    /// US dollars of each of the three score steps in step order.
+    pub step_us_dollars: [f64; 3],
+}
+
+/// What:
+///     Names which of the three score steps one answer belongs to.
+/// Why:
+///     The real run summary names each step with its own tokens and dollars.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stepOf(model: string, instruction: string): number | undefined {
+///   if (model === RERANK_LITE_MODEL && instruction === RERANK_INSTRUCTION_ONCE) return 0;
+///   if (model === RERANK_INSTRUCTED_MODEL && instruction === RERANK_INSTRUCTION_ONCE) return 1;
+///   if (model === RERANK_LITE_MODEL && instruction === RERANK_INSTRUCTION_SAYS) return 2;
+///   return undefined;
+/// }
+/// ```
+fn step_of(
+    model: &str,
+    instruction: &str,
+) -> Option<usize> {
+    if model == RERANK_LITE_MODEL && instruction == RERANK_INSTRUCTION_ONCE {
+        // `Some(0)` names the first score step in this crate.
+        return Some(0);
+    }
+    if model == RERANK_INSTRUCTED_MODEL && instruction == RERANK_INSTRUCTION_ONCE {
+        // `Some(1)` names the second score step in this crate.
+        return Some(1);
+    }
+    if model == RERANK_LITE_MODEL && instruction == RERANK_INSTRUCTION_SAYS {
+        // `Some(2)` names the statement score step in this crate.
+        return Some(2);
+    }
+    // `None` says this answer is from another command or an older key.
+    return None;
 }
 
 /// What:
@@ -154,6 +210,8 @@ pub(crate) fn writer_loop(
     let mut totals: RunTotals = RunTotals {
         tokens: 0,
         us_dollars: 0.0,
+        step_tokens: [0u64; 3],
+        step_us_dollars: [0.0f64; 3],
     };
     loop {
         let first: StoreMessage = match receiver.recv() {
@@ -211,6 +269,10 @@ pub(crate) fn writer_loop(
         for answer in answers.iter() {
             totals.tokens = totals.tokens.saturating_add(answer.tokens);
             totals.us_dollars += answer.us_dollars;
+            if let Some(step) = step_of(answer.model, answer.instruction) {
+                totals.step_tokens[step] = totals.step_tokens[step].saturating_add(answer.tokens);
+                totals.step_us_dollars[step] += answer.us_dollars;
+            }
         }
         store.record_rerank_batch(answers.as_slice(), free_scores.as_slice())?;
         for barrier in barriers {

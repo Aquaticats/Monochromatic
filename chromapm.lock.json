@@ -807,7 +807,7 @@
     },
     "cargo:monochromatic-duplicate-prose": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.1.0-alpha.1",
+      "version": "0.1.0-alpha.2",
       "route": "archive",
       "bins": [
         "duplicate-prose"
@@ -821,12 +821,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-duplicate-prose-v0.1.0-alpha.1/monochromatic-duplicate-prose-0.1.0-alpha.1-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "40ac85cfd1b5fb5146a1cb12f01c7b98836e5e8aa4c2acfe4dfee982cf702544"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-duplicate-prose-v0.1.0-alpha.2/monochromatic-duplicate-prose-0.1.0-alpha.2-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "0ac2fe010f33425a139345db58e833292495f1213f0b8c77f729f4f2a870b259"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-duplicate-prose-v0.1.0-alpha.1/monochromatic-duplicate-prose-0.1.0-alpha.1-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "52973496cba61def972ad5d17d5bd8c5dd35f3b9f57595185655f318e890831e"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-duplicate-prose-v0.1.0-alpha.2/monochromatic-duplicate-prose-0.1.0-alpha.2-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "0e716826abf60b76102fd785adf2c876f07fae6d4069535c2e2234e0859b6f89"
         }
       }
     },
@@ -1843,5 +1843,5 @@
       }
     }
   },
-  "digest": "sha256:865eab04d51e1f9d07454d06772bb60a442443603f1fc42e077c7798806a2791"
+  "digest": "sha256:c36cd9a2567f6620a42839fb7314365d5f346ecfca24d19cdab836f22df10c40"
 }

@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-27T00:15:00-05:00.
+as of 2026-12-27T00:58:43-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -92,13 +92,10 @@ Being worked on:
   21 inspections of `ide/app` use a container or a window,
   and none can go into a job as it is
   ([what each did, and what to try next][inspections-that-can-run-in-the-push-checks]).
-  The guard inspections among them started again on every computer on 2026-12-26,
-  but their cases name lines the source no longer has;
-  the test that keeps the list runs on every push,
-  and all but five cases are mended on `main`.
-  `fix/ide-app-a-test-whose-child-runs-nothing-is-red` mends those five,
-  whose tests ran nothing
-  (see "Tests that pass without testing").
+  The guard inspections among them find every safeguard again since 2026-12-27,
+  and a test on every push keeps it so;
+  no job runs the inspections themselves,
+  and where they belong is the next question.
 - **The Android unit tests' leg** takes 12 to 14 minutes
   ([where the time goes, and what would shorten it](../planning/where-the-android-unit-tests-leg-spends-its-time.md)):
   the player's session keeps the Rust parts of the build cacheable between runs,
@@ -123,11 +120,16 @@ Being worked on:
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **The one list of GitHub runs that every agent waits on** stood still for two hours on 2026-12-26,
-  because the program that writes it lay in a scratch folder and expired.
-  It runs again;
-  `feat/pi-shared-subagent-driver-one-command-asks-github-for-every-agent`
-  gives it a home in `package/pi-shared/subagent-driver`.
+- **Two tests turn `main` red now and then**:
+  - the speed test of one very long line in `forbidden-strings/cli` (`scanning_one_very_long_line_is_linear`)
+    measured 9.7 and 8.4 times the time for four times the input in run 52061703067,
+    above its limit of 8,
+    and its cause is not known;
+    `fix/forbidden-strings-cli-the-long-line-speed-test-judges-the-scan-alone` looks for it;
+  - a test of `async-prompt/cli` (`empty_fresh_results_clear_the_folders_kept_values`)
+    asks whether the worker is gone as soon as the worker has removed its folder,
+    which the worker does before it ends;
+    the Git session has it.
 
 ## Main is red and does not say why
 
@@ -474,8 +476,8 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   their file had been split,
   the name was the old one,
   and a test program that finds no such test ends well.
-  `fix/ide-app-a-test-whose-child-runs-nothing-is-red`
-  gives them their names back and lets `run_child` ask for a sign that the test ran;
+  They have their names back on `main` since 2026-12-27,
+  and `run_child` asks for a sign that the test ran;
   all fifteen ran and passed in run 52059530011.
   Other places that start themselves this way were looked at on 2026-12-27:
   - in the packages of the Git session,

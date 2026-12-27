@@ -174,3 +174,54 @@ fn a_generated_path_line_without_whole_file_is_refused() {
     assert!(error.contains(COMMAND));
     assert!(error.contains("no boolean wholeFile"));
 }
+
+/// What:
+///     Checks a repository without a `file-enforcer` configuration has no generated paths.
+/// Why:
+///     `duplicate-prose` must work there,
+///     and the line is what `file-enforcer outputs` really prints in such a folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('without a configuration nothing is generated', () => { ... });
+/// ```
+#[test]
+fn without_a_configuration_nothing_is_generated() {
+    let paths: BTreeSet<String> = paths_of_a_failed_run(
+        r#"{"schemaVersion":1,"sequence":0,"type":"error","code":"config-missing","message":"no file-enforcer.config.jsonc in /shop or any directory above it","hint":"run from inside the repository or pass --config"}"#,
+        "",
+        "exit status: 2",
+    )
+    .expect("a missing configuration is no failure");
+    assert!(paths.is_empty());
+}
+
+/// What:
+///     Checks every other failure stops the run and names the reason,
+///     from the error line first and from standard error otherwise.
+/// Why:
+///     The scan must not go on without the list,
+///     and the person needs the reason to repair it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('another failure names its reason', () => { ... });
+/// ```
+#[test]
+fn another_failure_names_its_reason() {
+    let line: &str =
+        r#"{"type":"error","code":"config-invalid","message":"rule two has no output"}"#;
+    // Each case holds standard output, standard error and the reason the message must name.
+    let cases: [(&str, &str, &str); 3] = [
+        (line, "a log line", "rule two has no output"),
+        ("not json", "the disk is full", "the disk is full"),
+        ("", "", "it gave no reason"),
+    ];
+    for (stdout, stderr, reason) in cases {
+        let error: String =
+            paths_of_a_failed_run(stdout, stderr, "exit status: 2").expect_err("the run must stop");
+        assert!(error.contains(COMMAND), "{error}");
+        assert!(error.contains("exit status: 2"), "{error}");
+        assert!(error.contains(reason), "{error}");
+    }
+}
