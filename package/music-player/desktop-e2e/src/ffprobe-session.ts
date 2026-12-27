@@ -19,64 +19,38 @@
 
 import {
   mkdir,
-  readFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
-import {
-  chordKeys,
-  focusIs,
-  tapKey,
-} from './actions.ts';
 import { runCommand, } from './command.ts';
+import { type RunContext, } from './context.ts';
+import { expect, } from './errors.ts';
+import { dialogSaysReading, } from './ffprobe-dialog-reading.ts';
 import {
-  isMenuClosed,
-} from './conditions.ts';
+  showOrdinaryFileDetails,
+  showRefusedFileDetails,
+} from './ffprobe-session-details.ts';
 import {
-  type RunContext,
-  startContextSession,
-} from './context.ts';
+  endStandInIfAlive,
+  recordedExitCode,
+  runningStandInPid,
+} from './ffprobe-session-end.ts';
+import { startFfprobeSession, } from './ffprobe-session-steps.ts';
 import {
-  expect,
-} from './errors.ts';
-import {
-  APP_EXIT_STATUS_ENV,
-  APP_EXIT_STATUS_FILE,
   APP_WRAPPER_FILE,
   buildFfprobeLibrary,
-  dialogSaysReading,
   ORDINARY_FILE_NAME,
-  processIsAlive,
-  STAND_IN_PID_ENV,
-  STAND_IN_PID_FILE,
-  standInPidFrom,
-  waitForStandInPid,
   writeExitStatusWrapper,
   writeFfprobeStandIn,
 } from './ffprobe-stand-in.ts';
-import { pathExists, } from './files.ts';
-import { WIDE_WINDOW, } from './layout.ts';
 import { waitForPidGone, } from './music-folder-cache-probes.ts';
-import {
-  countLogLines,
-  waitForLogLines,
-} from './music-folder-cache-waits-on-the-app-log.ts';
-import { pollUntilDeadline, } from './poll.ts';
-import {
-  press,
-} from './press.ts';
 import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
-import type { Session, } from './session.ts';
 import {
   EFFECT_SETTLE_MS,
-  SESSION_READY_MS,
-  STATE_POLL_MS,
-  STATE_TIMEOUT_MS,
   STOP_POLL,
 } from './timing.ts';
-import type { UiState, } from './ui-state.ts';
 
 /**
  Label of the session whose app quits with Ctrl+Q.
@@ -107,424 +81,6 @@ const QUIT_STATUS_FILE = 'ffprobe-quit-app-exit-status';
  File the killed session's wrapper writes the app's exit code into.
  */
 const KILL_STATUS_FILE = 'ffprobe-kill-app-exit-status';
-
-/**
- Condition: the wide layout shows the player page with its first folder.
-
- @param state - a state of the app
-
- @returns whether a folder is shown and the layout is unfolded
-
- @example
- ```ts
- isUnfoldedWithFolder(state,);
- ```
- */
-function isUnfoldedWithFolder(state: UiState,): boolean {
-  return (state.folder !== '') && state.unfolded;
-}
-
-/**
- Condition: the track menu is open with its first row highlighted.
-
- @param state - a state of the app
-
- @returns whether the menu is open and its ring is on the first row
-
- @example
- ```ts
- menuHasFirstRow(state,);
- ```
- */
-function menuHasFirstRow(state: UiState,): boolean {
-  return state.menu_open && (state.menu_ring === 0);
-}
-
-/**
- Names the file in the ring.
-
- @param state - a state of the app
-
- @returns the title of the row under the ring
-
- @example
- ```ts
- ringTitleOf(state); // '01 refused'
- ```
- */
-function ringTitleOf(state: UiState,): string {
-  return state.ring_track_title;
-}
-
-/**
- Writes the stand-in, the wrapper and the two-track library, and starts one session on them.
-
- @param context - the run's context
-
- @param label - names the session and its scratch configuration
-
- @param library - folder with the refused and ordinary tracks
-
- @param pidFile - file the stand-in writes its process id into
-
- @param statusFile - file the wrapper writes the app's exit code into
-
- @param wrapperPath - wrapper placed before the app binary
-
- @returns the running session with its app process looked up
-
- @throws CheckFailureError when the session never shows the player page or the app process is not found
-
- @example
- ```ts
- await using session = await startFfprobeSession({ context, label: 'ffprobe-quit', library, pidFile, statusFile, wrapperPath, },);
- ```
- */
-async function startFfprobeSession(
-  {
-    context,
-    label,
-    library,
-    pidFile,
-    statusFile,
-    wrapperPath,
-  }: {
-    readonly context: RunContext;
-    readonly label: string;
-    readonly library: string;
-    readonly pidFile: string;
-    readonly statusFile: string;
-    readonly wrapperPath: string;
-  },
-): Promise<Session> {
-  /**
-   The running session.
-   */
-  const session = await startContextSession({
-    context,
-    options: {
-      ...WIDE_WINDOW,
-      scheme: 'dark',
-      accent: '3B82F6',
-      library,
-      label,
-      extraEnv: {
-        [STAND_IN_PID_ENV]: pidFile,
-        [APP_EXIT_STATUS_ENV]: statusFile,
-      },
-      appPrefix: [wrapperPath,],
-    },
-  },);
-  await session.waitState({
-    predicate: isUnfoldedWithFolder,
-    what: `the unfolded player page with its first folder of ${label}`,
-    timeoutMs: SESSION_READY_MS,
-  },);
-  /**
-   Process id of the app, or empty when none was found.
-   */
-  const pid = await session.findAppPid();
-  expect({
-    condition: pid !== '',
-    message: `no process of the app was found for ${label}`,
-  },);
-  return session;
-}
-
-/**
- Puts the keyboard on the track list, unless it is there already.
-
- @param session - the running session
-
- @example
- ```ts
- await focusTrackList(session,);
- ```
- */
-async function focusTrackList(session: Session,): Promise<void> {
-  if ((await session.last()).focus === 'track-list')
-    return;
-  await press({
-    session,
-    act: chordKeys({
-      mods: ['alt',],
-      key: '2',
-    },),
-    until: focusIs('track-list',),
-    what: 'focus on the track list',
-  },);
-}
-
-/**
- Waits until the ring is on a row whose title contains a text.
-
- @param session - the running session
-
- @param text - text the row title must contain
-
- @param what - words for the timeout message
-
- @throws CheckFailureError when no row with that title gets the ring in time
-
- @example
- ```ts
- await waitForRingTitle({ session, text: 'refused', what: 'Home selecting the refused file', },);
- ```
- */
-async function waitForRingTitle(
-  {
-    session,
-    text,
-    what,
-  }: {
-    readonly session: Session;
-    readonly text: string;
-    readonly what: string;
-  },
-): Promise<void> {
-  /**
-   Whether a row with that title got the ring in time.
-   */
-  const there = await pollUntilDeadline({
-    timeoutMs: STATE_TIMEOUT_MS,
-    intervalMs: STATE_POLL_MS,
-    check: async function ringHasText(): Promise<boolean> {
-      return ringTitleOf(await session.last(),).includes(text,);
-    },
-  },);
-  expect({
-    condition: there,
-    message: `${what}: the ring is on "${ringTitleOf(await session.last(),)}", not a row titled like "${text}"`,
-  },);
-}
-
-/**
- Opens the track menu with its first row highlighted.
-
- @param session - the running session
-
- @example
- ```ts
- await openTrackMenu(session,);
- ```
- */
-async function openTrackMenu(session: Session,): Promise<void> {
-  await press({
-    session,
-    act: chordKeys({
-      mods: ['alt',],
-      key: 'enter',
-    },),
-    until: menuHasFirstRow,
-    what: 'the track menu with its first row highlighted',
-  },);
-}
-
-/**
- Chooses File details from the open track menu.
-
- @param session - the running session
-
- @example
- ```ts
- await chooseFileDetails(session,);
- ```
- */
-async function chooseFileDetails(session: Session,): Promise<void> {
-  await press({
-    session,
-    act: tapKey('d',),
-    until: isMenuClosed,
-    what: 'the menu closing after D opens File details',
-  },);
-}
-
-/**
- Selects the refused track from the unfocused track list and opens its File details.
-
- @param session - the running session
-
- @throws CheckFailureError when the menu does not close or the reading line never appears
-
- @example
- ```ts
- await showRefusedFileDetails(session,);
- ```
- */
-async function showRefusedFileDetails(session: Session,): Promise<void> {
-  await focusTrackList(session,);
-  await session.tap('home',);
-  await waitForRingTitle({
-    session,
-    text: 'refused',
-    what: 'Home selecting the refused file',
-  },);
-  await openTrackMenu(session,);
-  await chooseFileDetails(session,);
-  /**
-   Whether the app logged the reading line in time.
-   */
-  const reading = await waitForLogLines({
-    session,
-    text: 'file details reading',
-    atLeast: 1,
-    timeoutMs: STATE_TIMEOUT_MS,
-  },);
-  expect({
-    condition: reading,
-    message: 'File details of the refused file never entered the reading state',
-  },);
-}
-
-/**
- Selects the ordinary track, opens its File details, and checks that it shows without entering the reading state.
-
- @param session - the running session
-
- @returns how many reading lines the session had before and after
-
- @throws CheckFailureError when the dialog never shows or enters the reading state
-
- @example
- ```ts
- await showOrdinaryFileDetails(session,);
- ```
- */
-async function showOrdinaryFileDetails(session: Session,): Promise<number> {
-  await session.tap('escape',);
-  await wait(EFFECT_SETTLE_MS,);
-  await focusTrackList(session,);
-  /**
-   State after the refused dialog closed.
-   */
-  const afterEscape = await session.last();
-  if (!afterEscape.ring_track_title.includes('ordinary',)) {
-    if (!afterEscape.ring_track_title.includes('refused',)) {
-      await session.tap('home',);
-      await waitForRingTitle({
-        session,
-        text: 'refused',
-        what: 'Home selecting the refused file again',
-      },);
-    }
-    await session.tap('down',);
-    await waitForRingTitle({
-      session,
-      text: 'ordinary',
-      what: 'Down selecting the ordinary file',
-    },);
-  }
-  await openTrackMenu(session,);
-  /**
-   How many lines of each kind the session logged before the ordinary file's menu choice.
-   */
-  const before = {
-    reading: await countLogLines({
-      session,
-      text: 'file details reading',
-    },),
-    shown: await countLogLines({
-      session,
-      text: 'file details shown',
-    },),
-  };
-  await chooseFileDetails(session,);
-  /**
-   Whether the ordinary file's facts arrived in time.
-   */
-  const shown = await waitForLogLines({
-    session,
-    text: 'file details shown',
-    atLeast: before.shown + 1,
-    timeoutMs: STATE_TIMEOUT_MS,
-  },);
-  expect({
-    condition: shown,
-    message: 'File details of the ordinary file did not show its facts',
-  },);
-  /**
-   How many reading lines the session has now.
-   */
-  const readingAfter = await countLogLines({
-    session,
-    text: 'file details reading',
-  },);
-  expect({
-    condition: readingAfter === before.reading,
-    message: `File details of the ordinary file entered the reading state instead of showing at once (${before.reading} reading lines before, ${readingAfter} after)`,
-  },);
-  return before.reading;
-}
-
-/**
- Reads the app's exit code recorded by the wrapper.
-
- @param statusFile - file the wrapper writes into
-
- @returns the exit code text, or the empty string when the file did not appear in time
-
- @example
- ```ts
- await recordedExitCode({ statusFile: '/work/run/ffprobe-app-exit-status', },);
- ```
- */
-async function recordedExitCode(
-  {
-    statusFile,
-  }: {
-    readonly statusFile: string;
-  },
-): Promise<string> {
-  /**
-   Whether the status file appeared in time.
-   */
-  const appeared = await pollUntilDeadline({
-    timeoutMs: STATE_TIMEOUT_MS,
-    intervalMs: STATE_POLL_MS,
-    check: async function statusWritten(): Promise<boolean> {
-      return await pathExists(statusFile,);
-    },
-  },);
-  if (!appeared)
-    return '';
-  return (await readFile(
-    statusFile,
-    'utf8',
-  )).trim();
-}
-
-/**
- Ends the stand-in when a check failed before the app could end it.
-
- @param pidFile - file the stand-in writes its process id into
-
- @example
- ```ts
- await endStandInIfAlive({ pidFile: '/work/run/ffprobe-stand-in-pid', },);
- ```
- */
-async function endStandInIfAlive(
-  {
-    pidFile,
-  }: {
-    readonly pidFile: string;
-  },
-): Promise<void> {
-  /**
-   The stand-in's process id, or empty when none was written.
-   */
-  const pid = await standInPidFrom({ pidFile, },);
-  if ((pid === '') || !(await processIsAlive({ pid, },)))
-    return;
-  await runCommand({
-    command: 'kill',
-    args: [
-      '-s',
-      'SIGKILL',
-      pid,
-    ],
-  },);
-}
 
 /**
  Runs the ffprobe session from start to the end of both sessions.
@@ -611,10 +167,9 @@ export async function runFfprobeSession(context: RunContext,): Promise<void> {
           /**
            Process id of the running stand-in.
            */
-          const pid = await waitForStandInPid({ pidFile: quitPidFile, },);
-          expect({
-            condition: await processIsAlive({ pid, },),
-            message: `the stand-in ffprobe ${pid} wrote its process id but is not running`,
+          const pid = await runningStandInPid({
+            pidFile: quitPidFile,
+            when: 'after the refused file entered the reading state',
           },);
           /**
            Screenshot of the open File details dialog.
@@ -645,10 +200,9 @@ export async function runFfprobeSession(context: RunContext,): Promise<void> {
           /**
            Process id of the running stand-in.
            */
-          const pid = await waitForStandInPid({ pidFile: quitPidFile, },);
-          expect({
-            condition: await processIsAlive({ pid, },),
-            message: `the stand-in ffprobe ${pid} is not running before Ctrl+Q`,
+          const pid = await runningStandInPid({
+            pidFile: quitPidFile,
+            when: 'before Ctrl+Q',
           },);
           await session.tap('escape',);
           await wait(EFFECT_SETTLE_MS,);
@@ -704,10 +258,9 @@ export async function runFfprobeSession(context: RunContext,): Promise<void> {
           /**
            Process id of the running stand-in.
            */
-          const pid = await waitForStandInPid({ pidFile: killPidFile, },);
-          expect({
-            condition: await processIsAlive({ pid, },),
-            message: `the stand-in ffprobe ${pid} is not running before SIGKILL`,
+          const pid = await runningStandInPid({
+            pidFile: killPidFile,
+            when: 'before SIGKILL',
           },);
           /**
            Process id of the app.
