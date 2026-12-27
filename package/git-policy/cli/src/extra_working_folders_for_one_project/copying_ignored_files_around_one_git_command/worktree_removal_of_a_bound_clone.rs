@@ -618,10 +618,10 @@ pub fn the_removal_with(
             _other => false,
         };
         let plan_names_a_head_that_may_be_gone: bool = standing_plan.as_ref().is_some_and(|plan| {
-            matches!(
+            return matches!(
                 plan.head,
                 HeadWord::Requested | HeadWord::Unknown | HeadWord::Gone
-            )
+            );
         });
         if !standing_is_the_plans_unmount || plan_names_a_head_that_may_be_gone {
             let pending: Option<(&str, DatasetGuid)> = match (&at.state, &binding) {
@@ -631,7 +631,9 @@ pub fn the_removal_with(
                         ..
                     },
                     BindingReading::Record(record),
-                ) => record.clone_guid.map(|guid| (clone_dataset.as_str(), guid)),
+                ) => record
+                    .clone_guid
+                    .map(|guid| return (clone_dataset.as_str(), guid)),
                 _other => None,
             };
             let absence: ProvedCloneAbsence = match pending {

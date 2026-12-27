@@ -286,8 +286,10 @@ impl DatasetReader for ScriptedDatasetProbe<'_> {
             .pool
             .identities
             .iter()
-            .map(|(name, _identity)| name.as_str())
-            .filter(|name| name.starts_with(prefix.as_str()) && !name[prefix.len()..].contains('/'))
+            .map(|(name, _identity)| return name.as_str())
+            .filter(|name| {
+                return name.starts_with(prefix.as_str()) && !name[prefix.len()..].contains('/');
+            })
             .collect();
         let index: usize = cursor as usize;
         let Some(name) = children.get(index) else {

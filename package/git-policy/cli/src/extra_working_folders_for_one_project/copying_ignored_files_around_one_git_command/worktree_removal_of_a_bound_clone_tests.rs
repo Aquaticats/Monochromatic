@@ -733,7 +733,7 @@ fn a_pending_removal_whose_head_may_be_gone_and_whose_clone_is_gone_goes_on() {
             RemovalFixture::healthy(&format!("pending-gone-{}", head.word()));
         let mut gone: ScriptedPool = fixture.healthy_pool();
         gone.identities
-            .retain(|(name, _identity)| name.as_str() != CLONE);
+            .retain(|(name, _identity)| return name.as_str() != CLONE);
         let _plan: PathBuf = fixture.plant_a_plan(head, Vec::new());
         let mounts: ScriptedMountTable = nothing_is_mounted();
         let intents: ScriptedIntent = no_intent_asked();
