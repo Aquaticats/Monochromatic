@@ -249,6 +249,26 @@ fn not_mounted_line(
 }
 
 /// What:
+///  Take a plan that witnessed nothing out of effect before the clone's mount goes out.
+/// Why:
+///  One small function is called by whoever holds the slot's claim around the mount request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// takeOutTheStandingPlan(commonDir, record);
+/// ```
+fn take_out_the_standing_plan(
+    common_dir: &Path,
+    record: &BindingRecord,
+) -> Result<(), String> {
+    let Some(clone_guid) = record.clone_guid else {
+        return Ok(());
+    };
+    let _outcome = crate::removing_a_worktree_clone_and_settling_what_it_leaves::cancelling_a_zfs_clone_removal::the_plan_it_leaves::take_out_a_plan_that_witnessed_nothing(common_dir, clone_guid)?;
+    return Ok(());
+}
+
+/// What:
 ///  What a command in the folder of a filled clone whose mount is gone is told.
 /// Why:
 ///  The order is the rule's:
@@ -326,6 +346,15 @@ pub(super) fn standing_at_an_unmounted_clone<S: UnmountedCloneSeams>(
             main,
             Some(live.pid),
             None,
+        ));
+    }
+    if let Err(reason) = take_out_the_standing_plan(common_dir, record) {
+        return Standing::Refused(not_mounted_line(
+            record,
+            slot_path,
+            main,
+            None,
+            Some(reason.as_str()),
         ));
     }
     if let Err(reason) = seams.request_mount_back(common_dir, record, slot_path) {
