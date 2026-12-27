@@ -63,10 +63,11 @@ pub(crate) fn can_start(mut file: File) -> bool {
 pub(crate) fn can_start_held(held: &HeldFile) -> bool {
     let length = held.stamp().map(|stamp| return stamp.size);
     let source = crate::read_ahead::reader_source(held, length);
-    let starts = decode::open_media_source(Box::new(source), Hint::new())
-        .as_deref()
-        .map(has_sound)
-        .unwrap_or(false);
+    let starts =
+        decode::open_media_source_with_held(Box::new(source), Hint::new(), Some(held.clone()))
+            .as_deref()
+            .map(has_sound)
+            .unwrap_or(false);
     return starts;
 }
 

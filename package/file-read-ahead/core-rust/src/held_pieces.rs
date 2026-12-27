@@ -209,6 +209,8 @@ pub(super) struct State {
     pub(super) held_bytes: usize,
     /// Bytes allowed.
     pub(super) room_bytes: usize,
+    /// Bytes the file gets once its first piece opened it.
+    pub(super) full_room_bytes: usize,
     /// Whether to read more than readers ask for.
     pub(super) ahead: bool,
     /// The byte the leading reader reads next.
@@ -571,6 +573,7 @@ impl Shared {
                 runs: RunsOfHeldPieces::new(),
                 held_bytes: 0,
                 room_bytes,
+                full_room_bytes: room_bytes,
                 ahead: true,
                 leading_at: 0,
                 wanted: Vec::new(),

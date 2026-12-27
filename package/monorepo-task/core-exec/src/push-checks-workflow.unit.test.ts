@@ -26,6 +26,7 @@ import {
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
   jobVariableOf,
+  MOST_NAMESPACE_LEGS,
   recordStepNameOf,
   repeatCommandsOf,
   type PushCheck,
@@ -1649,7 +1650,25 @@ await describe({
                 const publisher = LOOPED_TASK_IDS.has(check.id,)
                   ? `steps.tasks.outputs.${check.id}-outcome`
                   : `steps.${check.id}.outcome`;
-                expect(outputs,).toContain(`      ${check.id}-outcome: \${{ ${publisher} }}`,);
+                if ((check.id === 'rust-lint') || (check.id === 'rust-tests')) {
+                  const outcomeLines = outputs.filter(function isOutcomeName(line: string,): boolean {
+                    return line.trim()
+                      .startsWith(`${check.id}-outcome-`,);
+                  },);
+                  expect(outcomeLines,).toHaveLength(MOST_NAMESPACE_LEGS,);
+                  for (let shard = 1; shard <= MOST_NAMESPACE_LEGS; shard += 1) {
+                    expect(outputs,).toContain(
+                      `      ${check.id}-outcome-${String(shard,)}: \${{ matrix.namespace == true && matrix.shard == ${String(shard,)} && ${publisher} || '' }}`,
+                    );
+                  }
+                  expect(outputs.some(function isSingleName(line: string,): boolean {
+                    return line.trim()
+                      .startsWith(`${check.id}-outcome:`,);
+                  },),).toBe(false,);
+                }
+                else {
+                  expect(outputs,).toContain(`      ${check.id}-outcome: \${{ ${publisher} }}`,);
+                }
               }
             }
           },
@@ -2032,7 +2051,7 @@ await describe({
             /**
              The key both cache steps use.
              */
-            const keyLine = `key: nested-compositor-v1-\${{ runner.os }}-\${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}`;
+            const keyLine = `key: nested-compositor-v1-\${{ runner.os }}-\${{ runner.arch }}-\${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}`;
             /**
              The restore step and its lines without indentation.
              */
@@ -2127,7 +2146,10 @@ await describe({
               const last = stepsOf({ job: jobOf({ id, },), },).at(-1,);
               expect(last?.fields.get('run',),).toBe(GATE_RUN,);
               expect(last?.fields.get('if',),).toBe(`\${{ !cancelled() }}`,);
-              expect(last?.fields.get('continue-on-error',),).toBe(NAMESPACE_CACHE_TAG_OF_JOB.has(id,) ? `\${{ matrix.namespace == true }}` : undefined,);
+              const expected = NAMESPACE_CACHE_TAG_OF_JOB.has(id,)
+                ? `\${{ matrix.namespace == true }}`
+                : undefined;
+              expect(last?.fields.get('continue-on-error',),).toBe(expected,);
               /**
                The step's whole text, which holds its environment block.
                */

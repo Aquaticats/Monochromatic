@@ -224,6 +224,8 @@ struct StateSnapshot {
     text_size_folder_name_px: u16,
     /// Size in pixels of the track titles.
     text_size_track_title_px: u16,
+    /// The app's own volume in whole percent (D194).
+    app_volume_percent: u8,
     /// What:
     /// `memory_limit_mb` is the chosen whole-MB memory limit for saved track levels,
     /// or `null` for Automatic.
@@ -317,6 +319,9 @@ pub(crate) fn emit(
             // memoryLimitMb: state.memoryLimitMb,
             // ```
             memory_limit_mb: state.memory_limit_mb,
+            app_volume_percent: state
+                .app_volume_percent
+                .unwrap_or(truepeak_core::app_volume::FULL_APP_VOLUME),
         }
     };
     let line = match serde_json::to_string(&snapshot) {

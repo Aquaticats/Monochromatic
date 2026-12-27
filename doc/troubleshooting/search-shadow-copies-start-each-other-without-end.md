@@ -291,9 +291,10 @@ Recorded 2026-11-30T12:32:14-05:00 (issue 6769).
 
 GNU installs `/usr/bin/egrep` and `/usr/bin/fgrep` as four-line shell scripts
 whose last line is `exec grep -E "$@"` and `exec grep -F "$@"`.
-`exec` keeps the process number and birth identity,
-so the `grep` the script reaches is the very process the arrival marker named,
-and the `grep` on `PATH` is this shadow's own link.
+Running one therefore passes through the `grep` on `PATH`,
+this shadow's own link,
+and reaches the very process the arrival marker named
+([the README's rule for these scripts](../../package/search-shadow/cli/README.md#egrep-and-fgrep-are-scripts-that-run-grep)).
 The marker named no tool,
 so that `grep` shadow could not tell an arrival that reaches another tool from one that reaches the same tool,
 and it stopped:

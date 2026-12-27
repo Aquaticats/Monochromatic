@@ -102,12 +102,23 @@ and both the bare escape byte and the Kitty keyboard protocol form are recognize
 
 ### What this package owns
 
-Pi's `shellPath` setting is unreachable from an extension,
-and its execution and truncation helpers are deliberately not used here.
-This package resolves its own shell (`/bin/bash`,
+Pi's execution and truncation helpers are deliberately not used here.
+This package resolves the shell that Pi's own bash tool would take:
+Pi's `shellPath` setting when it is set,
+with `~` and `file://` expanded as Pi does;
+otherwise the person's `SHELL` when it names an executable;
+otherwise `/bin/bash`,
 then `bash` on `PATH`,
-then `sh`),
-spawns the command detached so cancellation reaches the whole process group,
+then `sh`.
+Bash,
+zsh,
+fish and POSIX shells run the line with `-c`,
+while PowerShell 7 (`pwsh`) runs it with Pi's PowerShell flags:
+`-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command`.
+An agent's own bash tool is not changed;
+only `!` lines this extension takes over use that shell.
+A waiting command returns the same placeholder and produces the same poke in every shell.
+The package spawns the command detached so cancellation reaches the whole process group,
 bounds output in memory while spooling it in full,
 truncates and sanitizes it,
 and escalates from `SIGTERM` to `SIGKILL` after a grace period.
@@ -214,6 +225,10 @@ pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:verify.extension
 
 Unit tests import the built artifact,
 so build before testing.
+The shell tests resolve and run commands through real bash,
+zsh,
+fish and pwsh on `PATH`,
+each under a disposable home.
 
 `verify:extension` imports the built file and calls its factory against the shared fake host of
 `@monochromatic-dev/pi-shared-extension-verification`,

@@ -10,6 +10,7 @@ include = [
   "src/**/*.bash",
   "src/**/*.fish",
   "src/**/*.zsh",
+  "src/**/*.ps1",
   # A `uses/` link only shows which folder uses which; cargo follows links,
   # so without this line the package would hold a copy of the folder behind each one.
   "!src/**/uses/**",

@@ -1765,7 +1765,7 @@ and `FolderPlaceRestore.apply` then restored it (`FolderPlaceRestore.kt:333`).
 The answer waited in the owner while the ingest built,
 installed and fed all million rows.
 
-**Written by Claude**:
+This is **written by Claude**:
 `restoreLastPlace` now starts before the rows are read (`PlaybackService.kt:1630-1633`,
 and the picked-folder path at `PlaybackService.kt:2136`),
 `lastPlaces.awaiting` moves with it,

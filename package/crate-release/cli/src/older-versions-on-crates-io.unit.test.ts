@@ -18,6 +18,7 @@ import {
   parseCrateIndex,
   pinOnYankedVersion,
 } from './older-versions-on-crates-io.ts';
+import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 
 /**
  The registry this package ships.
@@ -27,6 +28,13 @@ const shipped = await loadCrateRegistry({
   readText: async function readText(path) {
     return await readFile(path, 'utf8');
   },
+});
+
+/**
+ The repository snapshot whose pin files name the dependents of the shipped registry.
+ */
+const shippedFiles = await readRepositoryReleaseFiles({
+  root: resolve(import.meta.dirname, '..', '..', '..', '..'),
 });
 
 /**
@@ -52,7 +60,11 @@ await describe({
           name: 'keeps the older versions of forbidden-strings and forbidden-regex alone, as the owner asked',
           fn: async () => {
             const kept = [...shipped.keys()].filter(function stays(crateName) {
-              return !olderVersionsRuleOf({ registry: shipped, crateName }).yanked;
+              return !olderVersionsRuleOf({
+                registry: shipped,
+                crateName,
+                repositoryFiles: shippedFiles,
+              }).yanked;
             });
             expect(kept.toSorted()).toEqual(['forbidden-regex', 'forbidden-strings']);
           },
@@ -61,17 +73,40 @@ await describe({
           name: 'names the crates of the registry that pin the released one, and no manifest that is no released crate',
           fn: async () => {
             const registry = parseCrateRegistry(JSON.stringify({
-              base: { crateDir: 'package/base', scope: 'base', pinFiles: ['package/user/Cargo.toml', 'package/base.fuzz/Cargo.toml'] },
+              base: { crateDir: 'package/base', scope: 'base' },
               user: { crateDir: 'package/user', scope: 'user' },
               stranger: { crateDir: 'package/stranger', scope: 'stranger' },
             }));
-            expect(olderVersionsRuleOf({ registry, crateName: 'base' })).toEqual({ yanked: true, dependents: ['user'] });
+            const repositoryFiles = {
+              filesOf: function filesOf() {
+                return {
+                  pinFiles: ['package/user/Cargo.toml', 'package/base.fuzz/Cargo.toml'],
+                  lockDirectories: [],
+                };
+              },
+            };
+            expect(olderVersionsRuleOf({
+              registry,
+              crateName: 'base',
+              repositoryFiles,
+            })).toEqual({ yanked: true, dependents: ['user'] });
+          },
+        }),
+        it({
+          name: 'refuses to say who builds on a listed crate when nobody read the repository',
+          fn: async () => {
+            expect(function withoutTheRepository() {
+              return olderVersionsRuleOf({
+                registry: shipped,
+                crateName: 'monochromatic-jsonc-edit',
+              });
+            }).toThrow('Nobody read which manifests pin monochromatic-jsonc-edit');
           },
         }),
         it({
           name: 'yanks nothing of a crate the registry does not list, or when no registry is known',
           fn: async () => {
-            for (const rule of [olderVersionsRuleOf({ registry: shipped, crateName: 'serde' }), olderVersionsRuleOf({ crateName: 'serde' })]) {
+            for (const rule of [olderVersionsRuleOf({ registry: shipped, crateName: 'serde', repositoryFiles: shippedFiles }), olderVersionsRuleOf({ crateName: 'serde' })]) {
               expect(rule.yanked).toBe(false);
               expect(rule.yanked ? '' : rule.reason).toContain('does not list the crate');
             }

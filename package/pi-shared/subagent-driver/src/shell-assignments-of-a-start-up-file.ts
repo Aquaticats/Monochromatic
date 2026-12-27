@@ -29,7 +29,7 @@ const CONTINUATION_SAID = 'the line ends with a backslash, which continues it on
  */
 const ASSIGNMENT_PATTERN =
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- reading `NAME=value` from one line needs a pattern; see the comment above.
-  /^\s*(?:export\s+|declare\s+-[a-zA-Z]*x[a-zA-Z]*\s+)?(?<name>[A-Za-z_][A-Za-z0-9_]*)=(?<written>.*)$/u;
+  /^\s*(?:export\s+|(?:declare|typeset)\s+-[a-zA-Z]*x[a-zA-Z]*\s+)?(?<name>[A-Za-z_][A-Za-z0-9_]*)=(?<written>.*)$/u;
 
 /**
  The characters that end an unquoted word in a shell, or that begin a command of their own: a value that holds one of them unquoted

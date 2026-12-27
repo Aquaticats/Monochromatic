@@ -23,6 +23,7 @@ import {
 } from './cachyos-image-labels.ts';
 import { maskGcloudText, } from './masking.ts';
 import { parseGcloudJson, } from './gcloud-answer-json.ts';
+import { sendGcloudWriteUntilItAnswers, } from './gcloud-write-until-it-answers.ts';
 import {
   runGcloud,
   type GcloudProject,
@@ -196,9 +197,10 @@ export async function deleteGcloudStoredImage({
   readonly project: GcloudProject;
 },): Promise<void> {
   /**
-   What `gcloud compute images delete` answered.
+   What `gcloud compute images delete` answered, asked again when Google gave
+   no answer and settled by the images listing at the bound.
    */
-  const answer = await runGcloud({
+  const answer = await sendGcloudWriteUntilItAnswers({
     args: [
       'compute',
       'images',
@@ -207,7 +209,13 @@ export async function deleteGcloudStoredImage({
       '--quiet',
       ...project.projectArgs,
     ],
+    confirmGone: {
+      kind: 'images',
+      name: imageName,
+    },
     deadlineMs,
+    project,
+    what: `deleting Google Cloud image ${imageName}`,
   },);
   if ((!answer.timedOut) && (answer.status === 0))
     return;
@@ -218,10 +226,16 @@ export async function deleteGcloudStoredImage({
     project: project.id,
     text: `${answer.stderr}${answer.stdout}`.trim(),
   },);
+  /**
+   Whether the delete stayed without an answer, so the image may still stand.
+   */
+  const unanswered = (answer.timedOut) || (answer.apiUnanswered === true);
   throw new Error(
     `deleting the Google Cloud image ${imageName} failed: ${
-      answer.timedOut ? 'the gcloud command did not finish before its deadline' : `exited ${String(answer.status,)}`
-    }${(said === '') ? '' : `: ${said}`}`,
+      answer.timedOut
+        ? 'the gcloud command did not finish before its deadline'
+        : ((answer.apiUnanswered === true) ? 'the request got no answer' : `exited ${String(answer.status,)}`)
+    }${(said === '') ? '' : `: ${said}`}${unanswered ? `; the image ${imageName} may still stand` : ''}`,
   );
 }
 

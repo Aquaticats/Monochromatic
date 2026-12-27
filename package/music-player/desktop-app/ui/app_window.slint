@@ -249,6 +249,10 @@ export component AppWindow inherits Window {
     // Whether Auto-play on select is on, and the line under its Settings row; the Rust side keeps both current (D129).
     in property <bool> auto-play-on-select: false;
     in property <string> auto-play-on-select-text: "";
+    // The app's own volume in whole percent, kept in step with the Settings slider (D194).
+    in-out property <int> app-volume-percent: 100;
+    // The percentage as text, written by Rust once.
+    in property <string> app-volume-text: "100%";
     // True while the Settings page should open with the keyboard on its Licenses row, as when Licenses was just closed.
     in-out property <bool> settings-start-on-licenses: false;
     // True while the Settings page should open with the keyboard on its Text size row, as when the Text size page was
@@ -443,6 +447,10 @@ export component AppWindow inherits Window {
     callback settings-back();
     // The Auto-play on select switch row was toggled by a click, Space or Enter; the Rust side flips and saves the setting.
     callback settings-toggle-auto-play();
+    // The Volume slider moved; the Rust side keeps the value, sends it to the engine and shows it at once.
+    callback settings-volume-changed(int);
+    // The Volume drag ended or a key changed it; the Rust side saves the whole percentage.
+    callback settings-volume-committed(int);
     callback settings-unlock-keyring();
     callback settings-invert-changed(bool);
     // A Text size stepper moved by one pixel: the stepper index (0 pane titles, 1 group heading letter, 2 folder names,
@@ -922,6 +930,10 @@ export component AppWindow inherits Window {
         permissions-selected: root.route == 7;
         auto-play-enabled: root.auto-play-on-select;
         auto-play-text: root.auto-play-on-select-text;
+        app-volume-percent <=> root.app-volume-percent;
+        volume-text: root.app-volume-text;
+        volume-changed(value) => { root.settings-volume-changed(value); }
+        volume-committed(value) => { root.settings-volume-committed(value); }
         start-on-licenses <=> root.settings-start-on-licenses;
         start-on-text-size <=> root.settings-start-on-text-size;
         start-on-memory <=> root.settings-start-on-memory;

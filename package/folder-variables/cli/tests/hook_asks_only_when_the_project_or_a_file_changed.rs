@@ -1,6 +1,6 @@
 //! What:
 //! Types cds inside a project,
-//! leaving and entering it again into the three real shells.
+//! leaving and entering it again into the four real shells.
 //! Why:
 //! The hook compares the project's file and the text of both files,
 //! so moving inside a project starts nothing and shows no message again.
@@ -18,17 +18,12 @@ use common::{
     world,
     write_project,
 };
-use folder_variables::shells::Shell;
 
 const ALLOWED: &str = r#"{
   "allowed": [
     { "name": ["HCLOUD_LOCATION"], "value": ["[a-z]{3}[0-9]"], "in": ["~/work/.*"] }
   ]
 }"#;
-
-fn shells() -> [Shell; 3] {
-    return [Shell::Bash, Shell::Zsh, Shell::Fish];
-}
 
 fn starts(log: &PathBuf) -> usize {
     return fs::read_to_string(log)
@@ -38,7 +33,7 @@ fn starts(log: &PathBuf) -> usize {
 
 #[test]
 fn cds_inside_a_project_start_nothing_say_nothing_and_entering_again_says_it_again() {
-    for shell in shells() {
+    for shell in common::shells() {
         let world: World = world(Some(ALLOWED));
         let project: PathBuf = folder(&world, "work/proj");
         let inner: PathBuf = folder(&world, "work/proj/inner");

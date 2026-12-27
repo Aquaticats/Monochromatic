@@ -7168,8 +7168,16 @@ because they hold provider keys in clear and the rules file names both;
 the shell start-up files
 (`~/.bashrc`,
 `~/.bash_profile`,
-`~/.profile`),
+`~/.profile`,
+zsh's `.zshrc`,
+`.zshenv` and `.zprofile` under `ZDOTDIR` or the home folder,
+fish's `config.fish`,
+`conf.d/*.fish` and `fish_variables` under `XDG_CONFIG_HOME` or `~/.config`,
+and PowerShell 7's `profile.ps1` and `Microsoft.PowerShell_profile.ps1` there too),
 because a token exported for a terminal lives there and `sed -n '40,70p' ~/.bashrc` was one leak;
+the reader gives each shell's exported assignment its own quoting and escapes
+or stops the run when it cannot read a credential line exactly,
+and a file that is not there is no source while one that cannot be read stops the run;
 and the driver's own environment's credential-named variables,
 because `environment-without-credentials.ts` takes them out of Pi's environment
 while an ancestor process still holds them,
@@ -9214,19 +9222,15 @@ Two of the 81 unit test files import no built copy
 they run `.ts` stand-ins and the environment launcher itself.
 Until 2026-12-19 the one guard test in
 `package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`
-held this package and the 22 others to declaring a build step on tasks that read that copy.
-The owner's answer of 2026-12-19 called that premise "invalid under our model"
-and chose "Remove guard and build steps (Recommended)";
-the guard and those build steps are removed
-(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
-section "Unit tests read the build,
-and a test task builds nothing").
+held this package and the 22 others to declaring a build step on tasks that read that copy;
+it was removed then,
+with those build steps
+([the owner's answer](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#unit-tests-read-the-build-and-a-test-task-builds-nothing)).
 A test task builds nothing:
 `test.unit` declares no build step in its committed Pants target,
 unit tests import the built `dist`,
 and `//:buildAndTest` builds and then tests
-(`.agents/skills/testing-practices/SKILL.md`,
-section "Test framework").
+([the testing skill](../../../.agents/skills/testing-practices/SKILL.md#test-framework)).
 Until 2026-12-19 the task depended on `:build`,
 which built the package before the first test file started;
 the cost was one build in every run of the task,

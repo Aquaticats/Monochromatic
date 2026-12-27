@@ -2,7 +2,7 @@
 //! The `lean` subcommand of `podman-shadow`:
 //! one pass over what Podman leaves behind,
 //! the end of the pause processes it no longer needs,
-//! and the install of the hourly timer.
+//! and the automatic service that runs the passes while podman is used.
 //! Why:
 //! Its code lived in a package of its own until it moved into this crate,
 //! keeping its options,
@@ -29,6 +29,8 @@
 
 /// The ages a leftover has to reach.
 pub mod age_bars;
+/// The cleaning that starts with a call of podman and ends after three hours without use.
+pub mod automatic_cleaning;
 /// The clock this program judges ages by.
 mod clock_of_this_program;
 /// The `lean` subcommand's options and the actions they run.
@@ -47,8 +49,7 @@ pub mod podman_cleanup;
 pub mod podman_real;
 /// The lines a pass prints.
 pub mod report_lines;
-/// The user units that run one pass an hour,
-/// and the command that installs them.
+/// The measured limits of the service and the names of the older installed units.
 pub mod service_units;
 /// What the tests share.
 #[cfg(test)]
