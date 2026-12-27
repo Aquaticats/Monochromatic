@@ -203,6 +203,294 @@ and for Linux.
   the console of a Linux machine is a named pipe on its first serial port,
   which needs nothing prepared in the image.
 
+### `run-commit` in a Windows machine
+
+**Written by Claude**,
+2026-12-27,
+a proposal,
+unapproved and non-final.
+The measurements and commands behind it stand in
+[the evidence](mvm-on-the-windows-computer-and-the-mac-evidence.md#run-commit-in-a-windows-machine-2026-12-27).
+
+A run with `--image windows` makes a fresh Windows child of the kept Hyper-V base,
+checks out one pushed commit there,
+runs one command line,
+brings back its exit status and both streams,
+pulls named files,
+and ends the machine.
+
+#### What the kept base brings today
+
+- No Git,
+  Git LFS,
+  Node,
+  Python,
+  Rust,
+  C or C++ compiler,
+  `make`,
+  `cmake` or `pants` on `PATH`;
+  the base has `cmd.exe`,
+  Windows PowerShell 5.1.26100.1591,
+  OpenSSH,
+  `tar` and `curl`.
+  `pwsh` and Git's `sh` are absent.
+- Long path support is off:
+  `LongPathsEnabled` is 0.
+  PowerShell file calls failed on a 480-character path,
+  and a checkout without `core.longpaths=true` failed with `Filename too long` on 27 paths,
+  the longest 287 characters inside the repository.
+  Git with `core.longpaths=true` checked out all of them.
+  Node 26 read a 287-character path with no registry change,
+  while PowerShell still failed after the registry value was set without a restart.
+- `core.autocrlf` is `true` in Git for Windows' system configuration,
+  `core.symlinks` is `false`,
+  and `core.longpaths` is unset.
+  The repository's `.gitattributes` (`* text=auto eol=lf`) kept files at LF,
+  and the working tree was clean after the checkout.
+- The PowerShell Direct account may create symbolic links:
+  `New-Item -ItemType SymbolicLink` succeeded.
+  With `core.symlinks=false` the 2,954 symbolic-link entries in the index came out
+  as regular files holding the target path;
+  with `core.symlinks=true` the tested link became a real symbolic link.
+- Free space on `C:` is 34,591,686,656 bytes beside 8,218,521,600 used,
+  Windows Defender's real-time protection is on,
+  and the guest reaches the public remote over HTTPS.
+- A machine made from the base on 2026-12-27 took 52.3 s;
+  a short `exec` took 5.3 to 11.2 s,
+  `pull` took 6.6 s,
+  and `destroy` took 3.9 s.
+
+#### The whole way once by hand
+
+- Without Git or Node baked in,
+  PortableGit 2.56.1.windows.2 and Node v26.15.1
+  came from their publishers inside the guest.
+  Node's zip took 18.1 s to download and 8.8 s to expand;
+  PortableGit's download and expand finished inside a 101 s span
+  whose split was not timed.
+  Git LFS 3.8.1 ships with PortableGit and answered through `git lfs version`.
+- On a fresh directory,
+  `git init` took 103 ms,
+  `git fetch --depth=1 origin <commit>` took 141.8 s,
+  and `git checkout --force --detach <commit>` with `core.longpaths=true` took 172.2 s.
+  The checkout left a clean working tree at the fetched commit.
+- `node --version` printed `v26.15.1`.
+  `node --test package/ide/app/bin/test-name-part.test.ts` passed its two tests in 356 ms
+  with no dependency install,
+  because that test imports only Node built-ins and a relative TypeScript file.
+- A file written in the guest came back through `mvm pull` byte for byte.
+- The machine was gone in 3.9 s,
+  `mvm list` named no machine before or after,
+  and the host's `mvm` folder and Windows base files were unchanged.
+
+#### What the shared guest script keeps and what Windows needs
+
+The same on both systems:
+
+- the commit hash and anonymous remote URL,
+  and every refusal before a machine is made;
+- `git init`,
+  `remote add`,
+  `fetch --depth=1 origin <commit>`,
+  `checkout --force --detach`,
+  `reset --hard`,
+  `clean -f -d`,
+  and the check that `HEAD` is the named commit;
+- the Git environment (`GIT_CONFIG_GLOBAL` pointing at an empty file,
+  `GIT_CONFIG_NOSYSTEM=1`,
+  `GIT_TERMINAL_PROMPT=0`,
+  `GIT_LFS_SKIP_SMUDGE=1`,
+  an empty `GIT_ASKPASS`) and both streams plus the exit status;
+- pulling named files while the machine still stands,
+  and ending it on every path.
+
+Linux-only parts:
+
+- POSIX quoting,
+  `sh -c`,
+  `/root` and colon-separated `PATH` with `/opt/mvm-dev-tools`;
+- `flock`,
+  `chown`,
+  `mount --bind` of a fresh `/tmp`,
+  `/proc/uptime` metrics,
+  and the `xargs` and `sh` line that clears ignored files;
+- the `sudo --non-interactive` wrapper and the Linux dev-tools recipe installer.
+
+On Hyper-V the machine is fresh every run and no template is kept,
+so the lock,
+the ignored-file clearing and the template metrics do nothing there.
+They belong to providers that keep a checkout between runs.
+
+Two shapes fit the port:
+
+- **One phase list with two forms:**
+  the shared core keeps one ordered list of steps and renders POSIX shell or PowerShell.
+  For it:
+  one place holds the checkout order and the status rules.
+  Against it:
+  traps,
+  environment,
+  paths and failure rules differ in every step,
+  and Windows still needs its own words and paths,
+  so the abstraction mostly forwards differences.
+- **A small Windows script behind the same port:**
+  the core keeps the preflight,
+  lock,
+  teardown,
+  result pull and port contract,
+  and the Hyper-V Windows port builds its own PowerShell setup and command script.
+  For it:
+  the script is short and idiomatic,
+  with no POSIX emulation.
+  Against it:
+  the checkout sequence exists in two places and can drift
+  unless a shared test checks both.
+
+Ranking:
+the small Windows script > the one list with two forms,
+because the machine is fresh on every run,
+the two scripts share only a short sequence that tests can compare,
+and the one-list abstraction costs more than the duplication it prevents.
+
+#### The shell a person's command runs in
+
+Today the Windows `exec` path runs Windows PowerShell 5.1 through `powershell.exe`
+with a script encoded as base64,
+or `cmd.exe /c` when the line names `cmd`.
+`pwsh` is absent,
+and Git's `sh` appears only when Git is installed.
+
+- One word after `--` is the whole PowerShell line,
+  so PowerShell's own quoting applies:
+  double quotes expand `$NAME`,
+  single quotes keep `$NAME` literal,
+  `%` is literal inside quotes,
+  and `%NAME%` expands in a `cmd /c` line
+  (`%COMPUTERNAME%` printed the guest's computer name).
+- Several words are quoted as PowerShell single-quoted literals.
+  Spaces,
+  `$`,
+  `%`,
+  `;` and a single quote reached the program unchanged,
+  and the exit status of a native program came back as its status,
+  7 from `node`,
+  from `sh -c 'exit 7'` and from `cmd /c ... & exit /b 7`.
+- A double quote inside a word did not survive Windows PowerShell 5.1 calling a native program:
+  `a"b` lost its quote and merged with the next word in the child's argument list.
+  This is PowerShell 5.1's native argument passing,
+  not a quoting rule of `mvm`.
+- Git's `sh` with a script file received `two words`,
+  `50%` and `$HOME` unchanged,
+  and lost the apostrophe in `it's`.
+  Running `sh -c` with the script as one PowerShell word lost the double quotes
+  before `sh` saw the format string,
+  so the printed line broke.
+
+A first version should pass several words through a Windows-escaped command line or an argv array,
+not through PowerShell's native invocation,
+and keep one word as the whole PowerShell line.
+Baking `pwsh` (PowerShell 7) is the cleaner long-term answer to the double-quote loss,
+but it is absent today and remains to be tried.
+
+#### What has to be in the base
+
+With no tools baked in,
+a run downloads and expands Git and Node in the guest every time,
+pays tens of seconds to over a minute before its checkout can start,
+and still has to set `core.longpaths=true` and `core.symlinks=true`.
+The simplest base that makes a run work has:
+
+- Git for Windows with Git LFS and Git Bash on the machine `PATH`,
+  with system `core.longpaths=true`,
+  `core.symlinks=true`,
+  and `core.autocrlf=false` (the repository sets LF through `.gitattributes`);
+- Node 26,
+  and `pnpm` if the run installs the workspace,
+  on `PATH`;
+- `LongPathsEnabled=1`,
+  set before the base is sealed and restarted once during its bake;
+- optionally `pwsh` if commands need native arguments with double quotes.
+
+The measured fetch and checkout alone took 141.8 s and 172.2 s on a two-processor guest.
+Tools in the base remove the download and configuration time,
+not the network fetch or the write of 58,484 files to NTFS with Defender watching.
+So a run's command cannot start within one or two minutes from an empty base
+by baking tools alone:
+reaching that needs a warm repository cache in the base,
+a Defender exclusion for the run folder,
+or a kept prepared checkout,
+and each of those is a larger change than the first version.
+
+#### The smallest first version worth having
+
+```bash
+# a person's command line
+mvm --backend hyper-v --host x13-win run-commit --image windows --vcpus 2 --memory 4 --pull <file> -- '<command>'
+```
+
+- It makes one fresh Windows child of the base,
+  checks out the pushed commit,
+  runs one command line in Windows PowerShell,
+  returns its exit status and both streams,
+  pulls the named files into the caller's folder,
+  and ends the machine as the Hyper-V Linux `run-commit` does.
+- It refuses,
+  before making a machine:
+  a backend other than `hyper-v`,
+  a Windows base whose record does not carry this repository's Windows dev-tools recipe,
+  a worktree with uncommitted changes,
+  and a commit that is not pushed.
+- It refuses an unsupported `--image` value and a `--pull` path that names no file.
+- It drops the lock,
+  ignored-file clearing and template metrics for Windows,
+  because the machine is fresh each run,
+  and it writes no run report until a Windows guest writes the metrics file.
+- It raises the host command bound above 15 s for setup and the command,
+  because today's Windows `exec` path passes no deadline
+  and the 15 s default cut off a long guest command before it finished.
+- It captures both streams and returns them when the command ends,
+  because the Windows `exec` path does not stream output live.
+
+The shared guest script must not be sent to Windows with `sh -c`.
+A short Windows PowerShell setup script and command script behind the same port keep the port contract,
+the checkout rules and the result pull,
+while the syntax,
+paths and quoting stay native.
+
+#### What the owner decides
+
+- Whether the Windows base carries a dev-tools recipe at all,
+  and which tools and versions it holds besides Git and Node.
+- Whether a Defender exclusion for the run folder or a warm repository cache is acceptable
+  to bring a run's start under two minutes.
+- Whether `run-commit` takes `--image windows` as its public spelling or a separate command.
+
+#### Controls that would show it
+
+- Stand-in host tests:
+  the Windows port creates with `--image windows`,
+  sends no `sh -c` words,
+  writes the expected checkout steps,
+  maps Windows `--pull` paths with a Windows basename,
+  raises the host deadline,
+  and refuses a base without the recipe before creating anything.
+- A real-machine run on `x13-win` with `node --version` and
+  `node --test package/ide/app/bin/test-name-part.test.ts`:
+  exit 0,
+  the expected output,
+  a pulled file byte for byte,
+  and no machine left in the listing.
+- A command exiting 7 returns 7 through the Windows port.
+- A word probe with spaces,
+  `$`,
+  `%`,
+  `'`,
+  `"` and an empty word arrives unchanged,
+  for both one-word and several-word command forms.
+- A command that runs longer than 15 s completes and reports its own status.
+- A connection that breaks during the command reports an unknown result,
+  not 0.
+
 ## Machines on the Mac
 
 UTM does what it can,
