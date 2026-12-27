@@ -38,7 +38,7 @@ import {
   HYPER_V_GUEST_SSH_COMMAND_ENV,
   hyperVRunCommit,
   readHyperVNotes,
-  resultTargetsOf,
+  resultTargetsForOs,
   RUN_COMMIT_CONNECTION_LOST_EXIT_STATUS,
   runCommitInAMachine,
   runCommitWithPorts,
@@ -168,8 +168,9 @@ async function worldOf({
     fileName: plainName,
     folder: baseFolder,
   },);
-  let toolBasePath = '';
-  if (withDevToolsBase) {
+  const toolBasePath = await (async function seedToolBase(): Promise<string> {
+    if (!withDevToolsBase)
+      return '';
     const digest = await windowsBaseDevToolsDigestOf({
       plain: {
         fileName: plainName,
@@ -183,18 +184,19 @@ async function worldOf({
       digest,
       madeAt: new Date(),
     },);
-    toolBasePath = (await seedBase({
+    const seeded = await seedBase({
       bytes: 'stand-in windows dev-tools base disk bytes\n',
       digest,
       fileName: toolName,
       folder: baseFolder,
-    },)).path;
-  }
+    },);
+    return seeded.path;
+  })();
   await writeFile(
     join(baseFolder, 'windows-credentials.json',),
     JSON.stringify({ password: 'Stand-In-Password-1234', },),
   );
-  const setWorld = async function setWorld(world: Record<string, unknown>,): Promise<void> {
+  async function setWorld(world: Record<string, unknown>,): Promise<void> {
     await writeFile(
       join(state, `${HOST_ALIAS}.json`,),
       JSON.stringify({
@@ -203,7 +205,7 @@ async function worldOf({
         ...world,
       },),
     );
-  };
+  }
   await setWorld({},);
   await writeFile(
     join(state, 'hosts.jsonc',),
@@ -398,11 +400,14 @@ await describe({
     it({
       name: 'maps Windows pull paths with a Windows basename and refuses an empty name',
       fn: async () => {
-        expect(resultTargetsOf([String.raw`C:\Temp\out.txt`,], 'windows',),).toEqual([{
+        expect(resultTargetsForOs({
+          guestPaths: [String.raw`C:\Temp\out.txt`,],
+          style: 'windows',
+        },),).toEqual([{
           guestPath: String.raw`C:\Temp\out.txt`,
           hostPath: 'out.txt',
         },],);
-        expect(() => resultTargetsOf([''], 'windows',),).toThrow('names no file',);
+        expect(() => resultTargetsForOs({ guestPaths: [''], style: 'windows', },),).toThrow('names no file',);
       },
       timeout: 30_000,
     },),
@@ -574,7 +579,7 @@ await describe({
         const world = await worldOf({ withDevToolsBase: false, },);
         const fixture = await copyGitRepository({ root: join(ROOT, 'base-git',), },);
         await withEnv(envOf(world,), async () => {
-          const runOnce = async function runOnce(): Promise<unknown> {
+          async function runOnce(): Promise<unknown> {
             try {
               await runCommitWithPorts({
                 args: { image: 'windows', quietReport: true, words: ['true',], },
@@ -592,7 +597,7 @@ await describe({
               return error;
             }
             return undefined;
-          };
+          }
           const refused = await runOnce();
           const text = String(refused,);
           expect(text,).toContain('bake-dev-tools-template',);

@@ -68,22 +68,27 @@ export type RunCommitResultFailure = {
  guestBasenameOf(String.raw`C:\Temp\out.txt`, 'windows'); // 'out.txt'
  ```
  */
-function guestBasenameOf(guestPath: string, style: 'posix' | 'windows',): string {
+function guestBasenameOf({
+  guestPath,
+  style,
+}: {
+  readonly guestPath: string;
+  readonly style: 'posix' | 'windows';
+},): string {
   if (style === 'posix')
     return basename(guestPath,);
-  let end = guestPath.length;
-  while ((end > 0)
-    && ((guestPath.charAt(end - 1,) === '/') || (guestPath.charAt(end - 1,) === '\\')))
-    end -= 1;
-  let start = end;
-  while ((start > 0)
-    && (guestPath.charAt(start - 1,) !== '/') && (guestPath.charAt(start - 1,) !== '\\'))
-    start -= 1;
-  return guestPath.slice(start, end,);
+  return guestPath.replaceAll('\\', '/')
+    .split('/')
+    .filter(function notEmpty(part: string,): boolean {
+      return part !== '';
+    },)
+    .at(-1,)
+    ?? '';
 }
 
 /**
- Maps each guest result path to the host file name its copy is written to.
+ Maps each guest result path to the host file name its copy is written to in
+ the guest path style named.
 
  @param guestPaths - paths the caller named after `--pull`
 
@@ -95,13 +100,16 @@ function guestBasenameOf(guestPath: string, style: 'posix' | 'windows',): string
 
  @example
  ```ts
- resultTargetsOf(['/root/log.txt']); // [{ guestPath: '/root/log.txt', hostPath: 'log.txt' }]
+ resultTargetsForOs({ guestPaths: ['C:\\Temp\\out.txt'], style: 'windows' });
  ```
  */
-export function resultTargetsOf(
-  guestPaths: readonly string[],
-  style: 'posix' | 'windows' = 'posix',
-): readonly RunCommitResultTarget[] {
+export function resultTargetsForOs({
+  guestPaths,
+  style = 'posix',
+}: {
+  readonly guestPaths: readonly string[];
+  readonly style?: 'posix' | 'windows';
+},): readonly RunCommitResultTarget[] {
   return guestPaths.map(function targetOf(guestPath: string,): RunCommitResultTarget {
     if ((guestPath.length === 0)
       || guestPath.endsWith('/',)
@@ -110,7 +118,7 @@ export function resultTargetsOf(
     /**
      The host file name of the guest path.
      */
-    const hostPath = guestBasenameOf(guestPath, style,);
+    const hostPath = guestBasenameOf({ guestPath, style, },);
     if (
       (hostPath === '')
         || (hostPath === '.')
@@ -122,6 +130,25 @@ export function resultTargetsOf(
       hostPath,
     };
   },);
+}
+
+/**
+ Maps each guest result path to the host file name its copy is written to in
+ the POSIX guest path style.
+
+ @param guestPaths - paths the caller named after `--pull`
+
+ @returns each guest path with its host file name
+
+ @throws Error when a path names a folder or has no usable file name
+
+ @example
+ ```ts
+ resultTargetsOf(['/root/log.txt']); // [{ guestPath: '/root/log.txt', hostPath: 'log.txt' }]
+ ```
+ */
+export function resultTargetsOf(guestPaths: readonly string[],): readonly RunCommitResultTarget[] {
+  return resultTargetsForOs({ guestPaths, style: 'posix', },);
 }
 
 /**

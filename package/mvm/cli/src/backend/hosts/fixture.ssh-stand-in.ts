@@ -1953,7 +1953,13 @@ function emulateWindowsCommandBody(body: string,): {
 
  @param script - PowerShell script text
  */
-async function recordWindowsRunCommitStep(kind: string, script: string,): Promise<void> {
+async function recordWindowsRunCommitStep({
+  kind,
+  script,
+}: {
+  readonly kind: string;
+  readonly script: string;
+},): Promise<void> {
   /**
    Alias this call reaches.
    */
@@ -1982,7 +1988,10 @@ async function recordWindowsRunCommitStep(kind: string, script: string,): Promis
 
  @returns progress stdout
  */
-function windowsExecProgressOf({ status, stderr = '', }: {
+function windowsExecProgressOf({
+  status,
+  stderr = '',
+}: {
   readonly status: number;
   readonly stderr?: string;
 },): string {
@@ -2385,7 +2394,10 @@ async function runWindowsGuestInner({
     )
       .toString('utf16le',);
     if (body.includes('# mvm-windows-run-commit-setup')) {
-      await recordWindowsRunCommitStep('setup', body,);
+      await recordWindowsRunCommitStep({
+        kind: 'setup',
+        script: body,
+      },);
       if (world.windowsRunCommitSetupFails === true) {
         return {
           status: 0,
@@ -2402,8 +2414,12 @@ async function runWindowsGuestInner({
         stdout: windowsExecProgressOf({ status: 0, },),
       };
     }
-    if (body.includes('# mvm-windows-run-commit-command'))
-      await recordWindowsRunCommitStep('command', body,);
+    if (body.includes('# mvm-windows-run-commit-command')) {
+      await recordWindowsRunCommitStep({
+        kind: 'command',
+        script: body,
+      },);
+    }
     await appendFile(
       join(
         state,
@@ -2698,7 +2714,10 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
   )
     .toString('utf16le',);
   if (body.includes('# mvm-windows-run-commit-setup')) {
-    await recordWindowsRunCommitStep('setup', body,);
+    await recordWindowsRunCommitStep({
+      kind: 'setup',
+      script: body,
+    },);
     if (world.windowsRunCommitSetupFails === true) {
       process.stdout
         .write('S 4242\n',);
@@ -2713,8 +2732,12 @@ async function streamStandInWindowsExec({ script, }: { readonly script: string; 
       .write('S 4242\nX 0\n',);
     return 0;
   }
-  if (body.includes('# mvm-windows-run-commit-command'))
-    await recordWindowsRunCommitStep('command', body,);
+  if (body.includes('# mvm-windows-run-commit-command')) {
+    await recordWindowsRunCommitStep({
+      kind: 'command',
+      script: body,
+    },);
+  }
   /**
    Emulated result of the body.
    */

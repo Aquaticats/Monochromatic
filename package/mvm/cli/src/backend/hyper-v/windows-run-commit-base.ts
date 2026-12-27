@@ -13,7 +13,7 @@ import {
   hostRootFolder,
   readHostText,
 } from '../hosts/host-files.ts';
-import { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
+import type { NO_LOCK_ROOT, } from '../run-commit/run-commit-work-needs.ts';
 import { baseFolderOf, } from './base-image-facts.ts';
 import {
   windowsBaseBakeFailedLine,
@@ -35,6 +35,11 @@ import {
 import { windowsToolsMakingPathOf, } from './windows-base-facts.ts';
 
 //region Refusal
+
+/**
+ Sentinel saying no whole plain Windows base stands to carry the recipe.
+ */
+const NO_WINDOWS_PLAIN_BASE: unique symbol = Symbol('no whole plain Windows base stands',);
 
 /**
  Refuses unless a fresh whole Windows base carrying this checkout's dev-tools
@@ -71,7 +76,7 @@ export async function requireWindowsRunCommitBase({
   /**
    Recipe digest this checkout bakes, when a plain base and a lock stand.
    */
-  const expected = await (async function expectedDigest(): Promise<string | typeof NO_LOCK_ROOT | undefined> {
+  const expected = await (async function expectedDigest(): Promise<string | typeof NO_LOCK_ROOT | typeof NO_WINDOWS_PLAIN_BASE> {
     if ((typeof lockRoot) === 'symbol')
       return lockRoot;
     /**
@@ -79,9 +84,9 @@ export async function requireWindowsRunCommitBase({
      */
     const plain = newestPlainOf(whole,);
     if ((typeof plain) === 'symbol')
-      return undefined;
+      return NO_WINDOWS_PLAIN_BASE;
     if (plain.record === undefined)
-      return undefined;
+      return NO_WINDOWS_PLAIN_BASE;
     return await windowsBaseDevToolsDigestOf({
       plain: {
         fileName: plain.fileName,
@@ -134,7 +139,9 @@ export async function requireWindowsRunCommitBase({
   const failure = await readWindowsBaseBakeFailure({
     alias,
     folder,
-    onLine: function ignore() {},
+    onLine: function reportIgnored(line: string,): void {
+      void line;
+    },
   },);
   /**
    Last failure sentence, empty when none stands.
@@ -158,10 +165,10 @@ export async function requireWindowsRunCommitBase({
   /**
    Why no base stands, in plain words.
    */
-  const reason = ((typeof expected) === 'symbol')
-    ? 'no chromapm.lock.json was found at or above the working folder, so this checkout names no Windows dev-tools recipe'
-    : ((expected === undefined)
-      ? 'no whole plain Windows base stands on the host to build the dev-tools base over'
+  const reason = (expected === NO_WINDOWS_PLAIN_BASE)
+    ? 'no whole plain Windows base stands on the host to build the dev-tools base over'
+    : (((typeof expected) === 'symbol')
+      ? 'no chromapm.lock.json was found at or above the working folder, so this checkout names no Windows dev-tools recipe'
       : `no fresh whole Windows base carrying this checkout's dev-tools recipe digest ${expected} stands on the host`);
   throw new Error(`mvm run-commit --image windows needs the repository's dev tools in the Windows base, and ${reason}: ${bakeState}; ${failed}start the bake by hand with '${manual}', which runs in the background unit ${HYPER_V_WINDOWS_BASE_BAKE_UNIT}.service`);
 }

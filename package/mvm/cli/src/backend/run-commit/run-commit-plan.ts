@@ -37,7 +37,7 @@ import {
 } from './run-commit-name-words.ts';
 import { nameLimitsOfProvider, } from './place-name-limits.ts';
 import {
-  resultTargetsOf,
+  resultTargetsForOs,
   type RunCommitResultTarget,
 } from './run-commit-results.ts';
 import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
@@ -190,10 +190,10 @@ export async function prepareRunCommitPlan({
   /**
    Named result files and the host paths they are copied to.
    */
-  const results = resultTargetsOf(
-    args.pull ?? [],
-    guestOs === 'windows' ? 'windows' : 'posix',
-  );
+  const results = resultTargetsForOs({
+    guestPaths: args.pull ?? [],
+    style: guestOs === 'windows' ? 'windows' : 'posix',
+  },);
   /**
    Worktree whose HEAD is run.
    */
