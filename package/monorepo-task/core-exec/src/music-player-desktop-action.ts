@@ -37,10 +37,8 @@ import {
   reportDesktopCacheRestore,
   trimDesktopTargetDirectory,
 } from './music-player-desktop-action-cache.ts';
-import {
-  installMacOsNextest,
-  testMacOsAppPackages,
-} from './music-player-desktop-action-macos-tests.ts';
+import { testAppPathPackages, } from './music-player-app-packages-tests.ts';
+import { installMacOsNextest, } from './music-player-desktop-action-macos-tests.ts';
 import { packageMacOsDiskImage, } from './music-player-desktop-action-macos.ts';
 import {
   packageLinuxTarball,
@@ -62,7 +60,7 @@ const STEPS: Readonly<Record<string, () => Promise<void>>> = {
   'mingw-install': installMsys2MinGW,
   'mingw-path': putMinGwToolsOnPath,
   'install-macos-nextest': installMacOsNextest,
-  'test-app-packages': testMacOsAppPackages,
+  'test-app-packages': testAppPathPackages,
   'report-cache': reportDesktopCacheRestore,
   'system-libraries': installDesktopSystemLibraries,
   'build-binary': buildDesktopBinary,
