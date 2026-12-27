@@ -755,6 +755,10 @@ pub mod lean_policy;
 /// so the next run continues there.
 pub mod lean_progress;
 
+/// What the units pass remembers of each profile directory it judged,
+/// and when its answer can next differ.
+pub mod lean_units_memory;
+
 /// Where the lean-folder run looks.
 pub mod lean_run_discovery;
 
@@ -766,6 +770,9 @@ pub mod lean_run_records_glue;
 
 /// The steps of a lean-folder run.
 pub mod lean_run_steps;
+
+/// The pass over profile directories that remembers what changed.
+pub mod lean_units_pass;
 
 /// The lean-folder run.
 pub mod lean_run;

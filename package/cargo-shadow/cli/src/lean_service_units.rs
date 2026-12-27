@@ -108,7 +108,8 @@ pub fn render_service(
 ) -> String {
     return format!(
         "# Keeps the build folders lean continuously: every pass of `cargo-shadow lean run` ends on its own deadline,\n\
-         # and the next one starts {pause} s later, for as long as the user manager runs.\n\
+         # and the next one starts after a pause that follows what the pass cost, at least {pause} s,\n\
+         # for as long as the user manager runs.\n\
          # Installed and enabled by `cargo-shadow lean service-install`. It replaced the once-a-day timer of\n\
          # doc/planning/lean-build-dirs.md option F (owner, 2026-11-11: \"Make the cleanups a systemd service that runs continuously.\").\n\
          [Unit]\n\
@@ -121,6 +122,7 @@ pub fn render_service(
          Type=simple\n\
          WorkingDirectory={repository}\n\
          Environment=PATH=%h/.local/bin:%h/.cargo/bin:/usr/local/bin:/usr/bin:/bin\n\
+         Environment=CARGO_SHADOW_LEAN_SERVICE_PAUSE=1\n\
          ExecStart={binary} lean run\n\
          # Nothing here may wait forever: each pass obeys the run's own deadline, and this kills one that outlasts it.\n\
          RuntimeMaxSec={runtime_max}\n\

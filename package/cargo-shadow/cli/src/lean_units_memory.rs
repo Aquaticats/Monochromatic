@@ -1,0 +1,343 @@
+//! What:
+//! The record of which profile directories the units pass has judged,
+//! the cheap key of each one,
+//! and when its answer can next differ by age.
+//! Why:
+//! The units pass reads thousands of profile directories on every service pass,
+//! and when nothing changed the answer is the same.
+//! A key built from the times and inodes of the folders Cargo writes into changes when units come or go;
+//! a lost or damaged record only means every profile directory is read again.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! type Remembered = { key: string; nextDue: number };
+//! type UnitsMemory = { lastFull: number | undefined; pinsDigest: string | undefined; entries: Map<string, Remembered> };
+//! export function profileKey(profile: string): string
+//! export function readUnitsMemory(directory: string): [UnitsMemory, string[]]
+//! export function saveUnitsMemory(directory: string, memory: UnitsMemory): void
+//! ```
+
+/// Files,
+/// metadata and paths.
+use std::{
+    collections::HashMap,
+    fs,
+    os::unix::fs::MetadataExt,
+    path::{
+        Path,
+        PathBuf,
+    },
+};
+
+/// The bounded read and the staged write the other state records use.
+use crate::lean_progress::save_staged;
+use crate::lean_text::read_unlinked_small_text;
+
+/// The name of the record under the state directory.
+pub const UNITS_MEMORY_FILE_NAME: &str = "lean-units-memory";
+
+/// The first line of the record.
+pub const UNITS_MEMORY_HEADER: &str = "cargo-shadow lean units memory 1";
+
+/// How long a key may stand without a full read of every profile directory:
+/// six hours,
+/// so the deep part runs several times a day even where a key missed an in-place rewrite.
+pub const FULL_PASS_INTERVAL_SECONDS: i64 = 6 * 3_600;
+
+/// The most bytes of the record that are read.
+const MEMORY_READ_LIMIT: usize = 32 * 1024 * 1024;
+
+/// What the record remembers about one profile directory.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Remembered {
+    /// The cheap key the directory had after it was judged.
+    pub key: String,
+    /// The first second at which a judgement of it may differ by age,
+    /// or `i64::MAX` when no age can change its answer.
+    pub next_due: i64,
+}
+
+/// What a read of the record found.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct UnitsMemory {
+    /// When every profile directory was last read,
+    /// whatever its key said.
+    pub last_full: Option<i64>,
+    /// The digest of the pinned toolchain names of that full read.
+    pub pins_digest: Option<String>,
+    /// What was remembered of each profile directory.
+    pub entries: HashMap<PathBuf, Remembered>,
+}
+
+/// What:
+/// `fn escape(text: &str) -> String` writes a path as one field without spaces.
+/// Why:
+/// A path may hold a space,
+/// a backslash or a newline,
+/// and a record line has one field for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const escape = (text: string): string => text.replaceAll('\\', '\\\\').replaceAll(' ', '\\s').replaceAll('\n', '\\n');
+/// ```
+fn escape(text: &str) -> String {
+    return text
+        .replace('\\', "\\\\")
+        .replace(' ', "\\s")
+        .replace('\n', "\\n");
+}
+
+/// What:
+/// `fn unescape(text: &str) -> String` reverses `escape`.
+/// Why:
+/// Only the three sequences `escape` writes are undone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unescape = (text: string): string => text.replaceAll(/\\(\\|s|n)/g, (_all, one: string) => one === 's' ? ' ' : one === 'n' ? '\n' : '\\');
+/// ```
+fn unescape(text: &str) -> String {
+    let mut out: String = String::with_capacity(text.len());
+    let mut characters = text.chars();
+    while let Some(character) = characters.next() {
+        if character != '\\' {
+            out.push(character);
+            continue;
+        }
+        match characters.next() {
+            Some('s') => out.push(' '),
+            Some('n') => out.push('\n'),
+            Some('\\') => out.push('\\'),
+            Some(other) => {
+                out.push('\\');
+                out.push(other);
+            }
+            None => out.push('\\'),
+        }
+    }
+    return out;
+}
+
+/// What:
+/// `pub fn profile_key(profile: &Path) -> String` is a cheap key of one profile directory that changes when units come or go.
+/// Why:
+/// Cargo creates a unit in `.fingerprint`,
+/// `deps`,
+/// `build` or `incremental`,
+/// so the times and inodes of those directories and of the profile directory itself move.
+/// It reads metadata only and opens nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const profileKey = (profile: string): string => ['', '.fingerprint', 'deps', 'build', 'incremental'].map((rel) => { try { const s = lstatSync(join(profile, rel)); return `${s.dev}:${s.ino}:${s.mtimeNs}:${s.ctimeNs}`; } catch { return '-'; } }).join(';');
+/// ```
+pub fn profile_key(profile: &Path) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    for relative in ["", ".fingerprint", "deps", "build", "incremental"] {
+        let path: PathBuf = if relative.is_empty() {
+            profile.to_path_buf()
+        } else {
+            profile.join(relative)
+        };
+        parts.push(match fs::symlink_metadata(&path) {
+            Ok(metadata) => format!(
+                "{}:{}:{}:{}:{}:{}",
+                metadata.dev(),
+                metadata.ino(),
+                metadata.mtime(),
+                metadata.mtime_nsec(),
+                metadata.ctime(),
+                metadata.ctime_nsec(),
+            ),
+            Err(_) => String::from("-"),
+        });
+    }
+    return parts.join(";");
+}
+
+/// What:
+/// `pub fn judge_pins_digest(names: &std::collections::HashSet<String>) -> String` is a stable digest of the pinned toolchain names.
+/// Why:
+/// A change in the pinned compilers can change which compiler is newest or due to retire,
+/// so the memory is read whole when it changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const judgePinsDigest = (names: Set<string>): string => { const list = [...names].sort(); return sha256(list.join('\n')).toString('hex'); };
+/// ```
+pub fn judge_pins_digest(names: &std::collections::HashSet<String>) -> String {
+    use sha2::{
+        Digest,
+        Sha256,
+    };
+    let mut sorted: Vec<&String> = names.iter().collect();
+    sorted.sort();
+    let mut digest = Sha256::new();
+    for name in sorted {
+        digest.update(name.as_bytes());
+        digest.update(b"\n");
+    }
+    return crate::verify::hex(&digest.finalize());
+}
+
+/// What:
+/// `pub fn read_memory(directory: &Path) -> (UnitsMemory, Vec<String>)` reads the record,
+/// and one note when it is there and could not be used.
+/// Why:
+/// A missing record is the ordinary first run;
+/// a damaged one is read as an empty memory,
+/// which only means every profile directory is read again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const readMemory = (directory: string): [UnitsMemory, string[]] => { ... };
+/// ```
+pub fn read_memory(directory: &Path) -> (UnitsMemory, Vec<String>) {
+    let path: PathBuf = directory.join(UNITS_MEMORY_FILE_NAME);
+    let text: String = match read_unlinked_small_text(&path, MEMORY_READ_LIMIT) {
+        Ok(found) => found,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return (UnitsMemory::default(), Vec::new());
+        }
+        Err(error) => {
+            return (
+                UnitsMemory::default(),
+                vec![format!(
+                    "units memory: {} could not be read: {error}; every profile directory is read again",
+                    path.display()
+                )],
+            );
+        }
+    };
+    let mut lines = text.lines();
+    if lines.next() != Some(UNITS_MEMORY_HEADER) {
+        return (
+            UnitsMemory::default(),
+            vec![format!(
+                "units memory: {} is not a record this version reads; every profile directory is read again",
+                path.display()
+            )],
+        );
+    }
+    let mut memory: UnitsMemory = UnitsMemory::default();
+    for line in lines {
+        if line.is_empty() {
+            continue;
+        }
+        let parts: Vec<&str> = line.split(' ').collect();
+        match parts.first().copied() {
+            Some("full") if parts.len() == 3 => {
+                let last: i64 = match parts[1].parse() {
+                    Ok(found) => found,
+                    Err(_) => return damaged(&path),
+                };
+                memory.last_full = Some(last);
+                memory.pins_digest = if parts[2] == "-" {
+                    None
+                } else {
+                    Some(parts[2].to_string())
+                };
+            }
+            Some("profile") if parts.len() == 4 => {
+                let next_due: i64 = match parts[3].parse() {
+                    Ok(found) => found,
+                    Err(_) => return damaged(&path),
+                };
+                memory.entries.insert(
+                    PathBuf::from(unescape(parts[1])),
+                    Remembered {
+                        key: parts[2].to_string(),
+                        next_due,
+                    },
+                );
+            }
+            _ => return damaged(&path),
+        }
+    }
+    return (memory, Vec::new());
+}
+
+/// What:
+/// `fn damaged(path: &Path) -> (UnitsMemory, Vec<String>)` is the empty memory and its note.
+/// Why:
+/// Every malformed line has the same answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const damaged = (path: string): [UnitsMemory, string[]] => [{ entries: new Map() }, [`units memory: ${path} is damaged; every profile directory is read again`]];
+/// ```
+fn damaged(path: &Path) -> (UnitsMemory, Vec<String>) {
+    return (
+        UnitsMemory::default(),
+        vec![format!(
+            "units memory: {} is damaged; every profile directory is read again",
+            path.display()
+        )],
+    );
+}
+
+/// What:
+/// `pub fn save_memory(directory: &Path, memory: &UnitsMemory) -> Result<(), String>` writes the record through the staged rename.
+/// Why:
+/// A pass killed while writing leaves the old record or the new one,
+/// and a damaged record only means reading again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const saveMemory = (directory: string, memory: UnitsMemory): void => saveStaged(directory, UNITS_MEMORY_FILE_NAME, textOf(memory));
+/// ```
+pub fn save_memory(
+    directory: &Path,
+    memory: &UnitsMemory,
+) -> Result<(), String> {
+    let mut lines: Vec<String> = vec![String::from(UNITS_MEMORY_HEADER)];
+    lines.push(format!(
+        "full {} {}",
+        memory.last_full.unwrap_or(-1),
+        memory.pins_digest.as_deref().unwrap_or("-")
+    ));
+    let mut entries: Vec<(&PathBuf, &Remembered)> = memory.entries.iter().collect();
+    entries.sort_by(|left, right| return left.0.cmp(right.0));
+    for (profile, remembered) in entries {
+        lines.push(format!(
+            "profile {} {} {}",
+            escape(&profile.to_string_lossy()),
+            remembered.key,
+            remembered.next_due
+        ));
+    }
+    return save_staged(
+        directory,
+        UNITS_MEMORY_FILE_NAME,
+        &(lines.join("\n") + "\n"),
+    );
+}
+
+/// What:
+/// `pub fn room_is_short(base: Option<&Path>, fallback: &Path) -> bool` says whether free room is below the drive's bound.
+/// Why:
+/// A full drive makes the units pass read every profile directory at once,
+/// whatever the memory says.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const roomIsShort = (base: string | undefined, fallback: string): boolean => { const p = base ?? fallback; const free = freeBytes(p); const total = totalBytes(p); return free !== undefined && total !== undefined && free < freeRoomBound(total); };
+/// ```
+pub fn room_is_short(
+    base: Option<&Path>,
+    fallback: &Path,
+) -> bool {
+    let path: &Path = base.unwrap_or(fallback);
+    let free: Option<u64> = crate::lean_run_report::free_bytes(path);
+    let total: Option<u64> = crate::lean_run_report::total_bytes(path);
+    let (Some(available), Some(size)) = (free, total) else {
+        return false;
+    };
+    return available
+        < monochromatic_old_leftover_removal::free_room::free_room_bound(size);
+}
+
+/// The tests of the units pass memory and of the adaptive pause.
+#[cfg(test)]
+#[path = "lean_units_memory_tests.rs"]
+mod lean_units_memory_tests;

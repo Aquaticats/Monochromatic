@@ -2648,8 +2648,9 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   so everything it deletes was written a day or more before it read the sizes.
   What a fresh entry can do is understate one directory's total,
   which makes a cap reachable one pass later than it would be otherwise
-  (the service runs a pass a minute,
-  `PAUSE_BETWEEN_PASSES_SECONDS`).
+  (the service waits between passes,
+  `PAUSE_BETWEEN_PASSES_SECONDS` at least and longer after a costly pass;
+  see the service section and the memory filter below).
   It changes no decision about what to remove:
   every decision is taken from an entry's own age against one of those windows.
 - The step needs the network only for the policy checks of newly locked versions and for a frozen install's verification of a lockfile it has not seen;
@@ -2971,6 +2972,23 @@ The mechanisms
   a real pass logged 48 lines of `left alone ... unknown layout` where 24 folders were meant,
   and two notes are the same only when the whole line is,
   so a distinct reason for one folder still appears.
+  The units step remembers each profile directory in `lean-units-memory` under the state directory
+  (`src/lean_units_memory.rs`),
+  with a cheap key of the times and inodes of the profile directory and its `.fingerprint`,
+  `deps`,
+  `build` and `incremental` directories,
+  and the first second at which a unit's grace or age can make the answer differ.
+  A pass reads a profile directory only when its key changed,
+  that due second has passed,
+  the digest of the pinned toolchain names changed,
+  free room is below the drive's bound,
+  or the record is missing or damaged;
+  it also reads every profile directory after `FULL_PASS_INTERVAL_SECONDS` (six hours) as a fallback for a key that
+  cannot see an in-place rewrite.
+  The memory is written through the same staged rename as the other records,
+  a dry run writes none,
+  and a lost or damaged record only means reading every profile directory again.
+  The older-compiler sweep line names how many of the judged profile directories were read and how many were unchanged in memory.
 - C,
   whole host build-folder removal by last build and free room,
   in `src/lean_build_folders.rs` and `src/lean_run_folders.rs`.
@@ -3392,8 +3410,20 @@ The mechanisms
   and ends one
   (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
   The old timer is disabled with `--no-reload` as well.
-  Each pass of `lean run` ends on its own deadline while the next starts a minute after it,
+  Each pass of `lean run` ends on its own deadline while the next starts after a pause that follows what the pass cost,
   for as long as the user's manager runs.
+  The unit sets `CARGO_SHADOW_LEAN_SERVICE_PAUSE=1`,
+  under which `lean run` sleeps after the pass for `pause_after_pass_seconds` less the unit's `RestartSec`
+  (`src/lean_policy.rs`):
+  while free room is ample that is nine times the pass's own duration,
+  at least sixty seconds,
+  so the cleanup works at most a tenth of the time,
+  and while room is short the pause stays the sixty seconds so a step short of room is never put off.
+  A manual `lean run` without that variable sleeps nothing.
+  Measured on the owner's computer on 2026-12-26 and 27
+  (journal of `cargo-shadow-lean.service`):
+  a pass took 10 to 44 minutes,
+  and the units pass read 4,806 unchanged profile directories while removing nothing in most passes.
   It replaces the once-a-day timer of the first install:
   the install stops and disables `cargo-shadow-lean.timer`,
   removes its unit file and writes no timer again,
@@ -3413,18 +3443,16 @@ The mechanisms
   two threads of CPU,
   4 GiB of memory and 512 tasks,
   and shows nothing on the desktop.
-  The minute between passes is sized from a measurement of a pass that finds nothing
+  The shortest pause is sized from a measurement of a pass that finds nothing
   (`PAUSE_BETWEEN_PASSES_SECONDS` in `src/lean_policy.rs`):
   measured 2026-11-11,
   such a pass over a world with nothing to clean cost 0.052 s at best and 0.054 s at the median of five runs,
   and over 500 in-tree profile directories it kept,
   0.177 s,
-  so a minute keeps the loop at work under a thousandth of the time there,
-  where systemd's default 100 ms restart delay would put it at work about a third of the time.
-  On this machine an idle pass costs at least 27 minutes
-  (398 s for the run records on 2026-11-08,
-  334 s for the Podman step it then had and 880 s to list 68,755 profile directories on 2026-11-10),
-  so the pause is a twenty-seventh of the shortest one.
+  where systemd's default 100 ms restart delay would put that loop at work about a third of the time.
+  The measurement of 10 to 44 minutes per pass on the owner's computer is what moved the pause from a fixed minute
+  to one that follows the pass cost while room is ample;
+  the units memory filter means an unchanged world is no longer read again in the next pass.
 
 Beyond the build folders,
 `lean run` also retires dated nightly toolchains that nothing pins

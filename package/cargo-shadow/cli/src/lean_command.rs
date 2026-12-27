@@ -13,14 +13,18 @@
 //! export function runLeanAction(action: LeanAction): number
 //! ```
 
-/// Files and paths.
+/// Files,
+/// paths and the time one service pass took.
 use std::{
     fs,
     path::{
         Path,
         PathBuf,
     },
-    time::Duration,
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// Imports the names this file uses from `crate::cli`.
@@ -35,7 +39,10 @@ use crate::lean_guard::GuardEnvironment;
 /// Imports the names this file uses from `crate::lean_identity`.
 use crate::lean_identity::Deadline;
 /// Imports the names this file uses from `crate::lean_policy`.
-use crate::lean_policy::RUN_DEADLINE_SECONDS;
+use crate::lean_policy::{
+    RUN_DEADLINE_SECONDS,
+    service_sleep_after_pass_seconds,
+};
 /// Imports the names this file uses from `crate::lean_run`.
 use crate::lean_run::{
     Mechanism,
@@ -228,9 +235,32 @@ pub fn run_lean_action(action: &LeanAction) -> i32 {
                 dry_run: *dry_run,
                 only: mechanisms,
                 deadline: Duration::from_secs(seconds),
-                start,
+                start: start.clone(),
             };
-            return run_lean(&options);
+            let began: Instant = Instant::now();
+            let code: i32 = run_lean(&options);
+            let service_pause: bool = std::env::var_os("CARGO_SHADOW_LEAN_SERVICE_PAUSE")
+                .is_some_and(|value| return !value.is_empty());
+            if service_pause && !*dry_run {
+                let home: PathBuf = std::env::var_os("HOME")
+                    .map(PathBuf::from)
+                    .unwrap_or_default();
+                let cargo_home: PathBuf = match std::env::var_os("CARGO_HOME") {
+                    Some(chosen) => PathBuf::from(chosen),
+                    None => home.join(".cargo"),
+                };
+                let base: Option<PathBuf> = crate::lean_keyed_folder::configured_base(&cargo_home);
+                let room_short: bool =
+                    crate::lean_units_memory::room_is_short(base.as_deref(), &start);
+                let extra: u64 = service_sleep_after_pass_seconds(
+                    began.elapsed().as_secs(),
+                    room_short,
+                );
+                if extra > 0 {
+                    std::thread::sleep(Duration::from_secs(extra));
+                }
+            }
+            return code;
         }
         LeanAction::Records {
             directory,

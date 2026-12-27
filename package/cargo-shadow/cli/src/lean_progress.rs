@@ -469,11 +469,12 @@ fn staging_name(
 /// A staging file left behind is named after one of these and the process that staged it,
 /// and a name that begins with something else is another program's file,
 /// which no pass removes.
-const THE_RECORDS_A_PASS_STAGES: [&str; 4] = [
+const THE_RECORDS_A_PASS_STAGES: [&str; 5] = [
     PROGRESS_FILE_NAME,
     crate::lean_clock::CLOCK_RECORD_FILE_NAME,
     crate::lean_age_record::ACCESS_RECORD_FILE_NAME,
     crate::lean_mounts::MOUNT_RECORD_FILE_NAME,
+    crate::lean_units_memory::UNITS_MEMORY_FILE_NAME,
 ];
 
 /// What:
