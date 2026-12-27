@@ -17505,6 +17505,8 @@ on the commit path:
   Recovery asks that same question after the command has settled the held commits:
   a held commit whose lock still stands holds the merge whole,
   while a conflict or a record whose lock is gone waits for no lock and holds nothing back.
+  A saved merge held whole by a reference lock that can refuse the branch write says one line for that command,
+  naming the lock and that a command run once it is free finishes the merge.
   A merge saved behind another program's held index lock is made again from the commit that was typed,
   the second parent of the saved merge,
   also when the typed branch has moved,
@@ -29306,8 +29308,13 @@ so a refusal stops the command and says the merge is partly installed in that wo
 that is decided by what the index and the checkout hold when the refusal is made,
 not by which step refused,
 so a foreign file or a staged entry met after the install began stops the command too.
+A branch moved between recovery's reading of it and the look before the install wrote nothing:
+recovery keeps the record and lets the command go on,
+and a record without a side ref goes on the same way,
+while a begun merge's refusal still stops the command.
 While nothing of the merge is installed and a held commit of the worktree names its target or a lock that can refuse that target's write stands,
 recovery leaves the merge waiting whole and the command goes on.
+A saved merge held whole by a reference lock says one line for that command naming the lock and that a command run once it is free finishes the merge.
 A branch write that a reference lock refuses after the install puts back only the index entries and files
 still holding the merge's content,
 judging the index and the file of each path on its own,
@@ -29406,8 +29413,10 @@ A held commit's uncommitted file has no marker beside its record and is not evid
 `a_marker_with_nothing_written_yet_leaves_the_saved_merge_whole` and
 `a_real_git_killed_between_its_files_and_its_index_leaves_a_refused_half_install` in
 `merge_isolation_recovery_lock_waiting_tests.rs`).
-A record left by 0.6.1-alpha.148 has schema version 5 and no install marker,
-and is judged as that release judged it,
+A record of this release keeps schema version 5 and adds `installMarker: true`,
+a field 0.6.1-alpha.148 ignores,
+so both releases read one record;
+a schema 5 record without that field was left by 0.6.1-alpha.148 and is judged as that release judged it,
 with a merged file over the branch's old entry still evidence
 (`an_alpha_148_record_without_a_marker_is_still_read_as_that_release_read_it` in the same file).
 An index entry that the new head holds still counts as the install's when the file at its path is the old one

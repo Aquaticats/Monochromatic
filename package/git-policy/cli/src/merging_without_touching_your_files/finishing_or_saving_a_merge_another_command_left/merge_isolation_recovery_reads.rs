@@ -354,14 +354,16 @@ pub(crate) async fn is_ancestor_awaiting(
 }
 
 /// What:
-///  Whether a reference lock that can refuse a write of `target` stands now.
+///  The reference lock that can refuse a write of `target` and stands now,
+///  or nothing when no such lock stands.
 /// Why:
 ///  A branch write another program's lock refuses is a wait with the install put back,
-///  never a stop that leaves the merge partly installed.
+///  never a stop that leaves the merge partly installed;
+///  and a line that names the lock needs the lock's own path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const lockStands = (place, target) => locksThatCanRefuseAWrite(rootsOf(place), target, []).some((candidate) => exists(candidate.lock));
+/// const lockStands = (place, target) => locksThatCanRefuseAWrite(rootsOf(place), target, []).find((candidate) => exists(candidate.lock))?.lock;
 /// ```
 pub(crate) fn reference_lock_that_can_refuse_write(
     place: &RecoveryPlace,
@@ -382,11 +384,4 @@ pub(crate) fn reference_lock_that_can_refuse_write(
         }
     }
     return None;
-}
-
-pub(crate) fn a_reference_lock_can_refuse_write(
-    place: &RecoveryPlace,
-    target: &str,
-) -> bool {
-    return reference_lock_that_can_refuse_write(place, target).is_some();
 }

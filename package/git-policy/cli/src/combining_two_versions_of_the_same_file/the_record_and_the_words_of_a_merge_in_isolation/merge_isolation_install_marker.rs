@@ -24,7 +24,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// The compact JSON reader and the schema version constant.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::{
     decode_fatal,
-    number_equals,
     parse_object,
 };
 /// Borrowed and owned filesystem paths.
@@ -39,8 +38,12 @@ const INSTALL_MARKER_SUFFIX: &str = "installing";
 /// The extension of the sibling that says an install of this record is being put back.
 const PUT_BACK_MARKER_SUFFIX: &str = "putting-back";
 
-/// The schema version of a record whose writer places the install marker before its first write.
-pub(crate) const INSTALL_MARKER_SCHEMA_VERSION: i64 = 6;
+/// The record field that says its writer places the install marker before its first write.
+/// Why:
+///  The record schema stays version 5,
+/// which 0.6.1-alpha.148 reads and ignores unknown fields of;
+///  a record without this field is one that release wrote and is judged as that release judged it.
+pub(crate) const INSTALL_MARKER_FIELD: &str = "installMarker";
 
 /// What:
 ///  The sibling file that says the install of this record began and has not finished.
@@ -162,13 +165,13 @@ pub(crate) fn clear_put_back_marker(record: &Path) {
 /// What:
 ///  Whether this record names a writer of this release that places the install marker before its first write.
 /// Why:
-///   A record left by 0.6.1-alpha.148 has no marker and no schema version saying its writer places none;
+///   A record left by 0.6.1-alpha.148 has schema version 5 and no such field;
 ///  such a record is judged as alpha.148 judged it,
 ///  never as one that did not begin.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// parseRecord(readFileSync(record)).schemaVersion >= 6
+/// parseRecord(readFileSync(record)).installMarker === true
 /// ```
 pub(crate) fn record_uses_install_marker(record: &Path) -> bool {
     let Ok(bytes) = read_plain_file(record, SMALL_FILE_LIMIT) else {
@@ -177,7 +180,10 @@ pub(crate) fn record_uses_install_marker(record: &Path) -> bool {
     let Some(map) = decode_fatal(bytes.as_slice()).and_then(parse_object) else {
         return false;
     };
-    return number_equals(&map, "schemaVersion", INSTALL_MARKER_SCHEMA_VERSION);
+    return map
+        .get(INSTALL_MARKER_FIELD)
+        .and_then(serde_json::Value::as_bool)
+        .unwrap_or(false);
 }
 
 /// What:

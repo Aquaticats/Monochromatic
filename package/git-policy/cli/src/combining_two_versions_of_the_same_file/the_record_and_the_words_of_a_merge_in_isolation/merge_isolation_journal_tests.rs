@@ -393,3 +393,47 @@ fn a_conflict_check_marker_matches_only_its_two_oids_and_goes_with_the_record() 
     assert!(!conflict_check_marker(record.as_path()).exists());
     remove(&root);
 }
+
+/// What:
+///  This release's record keeps schema version 5 and names its writer's install marker as a field an older reader ignores.
+/// Why:
+///  0.6.1-alpha.148 reads schema versions 1 to 5 and ignores fields it does not know;
+///  a record at version 6 is malformed to it and every command there refuses and advises removing the record,
+///  which would lose a saved merge.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = encodeMergeIntent(intent); expect(text).toContain('"schemaVersion":5'); expect(text).toContain('"installMarker":true');
+/// ```
+#[test]
+fn a_record_keeps_schema_version_five_and_says_it_leaves_the_install_marker() {
+    let root: PathBuf = fixture("merge-intent-schema-five-install-marker");
+    let git_dir: PathBuf = root.join("git-dir");
+    std::fs::create_dir(git_dir.as_path()).expect("git dir");
+    let record: PathBuf =
+        write_merge_intent(git_dir.as_path(), &intent(None, Some("refs/heads/main")))
+            .expect("the record");
+    let text: String = std::fs::read_to_string(record.as_path()).expect("the record text");
+    assert!(text.contains("\"schemaVersion\":5"), "{text}");
+    assert!(text.contains("\"installMarker\":true"), "{text}");
+    assert!(
+        crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::record_uses_install_marker(record.as_path()),
+        "this release's record says its writer places the marker: {text}"
+    );
+    let earlier: String = text.replace(",\"installMarker\":true", "");
+    assert_ne!(
+        earlier, text,
+        "the field is what says its writer places the marker"
+    );
+    std::fs::write(record.as_path(), earlier.as_bytes()).expect("the earlier record");
+    assert!(
+        !crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_install_marker::record_uses_install_marker(record.as_path()),
+        "a record of 0.6.1-alpha.148 has no such field and is judged as that release judged it"
+    );
+    assert!(
+        parse_merge_intent(earlier.as_bytes()).is_some(),
+        "the earlier record still reads"
+    );
+    remove_merge_intent(record.as_path()).expect("remove");
+    remove(&root);
+}

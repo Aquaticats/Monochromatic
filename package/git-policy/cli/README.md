@@ -451,8 +451,9 @@ run the real Git unchanged.
   and a saved merge whose index write meets a brief live Git lock looks again once and finishes,
   while a lock that stays leaves the merge whole on its side ref and the command goes on,
   and a merge's install leaves a marker beside its record before its first write,
-  so a merged file over the branch's old entry counts as that install's work only while the marker stands,
-  while a record left by 0.6.1-alpha.148 is judged as that release judged it,
+  so a merged file over the branch's old entry counts as that install's work only while the marker stands;
+  the record keeps schema version 5 and says its writer leaves the marker in a field 0.6.1-alpha.148 ignores,
+  while a schema 5 record without that field was left by that release and is judged as that release judged it,
    commits it with the parents,
   message and signing native Git would use,
    and lets Git's own fast-forward update move the checkout to it.
@@ -8121,6 +8122,10 @@ A merge saved behind an earlier held commit of its branch waits whole and the co
 while nothing of the merge is installed and that held commit or a lock that can refuse the branch write stands;
 a held commit whose lock still stands holds the merge whole,
 while one that conflicts or whose lock is gone waits for no lock and holds nothing back.
+A saved merge held whole by such a lock says one line for that command naming the lock and that the next command after it goes finishes the merge.
+A branch that moved between recovery's reading of it and the look before the install wrote nothing,
+so the record stays and the command goes on,
+a record without a side ref too.
 A branch write a lock refuses puts back only paths still holding the merge's content,
 by mode and object,
 leaves and names any newer save,

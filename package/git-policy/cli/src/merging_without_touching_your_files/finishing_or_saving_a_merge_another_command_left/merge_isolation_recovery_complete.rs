@@ -29,6 +29,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 };
 use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::checking_whether_a_merge_landed_in_the_branch::the_merge_commit_or_its_second_parent_is_in_the_branch_awaiting;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::partly_installed;
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::untouched;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
     Installed,
     MergeRecoveryAction,
@@ -71,6 +72,8 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
     out: &mut W,
 ) -> Result<Installed, MergeRefusal> {
     let target: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
+    // A control reaches this instant to move the branch as another command would, between recovery's reading of it and this look.
+    crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::how_a_control_ends_or_holds_the_background_commit_helper::service_fault::reach("merge-recovery-before-install-look");
     if !installed_before {
         let now: Option<String> = resolve_commit_awaiting(place, root, target)
             .await
@@ -93,7 +96,7 @@ pub async fn complete_awaiting<W: std::io::Write + ?Sized>(
                 }
                 return Ok(Installed::Written);
             }
-            return Err(partly_installed(RecoveryError(format!(
+            return Err(untouched(RecoveryError(format!(
                 "A merge in {} could not be installed because {target} moved to {head} before its index entries and files were written. \
                  Nothing was changed and the record {} was kept; run any git command again to finish or settle it.",
                 root.display(),
