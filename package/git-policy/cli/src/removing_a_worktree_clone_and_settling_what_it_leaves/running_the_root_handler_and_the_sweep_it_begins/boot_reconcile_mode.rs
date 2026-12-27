@@ -67,8 +67,15 @@ use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_th
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::{
     ReadinessFile,
     ReadinessRecord,
+    ReadyState,
     SweepState,
 };
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::root_folders_record::{
+    RootFoldersFile,
+    RootFoldersRecord,
+};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_folders::prepare_base;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::OriginSnapshotMountPlaces;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::LiveMountedDatasets;
 use std::path::{Path, PathBuf};
 
@@ -205,28 +212,14 @@ fn run_at_with_the_step(
         Ok(()) => {}
         Err(reason) => return Err(format!("{said}\n{reason}")),
     }
-    let (folders_state, folders_detail): (
-        crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState,
-        String,
-    ) = match crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_folders::prepare_base(
-        &crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::origin_snapshot_mount_places::OriginSnapshotMountPlaces::live(),
-        None,
-    ) {
-        Ok(_folders) => (
-            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState::Ready,
-            String::new(),
-        ),
-        Err(refusal) => (
-            crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState::NotReady,
-            refusal,
-        ),
-    };
-    match readiness.publish(&record_of(
-        &facts,
-        SweepState::Running,
-        folders_state,
-        folders_detail.clone(),
-    )) {
+    // What: root writes what it could make of its folders into its own record beside the v1 readiness record.
+    // Why:  the v1 record keeps its exact shape for a mixed install, and doctor alone reads this one; a missing one is no finding.
+    let folders_file: RootFoldersFile =
+        RootFoldersFile::at(readiness.directory().to_path_buf(), readiness.owner());
+    if let Err(refusal) = folders_file.publish(&folders_record(&facts)) {
+        warn(TAG, refusal.as_str());
+    }
+    match readiness.publish(&record_of(&facts, SweepState::Running)) {
         Ok(()) => {}
         Err(refusal) => return Err(format!("{said}\n{}", refusal.message())),
     }
@@ -245,7 +238,7 @@ fn run_at_with_the_step(
     if state == SweepState::Failed {
         warn(TAG, run.summary().as_str());
     }
-    match readiness.publish(&record_of(&facts, state, folders_state, folders_detail)) {
+    match readiness.publish(&record_of(&facts, state)) {
         Ok(()) => {}
         Err(refusal) => return Err(format!("{opening}\n{}", refusal.message())),
     }
@@ -300,6 +293,30 @@ fn record_or_check_the_parent(
 }
 
 /// What:
+///  The root half's folders record for this boot.
+/// Why:
+///  `prepare_base` makes and proves every folder the origin snapshot mount route needs,
+///  so its answer is what the installed root half knows about its folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const record = foldersRecord(facts);
+/// ```
+fn folders_record(facts: &BootFacts) -> RootFoldersRecord {
+    let (state, detail): (ReadyState, String) =
+        match prepare_base(&OriginSnapshotMountPlaces::live(), None) {
+            Ok(_folders) => (ReadyState::Ready, String::new()),
+            Err(refusal) => (ReadyState::NotReady, refusal),
+        };
+    return RootFoldersRecord {
+        boot: facts.boot.clone(),
+        state,
+        detail,
+        time: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),
+    };
+}
+
+/// What:
 ///  This boot's readiness record,
 ///  built from the facts the checks read.
 /// Why:
@@ -314,8 +331,6 @@ fn record_or_check_the_parent(
 fn record_of(
     facts: &BootFacts,
     sweep_state: SweepState,
-    folders_state: crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::ReadyState,
-    folders_detail: String,
 ) -> ReadinessRecord {
     return ReadinessRecord {
         boot: facts.boot.clone(),
@@ -323,8 +338,6 @@ fn record_of(
         pool_state: facts.pool_state,
         checkout_path: facts.checkout.display().to_string(),
         checkout_state: facts.checkout_state,
-        folders_state,
-        folders_detail,
         sweep_nonce: None,
         sweep_state,
         time: crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso(),

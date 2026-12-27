@@ -67,6 +67,29 @@ pub enum RootDirectoryRefusal {
     },
 }
 
+impl RootDirectoryRefusal {
+    /// The refusal in words.
+    pub(crate) fn message(&self) -> String {
+        return match self {
+            RootDirectoryRefusal::Open {
+                reason,
+            } => format!("the directory could not be made or opened ({reason})"),
+            RootDirectoryRefusal::Owner {
+                found,
+                wanted,
+            } => format!(
+                "the directory is owned by user {found}, and this route requires user {wanted}"
+            ),
+            RootDirectoryRefusal::Mode {
+                found,
+                wanted,
+            } => {
+                format!("the directory has mode {found:04o}, and this route requires {wanted:04o}")
+            }
+        };
+    }
+}
+
 /// What:
 ///  Make `path` when it is absent,
 ///  set it to `mode`,

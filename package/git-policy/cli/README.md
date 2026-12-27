@@ -5236,9 +5236,12 @@ A refusal counts as a visited child.
 Check the individual answers and the reason the listing stopped before relying on coverage.
 
 Run `git monochromatic-git-policy-cli doctor --every-line` and look under readiness.
-The readiness record root publishes also says whether the installed root half could make and use every folder this release needs,
+Root writes a separate record beside the readiness record saying whether it could make and use every folder this release needs,
 including the origin snapshot mount and results folders,
-so `doctor` reports a missing or refused folder at once instead of the first add.
+so `doctor` reports a missing or refused folder at once instead of the first add;
+the v1 readiness record keeps its shape for a mixed install,
+and a missing folders record is said plainly as this root half does not say,
+with no finding.
 The newest `run.<generation>` file survives release.
 Only root can read its owner.
 A claim honored by age belongs to another PID namespace.

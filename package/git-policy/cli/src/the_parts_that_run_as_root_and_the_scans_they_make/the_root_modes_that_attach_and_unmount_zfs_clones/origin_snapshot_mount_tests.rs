@@ -751,6 +751,55 @@ fn a_busy_unmount_leaves_the_mount_and_names_it_to_doctor() {
     let _ = Path::new(".");
 }
 
+/// A mount answered done and left its receipt,
+/// then an unmount that cannot be answered files its own refusal rather than leaving the old receipt in place.
+#[test]
+fn a_done_mount_receipt_does_not_hide_an_unmount_refusal() {
+    let fixture: Fixture = Fixture::made("mount-then-unmount-refused");
+    let pool: FakePool = FakePool {
+        snapshot: Some(snapshot_identity()),
+    };
+    let calls: FakeCalls = FakeCalls::new();
+    let mount_request: OriginSnapshotMountRequest = request_mount(fixture.account);
+    let (mount_facts, verified) = facts_with_request(&mount_request);
+    answer(&fixture, &calls, &mount_facts, &verified, &pool).expect("mounted");
+    let guid: DatasetGuid = DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("guid");
+    let mounted = fixture
+        .places
+        .receipts
+        .read(guid)
+        .expect("read")
+        .expect("the mount receipt stands");
+    assert_eq!(mounted.outcome, ReceiptOutcome::Done);
+    let aside: PathBuf = fixture.root.join("old-base");
+    std::fs::rename(fixture.places.base.as_path(), aside.as_path())
+        .expect("the base folder moves aside");
+    std::fs::write(fixture.places.base.as_path(), b"not a folder\n")
+        .expect("a file blocks the base folder");
+    let unmount_request: OriginSnapshotMountRequest = OriginSnapshotMountRequest {
+        operation: MountOperation::Unmount,
+        nonce: RequestNonce::parse("ffffffffffffffffffffffffffffffff")
+            .expect("the unmount nonce is canonical"),
+        ..mount_request.clone()
+    };
+    let (unmount_facts, _) = facts_with_request(&unmount_request);
+    let refused: Result<Option<String>, String> =
+        answer(&fixture, &calls, &unmount_facts, &verified, &pool);
+    assert!(refused.is_err(), "the blocked unmount is refused");
+    let receipt = fixture
+        .places
+        .receipts
+        .read(guid)
+        .expect("read")
+        .expect("the refusal receipt stands");
+    assert_eq!(receipt.outcome, ReceiptOutcome::Refused);
+    assert_eq!(receipt.operation, MountOperation::Unmount);
+    assert_eq!(receipt.nonce, unmount_request.nonce);
+    let said: String = receipt.said.unwrap_or_default();
+    assert!(said.contains("cannot be made"), "{said}");
+    assert!(said.contains("AppArmor"), "{said}");
+}
+
 /// A record whose mount is not there is removed without an unmount attempt.
 #[test]
 fn a_record_without_a_mount_is_taken_away_without_unmounting() {

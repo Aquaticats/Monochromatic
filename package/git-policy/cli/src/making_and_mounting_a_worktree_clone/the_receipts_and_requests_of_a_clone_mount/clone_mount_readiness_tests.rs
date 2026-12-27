@@ -59,8 +59,6 @@ fn ready() -> ReadinessRecord {
         pool_state: ReadyState::Ready,
         checkout_path: String::from(CHECKOUT),
         checkout_state: ReadyState::Ready,
-        folders_state: ReadyState::Ready,
-        folders_detail: String::new(),
         sweep_nonce: RequestNonce::parse("0".repeat(NONCE_HEX_DIGITS).as_str()).ok(),
         sweep_state: SweepState::Finished,
         time: String::from(TIME),
@@ -85,9 +83,28 @@ fn the_record_lives_at_the_designed_path() {
     );
     assert_eq!(READINESS_NAME, "result");
     assert_eq!(READINESS_KIND, "clone-mount-readiness");
-    assert_eq!(READINESS_KEYS.len(), 8);
+    assert_eq!(READINESS_KEYS.len(), 7);
     assert_eq!(super::READINESS_DIRECTORY_MODE, 0o755);
     assert_eq!(super::READINESS_MODE, 0o644);
+}
+
+/// A record exactly as alpha.148 wrote it parses with the new reader,
+/// and the new writer still writes that exact alpha.148 shape.
+#[test]
+fn alpha_148s_record_shape_reads_and_writes_unchanged() {
+    let alpha_148: String = format!(
+        "v1\nkind clone-mount-readiness\nboot {BOOT}\npool ready {POOL}\ncheckout ready {}\nsweep finished {}\ntime {TIME}\n",
+        CHECKOUT.text(),
+        "0".repeat(NONCE_HEX_DIGITS)
+    );
+    assert_eq!(ready().text(), alpha_148);
+    assert_eq!(parse_readiness(alpha_148.as_str()), Ok(ready()));
+    assert_eq!(
+        parse_readiness(ready().text().as_str())
+            .expect("the new writer's output parses")
+            .text(),
+        alpha_148
+    );
 }
 
 /// A ready record's text parses back,

@@ -25,6 +25,38 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 //region The readiness record
 
 /// What:
+///  What the root half's own folders record says,
+///  when one stands beside the v1 readiness record.
+/// Why:
+///  The v1 record keeps its shape for every mixed install,
+///  and only doctor reads this separate record;
+///  a missing one is this root half does not say,
+///  in plain words and no finding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FoldersFacts = { kind: 'unsaid' } | { kind: 'read'; state; detail } | { kind: 'unreadable'; why };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum FoldersFacts {
+    /// No record for this root half's folders stands beside the readiness record.
+    Unsaid,
+    /// The root half recorded its folders.
+    Read {
+        /// Whether it could make and use every folder this release needs.
+        state: ReadyState,
+        /// Why it could not,
+        /// empty when ready.
+        detail: String,
+    },
+    /// The root half's folders record could not be read.
+    Unreadable {
+        /// What the read answered.
+        why: String,
+    },
+}
+
+/// What:
 ///  The latest readiness record's fields,
 ///  or why none was read.
 /// Why:
@@ -46,10 +78,8 @@ pub enum ReadinessFacts {
         pool: ReadyState,
         /// Whether the checkout was ready.
         checkout: ReadyState,
-        /// Whether the installed root half could make and use every folder this release needs.
-        folders: ReadyState,
-        /// Why the folders could not be made or used.
-        folders_detail: String,
+        /// What the root half's own folders record says.
+        folders: FoldersFacts,
         /// What the sweep was doing,
         /// which gates no attach.
         sweep: String,
@@ -100,7 +130,6 @@ pub fn check_readiness(
             pool,
             checkout,
             folders,
-            folders_detail,
             sweep,
         } => {
             if boot != live_boot {
@@ -139,22 +168,37 @@ pub fn check_readiness(
                     ),
                 );
             }
-            if *folders == ReadyState::Unknown {
-                return unknown(format!(
-                    "the record says the installed root half could not tell whether it can make and use every folder this release needs ({folders_detail})"
-                ));
-            }
-            if *folders != ReadyState::Ready {
-                return finding(
+            match folders {
+                FoldersFacts::Unsaid => pass(format!(
+                    "this boot's record says the pool and checkout are ready (sweep: {sweep}); the installed root half does not say whether it can make and use every folder this release needs"
+                )),
+                FoldersFacts::Unreadable {
+                    why,
+                } => unknown(format!(
+                    "the root half's folders record could not be read ({why})"
+                )),
+                FoldersFacts::Read {
+                    state: ReadyState::Unknown,
+                    detail,
+                } => unknown(format!(
+                    "the root half's folders record says it could not tell whether it can make and use every folder this release needs ({detail})"
+                )),
+                FoldersFacts::Read {
+                    state: ReadyState::NotReady,
+                    detail,
+                } => finding(
                     "folders",
                     format!(
-                        "the record says the installed root half could not make and use every folder this release needs ({folders_detail})"
+                        "the root half's folders record says it could not make and use every folder this release needs ({detail})"
                     ),
-                );
+                ),
+                FoldersFacts::Read {
+                    state: ReadyState::Ready,
+                    ..
+                } => pass(format!(
+                    "this boot's record says the pool, checkout and required folders are ready (sweep: {sweep})"
+                )),
             }
-            pass(format!(
-                "this boot's record says the pool, checkout and required folders are ready (sweep: {sweep})"
-            ))
         }
     };
 }

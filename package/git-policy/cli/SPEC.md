@@ -6686,6 +6686,8 @@ and every step reads the state a kill at the step before it leaves:
   the system's own words and AppArmor's local rules as one thing to look at;
   a results folder that does not exist yet is the ordinary state before the first answer and no reading error,
   and the sweep records an origin snapshot refusal as a journal entry because ZED sends standard error to `/dev/null`.
+  The suffixed name keeps old and new clone-mount receipt readers from taking it for a clone receipt,
+  and like a clone receipt nothing removes it when its clone is gone.
   It refuses a request naming another dataset,
   snapshot,
   creation transaction or account,
@@ -12257,19 +12259,25 @@ a root-owned directory of mode `0755` that the writer makes itself when a fresh 
 published atomically the same way a receipt is,
 and refused by the writer when its own reader would not read it back.
 Its file bound is derived from its field bounds the same way a receipt's is,
-and is 5,078 bytes.
+and is 4,547 bytes.
 It records the kernel's own boot identifier,
 the pool's name and whether it is `ready`,
 `not-ready` or `unknown`,
 the checkout's path and the same three states,
-whether the installed root half could make and use every folder this release needs with the same three states and its detail,
 the sweep's state (`finished`,
 `running`,
 `failed` or `never`) and its nonce
 where one applies,
 and the time with its offset.
-`doctor` reports a record whose folder state is not ready as a finding under `folders`,
-and one whose folder state is `unknown` as unknown.
+The account's half and root's half are installed separately,
+so this v1 record keeps its exact shape in every release.
+Root writes whether the installed root half could make and use every folder this release needs,
+including the origin snapshot mount and results folders,
+into a separate root-owned `0644` file named `root-folders` beside it,
+which only `doctor` reads.
+A missing `root-folders` file is said plainly as this root half does not say,
+with no finding;
+a not-ready state is a finding under `folders` and an `unknown` state is unknown.
 
 An attach is admitted only when the record names this boot,
 the caller's pool and the caller's checkout,

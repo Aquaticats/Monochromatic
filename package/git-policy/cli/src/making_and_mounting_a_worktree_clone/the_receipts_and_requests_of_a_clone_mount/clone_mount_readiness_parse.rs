@@ -21,7 +21,6 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness::{
     MAXIMUM_CHECKOUT_PATH_BYTES,
-    MAXIMUM_FOLDERS_DETAIL_BYTES,
     MAXIMUM_POOL_NAME_BYTES,
     MAXIMUM_READINESS_BYTES,
     READINESS_KEYS,
@@ -226,21 +225,8 @@ pub fn parse_readiness(text: &str) -> Result<ReadinessRecord, ReadinessParseRefu
             shown: checkout_path,
         });
     }
-    let (folders_state, folders_detail_word): (ReadyState, String) =
-        state_and_rest(&lines, 5, READINESS_KEYS[5])?;
-    if folders_detail_word.len() > MAXIMUM_FOLDERS_DETAIL_BYTES {
-        return Err(ReadinessParseRefusal::Value {
-            key: READINESS_KEYS[5],
-            shown: folders_detail_word,
-        });
-    }
-    let folders_detail: String = if folders_detail_word == "none" {
-        String::new()
-    } else {
-        folders_detail_word
-    };
     let (sweep_state, sweep_nonce): (SweepState, Option<RequestNonce>) = sweep_of(&lines)?;
-    let time: &str = value_of(&lines, 7, READINESS_KEYS[7])?;
+    let time: &str = value_of(&lines, 6, READINESS_KEYS[6])?;
     if instant_of_iso(time).is_none() {
         return Err(ReadinessParseRefusal::Time {
             value: String::from(time),
@@ -252,8 +238,6 @@ pub fn parse_readiness(text: &str) -> Result<ReadinessRecord, ReadinessParseRefu
         pool_state,
         checkout_path,
         checkout_state,
-        folders_state,
-        folders_detail,
         sweep_nonce,
         sweep_state,
         time: String::from(time),
@@ -295,10 +279,10 @@ fn state_and_rest(
 
 /// The sweep's state and nonce.
 fn sweep_of(lines: &[&str]) -> Result<(SweepState, Option<RequestNonce>), ReadinessParseRefusal> {
-    let rest: &str = value_of(lines, 6, READINESS_KEYS[6])?;
+    let rest: &str = value_of(lines, 5, READINESS_KEYS[5])?;
     let Some((word, nonce_word)) = rest.split_once(' ') else {
         return Err(ReadinessParseRefusal::Value {
-            key: READINESS_KEYS[6],
+            key: READINESS_KEYS[5],
             shown: String::from(rest),
         });
     };
