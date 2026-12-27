@@ -66,9 +66,9 @@ export type CommandLine = {
    */
   readonly appDir: string;
   /**
-   The program to run: the `--program` value as an absolute path, or undefined to use the build under `appDir`.
+   The program to run: the `--program` value as an absolute path; absent for the build under `appDir`.
    */
-  readonly program: string | undefined;
+  readonly program?: string;
   /**
    True when `--visible` was given: a person asked for a nested window on the desktop.
    */
@@ -104,7 +104,7 @@ export function parseCommandLine(args: readonly string[],): CommandLine {
   },);
   return {
     appDir: resolve(values['app-dir'] ?? process.cwd(),),
-    program: values.program === undefined ? undefined : resolve(values.program,),
+    ...values.program === undefined ? {} : { program: resolve(values.program,), },
     visible: values.visible === true,
   };
 }
