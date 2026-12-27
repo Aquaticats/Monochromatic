@@ -10,5 +10,11 @@
     "folder": "running_the_root_handler_and_the_sweep_it_begins",
     "file": "sweep_unmount_request_may_be_answered",
     "why": "It decides whether root's sweep may carry out one durable unmount request, from the claim and the plan that name it, so it stands with the sweep that asks."
+  },
+  "native/removing_a_worktree_clone_and_settling_what_it_leaves/running_the_root_handler_and_the_sweep_it_begins/a_plan_that_proves_an_unmounted_clone.rs": {
+    "crate": "cli",
+    "folder": "running_the_root_handler_and_the_sweep_it_begins",
+    "file": "a_plan_that_proves_an_unmounted_clone",
+    "why": "It proves the account's own destruction plan for root after a reboot, under the account's owner and mode rules, so the unmount turn believes only the plan it read itself."
   }
 }

@@ -1878,6 +1878,47 @@ fn unreadable_holder(
     return false;
 }
 
+/// A cut index lock left by a command of the wrapper's own that was killed half way is cleared by the next command,
+/// as the incident of 2026-12-27 01:59 left it:
+/// a `git status` started by our command and killed while Git wrote the index lock.
+#[test]
+fn a_cut_index_lock_left_by_a_killed_command_of_ours_is_cleared() {
+    let (fixture, repo): (Fixture, PathBuf) = staged_fixture("killed-command-cut-lock");
+    let whole: Vec<u8> = std::fs::read(repo.join(".git/index")).expect("the whole index");
+    let cut: Vec<u8> = whole[..whole.len() / 2].to_vec();
+    let lock: PathBuf = repo.join(".git/index.lock");
+    std::fs::write(lock.as_path(), cut.as_slice()).expect("the cut lock");
+    let (pid, identity) = a_dead_holder();
+    write_after_the_lock(lock.as_path(), format!("pid {pid}\n").as_str());
+    plant_record(
+        repo.as_path(),
+        &[("child", pid, identity)],
+        "record-killed-status",
+    );
+    let (after, elapsed) = after_running(
+        &fixture,
+        repo.as_path(),
+        &["status", "--porcelain=v1"],
+        "index.lock",
+    );
+    assert_eq!(
+        after.code,
+        Some(0),
+        "the next command goes on: {}",
+        after.said
+    );
+    assert!(
+        !after.lock_stands,
+        "the cut lock of our killed command is cleared: {}",
+        after.said
+    );
+    assert!(
+        elapsed < GOES_ON_WITHIN,
+        "the lock is cleared at once: {elapsed:?}"
+    );
+    super::commit::remove_settled(&fixture);
+}
+
 /// What:
 ///  A lock the wrapper did not take carries no record,
 ///  so nothing proves its holder gone and it is kept,

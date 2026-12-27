@@ -8381,12 +8381,12 @@ and `README.md`'s passage says the same in a person's words):
   A removal that resumes its own plan runs Git's cleanliness reading whenever the clone is mounted at its slot,
   plan or no plan,
   because a Git command can mount a clone back after an earlier removal was killed.
-  An unmounted resume goes on when the clone's standing desired-state request is still the unmount request the plan records,
-  matched by nonce,
-  loss or no loss;
-  when the standing request is a mount,
-  cannot be read,
-  or belongs to another run,
+  An unmounted resume goes on when the clone's standing desired-state request is an unmount request,
+  loss or no loss:
+  any unmount request proves no mount request asked for the clone back while the standing plan still records the removal's unmount,
+  so a kill on either side of the plan and request writes leaves the next repeat able to finish;
+  when the standing request is a mount
+  or cannot be read,
   the clone may hold work nobody has read and the removal refuses with the sentence of an unmounted clone.
   Whoever mounts a clone back takes a plan that witnessed nothing out of effect first:
   a command above an unmounted clone does it while holding the slot's claim and after looking at the mount,
@@ -9441,6 +9441,10 @@ and it stands there before that entry's own preparation answers a person's lock 
 the adopter asks the handler for the unmount a second time,
 the read and its refusals come before that preparation,
 and the endings come after the last refusal the entry can make from a read and before that request.
+A resumed removal publishes the standing plan under its new unmount request nonce
+before it asks for that request,
+so a kill between the plan write and the request write leaves the plan naming that nonce,
+and a kill after either write still leaves the next repeat able to finish.
 `before_the_removal_acts` is asked after the entry unmounted the clone and wrote the plan,
 and it ends the holders the table ends.
 The unmount comes after the refusals and before the plan:
@@ -13356,11 +13360,19 @@ A mount the account stacks on the slot before the call does not match the expect
 source and refuses without a call.
 A retried unmount whose slot record the earlier unmount ended answers `done` without another
 unmount when the clone's previous unmount receipt stands as `done` and the host table lists no
-mount of the clone or at the slot;
-it files a fresh clear holder scan for the new request nonce.
-A slot record missing with no earlier done receipt,
+mount of the clone or at the slot,
+or when the clone is mounted nowhere and a destruction plan for it stands;
+the plan is read only through descriptors root opened itself under the account's owner and mode
+rules (a private `0700` folder and `0600` file of the checkout's account,
+no link and no mount boundary followed),
+parsed by the plan grammar and naming the verified clone's dataset name,
+GUID and canonical slot,
+and it answers `done` only while the clone is mounted nowhere so it never authorizes an unmount a
+slot record would have refused.
+A slot record missing with no earlier done receipt and no such plan,
 or with such a mount still listed,
-refuses `slot-identity`.
+refuses `slot-identity`;
+its sentence names running the removal again and `cancel-worktree-removal`.
 
 A namespace whose copy follows the host's unmount is not a holder the preflight refuses for:
 the preflight reads the namespace's table and drops that namespace when every clone mount it holds
@@ -17508,7 +17520,7 @@ on the commit path:
   Identity comparisons include the birth time where the filesystem reports one,
   so a new file that reused a freed inode number is never moved or removed.
   It removes only from the computer's first process and user namespaces
-  (the bullet on an empty `index.lock` with no service marker says why).
+  (the bullet on an `index.lock` that holds no whole index and has no service marker says why).
   The wait that follows never asks again,
   because the proof reads every process's open files,
   so a lock that becomes dead during a wait stays until the next command or commit.
@@ -17900,6 +17912,12 @@ now inside these bounds:
   and no live Git using this very index is removed and the commit lands (owner,
   2026-11-07,
   "Service removes it").
+  An empty lock keeps that own rule,
+  including where its PID file names a number this process table does not have.
+  A lock with content that is not a whole index is cleared where no PID file stands and no live Git using this index exists,
+  or where its PID file names a number this table does not have and a record of the wrapper's own commands proves that very process ended.
+  A lock with content whose PID file names a number this table does not have and which no record of the wrapper's own commands names stays:
+  a Git in another PID namespace or container may be writing at that moment and the scan cannot see it.
   A lock with content is proof that its writer died when nobody has it open for writing:
   Git closes the lock's descriptor only after the last byte,
   so a cut file with no descriptor open is what a killed writer leaves.
@@ -25466,7 +25484,7 @@ no live Git using this very index,
 and where a process which cannot be read keeps nothing,
 is removed and set aside by the next landing or by the next forwarded command that writes the index in the computer's first process
 and user namespaces
-(see the bullet on an empty `index.lock` with no service marker).
+(see the bullet on an `index.lock` that holds no whole index and has no service marker).
 While it stays,
 a landing waits for it until `LANDING_LOCK_CEILING`,
 where the commit is held and not withdrawn,
@@ -33583,9 +33601,13 @@ entry costs no second question,
 and a question that fails keeps the first
 answer.
 This covers the removal of a worktree and its resume
-(`reported_outside`),
-the copy of an add (`changed_paths`) and the dirty check
-policy (`worktree_dirty`).
+(`reported_outside`)
+and the dirty check policy (`worktree_dirty`).
+The copy of an add (`changed_paths`) refuses nothing over such an entry:
+its limits count tracked paths alone,
+and an untracked attributes file is asked for with a listing that is always fresh.
+So it asks no second question,
+and a stale folder can only be named in the sentence about uncommitted changes.
 A real new file in that folder still refuses and
 keeps.
 A merge asks with `--untracked-files=all`,

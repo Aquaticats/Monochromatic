@@ -432,6 +432,12 @@ run the real Git unchanged.
   it leaves the lock.
   The service's removal for a commit does not ask this,
   so a service inside a container can remove a lock holding no whole index left by a Git outside it that wrote no PID file naming a living process.
+  An empty lock keeps its own rule,
+  including where its PID file names a number this process table does not have.
+  A lock with content that is not a whole index is cleared where no PID file stands and no live Git using this index exists,
+  or where its PID file names a number this table does not have and a record of the wrapper's own commands proves that very process ended.
+  A lock with content whose PID file names a number this table does not have and which no record of the wrapper's own commands names stays,
+  because a Git in another PID namespace or container may be writing at that moment.
   A lock with content is proof that its writer died when nobody has it open for writing:
   Git closes the lock's descriptor only after the last byte,
   so a cut file with no descriptor open is what a killed writer leaves.
@@ -4160,6 +4166,10 @@ and where it differs from that record:
   that refusal names the one force that passes it,
   and a removal that resumes its own plan goes on,
   because its first run read the clone while it was mounted;
+  an unmounted resume goes on when the clone's standing desired-state request is an unmount request,
+  while a mount or an unreadable request still refuses as an unmounted clone,
+  and a resumed removal publishes the plan under its new unmount nonce before it asks,
+  so a kill between those writes or after the request leaves the next repeat able to finish;
 - every other refusal of this removal refuses at every count:
   the three of 2026-11-26,
   which are a mount no record names,
@@ -4630,6 +4640,12 @@ Check it separately for earlier losses.
 
 When a removal was interrupted,
 wait for the removal and any child processes it started to exit.
+A removal killed after its plan was written finishes when it is typed again,
+also after a reboot emptied root's receipts and the first unmount removed the slot's identity record:
+root answers `done` only when the clone is mounted nowhere and root read a destruction plan itself under the account's owner and mode rules that names that clone's dataset,
+GUID and slot;
+otherwise it refuses `slot-identity`,
+and the sentence names running the removal again or `git monochromatic-git-policy-cli cancel-worktree-removal -- <slot>`.
 To inspect the files before deciding whether to remove them,
 use the slot name alone in the original checkout.
 For a worktree at `.claude/worktrees/topic`,
@@ -7961,15 +7977,18 @@ and repeats every `CLI_GIT_WAIT_NOTICE_SECONDS`.
 No lock is ever removed by the wait itself.
 A lock whose Git lock PID file names a process that no longer runs is released by nobody,
 so the merge clears it on the commit service's proof of disuse
-(an empty lock with no marker,
-no Git lock PID file naming a living process,
+(an empty lock keeps its own rule,
+including one whose PID file names a number this table does not have;
+a lock with content that is not a whole index goes where no PID file stands and no live Git using this index exists,
+or where a record of the wrapper's own commands proves that very process ended;
+a lock with content whose PID file names a number this table does not have and which no record of the wrapper's own commands names stays,
+because a Git in another PID namespace or container may be writing at that moment;
 no process a complete scan finds holding it open for writing,
 no live Git using this very index,
 and an unreadable process keeps nothing) and goes on,
 and when another step removed the lock first the merge finds the name gone and goes on too;
 a lock that proof does not cover stays where it is,
-and so does one whose content is a whole index or cannot be judged as one;
-a lock whose content is not a whole index is removed on the same proof and the merge goes on.
+and so does one whose content is a whole index or cannot be judged as one.
 The removed lock and any PID file that named nobody are set aside in the common Git directory's
 `monochromatic-git-policy-cli/discarded/<stamp>` folder.
 A lock whose holder the wrapper's own record proves gone is cleared before the merge looks at it,
@@ -15194,8 +15213,9 @@ ending in a slash are checked: one `git ls-files --others --exclude-standard -z
 --` over those folders tells which still hold a real untracked file and drops
 the stale ones from the first status answer. No folder entry means no second
 question; a failed question keeps the first answer (refuse or keep as before).
-This covers the removal of a worktree and its resume, the copy of an add and
-the dirty check policy. A merge asks with `--untracked-files=all`, which does
+This covers the removal of a worktree and its resume and the dirty check
+policy. The copy of an add refuses nothing over such an entry, so it asks no
+second question. A merge asks with `--untracked-files=all`, which does
 not meet the stale line (its answer is always fresh, also with
 `status.showUntrackedFiles=all` and a cache made by that mode), so it needs no
 second look. The service's real `git worktree remove` tries Git first and

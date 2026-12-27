@@ -516,7 +516,7 @@ pub fn index_file_is_absent(
 /// ```ts
 /// const cleaned = withoutStaleUntrackedFolders(listing, true, ask);
 /// ```
-pub fn without_stale_untracked_folders<Ask>(
+pub(crate) fn without_stale_untracked_folders<Ask>(
     listing: &[u8],
     nul_separated: bool,
     mut ask: Ask,

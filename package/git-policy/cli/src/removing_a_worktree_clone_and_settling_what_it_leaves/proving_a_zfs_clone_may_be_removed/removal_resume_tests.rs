@@ -1495,23 +1495,18 @@ fn no_publish_is_refused() {
 }
 
 /// What:
-///  A resumed removal whose plan cannot be published says what this run did to the clone:
-///  it unmounted the clone from its slot,
-///  the destruction plan an earlier run left stands,
-///  and the way back is the cancellation command,
-///  and it never says the clone stands at its slot.
+///  A resumed removal publishes the standing plan under its new unmount nonce before it asks,
+///  so a publish the filesystem refuses stops it before any unmount request,
+///  says this run unmounted nothing and the plan an earlier run left stands,
+///  and names the cancellation command.
 /// Why:
-///  The publish is the last step of the half that unmounted the clone for the second time,
-///  so a stop here is reached with the clone out of its slot,
-///  while the sentence it printed named an answer no snapshot request was sent for,
-///  and told a person the clone stands.
-///  That sends a person to work in an underlay the next mount covers,
-///  which is the loss the second-pass read of `0.6.1-alpha.65` names in its L1;
-///  the sibling stop of the folder step is at `removal_force_refusal_sentences.rs`.
+///  The publish now stands before the request that writes the nonce into the clone,
+///  so a stop here leaves the clone as the earlier run left it,
+///  and the sentence names the state and both ways on.
 ///  The seam is armed after the plan this entry adopts was written,
 ///  so the only publish it meets is this run's own.
 #[test]
-fn a_resumed_removals_refused_publish_names_the_clone_it_unmounted_and_the_way_on() {
+fn a_resumed_removals_refused_publish_stops_before_the_request_and_names_the_way_on() {
     let (fixture, pool) = a_written_plan("resume-publish-stop");
     let holders: ScriptedHolders = ScriptedHolders::in_order(vec![a_clear_scan()]);
     let arm: ScriptedForcedArm = ScriptedForcedArm::ending_nothing();
@@ -1531,8 +1526,8 @@ fn a_resumed_removals_refused_publish_names_the_clone_it_unmounted_and_the_way_o
     );
     assert_eq!(
         unmount.asked.get(),
-        1,
-        "the clone was unmounted, and its answer verified, before the plan was published"
+        0,
+        "no unmount request is asked while the plan under its nonce could not be published"
     );
     assert!(
         matches!(
@@ -1540,19 +1535,19 @@ fn a_resumed_removals_refused_publish_names_the_clone_it_unmounted_and_the_way_o
             RemovalStop::PlanUnreadable {
                 what_the_plan_could_not_do: WhatThePlanCouldNotDo::BePublished,
                 what_this_run_did_to_the_clone:
-                    WhatThisRunDidToTheClone::TheCloneIsUnmountedAndItsPlanStands,
+                    WhatThisRunDidToTheClone::NothingWasUnmountedAndItsPlanStands,
                 ..
             }
         ),
-        "the stop is the plan's own publish, after this run unmounted the clone: {stop:?}"
+        "the stop is the plan's own publish, before this run asked for an unmount: {stop:?}"
     );
     let said: String = stop.message();
     assert!(
-        said.contains("unmounted the clone from its slot"),
-        "the sentence says this removal unmounted the clone: {said}"
+        said.contains("unmounted nothing"),
+        "the sentence says this removal unmounted nothing: {said}"
     );
     assert!(
-        said.contains("destruction plan stands"),
+        said.contains("destruction plan that stands"),
         "the sentence says the plan an earlier run left stands: {said}"
     );
     assert!(
@@ -1561,7 +1556,7 @@ fn a_resumed_removals_refused_publish_names_the_clone_it_unmounted_and_the_way_o
     );
     assert!(
         !said.contains("the clone stands"),
-        "a stop after a verified unmount never says the clone stands: {said}"
+        "a stop before the unmount never says the clone stands: {said}"
     );
     assert!(
         read_the_plan(fixture.common(), fixture.recorded().clone_guid).is_ok(),

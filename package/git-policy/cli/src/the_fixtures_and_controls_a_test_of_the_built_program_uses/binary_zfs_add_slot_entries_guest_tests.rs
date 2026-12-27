@@ -31,6 +31,9 @@ use std::os::unix::process::ExitStatusExt as _;
 use std::path::PathBuf;
 use std::process::Output;
 
+/// The folder root files its mount receipts in.
+const CLONE_MOUNT_RECEIPTS: &str = "/run/git-worktree-clone-mount-results";
+
 /// One add mounted,
 /// then unmounted with a person's file under the bare slot folder.
 fn an_unmounted_clone_with_a_file(name: &str) -> (Fixture, PathBuf, PathBuf) {
@@ -71,6 +74,27 @@ fn a_wrapper_killed_at(
     return killed;
 }
 
+/// Empty the receipts folder in `/run`,
+/// as a reboot does,
+/// and remove nothing else.
+fn empty_the_receipts_folder() {
+    let Ok(entries) = std::fs::read_dir(CLONE_MOUNT_RECEIPTS) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path: PathBuf = entry.path();
+        if entry
+            .file_type()
+            .map(|kind| return kind.is_dir())
+            .unwrap_or(false)
+        {
+            let _gone: std::io::Result<()> = std::fs::remove_dir_all(path.as_path());
+        } else {
+            let _gone: std::io::Result<()> = std::fs::remove_file(path.as_path());
+        }
+    }
+}
+
 /// The plan file the real removal wrote for one slot.
 fn the_real_plan_path(
     fixture: &Fixture,
@@ -109,6 +133,148 @@ fn the_kept_folder_named_in(
         "one kept folder the message names: {folders:?}"
     );
     return folders.remove(0);
+}
+
+#[test]
+fn a_removal_killed_after_its_first_snapshot_finishes_after_a_reboot_empties_the_receipts() {
+    if !guest() {
+        return;
+    }
+    let name: &str = "slot-entries-after-reboot";
+    let fixture: Fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(name);
+    let added = fixture.run_add(name);
+    assert!(
+        added.status.success(),
+        "the add finishes: {}",
+        String::from_utf8_lossy(added.stderr.as_slice())
+    );
+    let slot: PathBuf = fixture.slot(name);
+    let clone: String = fixture.clone(name);
+    let snapshot: String = format!("{clone}@first");
+    let made = fixture.zfs(&["snapshot", snapshot.as_str()]);
+    assert!(made.status.success(), "the clone's snapshot is made");
+    let record = fixture.binding(name).expect("the add wrote its binding");
+    let _killed = a_wrapper_killed_at(
+        &fixture,
+        "after-first-snapshot",
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("a text path"),
+        ],
+    );
+    let plan_path: PathBuf = the_real_plan_path(&fixture, &record);
+    assert!(
+        plan_path.exists(),
+        "the killed removal wrote its plan at {}",
+        plan_path.display()
+    );
+    assert!(
+        fixture.dataset_stands(clone.as_str()),
+        "the killed removal left the clone standing"
+    );
+    assert!(
+        !fixture.mounted_at(slot.as_path()),
+        "the killed removal left the clone unmounted"
+    );
+    empty_the_receipts_folder();
+    let removed = fixture.run_wrapper_at_with_handler(
+        fixture.root.as_path(),
+        &[
+            "worktree",
+            "remove",
+            "--",
+            slot.to_str().expect("a text path"),
+        ],
+    );
+    let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
+    assert!(
+        removed.status.success(),
+        "the repeat after the reboot empties the receipts finishes: {said}"
+    );
+    assert!(
+        !fixture.dataset_stands(clone.as_str()),
+        "the repeat destroyed the clone: {said}"
+    );
+    fixture.clear_one_slot(name);
+}
+
+#[test]
+fn a_resumed_removal_killed_before_or_after_its_unmount_request_finishes_by_the_plain_repeat() {
+    if !guest() {
+        return;
+    }
+    for (point, name) in [
+        ("after-resumed-plan-published", "slot-entries-resumed-plan"),
+        (
+            "after-resumed-unmount-answered",
+            "slot-entries-resumed-request",
+        ),
+    ] {
+        let fixture: Fixture = Fixture::prepare();
+        fixture.prepare_the_real_handler();
+        fixture.clear_the_slot(name);
+        let added = fixture.run_add(name);
+        assert!(
+            added.status.success(),
+            "the add finishes: {}",
+            String::from_utf8_lossy(added.stderr.as_slice())
+        );
+        let slot: PathBuf = fixture.slot(name);
+        let clone: String = fixture.clone(name);
+        let snapshot: String = format!("{clone}@first");
+        let made = fixture.zfs(&["snapshot", snapshot.as_str()]);
+        assert!(made.status.success(), "the clone's snapshot is made");
+        let record = fixture.binding(name).expect("the add wrote its binding");
+        let _first = a_wrapper_killed_at(
+            &fixture,
+            "after-first-snapshot",
+            &[
+                "worktree",
+                "remove",
+                "--",
+                slot.to_str().expect("a text path"),
+            ],
+        );
+        let plan_path: PathBuf = the_real_plan_path(&fixture, &record);
+        assert!(
+            plan_path.exists(),
+            "the first killed removal wrote its plan at {}",
+            plan_path.display()
+        );
+        let _repeat = a_wrapper_killed_at(
+            &fixture,
+            point,
+            &[
+                "worktree",
+                "remove",
+                "--",
+                slot.to_str().expect("a text path"),
+            ],
+        );
+        let removed = fixture.run_wrapper_at_with_handler(
+            fixture.root.as_path(),
+            &[
+                "worktree",
+                "remove",
+                "--",
+                slot.to_str().expect("a text path"),
+            ],
+        );
+        let said: String = String::from_utf8_lossy(removed.stderr.as_slice()).into_owned();
+        assert!(
+            removed.status.success(),
+            "the repeat after a kill at {point} finishes: {said}"
+        );
+        assert!(
+            !fixture.dataset_stands(clone.as_str()),
+            "the removal destroyed the clone after {point}: {said}"
+        );
+        fixture.clear_one_slot(name);
+    }
 }
 
 #[test]

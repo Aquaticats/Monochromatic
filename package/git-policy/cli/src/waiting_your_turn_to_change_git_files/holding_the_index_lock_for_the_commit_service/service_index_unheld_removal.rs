@@ -35,6 +35,13 @@
 //! and so does content whose index cannot be judged (unknown version,
 //!  read error,
 //!  split index).
+//! An empty lock keeps its own rule from 2026-11-07,
+//! including one whose PID file names a number this table does not have.
+//! A lock with content that is not a whole index is cleared with no PID file and no live Git using this index,
+//! or where a record of the wrapper's own commands proves that very process ended;
+//! where its PID file names a number this table does not have and no record of the wrapper's commands names it,
+//! the lock stays,
+//! because a Git in another PID namespace or container may be writing at that moment.
 //! A descriptor without write access is no holder:
 //! whoever makes a lock opens it for writing,
 //!  while a judge opens it read-only.
@@ -64,7 +71,12 @@
 //! removeIfUnowned(platform, index, scan) // open; empty and unmarked? no living record? no live Git using this index? scan complete and empty; no own descriptor open for writing; same file; set aside
 //! ```
 
-use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::lock_content_is_removable;
+use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::service_index_unheld_removal_content::{
+    RemovableIndexContent,
+    removable_content,
+};
+use crate::waiting_your_turn_to_change_git_files::clearing_the_locks_left_by_processes_that_have_ended::lock_holder_record_reads::proved_gone_writer;
+use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::putting_the_marked_file_in_place_as_the_lock::Platform;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::rename_that_never_replaces::rename_unsupported;
 use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::{
@@ -218,9 +230,14 @@ fn remove_when(
     let Ok(opened) = file.metadata() else {
         return Unheld::Kept;
     };
-    if !opened.is_file() || !lock_content_is_removable(&mut file, index) {
+    let Some(content) = (if opened.is_file() {
+        removable_content(&mut file, index)
+    } else {
+        None
+    }) else {
         return Unheld::Kept;
-    }
+    };
+    let cut_content: bool = content == RemovableIndexContent::NotWholeIndex;
     let identity: LockMetadata = LockMetadata {
         device: opened.dev(),
         inode: opened.ino(),
@@ -235,6 +252,10 @@ fn remove_when(
     let pid_state: JudgedPidFile = Judge::pid_file_state(lock.as_path(), lock_born);
     let mut stale_pid_file: bool = matches!(&pid_file, PidFile::Owner(_, owner) if owner.gone());
     let no_live_writer: bool = (platform.live_git_writer)(index, identity.ctime_ms);
+    // A cut lock whose PID file names a number this table does not have is cleared only where a record of our own
+    // commands proves that very process ended: a Git of another PID namespace writes such a number too.
+    let pid_gone_without_record: bool = cut_content
+        && matches!(&pid_file, PidFile::Owner(pid, owner) if owner.gone() && proved_gone_writer(common_directory_of(index.parent().unwrap_or(Path::new("."))).as_path(), *pid).is_none());
     let disuse_proved: bool = match disuse {
         Disuse::Unowned => match &pid_file {
             // A PID file that names nobody says nothing, so the other proofs decide and it goes with the lock.
@@ -263,7 +284,7 @@ fn remove_when(
             },
         },
     };
-    if !disuse_proved {
+    if !disuse_proved || (cut_content && pid_gone_without_record) {
         return Unheld::Kept;
     }
     let scanned: HolderEvidence = match walk {
@@ -311,7 +332,7 @@ fn remove_when(
     let Ok(filled) = file.metadata() else {
         return Unheld::Kept;
     };
-    if !filled.is_file() || !lock_content_is_removable(&mut file, index) {
+    if !filled.is_file() || removable_content(&mut file, index) != Some(content) {
         return Unheld::Kept;
     }
     match same_file(lock.as_path(), &file) {
