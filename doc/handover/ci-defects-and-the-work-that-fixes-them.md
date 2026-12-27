@@ -122,11 +122,7 @@ Being worked on:
     the test of the four shadow READMEs,
     and the verb `allow` in `package/wg/cli-quicker-exempt`;
   - `package/duplicate-prose/cli`:
-    a test that reads the repository's real settings;
-  - `package/podman-shadow/cli`:
-    one missing comment,
-    and `proc-macro2` 1.0.112,
-    which the age rule for dependencies refuses until 17:43 UTC that day.
+    a test that reads the repository's real settings.
 - **No test is known to turn `main` red now and then** since 2026-12-27.
 
 ## Main is red and does not say why
