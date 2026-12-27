@@ -54,6 +54,10 @@ const NARROW_WIDTH: f32 = 443.0;
 /// a quarter touch target,
 /// 12 px.
 const LEFT_END: f32 = 12.0;
+/// A page that scrolls hands a press on after a tenth of a second,
+/// because the finger could begin to scroll
+/// (`FORWARD_DELAY` in `items/flickable.rs` of `i-slint-core`).
+const SLINT_HANDS_A_PRESS_ON_AFTER_MS: u64 = 100;
 
 thread_local! {
     /// What:
@@ -161,7 +165,7 @@ fn click_at(
 }
 
 /// Presses the left pointer at `x`,
-/// `y` and holds it there.
+/// `y` and holds it there until the slider has the press.
 fn press_at(
     app: &AppWindow,
     x: f32,
@@ -176,7 +180,7 @@ fn press_at(
         position,
         button: PointerEventButton::Left,
     });
-    settle();
+    advance(SLINT_HANDS_A_PRESS_ON_AFTER_MS);
 }
 
 /// Moves the held pointer to `x`,
@@ -244,7 +248,11 @@ fn the_volume_row_sits_under_auto_play_in_the_playback_group() {
     assert_eq!(title_x, TITLE_X_FROM_EDGE);
     let (track_x, track_y, track_w, track_h) = slider_track(&app);
     assert_eq!(track_x, TITLE_X_FROM_EDGE, "under the text column");
-    assert_eq!(track_x + track_w, volume_x + volume_w - SIDE_MARGIN, "to the row's right margin");
+    assert_eq!(
+        track_x + track_w,
+        volume_x + volume_w - SIDE_MARGIN,
+        "to the row's right margin"
+    );
     assert!(track_h >= 48.0, "the target is at least 48 high");
     assert_eq!(track_y, volume_y + 58.0, "slider below the two text lines");
     assert_eq!(
@@ -307,8 +315,7 @@ fn the_left_end_and_a_drag_short_of_it_are_zero_the_icon_is_not_the_slider() {
     let app = open_settings_at(NARROW_WIDTH, WINDOW_HEIGHT);
     let (x, y, width, height) = slider_track(&app);
     let middle = y + height / 2.0;
-    let (icon_x, icon_y, icon_w, icon_h) =
-        box_of(&only(&app, "SettingsPage::volume-icon"));
+    let (icon_x, icon_y, icon_w, icon_h) = box_of(&only(&app, "SettingsPage::volume-icon"));
     click_at(&app, icon_x + icon_w / 2.0, icon_y + icon_h / 2.0);
     assert_eq!(
         app.get_app_volume_percent(),
