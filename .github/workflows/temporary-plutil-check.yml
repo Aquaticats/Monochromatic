@@ -4,9 +4,9 @@ on:
   push:
     branches:
       - feat/music-player-both-apps-list-webm-and-matroska-files
-    paths:
-      - package/music-player/desktop-app/macos/Info.plist
-      - .github/workflows/temporary-plutil-check.yml
+
+permissions:
+  contents: read
 
 jobs:
   plutil:
