@@ -1,8 +1,9 @@
 /**
  The inspections of the Rust tests check: a crate whose `BUILD` file declares `inspect.*` tasks starts them after every
  crate of the shard has run its tests, chosen by the task's name from the crate's `BUILD` file unless the list of tasks
- no job runs names it or a workflow starts it by name, as the release of the source navigator does with one that needs
- its build container. A task another job's runner cannot run stays on that list with its reason.
+ no job runs names it, a workflow starts it by name, as the release of the source navigator does with one that needs
+ its build container, or it is a guard inspection: those need a container and hours, and the nightly check
+ `guard-inspections` runs them. A task another job's runner cannot run stays on that list with its reason.
 
  Imports only `node:` modules and sibling files that do, because the job runs it with the runner's own Node.
 
@@ -13,6 +14,7 @@ import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import { targetsIn, } from './ci-push-checks-build-targets.ts';
+import { GUARD_INSPECTION_TASK_ADDRESSES, } from './ci-push-checks-guard-inspections-cases.ts';
 import type { PackageTestOutcome, } from './ci-push-checks-package-tests-one-package.ts';
 import {
   failingLinesOf,
@@ -85,7 +87,7 @@ export function inspectTaskAddressesOf({
       return `//${folder}:${name}`;
     },)
     .filter(function isNotListed(address: string,): boolean {
-      return !isListed(address,);
+      return (!isListed(address,)) && (!GUARD_INSPECTION_TASK_ADDRESSES.includes(address,));
     },);
 }
 
