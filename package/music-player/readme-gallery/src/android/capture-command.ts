@@ -13,7 +13,6 @@
 
 import {
   mkdir,
-  readdir,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -51,56 +50,6 @@ import {
 import { captureAndroidGallery, } from './capture.ts';
 import type { CapturedAndroidPng, } from './capture-types.ts';
 import { expectedAndroidImages, } from './sessions.ts';
-
-/**
- Finds the Wayland socket of the host session in its runtime directory.
-
- @param rl - logger naming the lookup
-
- @param runtimeParent - per-user runtime directory of the account
-
- @returns the socket path, or the empty string when the host has no Wayland socket
- */
-async function findWaylandSocket(
-  {
-    rl,
-    runtimeParent,
-  }: {
-    readonly rl: ReturnType<typeof tagged>;
-    readonly runtimeParent: string;
-  },
-): Promise<string> {
-  /**
-   The display name the session named, when the environment names one.
-   */
-  const named = process.env
-    .WAYLAND_DISPLAY;
-  if ((named !== undefined) && (named !== ''))
-    return join(
-      runtimeParent,
-      named,
-    );
-  try {
-    /**
-     Entries of the runtime directory.
-     */
-    const entries = await readdir(runtimeParent,);
-    /**
-     The first Wayland socket entry.
-     */
-    const entry = entries.find(function isWayland(name,) {
-      return name.startsWith('wayland-',);
-    },);
-    return entry === undefined ? '' : join(
-      runtimeParent,
-      entry,
-    );
-  }
-  catch (error: unknown) {
-    rl.debug(`could not list the Wayland sockets under ${runtimeParent}: ${String(error,)}`,);
-    return '';
-  }
-}
 
 /**
  The version line of the emulator the Android sessions were hosted by.
@@ -176,23 +125,10 @@ export async function runAndroidCapture({ only, }: { readonly only: string },): 
   process.env
     .ANDROID_AVD_HOME = ownedAvdHome();
   /**
-   The owner's runtime directory, where the headful emulator finds the Wayland socket it draws on.
+   The private addresses of every program this command starts; the emulator unit also receives the host display socket
+   so its window stands on the person's screen.
    */
-  const runtimeParent = `/run/user/${String(process.getuid?.() ?? 0,)}`;
-  /**
-   The Wayland socket of the host session, when it has one.
-   */
-  const waylandSocketSource = await findWaylandSocket({
-    rl,
-    runtimeParent,
-  },);
-  /**
-   The private addresses of every program this command starts; only the emulator unit links the host Wayland socket.
-   */
-  await using environment = await startCaptureEnvironment({
-    scratchRoot: paths.scratchRoot,
-    ...(waylandSocketSource === '') ? {} : { waylandSocketSource, },
-  },);
+  await using environment = await startCaptureEnvironment({ scratchRoot: paths.scratchRoot, },);
   environment.apply();
   /**
    The programs this command cannot start.
