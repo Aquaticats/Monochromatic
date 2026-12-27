@@ -125,6 +125,42 @@ export function workflowTaskAddressesOf({
 }
 
 /**
+ One workflow folder's entries, none when the checkout holds no such folder.
+
+ @param cwd - the checkout root
+
+ @param folder - the folder's path from the root
+
+ @returns each entry's path from the folder
+
+ @example
+ ```ts
+ await workflowEntriesIn({ cwd: process.cwd(), folder: '.github/workflows' });
+ ```
+ */
+async function workflowEntriesIn({
+  cwd,
+  folder,
+}: {
+  readonly cwd: string;
+  readonly folder: string;
+},): Promise<readonly string[]> {
+  try {
+    return await readdir(
+      join(
+        cwd,
+        folder,
+      ),
+      { recursive: true, },
+    );
+  }
+  catch (error) {
+    if (isMissingFile(error,)) return [];
+    throw error;
+  }
+}
+
+/**
  The task addresses the checkout's workflow and action files name.
 
  @param cwd - the checkout root
@@ -148,17 +184,10 @@ export async function workflowTaskAddressesIn({
     /**
      The folder's entries.
      */
-    let entries: readonly string[];
-    try {
-      entries = await readdir(join(
-        cwd,
-        folder,
-      ), { recursive: true, },);
-    }
-    catch (error) {
-      if (isMissingFile(error,)) return [];
-      throw error;
-    }
+    const entries = await workflowEntriesIn({
+      cwd,
+      folder,
+    },);
     return await Promise.all(entries
       .filter(function isWorkflowFile(entry: string,): boolean {
         return WORKFLOW_SUFFIXES.some(function endsWith(suffix: string,): boolean {

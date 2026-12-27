@@ -287,6 +287,21 @@ export function tasksJobsRun({
    */
   const workflowAddresses = workflowTaskAddressesOf({ workflowTexts, },);
   /**
+   Whether a workflow or action file names an address.
+
+   @param address - a task's Pants address
+
+   @returns whether a workflow names it
+
+   @example
+   ```ts
+   isNamedByWorkflow('//package/a/b:inspect.bundle');
+   ```
+   */
+  function isNamedByWorkflow(address: string,): boolean {
+    return workflowAddresses.has(address,);
+  }
+  /**
    The test task of each of those crates, its window test when it declares one, and its inspections that neither the
    list nor another workflow leaves to another run, which the same job runs.
    */
@@ -317,9 +332,7 @@ export function tasksJobsRun({
           folder,
           buildText: buildTexts.get(folder,) ?? '',
           isListed,
-          isRunByWorkflow: function isNamedByWorkflow(address: string,): boolean {
-            return workflowAddresses.has(address,);
-          },
+          isRunByWorkflow: isNamedByWorkflow,
         },),
       ];
     },);
@@ -331,7 +344,9 @@ export function tasksJobsRun({
    The addresses still to follow.
    */
   const pending = [
-    ...workflowTexts.flatMap(addressesNamedIn,),
+    ...workflowTexts.flatMap(function addressesOfText(text: string,): readonly string[] {
+      return addressesNamedIn(text,);
+    },),
     ...addressesNamedByPrograms(),
     ...packageTasks,
     ...oxlintTasks,

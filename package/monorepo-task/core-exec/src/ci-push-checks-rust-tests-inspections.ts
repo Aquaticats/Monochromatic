@@ -49,6 +49,20 @@ const INSPECT_TASK_PREFIX = 'inspect.';
 //region What a run reads and does
 
 /**
+ Whether no workflow names an address.
+
+ @returns false
+
+ @example
+ ```ts
+ neverRunByWorkflow(); // false
+ ```
+ */
+function neverRunByWorkflow(): boolean {
+  return false;
+}
+
+/**
  Finds the inspection tasks of one crate that this check runs, or none.
 
  @param folder - the crate folder
@@ -70,9 +84,7 @@ export function inspectTaskAddressesOf({
   folder,
   buildText,
   isListed = isOnTheList,
-  isRunByWorkflow = function neverRunByWorkflow(): boolean {
-    return false;
-  },
+  isRunByWorkflow = neverRunByWorkflow,
 }: {
   readonly folder: string;
   readonly buildText: string;
