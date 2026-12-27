@@ -99,31 +99,18 @@ impl RowBag {
         });
     }
 
-    /// Whether the bag has no rows yet.
-    pub(crate) fn is_empty(&self) -> bool {
-        return self.entries.is_empty();
-    }
-
-    /// The joined value of one label,
-    /// when the bag has it.
-    pub(crate) fn joined_value(&self, label: &str) -> Option<String> {
-        for entry in self.entries.iter() {
-            if entry.label == label {
-                return Some(entry.values.join("; "));
-            }
-        }
-        return None;
-    }
-
     /// Turns the collected rows into finished rows,
     /// common labels first in the given order.
     pub(crate) fn rows_in_order(&self, priority: &[&str]) -> Vec<FactRow> {
         let mut ordered: Vec<&RowValue> = self.entries.iter().collect();
         ordered.sort_by_key(|entry| {
-            priority
+            let rank = priority
                 .iter()
-                .position(|label| *label == entry.label)
-                .unwrap_or(priority.len())
+                .position(|label| {
+                    return *label == entry.label;
+                })
+                .unwrap_or(priority.len());
+            return rank;
         });
         let mut rows: Vec<FactRow> = Vec::new();
         for entry in ordered {

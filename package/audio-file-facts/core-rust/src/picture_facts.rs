@@ -38,7 +38,9 @@ pub(crate) fn collect_pictures(visuals: &[Visual], pictures: &mut Vec<PictureFac
             .media_type
             .as_deref()
             .map(media_type_name)
-            .unwrap_or_else(|| "Unknown format".to_string());
+            .unwrap_or_else(|| {
+                return "Unknown format".to_string();
+            });
         let (width, height) = match visual.dimensions {
             Some(size) => (Some(size.width), Some(size.height)),
             None => (None, None),
