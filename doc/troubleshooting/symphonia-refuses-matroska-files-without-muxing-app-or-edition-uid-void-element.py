@@ -70,7 +70,7 @@ NAMES = {
     0x45B9: "EditionEntry",
     0x45BC: "EditionUID",
     0x4520: "EditionDisplay",
-    0x4522: "EditionString",
+    0x4521: "EditionString",
     0xB6: "ChapterAtom",
     0x73C4: "ChapterUID",
     0x91: "ChapterTimeStart",
