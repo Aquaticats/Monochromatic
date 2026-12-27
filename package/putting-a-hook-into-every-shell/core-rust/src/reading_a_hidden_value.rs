@@ -3,6 +3,7 @@
 //! Why:
 //! Somebody may stand behind the person,
 //! and terminals keep what was shown.
+//! This file is built on Unix alone because only `secret` reads such a value.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,21 +26,17 @@ use std::io::{
 };
 
 /// What:
-/// Settings of a terminal.
+/// A terminal that gives each key at once and does not show it,
+/// shared with the list of shells.
 /// Why:
-/// Showing what is typed is one of them.
+/// Both read single keys,
+/// and each system has its own calls for that.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// process.stdin.setRawMode(true);
+/// export { Hidden } from './setting_the_terminal_for_keys.ts';
 /// ```
-use rustix::termios::{
-    LocalModes,
-    OptionalActions,
-    Termios,
-    tcgetattr,
-    tcsetattr,
-};
+pub use crate::setting_the_terminal_for_keys::Hidden;
 
 /// What:
 /// A wrapper that overwrites its contents when they are no longer needed.
@@ -109,73 +106,6 @@ const TAKE_BACK: [u8; 2] = [0x7f, 0x08];
 /// const TAKE_ALL_BACK = '\\u0015';
 /// ```
 const TAKE_ALL_BACK: u8 = 0x15;
-
-/// What:
-/// A terminal that hides what is typed.
-/// It goes back to how it was when this value goes away.
-/// Why:
-/// That happens also when reading fails in the middle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class Hidden { [Symbol.dispose]() { process.stdin.setRawMode(false); } }
-/// ```
-pub struct Hidden {
-    /// How the terminal was before.
-    before: Termios,
-}
-
-/// What:
-/// Switching the hiding on.
-/// Why:
-/// Switching it off happens by itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.stdin.setRawMode(true);
-/// ```
-impl Hidden {
-    /// What:
-    /// Stops the terminal from showing keys,
-    /// from collecting a whole line and from ending programs.
-    /// Why:
-    /// A terminal that collects lines cuts them off after 4096 bytes,
-    /// and some keys are longer.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// constructor()
-    /// ```
-    pub fn begin() -> io::Result<Hidden> {
-        let before: Termios = tcgetattr(io::stdin())?;
-        let mut hidden: Termios = before.clone();
-        hidden.local_modes &= !(LocalModes::ECHO | LocalModes::ICANON | LocalModes::ISIG);
-        tcsetattr(io::stdin(), OptionalActions::Flush, &hidden)?;
-        return Ok(Hidden {
-            before,
-        });
-    }
-}
-
-/// What:
-/// Puts the terminal back.
-/// Why:
-/// Rust calls this by itself when the value goes away.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// [Symbol.dispose]() { process.stdin.setRawMode(false); }
-/// ```
-impl Drop for Hidden {
-    /// Sets everything as it was.
-    fn drop(&mut self) {
-        if let Err(problem) = tcsetattr(io::stdin(), OptionalActions::Flush, &self.before) {
-            remark(&format!(
-                "secret: the terminal still hides what you type; type: reset ({problem})"
-            ));
-        }
-    }
-}
 
 /// What:
 /// Asks for a value and reads it.

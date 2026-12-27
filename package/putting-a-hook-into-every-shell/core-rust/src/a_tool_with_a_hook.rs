@@ -124,10 +124,19 @@ impl Tool {
         mut self,
         commands: &[&str],
     ) -> Tool {
-        self.earlier_start_commands = commands
-            .iter()
-            .map(|command| return command.to_string())
-            .collect();
+        // What:
+        // Each earlier command as an owned string.
+        // Why:
+        // The tool keeps the command after the slice it came from goes.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // self.earlierStartCommands = commands.map((command) => command.toString());
+        // ```
+        self.earlier_start_commands = Vec::new();
+        for command in commands {
+            self.earlier_start_commands.push(command.to_string());
+        }
         return self;
     }
 
