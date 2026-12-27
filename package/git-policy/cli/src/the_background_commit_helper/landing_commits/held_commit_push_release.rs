@@ -30,7 +30,20 @@ use crate::the_fields_of_a_commit_kept_off_its_branch::held_commit_fields::Held;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_holding_the_verdicts_and_the_promotion::promote;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
-use std::path::PathBuf;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
+    HELD,
+    state_directory,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::owner_record_of_a_folder::{
+    Verdict,
+    holding_in,
+};
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitRequest;
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  How a settlement wakes the commit service after it releases a held push.
@@ -133,6 +146,74 @@ pub(crate) fn release_held_push(
         PushWaker::Channel(woke) => woke.push(held.git_dir.clone()),
     }
     return true;
+}
+
+/// What:
+///  Releases held push records whose commit is already on the branch and whose checks passed,
+///  as a kill between the record of a held commit going and the push release leaves them.
+/// Why:
+///  The next look of the service or the next command finds such a record by itself,
+///  so the push goes out without waiting for a later push of the branch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// releasePushesSettledOnBranch(git, gitDir, waker) // promote held pushes already on the branch, wake once
+/// ```
+pub(crate) fn release_pushes_settled_on_branch(
+    git: &GitContext,
+    git_dir: &Path,
+    waker: &mut PushWaker<'_>,
+) {
+    let work_dir: PathBuf = work_directory(git_dir);
+    let held_dir: PathBuf = state_directory(work_dir.as_path(), HELD);
+    let Ok(listing) = std::fs::read_dir(held_dir.as_path()) else {
+        return;
+    };
+    let mut released: bool = false;
+    for entry in listing.flatten() {
+        let Ok(text) = crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text(&entry.path()) else {
+            continue;
+        };
+        let holding = holding_in(text.as_str());
+        if holding.verdict != Verdict::Passed {
+            continue;
+        }
+        let Ok(item) = WorkItem::decode(text.as_str()) else {
+            continue;
+        };
+        if item.kind != WorkKind::Push {
+            continue;
+        }
+        let request = GitRequest::new(
+            git_dir,
+            &[
+                "merge-base",
+                "--is-ancestor",
+                item.oid.as_str(),
+                item.branch_ref.as_str(),
+            ],
+        );
+        if !run_git(git, &request).is_ok_and(|output| return output.succeeded()) {
+            continue;
+        }
+        for name in [item.id(), item.id_before_the_branch()] {
+            if promote(work_dir.as_path(), name.as_str()) {
+                released = true;
+            }
+        }
+    }
+    if !released {
+        return;
+    }
+    match waker {
+        PushWaker::Service(context) => {
+            let _answered = AskTheService {
+                context,
+            }
+            .wake(git_dir);
+        }
+        PushWaker::Channel(woke) => woke.push(git_dir.to_path_buf()),
+    }
 }
 
 /// What:

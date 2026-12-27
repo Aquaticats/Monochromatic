@@ -181,6 +181,14 @@ impl HeldService {
             HeldWatch::on(watch_directories(records.as_slice()).as_slice())
         };
         let mut woke: Vec<PathBuf> = Vec::new();
+        if let Some(directory) = own_git_dir {
+            let mut waker = crate::the_background_commit_helper::landing_commits::held_commit_push_release::PushWaker::Channel(&mut woke);
+            crate::the_background_commit_helper::landing_commits::held_commit_push_release::release_pushes_settled_on_branch(
+                &context.git,
+                directory,
+                &mut waker,
+            );
+        }
         let mut present: HashSet<(PathBuf, u64)> = HashSet::new();
         let mut live_scans: HashMap<PathBuf, Option<HolderIdentity>> = HashMap::new();
         // The branches whose earlier commit waits in this look.

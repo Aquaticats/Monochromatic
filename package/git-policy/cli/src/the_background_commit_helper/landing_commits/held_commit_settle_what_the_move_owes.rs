@@ -228,6 +228,7 @@ pub(crate) fn finish(
     lock: Option<crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::holding_the_lock_after_it_is_placed::IndexLock>,
 ) -> bool {
     crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::hold_the_pushes_of(intent);
+    crate::the_background_commit_helper::landing_commits::service_server_land_group_owed_pushes::mark_the_pushes_passed(intent);
     crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::removing_a_stale_index_lock::remove_stale(intent.index.as_path(), intent.seq);
     let waits: bool = match lock {
         Some(held_lock) => install_entries(git, held, intent, held_lock),
