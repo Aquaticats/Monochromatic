@@ -121,11 +121,11 @@ function backendWordIn({ words, }: { readonly words: readonly string[] },): stri
 }
 
 /**
- The process number a create names in `--end-with-process`, or undefined when it names none.
+ Whether a process number names a process that is still alive, or zero when the machine named none.
 
- @param words - the call's words
+ @param pid - process number to check, or zero for none
 
- @returns the process number, or undefined
+ @returns whether the owner still runs
  */
 function ownerIsStillAlive(pid: number,): boolean {
   if (pid === 0)
@@ -139,6 +139,13 @@ function ownerIsStillAlive(pid: number,): boolean {
   }
 }
 
+/**
+ The process number a create names in `--end-with-process`, or zero when it names none.
+
+ @param words - the call's words
+
+ @returns the process number, or zero
+ */
 function endWithProcessOf(words: readonly string[],): number {
   /**
    Where the option stands among the words, or -1 when it stands nowhere.
@@ -413,11 +420,11 @@ await record({ callArgs: args, },);
  */
 const storeState = { machines: await readStore(), };
 
+await sweepMachinesWhoseOwnerIsGone();
+
 /**
  The machine this call is about, or nothing when the store holds none of that name.
  */
-await sweepMachinesWhoseOwnerIsGone();
-
 const held = storeState.machines.find(function sameName(machine: Machine,): boolean {
   return machine.name === name;
 },);
@@ -427,7 +434,7 @@ const held = storeState.machines.find(function sameName(machine: Machine,): bool
  */
 async function sweepMachinesWhoseOwnerIsGone(): Promise<void> {
   /**
-   Machines whose asking process is still alive, or which named none.
+   Machines whose asking process still runs, or which named none.
    */
   const kept: Machine[] = [];
   for (const machine of storeState.machines) {

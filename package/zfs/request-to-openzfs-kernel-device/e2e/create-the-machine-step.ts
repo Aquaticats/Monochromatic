@@ -302,6 +302,9 @@ export function createTheMachine(machine: MachineToCreate,): void {
       `guest '${name}' already exists; pass another --name so this run destroys only the guest it creates`,
     );
   }
+  /**
+   What became of the create: the machine it made, or the failure that stopped it.
+   */
   const attempt = attemptTheCreate(machine,);
   if (attempt.answer === 'made')
     return;

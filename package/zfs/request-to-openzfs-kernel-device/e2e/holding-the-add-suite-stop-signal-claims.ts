@@ -337,10 +337,10 @@ export async function holdTheAddSuiteStopSignalClaims({
       world,
       { recursive: true, },
     );
-    // oxlint-disable-next-line no-await-in-loop -- one signal's world at a time
     /**
      What this signal's world answered.
      */
+    // oxlint-disable-next-line no-await-in-loop -- one signal's world at a time
     const answer = await runStoppedChild({
       world,
       signal,
