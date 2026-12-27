@@ -1063,8 +1063,8 @@ not repository activity.
   terms:
   local CI,
 - check runner.
-- **rune (@multiterm/rune,
-  also @super-repo/rune)**:
+- rune (@multiterm/rune,
+  also @super-repo/rune):
   <https://www.npmjs.com/package/@multiterm/rune>;
   Q1 p1,
   Q1 p7,
@@ -1151,8 +1151,8 @@ not repository activity.
   manager;
   survivor (unverified);
   last 2017-10.
-- **vx (@vzn/vx,
-  with @vzn/vx-cloud)**:
+- vx (@vzn/vx,
+  with @vzn/vx-cloud):
   <https://github.com/vznjs/vx>;
   Q1 p8,
   Q1 p12,
@@ -1189,9 +1189,9 @@ not repository activity.
 - (unverified);
   terms:
   derive every artifact from declared facts.
-- **Fabr (@fabr-build/core,
+- Fabr (@fabr-build/core,
   cli,
-  js)**:
+  js):
   <https://fabr.build/>;
   Q1 p8,
   Q1 p10,
@@ -1267,12 +1267,12 @@ not repository activity.
   survivor
 - (unverified;
   no repo).
-- **Haetae (@haetae/core,
+- Haetae (@haetae/core,
   cli,
   git,
   javascript,
   utils;
-  `haetae`)**:
+  `haetae`):
   <https://github.com/haetae-org/haetae>;
   Q1 p9,
   p10,
@@ -1415,8 +1415,8 @@ not repository activity.
   survivor;
   last
 - 2021-02.
-- **kodrdriv tree (@grunnverk/tree-execution,
-  @grunnverk/commands-tree)**:
+- kodrdriv tree (@grunnverk/tree-execution,
+  @grunnverk/commands-tree):
   <https://github.com/grunnverk/tree-execution>;
 - Q1 p10;
   manager;
@@ -1536,8 +1536,8 @@ not repository activity.
   Q1 p11;
   manager;
 - survivor (unverified).
-- **Rex (@rex-js/rex-cli,
-  @rex-js/rex)**:
+- Rex (@rex-js/rex-cli,
+  @rex-js/rex):
   <https://github.com/nikeokoronkwo/rex>;
   Q1 p11,
   p14;
@@ -1575,9 +1575,9 @@ not repository activity.
   terms:
   topological
 - parallel builds.
-- **Plymor (@plymor/cli,
+- Plymor (@plymor/cli,
   core,
-  deploy adapters)**:
+  deploy adapters):
   <https://github.com/plymor/plymor>;
   Q1 p11 to p13,
   Q3 p0;
@@ -1878,8 +1878,8 @@ not repository activity.
 - system;
   survivor (unverified);
   last 2025-05.
-- **Makedown (@makedown/cli,
-  engine and family)**:
+- Makedown (@makedown/cli,
+  engine and family):
   <https://github.com/khoi03/makedown>;
   Q2 p0;
   build system;
@@ -1901,10 +1901,10 @@ not repository activity.
   terms:
   Rust,
   make.
-- **nadle (@nadle/cli,
+- nadle (@nadle/cli,
   kernel,
   language-server,
-  eslint-plugin-nadle)**:
+  eslint-plugin-nadle):
   <https://nadle.dev>;
   Q3 p0,
   p1;
@@ -1964,8 +1964,8 @@ not repository activity.
   survivor;
   last
 - 2025-01.
-- **garden (garden-tools,
-  garden-gui)**:
+- garden (garden-tools,
+  garden-gui):
   <https://garden-rs.gitlab.io> (gitlab.com/garden-rs/garden);
   Q5 p1,
   p4;
@@ -1982,16 +1982,16 @@ not repository activity.
   Make-like
 - parallel task runner,
   JS extensions.
-- **tinyrick (with macros,
-  models)**:
+- tinyrick (with macros,
+  models):
   <https://github.com/mcandre/tinyrick>;
   Q5 p1,
   p4,
   p3;
   build system;
   survivor.
-- **astro-run (with remote runner,
-  protocol)**:
+- astro-run (with remote runner,
+  protocol):
   <https://github.com/panghu-huang/astro-run>;
   Q5 p2;
   workflow
@@ -2001,8 +2001,8 @@ not repository activity.
   last 2024-07;
   terms:
   remote runner.
-- **cuenv (cuenv,
-  cuengine and family)**:
+- cuenv (cuenv,
+  cuengine and family):
   <https://github.com/cuenv/cuenv>;
   Q5 p2 to p14,
   Q6 p2,
@@ -2183,11 +2183,11 @@ not repository activity.
   terms:
 - content-addressed shared cache,
   WASM task plugins.
-- **kiln (kiln-core,
+- kiln (kiln-core,
   cache,
   exec,
   runtime,
-  cli)**:
+  cli):
   <https://github.com/nebucloud/kiln>;
   Q5 p10,
   p11,
@@ -2199,12 +2199,12 @@ not repository activity.
   hermetic,
   content-addressed (BLAKE3),
   parallel.
-- **nao (nao,
+- nao (nao,
   nao-base,
   pal,
   recipe,
   engine,
-  tui)**:
+  tui):
   <https://github.com/manuel-woelker/nao>;
   Q5 p7,
   p8,
@@ -2274,8 +2274,8 @@ not repository activity.
   survivor (unverified);
 - terms:
   Nix-based distributed command runner.
-- **tracel-xtask (with cli,
-  utils)**:
+- tracel-xtask (with cli,
+  utils):
   <https://github.com/tracel-ai/xtask>;
   Q6 p1,
   p2;
@@ -2284,9 +2284,9 @@ not repository activity.
 - (unverified);
   terms:
   reusable repository commands.
-- **anda (Andaman,
+- anda (Andaman,
   with andax,
-  anda-config)**:
+  anda-config):
   <https://github.com/FyraLabs/anda>;
   Q6 p1,
   p2;
@@ -2819,8 +2819,8 @@ crates.io (Q5 unless noted):
   survivor (unverified;
   no repo);
   last 2024-06.
-- **voluntary (rtask,
-  Lua)**:
+- voluntary (rtask,
+  Lua):
   <https://github.com/icecafecup/rtask>;
   Q5 p4;
   survivor;
@@ -2835,13 +2835,13 @@ crates.io (Q5 unless noted):
   Q5 p4;
   survivor;
   last 2019-07.
-- **hulk family (breakingbad,
+- hulk family (breakingbad,
   brown_script,
   jest,
   spiderman,
   wiz,
   prince,
-  impact)**:
+  impact):
   <https://github.com/skillzaa/hulk>;
 - Q5 p4,
   p5;
@@ -3188,8 +3188,8 @@ crates.io (Q5 unless noted):
   terms:
   run and monitor local
 - services.
-- **runny (@polymech/runny;
-  repackage @icydotdev/runny excluded)**:
+- runny (@polymech/runny;
+  repackage @icydotdev/runny excluded):
   <https://github.com/polymech-info/runny>;
   Q1 p8;
 - component/manager;
@@ -3311,8 +3311,8 @@ crates.io (Q5 unless noted):
 - sync and inspect repositories,
   Procfile,
   process manager.
-- **Turbo Stoplight (@turbo-stoplight/server,
-  vite-plugin)**:
+- Turbo Stoplight (@turbo-stoplight/server,
+  vite-plugin):
   <https://github.com/alexandreh92/turbo-stoplight>;
   Q1 p13,
 - p15;
@@ -3360,12 +3360,12 @@ crates.io (Q5 unless noted):
 - daemon,
   watcher,
   scheduler.
-- **BindPort (bindport,
+- BindPort (bindport,
   bindport-runner,
   bindport-dashboard,
   core,
   registry,
-  adapters)**:
+  adapters):
 - <https://github.com/bindport/bindport>;
   Q5 p8,
   p9,

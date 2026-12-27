@@ -140,8 +140,7 @@ The earlier two-change patch was installed on the workstation on 2026-11-30,
 and the mended patch replaced it there on 2026-12-19;
 nothing was filed upstream by the earlier rounds.
 The owner answered "File issue and pull request" on 2026-12-19,
-and the ninth round prepared both texts beside this record
-in the fork branch named in "Filing prepared on 2026-12-19";
+and the ninth round prepared both texts beside this record in the fork branch named in "Filing prepared on 2026-12-19";
 nothing was opened on the upstream tracker.
 
 Files beside this record:
@@ -2389,8 +2388,7 @@ no AI-assistance policy was found.
 #### Re-read before filing on 2026-12-19
 
 After the owner's answer and before writing the filing texts,
-the same four searches were run again on 2026-12-19
-against `evilsocket/opensnitch` at `a1353848`,
+the same four searches were run again on 2026-12-19 against `evilsocket/opensnitch` at `a1353848`,
 with `gh search issues` and `gh search prs`,
 open and closed,
 `--limit 100`:
@@ -2417,8 +2415,7 @@ open and closed,
 `pid_tgid`,
 `thread group`,
 `group_dead`,
-`exit tracepoint` and
-`forked child`.
+`exit tracepoint` and `forked child`.
 The counts match the re-read earlier on 2026-12-19:
 `execMap` issues open 1 (#1481) and closed 1 (#1315);
 `git-remote-https` issues 2 and 2 and pull requests 0 and 1 (#383);
@@ -2440,14 +2437,12 @@ The counts match the re-read earlier on 2026-12-19:
 `pid_tgid`,
 `thread group`,
 `group_dead`,
-`exit tracepoint` and
-`forked child` answer 0 in both states on issues and pull requests;
+`exit tracepoint` and `forked child` answer 0 in both states on issues and pull requests;
 no answer names the table's key or its exit tracepoint.
 No issue or pull request was created or updated since 2026-12-19T00:00Z;
 the newest updated pull request is #1724 of 2026-12-11.
 The work-in-progress check found 47 open pull requests,
-and the files of every one name none of
-`ebpf_prog/opensnitch-procs.c`,
+and the files of every one name none of `ebpf_prog/opensnitch-procs.c`,
 `ebpf_prog/common.h`,
 `daemon/procmon/ebpf/events.go`,
 `daemon/procmon/ebpf/find.go`
@@ -3441,8 +3436,7 @@ marked with what holds on 2026-12-19.
     2026-12-19:
     the form's fields and order stand as read on 2026-12-01;
     the form's `opensnitchd -check-requirements` output,
-    run on the clean rented machine and kept in the mended folder's
-    `outputs/the-machine/check-requirements-plain.txt`,
+    run on the clean rented machine and kept in the mended folder's `outputs/the-machine/check-requirements-plain.txt`,
     is now in the draft's "Post error logs" section.
     The draft keeps the form's own `###` body headings under its one `#` title line,
     although `markdown_headings.rs` would flag the jump from 1 to 3;
@@ -3469,8 +3463,7 @@ marked with what holds on 2026-12-19.
     2026-12-19:
     the draft's shortest route,
     its public workflow,
-    ran as written on a fresh hosted runner
-    in run 50544995474 at commit `6cacdc9`:
+    ran as written on a fresh hosted runner in run 50544995474 at commit `6cacdc9`:
     its `stock` job failed on the asserting step with 10 of 10 full-table tries misjudged at 1024 entries,
     and its `patched` job passed with 0 of 10 at 793 entries;
     each job made eleven tries (the control try in `build.sh`,
@@ -3578,8 +3571,7 @@ after reading "Readiness check" item 7.
 The coordinating session read both final bodies and the fork commit
 (`ebpf_prog/opensnitch-procs.c` alone,
 70 insertions and 5 deletions on `master` at `a1353848`,
-the account's noreply address as author and committer)
-and opened them from the `Aquaticat` account:
+the account's noreply address as author and committer) and opened them from the `Aquaticat` account:
 
 - Issue [evilsocket/opensnitch#1727](https://github.com/evilsocket/opensnitch/issues/1727),
   titled "[Bug Report] eBPF exec table full:
@@ -4263,8 +4255,7 @@ commit `41525b83` of `evilsocket/opensnitch`;
 `L917-L941` of Linux `v6.16` `kernel/exit.c`;
 `L335-L359` of Linux `v6.16` `include/trace/events/sched.h`;
 and `L331-L333` of Linux `v6.15` `include/trace/events/sched.h`.
-The public repository's selection links are
-`ends_thread_group` in `patches/on-v1.8.0.patch`,
+The public repository's selection links are `ends_thread_group` in `patches/on-v1.8.0.patch`,
 `posix_fadvise` in `sources/parent.c`,
 `connect ok` in `sources/child.c`,
 `try-control-with-an-empty-table` in `scripts/build.sh`,

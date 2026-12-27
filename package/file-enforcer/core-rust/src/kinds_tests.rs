@@ -279,8 +279,7 @@ fn package_licenses_matches_whole_spdx_ids_not_substrings() {
 }
 
 /// What:
-///  A licenses config whose MIT text each package renders from one template and its own
-///  copyright line.
+///  A licenses config whose MIT text each package renders from one template and its own copyright line.
 /// Why:
 ///  Every test below drives the same requirement table,
 /// so the difference between them is the fixture,

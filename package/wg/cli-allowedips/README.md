@@ -61,7 +61,7 @@ it is refused before any DNS lookup:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 the minified source before the message and the stack trace are
 [issue 7204](https://github.com/Aquaticats/Monochromatic/issues/7204).
 
@@ -142,8 +142,7 @@ Other lookup failures fail the command before it writes a result.
 An entry that looks like a mistyped address
 (only digits and dots with a dot,
 a colon with no CIDR slash,
-or internal whitespace)
-fails validation before any DNS lookup.
+or internal whitespace) fails validation before any DNS lookup.
 
 ## Autonomous system numbers
 

@@ -114,9 +114,9 @@ embedded ported baseline only (`--builtin-rules`,
 no user rules file):
 
 - This repo cold start (one small file):
-   **13.7 ms ± 0.4 ms**
+   13.7 ms ± 0.4 ms
 - This repo full `--all`:
-   **131.9 ms ± 11.6 ms**
+   131.9 ms ± 11.6 ms
    (6407 tracked files,
    74.7 MiB,
    at `HEAD` `c8eb46466`)
@@ -585,8 +585,8 @@ HEAD (4289cdb3 = expansion shipped)               220.8 ± 9.3 ms  +18 ms more
 
 Decomposition of the three audit-era costs:
 
-- **+84 ms (BUG 3,
-   commit 7377c6f6)**:
+- +84 ms (BUG 3,
+   commit 7377c6f6):
    the `--all` walker now unions with `git ls-files --cached --ignored --exclude-standard -z` to
   recover force-added gitignored files.
    Standalone hyperfine on the Mono repo:
@@ -603,14 +603,14 @@ Decomposition of the three audit-era costs:
    350.7 ± 3.6 ms (accounts
   for most of the +498 ms Linux regression below).
 
-- **+65 ms (BUG 5,
-   commit 559123c3)**:
+- +65 ms (BUG 5,
+   commit 559123c3):
    removing `is_likely_binary` short-circuit means binary content (50 files / 31.8 MiB on Mono)
   now flows through AC + per-prefix `find_all`.
    AC scan over the binary volume is ~6 ms;
    the rest is regex `find_all` triggered by coincidental short-prefix hits in random bytes.
 
-- **+18 ms residual**:
+- +18 ms residual:
    extractor changes for `(?u)` / `(?x:)` / bare `_`,
    engine-error surface,
    plus measurement noise from the expansion (the expansion itself is within sigma of zero).
@@ -1106,7 +1106,7 @@ L796  /\b((?:hvs\.[\w-]{90,120}|s\.(?i:[a-z0-9]{24})))(?:\\?['"`]|[\s;]|\\[nr]|$
 
 Per-rule promotion analysis:
 
-- **L114**:
+- L114:
    single required substring `Q~` (2 chars,
    below the four-byte minimum prefix length),
    no top-level alternation.
@@ -1115,15 +1115,15 @@ Per-rule promotion analysis:
    the expensive part (full regex verification on each candidate window) is unchanged.
    Not promotable without lowering the minimum prefix length,
    which would create AC false-positive storms on `Q~` in arbitrary source.
-- **L251**:
+- L251:
    no usable literal substring at all.
    The required content is `\d{15,16}` (numeric only) followed by `|` or `%`.
    Not promotable.
-- **L769**:
+- L769:
    single required substring `SK` (2 chars).
    Same conclusion
   as L114.
-- **L796**:
+- L796:
    top-level alternation between `hvs\.[\w-]{90,120}` and `s\.(?i:[a-z0-9]{24})`.
    Branch 1 has the 4-char anchor `hvs.`;
   Branch 2 has only `s.` (2 chars before flag scope).
@@ -1655,14 +1655,14 @@ derive it before deciding.
 
 Items already resolved in this code base:
 
-- **L2 (line-start index)**:
+- L2 (line-start index):
    shipped 2026-05-02 evening.
   See `## L2 line-start index (shipped)` above.
-- **E2 (`mmap` for `--all`)**:
+- E2 (`mmap` for `--all`):
    tested and rejected 2026-05-02 evening with apples-to-apples bench data.
    See `## Mmap experiment (rejected)` above.
   Do not re-attempt without input file sizes shifting to >> 1 MiB averages.
-- **E1 (extension/size pre-filter)**:
+- E1 (extension/size pre-filter):
    rejected by user policy
   (rule must scan files regardless of extension/size to catch
   accidentally renamed files and adversarial agent-generated content).

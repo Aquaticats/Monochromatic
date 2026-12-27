@@ -40,6 +40,15 @@ export function permissionsSteps(): readonly AndroidStep[] {
       timeoutMs: LABEL_WAIT_MS,
     },
     {
+      does: 'swipeUp',
+      fromYFraction: 0.8,
+      toYFraction: 0.2,
+    },
+    {
+      does: 'wait',
+      ms: PANEL_SETTLE_MS,
+    },
+    {
       does: 'tap',
       label: text('Permissions',),
     },
@@ -192,8 +201,8 @@ export function licensesSteps(wide = false,): readonly AndroidStep[] {
     },
     {
       does: 'swipeUp',
-      fromYFraction: 0.72,
-      toYFraction: 0.42,
+      fromYFraction: 0.8,
+      toYFraction: 0.2,
     },
     {
       does: 'wait',

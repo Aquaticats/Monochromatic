@@ -373,8 +373,7 @@ run the real Git unchanged.
   `git add` and the rest) ask the same removal once,
   before they wait or start Git;
   a merge that finds the lock already gone goes on whoever removed it.
-  The removed lock is set aside in the common Git directory's
-  `monochromatic-git-policy-cli/discarded/<stamp>` folder.
+  The removed lock is set aside in the common Git directory's `monochromatic-git-policy-cli/discarded/<stamp>` folder.
   A process in another user namespace,
   or one the scan may not read,
   cannot be seen,
@@ -2272,7 +2271,7 @@ so it costs almost nothing at the moment it is made.
 What that means over time surprises people,
 so this section says it plainly.
 
-**A snapshot keeps the files the source had at the moment of the add.**
+A snapshot keeps the files the source had at the moment of the add.
 The new worktree sees its own copy of them,
 but the blocks it shares are the ones the source held then.
 When the source later rewrites a file,
@@ -2303,7 +2302,7 @@ Success destroys the clone and its own snapshots.
 Git keeps the branch.
 The usual ignored-file rules apply.
 Git compares individually listed files with the source worktree.
-**A wholly ignored directory and everything inside it go with the clone.**
+A wholly ignored directory and everything inside it go with the clone.
 That includes a repository nested in such a directory.
 Before unmounting,
 the service records the ignored entries in `monochromatic-git-policy-cli-worktree-deletions.jsonl`
@@ -2323,7 +2322,7 @@ The wrapper never retries a refused clone removal through ordinary Git.
 The [combined Git and Cargo checks](../../../doc/troubleshooting/cargo-cleanup-after-a-zfs-worktree-removal.md#what-a-confirmed-removal-changes)
 show how to check what happened to the mount.
 
-**The wrapper removes a worktree by itself when the branch it holds lands.**
+The wrapper removes a worktree by itself when the branch it holds lands.
 When a `git merge` run through this wrapper lands a branch on the branch the merge ran in,
 every linked worktree whose checked-out branch that merge landed is removed.
 A merge brings commits both ways,
@@ -2606,7 +2605,7 @@ and every later one finds the path gone and settles `done`.
 So what a second landing after a Git command costs is one look at the worktree and one `done` record per extra name,
 and no worktree is removed twice and no other worktree is touched.
 
-**What goes with the worktree.**
+What goes with the worktree.
 The files Git ignores in it go too,
 exactly as they do when a person runs `git worktree remove`:
 a `node_modules/` and a `target/` are rebuilt by the next task,
@@ -2622,7 +2621,7 @@ A worktree this program cannot prove it made is named instead,
 once per merge that lands its branch,
 with the `git worktree remove` line that removes it.
 
-**What a removal keeps.**
+What a removal keeps.
 A worktree's own Git directory also holds the push failures nobody has seen yet
 and the pushes the service had not run,
 and a removal deletes it.
@@ -2646,7 +2645,7 @@ and the record is named with the path it is at;
 when nothing can be read for such a record,
 the worktree stays and the notice says which record and where.
 
-**Git work a removal never destroys.**
+Git work a removal never destroys.
 Whatever else goes,
 no removal destroys Git work:
 not the automatic one a landing makes,
@@ -2781,7 +2780,7 @@ A nested repository whose branches cannot be read is named with that fact and Gi
 never passed over in silence.
 An ignored directory that holds no repository keeps its one line and takes no other.
 
-**What a worktree left behind says.**
+What a worktree left behind says.
 Every merge that lands a branch names each worktree it kept,
 or could not prove it made,
 giving the path,
@@ -2884,7 +2883,7 @@ A scan whose own namespace or own mounts are empty is still read against this pr
 and `/proc/self/mountinfo`,
 so a process that holds only an open folder below the clone is named too.
 
-**Seeing what the snapshots hold.**
+Seeing what the snapshots hold.
 The commands that answer this on this repository's filesystem,
 each read-only:
 
@@ -2909,7 +2908,7 @@ removing it alone frees little,
 and removing all of them frees the generations they pinned.
 That is why the wrapper now removes them when their branches land.
 
-**The copies a repository keeps ahead of an add.**
+The copies a repository keeps ahead of an add.
 No add takes one.
 An earlier release kept up to three snapshots of a worktree waiting in
 `<git-dir>/monochromatic-git-policy-cli/ahead` and installed one,
@@ -5709,8 +5708,7 @@ and the add's own when none does:
   whose warnings are shown only if the run fails).
   The add writes this tool in the `relink` record it hands over,
   and the service runs it there after the add returns;
-  the specification's
-  [Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
+  the specification's [Package-manager repair of a new worktree](SPEC.md#package-manager-repair-of-a-new-worktree)
   holds the exact rule,
   the record fields,
   the retries and the claim the add makes when no service takes the record.

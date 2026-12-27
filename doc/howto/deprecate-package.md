@@ -120,8 +120,7 @@ To produce a publishable Node-compatible bundle:
 
 2.  Add the build targets to the package's `BUILD`.
      Mirror the `build`,
-     `build.js` and `build.js.node` targets in
-     `package/test-harness/core-matrix/BUILD`.
+     `build.js` and `build.js.node` targets in `package/test-harness/core-matrix/BUILD`.
      The committed `BUILD` file is the task source:
      `pants --no-pantsd export-codegen //package/<cat>/<name>:build` runs the package build.
 

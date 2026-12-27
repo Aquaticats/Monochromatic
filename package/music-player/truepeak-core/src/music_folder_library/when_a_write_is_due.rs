@@ -43,8 +43,7 @@ const WAIT_PER_UPLOAD_TIME: u64 = 10;
 ///     core;
 ///     with four threads 113 songs a minute and 76 scans a minute at 114% of a core.
 ///     A scan costs about half a second of a core,
-///     so eight scans every six seconds take about 56% of a core for
-///     nothing,
+///     so eight scans every six seconds take about 56% of a core for nothing,
 ///     and one scan a write leaves about 7%.
 ///     Even with one opening per write,
 ///     writing sooner than every half minute would ask for a scan too often;

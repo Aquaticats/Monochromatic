@@ -56,21 +56,21 @@ and keyboard opening.
 
 Single h3 server process handling both page routes (HTML) and API routes (JSON).
 
-1. **CSS**:
+1. CSS:
     h-css generates rule strings from typed declaration records;
     no separate compiler runs
-2. **Client JS**:
+2. Client JS:
     tsdown bundles one entry per page (inbox,
     in-progress,
     task-details,
     search,
     settings) via `pants --no-pantsd export-codegen //package/done/app:build.js.client`
-3. **Server**:
+3. Server:
     h3 `H3` route registration plus h3 static serving for built client assets from `dist/client/`
-4. **Database**:
+4. Database:
     SQLite (@tursodatabase/database) with Turso's native FTS index,
     initialized via side-effect import at startup
-5. **Client**:
+5. Client:
     Vanilla TypeScript with custom elements;
     reads server-embedded JSON from `<script id="page-data">`,
     builds DOM imperatively

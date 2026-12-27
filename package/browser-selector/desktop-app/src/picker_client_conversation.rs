@@ -124,8 +124,7 @@ use std::io;
 /// Why:
 ///     A server can leave between the connection and the answer:
 ///     it ended after its idle time,
-///     or a newer build
-///     asked it to leave.
+///     or a newer build asked it to leave.
 ///     The first ask can meet such a server,
 ///     the second its successor,
 ///     and the third covers one that left in the same way.

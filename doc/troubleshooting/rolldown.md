@@ -9,7 +9,7 @@ Each has its own canonical section.
 
 ## Bug 1: `with { type: 'text' }` parsed but not used for module loading
 
-**Resolved in rolldown 1.3.0.**
+Resolved in rolldown 1.3.0.
 Rolldown 1.3.0 added experimental import-attribute support,
 including `type: 'text'` without a plugin,
 behind `experimental.importAttributes: true`.
@@ -124,19 +124,19 @@ Use only when all files of an extension are the same module type.
 Already represented by rolldown/rolldown#2758.
 5 constraints:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes;
      the scanner stops short of applying the parsed `type` attribute.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      thread the attribute through to `asserted_module_type`.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Documented goal.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     The 2026 Q3 roadmap names import attributes as a Vite 8 migration blocker;
      `@shulaoda` is assigned,
      but the documented searches did not find a complete implementation PR.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     External plugin is the prototype.
 
 Decision:
@@ -330,19 +330,19 @@ tsdown:
 
 ### Why we do not file this upstream
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Borderline;
      the neutral default is documented but the silent externalisation is a UX wart.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      emit a stronger warning,
     or default `mainFields` to a sensible value.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      `neutral` is documented.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Worth proposing as a UX improvement.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     No.
 
 Decision:

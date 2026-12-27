@@ -440,37 +440,37 @@ the inverse concern.
 
 ### Candidate 1: hb-subset-wasm (primary owner)
 
-1.  **Really upstream's fault?**
+1.  Really upstream's fault?
      Yes.
      The wrapper's own build script adds `-DHB_NO_STYLE` (`scripts/build-wasm.sh:85`),
      which silently turns correct HarfBuzz 10.4.0 behavior into invalid output for any STAT-bearing font.
      Not wording,
      not architecture:
      a flag choice.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
      Yes:
      delete one line and republish.
     Verified by the prototype in section `Candidate 1: hb-subset-wasm (primary owner)`.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
      Yes:
      the package's stated purpose is font subsetting,
      its README documents variable-axes support,
      and the build deliberately leaves `HB_NO_VAR` off so variable fonts work.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
      No `CONTRIBUTING.md`,
     no issue templates,
      no policy on AI-assisted contributions was found (files and tracker checked 2026-07-02);
      the repo itself commits a `CLAUDE.md` and is visibly AI-assisted.
      No ban found;
     absence of policy is not a fail.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
      Unknown:
      single maintainer,
      zero issues ever filed,
      last push 2026-04-21.
      No signal either way,
      and absence of signal is not a fail.
-6.  **Prototyped a minimal fix?**
+6.  Prototyped a minimal fix?
      Yes.
      In a disposable clone of `kyosuke/hb-subset-wasm@82fe83f` (origin and HEAD verified,
      with the `deps/harfbuzz` submodule at 3ef8709/10.4.0),
@@ -559,21 +559,21 @@ run end-to-end as described above).
 
 ### Candidate 2: HarfBuzz (latent config inconsistency)
 
-1.  **Really upstream's fault?**
+1.  Really upstream's fault?
      Yes,
      narrowly:
      `HB_NO_STYLE` is an official config knob (their `HB_LEAN` profile sets it,
     `src/hb-config.hh:57,85`),
      and under it hb-subset silently emits output that fails sanitizers.
      A config that cannot maintain a table's integrity should not emit that table by default.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
      Yes;
      the guard in section `Candidate 2: HarfBuzz (latent config inconsistency)` is small and verified.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
      Yes:
      subsetting is a core product,
      and the `HB_NO_*` config system is documented and maintained.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
      Yes,
      with disclosure:
     `CODE_OF_AI_CONDUCT.md` (present at HEAD) accepts AI-assisted contributions,
@@ -581,12 +581,12 @@ run end-to-end as described above).
     requires an `Assisted-by:` trailer on commits,
      and bans fabricated reproductions (ours is real and recorded here).
      README invites issues and pull requests.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
      Plausible:
      the sibling default-build bug (#4162) was fixed within a day,
      and the project actively maintains config-gated correctness.
      No won't-fix signal found.
-6.  **Prototyped a minimal fix?**
+6.  Prototyped a minimal fix?
      Yes.
      In a disposable clone of `harfbuzz/harfbuzz@4509695c7` (origin and HEAD verified),
      the `hb-subset` CLI was built with `-Dcpp_args=-DHB_NO_STYLE` (meson,

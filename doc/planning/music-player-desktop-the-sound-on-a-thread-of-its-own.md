@@ -1176,7 +1176,7 @@ Each piece is meant to be small enough for a single session of under an hour.
 Checks name the suite or test that shows the piece done.
 Existing tests named were read in the test files listed.
 
-1. **Add the controller-stall guard and baseline measurement.**
+1. Add the controller-stall guard and baseline measurement.
    Extend the real-controller rig in `controller_position_tests.rs`
    with a gate that holds the controller loop while a track and a prepared next track play,
    and record output samples for a fixed window.
@@ -1187,8 +1187,8 @@ Existing tests named were read in the test files listed.
    `controller_position_tests.rs` rig
    and `controller_answer_cost_tests.rs` cache-hold pattern.
 
-2. **Extract decoder,
-   ring and clock state into a sound module.**
+2. Extract decoder,
+   ring and clock state into a sound module.
    Move `source`,
    `producer`,
    `spec`,
@@ -1211,7 +1211,7 @@ Existing tests named were read in the test files listed.
    `decode_seek_tests.rs`,
    `audio_meter_tests.rs`.
 
-3. **Extract gain movement and staged-next state into the sound module.**
+3. Extract gain movement and staged-next state into the sound module.
    Move `gain_change`,
    `staged`,
    `playing` application,
@@ -1237,7 +1237,7 @@ Existing tests named were read in the test files listed.
    `guard_a_different_format_next_track_waits_for_the_tail_and_no_sample_is_lost`,
    `a_user_skip_while_the_next_track_is_staged_drops_the_staging`).
 
-4. **Add the preparation worker for opens and seeks.**
+4. Add the preparation worker for opens and seeks.
    Give the sound module a nonblocking request for opening,
    probing or seeking a decoder with a generation number and a ready-result slot.
    Move `open_heard`,
@@ -1257,7 +1257,7 @@ Existing tests named were read in the test files listed.
    (`next_skips_a_file_that_cannot_be_opened_reports_it_and_keeps_playing`,
    `the_natural_end_of_a_track_skips_a_file_that_cannot_be_opened`).
 
-5. **Add the ring-home handover and loss signal to desktop outputs.**
+5. Add the ring-home handover and loss signal to desktop outputs.
    Split opening a stream around an existing ring read end from rebuilding a ring,
    and expose a loss flag and notice from PipeWire and cpal outputs.
    No user-visible behavior changes yet.
@@ -1272,9 +1272,9 @@ Existing tests named were read in the test files listed.
    `output_linux_tests.rs`,
    and Android's `engine_worker_ring_handover.rs` as read precedent.
 
-6. **Start the sound thread with play,
+6. Start the sound thread with play,
    pause,
-   volume and position.**
+   volume and position.
    Spawn the sound thread owning the sound module and the output.
    Add the shared control cells and bounded lock-free command and report rings.
    The controller forwards play,
@@ -1295,7 +1295,7 @@ Existing tests named were read in the test files listed.
    `engine_tests.rs`
    (`watcher_drives_rescan_update_through_engine`).
 
-7. **Send skip and seek across the sound thread.**
+7. Send skip and seek across the sound thread.
    Replace synchronous open and seek calls in the controller with the new commands
    and generation checks.
    Preparation results cross the sound-side handoff;
@@ -1316,7 +1316,7 @@ Existing tests named were read in the test files listed.
    `selecting_an_unreadable_row_stops_the_playing_track_and_drops_its_decoder`,
    `a_restore_that_skips_an_unreadable_file_leaves_the_next_song_at_the_start`).
 
-8. **Move next-track preparation and boundary ownership to the sound thread.**
+8. Move next-track preparation and boundary ownership to the sound thread.
    The controller sends `NextTrackPrepared` after a load or boundary report.
    The sound thread stages same-format next tracks,
    holds different-format ones for drain,
@@ -1340,7 +1340,7 @@ Existing tests named were read in the test files listed.
    `repeat_never_stops_at_the_end`,
    `the_natural_end_of_a_track_skips_a_file_that_cannot_be_opened`).
 
-9. **Send gain arrivals to the sound thread.**
+9. Send gain arrivals to the sound thread.
    Keep the table lookup,
    measurement workers and generation check in the controller;
    send only matching measured gains as `GainArrived`.
@@ -1359,7 +1359,7 @@ Existing tests named were read in the test files listed.
    `controller_answer_cost_tests.rs`
    (`a_level_that_just_came_is_known_while_the_cache_thread_is_held`).
 
-10. **Reopen a lost output and report it.**
+10. Reopen a lost output and report it.
     On the sound thread,
     notice the output loss,
     close and reopen around the returned ring read end,
@@ -1379,7 +1379,7 @@ Existing tests named were read in the test files listed.
     `output_linux_tests.rs`,
     and `package/music-player/android-app/rust/src/engine_worker_lost_output_tests.rs` as read precedent.
 
-11. **Move quit and session snapshots to the sound side.**
+11. Move quit and session snapshots to the sound side.
     Write playing,
     position and current track into a lock-free snapshot cell as they change;
     have `Quit` stop pumping and drop output on the sound thread.
@@ -1397,7 +1397,7 @@ Existing tests named were read in the test files listed.
     (`the_shutdown_snapshot_keeps_the_ui_fields_of_the_stored_session`,
     `the_shutdown_snapshot_reads_the_stored_session_of_the_config_home`).
 
-12. **Remove the old sound paths and finish the guards.**
+12. Remove the old sound paths and finish the guards.
     Delete the controller's direct decoder,
     ring and output calls and update the desktop README:
     remove the statement that a lost output is not noticed,
@@ -1412,7 +1412,7 @@ Existing tests named were read in the test files listed.
     the full `//package/music-player/desktop-app:test` suite
     and all tests named in the pieces above.
 
-13. **Extract the sound engine package.**
+13. Extract the sound engine package.
     Move the isolated sound module and its clock,
     commands,
     ring home and gain boundary into `package/sound-engine/core-rust` as `monochromatic-sound-engine`,

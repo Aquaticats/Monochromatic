@@ -23,8 +23,7 @@ use crate::planted_evidence_error::PlantedEvidenceError;
 /// `PASS_ONE_DIRECTORY_NAME`,
 /// `PlantedObligation`,
 /// `StartEvidence`,
-/// `manifested_into` and `start_evidence_of`
-/// are the manifest read results,
+/// `manifested_into` and `start_evidence_of` are the manifest read results,
 /// the pass-one folder name,
 /// the obligation record,
 /// the start evidence and the readers that answer them;

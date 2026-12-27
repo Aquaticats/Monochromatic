@@ -38,7 +38,7 @@ From lines 15379 to 15385 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The three other reviews on Kimi that have ended**
+- The three other reviews on Kimi that have ended
   (the queue filling,
   the journal change,
   mpm-shadow's removal of old versions) each found defects in files across their range and are taken as they stand.

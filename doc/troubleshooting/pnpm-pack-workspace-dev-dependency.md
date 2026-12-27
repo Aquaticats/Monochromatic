@@ -129,16 +129,16 @@ to registry consumers.
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. pnpm intentionally validates every published dependency field and requires an
   installed manifest for `workspace:*` conversion.
-- **Can upstream fix it?**
+- Can upstream fix it?
   No defect has been established.
    A production-only packing feature would be a separate request.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   pnpm documents catalog and workspace conversion during publishing,
    not omission of unresolved development dependencies.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   No upstream change is appropriate.
    The disposable production staging path is verified locally.
 

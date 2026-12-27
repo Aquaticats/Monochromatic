@@ -49,8 +49,7 @@ the other file was removed;
 c:
 the folder was removed and made again;
 d:
-both)
-in three scenarios:
+both) in three scenarios:
 `Track ü.flac` in `music`,
 `Track ü.flac` in an accented folder `Albüm ü`,
 and `Track ü q\u{308}.flac` where one letter composes and another cannot.

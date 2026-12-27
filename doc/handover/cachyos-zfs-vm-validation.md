@@ -18,9 +18,9 @@ or evidence unless the user later authorizes cleanup.
 
 ## Current status
 
-- **Installation result**:
+- Installation result:
   CachyOS Calamares displayed `All done.` and reported a successful installation.
-- **Current transition**:
+- Current transition:
   The patched-layout installation reached Calamares **All done**.
   The local patch applied cleanly to the pinned installer commit and has SHA-256
   `e9d7271f4f7d2a110b8782049299ee765061d3914b344072d9fa027f2c7341f0`.
@@ -296,21 +296,21 @@ or evidence unless the user later authorizes cleanup.
   The installed ESP is empty,
   so no ZFSBootMenu image can be launched.
   This is a stop-condition failure rather than a usable no-desktop installation.
-- **Installed path under test**:
+- Installed path under test:
   Third-party CachyOS encrypted ZFS installer with ZFSBootMenu.
-- **Accepted recovery requirement**:
+- Accepted recovery requirement:
   A directly selectable boot-menu rollback target is no longer mandatory.
   Authenticated-media recovery is accepted because the retained recovery domain passed clone,
   direct-boot reconstruction,
   native-encryption authentication,
   graphical startup,
   and fresh user-authentication checks.
-- **Recovery architecture result**:
+- Recovery architecture result:
   Keep the installed ZFSBootMenu EFI image as a tested fallback.
   Authenticated media can reconstruct an independent systemd-boot path that explicitly names a recovered clone.
-- **Physical disks**:
+- Physical disks:
   No physical host disk is attached to the VM.
-- **Cleanup**:
+- Cleanup:
   Forbidden by current user instruction.
 
 ## Authenticated recovery validation

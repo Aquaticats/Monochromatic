@@ -2,11 +2,9 @@
 
 /// What:
 ///     `Update` is the enum of messages the engine sends to the window,
-///     including
-///     `DriveNotAnswering`.
+///     including `DriveNotAnswering`.
 /// Why:
-///     `UpdateDelivery` and `CallbackDelivery` carry one update from the watchdog thread to
-///     the window's callback.
+///     `UpdateDelivery` and `CallbackDelivery` carry one update from the watchdog thread to the window's callback.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -15,11 +13,9 @@
 use crate::command::Update;
 /// What:
 ///     `PlayerError` is the desktop player's one error type;
-///     its `Io` variant carries an
-///     `std::io::Error`.
+///     its `Io` variant carries an `std::io::Error`.
 /// Why:
-///     A wait ended by a newer command is reported as `PlayerError::Io` with the interrupted
-///     kind,
+///     A wait ended by a newer command is reported as `PlayerError::Io` with the interrupted kind,
 ///     so callers can tell that case from a broken song.
 ///
 /// In TS you'd write (pseudocode):
@@ -33,9 +29,7 @@ use crate::error::PlayerError;
 ///     `ErrorKind::Interrupted` is the kind this file uses for a wait ended by a newer command.
 /// Why:
 ///     `wait_ended_error` builds `Error::new(ErrorKind::Interrupted, ...)`,
-///     and
-///     `is_wait_ended` checks that kind to recognise the same error after it travels as a
-///     `PlayerError`.
+///     and `is_wait_ended` checks that kind to recognise the same error after it travels as a `PlayerError`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -52,8 +46,7 @@ use std::io::{
 ///     `PoisonError` recovers the lock if a callback panicked.
 /// Why:
 ///     The watchdog holds its own reference to the delivery,
-///     and each notice must reach the
-///     window's callback without two threads entering it at once.
+///     and each notice must reach the window's callback without two threads entering it at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

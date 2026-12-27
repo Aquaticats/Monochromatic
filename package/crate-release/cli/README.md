@@ -192,8 +192,7 @@ so nobody holds back a commit or a merge while a release runs.
     follows that one to its end too,
     and checks crates.io and the GitHub release.
     For a version that never goes to crates.io (see "Labels and crates.io") it leaves crates.io out and says so.
-    For a crate whose registry entry names no GitHub release
-    it leaves the release assets out too and says so;
+    For a crate whose registry entry names no GitHub release it leaves the release assets out too and says so;
     such a release passes on the publish run and the crates.io line,
     or on the publish run alone when the version never goes to crates.io.
 
@@ -236,8 +235,7 @@ and both matter to whoever waits for it:
   It publishes the crate to crates.io,
   builds the archives
   (of a program's binaries,
-  or a library's source package)
-  and creates the GitHub release,
+  or a library's source package) and creates the GitHub release,
   so the archives a released version ships come from this run,
   never from the release run.
   Its one `detect` job decides every crate of the registry and lists the jobs of the run,
@@ -893,12 +891,10 @@ The crate's first publish is by hand
 
 ```bash
 # what the workflow runs on the runner
-node bin/release.ts --crate <name> --host runner -- <from> <to> <note>
+node bin/release.ts --crate '<name>' --host runner -- '<from>' '<to>' '<note>'
 
 # the same with every argument spelled out, for a crate that is not in the registry
-node bin/release.ts --crate-name <name> --crate-dir <dir> --scope <scope> \
-  [--pin-file <Cargo.toml>]... [--check-bin <name>]... [--lock-dir <dir>]... \
-  [--host <local|runner>] <from> <to> <note>
+node bin/release.ts --crate-name '<name>' --crate-dir '<dir>' --scope '<scope>' '[--pin-file <Cargo.toml>]...' '[--check-bin <name>]...' '[--lock-dir <dir>]...' '[--host <local|runner>]' '<from>' '<to>' '<note>'
 ```
 
 The command moves a crate from `<from>` to `<to>` and records the bump as a local commit.
@@ -1229,14 +1225,12 @@ only when all of these hold:
   also when one of its jobs was still waiting for a machine;
 - every job that did not pass either was cancelled,
   reports no step,
-  and has GitHub's annotation
-  `The job was not acquired by Runner of type hosted even after multiple attempts`
+  and has GitHub's annotation `The job was not acquired by Runner of type hosted even after multiple attempts`
   (`gh api repos/{owner}/{repo}/check-runs/<job>/annotations`),
   or failed with that missing-archive annotation naming an archive of such a build job;
   so one job that ran and failed,
   one that was canceled while it ran,
-  or a release step that failed for any other reason
-  ends the wait as before.
+  or a release step that failed for any other reason ends the wait as before.
 
 Nothing is added to the time the wait allows:
 the new attempt is followed with the looks the run has left (`--follow-attempts`),
@@ -1390,7 +1384,7 @@ yanked monochromatic-jsonc-edit 0.2.1
 PUBLISHED monochromatic-jsonc-edit-v0.2.2
 ```
 
-- **It needs a cargo login that may yank**
+- It needs a cargo login that may yank
   (`cargo login`,
   with a token of the yank scope).
   The publish workflow cannot do this step:
@@ -1411,7 +1405,7 @@ PUBLISHED monochromatic-jsonc-edit-v0.2.2
   Nor before the crates.io index offers the new version:
   the cache in front of the index may be ten minutes old,
   so the command asks again at the poll interval.
-- **What a yank does:**
+- What a yank does:
   the version stays on crates.io and a lock file that names it keeps working.
   A new project no longer gets it,
   nor does `cargo install` without `--locked`.
@@ -1428,7 +1422,7 @@ PUBLISHED monochromatic-jsonc-edit-v0.2.2
 - **crates.io limits yanks** to a burst of a hundred for each account and then one a minute.
   The command waits as long as the refusal says,
   at most two hours in one run.
-- **When cargo cannot yank,**
+- When cargo cannot yank,
   the command says what cargo said and which versions are still on offer,
   prints `YANK FAILED` instead of `PUBLISHED` and exits 1.
   The release itself is out;
@@ -1452,8 +1446,7 @@ So:
   ([GitHub documents conditional requests][conditional-requests]);
 - a request refused because a rate limit is reached
   (status 403 or 429 with `x-ratelimit-remaining: 0`,
-  or with a `retry-after` header)
-  is waited out until the time the refusal's own headers name,
+  or with a `retry-after` header) is waited out until the time the refusal's own headers name,
   and made again.
   This takes no look from the wait's bounds and is no failure of the release.
   `gh api rate_limit` is not asked:

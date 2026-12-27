@@ -171,8 +171,7 @@ mod command_sender;
 #[path = "engine_update_relay.rs"]
 mod update_relay;
 /// What:
-///     `send_and_wake` is the helper in `engine_command_sender.rs` that notes what wait a
-///     command ends,
+///     `send_and_wake` is the helper in `engine_command_sender.rs` that notes what wait a command ends,
 ///     queues it,
 ///     reports a failed send,
 ///     and unparks the worker.
@@ -362,8 +361,7 @@ pub struct Engine {
     ///     `cache` is a clone of the peak-cache actor handle for the Settings page to send a memory limit.
     /// Why:
     ///     The worker owns the controller's handle;
-    ///     the window reaches the same actor through this clone without
-    ///     waiting for the worker thread.
+    ///     the window reaches the same actor through this clone without waiting for the worker thread.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

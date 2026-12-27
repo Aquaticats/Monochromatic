@@ -9,8 +9,7 @@ the upstream filing decision is open to the project owner.
 ## Symptom
 
 A fuzz campaign run through `package/logger/core.fuzz:fuzz -- --budget 3000`
-or `package/toml-edit/core.fuzz:fuzz -- --budget 3000` did not stop when its
-per-property time budget elapsed.
+or `package/toml-edit/core.fuzz:fuzz -- --budget 3000` did not stop when its per-property time budget elapsed.
 
 In GitHub Actions run 50276460644,
 `logger-fuzz` ran `//package/logger/core.fuzz:fuzz -- --budget 3000` and both
@@ -54,18 +53,15 @@ until an external `timeout 60` ended it with status 124.
 After the fix at commit `84bf88f633b44143325c82dac2d4f772cb23190f`,
 both campaigns completed on a one-processor,
 2 GiB Beam machine:
-the logger campaign passed both property files with its last verdict at
-`2026-12-18T15:57:03.028Z`,
-the toml-edit campaign passed all six property files with its last verdict at
-`2026-12-18T15:57:41.495Z`,
+the logger campaign passed both property files with its last verdict at `2026-12-18T15:57:03.028Z`,
+the toml-edit campaign passed all six property files with its last verdict at `2026-12-18T15:57:41.495Z`,
 and the full task lists of both checks passed in 3 minutes 13 seconds,
 from `2026-12-18T15:56:04Z` to `2026-12-18T15:59:17Z`,
 against the workflow's 90-minute job limit.
 
 ## Root cause
 
-Both sidecars' `src/fuzz-budget.ts` passed the retired fast-check 4 runner
-parameters to `assert` in campaign mode:
+Both sidecars' `src/fuzz-budget.ts` passed the retired fast-check 4 runner parameters to `assert` in campaign mode:
 
 ```ts
 // package/toml-edit/core.fuzz/src/fuzz-budget.ts, before the fix
@@ -85,56 +81,43 @@ return {
 ```
 
 The sidecar declared its own structural `FuzzRunParams` type,
-so TypeScript accepted those fields without checking them against fast-check's
-`Parameters` type.
+so TypeScript accepted those fields without checking them against fast-check's `Parameters` type.
 
-fast-check 5.0.0 moved both parameters to the
-`interruptAfterTimeLimit` plugin and removed them from `Parameters`.
-The migration guide states the mapping at
-[`from-4.x-to-5.x.md` lines 144 to 158][migration-mapping]:
+fast-check 5.0.0 moved both parameters to the `interruptAfterTimeLimit` plugin and removed them from `Parameters`.
+The migration guide states the mapping at [`from-4.x-to-5.x.md` lines 144 to 158][migration-mapping]:
 
-- previous runner parameter `interruptAfterTimeLimit: timeMs` became plugin
-  `fc.interruptAfterTimeLimit(timeMs)`;
-- previous runner parameters `interruptAfterTimeLimit: timeMs` and
-  `markInterruptAsFailure: true` became plugin
+- previous runner parameter `interruptAfterTimeLimit: timeMs` became plugin `fc.interruptAfterTimeLimit(timeMs)`;
+- previous runner parameters `interruptAfterTimeLimit: timeMs` and `markInterruptAsFailure: true` became plugin
   `fc.interruptAfterTimeLimit(timeMs, { failOnInterrupt: true })`.
 
-The installed `fast-check@5.0.0` `Parameters` interface keeps fields such as
-`seed`,
+The installed `fast-check@5.0.0` `Parameters` interface keeps fields such as `seed`,
 `randomType`,
 `maxSkipsPerRun`,
 `path`,
 `examples`,
 `endOnFailure`,
 `numRuns`
-([`Parameters.ts:37`][parameters-numruns]) and
-`plugins` ([`Parameters.ts:119`][parameters-plugins]);
+([`Parameters.ts:37`][parameters-numruns]) and `plugins` ([`Parameters.ts:119`][parameters-plugins]);
 the `interruptAfterTimeLimit` and `markInterruptAsFailure` fields are absent,
 so neither name,
 including `failOnInterrupt`,
-is read from the runner
-parameters.
+is read from the runner parameters.
 The fast-check runner does not consume those option keys,
-so the campaign's `numRuns: Number.MAX_SAFE_INTEGER` was honored with no time
-limit at all.
+so the campaign's `numRuns: Number.MAX_SAFE_INTEGER` was honored with no time limit at all.
 
 The plugin's own source shows both the timer and the synchronous check it relies on.
-`interruptAfterDelay` records the deadline and resolves a
-`PreconditionFailure(true)` when the timer fires
+`interruptAfterDelay` records the deadline and resolves a `PreconditionFailure(true)` when the timer fires
 ([`InterruptAfterTimeLimitPlugin.ts:24` to `:44`][plugin-delay]).
-`timeLimitRunner` checks `interrupt.expired()` before each run and returns
-`new PreconditionFailure(true)` when expired
+`timeLimitRunner` checks `interrupt.expired()` before each run and returns `new PreconditionFailure(true)` when expired
 ([`InterruptAfterTimeLimitPlugin.ts:61` to `:65`][plugin-expired]).
-`RunnerIterator.handleResult` sees the failure's `interruptExecution` flag and
-calls `runExecution.interrupt()`
+`RunnerIterator.handleResult` sees the failure's `interruptExecution` flag and calls `runExecution.interrupt()`
 ([`RunnerIterator.ts:49` to `:68`][runner-interrupt]).
 `onAllRunsComplete` throws only when the run did not fail,
 was interrupted,
 the plugin's probe owned the interrupt,
 and either `failOnInterrupt` is set or no run succeeded;
 `failOnInterrupt` defaults to `false`
-([`InterruptAfterTimeLimitPlugin.ts:89` to `:98`][plugin-options] and
-[`:140` to `:168`][plugin-complete]).
+([`InterruptAfterTimeLimitPlugin.ts:89` to `:98`][plugin-options] and [`:140` to `:168`][plugin-complete]).
 
 The two checks failed in different shapes because of their property bodies:
 
@@ -157,8 +140,7 @@ release tag [`v5.0.0`](https://github.com/dubzzz/fast-check/releases/tag/v5.0.0)
 source commit `59f9c0dcae637e09e132db3415e1060efa8a6a7d`),
 Node 26.15.1 on Linux x86-64.
 
-The runnable harness is a property whose async predicate settles in microtasks
-alone,
+The runnable harness is a property whose async predicate settles in microtasks alone,
 run under a 100 ms campaign budget:
 
 ```ts
@@ -183,11 +165,9 @@ await assert(
 console.log(JSON.stringify({ runs, },),);
 ```
 
-The repository guards this working shape in
-`package/logger/core.fuzz/src/fuzz-budget.unit.test.ts` and
+The repository guards this working shape in `package/logger/core.fuzz/src/fuzz-budget.unit.test.ts` and
 `package/toml-edit/core.fuzz/src/fuzz-budget.unit.test.ts`.
-Each test runs the sidecar's plan in a child process with the sidecar's own
-budget environment variable,
+Each test runs the sidecar's plan in a child process with the sidecar's own budget environment variable,
 kills the child after a deadline,
 and asserts that campaign mode is active,
 that at least one run completed,
@@ -202,28 +182,22 @@ Patterns that work cleanly:
 - The same `plugins` option with an async predicate that awaits real timers
   stops through the plugin timer's abort signal as well as the expired check.
 - The guard tests pass in both sidecars:
-  `task-run //package/logger/core.fuzz:test:unit` and
-  `task-run //package/toml-edit/core.fuzz:test:unit`.
+  `task-run //package/logger/core.fuzz:test:unit` and `task-run //package/toml-edit/core.fuzz:test:unit`.
 
 Patterns that fail:
 
 - The retired runner parameters
-  `{ numRuns: Number.MAX_SAFE_INTEGER, interruptAfterTimeLimit: 100, markInterruptAsFailure: false }`
-  are ignored;
-  a child running the microtask-only property does not return
-  within the guard test's 5 s deadline and is killed.
+  `{ numRuns: Number.MAX_SAFE_INTEGER, interruptAfterTimeLimit: 100, markInterruptAsFailure: false }` are ignored;
+  a child running the microtask-only property does not return within the guard test's 5 s deadline and is killed.
 - With the retired parameters,
-  the toml-edit campaign stayed at
-  `fuzzing src/emit.property.unit.test.ts` until `timeout 60` exited 124,
-  and the logger campaign hit the 33 s harness timeout in both orchestration
-  properties.
+  the toml-edit campaign stayed at `fuzzing src/emit.property.unit.test.ts` until `timeout 60` exited 124,
+  and the logger campaign hit the 33 s harness timeout in both orchestration properties.
 
 ## Verified workaround
 
 Pass the plugin through `params.plugins` and keep the default
 `failOnInterrupt: false` behavior that `markInterruptAsFailure: false` asked
-for (the returned block at lines 149 to 161 of
-`package/logger/core.fuzz/src/fuzz-budget.ts` and lines 144 to 156 of
+for (the returned block at lines 149 to 161 of `package/logger/core.fuzz/src/fuzz-budget.ts` and lines 144 to 156 of
 `package/toml-edit/core.fuzz/src/fuzz-budget.ts` after the fix):
 
 ```ts
@@ -246,10 +220,8 @@ Tradeoffs:
 
 - The plugin cannot stop an async predicate already in flight;
   it abandons its outcome and the predicate's own timers keep running.
-  The logger sidecar's `settleRuns()` after `assert` already waits for the
-  abandoned run,
-  and the orchestration properties stay sequential through
-  `concurrency: 1`.
+  The logger sidecar's `settleRuns()` after `assert` already waits for the abandoned run,
+  and the orchestration properties stay sequential through `concurrency: 1`.
 - Reaching the budget is not a failure when `failOnInterrupt` is `false`,
   matching the old `markInterruptAsFailure: false`;
   setting `failOnInterrupt: true` restores the old failure-on-interrupt arm.
@@ -259,16 +231,13 @@ Tradeoffs:
 
 ## What does not work
 
-- Keeping the retired runner parameters and widening the sidecar's own
-  `FuzzRunParams` type:
+- Keeping the retired runner parameters and widening the sidecar's own `FuzzRunParams` type:
   the properties are silently dropped at runtime.
 - Relying on the harness `it` timeout for a microtask-only property:
   Node timers starve behind the microtask loop,
-  so a 33 s harness timeout never
-  fires and the job hangs until its own limit.
+  so a 33 s harness timeout never fires and the job hangs until its own limit.
 - Raising the CI job's 90-minute limit or the property timeout:
-  the campaign still runs unbounded and would spend the whole limit on every
-  run.
+  the campaign still runs unbounded and would spend the whole limit on every run.
 - Lowering `numRuns` to a bounded number in campaign mode:
   it removes the deep campaign the check exists to run.
 
@@ -288,8 +257,7 @@ No upstream issue or comment was posted.
   No upstream change is proposed.
 - Are they supporting this use case?
   Yes.
-  `InterruptAfterTimeLimitPlugin.ts` documents the plugin example with
-  `plugins: [fc.interruptAfterTimeLimit(1000)]`
+  `InterruptAfterTimeLimitPlugin.ts` documents the plugin example with `plugins: [fc.interruptAfterTimeLimit(1000)]`
   ([`InterruptAfterTimeLimitPlugin.ts:110` to `:115`][plugin-example]).
 - Will they likely fix it?
   No bug to fix;

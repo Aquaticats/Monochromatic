@@ -10,8 +10,7 @@
 //!
 //! Startup is split in two steps:
 //!  [`ScreenReader::start`] starts the helpers and Orca and returns at once,
-//!  while [`ScreenReader::poll_ready`] returns `Ok(false)` until Orca's registration is
-//!  observed.
+//!  while [`ScreenReader::poll_ready`] returns `Ok(false)` until Orca's registration is observed.
 //! The compositor event loop runs during that wait,
 //!  so Orca's Gdk startup roundtrip on the nested Wayland socket is answered.
 
@@ -175,8 +174,7 @@ impl ScreenReader {
     ///  and starts the sandboxed Orca.
     ///  Readiness is checked later by [`ScreenReader::poll_ready`] while the event loop runs.
     /// Why:
-    ///       Orca's Gdk import connects to the nested Wayland display and waits for a
-    ///  roundtrip,
+    ///       Orca's Gdk import connects to the nested Wayland display and waits for a roundtrip,
     ///  which the compositor can answer only while its event loop is running.
     ///
     /// # Errors
@@ -253,8 +251,7 @@ impl ScreenReader {
     ///  the accessibility bus closed,
     ///  or the bound passed.
     /// Why:
-    ///       The session's startup timer calls this while the compositor serves Orca's Wayland
-    ///  connection.
+    ///       The session's startup timer calls this while the compositor serves Orca's Wayland connection.
     ///
     /// # Errors
     ///
@@ -341,8 +338,7 @@ impl ScreenReader {
     /// What:
     ///      `pub fn handle_key(&mut self, event: KeyEventData) -> bool`.
     /// Why:
-    ///       The compositor's key filter asks the screen reader before forwarding a key to the
-    ///  hosted app,
+    ///       The compositor's key filter asks the screen reader before forwarding a key to the hosted app,
     ///      and a grabbed key must stay with Orca.
     ///
     /// In TS you'd write (pseudocode):

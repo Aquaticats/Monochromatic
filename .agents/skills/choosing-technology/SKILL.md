@@ -63,13 +63,13 @@ and experimental mutations remain outside an evaluation request.
 
 Use these states in order:
 
-1. **Discovered**:
+1. Discovered:
    a required discovery source produced the candidate.
-2. **Screened**:
+2. Screened:
    metadata evidence checked category fit and every screening hard gate.
-3. **Serious alternative**:
+3. Serious alternative:
    no screening hard gate failed and targeted evidence is warranted.
-4. **Hard-gate confirmed**:
+4. Hard-gate confirmed:
    targeted evidence confirmed constraints,
    license,
    provenance,
@@ -77,19 +77,19 @@ Use these states in order:
    reproducibility,
    inspectability,
    and category fit.
-5. **Finalist**:
+5. Finalist:
    every hard-gate-confirmed candidate enters full source and runtime validation.
-6. **Validated**:
+6. Validated:
    the candidate completed every required upstream,
    platform,
    and consumer-boundary check.
-7. **Scored**:
+7. Scored:
    every validated finalist received the same frozen criteria,
    rating evidence,
    and sensitivity procedure.
-8. **Recommended**:
+8. Recommended:
    the report is complete and the fully sorted order is stable.
-9. **Adopted**:
+9. Adopted:
    a later action request authorizes product changes and a decision record.
 
 Only a hard-gate failure or product-category mismatch exits a candidate before finalist validation.
@@ -614,35 +614,35 @@ An inspected irrelevant finding receives no score effect.
 
 ### Retained historical domains
 
-1. **Layoffs and headcount over 24 months**:
+1. Layoffs and headcount over 24 months:
    record dated events,
    affected functions,
    and evidence quality.
-2. **Customer reviews**:
+2. Customer reviews:
    inspect account suspension,
    billing automation,
    support,
    cancellation,
    and appeal patterns.
-3. **Outages over 12 months**:
+3. Outages over 12 months:
    use the official status history plus independent corroboration;
    separate affected services and regions.
-4. **Funding,
+4. Funding,
    ownership,
-   and business model**:
+   and business model:
    record bootstrapping,
    VC,
    private equity,
    acquisition,
    divestiture,
    and revenue model.
-5. **Signup friction**:
+5. Signup friction:
    inspect email-domain,
    KYC,
    payment,
    geography,
    and account-approval restrictions.
-6. **Security and abuse history**:
+6. Security and abuse history:
    inspect breaches,
    phishing or abuse reputation,
    disclosure quality,

@@ -636,7 +636,7 @@ which is exactly what the conditional channel added above withholds;
 and `findLast` are observer-bearing and answered elsewhere by design;
 `splice` restructures.
 
-**The receiver side has no incorrect refusal left in this sample.**
+The receiver side has no incorrect refusal left in this sample.
 That matches the classification above from the other direction:
 1172 of the findings are argument-side,
 and the receiver-side groups

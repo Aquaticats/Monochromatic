@@ -700,8 +700,8 @@ Bug and ecosystem-compatibility surface:
   Astro plugin suites,
   Kysely Mocha units,
   Prisma coverage tools);
-  **every Vite,
-  Jest and native-Rolldown workload fails all-CAS**
+  every Vite,
+  Jest and native-Rolldown workload fails all-CAS
   (runner fs-reads of virtual paths;
   native bindings);
   GVS opt-outs recover some but many still fail with their runner excluded (VueUse via `msw`,
@@ -1233,8 +1233,8 @@ weight 1 each) remain recorded for any future re-evaluation triggered below.
 
 Complete ledger order with the reason for each adjacent ordering:
 
-1.  **Candidate A,
-    keep `nodeLinker: isolated` (recommended)**:
+1.  Candidate A,
+    keep `nodeLinker: isolated` (recommended):
     the only candidate passing every frozen hard constraint;
     measured costs are bounded (about 1 GB / about 40,000 project-local dependency files,
     mostly Btrfs reflinks;
@@ -1270,9 +1270,9 @@ Complete ledger order with the reason for each adjacent ordering:
     C beats B because C at least runs every current workflow,
     while B breaks the typecheck/build/container surfaces outright.
 
-**Recommendation:
+Recommendation:
 do not migrate.
-Keep `nodeLinker: isolated` with `hoist: false`.**
+Keep `nodeLinker: isolated` with `hoist: false`.
 A runtime-JS-only workload could adopt the loaded linker today (the experiment proved the pure-JS
 path works exactly as documented),
 but this repository has no such workload:

@@ -2,8 +2,7 @@
 //!  a FLAC bones profile seeds the bin under its hot slot on a corpus whose
 //!  `bin_seconds` differs from the profile's `slotSecs`.
 //! Why:
-//!  the profile's slot indices are tenths of a second while the corpus may
-//!  store whole-second bins,
+//!  the profile's slot indices are tenths of a second while the corpus may store whole-second bins,
 //!  so using a slot index as a bin index seeds the wrong passage and the
 //!  bucket report counts a clamp the bones probe should have avoided.
 

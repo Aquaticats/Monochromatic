@@ -216,7 +216,7 @@ Behaviour summary:
 2.  If any step in (1) throws,
      the catch block logs `Failed to write file atomically: <err>`,
     then opens the target directly with `O_WRONLY | O_CREAT | O_TRUNC` and writes.
-    **`O_TRUNC` zeroes the existing file before the new content is written.**
+    `O_TRUNC` zeroes the existing file before the new content is written.
     A concurrent reader during this window observes the file as empty.
 
 The fallback path is the bug.
@@ -284,7 +284,7 @@ the log records the trigger,
 the process exits before the log flushes,
 and the trigger is unknown to the user.
 
-**To capture the trigger on the next occurrence:**
+### To capture the trigger on the next occurrence
 
 ```sh
 DEBUG=1 claude  # or: claude --debug
@@ -404,26 +404,26 @@ so no upstream report is filed from this repository.
 
 Walking the six constraints anyway:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes;
      the fallback path uses `O_TRUNC` rather than the temp-and-rename pattern used by the primary path.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      two concrete patches in the draft in section `Upstream filing decision` (retry atomic on transient errors;
      second atomic temp with different suffix).
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      cross-process readers (watchers,
      LSPs,
      build tools) are the normal environment Claude Code is used in.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not evaluated;
      the `.out-of-scope` exemption in section `Upstream filing decision` forbids filing,
      and the upstream contribution policy was not read.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not evaluated;
      the exemption records upstream as unresponsive to issue reports.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     No;
      the draft holds architectural sketches only,
      with no tested patch against a baseline.

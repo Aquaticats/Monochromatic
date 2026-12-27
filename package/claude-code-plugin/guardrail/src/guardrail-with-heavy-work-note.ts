@@ -21,7 +21,7 @@ import {
 /**
  Judges one tool call, and tells the agent where else heavy work can run when the computer is loaded.
 
- Only a `Bash` call the guardrail lets through gets the note:
+ Only a shell call (`Bash` or `PowerShell`) the guardrail lets through gets the note:
  starting a subagent, reading and editing never do.
 
  @param event - `PreToolUse` event of Claude Code
@@ -40,7 +40,8 @@ async function guardrailWithHeavyWorkNote(
    The guardrail's own answer.
    */
   const answer = await guardrailHandler(event,);
-  if ((answer.hookSpecificOutput !== undefined) || (event.tool_name !== 'Bash'))
+  if ((answer.hookSpecificOutput !== undefined)
+    || ((event.tool_name !== 'Bash') && (event.tool_name !== 'PowerShell')))
     return answer;
   /**
    Command line of the call; absent when the input carries none.

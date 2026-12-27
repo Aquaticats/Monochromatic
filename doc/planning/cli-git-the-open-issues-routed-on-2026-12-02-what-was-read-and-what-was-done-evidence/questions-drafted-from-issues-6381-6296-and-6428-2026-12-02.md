@@ -1,6 +1,6 @@
 # The questions the owner is owed from issue 6381, the merge of issue 6296 and issue 6428
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The owner declares completion.
 This draft decides nothing.
 It was written by an agent reading `main` for the coordinating session to put to the owner.

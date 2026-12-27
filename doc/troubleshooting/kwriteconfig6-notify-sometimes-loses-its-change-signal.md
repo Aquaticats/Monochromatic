@@ -622,8 +622,7 @@ inline QString kconfigDBusSanitizePath(QString path)
   so the listener gets a key name of 11 bytes,
   not 10.
   `doc/runbook/claude-cpu-cap.md` uses that form.
-  It works there because Plasma 6.8.4's notification settings
-  [do not read the names][plasma-names];
+  It works there because Plasma 6.8.4's notification settings [do not read the names][plasma-names];
   a listener that compares them would miss the change.
   A running Plasma took this form three times out of three in the trial.
 
@@ -646,7 +645,7 @@ Tradeoffs:
 
 ## What does not work
 
-- **Running the same `kwriteconfig6 --notify` again.**
+- Running the same `kwriteconfig6 --notify` again.
   An entry equal to the stored one is not stored again:
 
 ```cpp
@@ -675,7 +674,7 @@ Tradeoffs:
   [`kconfig.cpp`][kc-dirty].
   After a signal lost on purpose with the shim,
   20 more identical writes announced nothing.
-- **Flushing libdbus.**
+- Flushing libdbus.
   There is nothing to flush while the message is still a Qt event.
 - **`QT_NO_GLIB=1`**,
   Qt's other event dispatcher:
@@ -973,7 +972,7 @@ All items are of 2026-12-25.
     and a workflow that runs the draft's files on a pinned Arch Linux image,
     would run this.
 8.  Verdict:
-    **no recommendation to post yet.**
+    no recommendation to post yet.
     Missing are item 7 and the search of open Gerrit changes.
     The first needs permission to create the repository,
     the second a Qt account.

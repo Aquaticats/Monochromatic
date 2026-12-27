@@ -144,7 +144,71 @@ fn setup_script() -> String {
 }
 
 /// What:
+/// `what_the_container_says` puts together what is known about a container that does not answer:
+/// its state,
+/// the answer of the last question to its system manager,
+/// what its first process wrote,
+/// and what the manager says when it starts once more with a terminal.
+/// Why:
+/// The container is removed when the test ends,
+/// and on a machine of GitHub nobody can look at it afterwards.
+/// A manager that ends at once writes its reason only to a terminal,
+/// and with one it also starts the questions of a first boot,
+/// so the test itself runs without.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whatTheContainerSays = (name: string, lastAnswer: string): string => [inspect(name), lastAnswer, logs(name), startWithATerminal()].join('\n');
+/// ```
+fn what_the_container_says(
+    name: &str,
+    last_answer: &Output,
+) -> String {
+    let both = |output: &Output| -> String {
+        return format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    };
+    let state: Output = podman(&["inspect", "--format", "{{json .State}}", name]);
+    let logs: Output = podman(&["logs", "--tail", "60", name]);
+    let with_a_terminal: Output = podman(&[
+        "run",
+        "--rm",
+        "--tty",
+        "--timeout=10",
+        "--systemd=always",
+        "--cpus=1",
+        "--memory=512m",
+        "--pids-limit=256",
+        "--blkio-weight=10",
+        "--http-proxy=false",
+        "--network=none",
+        "--security-opt",
+        "label=disable",
+        IMAGE,
+        "/usr/lib/systemd/systemd",
+        "--log-target=console",
+    ]);
+    return format!(
+        "state: {}\nlast answer: {}\nlog of the container:\n{}\nthe manager with a terminal:\n{}",
+        both(&state).trim(),
+        both(last_answer).trim(),
+        both(&logs).trim(),
+        both(&with_a_terminal).trim()
+    );
+}
+
+/// Whether the first process of the container still runs.
+fn is_running(name: &str) -> bool {
+    let answer: Output = podman(&["inspect", "--format", "{{.State.Running}}", name]);
+    return String::from_utf8_lossy(&answer.stdout).trim() == "true";
+}
+
+/// What:
 /// `start_container` creates the container and waits for its system manager to answer.
+/// It stops waiting when the container has ended.
 /// Why:
 /// A manager still starting cannot start the user manager of the test user.
 ///
@@ -177,16 +241,21 @@ fn start_container(name: &str) -> Container {
     let container: Container = Container {
         name: name.to_string(),
     };
-    let mut state: String = String::new();
-    for _ in 0..300 {
+    let mut tries: usize = 0;
+    loop {
         let output: Output = podman(&["exec", name, "systemctl", "is-system-running"]);
-        state = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let state: String = String::from_utf8_lossy(&output.stdout).trim().to_string();
         if state == "running" || state == "degraded" {
             return container;
         }
+        tries += 1;
+        assert!(
+            tries < 300 && (!state.is_empty() || is_running(name)),
+            "the container's system manager never came up\n{}",
+            what_the_container_says(name, &output)
+        );
         std::thread::sleep(std::time::Duration::from_millis(200));
     }
-    panic!("the container's system manager never came up: {state}");
 }
 
 /// Stops and removes the container of this test.

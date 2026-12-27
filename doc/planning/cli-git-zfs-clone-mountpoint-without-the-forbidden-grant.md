@@ -1013,8 +1013,7 @@ both on the same release and the same recipe.
   `devices=off`.
   Its logs are `mountpoint-arm-2026-11-25.log` (cited here as log one)
   and `mountpoint-arm-two-2026-11-25.log` (log two),
-  both in
-  `~/temp/agent/zfs-add-clone-mountpoint-without-the-forbidden-grant-design-2026-11-25/keep/guest-logs/`
+  both in `~/temp/agent/zfs-add-clone-mountpoint-without-the-forbidden-grant-design-2026-11-25/keep/guest-logs/`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -1488,8 +1487,7 @@ so the issue is not hypothetical.
 
 ## The first gate review's findings, and where each is answered
 
-The review is
-`~/temp/agent/gate-review-zfs-clone-mountpoint-without-the-forbidden-grant-2026-11-25/keep/review.md`
+The review is `~/temp/agent/gate-review-zfs-clone-mountpoint-without-the-forbidden-grant-2026-11-25/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).

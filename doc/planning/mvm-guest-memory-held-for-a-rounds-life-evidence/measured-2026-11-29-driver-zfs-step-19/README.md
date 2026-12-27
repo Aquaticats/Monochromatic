@@ -308,7 +308,7 @@ arm by arm:
 Three separate things,
 each with the line and the answer read from the machine:
 
-1. **A reboot asked for without root.**
+1. A reboot asked for without root.
    `e2e/step-19-guest-arms/boot.ts`,
   in `rebootTheGuest`,
   runs the line whose first words are `test "$(hostname)" = <the guest's own hostname>`,
@@ -321,7 +321,7 @@ each with the line and the answer read from the machine:
    and the reading that follows finds the gate `inactive`.
    This round's own `reboot-as-root` step asks through `sudo --non-interactive --`,
    and proves the reboot by the boot's own identifier in `/proc/sys/kernel/random/boot_id`.
-2. **The built module is not what the boot loads.**
+2. The built module is not what the boot loads.
    `e2e/step-19-guest-arms/layout.ts` copies the built `zfs.ko` into `/lib/modules/<release>/updates/`,
    so the boot picks the recipe's 2.4.4 rather than the image's 2.2.2,
    and it does not copy the recipe's own `spl.ko` the same way.
@@ -334,7 +334,7 @@ each with the line and the answer read from the machine:
    The driver's own layout inserts the built `spl` and `zfs` with `insmod` when it lays the guest out,
    which is why every arm before the boot works,
    and why this round's `repair-after-boot` puts them back with the same two lines.
-3. **A `cargo test` arm needs a compiler.**
+3. A `cargo test` arm needs a compiler.
    For the arm whose build is outside the guest,
    the driver's arm step in `e2e/step-19-guest-arms/guest-test-run.ts` is
    `` `if cargo test --release --lib --locked --features test-only-switches -- --exact ${test} --nocapture > /root/${log} 2>&1; then status=0; else status=$?; fi` ``.

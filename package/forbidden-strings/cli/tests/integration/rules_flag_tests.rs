@@ -252,8 +252,7 @@ fn rules_flag_without_value_exits_with_usage_error() {
     );
 }
 
-/// `--all` with positional files is a usage error rather than silently
-/// dropping the positionals.
+/// `--all` with positional files is a usage error rather than silently dropping the positionals.
 #[test]
 fn all_with_positional_files_exits_with_usage_error() {
     let dir = unique_tmp("all-positional-conflict");

@@ -21,6 +21,27 @@
 use super::Tool;
 use crate::the_shells::Shell;
 
+/// What:
+/// A tool can name commands that started its hook before.
+/// Why:
+/// An old line has to be replaced when the current line is put in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(tool.earlierStartCommands).toEqual(['demo hook']);
+/// ```
+#[test]
+fn it_remembers_earlier_start_commands() {
+    let tool = Tool::new(
+        "demo",
+        "# loads demo. To change that, type: demo init",
+        "demo init",
+        &[Shell::Fish],
+    )
+    .replacing_earlier_start_commands(&["demo hook"]);
+    assert_eq!(tool.earlier_start_commands, ["demo hook"]);
+}
+
 /// A tool knows which shells have its hook.
 #[test]
 fn it_knows_its_shells() {

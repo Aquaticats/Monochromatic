@@ -3,8 +3,7 @@
 ## Symptom
 
 Plasma shows "USB Device Removed",
-then within about a second "USB Device Detected" with the text
-"GenesysLogic USB3.2 Hub has been connected."
+then within about a second "USB Device Detected" with the text "GenesysLogic USB3.2 Hub has been connected."
 Nobody touched a cable,
 and the owner has no external hub.
 

@@ -546,6 +546,26 @@ await describe({
           },
         },),
         it({
+          name: 'publishes the Linux x64 glibc leg on its own, out of the desktop matrix',
+          fn: async function linuxX64LegOfItsOwn() {
+            const run = await runPlan({
+              platforms: 'linux-x64',
+              dryRun: true,
+              ref: BRANCH_REF,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(JSON.parse(run.outputs.linux_x64_leg ?? 'null',),).toEqual({
+              os: 'linux',
+              arch: 'x64',
+              target: 'x86_64-unknown-linux-gnu',
+              runner: 'ubuntu-24.04',
+            },);
+            expect(matrixOf(run, 'desktop_matrix',),).toEqual([{ runner: 'ubuntu-24.04', },],);
+            expect(run.outputs.build_linux_x64,).toBe('true',);
+            expect(run.outputs.build_desktop,).toBe('false',);
+          },
+        },),
+        it({
           name: 'never publishes an empty matrix, because GitHub refuses one before a job\'s condition can skip it',
           fn: async function neverEmpty() {
             const run = await runPlan({ platforms: 'android', dryRun: true, ref: BRANCH_REF, },);
@@ -586,6 +606,7 @@ await describe({
             const run = await runPlan({ platforms: 'android', dryRun: true, ref: BRANCH_REF, },);
             expect(run.status,).toBe(0,);
             expect(run.outputs.build_desktop,).toBe('false',);
+            expect(run.outputs.build_linux_x64,).toBe('false',);
             expect(run.outputs.build_flatpak,).toBe('false',);
             expect(run.outputs.desktop_notices,).toBe('false',);
             expect(run.outputs.build_android,).toBe('true',);
@@ -625,7 +646,7 @@ await describe({
             },);
             expect(Object.fromEntries(entries,),).toEqual({
               'nscloud-macos-sequoia-arm64-6x14': ['primary', 'runner',],
-              'ubuntu-24.04': ['alpine', 'primary', 'runner',],
+              'ubuntu-24.04': ['alpine', 'runner',],
               'ubuntu-24.04-arm': ['alpine', 'primary', 'runner',],
               'windows-11-arm': ['primary', 'runner',],
               'windows-2025': ['gnu', 'primary', 'runner',],

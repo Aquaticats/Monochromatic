@@ -28,11 +28,11 @@ the CSS Syntax Module Level 3 section 5 structure layer.
 
 ## Design
 
-- **Byte fidelity**:
+- Byte fidelity:
   tokens keep their source representation;
   `stringifyCss` over an unedited state reproduces the input byte-exactly.
   Comments and whitespace live in the tree as `trivia` nodes.
-- **Unified block contents**:
+- Unified block contents:
   every block accepts declarations,
    nested rules
   (`&` and relaxed),
@@ -41,15 +41,14 @@ the CSS Syntax Module Level 3 section 5 structure layer.
   Declaration-versus-rule classification follows the spec's restart-as-rule step
   (`span:hover { ... }` reclassifies;
    `--x: { ... };` stays a declaration).
-- **Strict**:
+- Strict:
   malformed input throws a positioned `CssParseError` instead of producing recovery nodes;
    a build pipeline wants loud failures.
-- **Bounded nesting**:
+- Bounded nesting:
   block nesting deeper than `MAX_DEPTH` (512) throws a positioned `CssParseError` reading `nesting too deep`.
   CSS Syntax Module Level 3 section 5.5.8 says "Consume a simple block from input and return the result."
   for an opening token,
-  and section 5.5.9 says "Consume a component value from input and append the result to
-  block's value."
+  and section 5.5.9 says "Consume a component value from input and append the result to block's value."
   for anything else,
   making the two algorithms mutually recursive with no nesting bound;
   the cap protects the JavaScript call stack.
@@ -59,13 +58,13 @@ the CSS Syntax Module Level 3 section 5 structure layer.
   The 512 cap is one quarter of the 2,048 at-rule failure point,
   leaves margin for runtime differences,
   and matches the sibling `jsonc-edit` limit.
-- **Immutable transforms**:
+- Immutable transforms:
   `transformNodes`/`transformStylesheet` rebuild bottom-up under a visitor;
   a visitor returns a node (keep or replace) or a node array
   (splice;
    empty removes).
   Untouched subtrees keep reference identity.
-- **No value parsing**:
+- No value parsing:
   preludes and declaration values stay token slices.
   Consumers needing token-level detail use the re-exported guards
   (`isTokenString`,

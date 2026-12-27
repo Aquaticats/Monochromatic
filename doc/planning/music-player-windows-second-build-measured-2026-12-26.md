@@ -4,8 +4,7 @@ The task:
 shorten the step "Build with MinGW after MSVC" of the desktop job `Desktop (windows-2025)`
 in `.github/workflows/music-player-release.yml`,
 without splitting the job.
-The binding decisions are
-[the release layout](../decision/music-player-releases.md),
+The binding decisions are [the release layout](../decision/music-player-releases.md),
 "The grouping stays (2026-12-25)",
 and [the Windows linkers](../decision/music-player-windows-linkers.md).
 
@@ -178,15 +177,13 @@ debug build 0.20,
 linker print 0.20,
 debug checks 1.92,
 suite 1.19,
-cache save 0.20 +
-0.17,
+cache save 0.20 + 0.17,
 clear 0.02,
 release compile 9.58,
 after 0.10.
 
 The suite was 1705 tests then and took 1.2 to 1.5 minutes;
-on 2026-12-25 and 2026-12-26 it was
-2291 and 2433 tests and took 8.4 to 9.2 minutes.
+on 2026-12-25 and 2026-12-26 it was 2291 and 2433 tests and took 8.4 to 9.2 minutes.
 The runner's speed also varies:
 a cold test compile took 3.5 to 6.5 minutes with nothing changed.
 
@@ -222,10 +219,8 @@ release cache 0.16 (exact hit),
 release compile 5.40,
 after 0.42.
 
-The same-day hits cut the MinGW test compile from 6.53 to 1.10 minutes and the MSVC release compile
-from 10.47 to 5.40,
-whose 5m23s `Finished` line follows only the project crates and the final crate
-with LTO and link:
+The same-day hits cut the MinGW test compile from 6.53 to 1.10 minutes and the MSVC release compile from 10.47 to 5.40,
+whose 5m23s `Finished` line follows only the project crates and the final crate with LTO and link:
 the 395 dependency crates were restored.
 The MinGW release compile stayed at 13.88 because it restores nothing.
 The hits cut the MSVC step from 25.0 to 19.7 minutes and the MinGW step from 34.1 to 28.4.
@@ -235,8 +230,7 @@ The hits cut the MSVC step from 25.0 to 19.7 minutes and the MinGW step from 34.
 ### The test compile (6.53 minutes for MinGW, 1.36 for MSVC)
 
 The cache was missed for MinGW and hit for MSVC in 51922051945,
-hit only because run 51918166737
-of the same day saved the entry at 07:56 UTC before failing in that suite,
+hit only because run 51918166737 of the same day saved the entry at 07:56 UTC before failing in that suite,
 and 51922051945 ran at 08:30 UTC.
 Every other cargo or target cache restore in the three runs missed.
 
@@ -250,8 +244,7 @@ The repository's toolchain lock is bumped daily (commit `f717968d800` moved
 so an entry serves only the day it was saved.
 An older entry would not help either:
 cargo records the compiler version in every fingerprint,
-and `doc/decision/ci-caching.md` says cargo never
-prunes artifacts of an older compiler,
+and `doc/decision/ci-caching.md` says cargo never prunes artifacts of an older compiler,
 so restoring an older `target/` only enlarges the next save.
 The registry part is about 1 to 2 seconds to download on a GitHub runner,
 as the MinGW release compile shows.
@@ -268,8 +261,7 @@ and nothing for the MinGW release compile.
 The MinGW release compile restores and saves no desktop cache at all
 (`music-player-desktop-v1` restore,
 report,
-trim and save are skipped when the target is
-`x86_64-pc-windows-gnu`),
+trim and save are skipped when the target is `x86_64-pc-windows-gnu`),
 decided on 2026-10-15 for the cache budget
 (`doc/decision/music-player-releases.md`,
 "Build mechanics").
@@ -286,8 +278,7 @@ a product decision recorded in `package/music-player/desktop-app/Cargo.toml`
 351 s against 145 s on a 28-core host).
 Of the 14.08 MinGW minutes,
 6.74 are dependency crates compiled by gcc,
-7.07 the final crate
-with LTO and the link;
+7.07 the final crate with LTO and the link;
 the same two phases are 4.75 and 5.68 for MSVC.
 The MinGW difference is 2.0 minutes more in the gcc compile of the dependencies and 1.4 minutes
 in the final crate and link.
@@ -303,16 +294,12 @@ BFD ld has no threaded linking option,
 the `--threads` option belongs to gold and lld.
 
 The MinGW release compile restores no registry by design:
-`buildDesktopBinary` points `CARGO_HOME` at an empty
-`RUNNER_TEMP/release-gnu-cargo` for the GNU target,
+`buildDesktopBinary` points `CARGO_HOME` at an empty `RUNNER_TEMP/release-gnu-cargo` for the GNU target,
 added in `e216af719ef`
 ("isolate release registries from test caches on shared runners",
-2026-12-17)
-so the shipped GNU binary's crates come from the registry fetched by this step,
-not from the one
-the test steps restored.
-It still runs and is pinned by
-`music-player-release-workflow-wiring.unit.test.ts`.
+2026-12-17) so the shipped GNU binary's crates come from the registry fetched by this step,
+not from the one the test steps restored.
+It still runs and is pinned by `music-player-release-workflow-wiring.unit.test.ts`.
 Its cost in 51922051945 was 12 seconds (index update 1.6 s,
 435 downloads 10 s).
 Keeping it costs that much;
@@ -328,8 +315,7 @@ Its wall time is 547 s while the sum of the single-test durations is 1386 s,
 an average of 2.5 concurrent tests on 4 vCPUs.
 Nextest lists the 1666 library tests first;
 the binary's 767 tests start only at t = 234 s.
-The 182 s and 80 s picker-cost tests (`test_modules::ui_picker_cost_tests`) therefore start at
-t = 365 s and t = 361 s,
+The 182 s and 80 s picker-cost tests (`test_modules::ui_picker_cost_tests`) therefore start at t = 365 s and t = 361 s,
 and the 182 s one is the last test at t = 547 s.
 The four timing tests that reserve every thread
 (`refresh_scale_tests`,
@@ -347,8 +333,7 @@ the target triple is not.
 from the source and the build log:
 
 - The C code compiled by gcc instead of MSVC's C compiler:
-  only `opusic-sys` (bundled libopus via cmake)
-  is compiled from C on this target;
+  only `opusic-sys` (bundled libopus via cmake) is compiled from C on this target;
   `skia-bindings` is in the lock file but never compiled on Windows.
   The tests that decode Opus are `decode::*` (about 30 tests) and `error::tests::the_opus_variant...`,
   sum under 5 s in the MSVC log.
@@ -357,8 +342,7 @@ from the source and the build log:
   process start,
   console,
   error text):
-  the GNU build links the UCRT dynamically and
-  libgcc statically,
+  the GNU build links the UCRT dynamically and libgcc statically,
   the MSVC build links the static CRT.
   The GNU binary checks after the suite
   (PE imports,
@@ -370,17 +354,13 @@ from the source and the build log:
   no test outcome differs;
   per-test durations differ with runner load
   (for example a restore test with waits went from 0.11 s to 1.68 s,
-  the 20 largest differences are
-  GNU faster except two).
+  the 20 largest differences are GNU faster except two).
 
-The two debug-binary check sets (1.90 and 1.97 minutes) run the same scripts against each target's
-debug executable,
+The two debug-binary check sets (1.90 and 1.97 minutes) run the same scripts against each target's debug executable,
 with deliberate waits (0.70 and 0.71 minutes each).
-They test the Windows
-GUI-subsystem behaviour (console attach,
+They test the Windows GUI-subsystem behaviour (console attach,
 startup failure box,
-console colors) that the two runtimes could
-differ on,
+console colors) that the two runtimes could differ on,
 so they are not waste.
 
 ## Mends
@@ -395,22 +375,18 @@ Committed on `perf/music-player-release-the-second-build-on-the-windows-machine-
      `print-linker`,
      already runs `cargo rustc --bin music-player -- --print link-args`,
      which builds and links the same debug crate (22.6 s MSVC,
-     28.7 s GNU in 51922051945) and prints the
-     linker it ran.
+     28.7 s GNU in 51922051945) and prints the linker it ran.
      The step keeps the `build-binary` id the later steps test,
-     and is renamed
-     "Build the binary and print the linker rustc ran".
+     and is renamed "Build the binary and print the linker rustc ran".
      Saves 0.50 minutes MSVC and 0.64 minutes MinGW in 51922051945
      (0.49 / 0.62 in 51723983874,
      0.20 / 0.24 in 50404431969).
    - `package/music-player/desktop-app/.config/nextest.toml`:
-     `priority = 100` on the four tests that
-     reserve every thread,
+     `priority = 100` on the four tests that reserve every thread,
      `priority = 90` on the two picker-cost tests (allocation counts,
      no wall-time bar).
      The same measured durations schedule to 444 s instead of 547 s,
-     about 1.7 minutes per suite and
-     3.4 minutes per job.
+     about 1.7 minutes per suite and 3.4 minutes per job.
      **Written by Claude**:
      this is a schedule simulation over the log's durations,
      not a nextest run.
@@ -443,35 +419,30 @@ and the session that gave the task asked to change the
 concurrency group on the branch first and to leave the Mac out of every dry run because GitHub was short of
 Mac runners (run 51931393706's Mac leg never started and was dropped after 15 minutes).
 
-**Written by Claude**:
+Written by Claude:
 those two conditions cannot both hold on this branch.
 `SHARED_INPUTS` in `package/monorepo-task/core-exec/src/music-player-release-selection.ts` lists
 `.github/workflows/music-player-release.yml`,
 every file under `.github/actions/`,
-and everything under
-`package/monorepo-task/`.
+and everything under `package/monorepo-task/`.
 `decide` selects `EVERY_PLATFORM` when a branch changed any of them.
 This branch changes the workflow (the concurrency group) and the Windows test action
 (the merged debug build),
 and there is no branch-side edit that narrows the selection,
-because an edit to
-the selection program is itself under `package/monorepo-task/`.
+because an edit to the selection program is itself under `package/monorepo-task/`.
 Run 51723983874's detect log shows the same widening for a workflow change:
 `##[notice]A shared input changed, and every platform's build reads it`.
 
 So a dispatch naming `platforms=windows-x64,windows-x64-gnu` would build all ten platforms,
-a `macos-15`
-leg included,
+a `macos-15` leg included,
 contradicting the Mac instruction,
-and would use about eight runners for a measurement wanted
-on two.
+and would use about eight runners for a measurement wanted on two.
 No run was dispatched,
 so the mends' after times on GitHub are not measured.
 
 What is measured instead is the run of the same day,
 51931393706:
-its exact cache hits cut the MinGW step
-to 28.4 minutes and the MSVC step to 19.7,
+its exact cache hits cut the MinGW step to 28.4 minutes and the MSVC step to 19.7,
 while the MinGW release compile stayed at 13.88.
 With the mends worked in,
 the MinGW step's expected figures are about 31.8 minutes on a cache-miss day
@@ -482,7 +453,7 @@ not a nextest run.
 
 ## No dry run for these mends
 
-**Written by Claude**:
+Written by Claude:
 a dry run that changes the workflow or an action builds all ten platforms,
 the Mac included,
 about 200 machine minutes for two small mends.
@@ -493,12 +464,11 @@ Compare its two suites and its debug builds with the figures under "Before".
 
 ## The MinGW suite stays whole
 
-**Written by Claude**:
+Written by Claude:
 the MinGW suite repeats the 2433 tests the MSVC suite ran minutes before on the same machine,
 and no outcome differed in the three runs.
 Only the C code that gcc builds (libopus) and the C runtime differ,
-so a subset (the Opus decoders and the tests that start another program)
-would take 1 to 2 minutes instead of 9.15.
+so a subset (the Opus decoders and the tests that start another program) would take 1 to 2 minutes instead of 9.15.
 It is not taken:
 the suite is the only check of the second Windows file before people get it,
 which is worth 7 to 8 minutes of a release that waits for other things too.

@@ -621,7 +621,7 @@ Searches run on 2026-12-18:
 
 ### Six-constraint check
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    No for QEMU.
    QEMU's
    [build-platforms.rst:151-168](https://github.com/qemu/qemu/blob/698104725efad4b29079d857dfdebbd804e34c99/docs/about/build-platforms.rst#L151-L168)
@@ -631,20 +631,20 @@ Searches run on 2026-12-18:
    API sets and the newer `CFGMGR32` export.
    The mismatch is ReactOS's Windows 8 API surface,
    not a QEMU defect for a supported target.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Technically yes for both projects:
    QEMU could build the agent against older Windows APIs or add fallbacks,
    and ReactOS could implement API-set redirection plus the missing functions and exports.
    There is no architectural limit,
    although the ReactOS change is large.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    No for QEMU:
    the build-platforms page targets Windows 8 and newer and only 64-bit Windows,
    and QEMU's own bug template says it supports the last two releases and sends
    distro-packaged older versions to the distribution
    ([.gitlab/issue_templates/bug.md:9-11](https://github.com/qemu/qemu/blob/fed0d8d56bfb507efe66c757cd0b8e41dac3e61f/.gitlab/issue_templates/bug.md?plain=1#L9-L11)).
    ReactOS reports Server 2003 and has no API-set files in `system32`.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    QEMU's bug template requires disclosure of LLM-assisted findings and says
    the steps and findings must be fully validated by the tool's user
    ([bug.md:53-58](https://github.com/qemu/qemu/blob/fed0d8d56bfb507efe66c757cd0b8e41dac3e61f/.gitlab/issue_templates/bug.md?plain=1#L53-L58)).
@@ -654,12 +654,12 @@ Searches run on 2026-12-18:
    There is no blanket ban,
    but this run has no human validation and cannot truthfully provide the required human-authored text or validation,
    so it cannot file.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    No for QEMU:
    besides the stated Windows 8 minimum,
    commit `cf60ccc3306ca` explicitly says the bundle change abandons compatibility with Windows older than 8.
    ReactOS's Jira has no matching request or fix signal.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+6. Have we prototyped a minimal fix compatible with their architecture?
    Not run:
    the auto-prototype trigger does not hold because constraints 1,
    3,

@@ -117,15 +117,15 @@ The TOML lint no longer reports `TextDecoder.decode(bytes)`.
 
 ### Upstream filing decision
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
    No. TypeScript declarations do not encode effects,
   and WHATWG decoder state transitions are intended behavior.
-- **Can upstream fix it?**
+- Can upstream fix it?
   No specification defect was identified.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
    WHATWG specifies runtime decoding,
   not static caller-effect metadata.
-- **Have we prototyped a minimal fix compatible with their architecture?**
+- Have we prototyped a minimal fix compatible with their architecture?
   The consumer-side exact-owner catalogue entry and tests are the verified fix.
 
 Nothing should be filed upstream.

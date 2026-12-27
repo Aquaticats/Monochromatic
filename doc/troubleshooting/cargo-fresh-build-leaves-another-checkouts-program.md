@@ -84,8 +84,7 @@ Codex checked the OVH Kubernetes task logs for issue #6446.
 The command was `mise run //package/git-policy/cli:native:build`.
 The task invoked the fresh-build step,
 now `package/git-policy/cli.container-tests/src/bin/build_fresh.rs`,
-and Cargo compiled `monochromatic-git-policy-cli`
-from `package/git-policy/cli` at both revisions.
+and Cargo compiled `monochromatic-git-policy-cli` from `package/git-policy/cli` at both revisions.
 
 - At `f535e6bb85` the clean step reported `Removed 0 files`.
   The build succeeded and named `package/git-policy/cli/target/debug/monochromatic-git-policy-cli`.
@@ -148,23 +147,23 @@ The check is unapproved.
 Nothing to add,
 and nothing filed.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No.
   Freshness by modification time is Cargo's design and its documentation,
   and the uplift of a fresh unit's artifact follows from it.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Only by changing the freshness signal itself,
   which is the tool's contract with every build script in the ecosystem.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   The use case is "a build directory that arrived from another checkout",
   which no Cargo configuration promises.
-- **Would the repo welcome our contribution?**
+- Would the repo welcome our contribution?
   Not asked,
   since no change is proposed.
-- **Will they likely fix it?**
+- Will they likely fix it?
   No:
   the behaviour is documented.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   Not applicable.
   The fix belongs at the caller,
   and this repository's is `package/git-policy/cli.container-tests/src/bin/build_fresh.rs`.

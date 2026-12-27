@@ -38,14 +38,14 @@ From lines 49383 to 49384 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Agent cap**:
+- Agent cap:
   "Resume at 24 (Recommended)":
 
 From lines 49391 to 49392 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **A change that touches tests alone**:
+- A change that touches tests alone:
   "Writer reviews tests (Recommended)":
 
 From lines 49400 to 49401 of the old handover
@@ -60,7 +60,7 @@ From lines 49405 to 49408 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Where no address can reach a commit service**
+- Where no address can reach a commit service
   (a runtime directory too long for a socket path,
   on a system without abstract socket names):
   "Stop with the reason (Recommended)":

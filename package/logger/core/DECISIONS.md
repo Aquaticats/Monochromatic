@@ -856,22 +856,16 @@ and the existing deadline tests still pin the deadline breadcrumb and its abando
 ## sessionStorage uses run-scoped keys and adopts prior-run entries (2026-12-16)
 
 sessionStorage survives page reloads and tab restores,
-so a new sink instance
-meets entries left by an earlier run in the same tab.
-The original engine
-wrote flat `monochromatic.log.{n}` keys from a per-instance counter,
+so a new sink instance meets entries left by an earlier run in the same tab.
+The original engine wrote flat `monochromatic.log.{n}` keys from a per-instance counter,
 counted no leftovers,
 and could evict only the entries it wrote itself.
-Two sinks in
-one tab started at the same key and overwrote each other,
-and leftovers near
-the quota permanently stopped session logging.
+Two sinks in one tab started at the same key and overwrote each other,
+and leftovers near the quota permanently stopped session logging.
 
-The sessionStorage engine now matches the localStorage engine's persistence
-contract:
+The sessionStorage engine now matches the localStorage engine's persistence contract:
 keys carry a run identity (`monochromatic.log.{stamp}.{nonce}.{index}`),
-and the first persist adopts prior-run entries into the footprint tally and
-evicts them oldest-first before its own.
+and the first persist adopts prior-run entries into the footprint tally and evicts them oldest-first before its own.
 For sessionStorage,
 `monochromatic.log.{n}` is also recognized as a legacy run stamped zero,
 oldest of all,
@@ -888,8 +882,7 @@ and what remains open are in the run report.
 The four buffered sinks carried the same record admission,
 buffer,
 and flush members four times.
-`src/sink/buffered-sink.ts` now owns record serialization and admission into
-`record-buffer.ts`,
+`src/sink/buffered-sink.ts` now owns record serialization and admission into `record-buffer.ts`,
 the pending-write set lifecycle for asynchronous batch writers,
 and the flush hook.
 Each sink keeps its own batch writer and verification step.
@@ -906,14 +899,10 @@ and failure reporting.
 Two differences between the four sinks are deliberate and stay:
 Synchronous storage sinks drain inside the caller's stack,
 so they need no pending-write set and reuse one fulfilled write completion;
-asynchronous batch sinks track issued batches in a pending-write set that
-`flush` awaits,
+asynchronous batch sinks track issued batches in a pending-write set that `flush` awaits,
 and return a resolved write completion per record.
 
 The helpers stay in separate modules with side-effect-free imports,
-so a consumer import of one sink carries no new dependency and no larger
-built bundle.
-Measured consumer bundles before and after the change are recorded in the
-run report.
-The sidecar coverage baseline absorbed the moved lines and the two new
-source files in the same round.
+so a consumer import of one sink carries no new dependency and no larger built bundle.
+Measured consumer bundles before and after the change are recorded in the run report.
+The sidecar coverage baseline absorbed the moved lines and the two new source files in the same round.

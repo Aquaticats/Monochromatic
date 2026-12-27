@@ -20,8 +20,7 @@ without the kept messages that the worker still receives.
 In the recorded session,
 a walk of `parentUuid` from the newest record with a uuid ends at the boundary and visits no preserved record
 (`doc/handover/claude-code-mcp-advisor-grilling-evidence/linkage-of-the-records-around-a-compaction-in-an-interactive-session.txt:73`).
-The conversation layer of `readConversationContext` before its mend returned
-lines 413-414 of the probe record:
+The conversation layer of `readConversationContext` before its mend returned lines 413-414 of the probe record:
 
 ```text
 # doc/handover/claude-code-mcp-advisor-grilling-evidence/probes-of-the-server-environment-and-the-session-fork.md
@@ -274,8 +273,7 @@ disagreement kinds include `tool-call-missing`,
 
 The package's conversation layer is the workaround:
 
-- `selectConversationChain` stops the parent walk at the boundary and reads
-  `compactMetadata.preservedMessages.uuids`,
+- `selectConversationChain` stops the parent walk at the boundary and reads `compactMetadata.preservedMessages.uuids`,
   mapping each identifier to its file index
   (`package/claude-code-plugin/session-transcript/src/conversation-chain.ts:281-405`).
 - The backward scan reads only until every preserved identifier is met
@@ -294,8 +292,7 @@ Tradeoffs:
   `allUuids` was equal in the observed session,
   so whether it can differ is open.
 - The boundary's `logicalParentUuid` is not followed;
-  a boundary that names no preserved identifier
-  ends the conversation at the boundary.
+  a boundary that names no preserved identifier ends the conversation at the boundary.
 - A missing named record cannot be recovered;
   it is skipped and reported.
 - A kept record far before the boundary costs a backward read to that record.

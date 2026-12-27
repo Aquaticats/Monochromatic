@@ -5,8 +5,7 @@
 //!  A hand-written higher version stays;
 //!  an equal or lower version rises.
 //!  When a branch raised a package to the version the first parent already holds,
-//!  the landing commit must choose the next patch above the first parent instead of
-//!  writing the same number again.
+//!  the landing commit must choose the next patch above the first parent instead of writing the same number again.
 //!  Only a plain `major.minor.patch` release can be bumped automatically;
 //!  anything else is reported for a bump by hand,
 //!  as the dependent rule does.
@@ -350,10 +349,8 @@ pub enum VersionRise {
 ///  Decide whether a content-changing package needs a patch rise.
 /// Why:
 ///  A candidate version higher than its first parent's stays exactly as written.
-///  Otherwise the target is one patch above the higher of the two when that version
-///  is a plain release,
-///  so the landed number is always higher than the first parent's
-///  even after two branches chose the same next number.
+///  Otherwise the target is one patch above the higher of the two when that version is a plain release,
+///  so the landed number is always higher than the first parent's even after two branches chose the same next number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -111,20 +111,20 @@ not a defect requiring a patch.
 
 The six-constraint audit is therefore:
 
-1. **Upstream fault:**
+1. Upstream fault:
    no;
    the diagnostic describes the accepted escaping rules.
-2. **Upstream fix capability:**
+2. Upstream fix capability:
    not assessed;
    consumer-side argument ordering already solves the invocation.
-3. **Supported use case:**
+3. Supported use case:
    yes;
    the parser itself names both valid forms.
-4. **Contribution welcome:**
+4. Contribution welcome:
    not assessed because the exemption stops filing.
-5. **Likely fix:**
+5. Likely fix:
    not assessed because the exemption stops filing.
-6. **Minimal fix prototype:**
+6. Minimal fix prototype:
    none;
    the verified workaround is invocation syntax at our boundary.
 

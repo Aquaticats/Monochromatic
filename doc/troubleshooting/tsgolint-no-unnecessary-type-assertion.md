@@ -241,23 +241,23 @@ The 5-constraint check below is preserved for audit purposes.
 The fix is already shipped upstream;
 do not file.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes;
      `getUncastType`'s use of `GetTypeAtLocation` was the defect.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      the change ended up as a tightly-scoped conditional in `getUncastType` (single-hunk in PR #824,
      refined by one hunk in PR #826).
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes;
      the rule is shipped and the case is in scope.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Already fixed:
      PR #824 (commit `599e150`,
     first tagged in v0.17.2) introduced the context-free type path for call-like expressions;
      PR #826 (commit `f8a6ae2`,
      first tagged in v0.17.3) extended it to await-wrapped calls.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     Verified upstream patch via approach 3 (see section `Why we would have filed this upstream (audit trail; already fixed)`).
      No local PR needed;
      the change was already merged
@@ -273,20 +273,20 @@ The `getUncastType` function should compute the expression's type **without** co
 `AsExpression`.
 Three approaches were considered when the doc was first written:
 
-1.  **Extend the IIFE pattern to all generic calls**:
+1.  Extend the IIFE pattern to all generic calls:
      use `getResolvedSignature` + `GetReturnTypeOfSignature` for any call expression,
      not just IIFEs.
      Avoids `GetTypeAtLocation` entirely for calls.
      Not pursued upstream.
-2.  **Check for generic function calls**:
+2.  Check for generic function calls:
      if the callee has generic type parameters,
      skip the rule (the same approach typescript-eslint acknowledged in
     [typescript-eslint#528](https://github.com/typescript-eslint/typescript-eslint/issues/528)).
     Not pursued upstream.
-3.  **Strip contextual type**:
+3.  Strip contextual type:
      temporarily remove the `AsExpression` parent before calling `GetTypeAtLocation`,
     or use a checker API that excludes contextual typing.
-     **Verified upstream choice.**
+     Verified upstream choice.
     PR #824 introduced a call-like branch that consults
     `Checker_getContextFreeTypeOfExpression` before falling back to `GetTypeAtLocation`;
      PR #826 widened the branch to cover `await`-wrapped calls.

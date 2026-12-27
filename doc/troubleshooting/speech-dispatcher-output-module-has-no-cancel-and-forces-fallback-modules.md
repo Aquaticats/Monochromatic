@@ -31,8 +31,7 @@ depending on whether the failed exec closes the module's stdin pipe before the s
 
 The server adds the two fallback modules unconditionally after reading `speechd.conf`,
 even when `module_number_of_requested_modules()` is non-zero.
-`src/server/speechd.c:817-837` of upstream commit
-`6781ff1709eca1c3d7f748e5361a6aa157dd5f18` (tag `0.12.1`):
+`src/server/speechd.c:817-837` of upstream commit `6781ff1709eca1c3d7f748e5361a6aa157dd5f18` (tag `0.12.1`):
 
 ```c
 		/* Try to make sure we have something that can speak (with no user parameter) */
@@ -44,8 +43,7 @@ even when `module_number_of_requested_modules()` is non-zero.
 
 The module's own protocol has only one stop line.
 The `SIGPIPE` death is a race in `load_output_module`.
-`src/server/module.c:491-516` of the same commit waits only `usleep(100)` and one `WNOHANG`
-`waitpid`,
+`src/server/module.c:491-516` of the same commit waits only `usleep(100)` and one `WNOHANG` `waitpid`,
 then marks the module working and sends `INIT` on its pipe:
 
 ```c
@@ -83,11 +81,9 @@ There is no cancel command on the module wire.
 On the server side `CANCEL` calls `speaking_cancel` (`src/server/parse.c:734-763`),
 which calls `speaking_stop` (`src/server/speaking.c:431-440`),
 which calls `output_stop()`,
-and `output_stop()` (`src/server/output.c:919-946`) always sends
-`SEND_DATA("STOP\n")`.
+and `output_stop()` (`src/server/output.c:919-946`) always sends `SEND_DATA("STOP\n")`.
 
-`speech-dispatcher` also wraps plain-text messages and inserts index marks before the module sees
-them.
+`speech-dispatcher` also wraps plain-text messages and inserts index marks before the module sees them.
 `src/server/index_marking.c:49-50` and `119-120` add `<speak>` and `</speak>` in text mode,
 and `src/server/index_marking.c:97-100` inserts `<mark name="__spd_N"/>` at sentence boundaries,
 so a module must strip those before recording the spoken words.
@@ -107,8 +103,7 @@ On this host,
 The exec of `speech-dispatcher` therefore enters a profile,
 which clears `PR_SET_PDEATHSIG` per
 [`pdeathsig-is-cleared-by-a-confined-exec.md`](pdeathsig-is-cleared-by-a-confined-exec.md).
-The server must run under the session binary's supervisor process so it ends with the session even
-on `SIGKILL`.
+The server must run under the session binary's supervisor process so it ends with the session even on `SIGKILL`.
 
 ## Verification
 
@@ -135,14 +130,12 @@ Working catalog:
   The test `a_helper_ignores_broken_pipes_only_when_asked` checks that the helper starts that way.
 - A plain `spd-say "Hello, world! Second sentence?"` arrives at the module as
   `<speak>Hello, world!<mark name="__spd_0"/> Second sentence?</speak>`,
-  and the test record
-  holds `Hello, world! Second sentence?`.
+  and the test record holds `Hello, world! Second sentence?`.
 - Refusing `audio_output_method=server` with `303 ERROR INVALID PARAMETER OR VALUE` makes the
   server send the module-local AUDIO block;
   no audio device is opened and no sound is played.
 - A long message followed quickly by a second message gets `STOP` and `703 STOP`,
-  then a new
-  `SPEAK`,
+  then a new `SPEAK`,
   so the test records `Interrupted` when the next begin is within 500 ms.
 - A long message followed by `spd-say --cancel` gets only `STOP`,
   so the test records `Cancelled`.
@@ -150,8 +143,7 @@ Working catalog:
 Failing catalog:
 
 - Treating every `STOP` as a cancellation fails the interruption test,
-  because an interrupted
-  message receives the same line.
+  because an interrupted message receives the same line.
 - Accepting `audio_output_method=server` makes `speech-dispatcher` call `output_open_audio` and
   log `Opening audio failed` for the host's pulse device.
 - Omitting an explicit module directory or using the host's `/etc/speech-dispatcher` config
@@ -171,8 +163,7 @@ The package's `SpeechCapture`:
   and rejects `audio_output_method=server`;
 - strips `<speak>`,
   `</speak>`,
-  and `<mark name="__spd_N"/>` markers and decodes
-  `&lt;`,
+  and `<mark name="__spd_N"/>` markers and decodes `&lt;`,
   `&gt;`,
   `&amp;` before writing the spoken text;
 - classifies a `703 STOP` as interrupted when a newer begin arrives within 500 ms of the stop,
@@ -205,8 +196,7 @@ and on 2026-12-22 a test run on a busy host still got `exit status: 141`.
   the host's AppArmor profile attaches at exec and clears it.
 - Pointing the host's `speech-dispatcher` at a private socket through its autospawn helper:
   it collides with the host's running server and its pid file,
-  so the session starts its own
-  instance with `--run-single` and a private `--config-dir`,
+  so the session starts its own instance with `--run-single` and a private `--config-dir`,
   `--module-dir`,
   `--socket-path`,
   `--log-dir`,
@@ -220,13 +210,11 @@ Nothing to file.
   No. The unconditional fallback modules are deliberate ("Try to make sure we have something that
   can speak") and harmless when the module directory is private.
   The missing cancel reason is an interface limit of the module protocol,
-  not a crash or wrong
-  output.
+  not a crash or wrong output.
 - Can upstream fix it?
   Possibly,
   by adding an optional cancel notification to the module protocol,
-  but that is a
-  protocol extension and the current behavior is documented by the existing events.
+  but that is a protocol extension and the current behavior is documented by the existing events.
 - Are they supporting this use case?
   Output modules are supported;
   recording modules are not a stated use case.

@@ -999,9 +999,9 @@ B over F because F cannot finish a removal whose holder is the shell you typed i
 Nothing below was measured on a real removal;
 the notes say which parts are read and which are not.
 
-- **D:
+- D:
   the command forks and the child carries on,
-  with no new program (Recommended).**
+  with no new program (Recommended).
   How it works:
   the command takes the claim,
   reads the holders,
@@ -1040,8 +1040,8 @@ the notes say which parts are read and which are not.
   the child ends make and your shell;
   the terminal window closes;
   the clone is gone.
-- **C:
-  a second program installed beside the wrapper.**
+- C:
+  a second program installed beside the wrapper.
   How it works:
   as D,
   except the child starts a second installed program that carries the rest.
@@ -1056,9 +1056,9 @@ the notes say which parts are read and which are not.
   same removal;
   the install holds two files;
   after a partial upgrade the helper is missing and the command prints a refusal that names the missing file.
-- **B:
+- B:
   one more exception to your rule;
-  the wrapper starts its own executable once.**
+  the wrapper starts its own executable once.
   How it works:
   as D,
   except the child starts the wrapper's own executable in a hidden mode instead of carrying on.
@@ -1081,9 +1081,9 @@ the notes say which parts are read and which are not.
   the copy ends make
   and your shell and destroys the clone;
   if the installed file moved between the two steps the start fails with a refusal.
-- **F:
+- F:
   no carrier;
-  you run the command again.**
+  you run the command again.
   How it works:
   the command ends what it may,
   names each holder it may not end,
@@ -1126,9 +1126,9 @@ the main checkout's over no because its journal and units outlive the removal;
 This question is separate from question one:
 your answer to question one is what carries the rest wherever the service does not.
 
-- **Not yet:
+- Not yet:
   measure first,
-  then ask again (Recommended).**
+  then ask again (Recommended).
   How it works:
   one run on a guest sends a stand-in message to a service of a worktree that is being removed and records
   whether the service takes the claim,
@@ -1144,9 +1144,9 @@ your answer to question one is what carries the rest wherever the service does n
   the guest run shows the service takes the claim and ends the holders but is stopped ten seconds after a
   logout on an account without lingering;
   you then decide with that figure.
-- **Yes,
+- Yes,
   the removed worktree's own service carries it where it answers;
-  question one's answer carries it elsewhere.**
+  question one's answer carries it elsewhere.
   How it works:
   the command sends one new message (protocol version 13) to the service of the worktree being removed;
   the service takes the claim,
@@ -1176,8 +1176,8 @@ your answer to question one is what carries the rest wherever the service does n
   destroys the clone and files its answer;
   on a machine with no manager,
   question one's carrier runs.
-- **Yes,
-  the main checkout's service carries it.**
+- Yes,
+  the main checkout's service carries it.
   How it works:
   as above,
   but the service of the main checkout takes the claim and acts on the other worktree.
@@ -1191,8 +1191,8 @@ your answer to question one is what carries the rest wherever the service does n
   Example:
   the main checkout's service ends make and your shell in `.claude/worktrees/one` and destroys it;
   its answer stays in the main checkout's journal.
-- **No:
-  the service only lands commits.**
+- No:
+  the service only lands commits.
   How it works:
   nothing changes;
   question one's answer is the only carrier.

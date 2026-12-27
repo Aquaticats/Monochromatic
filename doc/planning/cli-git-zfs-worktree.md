@@ -118,7 +118,7 @@ and every system file the probe changed was put back and checked afterwards
 `probe-what-each-root-once-route-lets-through-options-regex-legacy.ts`;
 full output `keep/root-once-route-probe.txt`).
 
-- **A sudoers rule with anchored regular expressions works and refused every variant tried.**
+- A sudoers rule with anchored regular expressions works and refused every variant tried.
   sudo here is 1.9.17p2,
   and sudo 1.9.10 and later read arguments that start with `^` and end with `$` as a regex.
   For `nobody ALL=(root) NOPASSWD: /usr/bin/zfs ^mount <parent>/[a-z0-9-]+$, /usr/bin/zfs ^unmount <parent>/[a-z0-9-]+$`
@@ -131,7 +131,7 @@ full output `keep/root-once-route-probe.txt`).
   a nested `<parent>/a/b`
   and a dataset outside the parent.
   It needs no root code of ours.
-- **A sudoers rule with wildcards lets the user pick mount options.**
+- A sudoers rule with wildcards lets the user pick mount options.
   For `nobody ALL=(root) NOPASSWD: /usr/bin/zfs mount <parent>/*, /usr/bin/zfs unmount <parent>/*`,
   `sudo -l -U nobody` allowed a second operand,
   `unmount … -a` and `unmount … -f` after the operand.
@@ -147,8 +147,8 @@ full output `keep/root-once-route-probe.txt`).
   but its text was not read
   (the docs.rs source view dropped the function bodies),
   so whether its rule has this shape is unknown.
-- **A polkit rule with systemd mount units mounts,
-  and lets the user mount anything at the allowed path.**
+- A polkit rule with systemd mount units mounts,
+  and lets the user mount anything at the allowed path.
   Without a rule,
   `StartTransientUnit` from the user answered "Access denied as the requested operation requires
   interactive authentication";
@@ -175,7 +175,7 @@ full output `keep/root-once-route-probe.txt`).
   util-linux 2.42 ran `mount.zfs` for the user,
   and both answered "zfs_mount_at() failed:
   Insufficient privileges".
-- **A ZED handler works.**
+- A ZED handler works.
   With ZED started (it is installed but disabled here) and a handler under `/etc/zfs/zed.d/`
   that mounts a clone made under the parent and unmounts one whose user property `org.monochromatic:unmount`
   says `requested`,
@@ -255,8 +255,8 @@ or this one if blanket sudo ever ends) and for a confined agent process that can
 
 ### From each place a worktree can be made
 
-- **This shell,
-  and a unit started the way the driver on main starts Pi runs**:
+- This shell,
+  and a unit started the way the driver on main starts Pi runs:
   no_new_privs reads 0,
   the host's namespaces;
   the delegated clone and `sudo -n zfs mount` both worked.
@@ -282,7 +282,7 @@ or this one if blanket sudo ever ends) and for a confined agent process that can
   Neither mechanism helps there:
   the caller cannot make the clone,
   so ZED gets no event and sudo has nothing to mount.
-- **What such a confined unit sees of a clone mounted outside it**:
+- What such a confined unit sees of a clone mounted outside it:
   with the worktrees parent itself named in `ReadOnlyPaths=`,
   a clone root mounted while the unit ran never appeared inside it,
   and one mounted before the unit started appeared read-only,
@@ -293,12 +293,12 @@ or this one if blanket sudo ever ends) and for a confined agent process that can
   writable.
   So what hides a later mount is the read-only bind of the parent,
   not the unit's namespaces.
-- **Who makes worktrees today**:
+- Who makes worktrees today:
   the driver makes each run's worktree before it starts the run's unit
   (`makeWorktree` in `package/pi-shared/subagent-driver/src/start-pi-run-in-a-worktree.ts`),
   outside any confinement;
   an agent that runs `git worktree add` inside a confined unit cannot clone.
-- **The reflink fallback inside a confined unit works**:
+- The reflink fallback inside a confined unit works:
   a `cp --reflink=always` of a 64 MiB file within one writable folder,
   and from a folder named in `ReadOnlyPaths=` into one named in `ReadWritePaths=` of the same dataset,
   each grew the pool's `bclonesaved` by exactly 67,108,864 bytes,
@@ -339,10 +339,10 @@ and wrote `org.monochromatic:unmount-result=failed` when an unmount failed.
   `sudo -n /usr/bin/true` took 29 times as long as `/usr/bin/true` in the same rounds.
   Both arms stay in tens of milliseconds,
   against the 48.84 s of today's `git worktree add`.
-- **Events while ZED was stopped**:
+- Events while ZED was stopped:
   a clone made then was mounted shortly after ZED started,
   since ZED resumes from the event id it saved.
-- **A lost event**:
+- A lost event:
   with the handler held (logging and doing nothing,
   standing in for an event ZED missed),
   the clone stayed unmounted,
@@ -350,7 +350,7 @@ and wrote `org.monochromatic:unmount-result=failed` when an unmount failed.
   then it was mounted.
   A handler that reconciles the whole parent recovers a lost event at the next event,
   and the wrapper can make that event itself.
-- **A busy unmount**:
+- A busy unmount:
   with a process sitting inside,
   the handler's unmount failed and the failure property appeared;
   after the process left,
@@ -366,7 +366,7 @@ and wrote `org.monochromatic:unmount-result=failed` when an unmount failed.
   ZED runs zedlets in parallel up to its job limit (`cmd/zed/zed_exec.c`),
   so two runs of the handler can race and each step must survive the other (a second mount just fails);
   ZED ignores a zedlet that root does not own or that group or others can write (`cmd/zed/zed_conf.c`).
-- **What turning ZED on brings with it**:
+- What turning ZED on brings with it:
   the package's other zedlets in `/etc/zfs/zed.d/` (syslog,
   notify,
   enclosure LED and slot,
@@ -376,7 +376,7 @@ and wrote `org.monochromatic:unmount-result=failed` when an unmount failed.
   which act depends on `zed.rc`,
   which sets `ZED_EMAIL_ADDR`,
   `ZED_USE_ENCLOSURE_LEDS` and `ZED_SYSLOG_SUBCLASS_EXCLUDE` here.
-- **Precedent**:
+- Precedent:
   upstream's own `history_event-zfs-list-cacher.sh`
   (OpenZFS commit "systemd mount generator and tracking ZEDLET") is a history-event zedlet that keeps mount state for the mount generator;
   one search found no project that mounts datasets for users from ZED.
@@ -432,7 +432,7 @@ and wrote `org.monochromatic:unmount-result=failed` when an unmount failed.
 
 ## Dependencies to pick
 
-- **How the wrapper drives ZFS.**
+- How the wrapper drives ZFS.
   The `zfs` program,
   as mitosis-db and Genesis do,
   or a Rust crate.
@@ -446,9 +446,9 @@ and wrote `org.monochromatic:unmount-result=failed` when an unmount failed.
   Each binds the C libraries of whatever OpenZFS it was written against;
   none was checked against 2.4.4,
   and none lifts the root requirement for mounts.
-- **What mounts and unmounts**:
+- What mounts and unmounts:
   the ranked list in "Recommendation".
-- **What the reflink fallback calls**:
+- What the reflink fallback calls:
   `FICLONE` per file (the call Genesis's `cp --reflink` reaches).
 
 ## Layout facts the design must meet
@@ -570,7 +570,7 @@ and a unit that should see clones mounted after it starts must not name the work
 Asked through the question tool after the probes of 2026-11-18;
 the design as a whole is not yet accepted.
 
-- **Route**:
+- Route:
   "ZED,
   Clones,
   reflink.
@@ -586,9 +586,9 @@ the design as a whole is not yet accepted.
   the handler installed) is reported by `git monochromatic-git-policy-cli doctor`,
   which says what holds and prints the commands without running them,
   as its filesystem section already does for Btrfs (`package/git-policy/cli/src/native/health/doctor_filesystem.rs`).
-- **Mount mechanism**:
+- Mount mechanism:
   "ZED handler (Recommended)".
-- **Driver**:
+- Driver:
   "A Rust crate",
   against this page's recommendation of the `zfs` program.
   Which crate is the next dependency to pick;
@@ -631,7 +631,7 @@ the design as a whole is not yet accepted.
   Evidence:
   `doc/audit/tech-rust-crate-for-openzfs-vet-2026-11-18.md`,
   section "zfsdev at 4559ffc711".
-- **Snapshots**:
+- Snapshots:
   "Make home recursive and blocklist dirs and datasets that shouldn't be snapshoted.
   Worktrees are not necessarily throwaway."
   So sanoid's home entry becomes recursive,

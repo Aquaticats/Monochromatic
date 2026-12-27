@@ -218,8 +218,7 @@ impl SoundThreadTask {
     ///     and does nothing on later calls.
     /// Why:
     ///     The callback runs many times a second,
-    ///     but the request belongs to the thread's start and a refusal
-    ///     is reported once,
+    ///     but the request belongs to the thread's start and a refusal is reported once,
     ///     not every buffer;
     ///     playback goes on in both cases.
     ///

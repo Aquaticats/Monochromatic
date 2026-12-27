@@ -1996,7 +1996,7 @@ details.
   1. The reading says plain `git` on this machine is the Git policy wrapper,
      so each call pays for the wrapper,
      and the older wrapper record records one older call's cost.
-     **Accepted with qualification.**
+     Accepted with qualification.
      Plain `git --version` prints the `monochromatic-git-policy-cli 0.6.1-alpha.121` line,
      and the wrapper README says it is installed as `git` ahead of real Git
      and forwards every command.
@@ -2015,7 +2015,7 @@ details.
      through the wrapper and 0.16 s through `/usr/bin/git`,
      because it starts several `git` processes,
      while one `git status --porcelain=v2 --branch` took 0.060 to 0.072 s.
-     **Accepted with source qualification.**
+     Accepted with source qualification.
      `contrib/completion/git-prompt.sh` does start several Git processes:
      `git rev-parse` for repository facts,
      `git config`,
@@ -2029,7 +2029,7 @@ details.
      this vet run did not rerun them and takes no timing.
   3. The reading says a child process can be ended at any moment,
      and then nothing of its answer need be used.
-     **Accepted with source limits.**
+     Accepted with source limits.
      Unix signalling can end the child at any moment,
      and a caller can discard captured bytes.
      Source shows no completion marker in porcelain v2,

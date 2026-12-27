@@ -111,8 +111,8 @@ What was checked:
   `doc/research/wrapper-git-free-jobs-and-published-crates.md:326`
   ("the owner said to ignore Windows and macOS"),
   which cites no owner record for it.
-  **So the sorting cites the entry as its own record,
-  and that ground does not stand.**
+  So the sorting cites the entry as its own record,
+  and that ground does not stand.
 - A rule does cover it,
   in the document that binds every run:
   `package/pi-shared/subagent-driver/doc/rules-every-pi-brief-carries.md:477`:
@@ -158,9 +158,9 @@ and keeping a cache is the non-destructive pick).
 
 The pick,
 in one sentence a decision record can carry:
-**the Windows template is not baked again,
+the Windows template is not baked again,
 and the images `mvm` has downloaded stay in the folder `mvm` keeps them in;
-nothing is deleted and nothing is rebuilt for the accident of 2026-11-28.**
+nothing is deleted and nothing is rebuilt for the accident of 2026-11-28.
 
 Where `main` stands:
 nothing to do,
@@ -214,10 +214,10 @@ and the sentence it rests on says so.
 
 The pick,
 in one sentence a decision record can carry:
-**`cargo-shadow lean run` exits 0 when a route it needs is refused,
+`cargo-shadow lean run` exits 0 when a route it needs is refused,
 and prints the refusal as a refusal;
 the status says the pass ran,
-not that every mechanism could be asked.**
+not that every mechanism could be asked.
 
 Where `main` stands:
 shipped (`README.md:2649` and :2668).
@@ -257,15 +257,13 @@ and this check splits it into the four questions the page itself asks in an orde
   and the words a person reads at `package/git-policy/cli/SPEC.md:11464` and
   `package/git-policy/cli/README.md:6800` (checked).
 
-**Verdict:
-follows,
-and no work is left.**
+#### Verdict: follows, and no work is left
 
 The pick,
 in one sentence a decision record can carry:
-**a push GitHub answers with GH009 and its own
+a push GitHub answers with GH009 and its own
 words is tried again with narrowed pauses and no count until it lands or the branch moves,
-while every other hook decline stays final.**
+while every other hook decline stays final.
 
 ### Questions 2 and 3 are not asked
 
@@ -315,8 +313,8 @@ because the measurement here says the step has nothing to send."
   including objects the refused push does not reference (page :2306 to :2308 and :2316 to :2319,
   checked).
 
-**Verdict:
-does not follow.**
+Verdict:
+does not follow.
 It is a question for the owner,
 written out here.
 
@@ -444,10 +442,10 @@ the pick rests on the delegation.
 
 The pick,
 in one sentence a decision record can carry:
-**the control that proves a copy does not wait on
+the control that proves a copy does not wait on
 a file replaced by a named pipe keeps its window over the whole run and adds no probe of the pipe's state;
 the gate's own bound ends a stuck test,
-and a false failure would cost more than a slow one.**
+and a false failure would cost more than a slow one.
 
 Where `main` stands:
 `407adb173c`,
@@ -513,9 +511,9 @@ and the entry's ranking makes it the likely pick.
 
 The pick,
 in one sentence a decision record can carry:
-**`mpm-shadow`'s place and spans modules of the plan insert move into a `plan_insert/` folder,
+`mpm-shadow`'s place and spans modules of the plan insert move into a `plan_insert/` folder,
 so that `pub(super)` on their names means the plan insert
-again and the compiler refuses any other module of `toolchain` that reaches them.**
+again and the compiler refuses any other module of `toolchain` that reaches them.
 
 Where `main` stands:
 the two files are still beside `plan_insert.rs`,
@@ -570,8 +568,8 @@ and the entry's ranking makes it the likely pick.
 
 The pick,
 in one sentence a decision record can carry:
-**each `pub(crate)` name of `mpm-shadow` that only a test under `src/toolchain/` reads is `pub(in crate::toolchain)`,
-so the same tests compile and nothing outside `toolchain` can read it.**
+each `pub(crate)` name of `mpm-shadow` that only a test under `src/toolchain/` reads is `pub(in crate::toolchain)`,
+so the same tests compile and nothing outside `toolchain` can read it.
 
 Where `main` stands:
 the names are still `pub(crate)`,
@@ -639,11 +637,11 @@ and the entry's ranking makes it the likely pick.
 
 The pick,
 in one sentence a decision record can carry:
-**the two host fence harnesses of 2026-11-21,
+the two host fence harnesses of 2026-11-21,
 and the three modules under `bin/` that only they use with their unit tests,
 are removed from `package/git-policy/cli`,
 and the five row files,
-the guest harness and the record's figures stay.**
+the guest harness and the record's figures stay.
 
 Where `main` stands:
 the harness is still there,
@@ -707,8 +705,8 @@ What was checked:
   no decision record settles it
   (checked).
 
-**Verdict:
-does not follow.**
+Verdict:
+does not follow.
 The record the sorting points at says of itself that neither option is chosen and that the choice is
 before the owner,
 so the heading is the owner's and it is written out here.

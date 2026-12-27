@@ -2,12 +2,12 @@
 
 # Survey: what a visitor of aquati.cat would see wrong, on a build of current main
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Written by a Claude subagent (Sonnet 5.5) that continued a survey a previous agent could not finish.
 The owner has declared nothing here complete,
 and which defects to fix is the owner's decision.
 
-**keep/report.md was not written.**
+keep/report.md was not written.
 Both attempts to write it were refused by the harness:
 `write ~/temp/agent/ssg-aquati-cat-visible-defect-survey-of-main-2026-12-02-scratch/keep/report.md: Subagents should return findings as text, not write report files. Include this content in your final response instead.`
 I did not route around the refusal,
@@ -133,13 +133,13 @@ deprecations).
 ## Defects, most serious for a visitor first
 
 ### D1. Search box at 320px runs off the right edge and covers the header
-- **Where:**
+- Where:
   tested on `/en` at 320 wide,
   light and dark.
   The header is on all 120 pages [R:
   `headerPresent` true everywhere],
   so "every page" is an inference [G].
-- **What a visitor sees:**
+- What a visitor sees:
   tapping the search icon grows the input to 256px wide starting at x=148.
   It covers the "Aquaticat" brand and half-hides the globe and theme icons.
   The input and the results panel end at x=404 on a 320px screen,
@@ -154,15 +154,15 @@ deprecations).
   - `keep/screenshots/en__w320__light__search-bootstrap-results.png`
   - `keep/screenshots/en__w320__dark__search-bootstrap-results.png`
   - `keep/screenshots/en__w320__light.png` (the page before searching)
-- **Issue:**
+- Issue:
   none found among the 31 bug-labelled issues.
   I searched only that label.
-- **Severity:**
+- Severity:
   high on a phone,
   no effect at 1280.
 
 ### D2. Pages for a post with no translation have a broken sentence and a raw slug
-- **Chinese (17 pages):**
+- Chinese (17 pages):
   `/zh/about`,
   `/zh/black-and-white`,
   `/zh/design-file`,
@@ -180,9 +180,9 @@ deprecations).
   `/zh/todo`,
   `/zh/web-resources`,
   `/zh/wolf-icons`.
-- **Catalan (1 page):**
+- Catalan (1 page):
   `/ca/guess-the-tagline`.
-- **What a visitor sees:**
+- What a visitor sees:
   the heading "无该语言的页面" and then the line "的语言选择 about".
   The Chinese words for "choose a language for" come first and the English file name follows,
   so the sentence has no subject and ends in a raw slug.
@@ -192,38 +192,38 @@ deprecations).
     the slug linking to `/guess-the-tagline`.
   - Markup [R]:
     `<h1>无该语言的页面</h1><p>的语言选择 <a href="/about">about</a></p>`.
-- **The linked pages:**
+- The linked pages:
   the 18 root-level pages (`/about`,
   `/black-and-white`,
   ...) show the raw slug as the heading ("about") and a tab title "about | Aquaticat".
   They carry `lang="ca"` although the list mixes Catalan and English titles.
   For the English-only post `/guess-the-tagline` the chooser has one entry [R].
-- **Reach:**
+- Reach:
   the language menu sends Chinese visitors to `/zh`,
   not to these pages [R:
   hrefs in the sweep],
   so they are reached by direct URL or search engines [G].
-- **Live:**
+- Live:
   the live site has the same text on `/zh/about` [R],
   so main did not change it.
-- **Evidence:**
+- Evidence:
   `keep/screenshots/zh-about__w1280__light.png` and `zh-about__w320__light.png` (viewed),
   `about__w1280__light.png` (viewed),
   `ca-guess-the-tagline__w1280__light.png` (saved,
   not opened;
   the text comes from the DOM).
-- **Issue:**
+- Issue:
   none found.
-- **Severity:**
+- Severity:
   medium for a visitor who lands there.
 
 ### D3. Quiz feedback is only a raw red or green label colour, and each colour fails contrast in one scheme
-- **Where:**
+- Where:
   `/en/link-vs-button-quiz` (the radio questions and the checkbox question) and `/en/guess-the-tagline`,
   at 320 and 1280,
   light and dark.
   The Catalan quiz page was not exercised.
-- **What a visitor sees:**
+- What a visitor sees:
   after clicking an answer,
   its label turns pure red (wrong) or dark green (right) and an explanation opens.
   Nothing else,
@@ -231,7 +231,7 @@ deprecations).
   says which is right.
   Label `::before` and `::after` are "none",
   and the weight is 600 for both [R].
-- **Dark scheme:**
+- Dark scheme:
   the green is dim against the near-black page.
 - **Measured** [R,
   no file;
@@ -257,23 +257,23 @@ deprecations).
   The tagline quiz options appeared in a different order from the source's first option when I clicked,
   but I did not observe a reshuffle between loads.
   I only showed that Chrome has CSS `random()` (`CSS.supports` true).
-- **Evidence viewed:**
+- Evidence viewed:
   - `keep/screenshots/en-link-vs-button-quiz__w1280__light__quiz-first-question-wrong-answer-picked.png`
   - `en-link-vs-button-quiz__w320__dark__quiz-first-question-other-answer-picked.png`
   - `en-link-vs-button-quiz__w1280__dark__quiz-checkbox-question-all-options-ticked.png`
-- **Evidence saved,
-  not opened:**
+- Evidence saved,
+  not opened:
   - `en-link-vs-button-quiz__w1280__light__quiz-first-question-other-answer-picked.png`
   - `en-link-vs-button-quiz__w320__dark__quiz-first-question-wrong-answer-picked.png`
   - `en-link-vs-button-quiz__w1280__light__quiz-checkbox-question-all-options-ticked.png`
   - `en-guess-the-tagline__w1280__light__quiz-first-option-of-first-question-picked.png`
   - `en-guess-the-tagline__w320__dark__quiz-first-option-of-first-question-picked.png`
-- **Issues:**
+- Issues:
   1540,
   2586,
   2588 (open,
   bug).
-- **Severity:**
+- Severity:
   medium.
 
 ### D4. Stray space after a full stop in running text, from line breaks in the source (new on main)
@@ -284,7 +284,7 @@ deprecations).
   or a closing quote.
   It is a lower bound,
   since other shapes were not scanned.
-- **Pages:**
+- Pages:
   - `/en/magicbread` and `/ca/magicbread`:
     "MagicBread.
     ca",
@@ -312,60 +312,60 @@ deprecations).
   ca" 6 times.
   The live diff shows `aquati.cat,` and `share."` intact on the other pages,
   so main made it worse.
-- **Evidence:**
+- Evidence:
   `keep/screenshots/en-magicbread__w1280__light__stray-space-in-dot-ca-domain.png` (viewed).
   The quiz case is visible in the D3 wrong-answer screenshot.
-- **Issue:**
+- Issue:
   none found.
-- **Severity:**
+- Severity:
   low to medium;
   the bakery's name and the site's own name are mis-set.
 
 ### D5. Horizontal overflow at 320px on three pages
-- **`/en/magicbread` and `/ca/magicbread`,
-  light and dark:**
+- `/en/magicbread` and `/ca/magicbread`,
+  light and dark:
   the page grows 253px sideways.
   The Figma link under "The design file" is a long URL with no break point [R,
   rect [16,573]].
-- **`/ca/web-resources`,
-  light and dark:**
+- `/ca/web-resources`,
+  light and dark:
   the page grows 28px.
   The heading "Ahmad Shadeed (lloc web personal d'un gran dissenyador/desenvolupador front-end):
   lectura obligada" has the unbreakable word "dissenyador/desenvolupador",
   clipped at the right edge [R,
   text right edge 348].
-- **What a visitor sees:**
+- What a visitor sees:
   sideways scrolling and cut-off text.
-- **Evidence:**
+- Evidence:
   the two 320 jsonl files.
   Screenshots (all viewed):
   `keep/screenshots/en-magicbread__w320__light.png`,
   `en-magicbread__w320__dark__bottom-of-page-long-link-runs-off-the-right-edge.png`,
   `ca-web-resources__w320__light.png`.
-- **Issue:**
+- Issue:
   none found.
-- **Severity:**
+- Severity:
   medium for the first (a whole page),
   low for the second.
 
 ### D6. Dates on post cards have low contrast in the light scheme
-- **Where:**
+- Where:
   list pages with cards (47 pages:
   the language indexes and tag pages),
   320 and 1280,
   light only;
   0 hits in dark.
-- **What a visitor sees:**
+- What a visitor sees:
   small grey dates (14px,
   `rgb(136,136,136)` on `rgb(255,245,255)`) at 3.34:1,
   below the 4.5:1 normal text needs [R,
   canvas-converted colours].
-- **Evidence:**
+- Evidence:
   `metrics.lowContrast` in the two light jsonl files,
   and `keep/screenshots/ca__w1280__light__post-card-dates-low-contrast.png` (viewed).
-- **Issue:**
+- Issue:
   none found.
-- **Severity:**
+- Severity:
   low.
 
 ### D7. The theme toggle forgets its setting on every page
@@ -376,12 +376,12 @@ deprecations).
   the page is back to the OS scheme.
   localStorage,
   sessionStorage and cookies were all empty.
-- **Evidence:**
+- Evidence:
   `keep/screenshots/en-todo__w1280__light-after-theme-toggle-clicked.png` (viewed;
   it shows the state right after the click).
-- **Issue:**
+- Issue:
   none found.
-- **Severity:**
+- Severity:
   low to medium.
   It may be intended [G].
 
@@ -403,15 +403,15 @@ deprecations).
   the aria-labels,
   search placeholder and logo alt text are translated on `/ca/about` and `/zh/about`.
   The callout labels on Catalan pages are Catalan on main.
-- **Evidence:**
+- Evidence:
   `keep/screenshots/ca-about__w1280__light__footer-ticker-english-text.png` (viewed).
-- **Issue:**
+- Issue:
   none found.
-- **Severity:**
+- Severity:
   low.
 
 ### D9. The public to-do page lists a stale item, and the language switcher it mentions has no such links
-- **What the page says:**
+- What the page says:
   `/en/todo` (and `/ca/todo`,
   in Catalan) says `"-> en" and "-> zh" need to be better styled.` [R].
   No "-> en" or "-> zh" links exist in this build.
@@ -437,7 +437,7 @@ deprecations).
     since there is no Chinese version of that page.
 - **Evidence** (both viewed):
   `keep/screenshots/en-todo__w1280__light__language-menu-open.png` and `en-todo__w320__light__language-menu-open.png`.
-- **Severity:**
+- Severity:
   low.
   A visitor sees a to-do that is already out of date;
   whether the todo page stays is the owner's decision.
@@ -464,7 +464,7 @@ deprecations).
   2026" but `/ca/about` says "12 de maig del 2026".
   Nearly every "Updated" is "Jul 15,
   2026" (the bulk-rename date in the site's decision record).
-- **Date wraps at 320:**
+- Date wraps at 320:
   it breaks inside the date ("Updated:
   Jul" then "15,
   2026") [R,
@@ -629,7 +629,7 @@ the previous agent's titles are in `keep/bug-issues-aquati-cat.json`.
 
 ## Live site compared with main (step 5)
 
-**Method:**
+Method:
 `curl` and a Node fetch of the live site,
 one request per path with a pause.
 I loaded no browser page on the live site,
@@ -646,7 +646,7 @@ Data:
   `/sitemap.xml` answers 404,
   and main's `dist/` has no sitemap either.
 
-**Paths on live:**
+Paths on live:
 of the 120 paths main builds,
 115 answer 200 on live.
 The 5 that answer 404 are `/en/guess-the-tagline`,
@@ -657,23 +657,23 @@ The live site lacks the tagline quiz and its tag page.
 
 **What a live visitor sees that main changed** [R,
 in-memory count of words that differ over the 115 pages on both]:
-- **Root chooser `/`:**
+- Root chooser `/`:
   live links read "ca",
   "en",
   "zh";
   main reads "Català",
   "English",
   "中文".
-- **Footer ticker:**
+- Footer ticker:
   live has the extra line "drinking drinks may make drinkers drunk" on 113 of the 115 pages;
   main has it on none.
-- **Date line on post pages:**
+- Date line on post pages:
   live shows none on any page.
   Main shows one on 35 English and Catalan post pages,
   plus "发布:
   2025年2月02日 更新:
   2026年7月15日" on `/zh/mdx`.
-- **Card dates:**
+- Card dates:
   live says "May 10,
   2026" and "Apr 17,
   2026" (updated);
@@ -685,7 +685,7 @@ in-memory count of words that differ over the 115 pages on both]:
 - **English index `/en`** (and `/en/tag/interactive`):
   main adds the "Guess the tagline" card (May 14,
   2026).
-- **Catalan wording:**
+- Catalan wording:
   - "portafoli" becomes "portafolis",
     "frontend" becomes "front-end",
     "disseny" becomes "dissenys",
@@ -702,19 +702,19 @@ in-memory count of words that differ over the 115 pages on both]:
     Consell,
     Avís,
     Compte on main.
-- **`/en/portfolio-monochromatic` and `/ca/portfolio-monochromatic`:**
+- `/en/portfolio-monochromatic` and `/ca/portfolio-monochromatic`:
   the sentence about "typesafe-i18n compile-time translation safety" is replaced.
   The Catalan page now says "una biblioteca pròpia,
   verificada i sense cap pas de generació de codi",
   matching the README's "no codegen step".
-- **`/en/web-resources`:**
+- `/en/web-resources`:
   the parenthesised notes gain a colon,
   for example "VAT)" becomes "VAT):"
   and "$99.95)" becomes "$99.95):".
-- **Quiz code sample on the link-vs-button page:**
+- Quiz code sample on the link-vs-button page:
   `window.scrollTo(0,` becomes `globalThis.scrollTo(0,`.
 
-**Scope of the diff:**
+Scope of the diff:
 after dropping the ticker and date words,
 24 of the 115 pages still differ.
 The largest are `/en`,
@@ -750,16 +750,16 @@ with a `Last-Modified` of 12 May 2026 and no tagline quiz.
 
 ## What I could not do
 
-- **Firefox:**
+- Firefox:
   - `agent-browser --engine firefox --session aquati-survey-firefox-2026-12-02 open http://127.0.0.1:4477/en/about` exited 1 with:
     `✗ Auto-launch failed: Firefox exited before it was ready ... Firefox is already running, but is not responding. To use Firefox, you must first close the existing Firefox process, restart your device, or use a different profile.`
   - Adding `--profile <scratch folder>` exited 1 with `✗ Auto-launch failed: --profile is not supported with --engine firefox`.
   - So issue 2582 and any Firefox-only layout were not checked.
     The first error suggests the engine reached for a profile an existing Firefox holds;
     I did not retry and changed nothing.
-- **Console channel:**
+- Console channel:
   browser-generated console messages were not observable (see the console caveat).
-- **Not examined:**
+- Not examined:
   hover,
   focus and keyboard use of the quizzes and menus;
   touch target sizes other than those quoted;
@@ -769,20 +769,20 @@ with a `Last-Modified` of 12 May 2026 and no tagline quiz.
   the Catalan quiz page;
   and the 42 external links,
   which were listed but not fetched.
-- **Live comparison:**
+- Live comparison:
   - It covers HTML text only.
     A first word-level diff loop that wrote a file per page was stopped by the REPL's write watchdog after about half the pages,
     and I replaced it with an in-memory count of differing words over all 115 pages.
     A change that keeps the word counts the same (a moved or reworded sentence) could be missed [G].
   - A second in-memory pass listed the pages that differ after dropping ticker and date words.
-- **Build:**
+- Build:
   the previous agent built the site,
   not I.
   The log and `dist/` are consistent with a complete build,
   but I did not rebuild to compare.
-- **Issue judgements:**
+- Issue judgements:
   every "no visitor effect" for the code-structure issues rests on titles and bodies only [S].
-- **Unopened screenshots:**
+- Unopened screenshots:
   the saved screenshots listed as "not opened" under D2 and D3,
   and the three blocked-search ones (`en__w1280__light__search-pagefind-module-blocked.png`,
   `...-fragments-blocked.png`,
@@ -807,7 +807,7 @@ and all of this is [R]:
   `agent-browser`,
   the Caddy binary,
   or a headless Chrome.
-- **No process or unit that I started is left.**
+- No process or unit that I started is left.
 
 I edited no tracked file and made no commit.
 Everything I produced is in `keep/`,

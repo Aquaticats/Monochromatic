@@ -6,8 +6,7 @@ the owner declares completion.
 
 ## Symptom
 
-Every `ssh` invocation on this workstation reads
-`/etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf`,
+Every `ssh` invocation on this workstation reads `/etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf`,
 a symlink in a tree owned by `nobody:nobody`,
 and exits 255 before connecting:
 
@@ -19,10 +18,8 @@ $ echo $?
 255
 ```
 
-`gcloud compute ssh` calls the same client and reports the same line
-inside its own error,
-so every SSH command failed during the first probe
-attempt until the client was told to ignore the system config.
+`gcloud compute ssh` calls the same client and reports the same line inside its own error,
+so every SSH command failed during the first probe attempt until the client was told to ignore the system config.
 
 The file and its parents are:
 
@@ -36,11 +33,9 @@ lrwxrwxrwx 1 nobody nobody ... /etc/ssh/ssh_config.d/20-systemd-ssh-proxy.conf -
 
 ## Root cause
 
-OpenSSH requires configuration files and symlink targets it reads
-to be owned by root or the invoking account
+OpenSSH requires configuration files and symlink targets it reads to be owned by root or the invoking account
 and not writable by other accounts.
-This workstation's `/etc/ssh` tree and the systemd-provided symlink
-are owned by `nobody:nobody`,
+This workstation's `/etc/ssh` tree and the systemd-provided symlink are owned by `nobody:nobody`,
 so the ownership check refuses the file before SSH parses options
 or opens a connection.
 The check runs regardless of the connection target,
@@ -76,28 +71,24 @@ The readings are summarized in the probe record
 
 - Pass `-F /dev/null` to OpenSSH.
   Through `gcloud compute ssh`,
-  pass `--plain --ssh-flag=-F /dev/null`
-  together with the explicit `-i`,
+  pass `--plain --ssh-flag=-F /dev/null` together with the explicit `-i`,
   `UserKnownHostsFile`,
   `StrictHostKeyChecking` and `IdentitiesOnly` options.
   Tradeoff:
-  both `/etc/ssh/ssh_config` and the account's `~/.ssh/config`
-  are ignored,
+  both `/etc/ssh/ssh_config` and the account's `~/.ssh/config` are ignored,
   so every option the backend needs must be passed explicitly.
 - Fix the ownership of `/etc/ssh` and its symlink to root
   as a workstation change.
   Tradeoff:
   this is a host change;
-  an agent run must name it for the coordinating session and must not
-  make it itself.
+  an agent run must name it for the coordinating session and must not make it itself.
 
 ## What does not work
 
 - Any `ssh` or `gcloud compute ssh` invocation without `-F /dev/null`
   while the ownership stands;
   `--strict-host-key-checking`,
-  `--ssh-key-file` and tunnel flags
-  do not help because the config is refused before option handling.
+  `--ssh-key-file` and tunnel flags do not help because the config is refused before option handling.
 - Editing or deleting the symlink from a run:
   the file belongs to the host's systemd package,
   not to the run.

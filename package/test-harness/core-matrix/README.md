@@ -55,17 +55,17 @@ for fixtures and runtime installs.
      reserved for mvm,
      not yet implemented
 
-- **`files`**:
+- `files`:
    array of file paths to execute inside each environment.
   Defaults to discovering `*.unit.matrix.test.ts` recursively below the current directory.
 
-- **`user`**:
+- `user`:
    array of user contexts.
    `'root'` runs as root,
   `'user'` creates a non-root user named `testuser` with passwordless sudo.
   Defaults to `['root']`.
 
-- **`runtime`**:
+- `runtime`:
    array of JS runtimes to install.
   Supported:
    `'bun'`,
@@ -82,12 +82,12 @@ for fixtures and runtime installs.
   so the version comes from the lock at run time.
   The lock is read from `chromapm.lock.json`.
 
-- **`exclude`**:
+- `exclude`:
    array of partial match objects to exclude from the cartesian product.
   All specified fields must match for a combination to be excluded.
   Each field accepts an exact value or a predicate function.
 
-- **`concurrency`**:
+- `concurrency`:
    maximum number of combinations to run concurrently within one file's suite.
   Defaults to `4`.
    It is passed to each per-file `describe`;
@@ -98,7 +98,7 @@ for fixtures and runtime installs.
 
   Set to `1` to run each file's combinations sequentially.
 
-- **`timeout`**:
+- `timeout`:
    maximum number of milliseconds one combination's process may run before it is killed.
   Defaults to no time bound.
    A cell that outlives the bound is killed with `SIGKILL` and fails the matrix with an error naming the bound.
@@ -243,18 +243,18 @@ This runs 5 combinations:
 
 The package manager is detected from the distro name:
 
-- **apt**:
+- apt:
    ubuntu,
    debian
-- **dnf**:
+- dnf:
    fedora,
    centos,
    rhel,
    rocky,
    alma
-- **apk**:
+- apk:
    alpine
-- **pacman**:
+- pacman:
    arch,
    cachyos
 
@@ -438,17 +438,17 @@ which is why every container run of a JavaScript tool against the checkout takes
 
 ## Supported runtimes
 
-- **bun**:
+- bun:
    in containers,
    installed via `curl -fsSL https://bun.sh/install | bash`;
    on host,
    must be on PATH
-- **deno**:
+- deno:
    in containers,
    installed via `curl -fsSL https://deno.land/install.sh | sh`;
    on host,
    must be on PATH
-- **node**:
+- node:
    in glibc containers,
    installed from the artifact row the mounted repository's lock records for the host's platform
    (`chromapm.lock.json`),

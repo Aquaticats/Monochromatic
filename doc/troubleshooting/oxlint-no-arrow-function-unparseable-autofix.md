@@ -83,18 +83,18 @@ else if (ch === ')') {
 That scan has three failure modes,
 one per input shape:
 
-1.  **Bare parameters.**
+1.  Bare parameters.
     For `label => repliesOf(label)` there is no opening paren at the parameter list,
     so the first balanced group is the body's call.
     The slice returns `label => repliesOf(label)` and the template glues it directly
     after the name,
     producing `function hoverTextlabel => repliesOf(label) { ... }`.
     This is the shape that shipped into 20 `.mjs` files in `3da31bdc3a`.
-2.  **Comment parens.**
+2.  Comment parens.
     The scanner tracks string literals but not comments
     (`arrow-function-params.ts:151-164` at `5544041a52^` handles only quotes and backticks),
     so for `(value /* ) */)` the group ends at the comment's `)` and the slice truncates inside the comment.
-3.  **Glued `async`.**
+3.  Glued `async`.
     `indexAfterAsyncPrefix` returns zero when `async` is not followed by whitespace:
 
 ```ts
@@ -119,23 +119,26 @@ and throws `ArrowParamsUnbalancedError`
 
 Earlier readings that were wrong:
 
-- **"52 files are corrupted."**
-  32 of the reported 52 were artifacts of `node --experimental-strip-types --check`,
-  which rejects valid type-only TypeScript such as `export type { X };` and `export declare const y: number;`.
-  Those 32 files parse cleanly under `node --check` and under
-  `typescript/sync`'s `transpileModule` with zero diagnostics.
-  Only 20 files were actually corrupted,
-  all `.mjs`,
-  all by `3da31bdc3a`.
-- **"<typescript@7.1.0-beta> is a native-preview facade with no transpileModule."**
-  Wrong:
-  the root export (`require('typescript')`) is only a version stub
-  (`lib/version.cjs`),
-  while the classic API is restored at `typescript/sync` and `typescript/async` (`new API()`,
-  `transpileModule`,
-  `createSourceFile`,
-  `close`).
-  Probing only the root export produced the false negative.
+### "52 files are corrupted."
+
+32 of the reported 52 were artifacts of `node --experimental-strip-types --check`,
+which rejects valid type-only TypeScript such as `export type { X };` and `export declare const y: number;`.
+Those 32 files parse cleanly under `node --check` and under
+`typescript/sync`'s `transpileModule` with zero diagnostics.
+Only 20 files were actually corrupted,
+all `.mjs`,
+all by `3da31bdc3a`.
+
+### "<typescript@7.1.0-beta> is a native-preview facade with no transpileModule."
+
+Wrong:
+the root export (`require('typescript')`) is only a version stub
+(`lib/version.cjs`),
+while the classic API is restored at `typescript/sync` and `typescript/async` (`new API()`,
+`transpileModule`,
+`createSourceFile`,
+`close`).
+Probing only the root export produced the false negative.
 
 ## Verification
 
@@ -195,13 +198,13 @@ by parse-error variant:
 
 ## Verified workarounds
 
-1.  **Restore each corrupted file from `68415aeb53` when it has no later legitimate edits.**
+1.  Restore each corrupted file from `68415aeb53` when it has no later legitimate edits.
     The indent sweep and every earlier revision parse.
     Tradeoff:
     any formatting intended after that revision is discarded and must be re-applied;
     under concurrent worktree changes the restore must be per-file with explicit bases,
     never a whole-file `git restore` against a moving tree.
-2.  **Re-apply formatting through the fixed fixer and gate the result.**
+2.  Re-apply formatting through the fixed fixer and gate the result.
     `mise run //package/monorepo-task/core-exec:format:oxlint -- <paths>` followed by
     `mise run //package/monorepo-task/core-exec:lint:parse -- <paths>`.
     Tradeoff:
@@ -211,7 +214,7 @@ by parse-error variant:
     checksum-identical on the second pass).
     The gate proves parse state only,
     not semantic drift.
-3.  **Run `lint:parse` at the formatting-commit step.**
+3.  Run `lint:parse` at the formatting-commit step.
     `node --check` covers `.js`/`.mjs`/`.cjs` and `typescript/sync`'s `transpileModule` covers TypeScript
     and JSX.
     Tradeoff:
@@ -257,13 +260,13 @@ and their parsers correctly reject the corrupt text.
 The 6-constraint check,
 walked explicitly:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. The faulty scan is ours
   (`arrow-function-params.ts` before `5544041a52`).
-- **Can upstream fix it?**
+- Can upstream fix it?
   Not applicable;
   the fix belongs to this repository and landed in `5544041a52`.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
   Yes,
   in this repository:
   `5544041a52` with 9 fix-output cases,

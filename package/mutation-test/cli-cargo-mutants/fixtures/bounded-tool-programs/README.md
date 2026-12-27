@@ -15,8 +15,7 @@ The boundary covers these TypeScript sources:
   and `run-captured.unit.test.ts`.
 - `package/mutation-test/cli-cargo-mutants/src/fixture-process-group.ts`,
   `fixture-reaper.ts`
-  and `run-fixture-program.ts`
-  with `run-fixture-program.unit.test.ts`.
+  and `run-fixture-program.ts` with `run-fixture-program.unit.test.ts`.
 - The process-limit words and diagnostic that `run-fixture-program.ts` reads from `process-limits.ts`.
 
 ## Fixture groups
@@ -58,8 +57,7 @@ A rejected call records `{"ok":false,"error":{"name":...,"message":...}}`.
 
 ## Reproduction
 
-The capture driver ran from a disposable scratch folder outside the repository
-with Node `v26.15.1`,
+The capture driver ran from a disposable scratch folder outside the repository with Node `v26.15.1`,
 using `node --experimental-strip-types` to import the package's TypeScript sources.
 It created a temporary executable Node script implementing the fixture program modes
 (`exit`,
@@ -75,8 +73,7 @@ It created a temporary executable Node script implementing the fixture program m
 `spawn-and-wait` and `spawn-and-exit`),
 and ran every row through `runProgram`,
 `runCaptured`,
-`runInFixture` and `killGroup`
-inside disposable `createFakePodman` fixtures under an isolated `HOME`.
+`runInFixture` and `killGroup` inside disposable `createFakePodman` fixtures under an isolated `HOME`.
 The owner-killed case started a separate Node owner process with `HOME` isolated,
 killed that owner with `SIGKILL`,
 and observed its fixture descendant through `/proc/<pid>/stat`.
@@ -94,8 +91,7 @@ and with disposable directories under the package build directory.
 
 The temporary fixture program's absolute path is replaced by `<PROGRAM>`,
 both in captured stream text and in rejection messages.
-The captured process-limit location between `was reached: ` and `. Raise the limit`
-is replaced by `<LOCATION>`,
+The captured process-limit location between `was reached: ` and `. Raise the limit` is replaced by `<LOCATION>`,
 because the control-group directory and limit belong to the host.
 The confirmation that a descendant is gone reads `/proc/<pid>/stat`
 so a zombie that the host has not reaped does not count as running.

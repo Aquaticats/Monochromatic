@@ -5,7 +5,7 @@ Note 2026-12-15T19:07:00-05:00:
 (renamed on 2026-12-14 in `f6f0e0ef8b`);
 where this page says what was done it keeps the old names.
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 The owner has declared nothing here complete.
 Its source is the owner's own decisions,
 `package/ssg/aquati.cat/TODO.site-update-decisions-and-open-questions.md`
@@ -520,7 +520,7 @@ four files;
 second gate read,
 A4).
 
-**The two PDFs replace and join `public/resume-no-pii.pdf`.**
+The two PDFs replace and join `public/resume-no-pii.pdf`.
 The owner supplied `resume-aquaticat.pdf` (one page) and `cv-aquaticat.pdf` (six pages),
 from a folder on the owner's machine,
 both made with Typst 0.15.1 and dated 2026-12-01 (`D7`).
@@ -624,7 +624,7 @@ whose defect numbers D1 to D10 this document reuses.
   and on `/ca/web-resources` (the unbreakable Catalan compound "dissenyador/desenvolupador") (survey D5).
   At 320px a date must also stop breaking inside itself (survey D10).
 - **Post card dates at 3.34:1** in the light scheme (survey D6).
-- **Search**:
+- Search:
   the input renders in Arial instead of Inter,
   a query with no match shows nothing,
   result links end in `.html`,
@@ -797,7 +797,8 @@ so re-measuring contrast on `main` now would measure a tree that is about to cha
 
 ### 2. Fix the line-wrapping rule, then the source lines it broke
 
-**Which tool.**
+#### Which tool
+
 The wrapping comes from `monochromatic-lint`'s Markdown rule `markdown/semantic-line-breaks`,
 enabled at `error` in `monochromatic-lint.config.jsonc:258-260`,
 whose fixer is the only thing in this repository that inserts a line break into prose
@@ -805,7 +806,8 @@ whose fixer is the only thing in this repository that inserts a line break into 
 Its break points are `, . ; : ? !` (`package/linter/monochromatic-lint/src/markdown_break_points.rs:75-77`),
 and `is_break_point` is what both the rule and the fragment-join check read.
 
-**The defect.**
+#### The defect
+
 The rule breaks after a break point and the folded text then reads with a space,
 so a break inside a token that carries a period splits it:
 "MagicBread.ca" becomes "MagicBread." + break + "ca",
@@ -813,7 +815,8 @@ which renders as "MagicBread.
 ca".
 `src/content/en/magicbread.mdx:70-71` and `src/content/en/link-vs-button-quiz.mdx:16-17` hold that shape today.
 
-**Where them from.**
+#### Where them from
+
 Neither line comes from the commit the decisions file names.
 `git show --stat 72c435aedf` prints one changed file,
 `package/ssg/aquati.cat/README.md`,
@@ -827,7 +830,8 @@ So the rule and those two commits are the fix's subject,
 not `72c435aedf` (see "Where this design disagrees",
 item 1).
 
-**The rule change.**
+#### The rule change
+
 A break may only be inserted where the break point ends a written word,
 so the character after the break point must be whitespace or a line end,
 and the run before the break point must not be a token that continues past the period (a dotted name,
@@ -849,7 +853,8 @@ an abbreviation).
   see it red
   (`AGENTS.md` rule `GFP`).
 
-**The source repair.**
+#### The source repair
+
 Join the broken tokens in `magicbread.mdx` (English and Catalan),
 `link-vs-button-quiz.mdx`,
 `portfolio-monochromatic.mdx`,
@@ -868,7 +873,7 @@ whose first line is the newest touching commit.
 Three changes,
 and the first decides the query's shape:
 
-- **The query returns a hash with each date.**
+- The query returns a hash with each date.
   A list keyed by hash cannot filter a result set that holds dates alone,
   so the one query becomes `git log --follow --format='%H %aI' -- <path>`,
   and each line is split once on its first space into a hash and an ISO-8601 author date
@@ -878,7 +883,7 @@ and the first decides the query's shape:
   with the date-only format the list is inert
   and its control still passes).
   `gitLogDates` returns the pairs newest-first.
-- **A pure move is skipped by itself.**
+- A pure move is skipped by itself.
   Git classifies a pure rename as `R100`,
   so restricting the query to added and modified paths drops it without a list.
   Not checked by a run:
@@ -1049,7 +1054,8 @@ and the RSS feeds and card dates follow the same value (`src/template/pretty-dat
 
 ### 8. `dist/site-build.json`, the publish tasks and the Caddy block
 
-**The build manifest.**
+#### The build manifest
+
 A new `src/build/publish-manifest.ts`,
 writing `dist/site-build.json`:
 
@@ -1162,8 +1168,8 @@ B11).
   Whether the runner has `podman` is **not checked**;
   a runner without it fails the task loudly rather than testing a rewritten block.
 
-**The Caddy block,
-in full.**
+#### The Caddy block, in full
+
 It lives at `package/ssg/aquati.cat/caddy-site-block/Caddyfile`,
 with a stand-in beside it so `caddy adapt` resolves the import;
 the real snippet exists only in the server's private file (cross-vendor read,
@@ -1332,9 +1338,9 @@ in this order:
     and whose `src/index.js` carries the header classes,
     with a `test:fastly-serve` task beside them that serves a build locally and reads every class back.
 
-**The sweep driver,
+The sweep driver,
 and why it is committed (consolidated-design read,
-M6).**
+M6).
 Steps 1 and 13 and the workflow's `sweep` job all lean on "the sweep driver",
 and nothing in the design wrote,
 named or owned it:
@@ -1667,7 +1673,8 @@ An agent proves the whole assume on the throwaway role before the owner creates 
 and no dry run can prove it,
 because a dry run stops before the `aws` job.
 
-**`version`.**
+#### `version`
+
 Resolves the commit and stamps the build id once,
 so the manifest,
 the release and every check carry one string (consolidated-design read,
@@ -1701,7 +1708,8 @@ steps:
 
 No other job calls `date` or derives a version from anything else.
 
-**`build`.**
+#### `build`
+
 Checks out `needs.version.outputs.commit` with full history,
 because the post dates come from `git log` (`README.md:87-105`;
 `src/lib/git-dates.ts:343-390`),
@@ -1724,7 +1732,8 @@ Artifacts uploaded:
 `dist/` and `site-build.json` as one workflow artifact,
 retained 7 days.
 
-**`sweep`.**
+#### `sweep`
+
 Downloads the artifact,
 serves it with the checked-in site block through Caddy
 (`mise run //package/ssg/aquati.cat:test:caddy-block` first,
@@ -1736,7 +1745,8 @@ any overflow,
 any contrast below 4.5:1 in either scheme,
 and any failed internal request.
 
-**`release`.**
+#### `release`
+
 Runs the signing and creation steps,
 in this order:
 
@@ -1823,11 +1833,13 @@ Moving builds to a repository of their own made `latest` mean the site build and
 The release notes name the commit,
 the build id and the sweep report's artifact link.
 
-**`wait-origin`.**
+#### `wait-origin`
+
 Polls `https://aquati.cat/site-build.json` every 20 seconds up to 20 minutes
 and succeeds when `build` equals `needs.version.outputs.build`.
 
-**`aws`.**
+#### `aws`
+
 Assumes the role through `aws-actions/configure-aws-credentials` with the OIDC token
 (`https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws`
 for the federation itself),
@@ -1926,7 +1938,8 @@ so `publish:fastly` resolves the name in `vars.FASTLY_SERVICE` to the id that `-
 and the token reaches the CLI as `FASTLY_API_TOKEN` rather than as a `--fastly-api-token` argument,
 which any process of the runner could read with `ps`.
 
-**`verify`.**
+#### `verify`
+
 Runs `mise run //package/ssg/aquati.cat:publish:verify -- --build "${{ needs.version.outputs.build }}"
 --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat
 --base https://fastly.aquati.cat`,
@@ -2097,7 +2110,7 @@ and both are set up once by the runbook:
   and not a measurement;
   leaving the setting out avoids needing to know.
 
-**On the brief's reading of this file.**
+On the brief's reading of this file.
 The brief's reading was that `Path=` points at
 `/releases/latest/download` and that each release's `SHA256SUMS` lists only that build,
 which sysupdate handles because it keeps older versions locally.
@@ -2514,7 +2527,7 @@ so the assumption list at the end of this document carries it.
 ### Rollback, name by name
 
 The rule behind all four:
-**the release in the builds repository is never altered**
+the release in the builds repository is never altered
 (it cannot be;
 immutable releases),
 so every rollback moves a pointer that a later publish overwrites,
@@ -2531,7 +2544,7 @@ written by `publish:aws` and kept by the prune's `builds/` exclusion,
 and the builds repository's own release of that version,
 which the origin already re-reads every five minutes.
 
-- **`aquati.cat` (the origin).**
+- `aquati.cat` (the origin).
   Point `current` at a version still on disk:
 
   ```sh
@@ -2557,7 +2570,7 @@ which the origin already re-reads every five minutes.
   B11;
   the documentation's limit is "no more than max minus one exist" during an update,
   which no run has tested from this side).
-- **`amazon.aquati.cat` and `mirror.amazon.aquati.cat`.**
+- `amazon.aquati.cat` and `mirror.amazon.aquati.cat`.
   They share one distribution,
   so they roll back together.
   `mise run //package/ssg/aquati.cat:publish:aws -- --build <older>` re-uploads the older build's manifest
@@ -2588,8 +2601,8 @@ which the origin already re-reads every five minutes.
   The cleanup of a later publish may already have removed blobs the older build needs,
   which costs nothing here,
   because this republish writes them again from the release's tar.
-- **The whole set,
-  on a bad build.**
+- The whole set,
+  on a bad build.
   Re-dispatch `site-publish` for the previous commit.
   That is a fresh publish and converges all four names on one build,
   which is the only way back to a consistent four-name state after a partial publish.
@@ -2625,8 +2638,8 @@ B8).
 
 ### Once
 
-1.  **Create the builds repository,
-    with an initial commit.**
+1.  Create the builds repository,
+    with an initial commit.
     Needs:
     the owner's GitHub session.
     Do:
@@ -2647,7 +2660,7 @@ B8).
     stop,
     because a release whose assets can be replaced is not a commit point for the origin.
 
-2.  **Create the publishing token.**
+2.  Create the publishing token.
     Needs:
     the owner's GitHub session.
     Do:
@@ -2666,7 +2679,7 @@ B8).
     Check:
     `gh secret list --repo Aquaticats/Monochromatic` names it.
 
-3.  **Create the signing key and put its public half on the server.**
+3.  Create the signing key and put its public half on the server.
     Needs:
     the owner's workstation and the server's SSH.
     Do:
@@ -2729,7 +2742,7 @@ B8).
     this machine's systemd 262 and the v255 source agree).
     A second check happens at the first publish,
     where `systemd-sysupdate`'s own run names no signature failure in the origin's journal (runbook step 16).
-    **Renewal.**
+    Renewal.
     The key expires two years from this step,
     and every download then fails verification with no build installing.
     Runbook step 21 is the renewal,
@@ -2739,8 +2752,8 @@ B8).
     second gate read,
     B3).
 
-4.  **Check the server's tool,
-    its signing programs and its reach.**
+4.  Check the server's tool,
+    its signing programs and its reach.
     **once**,
     and again after any OS upgrade.
     Needs:
@@ -2797,8 +2810,8 @@ B8).
     install the systemd package its version needs,
     then repeat.
 
-5.  **Install the transfer file,
-    the service and the timer.**
+5.  Install the transfer file,
+    the service and the timer.
     **once**.
     Needs:
     the server's SSH,
@@ -2821,7 +2834,7 @@ B8).
     and a timer enabled here would log a failed fetch every five minutes until then (second gate read,
     B5).
 
-6.  **Seed the releases directory and paste the block.**
+6.  Seed the releases directory and paste the block.
     **once**.
     Needs:
     the server's SSH,
@@ -2853,9 +2866,9 @@ B8).
     B5),
     so nothing fetches an address that answers 404 yet.
 
-7.  **AWS:
+7.  AWS:
     the live bucket,
-    its OAC and the OIDC provider.**
+    its OAC and the OIDC provider.
     Needs:
     the AWS console.
     Do:
@@ -2890,8 +2903,8 @@ B8).
     `aws s3api head-bucket --bucket aquaticats-aquati-cat-site` answers with no error,
     and `aws iam list-open-id-connect-providers` names `token.actions.githubusercontent.com`.
 
-8.  **Roles,
-    and the throwaway access.**
+8.  Roles,
+    and the throwaway access.
     **once**,
     before the first live publish.
     Needs:
@@ -2941,8 +2954,8 @@ B8).
     B1).
     Then step 12 revokes the throwaway access and deletes the throwaway AWS resources.
 
-9.  **CloudFront,
-    throwaway distribution with the live policies.**
+9.  CloudFront,
+    throwaway distribution with the live policies.
     Needs:
     the AWS console,
     and the test bucket and distribution of step 8.
@@ -2975,9 +2988,9 @@ B8).
     stop and return to the owner,
     because a custom policy is not in the Free plan.
 
-10. **Fastly:
+10. Fastly:
     the live Compute service,
-    and the agent's throwaway publish.**
+    and the agent's throwaway publish.
     Needs:
     the Fastly control panel,
     and the throwaway service and token of step 8.
@@ -3010,7 +3023,7 @@ B8).
     after the first publish has written a collection a visitor can be served (second gate read,
     B8).
 
-11. **The Fastly token and the app's deploy.**
+11. The Fastly token and the app's deploy.
     Needs:
     the Fastly panel,
     and a superuser account (only those create automation tokens,
@@ -3036,7 +3049,7 @@ B8).
     and the status and body the deployed service returns for it are what this step reads,
     because no run has seen them.
 
-12. **Revoke the throwaway access.**
+12. Revoke the throwaway access.
     **once**,
     as soon as the agent's throwaway runs of steps 9 and 10 pass.
     Needs:
@@ -3057,7 +3070,7 @@ B8).
 
 ### Each publish
 
-13. **Confirm the inputs.**
+13. Confirm the inputs.
     Needs:
     nothing but a terminal.
     Do:
@@ -3077,7 +3090,7 @@ B8).
     second gate read,
     A4).
 
-14. **Dispatch the publish.**
+14. Dispatch the publish.
     Needs:
     the owner's GitHub session.
     Do:
@@ -3097,7 +3110,7 @@ B8).
     the `version` and `build` jobs print one build id,
     and `sweep` passes.
 
-15. **Enable the origin's timer.**
+15. Enable the origin's timer.
     **the first publish only**,
     once the `release` job has finished and its release answers.
     Needs:
@@ -3125,7 +3138,7 @@ B8).
     which is harmless:
     every key it writes already holds that build's bytes.
 
-16. **Watch the origin.**
+16. Watch the origin.
     Needs:
     nothing while the job passes,
     and the server's SSH for the two commands below,
@@ -3155,9 +3168,9 @@ A later publish rewrites those copies through the
 `aws` and `fastly` jobs and its `verify` job asserts all four names by itself,
 so none of these steps runs again.
 
-17. **CloudFront,
+17. CloudFront,
     live switch,
-    with the old configuration saved.**
+    with the old configuration saved.
     Needs:
     the AWS console.
     Do:
@@ -3183,8 +3196,8 @@ so none of these steps runs again.
     Both AWS names answer from the old origin until this step,
     so a failure here costs those two names only.
 
-18. **Fastly:
-    move `fastly.aquati.cat` to the Compute service.**
+18. Fastly:
+    move `fastly.aquati.cat` to the Compute service.
     Needs:
     the Fastly control panel.
     Do,
@@ -3208,7 +3221,7 @@ so none of these steps runs again.
     point the domain back at the saved VCL service version.
     Whether the certificate carries over is **not checked** (Part 5).
 
-19. **Read the check.**
+19. Read the check.
     Needs:
     nothing.
     Do:
@@ -3232,8 +3245,8 @@ so none of these steps runs again.
     roll it back by Part 3's rollback for that name,
     then re-dispatch for the previous commit.
 
-20. **After the first publish only:
-    retire the seed and the old tree.**
+20. After the first publish only:
+    retire the seed and the old tree.
     Needs:
     the server's SSH,
     root.
@@ -3250,8 +3263,8 @@ so none of these steps runs again.
     `ls /srv/aquati.cat/releases` lists only real `aquati.cat_*` version directories and `current`,
     and `<the path step 4 printed> --definitions=/etc/sysupdate.d list` no longer names the seed.
 
-21. **Renew the signing key.**
-    **every two years.**
+21. Renew the signing key.
+    every two years.
     Needs:
     the owner's workstation and the server's SSH.
     Do:
@@ -3290,8 +3303,8 @@ and the workflow section states it as fact rather than a question.
 A second item is answered and stays in the list under its own number,
 because the vetting of the Fastly publisher cites it by that number (item 6 below).
 
-1.  **Does the server have `systemd-sysupdate` at 251 or later,
-    and does our transfer file parse?**
+1.  Does the server have `systemd-sysupdate` at 251 or later,
+    and does our transfer file parse?
     Owner,
     runbook steps 4 and 5.
     Check:
@@ -3312,8 +3325,8 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
     the file parses there only under a `.conf` name
     (section "Corrections from the owner's Ubuntu 24.04 server").
 
-2.  **Does the server reach GitHub's release downloads,
-    redirect included?**
+2.  Does the server reach GitHub's release downloads,
+    redirect included?
     Owner,
     runbook step 4.
     Check:
@@ -3323,9 +3336,9 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
     if the range cannot be expressed there,
     the design stops.
 
-3.  **Does the CloudFront distribution,
+3.  Does the CloudFront distribution,
     on the Free plan,
-    accept a private S3 origin while its origin request policy forwards the viewer's `Host`?**
+    accept a private S3 origin while its origin request policy forwards the viewer's `Host`?
     Owner and agent,
     runbook step 9,
     on a throwaway distribution.
@@ -3337,7 +3350,7 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
     stop and return to the owner,
     because a custom policy is outside the Free plan.
 
-4.  **Does `fastly.aquati.cat`'s certificate carry over to a Compute service?**
+4.  Does `fastly.aquati.cat`'s certificate carry over to a Compute service?
     Owner,
     runbook step 18.
     Check:
@@ -3348,14 +3361,14 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
     or keep the VCL service and serve its own copy from Object Storage instead,
     which returns to the owner for the add-on's price.
 
-5.  **Does the Fastly static publisher pass the repository's technology vetting and does the owner adopt it?**
+5.  Does the Fastly static publisher pass the repository's technology vetting and does the owner adopt it?
     The record exists and recommends it at three pinned versions with seven conditions (Part 2 step 11).
     The pass is that record's verdict and not this design's,
     so what is open is the owner's adoption of it.
     Exit if it is not adopted:
     the VCL plus Object Storage route and its price return to the owner as a question.
 
-6.  **Closed by the vetting on the not-found page and on `autoIndex` for `/en`.**
+6.  Closed by the vetting on the not-found page and on `autoIndex` for `/en`.
     The publisher does serve the not-found page to a request that accepts HTML and does not to one that sends
     `Accept: image/*`,
     and `autoIndex` does resolve `/en` to `en/index.html`.
@@ -3374,7 +3387,7 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
     `curl --include https://<test-domain>/en`,
     and the same request for a missing image at that domain.
 
-7.  **Does Caddy 2.11 follow a symlinked document root?**
+7.  Does Caddy 2.11 follow a symlinked document root?
     Whoever runs runbook step 6.
     Check:
     the `curl` for `/` answers the seed's homepage.
@@ -3382,7 +3395,7 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
     point `root` at the version directory named by `systemd-sysupdate`'s newest version through a small path,
     which is a change to the block and returns to the owner.
 
-8.  **Does GitHub throttle a `releases/latest/download` fetch repeated every five minutes?**
+8.  Does GitHub throttle a `releases/latest/download` fetch repeated every five minutes?
     Owner,
     in the first week,
     from the server's journal.
@@ -3393,7 +3406,7 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
     which is a one-line change to the timer,
     and the check's deadline grows with it.
 
-9.  **Does the privacy line mention the one storage key the theme toggle writes?**
+9.  Does the privacy line mention the one storage key the theme toggle writes?
     The owner,
     as a content question.
     `D6` decided the toggle remembers its choice in `localStorage`,
@@ -3409,7 +3422,7 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
     the key stays and the sentence is left out,
     since the value is the reader's own choice and holds nothing about them.
 
-10. **Does the version string our release uses count as a valid version for `@v`?**
+10. Does the version string our release uses count as a valid version for `@v`?
     Owner,
     runbook step 5's `list` once a release exists,
     and step 16's journal.
@@ -3419,7 +3432,7 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
 
 ## What this design could not check
 
-- **The Caddy block in a response.**
+- The Caddy block in a response.
   This was the design's largest hole and it is closed by a measurement,
   not by an argument.
   The design was written without one because its own probe never returned.
@@ -3436,15 +3449,15 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
   `caddy adapt` of the block with a file named exactly `tls13` holding a multi-line `tls { protocols tls1.3 }` exits 0,
   and the one-line form exits 1
   (Part 2 step 8).
-- **The Caddy block against the server's own file.**
+- The Caddy block against the server's own file.
   Still unchecked,
   and uncheckable from here:
   nobody can read the server's Caddyfile.
   The runbook's paste step ends with the four `curl` checks of step 6,
   and the publish's `verify` job fails if the paste was not made.
-- **Anything on AWS,
+- Anything on AWS,
   Fastly,
-  the Hetzner server or DNS.**
+  the Hetzner server or DNS.
   No call was made.
   Every statement about them rests on the repository's records and the providers' documentation,
   and the runbook's checks are what turn them into facts.
@@ -3468,11 +3481,11 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
   They are taken from the vetting's source audit of 8.1.1 and from that package's `README.md` at the same tag,
   which is the installed producer's own text,
   and no run has loaded them into an app of ours.
-- **The `systemd-sysupdate` verb and unit file names.**
+- The `systemd-sysupdate` verb and unit file names.
   From `systemd-sysupdate(8)`,
   which this run did not read;
   `sysupdate.d(5)` was read whole.
-- **`tar`'s determinism flags on the runner.**
+- `tar`'s determinism flags on the runner.
   `--sort=name`,
   `--owner`,
   `--group`,
@@ -3496,7 +3509,7 @@ because the vetting of the Fastly publisher cites it by that number (item 6 belo
 Each item is reported,
 never silently changed.
 
-1.  **The decisions file names the wrong commit for the line wrapping.**
+1.  The decisions file names the wrong commit for the line wrapping.
     `D7` says a checked-in skip list names "the bulk rename `ece5b7553f` and the line-wrapping commit `72c435aedf`",
     and the adopted fixes say "The line-wrapping tool behind `72c435aedf` is named and fixed".
     Measured:
@@ -3514,7 +3527,7 @@ never silently changed.
     The decisions file recorded the same correction on 2026-12-03T01:27-05:00,
     so this item is closed and the code shaped by the measurement above is unchanged by it.
 
-2.  **The five-minute interval's stated reason does not hold as stated.**
+2.  The five-minute interval's stated reason does not hold as stated.
     The decisions file justified five minutes by keeping unauthenticated GitHub API reads inside the hourly
     limit for one address.
     `systemd-sysupdate` fetches `https://github.com/.../releases/latest/download/SHA256SUMS`
@@ -3529,14 +3542,14 @@ never silently changed.
     so this item is closed and what remains to watch is download throttling,
     which Part 5 item 8 measures.
 
-3.  **`InstancesMax=` cannot express "keep no old copies".**
+3.  `InstancesMax=` cannot express "keep no old copies".
     `D8` lists `InstancesMax=` "for old copies" without a value.
     The setting's floor is 2 and a smaller value is bumped with a warning (`src/sysupdate/sysupdate-transfer.c:239`),
     so the smallest possible number of concurrent versions is two,
     and a rollback target always costs disk.
     This design picks 3 and says why.
 
-4.  **The riskiest step is not the one the brief named.**
+4.  The riskiest step is not the one the brief named.
     The brief's reading put the CloudFront origin swap and the `fastly.aquati.cat` move first.
     This design keeps both behind a throwaway test and a saved configuration,
     and adds a third:
@@ -3557,7 +3570,7 @@ never silently changed.
     the signature file must sit beside the manifest for `Verify=yes`,
     and the rollback target only exists from the second publish on.
 
-6.  **`D9`'s wording about the redirect is incomplete.**
+6.  `D9`'s wording about the redirect is incomplete.
     It records that GitHub's release downloads resolved into `185.199.108.0/22`,
     which is the redirect's target.
     The first hop is `github.com` itself,
@@ -3568,8 +3581,8 @@ never silently changed.
     which is why the runbook's `curl` uses `--location` and prints the
     `remote_ip` it ended at rather than testing one address.
 
-7.  **The resume gate is gone,
-    and the decision that dropped it is the owner's.**
+7.  The resume gate is gone,
+    and the decision that dropped it is the owner's.
     `D4` said the publish at the end waits for the new resume PDF,
     and this design implemented that wait as a `resume-pdf-sha256` input and a failing step,
     which the second gate read named as a veto-open choice.

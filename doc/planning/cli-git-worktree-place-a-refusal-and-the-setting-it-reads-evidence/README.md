@@ -1,8 +1,8 @@
 # Evidence beside the worktree-place page
 
-**Non-final,
+Non-final,
 written by an agent,
-unapproved.**
+unapproved.
 The page rests on these files,
 `doc/planning/cli-git-worktree-place-a-refusal-and-the-setting-it-reads.md`,
 so that a reader can check every measured sentence in it,

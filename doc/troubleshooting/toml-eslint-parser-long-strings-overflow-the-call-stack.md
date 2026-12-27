@@ -6,16 +6,14 @@ Nothing is filed upstream.
 
 ## Symptom
 
-`parseTOML` throws `RangeError: Maximum call stack size exceeded`
-on a valid document holding one long string.
+`parseTOML` throws `RangeError: Maximum call stack size exceeded` on a valid document holding one long string.
 `parseTomlEdit` of `@monochromatic-dev/toml-edit-core` reports it as
 `Failed to parse TOML: Maximum call stack size exceeded`.
 
 All four string forms fail:
 basic (`"..."`),
 multi-line basic (`"""..."""`),
-literal (`'...'`)
-and multi-line literal (`'''...'''`).
+literal (`'...'`) and multi-line literal (`'''...'''`).
 A comment or a bare key of 1,000,000 characters parses.
 
 ## Root cause
@@ -134,8 +132,7 @@ What was still open on 2026-12-24 was done on 2026-12-25
 4. Contributions welcome:
    no contribution policy,
    issue template,
-   AI rule or trust list was found
-   in `.github/` or `README.md` at `v1.0.3`.
+   AI rule or trust list was found in `.github/` or `README.md` at `v1.0.3`.
 5. Likely to be fixed:
    no sign against.
 6. Prototype:
@@ -156,8 +153,7 @@ checked on 2026-12-24:
   run as written against the installed 1.0.3,
   threw the `RangeError`.
 - The patch applied with `git apply` to a fresh clone at `v1.0.3`.
-  The harness under "Verification" threw for the four string forms at 150,000 and 1,000,000 characters
-  without it,
+  The harness under "Verification" threw for the four string forms at 150,000 and 1,000,000 characters without it,
   and parsed all of its cases with it.
 - The 0.x line was run,
   as recorded under "Verification".

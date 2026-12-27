@@ -47,10 +47,8 @@ The targets share a single tuned dictionary at `dictionary/forbidden-strings.dic
 not per-target).
 Each target has its own per-target seed corpus under `seed/<target>/`
 (tracked).
-The smoke and run tasks copy a target's seeds into a disposable corpus directory
-under the account's cache
-(`~/.cache/monochromatic-dev/forbidden-strings-fuzz-<mode>-*`)
-and pass only that one directory to libFuzzer.
+The smoke and run tasks copy a target's seeds into a disposable corpus directory under the account's cache
+(`~/.cache/monochromatic-dev/forbidden-strings-fuzz-<mode>-*`) and pass only that one directory to libFuzzer.
 A successful run removes the work folder;
 a failed run keeps it and prints its path,
 so a crash reproducer survives without writing into the checkout
@@ -230,7 +228,7 @@ When a target reports a crash:
 4. Format the minimised input for readability via
    `cargo +nightly fuzz fmt <target> <path>` (decodes the bytes through the
    target's `Arbitrary` impl and prints the structured form).
-5. **Redaction**:
+5. Redaction:
     when filing an issue or commit message about the crash,
     NEVER paste raw reproducer bytes.
     The panic message every target prints already includes the redacted

@@ -119,8 +119,7 @@ use wfwc_rule_core::screen::{
     rule_change_confirmation_screen,
 };
 /// What:
-///     `wfwc_service_messages::OtherRule` is the serializable shape of one rule of Windows or
-///     another program:
+///     `wfwc_service_messages::OtherRule` is the serializable shape of one rule of Windows or another program:
 ///     its name,
 ///     action,
 ///     direction,

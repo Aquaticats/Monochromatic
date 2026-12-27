@@ -1,8 +1,7 @@
 //! Controls for reading the installed service configuration on Windows.
 
 /// What:
-///     `super::*` brings the service-configuration readers of `older_service_check.rs`
-///     into this test file,
+///     `super::*` brings the service-configuration readers of `older_service_check.rs` into this test file,
 ///     private names included:
 ///     `service_config_buffer_words` and `multi_strings`.
 /// Why:

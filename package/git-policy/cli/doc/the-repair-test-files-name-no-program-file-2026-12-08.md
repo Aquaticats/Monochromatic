@@ -15,8 +15,8 @@ merged first as the coordinating session's note of 2026-12-08 ordered.
 
 Three things come first because they decide how every number below reads.
 
-1. **The base branch's tip did not parse,
-   and this round mended part of that.**
+1. The base branch's tip did not parse,
+   and this round mended part of that.
    `e595100333` is called "the doubled brace the fixture import rewrite left in 482 files" and 31 of them still hold
    `use ...::disposable_test_folders::{{fixture, remove};` followed by a stray `};`;
    the crate's own test target then stops with `error: expected one of , or }, found ;` 31 times
@@ -44,8 +44,8 @@ Three things come first because they decide how every number below reads.
    The coordinating session's note of 2026-12-08 provides for this:
    a stacked round is run once more when its base has merged,
    for the merge of `main` and the runs only.
-3. **Because of (1) and (2),
-   the whole-run controls could not all be made on one tree that builds.**
+3. Because of (1) and (2),
+   the whole-run controls could not all be made on one tree that builds.
    The runs that prove this round's work are on `728e6aca1e`,
    whose tree built (`keep/rented-check-3-at-576d00f2e6-plus-uncommitted.log`,
    exit 0);
@@ -242,7 +242,7 @@ inside `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax=14G
 IOWeight=100 RuntimeMaxSec=3380`,
 and every log is under `keep/`.
 
-- **`native:rented:check`**
+- `native:rented:check`
   - `keep/rented-check-1-at-576d00f2e6.log`:
     exit 101,
     16 errors,
@@ -261,7 +261,7 @@ and every log is under `keep/`.
   - `keep/rented-check-5/6/7-*.log`:
     exit 101 each,
     three more rounds of the base branch's damage.
-- **`native:rented:clippy`**
+- `native:rented:clippy`
   - `keep/rented-clippy-1-at-25ff974712.log`:
     exit 101,
     3 findings in files this round wrote (mended in `728e6aca1e`) and 6 in files it did not.
@@ -276,8 +276,8 @@ and every log is under `keep/`.
     Every one of those files differs
     from `origin/main` only by the base branch's work (`git diff --stat origin/main...HEAD` names all five),
     so they are the base round's to mend and not this round's.
-- **`native:rented:test`,
-  filtered by the top folder of every file this round changed**
+- `native:rented:test`,
+  filtered by the top folder of every file this round changed
   (`foundation::start_directory::`,
   `foundation::hexadecimal_of_bytes::`,
   `transaction::the_git_facts_a_package_repair_is_given::`,
@@ -430,8 +430,8 @@ and the rest is the base branch's `testing/test_support.rs` and the format commi
 
 ## What this brief left to me, and what each choice costs
 
-1. **A new test file in a target folder that holds no subject gets no placement,
-   and a test-only file that is not a `_tests.rs` sidecar is a linter error.**
+1. A new test file in a target folder that holds no subject gets no placement,
+   and a test-only file that is not a `_tests.rs` sidecar is a linter error.
    The brief asks for "a test file of its own named for what it controls,
    declared by a `#[path]` line from the program file it exercises",
    standing in the program folder the placement data gives.
@@ -453,7 +453,7 @@ and the rest is the base branch's `testing/test_support.rs` and the format commi
    a `uses/` folder of links and a `pub mod` line in a group index that does not stand yet,
    all of which is round 7's mover's work,
    and one reading of round 7 turns red for each sidecar whose subject is not in its folder.
-2. **Whole test files moved rather than split.**
+2. Whole test files moved rather than split.
    `package_repair_pnpm_tests.rs`,
    `package_repair_tests.rs` and
    `package_repair_toolchain_tests.rs` each build one `Scene` that every one of their controls reads,
@@ -465,7 +465,7 @@ and the rest is the base branch's `testing/test_support.rs` and the format commi
    *Its cost:*
    a helper file in one program folder that the other program folders' controls name,
    and three files of the library shrinking instead of being deleted.
-3. **One control moved to the file that prints the sentence it proves.**
+3. One control moved to the file that prints the sentence it proves.
    The brief names `clearing_leftover_reference_locks/` for shell_quote's Git-needing control.
    That folder's files are the stale-ref-lock files of `lock/`,
    and the sentence the control proves is printed by `worktree/worktree_finish_commands.rs`.
@@ -570,7 +570,7 @@ each mended in `ed2e5772e6`:
   `crate::foundation::private_storage::write_exclusive_synced`,
   which is what `main`'s own `package_repair_cargo_tests.rs:443` hands it.
 
-**The seven re-exports (point 2).**
+The seven re-exports (point 2).
 `run_progress.rs` on the lift's branch holds no `pub use` line at all,
 and no file this round changed or wrote names `run_progress`.
 Nothing to move:
@@ -583,27 +583,27 @@ in a `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax=14G C
 RuntimeMaxSec=3480`;
 every log is in `keep/`.
 
-- **check,
-  every target**:
+- check,
+  every target:
   exit 0,
   `Finished dev profile ... in 53.55s` (`keep/resume-check-3-...log`).
-- **clippy,
+- clippy,
   every target,
-  warnings denied**:
+  warnings denied:
   **exit 0**,
   no finding (`keep/resume-clippy-1-at-ed2e5772e6.log`).
-- **format check**:
+- format check:
   exit 1 with three diffs in `foundation/a_program_is_found_where_the_start_directory_points_tests.rs`
   (`keep/resume-format-check-1-at-ed2e5772e6.log`),
   the task run without `--check`,
   and `keep/resume-format-check-2-after-write.log` **exit 0** (`a21cc55274` is the commit it wrote).
-- **the whole `source_guard` module**:
+- the whole `source_guard` module:
   `source_guard::`,
   **exit 0**,
   `Summary [ 24.600s] 315 tests run: 315 passed, 12281 skipped`
   (`keep/resume-source-guard-at-a21cc55274.log`),
   with `every_test_wait_is_bounded` PASS by name.
-- **the whole library target**:
+- the whole library target:
   `Summary [ 268.077s] 12540 tests run: 12537 passed (1 slow), 3 failed, 56 skipped`,
   exit 100 (`keep/resume-whole-library-at-a21cc55274.log`).
   Every red by name:
@@ -623,7 +623,7 @@ every log is in `keep/`.
     after the first attempt had ended.
     The control's file is not one this round changed,
     and the same assertion was red in another round's log at `e6afbce41c`.
-- **the whole executable target**:
+- the whole executable target:
   **exit 0**,
   `Summary [ 329.515s] 1568 tests run: 1568 passed (5 slow), 4 skipped`
   (`keep/resume-whole-executable-at-a21cc55274.log`).
@@ -709,8 +709,7 @@ No `origin/main` of its own was merged:
 the lift's tip holds it,
 as the session's note orders.
 
-**The files that met:
-one.**
+### The files that met: one
 
 - `package/git-policy/cli/src/transaction/the_repairs_a_new_worktree_gets_tests.rs`:
   the lift moved two items and the wrapper's own word-level pass took the lift's lines:
@@ -738,19 +737,19 @@ Each is `mise run //package/git-policy/cli:<task> -- gl-r2` with `MVM_BACKEND=ov
 RuntimeMaxSec=3480`;
 every log is in `keep/`.
 
-- **check,
-  every target**:
+- check,
+  every target:
   **exit 0**,
   `Finished dev profile ... in 50.30s` (`keep/lift-check-1-at-a18a153be8.log`).
-- **clippy,
+- clippy,
   every target,
-  warnings denied**:
+  warnings denied:
   **exit 0**,
   no finding (`keep/lift-clippy-1-at-a18a153be8.log`).
-- **format check**:
+- format check:
   **exit 0**,
   no diff (`keep/lift-format-check-1-at-a18a153be8.log`).
-- **the whole `source_guard` module**:
+- the whole `source_guard` module:
   **exit 0**,
   `Summary [ 24.386s] 315 tests run: 315 passed, 12286 skipped`
   (`keep/lift-source-guard-at-a18a153be8.log`),
@@ -776,7 +775,7 @@ worktree::add_timing::a_repairs_steps_reach_the_adds_own_timing_record_tests::  
   repair::package_repair_cargo::tests:: 15, repair::package_repair_command::tests:: 31
 ```
 
-**Which ruling covers the two whole test targets.**
+Which ruling covers the two whole test targets.
 The paragraph
 `A WHOLE RUN ON AN OLDER COMMIT OF THE ROUND'S OWN BRANCH IS READ, NOT MADE AGAIN, FOR A ROUND THAT CHANGED TEST FILES OF
 ONE TEST TARGET ONLY` does **not** govern this round:
@@ -798,17 +797,17 @@ exit 0) stand:
    `Verdict` to `landing::work_item_kinds_and_their_names`),
    whose commit is the lift's,
    not this round's.
-2. **The tip compiles,
-   lints and keeps its guards**:
+2. The tip compiles,
+   lints and keeps its guards:
    check,
    clippy,
    the format check and the whole `source_guard` module,
    each exit 0 on `a18a153be8`,
    above.
-3. **This round's own modules pass on the tip**:
+3. This round's own modules pass on the tip:
    the filtered run above,
    243 of 243.
-4. **Nothing the merges brought leans on what this round changed.**
+4. Nothing the merges brought leans on what this round changed.
    The items whose reach this round widened are `read_at_most`,
    `read_text_at_most`,
    `LONGEST_RECORD`,
@@ -825,7 +824,7 @@ exit 0) stand:
    whose control
    (`source_guard`) is green in point 2.
    A widening of a reach and a `mod` line add no name another file can now break.
-5. **This round changed no behaviour a test outside its modules asserts**:
+5. This round changed no behaviour a test outside its modules asserts:
    every line its release files changed is a `mod` declaration,
    a `#[cfg(test)] #[path]` line,
    or `pub(super)` becoming `pub(crate)`.
@@ -862,9 +861,9 @@ and nothing else does:
   **`116 name the program`**.
   So round 5's count is lower by **33 paths that name the program** and 83 in all,
   and no other part of the line changes.
-- **rounds 1,
+- rounds 1,
   4,
-  6 and 8**:
+  6 and 8:
   `read 4530 source files` becomes `read 4536`,
   the six test files this round adds.
   No other part of those lines changes.
@@ -992,33 +991,33 @@ so the program's constants are the ones it names.
 
 Every log's first line is the commit and its last line the exit.
 
-- **check,
-  every target**:
+- check,
+  every target:
   **exit 0** (`keep/final-check.log`).
-- **clippy,
+- clippy,
   every target,
-  warnings denied**:
+  warnings denied:
   **exit 0** (`keep/final-clippy.log`).
-- **format check**:
+- format check:
   exit 1 with four diffs in the re-homed files,
   the task run without `--check`,
   and `keep/final-format-2.log` **exit 0** with no diff.
-- **the whole `source_guard` module**:
+- the whole `source_guard` module:
   **exit 0**,
   `Summary [ 25.498s] 315 tests run: 315 passed, 12288 skipped`,
   with
   `source_guard::every_test_wait_is_bounded_tests::every_test_wait_is_bounded` **PASS** (`keep/final-source-guard.log`).
-- **the round's own modules,
-  by filter**:
+- the round's own modules,
+  by filter:
   **exit 0**,
   `Summary [ 10.208s] 184 tests run: 184 passed, 12419 skipped`
   (`keep/final-modules.log`).
-- **the whole library target**:
+- the whole library target:
   **exit 0**,
   `Summary [ 264.745s] 12546 tests run: 12546 passed (1 slow), 57 skipped`
   (`keep/final-whole-library.log`).
   No FAIL.
-- **the executable's target**:
+- the executable's target:
   not owed.
   No file this run changed is mounted by a `#[path]` line of the executable's target:
   the only `#[path = "../testing/..."]` mount there is `binary_support_fixture_directories.rs:373`
@@ -1197,30 +1196,30 @@ Neither of those names a program file.
 
 ### The runs, each once, on `4b95b940ad`
 
-- **check,
-  every target**:
+- check,
+  every target:
   **exit 0** (`five-final-check.log`).
-- **clippy,
+- clippy,
   every target,
-  warnings denied**:
+  warnings denied:
   **exit 0** (`five-clippy-3.log`).
-- **format check**:
+- format check:
   **exit 0**,
   no diff (`five-format.log`).
-- **the whole `source_guard` module**:
+- the whole `source_guard` module:
   **exit 0**,
   `Summary [ 26.302s] 321 tests run: 321 passed, 12305 skipped`
   (`five-final-guard.log`),
   with `every_test_wait_is_bounded` and `every_excused_site_is_still_a_wait` PASS by name.
-- **the whole library target**:
+- the whole library target:
   **exit 0**,
   `Summary [ 266.308s] 12569 tests run: 12569 passed (1 slow), 57 skipped`
   (`five-final-library.log`).
   No FAIL.
-- **the round's modules by real path**:
+- the round's modules by real path:
   **exit 0**,
   73 of 73 (`five-final-modules.log`).
-- **the TypeScript control**:
+- the TypeScript control:
   **exit 0** with its seven cases PASS (`five-control-2.log`),
   and **oxlint 0 and 0**,
   exit 0 (`five-oxlint-2.log`).
@@ -1275,30 +1274,30 @@ so no control this round re-homed carries a change of that run.
 
 ### The runs, each once, on `8ca2cf0be9`, commit first and exit last in each log
 
-- **check,
-  every target**:
+- check,
+  every target:
   **exit 0** (`six-check.log`).
-- **clippy,
+- clippy,
   every target,
-  warnings denied**:
+  warnings denied:
   **exit 0** (`six-clippy.log`).
-- **format check**:
+- format check:
   **exit 0**,
   no diff (`six-format.log`).
-- **the whole `source_guard` module**:
+- the whole `source_guard` module:
   **exit 0**,
   `Summary [ 25.868s] 321 tests run: 321 passed, 12305 skipped`
   (`six-guard.log`).
-- **the whole library target**:
+- the whole library target:
   **exit 0**,
   `Summary [ 265.307s] 12569 tests run: 12569 passed (1 slow), 57 skipped`
   (`six-library.log`).
   No FAIL.
-- **this round's modules by their real paths**:
+- this round's modules by their real paths:
   **exit 0**,
   `Summary [ 5.223s] 73 tests run: 73 passed, 12553 skipped`
   (`six-modules.log`).
-- **the TypeScript control**:
+- the TypeScript control:
   **exit 0** with its cases PASS,
   the count still reading **0**
   (`six-control.log`;
@@ -1364,24 +1363,24 @@ so nothing of them is lost and no re-homed control carries a change of them.
 
 ### 2. The runs, each once, on `5ad9ea32ef`, commit first and exit last
 
-- **check,
-  every target**:
+- check,
+  every target:
   **exit 0** (`seven-check.log`).
-- **clippy,
+- clippy,
   every target,
-  `-D warnings`**:
+  `-D warnings`:
   **exit 0** (`seven-clippy.log`).
-- **format check**:
+- format check:
   **exit 0** (`seven-format.log`).
-- **the whole `source_guard` module**:
+- the whole `source_guard` module:
   **exit 0**,
   `Summary [ 26.804s] 326 tests run: 326 passed, 12186 skipped`,
   0 FAIL (`seven-guard.log`).
-- **the whole library target**:
+- the whole library target:
   **exit 0**,
   `Summary [ 263.337s] 12456 tests run: 12456 passed (1 slow), 56 skipped`,
   0 FAIL (`seven-library.log`).
-- **the executable's whole target**:
+- the executable's whole target:
   not owed.
   `git diff --name-only origin/main..HEAD` names no file under `package/git-policy/cli/src/binary/`,
   and no file this round changed is mounted by that target's `#[path]` lines.

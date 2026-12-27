@@ -91,19 +91,19 @@ which is why that brief's round stands in its `waits_for` and no file is named b
 
 ## What got no brief, and why
 
-- **The 54 files that stand where a row already sends them.**
+- The 54 files that stand where a row already sends them.
   They are refused because the mover reads a row at one end only,
   and the round `git-policy-cli-the-folder-mover-places-each-file-under-its-group-its-library-and-the-crate-root` is already briefed to read a decided row at both of its ends and to leave a file that stands right untouched (its step 5).
   So `main` meets them when that round merges,
   and this round writes no row for them.
   The count and the list are in `keep/kinds-of-refused-files-2026-12-08.txt`.
-- **The 17 files of a folder whose files go to several target folders.**
+- The 17 files of a folder whose files go to several target folders.
   Fourteen are the indexes of such folders and three are test modules those indexes declare (`native/commit/commit_preparation_work_counted_tests.rs`,
   `native/repo_read/reader_fsmonitor_tests.rs`,
   `native/worktree_copying/one_mended_command_of_each_program_tests.rs`).
   Splitting an old index into one index for each target folder is another task's,
   and the mover round keeps that refusal where the tool decides it.
-- **Eight folders' indexes that name one target folder today.**
+- Eight folders' indexes that name one target folder today.
   `native/checkout_propagation` (with its two test modules),
   `native/group_drop_report`,
   `native/machine_route_facts`,
@@ -132,7 +132,7 @@ which is why that brief's round stands in its `waits_for` and no file is named b
   not this task's,
   as the coordinating session's note says,
   because another task has the tool split or replace them.
-- **The 294 sidecars of the coordinating session's note.**
+- The 294 sidecars of the coordinating session's note.
   272 of them are refused by the mover too,
   and every one falls in the kinds above:
   196 the built program's test target (the first brief),
@@ -147,7 +147,7 @@ which is why that brief's round stands in its `waits_for` and no file is named b
   each of them follows such an index or a test target root,
   so no row is owed them either.
   The intersection is measured by `keep/measure-overlap-of-the-kept-list.py`.
-- **What changed under the note's second item.**
+- What changed under the note's second item.
   On `main` at `98b7ba06b5` the command's own line for round 7 reads `1788 sidecars were read: 0 name no subject a file of their folder names, 0 follow a subject whose own place the reading cannot follow, 1591 stand at another folder than their subject's placement, and 2 stand where the program manifest names them` (`keep/split-left-on-main-98b7ba06b5.log`),
   and `79 of the 79 old index files stand in a folder the move has emptied`.
   The kept list the note cites was written at 00:12,
@@ -391,15 +391,15 @@ In this kept folder:
 
 ## Seen on the way
 
-- **The mover's printed refusal for a sidecar names the sidecar's subject and not the sidecar.**
+- The mover's printed refusal for a sidecar names the sidecar's subject and not the sidecar.
   A real run met it:
   sixty of `native/source_guard`'s 71 refusal lines carry the sentence of the folder's `mod.rs`,
   because `printReport` prints the sentence a sidecar's own subject was refused with.
   Nothing is lost by it except a count that reads as one file refused sixty times,
   so it gets one stated sentence,
   and its place is the mover's page `package/git-policy/cli/doc/the-mover-that-moves-a-source-folder-by-the-placement-data.md`.
-- **The mover moves `.rs` files only,
-  so a source folder holding a file the crate reads would leave it behind.**
+- The mover moves `.rs` files only,
+  so a source folder holding a file the crate reads would leave it behind.
   `native/source_guard`'s four `.txt` ledgers (three of them read by `include_str!`),
   `native/lock`'s `index_lock_restart_manager.ps1`,
   and `native/dependent_version/dependent_version_fixtures/*.json` are named in `Cargo.toml`'s `include` list.

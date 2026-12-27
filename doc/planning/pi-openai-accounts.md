@@ -362,37 +362,42 @@ Two properties of that text drive the design:
 Recorded per the repo's correction rule,
 because both claims shaped a recommendation.
 
-- **Trigger set.**
-  The interview recommendation keyed failover on `subscription_sharing_usage_limit_exceeded`,
-  taken from OpenAI's error table.
-  The observed failure carries a human message without that code.
-  The trigger is therefore defined in the Failover state machine section as a three-part disjunction:
-  the raw code captured from the provider stream event,
-  an HTTP 429 status captured from the response hook,
-  and the observed message text as a fallback.
-- **Non-retryable classification.**
-  The interview stated that pi deliberately classifies the exhaustion signal
-  as non-retryable and that this is why routers never see the failure.
-  The pattern membership is real,
-  but for the user's actual message the reason no retry happens is that neither pattern matches.
-  Both routes end the run,
-  so the architectural conclusion stands and the upstream draft's request is unchanged;
-  issue #605 carries a corrective comment with the observed text.
-- **`model-retirement`.**
-  The interview said new namespaces would be "absent from those lists" until added.
-  `package/pi-plugin/model-retirement` has no provider list.
-  Its README states it groups entries into families "by provider,
-  API,
-  and name shape" and re-registers or wraps affected providers,
-  preserving the owner's `apiKey`,
-  `oauth`,
-  and `streamSimple`.
-  So it processes `openai2`..`openai9` automatically and identically.
-  The user's challenge was correct.
-  What remains is an interaction to verify,
-  not a list to update:
-  this extension's providers get re-registered or wrapped at every session start,
-  so a test must prove that a wrapped account provider still fails over and still refreshes.
+### Trigger set
+
+The interview recommendation keyed failover on `subscription_sharing_usage_limit_exceeded`,
+taken from OpenAI's error table.
+The observed failure carries a human message without that code.
+The trigger is therefore defined in the Failover state machine section as a three-part disjunction:
+the raw code captured from the provider stream event,
+an HTTP 429 status captured from the response hook,
+and the observed message text as a fallback.
+
+### Non-retryable classification
+
+The interview stated that pi deliberately classifies the exhaustion signal
+as non-retryable and that this is why routers never see the failure.
+The pattern membership is real,
+but for the user's actual message the reason no retry happens is that neither pattern matches.
+Both routes end the run,
+so the architectural conclusion stands and the upstream draft's request is unchanged;
+issue #605 carries a corrective comment with the observed text.
+
+### `model-retirement`
+
+The interview said new namespaces would be "absent from those lists" until added.
+`package/pi-plugin/model-retirement` has no provider list.
+Its README states it groups entries into families "by provider,
+API,
+and name shape" and re-registers or wraps affected providers,
+preserving the owner's `apiKey`,
+`oauth`,
+and `streamSimple`.
+So it processes `openai2`..`openai9` automatically and identically.
+The user's challenge was correct.
+What remains is an interaction to verify,
+not a list to update:
+this extension's providers get re-registered or wrapped at every session start,
+so a test must prove that a wrapped account provider still fails over and still refreshes.
 
 ## Architecture
 
@@ -460,7 +465,7 @@ never the reverse.
 
 Classification of a failed request:
 
-- **Switch accounts.**
+- Switch accounts.
   Raw `error.code` equal to `subscription_sharing_usage_limit_exceeded` from a `response.failed` provider stream event,
   or HTTP 429 from the response hook,
   or the observed message text "reached their Subscription Sharing usage limit".
@@ -468,8 +473,8 @@ Classification of a failed request:
   log at `warn`,
   and try the next account in order.
   One attempt per account per request.
-- **Mark dead,
-  keep walking.**
+- Mark dead,
+  keep walking.
   `subscription_sharing_invalid_user` (401),
   `subscription_sharing_user_not_eligible` (403),
   `chatpass_v2_scope_not_authorized` (403),
@@ -477,11 +482,11 @@ Classification of a failed request:
   Dead means skipped for the rest of this process;
   a later process retries it,
   because a weekly window may have rolled and no reset time may be inferred.
-- **Back off,
-  do not switch.**
+- Back off,
+  do not switch.
   `subscription_sharing_usage_unavailable` (503) and `subscription_sharing_user_unavailable` (503).
   These are left to pi's existing retryable path.
-- **Not this extension's business.**
+- Not this extension's business.
   `subscription_sharing_unsupported_capability` (400),
   `subscription_sharing_route_not_supported` (403),
   context overflow,
@@ -637,64 +642,86 @@ so priority use spends an account's weekly allowance faster.
 
 ## Rejected alternatives
 
-- **Take over the `openai` provider id.**
-  Rejected by Q8.
-  It would have kept one catalog and let `openai-fast` work untouched,
-  at the cost of owning everything pi's built-in provider does.
-- **One pooled provider with an extension-owned credential store.**
-  Rejected by Q18.
-  It solves standby expiry cleanly but introduces a second credential copy,
-  and a duplicated rotating refresh token is a documented terminal failure (`refresh_token_reused`).
-- **Projecting the active account into pi's native `openai` slot.**
-  Rejected for the same rotation hazard,
-  and
-  because the slot is process-global while lanes run in parallel.
-- **Local loopback proxy holding all accounts.**
-  Rejected:
-  a daemon lifecycle plus a second faithful Responses SSE implementation,
-  and no surface in Q6 needs a non-pi client.
-  It remains the right answer if Codex CLI ever needs the same accounts.
-- **Per-account `PI_CODING_AGENT_DIR` with a retrying wrapper.**
-  Rejected:
-  the wrapper replays a whole invocation,
-  so tool side effects run twice when the failure lands mid-run.
-  Zero code,
-  but it cannot satisfy the unattended requirement safely.
-- **Virtual-model router failover.**
-  Not reachable today.
-  `resolveModel` hands a router the failed response only on a retry,
-  and no retry is scheduled for this failure.
-  Still so in Pi 1.12.0,
-  read on 2026-12-25.
-  Pi's maintainers do not plan to change it
-  ([earendil-works/pi#11199](https://github.com/earendil-works/pi/issues/11199),
-  closed as not planned).
-  They name another way there:
-  "Errors pi doesn't retry (quota,
-  billing,
-  auth) don't reach the router.
-  For those,
-  an extension can handle `agent_end` or `agent_before_settle` and call `pi.setModel()`."
-  `agent_before_settle` may ask for one continuation of the run.
-  Compare that way with the `streamSimple` chain before the plugin is built;
-  neither has been tried here.
-- **Proactive background refresh of standby accounts.**
-  Rejected by Q32 in favor of lazy refresh:
-  about 200
-  token rotations a day across eight accounts to save one round trip during a failure that is already waiting.
-- **Warm-up inference requests.**
-  Rejected outright;
-  spends real allowance and is unresolved upstream.
-- **Exclusive leases.**
-  Rejected by Q35;
-  strands capacity and wedges accounts when a lane crashes.
-- **Quota-aware ordering.**
-  Rejected by Q24;
-  no data source exists on this route.
-- **`pi.notify` plus footer status.**
-  Rejected by Q43 in favor of the warn log alone.
-- **A setting for the slot ceiling.**
-  Rejected by Q46 in favor of a constant.
+### Take over the `openai` provider id
+
+Rejected by Q8.
+It would have kept one catalog and let `openai-fast` work untouched,
+at the cost of owning everything pi's built-in provider does.
+
+### One pooled provider with an extension-owned credential store
+
+Rejected by Q18.
+It solves standby expiry cleanly but introduces a second credential copy,
+and a duplicated rotating refresh token is a documented terminal failure (`refresh_token_reused`).
+
+### Projecting the active account into pi's native `openai` slot
+
+Rejected for the same rotation hazard,
+and
+because the slot is process-global while lanes run in parallel.
+
+### Local loopback proxy holding all accounts
+
+Rejected:
+a daemon lifecycle plus a second faithful Responses SSE implementation,
+and no surface in Q6 needs a non-pi client.
+It remains the right answer if Codex CLI ever needs the same accounts.
+
+### Per-account `PI_CODING_AGENT_DIR` with a retrying wrapper
+
+Rejected:
+the wrapper replays a whole invocation,
+so tool side effects run twice when the failure lands mid-run.
+Zero code,
+but it cannot satisfy the unattended requirement safely.
+
+### Virtual-model router failover
+
+Not reachable today.
+`resolveModel` hands a router the failed response only on a retry,
+and no retry is scheduled for this failure.
+Still so in Pi 1.12.0,
+read on 2026-12-25.
+Pi's maintainers do not plan to change it
+([earendil-works/pi#11199](https://github.com/earendil-works/pi/issues/11199),
+closed as not planned).
+They name another way there:
+"Errors pi doesn't retry (quota,
+billing,
+auth) don't reach the router.
+For those,
+an extension can handle `agent_end` or `agent_before_settle` and call `pi.setModel()`."
+`agent_before_settle` may ask for one continuation of the run.
+Compare that way with the `streamSimple` chain before the plugin is built;
+neither has been tried here.
+
+### Proactive background refresh of standby accounts
+
+Rejected by Q32 in favor of lazy refresh:
+about 200 token rotations a day across eight accounts to save one round trip during a failure that is already waiting.
+
+### Warm-up inference requests
+
+Rejected outright;
+spends real allowance and is unresolved upstream.
+
+### Exclusive leases
+
+Rejected by Q35;
+strands capacity and wedges accounts when a lane crashes.
+
+### Quota-aware ordering
+
+Rejected by Q24;
+no data source exists on this route.
+
+### `pi.notify` plus footer status
+
+Rejected by Q43 in favor of the warn log alone.
+
+### A setting for the slot ceiling
+
+Rejected by Q46 in favor of a constant.
 
 ## Verification plan
 
@@ -705,31 +732,31 @@ The real agent directory is never a fixture.
 
 Probes and checks:
 
-- **Empty-slot probe.**
+- Empty-slot probe.
   Confirm with `pi --list-models` and the interactive picker that a registered slot with
   no credential offers no selectable models.
   If it does offer them,
   the fixed-slot decision needs revisiting.
-- **Interactive stderr probe.**
+- Interactive stderr probe.
   Run a temporary extension that logs one `warn` line at session start,
   inside a pseudo-terminal,
   and establish whether the line survives the TUI repaint.
   Report the result before relying on Q43's choice.
-- **Live login.**
+- Live login.
   First registration for slot two,
   then reauthorization reusing the saved issued `client_id`
   and `id_token_hint`,
   confirming in ChatGPT Settings that no second app registration appears.
-- **Live refresh race.**
+- Live refresh race.
   Two processes refresh the same slot concurrently against the real token endpoint,
   asserting exactly one rotated pair survives and no `refresh_token_reused` occurs.
-- **Live switch and chain.**
+- Live switch and chain.
   Manual selection of each slot,
   then a forced chain walk against the stub.
-- **Live revocation.**
+- Live revocation.
   Logout revokes at the `revocation_endpoint`,
   and a subsequent request with the old token fails.
-- **Stub server.**
+- Stub server.
   An offline OpenAI stub returning the documented error bodies and stream shapes,
   with positive controls proving the detector can show a difference:
   a plain 429 without the exhaustion code does not switch,
@@ -737,25 +764,25 @@ Probes and checks:
   the observed human message text does switch,
   and the raw `response.failed` code does switch.
   A detector that never fires on a case that must move is not evidence.
-- **Mid-stream exhaustion.**
+- Mid-stream exhaustion.
   The stub emits partial text and tool-call deltas,
   then fails;
   assert the partial output is discarded,
   no tool executes,
   and the retry lands on the next account.
-- **`model-retirement` interaction.**
+- `model-retirement` interaction.
   With that extension loaded,
   assert an account provider it wrapped or re-registered still fails over and still refreshes.
-- **`openai-fast` interaction.**
+- `openai-fast` interaction.
   Companions appear for occupied slots only,
   and a priority 400 marks that account not priority-capable.
-- **Guard tests.**
+- Guard tests.
   Each guard is committed,
   then removed,
   rebuilt,
   and run to prove the test fails without it,
   then restored.
-- **Branch coverage.**
+- Branch coverage.
   Every classification branch,
   both refresh paths,
   lease acquire and stale reclaim,
@@ -763,8 +790,8 @@ Probes and checks:
   login first-registration and reauthorization,
   revocation success and unconfirmed,
   and the all-accounts-spent diagnostic.
-- **Exhaustion coverage,
-  live.**
+- Exhaustion coverage,
+  live.
   Recorded as stub-proven and live-pending.
   Both accounts are Pro,
   Pro plans have no five-hour limit,

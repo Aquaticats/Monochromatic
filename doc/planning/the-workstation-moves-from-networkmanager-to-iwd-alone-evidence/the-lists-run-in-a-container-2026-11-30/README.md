@@ -14,10 +14,10 @@ a command list that could not be run again after the way back had fired,
 a hand undo that stopped iwd and then found no NetworkManager,
 and a reinstall that an orphan clean-up could break,
 plus the property behind all three:
-**after any list this page gives,
+after any list this page gives,
 started from any state the machine can be in and interrupted after any one of its commands,
 is there a network,
-or a state the page names from which a named list recovers?**
+or a state the page names from which a named list recovers?
 
 Every list the page gives was run,
 and each interruption point of the switch's list was run,
@@ -161,41 +161,48 @@ which is what keeps `libmm-glib` and `mobile-broadband-provider-info` required o
 Four things in it are fixtures,
 and no claim rests on them:
 
-- **The wireless device.**
-  The container has no radio.
-  A unit installs,
-  at every boot and before any unit of the design,
-  a dummy interface named `wlan0`,
-  a `phy80211` marker for it (a tmpfs over `/sys/class/net`,
-  because `/sys` cannot be written),
-  a carrier from `/etc/iwd-alone-fixtures/carrier`,
-  and a documentation-range default route on it when `/etc/iwd-alone-fixtures/route` says so.
-  Its address is `192.0.2.10/24` and its gateway `192.0.2.1`,
-  both from the documentation range.
-  So "the link is up" in a cell means this fake carrier and this fake route,
-  and "iwd brought the link" is never shown.
-- **The stand-in `nmcli`.**
-  The container has no NetworkManager connection to read,
-  so the mover is given a script that prints a made-up network name and a made-up passphrase,
-  in the shapes the real `nmcli` prints them.
-  The passphrase holds a leading space and two backslashes on purpose.
-  The shapes were read on this machine;
-  the values are invented and labelled so where they are defined.
-- **The container's own link.**
-  Its interface is `eth0`,
-  and a cell whose boot must be judged with no network at all takes it down
-  (`/etc/iwd-alone-fixtures/ethernet`).
-- **`/etc/resolv.conf`.**
-  `podman` bind-mounts that file,
-  so the switch's link step cannot replace it.
-  The fixture unit unmounts it at every boot and writes a plain file with the nameservers that answered at
-  that moment,
-  and the same bytes at `/run/systemd/resolve/stub-resolv.conf`,
-  which on this machine is what `systemd-resolved` writes and in the container has to be a fixture.
-  One consequence is visible in a cell's output:
-  `resolv.conf-is-link=no` after a boot,
-  because the fixture put a plain file back.
-  The switch's link step itself was exercised in every cell that ran the list (step 2 and step 11's test).
+### The wireless device
+
+The container has no radio.
+A unit installs,
+at every boot and before any unit of the design,
+a dummy interface named `wlan0`,
+a `phy80211` marker for it (a tmpfs over `/sys/class/net`,
+because `/sys` cannot be written),
+a carrier from `/etc/iwd-alone-fixtures/carrier`,
+and a documentation-range default route on it when `/etc/iwd-alone-fixtures/route` says so.
+Its address is `192.0.2.10/24` and its gateway `192.0.2.1`,
+both from the documentation range.
+So "the link is up" in a cell means this fake carrier and this fake route,
+and "iwd brought the link" is never shown.
+
+### The stand-in `nmcli`
+
+The container has no NetworkManager connection to read,
+so the mover is given a script that prints a made-up network name and a made-up passphrase,
+in the shapes the real `nmcli` prints them.
+The passphrase holds a leading space and two backslashes on purpose.
+The shapes were read on this machine;
+the values are invented and labelled so where they are defined.
+
+### The container's own link
+
+Its interface is `eth0`,
+and a cell whose boot must be judged with no network at all takes it down
+(`/etc/iwd-alone-fixtures/ethernet`).
+
+### `/etc/resolv.conf`
+
+`podman` bind-mounts that file,
+so the switch's link step cannot replace it.
+The fixture unit unmounts it at every boot and writes a plain file with the nameservers that answered at
+that moment,
+and the same bytes at `/run/systemd/resolve/stub-resolv.conf`,
+which on this machine is what `systemd-resolved` writes and in the container has to be a fixture.
+One consequence is visible in a cell's output:
+`resolv.conf-is-link=no` after a boot,
+because the fixture put a plain file back.
+The switch's link step itself was exercised in every cell that ran the list (step 2 and step 11's test).
 
 ## The cells, and how each ended
 
@@ -725,23 +732,23 @@ from the state the switch's own boot leaves:
 
 ## What these runs do not show
 
-- **iwd never runs.**
+- iwd never runs.
   The container has no radio,
   so no cell's ending rests on a wireless daemon starting.
   What the cells show is every list's own steps and every unit's own state.
-- **a real boot's clock.**
+- a real boot's clock.
   The container's boot does empty `/run` and does fire the guard's timer,
   which is what the interruption cells need,
   but `OnBootSec=30s` against a real initrd is not shown.
-- **a real association,
+- a real association,
   a real access point,
   a real passphrase,
-  and this card's driver.**
+  and this card's driver.
   Nothing here shows them.
-- **the gap between stopping iwd and NetworkManager claiming the radio.**
+- the gap between stopping iwd and NetworkManager claiming the radio.
   In the container iwd cannot run,
   so the gap is not measured.
-- **`pacman` as it runs on this machine.**
+- `pacman` as it runs on this machine.
   Same version,
   and not the same hooks:
   this machine has 78 hook files
@@ -758,13 +765,13 @@ from the state the switch's own boot leaves:
   is in "What the commands ask of the system's service manager" in the page.
   `DisableSandboxNetwork` is in the container's own `pacman.conf`,
   because an unprivileged container cannot make the network namespace those hooks ask for.
-- **a desktop notification.**
+- a desktop notification.
   A container of these cells has no logged-in session and no notification service,
   so the notification half of a refusal is shown by no cell;
   cell `c5-refusal-reaches-the-owner` shows the other half,
   in pacman's own output,
   and the notification is read from the script and from the CachyOS hook it copies.
-- **iwd running.**
+- iwd running.
   In every cell that builds state C,
   `iwd.service` is enabled and inactive,
   because the container has no radio and the daemon exits,

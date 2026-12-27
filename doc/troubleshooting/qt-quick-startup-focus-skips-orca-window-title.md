@@ -10,8 +10,7 @@ The failure is intermittent with the session's former first-focus delay
 (`package/nested-wayland-session/cli/src/focus.rs`,
 `INITIAL_FOCUS_DELAY`,
 100 ms;
-on 2026-12-22 it was replaced by the accessibility readiness wait
-`WINDOW_READINESS_BOUND` and `schedule_mapped_focus`,
+on 2026-12-22 it was replaced by the accessibility readiness wait `WINDOW_READINESS_BOUND` and `schedule_mapped_focus`,
 and the measurements below were taken with the former constant):
 12 of 13 fresh runs on 2026-12-22 announced `Qt Browser Picker` and then `Firefox button`,
 and one run (Orca debug log timestamps `06:02:47`,
@@ -263,8 +262,7 @@ The harness must poll or retry the speech read until the window's startup speech
 Working catalog:
 12 of 13 fresh runs with the 100 ms focus delay announced both `Qt%20Browser%20Picker`
 and `Firefox%20button`;
-the Orca debug log contains `SPEECH OUTPUT: 'Qt Browser Picker'` followed by
-`SPEECH OUTPUT: 'Firefox button'`.
+the Orca debug log contains `SPEECH OUTPUT: 'Qt Browser Picker'` followed by `SPEECH OUTPUT: 'Firefox button'`.
 
 Failing catalog:
 1 of 13 fresh runs announced `Firefox%20button` without the title.
@@ -282,8 +280,7 @@ Prototype harness:
 `src/orca/scripts/default.py` with stubbed AT-SPI objects and replayed the failing event order.
 Before the candidate patch it printed `spoken=['button']` and exited 1;
 after the candidate patch it printed `spoken=['window title', 'button']` and exited 0.
-The same pre-patch and post-patch result was checked against Orca main at
-`ed64ae987ba0959b41dbd138d856f332a9ce1d47`.
+The same pre-patch and post-patch result was checked against Orca main at `ed64ae987ba0959b41dbd138d856f332a9ce1d47`.
 The patched Orca was not run in a real session because the session sandbox binds `/usr` read-only.
 
 ## Verified workarounds
@@ -358,8 +355,7 @@ and that trust or blocklist systems can affect the poster's account.
 - `.out-of-scope/` was checked on 2026-12-22;
   it has no Orca,
   Qt or AT-SPI exemption.
-- GitLab project `GNOME/orca` searches on 2026-12-22 at main
-  `ed64ae987ba0959b41dbd138d856f332a9ce1d47`:
+- GitLab project `GNOME/orca` searches on 2026-12-22 at main `ed64ae987ba0959b41dbd138d856f332a9ce1d47`:
   - issues `search=window title`,
     `state=all`,
     `scope=all`:
@@ -394,48 +390,45 @@ and that trust or blocklist systems can affect the poster's account.
     4 results,
     none at these functions.
 - GitHub mirror `GNOME/orca` has issues disabled;
-  `gh search issues --repo GNOME/orca` and `gh search prs --repo GNOME/orca`
-  returned no results on 2026-12-22.
+  `gh search issues --repo GNOME/orca` and `gh search prs --repo GNOME/orca` returned no results on 2026-12-22.
 - The same focused-before-activate code pattern is still present on
-  Orca main `ed64ae987ba0959b41dbd138d856f332a9ce1d47`
-  at
+  Orca main `ed64ae987ba0959b41dbd138d856f332a9ce1d47` at
   [`src/orca/scripts/default.py`](https://github.com/GNOME/orca/blob/ed64ae987ba0959b41dbd138d856f332a9ce1d47/src/orca/scripts/default.py#L827-L856),
   and the prototype harness fails there before the candidate patch.
 
 ### Six constraints
 
-1. **Is it upstream's fault?**
+1. Is it upstream's fault?
    Yes.
    Qt emits focused before window activation for the startup-focus button,
    and Orca's queue loses the title when it dequeues focused first.
    The session only delays keyboard focus and sends ordinary Wayland activation and keyboard focus.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes.
    The candidate patch in `_on_focused_changed` changes only Orca's default script
    and makes the prototype harness pass on 51.2 and on current main.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Yes.
    Orca supports Qt 6 through its
    [`Qt` toolkit script](https://github.com/GNOME/orca/blob/41ae4a5434841b5495bb695e2472029c8c2d19a5/src/orca/scripts/toolkits/Qt/script.py#L58-L90)
    and announces window titles.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    Yes,
    with process.
    [`CONTRIBUTING.md`](https://github.com/GNOME/orca/blob/41ae4a5434841b5495bb695e2472029c8c2d19a5/CONTRIBUTING.md#L33-L58)
    asks for an issue first for non-trivial changes and for an integration test,
    and states no ban on AI-assisted reports;
    no issue form or separate AI policy was found in the repository tree.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    Plausibly.
    No matching open issue,
    no documented won't-fix and no assignee work on the path were found;
    the queue and focus code is actively maintained.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+6. Have we prototyped a minimal fix compatible with their architecture?
    Yes.
    The patch above sits in the existing default script focus path,
    was applied in a disposable clone at `41ae4a543`,
-   and moved the prototype harness from `spoken=['button']` to
-   `spoken=['window title', 'button']`.
+   and moved the prototype harness from `spoken=['button']` to `spoken=['window title', 'button']`.
    Real-session verification of the patched Orca remains unrun because
    the session sandbox mounts only the host `/usr` read-only.
 

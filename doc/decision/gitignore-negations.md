@@ -143,13 +143,13 @@ Rejected alternatives:
 
 Three coupled changes:
 
-- **The baseline ships inside the binary.**
+- The baseline ships inside the binary.
   `mise.port-betterleaks.ts` regenerates the betterleaks-ported baseline
   into `package/forbidden-strings/cli/` instead of the repo root;
   `lib.rs` embeds it via `include_str!` and exports it as a public constant,
   so the crates.io binary carries it and `package/forbidden-strings/core.bench` consumes the constant
   instead of an `include_str!` with a fragile `../../../../` path.
-- **The baseline is pure opt-in.**
+- The baseline is pure opt-in.
   A new flag activates it;
   resolution without any rules file still errors.
   Rationale:
@@ -159,7 +159,7 @@ Three coupled changes:
   (`--rules`,
    then `FORBIDDEN_STRINGS_RULES`,
    then `./forbidden-strings.local.txt`) is untouched.
-- **The repo stops materializing rules at the root.**
+- The repo stops materializing rules at the root.
   file-enforcer concatenates only `forbidden-strings.append.txt`
   and `forbidden-strings.append.local.txt` into a file under an already-ignored scratch directory
   (proposal:

@@ -1,6 +1,6 @@
 # Music player: a song that never answers in the running player (2026-12-26)
 
-**Written by Claude.**
+This is **written by Claude**.
 Trial of the release build of `fix/music-player-desktop-app-a-song-that-never-answers-does-not-hold-the-player`
 at commit `671863576d214b3af8a9689774c16299ed8cf28c` on a rented n2-standard-8 machine in northamerica-northeast2.
 The player ran headless in `monochromatic-nested-wayland-session` 0.7.1 (1000 by 800,
@@ -26,7 +26,7 @@ which is named where it matters.
 ## What was seen
 
 - **(a) a song plays,
-  click the hung song.**
+  click the hung song**.
   Window 1012 ms after start;
   click on 01-before emitted `now-playing` after 21 ms and position after 356 ms.
   A click on 02-hung while 01-before played showed the notice after 2008 ms:
@@ -38,7 +38,7 @@ which is named where it matters.
   A click on 03-other then emitted `now-playing` after 21 ms and position 0.2 s after 361 ms.
   The driver's FUSE event wait matched no line (a script fault),
   but the 2008 ms notice and the log's wait agree that the read never answered.
-- **(b) the song before the hung one plays to its end.**
+- **(b) the song before the hung one plays to its end**.
   Click on 01-before emitted `now-playing` after 22 ms.
   The sink recording has sound from 0.25 s to 3.25 s after the click (3.0 s,
   amplitude 9,000) and silence after it.
@@ -49,13 +49,13 @@ which is named where it matters.
   For the ten seconds after the end no further `ui_state` line appeared:
   the deck stayed on 01-before and the window showed the notice.
 - **(c) the read answers again after a minute;
-  Play opens the song.**
+  Play opens the song**.
   Click on 02-hung showed the notice after 2016 ms;
   Pause emitted `"playing":false` after 10 ms.
   After 60 s with the read hung,
   removing the control file did not open the song by itself (`now-playing` did not come).
   Space (Play) then emitted `now-playing` with `current_index` 1 after 11 ms and position 0.2 s after 279 ms.
-- **(d) the hung song is the last start place.**
+- **(d) the hung song is the last start place**.
   A saved place was made by opening the Music folder (a symlink to the FUSE mount) with no argument,
   playing 02-hung and closing:
   the session held `source_root` `/var/tmp/trial/home/d/Music`,
@@ -70,7 +70,7 @@ which is named where it matters.
   its position advanced and the decoder reached its end 2.97 s later.
   Restore's own read of 02-hung was not matched by the script's FUSE event wait.
 - **(e) while a song hangs,
-  the window is closed.**
+  the window is closed**.
   Window 1011 ms;
   click on 02-hung showed the notice after 2.0 s.
   Closing the window removed the toplevel at 07:20:20.916 and stopped the worker threads at 07:20:20.93,
@@ -81,7 +81,7 @@ which is named where it matters.
   the kernel,
   not the player.
 - **(f) the whole folder hangs,
-  every call.**
+  every call**.
   Same saved place as (d) (`source_root` `/var/tmp/trial/home/f/Music`,
   same track hash and 4.55 s),
   then `all_hang` before the restart.

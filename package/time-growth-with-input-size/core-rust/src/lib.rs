@@ -331,8 +331,7 @@ fn thread_processor_time() -> Duration {
 /// Why:
 ///     Only the call is between the two readings:
 ///     the input is built by the caller beforehand.
-///     The clock is passed in so a test can feed scripted times
-///     instead of reading the thread's processor clock.
+///     The clock is passed in so a test can feed scripted times instead of reading the thread's processor clock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

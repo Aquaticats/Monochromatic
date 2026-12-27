@@ -31,7 +31,7 @@ gh issue list --repo rolldown/rolldown --state open --assignee shulaoda --limit 
 gh search prs --repo rolldown/rolldown --author shulaoda --created '>=2026-07-01' --limit 100
 ```
 
-**Evidence limit:**
+Evidence limit:
 GitHub cannot show private planning,
 unpushed branches,
 or how a company allocates employee hours.

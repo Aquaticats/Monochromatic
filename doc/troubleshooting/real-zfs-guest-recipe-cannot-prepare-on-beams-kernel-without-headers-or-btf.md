@@ -417,8 +417,7 @@ What is done:
 the recipe's `prepare` now follows the verified workaround in
 `package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts`,
 through `prepare-the-ubuntu-guest-install.ts`,
-`prepare-the-ubuntu-guest-build.ts` and
-`expose-the-zfs-device-to-the-delegated-account.ts`,
+`prepare-the-ubuntu-guest-build.ts` and `expose-the-zfs-device-to-the-delegated-account.ts`,
 and shares the kernel.org download and preparation lines with the btrfs rented-machine preparation
 (`package/git-policy/cli/bin/linux-kernel-source-modules-for-a-running-release.ts`).
 The preparation installs `bc`,
@@ -448,8 +447,7 @@ The root suite's log carried
 `MEASUREMENT gate-header declared=24 reported=24 oldest=24 layout=32`,
 `layout zfs_cmd bytes=13744 ... source=/sys/kernel/btf/zfs`
 and `MEASUREMENT guest kernel=6.18.64 module=2.4.4-1`.
-The first run on that machine showed the delegated suite failing with
-`Permission denied` on `/dev/zfs`,
+The first run on that machine showed the delegated suite failing with `Permission denied` on `/dev/zfs`,
 because Beam's image runs no udev daemon while the module loads and the device kept mode `0600`;
 the recipe now sets the mode `0666` the OpenZFS udev rule sets.
 The guest was destroyed through the recipe's `destroy` step,

@@ -164,6 +164,22 @@ export function menuHasRing(state: UiState,): boolean {
 }
 
 /**
+ Condition: the track menu is open with its first row highlighted, as the keyboard opens it.
+
+ @param state - a state of the app
+
+ @returns whether the menu is open and its ring is on the first row
+
+ @example
+ ```ts
+ menuHasFirstRow(state,);
+ ```
+ */
+export function menuHasFirstRow(state: UiState,): boolean {
+  return state.menu_open && (state.menu_ring === 0);
+}
+
+/**
  Condition: the app shows the player page.
  
  @param state - a state of the app

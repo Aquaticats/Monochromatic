@@ -2,8 +2,7 @@
 //!
 //! Orca 51 stores its settings in GSettings.
 //!  With `GSETTINGS_BACKEND=keyfile`,
-//!  GLib reads and writes one INI-style file under
-//!  `$XDG_CONFIG_HOME/glib-2.0/settings/keyfile`,
+//!  GLib reads and writes one INI-style file under `$XDG_CONFIG_HOME/glib-2.0/settings/keyfile`,
 //!  so the session gives Orca an empty temporary home with its own keyfile there.
 //! The session writes defaults with sound and braille off,
 //!  then appends a caller-supplied GLib keyfile whose keys override those defaults.

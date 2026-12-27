@@ -51,11 +51,17 @@
 //! - `saved_merge_made_again_record.rs`:
 //!   what becomes of the record after an attempt,
 //!   and who is told.
+//! - `saved_merge_made_again_try_again.rs`:
+//!   one saved merge whose target moved,
+//!   made again from the typed name or left alone with its reason.
 //! - `saved_merges_made_again_on_a_moved_target.rs`:
 //!   a saved merge whose target moved,
 //!   made again before recovery reads its record.
 //! - `merge_isolation_round_waiting_for_a_forwarded_command.rs`:
 //!   the wait for an open merge before a command this wrapper forwards to native Git.
+//! - `merge_isolation_round_the_two_commits_and_the_editor.rs`:
+//!   the two commits,
+//!   the settings and the editor choice of one round.
 //! - `merge_isolation_round.rs`:
 //!   one round of an isolated merge:
 //!   the branch as it is now,
@@ -98,11 +104,19 @@ pub(crate) mod saved_merge_made_again_commit;
 /// What becomes of the record of a saved merge after an attempt.
 pub(crate) mod saved_merge_made_again_record;
 
+/// One saved merge whose target moved,
+/// made again from the typed name or left alone with its reason.
+pub(crate) mod saved_merge_made_again_try_again;
+
 /// The checks that run on a merge tree after the version rises rewrite it.
 pub mod merge_isolation_round_tree_checks_after_the_rises;
 
 /// The wait for an open merge before a command this wrapper forwards to native Git.
 pub mod merge_isolation_round_waiting_for_a_forwarded_command;
+
+/// The two commits,
+/// the settings and the editor choice of one round.
+pub(crate) mod merge_isolation_round_the_two_commits_and_the_editor;
 
 /// One round of an isolated merge:
 /// the branch as it is now,

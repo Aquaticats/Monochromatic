@@ -21,7 +21,7 @@ by requiring explicit parentheses at operator boundaries.
 
 ### Comment layout
 
-- **require-asterisk-prefix**:
+- require-asterisk-prefix:
    requires one explicit `"always"` or `"never"` option and applies it to every body line of every TSDoc block,
   including blank lines.
   `always` requires canonical `*` prefixes;
@@ -34,7 +34,7 @@ by requiring explicit parentheses at operator boundaries.
 
 All per-line rules are auto-fixable via `oxlint --fix`.
 
-- **param-per-line**:
+- param-per-line:
    each function parameter on its own line.
   Covers `FunctionDeclaration`,
    `FunctionExpression`,
@@ -47,27 +47,27 @@ All per-line rules are auto-fixable via `oxlint --fix`.
    `TSConstructSignatureDeclaration`,
   `TSConstructorType`,
    `TSEmptyBodyFunctionExpression`.
-- **argument-per-line**:
+- argument-per-line:
    each function call argument on its own line (`CallExpression`,
    `NewExpression`)
-- **array-element-per-line**:
+- array-element-per-line:
    each array literal element on its own line
-- **object-property-per-line**:
+- object-property-per-line:
    each object literal property on its own line
-- **import-per-line**:
+- import-per-line:
    each named import specifier on its own line
-- **export-per-line**:
+- export-per-line:
    each named export specifier on its own line
-- **type-property-per-line**:
+- type-property-per-line:
    each type literal or interface member on its own line
-- **tuple-per-line**:
+- tuple-per-line:
    each tuple type element on its own line
-- **destructure-per-line**:
+- destructure-per-line:
    each destructured property on its own line
 
 ### Statement boundaries
 
-- **block-body-newline**:
+- block-body-newline:
    require every non-empty brace-delimited body to put its
   first token or comment on a line after `{` and its closing `}` on a line after the final token or comment.
   Covers `BlockStatement` bodies from functions,
@@ -95,13 +95,13 @@ All per-line rules are auto-fixable via `oxlint --fix`.
    or spacing between `}` and `else`,
    `catch`,
    or `finally`.
-- **one-var-declaration-per-line**:
+- one-var-declaration-per-line:
    each declarator in a `var`/`let`/`const`/`using` declaration on its own line.
   Operates in `'always'` mode:
    every multi-declarator declaration is flagged regardless of whether declarators have initializers.
   Auto-fixable;
    fix is suppressed if a comment lives between declarators (preserves the comment).
-- **max-statements-per-line**:
+- max-statements-per-line:
    at most one statement per source line.
   Single-child container parents (`if`/`while`/`for`/`labeled`/`export-default`/`export-named`)
   exempt their inner statement,
@@ -110,7 +110,7 @@ All per-line rules are auto-fixable via `oxlint --fix`.
    so `if (a) foo(); else bar();` flags `bar()`.
   Auto-fixable;
    fix is suppressed if a comment lives between statements (preserves the comment).
-- **semi**:
+- semi:
    require semicolons at the end of statement-like declarations and expressions.
   Mirrors `@stylistic/semi` in its default `"always"` mode only.
   The rule has no options:
@@ -121,7 +121,7 @@ All per-line rules are auto-fixable via `oxlint --fix`.
 
 ### List boundaries
 
-- **comma-dangle**:
+- comma-dangle:
    require trailing commas in supported comma-delimited lists.
   Mirrors `@stylistic/comma-dangle` in plain `"always"` mode only.
   The rule has no options:
@@ -150,7 +150,7 @@ All per-line rules are auto-fixable via `oxlint --fix`.
 
 ### Expression structure
 
-- **no-mixed-operators**:
+- no-mixed-operators:
    require parentheses around nested binary or logical expressions
   whose operator differs from the parent.
   Same-operator chains (`a + b + c`,
@@ -165,7 +165,7 @@ All per-line rules are auto-fixable via `oxlint --fix`.
   Parenthesizing the literal is the accepted existence-check idiom and is compatible with
    `unicorn/consistent-existence-index-check`.
   The autofix wraps each offending nested operand while preserving the AST's existing grouping.
-- **chain-per-line**:
+- chain-per-line:
    require one chain segment per source line for binary,
    logical,
   member,
@@ -240,7 +240,7 @@ All per-line rules are auto-fixable via `oxlint --fix`.
    so a caller should run `--fix` until the file stops changing;
   `no-mixed-operators` also parenthesizes same-precedence mixed-operator runs such as `a + b - c`,
    so in the combined config that case becomes `(a + b) - c` rather than a flattened chain.
-- **invocation-depth-per-line**:
+- invocation-depth-per-line:
    allow at most two nested invocation heads on one source line.
   The message is `No more than two nested invocations may start on one line; split the operand onto its own line.`
   A counted invocation is a `CallExpression` (including optional calls),
@@ -302,24 +302,24 @@ TypeScript source is available at the `/ts` subpath (`/ts/*` for individual file
 
 ## Design decisions
 
-**Union/intersection types excluded**:
+Union/intersection types excluded:
 a `union-per-line` rule was prototyped but dropped.
 Inline type assertions like `Span & Record<string, unknown>` and `T | null | undefined`
 generated too much noise to be worth enforcing.
 
-**Blank-line rules excluded**:
+Blank-line rules excluded:
 `lines-between-*`,
 `lines-around-*`,
 and `padding-line-between-*` rules are intentionally out of scope.
 Vertical whitespace stays with dprint plus local judgment;
 this plugin enforces item boundaries and expression structure only.
 
-**Minimum 2 items for per-line rules**:
+Minimum 2 items for per-line rules:
 single-item constructs are never flagged by per-line rules.
 An array with one element or a function with one parameter stays on one line.
 `comma-dangle` is separate and still requires a trailing comma for a supported single-item list.
 
-**Shared per-line implementation**:
+Shared per-line implementation:
 per-line rules delegate to `checkItemsPerLine` in the utility layer.
 Each per-line visitor only extracts the relevant container and items from the AST,
 keeping those rule files minimal.

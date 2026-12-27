@@ -4,8 +4,7 @@
 //! a grandchild the worker starts both end after the worker exits normally and
 //! after it is killed from outside.
 //! Why:
-//! The owner chose that the worker creates the job object and assigns itself before
-//! starting children;
+//! The owner chose that the worker creates the job object and assigns itself before starting children;
 //! only real processes on Windows show both endings clean up.
 
 mod worker_job_object_fixtures;

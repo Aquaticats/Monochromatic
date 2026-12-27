@@ -34,8 +34,7 @@ use crate::fake_environment_tests::{
     run_words,
 };
 /// What:
-///     `wfwc_rule_core::{ Action, Expiry, ResolvedWord, Rule, Target, WindowsPath }`
-///     are a decision with its parts,
+///     `wfwc_rule_core::{ Action, Expiry, ResolvedWord, Rule, Target, WindowsPath }` are a decision with its parts,
 ///     and what a typed name was found to mean.
 /// Why:
 ///     The lists that end with a question need something to show.

@@ -35,7 +35,7 @@ SnitchBox".
 
 ## What decides the update question
 
-- **Asking again after each update is the wrong answer.**
+- Asking again after each update is the wrong answer.
   GlassWire does it,
   and its forum has [years of complaints][gw-forum]:
   Drive stops syncing,
@@ -68,8 +68,8 @@ the new version is refused.
 
 ## What the screens do well
 
-- **LuLu and Little Snitch:
-  one sentence and two answers.**
+- LuLu and Little Snitch:
+  one sentence and two answers.
   "Safari is connecting to configuration.apple.com",
   then Block or Allow.
   Everything else is folded away under details.
@@ -77,8 +77,8 @@ the new version is refused.
   the same sentence**,
   "curl is connecting to www.opensnitch.io on TCP port 443",
   with the path right below the name.
-- **TinyWall:
-  no pop-ups at all.**
+- TinyWall:
+  no pop-ups at all.
   People notice when something does not work,
   then allow just that.
   Its author calls the alternative "[security fatigue][tw-features]":
@@ -119,7 +119,7 @@ the new version is refused.
 
 The owner requires "interactive popup/notification like OpenSnitch".
 
-- **Windows Firewall Notifier is the closest relative**:
+- Windows Firewall Notifier is the closest relative:
   Windows' own firewall,
   the refusal log,
   and a pop-up.

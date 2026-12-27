@@ -18,8 +18,7 @@ On this repository's monorepo configuration,
 mise takes seconds of processor time on every task run and task-list call,
 without printing an error or a warning about task loading.
 With mise `2026.12.8` installed at `/usr/bin/mise`,
-`mise run //package/container-limit/core:lint:types` took 7.70 to 10.07 seconds of processor time
-over four runs,
+`mise run //package/container-limit/core:lint:types` took 7.70 to 10.07 seconds of processor time over four runs,
 and `mise tasks --all --hidden --json` took 2.37 to 2.99 seconds.
 The newest release,
 mise `2026.12.10` from its official Linux binary,
@@ -27,8 +26,7 @@ took 7.40 to 9.30 seconds
 and 2.45 to 2.87 seconds on the same repository and commands.
 A build from the default branch at commit `98625e9` took 9.60 to 11.23 seconds on the task run.
 
-`MISE_TIMINGS=2` on the installed `2026.12.8` shows one task run doing four full task loads
-of all 3,312 definitions:
+`MISE_TIMINGS=2` on the installed `2026.12.8` shows one task run doing four full task loads of all 3,312 definitions:
 
 ```text
 [TIME] 1 mise::config::load_all_tasks 3312 1.01s 2.26s
@@ -38,8 +36,7 @@ of all 3,312 definitions:
 ```
 
 The slower load is a symptom of the work inside each load,
-which grows with the square of the
-number of `[monorepo].config_roots` entries.
+which grows with the square of the number of `[monorepo].config_roots` entries.
 The repeated loads are a second,
 independent defect driven by the names of root tasks.
 
@@ -103,8 +100,7 @@ before it checks whether there are any `[monorepo].task_defaults` to attach
     })
 ```
 
-The project-template pass calls `collect_task_definitions` for each project and takes only
-`.templates`,
+The project-template pass calls `collect_task_definitions` for each project and takes only `.templates`,
 discarding `.workspace_defaults` ([`with_project_templates`, lines 7636 to 7666][v12-8-templates]):
 
 ```rust
@@ -126,10 +122,8 @@ discarding `.workspace_defaults` ([`with_project_templates`, lines 7636 to 7666]
 
 `expand_config_root_dirs` globs the pattern and canonicalizes each matching directory,
 then `collect_task_definitions` desymlinks each result.
-This repository's root `mise.toml` declares `config_roots = ["package/*/*"]` and has no
-`[monorepo].task_defaults`,
-so every one of the 253 project loads repeats the expansion of all
-253 roots and then throws the result away.
+This repository's root `mise.toml` declares `config_roots = ["package/*/*"]` and has no `[monorepo].task_defaults`,
+so every one of the 253 project loads repeats the expansion of all 253 roots and then throws the result away.
 That is the quadratic term.
 `with_project_templates` also calls the same function for the override configs,
 and `resolve_template_for_late_task` only needs templates yet calls it too
@@ -143,9 +137,7 @@ at [`collect_task_definitions`, lines 6388 to 6409][v12-10-collect],
 and [`with_project_templates`, lines 7811 to 7841][v12-10-templates].
 The default branch at commit `98625e966ffb0bb57fa24cf581ce4d7a2f359c88`,
 after pull request 16981 split `config/mod.rs` into modules,
-has the same calls in
-[`src/config/tasks/definitions.rs`, lines 42 to 63][def-collect] and
-[`66 to 102`][def-defaults],
+has the same calls in [`src/config/tasks/definitions.rs`, lines 42 to 63][def-collect] and [`66 to 102`][def-defaults],
 and in [`src/config/tasks/mod.rs`, lines 693 to 723][def-templates]:
 
 ```rust
@@ -192,8 +184,7 @@ pub fn extract_monorepo_path(name: &str) -> Option<String> {
 
 The `TaskLoadContext` pattern parser already treats `//:task` as no hint
 ([`extract_path_hint`, lines 156 to 161][def-path-hint]),
-but both dependency-resolution paths call `extract_monorepo_path` directly
-without dropping an empty result.
+but both dependency-resolution paths call `extract_monorepo_path` directly without dropping an empty result.
 One is [`Task::resolve_depends`, lines 2283 to 2295][def-task-resolve]:
 
 ```rust
@@ -258,11 +249,9 @@ The other is [`resolve_depends` in `src/task/task_list.rs`, lines 766 to 777][de
 so `subdir_path.starts_with(hint_path)` is true for
 every project as soon as one loaded task map contains any root task.
 All 71 root tasks in this repository have such names,
-so every dependency lookup loads every
-project again.
+so every dependency lookup loads every project again.
 This is the second and independent cause behind the four full loads shown in the symptom.
-A fixture with one root task and seven tasks in total loads all seven tasks four times under
-`2026.12.8`,
+A fixture with one root task and seven tasks in total loads all seven tasks four times under `2026.12.8`,
 and three more times after the initial four-task load with only the first fix,
 against one four-task load after both fixes (see Verification).
 
@@ -285,13 +274,11 @@ Tested on 2026-12-16 and 2026-12-17:
   whose binary says `2026.12.10 linux-x64 (2026-12-16)`,
   matching tag `v2026.12.10` at commit `f14c5773159f1c1e4ad552b967f870cc0b3c5c6e`.
 - Default branch clone:
-  `https://github.com/jdx/mise.git` at commit
-  `98625e966ffb0bb57fa24cf581ce4d7a2f359c88`,
+  `https://github.com/jdx/mise.git` at commit `98625e966ffb0bb57fa24cf581ce4d7a2f359c88`,
   built with `cargo build --release --locked --bin mise`.
 - Repository under test:
   this worktree at commit `3dc48f7309d`,
-  with 253 package configuration
-  files and 3,312 task definitions (71 root tasks and 3,241 package tasks).
+  with 253 package configuration files and 3,312 task definitions (71 root tasks and 3,241 package tasks).
   The planning branch record's 254 files and 3,319 tasks came from an older tree;
   `package/rolldown-plugin/import-attributes/mise.toml` is absent from `main` now.
 
@@ -304,8 +291,7 @@ under `systemd-run --user --scope --slice=agent-work.slice` with a `CPUQuota` of
 and `IOWeight=1`.
 The host was busy as found and had four processors.
 No synthetic load was added,
-and wall time is reported only as context because host scheduling
-swung it widely.
+and wall time is reported only as context because host scheduling swung it widely.
 
 ### Measurements
 
@@ -403,8 +389,7 @@ so it is included in the prototype.
 
 ### Task definitions unchanged
 
-Comparing `mise tasks --all --hidden --json` after removing each task's `history` field
-with an object-deep comparison:
+Comparing `mise tasks --all --hidden --json` after removing each task's `history` field with an object-deep comparison:
 
 - Default branch baseline against mended prototype:
   3,312 names in both,
@@ -539,8 +524,7 @@ The checks run against the prototype were:
   0 failed.
 - The new `config::tasks::tests::test_with_project_templates_keeps_project_templates`:
   passed.
-- E2E tests run through `./e2e/run_all_tests` with `MISE_E2E_BIN` pointing at the mended
-  prototype:
+- E2E tests run through `./e2e/run_all_tests` with `MISE_E2E_BIN` pointing at the mended prototype:
   `tasks/test_task_monorepo_project_template`,
   `tasks/test_task_monorepo_config_roots`,
   `tasks/test_task_monorepo_dependencies`,
@@ -564,10 +548,8 @@ with the empty-hint skip temporarily removed from `should_load_subdir`,
 Both were restored after the red run;
 the diff is committed in the prototype clone as `11d3a1f`,
 and nothing was pushed.
-The test-tree fixtures also use a unit-test config filename
-override:
-the upstream unit-test harness sets `MISE_OVERRIDE_CONFIG_FILENAMES` to
-`.test.mise.toml`,
+The test-tree fixtures also use a unit-test config filename override:
+the upstream unit-test harness sets `MISE_OVERRIDE_CONFIG_FILENAMES` to `.test.mise.toml`,
 so the new unit test names its project config `.test.mise.toml`.
 
 ## Verified workarounds
@@ -595,8 +577,7 @@ task.monorepo_exclude_dirs = [
 ]
 ```
 
-The branch's `doc/planning/mise-run-processor-time.md` records the four-run alternating
-measurements:
+The branch's `doc/planning/mise-run-processor-time.md` records the four-run alternating measurements:
 `mise tasks --all --hidden --json` processor time 2.494 to 2.713 seconds before
 and 0.653 to 0.710 seconds after,
 and `mise run //package/container-limit/core:lint:types` 7.072 to 9.257 seconds before and
@@ -606,14 +587,11 @@ with identical 3,319 definitions on that tree.
 Tradeoffs:
 mise prints a deprecation warning for automatic monorepo discovery on every invocation;
 automatic discovery is deprecated and may be removed in a future release;
-discovery becomes a
-depth-three filesystem walk,
-so a future top-level config directory is discovered unless its name
-is excluded;
+discovery becomes a depth-three filesystem walk,
+so a future top-level config directory is discovered unless its name is excluded;
 the walk uses the WalkDir branch because mise `2026.12.8` checks
 `task.monorepo_exclude_dirs` after descending in its gitignore branch;
-and the second cause still
-performs the repeated loads,
+and the second cause still performs the repeated loads,
 leaving about 2 seconds of processor time per task run.
 
 Note added 2026-12-16T23:02:53-05:00:
@@ -631,8 +609,7 @@ The minimal upstream fix is recorded in the companion file
 generated against default branch commit `98625e9`.
 It extracts `collect_task_templates` and uses it where only templates are wanted
 (`with_project_templates` and `resolve_template_for_late_task`),
-returns `None` from `workspace_task_defaults` before expanding roots when `[monorepo].task_defaults`
-is empty,
+returns `None` from `workspace_task_defaults` before expanding roots when `[monorepo].task_defaults` is empty,
 and ignores empty path hints in both dependency-resolution paths and in `should_load_subdir`,
 with a unit test for the empty hint.
 No task definition,
@@ -643,8 +620,7 @@ the mended prototype passes the checks in Verification and keeps all definitions
 Tradeoff:
 it is a source patch for mise,
 not a released binary,
-and the same functions must be
-patched in `src/config/mod.rs` for a `2026.12.8` or `2026.12.10` release line.
+and the same functions must be patched in `src/config/mod.rs` for a `2026.12.8` or `2026.12.10` release line.
 The second fix alone would be as small as the first but would not remove the quadratic expansion;
 the first fix alone leaves the repeated full loads.
 
@@ -659,16 +635,12 @@ the first fix alone leaves the repeated full loads.
   which uses `Some("")` to build `//:alias` entries
   ([`build_task_ref_map`, lines 4536 to 4544][def-alias-map]).
   The empty hint is a path-hint defect at the `resolve_depends` callers,
-  not a defect in
-  `extract_monorepo_path`.
+  not a defect in `extract_monorepo_path`.
 - Only skipping the root expansion when `[monorepo].task_defaults` is empty fixes this
-  repository's measured cost but leaves the quadratic cost in a monorepo that uses
-  `[monorepo].task_defaults`,
-  because `with_project_templates` still calls
-  `collect_task_definitions` for every project.
+  repository's measured cost but leaves the quadratic cost in a monorepo that uses `[monorepo].task_defaults`,
+  because `with_project_templates` still calls `collect_task_definitions` for every project.
   The fixture uses both `task_defaults` and project templates,
-  so the prototype splits the
-  template collection instead.
+  so the prototype splits the template collection instead.
 - `TaskLoadContext::extract_path_hint` already drops `//:task`;
   its parser is not the place
   where the empty hint enters.
@@ -677,55 +649,42 @@ the first fix alone leaves the repeated full loads.
 
 Date of the audit:
 2026-12-17 (UTC),
-against `jdx/mise` default branch commit
-`98625e966ffb0bb57fa24cf581ce4d7a2f359c88`,
-release `v2026.12.10` at
-`f14c5773159f1c1e4ad552b967f870cc0b3c5c6e`,
-and tag `v2026.12.8` at
-`9e8c0717278007d8cb2a727d0b4813961c9d94f0`.
+against `jdx/mise` default branch commit `98625e966ffb0bb57fa24cf581ce4d7a2f359c88`,
+release `v2026.12.10` at `f14c5773159f1c1e4ad552b967f870cc0b3c5c6e`,
+and tag `v2026.12.8` at `9e8c0717278007d8cb2a727d0b4813961c9d94f0`.
 The `.out-of-scope/` inventory in this repository has no Mise exemption matching this behavior.
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    Yes.
    This is behavior,
    not wording:
-   the source expands every config root for every project and
-   lets an empty path hint match every subdirectory,
-   reproduced in both releases and on the
-   default branch.
+   the source expands every config root for every project and lets an empty path hint match every subdirectory,
+   reproduced in both releases and on the default branch.
    It is not a consumer configuration error.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes.
    The prototype is a small,
    localized change in the task-definition and path-hint code;
    no architectural or algebraic limitation blocks it.
-   The config split in pull request 16981
-   moved the same code into modules without changing the fix.
-3. **Are they supporting this use case?**
+   The config split in pull request 16981 moved the same code into modules without changing the fix.
+3. Are they supporting this use case?
    Yes.
-   The docs [support `config_roots`][docs-monorepo] and
-   [root task defaults][docs-workspace-defaults] and
+   The docs [support `config_roots`][docs-monorepo] and [root task defaults][docs-workspace-defaults] and
    [project task templates][docs-templates];
-   this repository uses `config_roots` and
-   `[task_templates]` in normal use,
-   and the fixture uses both `task_defaults` and project
-   templates.
-4. **Would the repo welcome our contribution?**
+   this repository uses `config_roots` and `[task_templates]` in normal use,
+   and the fixture uses both `task_defaults` and project templates.
+4. Would the repo welcome our contribution?
    The issue path is allowed;
-   the pull request path
-   is not.
+   the pull request path is not.
    [`CONTRIBUTING.md`][contrib] and [`docs/contributing.md`][docs-contrib] say mise does
    not accept pull requests from external contributors,
    ask for bugs in Issues,
-   and close reports
-   found only by reading source or agent search.
-   AI assistance is explicitly allowed when the
-   report is reviewed and ends with their disclosure line.
+   and close reports found only by reading source or agent search.
+   AI assistance is explicitly allowed when the report is reviewed and ends with their disclosure line.
    This report comes from an observed cost in a real repository's normal `mise run` use,
    not only from reading source,
    but it is agent-written,
-   so the draft frames the user-visible
-   problem,
+   so the draft frames the user-visible problem,
    includes the reproduction,
    and carries the required disclosure.
    A local search of `CONTRIBUTING.md`,
@@ -734,9 +693,8 @@ The `.out-of-scope/` inventory in this repository has no Mise exemption matching
    `.github/workflows/`,
    and the tree found no Vouch or other trust/blocklist file;
    external trust systems are not surveyed here.
-   The poster should check the live repository again on
-   the day of posting.
-5. **Will they likely fix it?**
+   The poster should check the live repository again on the day of posting.
+5. Will they likely fix it?
    No signal either way.
    Searches found no issue or pull request reporting this behavior.
    Recent history in the path is pull request 16981,
@@ -744,23 +702,20 @@ The `.out-of-scope/` inventory in this repository has no Mise exemption matching
    and pull request 15568,
    which fixed project-template resolution from sibling projects and
    intentionally calls `with_project_templates` for each project;
-   that prior art explains the
-   code but does not state that the quadratic cost is intended.
+   that prior art explains the code but does not state that the quadratic cost is intended.
    No maintainer declined a comparable request,
    and silence is not a fail.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+6. Have we prototyped a minimal fix compatible with their architecture?
    Yes.
    The patch is in the companion file,
-   was built and measured against the default branch by its
-   author,
+   was built and measured against the default branch by its author,
    and passes the checks of "Verification".
    The prototype is in a disposable clone;
    nothing was pushed.
 
 Duplicate and work-in-progress searches run on 2026-12-17:
 
-- `gh search issues --repo jdx/mise --state open` and `--state closed` for
-  `config_roots`,
+- `gh search issues --repo jdx/mise --state open` and `--state closed` for `config_roots`,
   `workspace_task_defaults`,
   `monorepo slow task load`,
   `config_roots readlink`,
@@ -769,19 +724,16 @@ Duplicate and work-in-progress searches run on 2026-12-17:
   `quadratic monorepo`,
   and `task templates monorepo`:
   no matching issue.
-- `gh search prs --repo jdx/mise --state open` and `--state closed` for
-  `config_roots`,
+- `gh search prs --repo jdx/mise --state open` and `--state closed` for `config_roots`,
   `workspace_task_defaults`,
   `with_project_templates`,
   `monorepo slow`,
   and `monorepo task load`:
   no matching pull request;
-  results included unrelated merged
-  `16937`,
+  results included unrelated merged `16937`,
   `15568`,
   and `16981`.
-- `gh pr list --repo jdx/mise --state all --search` for `with_project_templates` and
-  `workspace_task_defaults`:
+- `gh pr list --repo jdx/mise --state all --search` for `with_project_templates` and `workspace_task_defaults`:
   one unrelated merged `15156` for the latter.
 - Recent commits returned by `gh api` for `src/config/mod.rs`,
   `src/config/tasks/definitions.rs`,
@@ -808,12 +760,10 @@ Recorded with the date and commit named under "Upstream filing decision".
 2. Prior art read:
    pull requests 15568 and 16981,
    their descriptions,
-   the source and docs in the
-   path,
+   the source and docs in the path,
    and the issue and pull request tracker searches listed under "Upstream filing decision".
 3. Target intake:
-   `.github/ISSUE_TEMPLATE/bug.yml` requires
-   `What were you trying to do when you hit this?`,
+   `.github/ISSUE_TEMPLATE/bug.yml` requires `What were you trying to do when you hit this?`,
    `What you ran`,
    `What happened`,
    and `Version`;
@@ -826,18 +776,14 @@ Recorded with the date and commit named under "Upstream filing decision".
    `.github/ISSUE_TEMPLATE/config.yml` sends questions and ideas to Discussions.
 5. Duplicate,
    work-in-progress,
-   and trust-system searches were re-run on 2026-12-17 and are
-   recorded under "Upstream filing decision";
+   and trust-system searches were re-run on 2026-12-17 and are recorded under "Upstream filing decision";
    the cited code still exists on the default branch at `98625e9`.
 6. The draft's reproduction was run as written with the fixture of "Fixture with task defaults and project templates";
-   both binaries produced
-   the same seven definitions and task outputs,
+   both binaries produced the same seven definitions and task outputs,
    and the patch kept them under the check script.
-7. A clean-runner reproduction repository with a workflow that fails on the asserting step was
-   not created:
+7. A clean-runner reproduction repository with a workflow that fails on the asserting step was not created:
    this run's brief forbids posting or publishing anything on GitHub,
-   and no account
-   permission for a public reproduction repository was given.
+   and no account permission for a public reproduction repository was given.
    This is the one readiness item that cannot be closed inside this run.
 8. Verdict:
    the six filing constraints hold on the evidence of this page,
@@ -845,15 +791,12 @@ Recorded with the date and commit named under "Upstream filing decision".
    The owner of the GitHub account decides whether and what to file.
 
 Risk to the poster:
-mise's contribution policy says reports found by reading source or by an
-agent search will be closed,
+mise's contribution policy says reports found by reading source or by an agent search will be closed,
 and mise does not accept external pull requests.
-Filing an agent-written issue puts that person's account in front of maintainers who have said they close
-such reports;
+Filing an agent-written issue puts that person's account in front of maintainers who have said they close such reports;
 a reproduction,
 source trace,
-prototype and honest AI-assistance disclosure lower
-the risk but do not remove it.
+prototype and honest AI-assistance disclosure lower the risk but do not remove it.
 Filing is the account owner's decision.
 
 ### Draft issue (do not file as-is)

@@ -183,17 +183,17 @@ never a reason for a place here.
 Ranking:
 A > B > C > D.
 
-- **A over B**:
+- A over B:
   A keeps the news that the command is alive and makes it true,
   while B keeps the truth and drops the news;
   the longest wait is exactly where a person needs to know the command has not hung,
   and B's silence at 40 seconds is the shape the troubleshooting doc records as a hang.
-- **B over C**:
+- B over C:
   B removes the contradiction,
   and C only moves it:
   a line saying the step "is stopped at 1 seconds" beside "40 seconds so far" still reads as a command
   contradicting itself.
-- **C over D**:
+- C over D:
   C at least stops the notice from promising a stop in the future tense after it was sent,
   and D leaves that promise standing,
   with the hint to check `ps` for a step that was already killed.

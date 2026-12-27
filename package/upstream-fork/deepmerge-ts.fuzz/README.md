@@ -228,17 +228,15 @@ pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:surface.runtime 
 ```
 
 The declared-type campaign,
-the recall type jobs and the TypeScript 7 packaging probes
-run the workspace `tsrs` compiler.
+the recall type jobs and the TypeScript 7 packaging probes run the workspace `tsrs` compiler.
 The surface matrix and cost tasks
-and the TypeScript 6 `node10` packaging probe
-keep the pinned TypeScript releases they compare.
+and the TypeScript 6 `node10` packaging probe keep the pinned TypeScript releases they compare.
 
 Replay a campaign record on the host:
 
 ```bash
 # package/upstream-fork/deepmerge-ts.fuzz
-DEEPMERGE_FUZZ_SEED=<seed> DEEPMERGE_FUZZ_NUM_RUNS=<runs> node <file>
+env DEEPMERGE_FUZZ_SEED='<seed>' DEEPMERGE_FUZZ_NUM_RUNS='<runs>' node '<file>'
 ```
 
 ## Testing another build
@@ -255,6 +253,6 @@ instead of gating the npm baseline:
 
 ```bash
 pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:fork.build -- --checkout /absolute/path/to/deepmerge-ts
-DEEPMERGE_FUZZ_TARGET=dist/fork-build/index.mjs pants --no-pantsd export-codegen //package/upstream-fork/deepmerge-ts.fuzz:test.unit
-DEEPMERGE_FUZZ_TARGET=dist/fork-build/index.mjs pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:fuzz.coverage
+env DEEPMERGE_FUZZ_TARGET=dist/fork-build/index.mjs pants --no-pantsd export-codegen //package/upstream-fork/deepmerge-ts.fuzz:test.unit
+env DEEPMERGE_FUZZ_TARGET=dist/fork-build/index.mjs pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:fuzz.coverage
 ```

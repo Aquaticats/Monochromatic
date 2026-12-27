@@ -245,24 +245,24 @@ the next scheduled run will provide the actual result.
 
 ## Upstream filing decision
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     No new upstream systemd defect is demonstrated.
     systemd performs the expected recursive traversal.
     The local AppArmor policy did not authorize the locally configured cleanup root.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     systemd needs no code change for this denial.
     The generic `apparmor.d` profile could choose different home-directory defaults,
     but the exact configured path is local.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     systemd explicitly supports cleanup of configured home paths.
     The local profile must match the administrator's chosen cleanup root.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not evaluated because no external report is recommended.
     No contribution-policy claim is made.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Not predicted.
     A machine-local `temp.conf` path does not justify a new upstream systemd request.
-6.  **Have we prototyped a compatible fix?**
+6.  Have we prototyped a compatible fix?
     The local rule enabled real recursive dry-run traversal
     without broadening other home directories or performing a clean.
 

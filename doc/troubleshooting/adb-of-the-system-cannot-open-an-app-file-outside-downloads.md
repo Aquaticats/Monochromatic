@@ -1,7 +1,7 @@
 # `adb` 1.0.41 of `android-tools` 37.0.1 cannot open an app file outside Downloads and refuses to install it
 
 Found on 2026-12-26 while installing a released file of the music player on a phone.
-**Written by Claude.**
+Written by Claude.
 
 ## Symptom
 

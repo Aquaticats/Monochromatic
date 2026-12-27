@@ -233,28 +233,29 @@ without naming the state where they meet
 
 ### Two readings this record rejects
 
-- **"`is-active` says active,
-  so the slice is fine."**
-  The slice is active and its stop job stands at the same time,
-  and the measurement in section `Two readings this record rejects` has both.
-  After the stop ends,
-  the slice reports `ActiveState=inactive SubState=dead`,
-  and still reports `ControlGroup=/user.slice/user-0.slice/probe-user-manager.service/app.slice`,
-  so the path alone does not prove activity either,
-  as arm H measures below.
-- **"`--job-mode=lenient` is the permissive variant,
-  so it goes through."**
-  It is refused too,
-  with a different sentence,
-  because `lenient` is in the same set at `transaction.c:631`,
-  and `transaction_minimize_impact` treats a job that matters to the anchor as fatal in that mode
-  ([`transaction.c:684-687`][v262-minimize-impact]):
+#### "`is-active` says active, so the slice is fine."
 
-  ```text
-  Failed to start transient scope unit: app.slice/start would stop a running unit or change existing job, bailing
-  ```
+The slice is active and its stop job stands at the same time,
+and the measurement in section `Two readings this record rejects` has both.
+After the stop ends,
+the slice reports `ActiveState=inactive SubState=dead`,
+and still reports `ControlGroup=/user.slice/user-0.slice/probe-user-manager.service/app.slice`,
+so the path alone does not prove activity either,
+as arm H measures below.
 
-  That is measured in section `Two readings this record rejects`.
+#### "`--job-mode=lenient` is the permissive variant, so it goes through."
+
+It is refused too,
+with a different sentence,
+because `lenient` is in the same set at `transaction.c:631`,
+and `transaction_minimize_impact` treats a job that matters to the anchor as fatal in that mode
+([`transaction.c:684-687`][v262-minimize-impact]):
+
+```text
+Failed to start transient scope unit: app.slice/start would stop a running unit or change existing job, bailing
+```
+
+That is measured in section `Two readings this record rejects`.
 
 ## Verification
 
@@ -542,51 +543,59 @@ and `AGENTS.md` rule `RXI` sizes every command's own scope.
 
 ## What does not work
 
-- **`--job-mode=lenient`.**
-  Refused with `app.slice/start would stop a running unit or change existing job, bailing`,
-  as measured in section `What does not work`.
-  `lenient` is in the same set as `fail` at `transaction.c:631`,
-  and `transaction_minimize_impact` treats a job that matters to the anchor as fatal there
-  ([`transaction.c:684-687`][v262-minimize-impact]).
-- **`--job-mode=ignore-dependencies`.**
-  The scope start returns 0 in milliseconds,
-  and the process runs outside the slice that is being stopped:
+### `--job-mode=lenient`
 
-  ```text
-  === F. the same state, --job-mode=ignore-dependencies, and where its process lives
-  ## 1 s in, the scope: ActiveState=active SubState=running ControlGroup=/user.slice/user-0.slice/probe-user-manager.service/app.slice/probe-f.scope
-  ## 1 s in, the slice: ActiveState=active SubState=active Job=297 ControlGroup=/user.slice/user-0.slice/probe-user-manager.service/app.slice
-  ## 10 s in, the scope: ActiveState=active SubState=running ControlGroup=/user.slice/user-0.slice/probe-user-manager.service/app.slice/probe-f.scope
-  ## 10 s in, the slice: ActiveState=inactive SubState=dead Job= ControlGroup=/user.slice/user-0.slice/probe-user-manager.service/app.slice
-  ## 10 s in, the scope's command alive: 1
-  ## the scope start ended rc=0; stderr: Running as unit: probe-f.scope; invocation ID: fc60417cfcc64ff192ad5b2937842b71
-  ```
+Refused with `app.slice/start would stop a running unit or change existing job, bailing`,
+as measured in section `What does not work`.
+`lenient` is in the same set as `fail` at `transaction.c:631`,
+and `transaction_minimize_impact` treats a job that matters to the anchor as fatal there
+([`transaction.c:684-687`][v262-minimize-impact]).
 
-  The call succeeds and the guarantee it was made for is gone:
-  at 10 s the slice was `inactive (dead)`,
-  while the scope was still `active (running)` and its command alive.
-  An earlier arm of the same probe,
-  in another container,
-  had its scope end at once instead,
-  `inactive (dead)` a moment after the start,
-  with the command running its full thirty seconds,
-  so this mode is not a reliable route either.
-  The two arms differ only in when the manager applied the slice's stop relative to the scope's creation.
-- **Waiting for the stop without asking for it.**
-  The default mode does not wait:
-  the refusal came back in 26 ms in a state where the stop had about eight seconds left.
-  A caller that wants to wait must say `replace`,
-  or start the slice itself.
-- **Reading `ActiveState`,
-  `SubState` or `is-active` to detect the state.**
-  All three said the slice was active while the stop job stood,
-  as arm H measures.
-- **Reading the refusal as a lockfile or registry problem.**
-  In shadow mode the refusal reached the person as the lock error
-  `error: the lock file needs to be updated but --locked was passed`,
-  with the manager's sentence in section `What does not work` it
-  (the 2026-11-27 round's `m4a-shadow-mode-slice-being-stopped.txt`),
-  naming nothing about the slice.
+### `--job-mode=ignore-dependencies`
+
+The scope start returns 0 in milliseconds,
+and the process runs outside the slice that is being stopped:
+
+```text
+=== F. the same state, --job-mode=ignore-dependencies, and where its process lives
+## 1 s in, the scope: ActiveState=active SubState=running ControlGroup=/user.slice/user-0.slice/probe-user-manager.service/app.slice/probe-f.scope
+## 1 s in, the slice: ActiveState=active SubState=active Job=297 ControlGroup=/user.slice/user-0.slice/probe-user-manager.service/app.slice
+## 10 s in, the scope: ActiveState=active SubState=running ControlGroup=/user.slice/user-0.slice/probe-user-manager.service/app.slice/probe-f.scope
+## 10 s in, the slice: ActiveState=inactive SubState=dead Job= ControlGroup=/user.slice/user-0.slice/probe-user-manager.service/app.slice
+## 10 s in, the scope's command alive: 1
+## the scope start ended rc=0; stderr: Running as unit: probe-f.scope; invocation ID: fc60417cfcc64ff192ad5b2937842b71
+```
+
+The call succeeds and the guarantee it was made for is gone:
+at 10 s the slice was `inactive (dead)`,
+while the scope was still `active (running)` and its command alive.
+An earlier arm of the same probe,
+in another container,
+had its scope end at once instead,
+`inactive (dead)` a moment after the start,
+with the command running its full thirty seconds,
+so this mode is not a reliable route either.
+The two arms differ only in when the manager applied the slice's stop relative to the scope's creation.
+
+### Waiting for the stop without asking for it
+
+The default mode does not wait:
+the refusal came back in 26 ms in a state where the stop had about eight seconds left.
+A caller that wants to wait must say `replace`,
+or start the slice itself.
+
+### Reading `ActiveState`, `SubState` or `is-active` to detect the state
+
+All three said the slice was active while the stop job stood,
+as arm H measures.
+
+### Reading the refusal as a lockfile or registry problem
+
+In shadow mode the refusal reached the person as the lock error
+`error: the lock file needs to be updated but --locked was passed`,
+with the manager's sentence in section `What does not work` it
+(the 2026-11-27 round's `m4a-shadow-mode-slice-being-stopped.txt`),
+naming nothing about the slice.
 
 ## Upstream filing decision
 
@@ -648,7 +657,7 @@ The queries are written here so they can be repeated:
 
 ### The six constraints
 
-1. **Is it really upstream's fault?**
+1. Is it really upstream's fault?
    No.
    The mode `systemd-run` hands the manager is the mode its manual documents,
    the refusal is that mode's documented meaning,
@@ -659,17 +668,17 @@ The queries are written here so they can be repeated:
    that their slice is stopping and that `replace` waits.
    That is a wording question,
    and the project's answer to the two near-misses above was that the message is expected.
-2. **Can upstream fix it?**
+2. Can upstream fix it?
    Yes in principle:
    the message could name the queued job's state and the mode,
    and `systemd-run` could wait instead of failing.
    Neither is blocked by an architectural limit.
-3. **Are they supporting this use case?**
+3. Are they supporting this use case?
    Partly:
    `--job-mode=` on `systemd-run` exists so a caller can choose,
    and `replace` is documented as the mode that replaces conflicting jobs.
    Nothing in the manual or the tests describes a caller who wants to wait out another unit's stop.
-4. **Would the repo welcome our contribution?**
+4. Would the repo welcome our contribution?
    `systemd.io/CONTRIBUTING`,
    read 2026-11-29,
    tracks bugs in the two most recently released major versions,
@@ -693,12 +702,12 @@ The queries are written here so they can be repeated:
    and a code search for `VOUCHED` returned nothing.
    A filing is therefore allowed with disclosure,
    and would have to be one its author can own.
-5. **Will they likely fix it?**
+5. Will they likely fix it?
    No signal either way for this shape.
    The two near-miss issues were answered as intended behaviour,
    which is the closest signal there is,
    and it leans no.
-6. **Have we prototyped a minimal fix compatible with their architecture?**
+6. Have we prototyped a minimal fix compatible with their architecture?
    No,
    and this record proposes none.
    The smallest change that made the 2026-11-27 round's calls work is at the caller,

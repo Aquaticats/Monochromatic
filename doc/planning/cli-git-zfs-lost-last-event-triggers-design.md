@@ -17,8 +17,8 @@ The wrapper's self-start guard keeps its existing scope.
 
 [retry-server]: ../decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md
 
-**Note,
-2026-11-25:**
+Note,
+2026-11-25:
 where a command in this document begins with `mount-git-worktree-clone-datasets`,
 the name at its head is one root-owned regular file root installs,
 `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets`,

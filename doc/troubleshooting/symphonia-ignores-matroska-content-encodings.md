@@ -6,22 +6,17 @@
 
 Symphonia 0.6.1 ignores Matroska `ContentEncodings` on a track,
 so compressed or header-stripped frames reach the codec unchanged.
-Three valid files from public test suites show three results while FFmpeg
-exits 0 with no error on each:
+Three valid files from public test suites show three results while FFmpeg exits 0 with no error on each:
 
 - `matroska-test-files/test_files/test3.mkv`,
   the official Matroska test suite file 3 with header removal on both tracks,
-  fails with
-  `decode error: unsupported feature: mpa: free bit-rate is not supported`,
-  after 85 packets are skipped with
-  `IoError(Custom { kind: UnexpectedEof, error: "buffer underrun" })`.
+  fails with `decode error: unsupported feature: mpa: free bit-rate is not supported`,
+  after 85 packets are skipped with `IoError(Custom { kind: UnexpectedEof, error: "buffer underrun" })`.
   FFmpeg decodes 2,354,688 frames.
 - `fate/mkv/flac_channel_layouts.mka`,
   two 6-channel FLAC tracks with header removal and settings `ff f8`,
-  fails with
-  `unsupported: no packet of the track could be decoded`,
-  after 12 skipped packets with
-  `IoError(Custom { kind: UnexpectedEof, error: "buffer underrun" })`.
+  fails with `unsupported: no packet of the track could be decoded`,
+  after 12 skipped packets with `IoError(Custom { kind: UnexpectedEof, error: "buffer underrun" })`.
   FFmpeg decodes 48,128 frames at 48 kHz.
 - `fate/mkv/lzo.mka`,
   a PCM track compressed with lzo1x,
@@ -31,8 +26,7 @@ exits 0 with no error on each:
   because Symphonia reads compressed bytes as PCM.
 
 Separately,
-a free-format MP3 in Matroska gives the same
-`decode error: unsupported feature: mpa: free bit-rate is not supported`
+a free-format MP3 in Matroska gives the same `decode error: unsupported feature: mpa: free bit-rate is not supported`
 as `test3.mkv`,
 without any ContentEncoding.
 FFmpeg 6.1.1 does not read that file either:
@@ -41,8 +35,7 @@ with `-xerror` it exits 69 with `Header missing` and writes no frames.
 ## Root cause
 
 Symphonia's Matroska schema declares every ContentEncoding element at
-[`symphonia-format-mkv/src/schema.rs:184-191`][schema-elements] and
-[`schema.rs:521-528`][schema-ids]:
+[`symphonia-format-mkv/src/schema.rs:184-191`][schema-elements] and [`schema.rs:521-528`][schema-ids]:
 
 ```rust
 // symphonia-format-mkv-0.6.1/src/schema.rs:521-528
@@ -54,16 +47,10 @@ e.insert(0x4255, E(MkvElement::ContentCompSettings, EbmlDataType::Binary, 6, 0x5
 ```
 
 Nothing in the reader uses those elements.
-`TrackElement::read` at
-[`segment.rs:372-512`][track-read]
-has no arm for `MkvElement::ContentEncodings`;
-its fallback at
-[`segment.rs:508-511`][track-other] only logs
-`ignored {:?} child`.
-`extract_frames` at
-[`lacing.rs:145-180`][lacing-extract]
-copies each block's bytes into `Frame.data` without prepending
-`ContentCompSettings` or decompressing the block.
+`TrackElement::read` at [`segment.rs:372-512`][track-read] has no arm for `MkvElement::ContentEncodings`;
+its fallback at [`segment.rs:508-511`][track-other] only logs `ignored {:?} child`.
+`extract_frames` at [`lacing.rs:145-180`][lacing-extract]
+copies each block's bytes into `Frame.data` without prepending `ContentCompSettings` or decompressing the block.
 `demuxer.rs` passes those `Frame` bytes to the codec unchanged.
 
 What RFC 9559 says:
@@ -83,8 +70,7 @@ possibilities.  ...  A Matroska Reader MAY support methods "1" and
 "2" and SHOULD support other methods.
 ```
 
-Section 5.1.4.1.31.7 defines `ContentCompSettings` at
-[RFC 9559, section 5.1.4.1.31.7][rfc9559-compsettings]:
+Section 5.1.4.1.31.7 defines `ContentCompSettings` at [RFC 9559, section 5.1.4.1.31.7][rfc9559-compsettings]:
 
 ```text
 # RFC 9559, section 5.1.4.1.31.7
@@ -111,19 +97,15 @@ from the beginning of each frame of the track.
  + Algorithm: 2 (lzo1x)
 ```
 
-**Written by Claude**:
+Written by Claude:
 for `test3.mkv`,
-the MP3 decoder receives frames without their `ff fb` MPEG
-header,
+the MP3 decoder receives frames without their `ff fb` MPEG header,
 falls out of sync,
-and reports the misleading free-bit-rate error from
-`symphonia-bundle-mp3/src/header.rs:128`.
+and reports the misleading free-bit-rate error from `symphonia-bundle-mp3/src/header.rs:128`.
 For `flac_channel_layouts.mka`,
-the FLAC decoder receives frames without
-their `ff f8` sync code and fails each one.
+the FLAC decoder receives frames without their `ff f8` sync code and fails each one.
 For `lzo.mka`,
-the PCM codec accepts every compressed byte and produces
-garbage without an error.
+the PCM codec accepts every compressed byte and produces garbage without an error.
 
 ### Free-format MP3 gives the same answer without ContentEncoding
 
@@ -139,34 +121,24 @@ let bitrate = match ((header & 0xf000) >> 12, version, layer) {
 ```
 
 The same check is in 0.6.1.
-A 1-second 44.1 kHz mono 440 Hz sine encoded with
-`lame --freeformat -b 128`
-(LAME 3.100)
-is a valid MP3 stream of 41 frames and 17,135 bytes with header
-`ff fb 00 c4`.
+A 1-second 44.1 kHz mono 440 Hz sine encoded with `lame --freeformat -b 128`
+(LAME 3.100) is a valid MP3 stream of 41 frames and 17,135 bytes with header `ff fb 00 c4`.
 `mpg123` 1.32.5 decodes it to 44,100 frames.
 A minimal Matroska wrapper with `A_MPEG/L3`
-(`make_mp3_mka.py` in the task scratch `keep/` folder)
-contains the same frames and passes `mkvinfo`;
+(`make_mp3_mka.py` in the task scratch `keep/` folder) contains the same frames and passes `mkvinfo`;
 the same wrapper around a normal CBR LAME MP3 decodes in both Symphonia
-(47,232 frames)
-and FFmpeg (47,232 frames).
+(47,232 frames) and FFmpeg (47,232 frames).
 On the free-format Matroska wrapper,
-Symphonia 0.6.1 answers
-`decode error: unsupported feature: mpa: free bit-rate is not supported`
-with 0 frames decoded,
+Symphonia 0.6.1 answers `decode error: unsupported feature: mpa: free bit-rate is not supported` with 0 frames decoded,
 and FFmpeg 6.1.1 exits 69 with `Header missing`,
 `Decode error rate 1 exceeds maximum 0.666667`,
 and an empty output file,
 with or without `-xerror`.
 FFmpeg also rejects the raw free-format `.mp3` at its demuxer with
-`Failed to read frame size: Could not seek to 18158.`
-**Written by Claude**:
+`Failed to read frame size: Could not seek to 18158.` **Written by Claude**:
 this is a separate MP3 feature gap in both decoders,
 not a ContentEncoding fault,
-but it makes the answer words
-`mpa: free bit-rate is not supported`
-unsafe as a refusal-list key on their own.
+but it makes the answer words `mpa: free bit-rate is not supported` unsafe as a refusal-list key on their own.
 
 ## Verification
 
@@ -185,8 +157,7 @@ Working controls:
 `test2.mkv`,
 `test5.mkv`,
 `test6.mkv`,
-and `test8.mkv`
-open and decode in both Symphonia and FFmpeg,
+and `test8.mkv` open and decode in both Symphonia and FFmpeg,
 and `ffmpeg -i test1.mkv -map 0:a:0 -f null -` exits 0.
 
 Failing files:
@@ -230,8 +201,7 @@ Decoding of free.mp3 finished
 ffmpeg -y -hide_banner -loglevel error -i in.mkv -map 0 -codec copy out.mkv
 ```
 
-On all three files the remux exits 0 and the same probe then reports success
-to the end:
+On all three files the remux exits 0 and the same probe then reports success to the end:
 
 ```text
 # probe results after the FFmpeg remux
@@ -255,12 +225,10 @@ Running FFmpeg directly on the original file plays all three cleanly
 (exit 0,
 empty stderr with `-xerror`).
 Tradeoff:
-the current desktop player sends a file to FFmpeg only for an answer on
-D190's proven-refusal list,
+the current desktop player sends a file to FFmpeg only for an answer on D190's proven-refusal list,
 and two of these answers are generic enough not to key safely;
 the `test3.mkv` answer is also unsafe as a key because a free-format MP3 in
-Matroska gives the same words while FFmpeg fails on it with exit 69 and no
-frames.
+Matroska gives the same words while FFmpeg fails on it with exit 69 and no frames.
 No answer from this page is a safe refusal-list entry on its own today.
 
 ## What does not work
@@ -287,9 +255,7 @@ Matroska,
 or ContentEncoding
 (checked 2026-12-26 in this worktree).
 
-Duplicate search on 2026-12-26 with
-`gh search issues --repo pdeljanov/Symphonia` for
-`ContentEncoding`,
+Duplicate search on 2026-12-26 with `gh search issues --repo pdeljanov/Symphonia` for `ContentEncoding`,
 `ContentCompAlgo`,
 `lzo`,
 `header stripping`,
@@ -298,8 +264,7 @@ and `gh search prs --repo pdeljanov/Symphonia "header stripping"`:
 
 - Open issue #678,
   `MKV: missing FlagDefault reads as not default, and header-stripped frames aren't restored`,
-  reports the header-stripping half on 0.6.1 and `main` at commit
-  `a0fded45fa47152393f544ce1a65fa56c9b3a46a`,
+  reports the header-stripping half on 0.6.1 and `main` at commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a`,
   with `test3.mkv` as reproduction.
 - Open pull request #691,
   `mkv: Honor the default value of an omitted FlagDefault`,
@@ -313,40 +278,33 @@ The six-constraint check stops at constraint 4:
 ([CONTRIBUTING.md on v0.6.1][contributing]).
 This agent writes no issue or comment there and makes no new repository.
 
-**Written by Claude**:
+Written by Claude:
 the owner files issues personally.
 What is worth filing is an additive comment by the owner on issue #678 for
 the two files beyond its header-stripping reproduction:
-lzo1x compression (`lzo.mka`)
-and the FLAC channel-layout file with settings `ff f8`
+lzo1x compression (`lzo.mka`) and the FLAC channel-layout file with settings `ff f8`
 (`flac_channel_layouts.mka`).
-The 768 kHz FLAC case on the sibling page is already fixed on main and is not
-worth filing.
+The 768 kHz FLAC case on the sibling page is already fixed on main and is not worth filing.
 The 32-bit FLAC case on the sibling page is worth filing;
-open issue #692 already reports it and #585 with pull request #587 covers the
-side channel.
+open issue #692 already reports it and #585 with pull request #587 covers the side channel.
 The free-format MP3 answer is not worth filing as a ContentEncoding bug:
 it occurs without any ContentEncoding and FFmpeg fails on the same file.
 
 Facts for the owner's additive comment on issue #678:
 
 - `lzo.mka` from FFmpeg FATE uses ContentCompAlgo 2 (lzo1x) on a PCM track.
-  Symphonia 0.6.1 decodes without an error but outputs compressed bytes as
-  PCM:
+  Symphonia 0.6.1 decodes without an error but outputs compressed bytes as PCM:
   1,577 frames against FFmpeg's 16,384,
   with samples at magnitude 1.0 against FFmpeg's below 0.0044.
 - `flac_channel_layouts.mka` from FFmpeg FATE uses ContentCompAlgo 3 with
   settings `ff f8` on two 6-channel FLAC tracks.
-  Symphonia skips all packets with
-  `IoError(Custom { kind: UnexpectedEof, error: "buffer underrun" })`
+  Symphonia skips all packets with `IoError(Custom { kind: UnexpectedEof, error: "buffer underrun" })`
   and reports `unsupported: no packet of the track could be decoded`;
   FFmpeg decodes 48,128 frames at 48 kHz.
-- Both are still present on `main` at
-  `a0fded45fa47152393f544ce1a65fa56c9b3a46a`.
+- Both are still present on `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a46a`.
 - Remuxing each with `ffmpeg -codec copy` restores full Symphonia decoding:
   `lzo.mka` to 16,384 frames and `flac_channel_layouts.mka` to 48,128 frames.
-- The same schema declaration and unhandled `TrackElement::read` arm cover
-  all ContentEncoding values at
+- The same schema declaration and unhandled `TrackElement::read` arm cover all ContentEncoding values at
   `symphonia-format-mkv/src/schema.rs:184-191` and `521-528`.
 
 [contributing]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/CONTRIBUTING.md?plain=1#L63-L76

@@ -21,8 +21,8 @@ The trial reads its own record and revises from the ledger,
 so nothing needs re-buying,
 but the rate it reads has to be the trial's own rate and not one this pass caused.
 
-**Build now,
-launch after the trial finishes.**
+Build now,
+launch after the trial finishes.
 
 ## The artifact goes into a fresh runs directory, and the guard already forces it
 
@@ -51,7 +51,7 @@ including the ones a reviewer raised that turned out to be wrong.
 
 ### Confirmed and fixed
 
--   **Cache cleanup relabelled a settled entry as an error.**
+-   Cache cleanup relabelled a settled entry as an error.
     The discard ran inside the same `try` as the pipeline,
     so a failed unlink logged `TALLY status=ERROR`
     after the success line for an entry whose artifact was already on disk.
@@ -90,7 +90,7 @@ with guards shown to fail first.
 
 ### The state each item was in when it was found
 
--   **`LaneSliceText` collapses two different states into one absence.**
+-   `LaneSliceText` collapses two different states into one absence.
     `acceptedText` absent is documented as "the lane never reached this slice",
     and the translate lane also uses it for a slice it REACHED and could not fill:
     `translate-document.ts` passes those indices to `buildLaneSliceTexts` as `unfilledChunkIndices`,
@@ -116,7 +116,7 @@ with guards shown to fail first.
     three call `buildLaneSliceTexts`,
     nine files including tests.
 
--   **A FOURTH state exists and the driver already knows about it.**
+-   A FOURTH state exists and the driver already knows about it.
     `translate-document.ts:381` warns when `record.stageResult.heardTranslators === 0`,
     keeps the incumbent for that run and refuses to cache the slice,
     and line 431 collects those slices as `unheard`.
@@ -125,7 +125,7 @@ with guards shown to fail first.
     and every consumer reads that as the lane having examined the slice and chosen to leave it alone.
 
     This is the window trial's lost-judge defect in the translate lane's producing stage:
-    **a stage that heard nobody is recorded as a deliberate keep.**
+    a stage that heard nobody is recorded as a deliberate keep.
     Any lane comparison run today counts unheard slices as agreement with the archive.
 
     So the outcome union needs four members,
@@ -145,23 +145,23 @@ with guards shown to fail first.
         no output,
         and an incumbent that therefore stands by default.
 
--   **Naming:
+-   Naming:
     the discriminant is `outcome`,
-    not `reach`.**
+    not `reach`.
     Three of the four states mean the lane reached the slice,
     so a field called `reach` invites the next reader to write `reach === 'decided'`
     and re-introduce exactly the defect above.
 
--   **Whether an incumbent exists is a SEPARATE axis,
-    and cannot be inferred from blank text.**
+-   Whether an incumbent exists is a SEPARATE axis,
+    and cannot be inferred from blank text.
     A content chunk may legitimately be blank,
     so `incumbentText === ''` does not mean the archive has nothing there.
     `LaneSliceText` needs `incumbentKind: 'present' | 'absent'` beside the outcome.
     This is the same critique as the `anchored` proxy,
     applied to the incumbent side.
 
--   **`SliceShipment` mixes evaluation with delivery,
-    and one `kind` cannot hold both.**
+-   `SliceShipment` mixes evaluation with delivery,
+    and one `kind` cannot hold both.
     A blocked repair at an anchor is `not-evaluated` AND the gap remains;
     today it must pick one word for both facts.
     The two axes are evaluation (the four outcomes above) and delivery
@@ -170,7 +170,7 @@ with guards shown to fail first.
     incumbent retained,
     gap remains).
 
--   **The comparison answers a different question from the one it was built for.**
+-   The comparison answers a different question from the one it was built for.
     `lane-slice-text.ts` opens by saying the point is whether both lanes produce the SAME ENGLISH,
     and `judgeSlice` compares what the documents CARRY.
     Two lanes accepting different replacements that are both withdrawn read as `archive-stands`;
@@ -178,14 +178,14 @@ with guards shown to fail first.
     Both are true delivery facts and neither answers lane agreement,
     so the persisted comparison needs both verdicts rather than one word doing duty as both.
 
--   **The stopped-prefix invariant has a hole.**
+-   The stopped-prefix invariant has a hole.
     `buildLaneSliceTexts` rejects a slice decided after an undecided one,
     but an `unfilled` slice after a `not-evaluated` one passes,
     which asserts the lane resumed after stopping.
     The invariant should reject any later REACHED outcome,
     not only a later decision.
 
--   **"Same preparation" is not actually established by the comparison.**
+-   "Same preparation" is not actually established by the comparison.
     Equal slice counts,
     equal indices and equal incumbent text do not prove one preparation:
     two slices can carry the same target wording over different source passages,
@@ -193,12 +193,12 @@ with guards shown to fail first.
     A persisted comparison needs a preparation identity,
     or a per-slice identity covering source text and placement.
 
--   **Two more index-set gaps beyond the three now fixed.**
+-   Two more index-set gaps beyond the three now fixed.
     `buildSliceDelivery` still lets a BLOCKED result claim a shipped replacement,
     and it range-checks indices rather than checking membership in the prepared set.
 
--   **The verdict vocabulary is a second,
-    separate lie.**
+-   The verdict vocabulary is a second,
+    separate lie.
     `judgeSlice` compares what the two documents CARRY while `reach` describes what the lanes DID,
     so both are needed;
     but `archive-stands` over an empty incumbent asserts a translation that does not exist.
@@ -214,7 +214,7 @@ The working state,
 including what is mid-flight at any moment,
 lives in `doc/handover/two-lane-outcome-vocabulary.md`.
 
--   **The repair lane decided the empty string at every gap in the archive.**
+-   The repair lane decided the empty string at every gap in the archive.
     It mends existing English,
     so at a passage the archive never translated it has nothing to work on:
     `repair-translation.ts` skips the slice,
@@ -234,7 +234,7 @@ lives in `doc/handover/two-lane-outcome-vocabulary.md`.
     and the fold would make the repair lane's decline rate equal the number of gaps in the archive:
     a constant of the document that measures nothing about the lane.
 
--   **The two axes could contradict each other and nothing checked.**
+-   The two axes could contradict each other and nothing checked.
     Three combinations describe a slice that cannot exist,
     every field of each is individually well formed,
     and no later join or count could detect one.
@@ -242,27 +242,27 @@ lives in `doc/handover/two-lane-outcome-vocabulary.md`.
     and the delivery ledger and the lane comparison each assert it for themselves
     rather than trusting whoever built the wordings.
 
--   **The comparison joined two lanes that disagreed about whether the archive translates a slice.**
+-   The comparison joined two lanes that disagreed about whether the archive translates a slice.
     It compared incumbent TEXT only,
     which cannot separate a blank content slice from an anchor,
     and then took every row's `incumbentKind` from the repair lane.
 
--   **A blocked run could be told a slice was withdrawn by assembly.**
+-   A blocked run could be told a slice was withdrawn by assembly.
     That exit never assembles,
     so the withdrawal it reports is the block,
     and the two are the events a reader counting integrity damage has to tell apart.
 
--   **The non-comparability reason was a free string naming one lane.**
+-   The non-comparability reason was a free string naming one lane.
     A slice neither lane decided reported only the repair lane,
     since that was the first checked.
     It is now `undecidedLanes`,
     which holds both.
 
--   **The three named index lists were three copies of the same five checks.**
+-   The three named index lists were three copies of the same five checks.
     That is how their pairwise disjointness came to be checked in one direction only.
     They now share `lane-slice-sets.ts` and differ by data.
 
--   **The resume-first comment claimed a progress guarantee that does not hold.**
+-   The resume-first comment claimed a progress guarantee that does not hold.
     It said a cap-abort always completes at least one new slice.
     An abort can land before the first persistence,
     and the slices a lane deliberately leaves uncached,
@@ -274,7 +274,7 @@ lives in `doc/handover/two-lane-outcome-vocabulary.md`.
 
 Recorded so a later session does not re-derive them.
 
--   **"No abort check after `refineSettledSlices`."**
+-   "No abort check after `refineSettledSlices`."
     False.
     The check is in the callee,
     `repair-refine-step.ts:129`,
@@ -283,7 +283,7 @@ Recorded so a later session does not re-derive them.
     and asserts the run rejects.
     The reviewer read the caller only.
 
--   **"Two cache roots will make `listResumableEntries` treat `repair` and `translate` as entry ids."**
+-   "Two cache roots will make `listResumableEntries` treat `repair` and `translate` as entry ids."
     False,
     because there are no two roots.
     A lane namespace is a FILENAME PREFIX inside one per-entry directory,
@@ -294,16 +294,16 @@ Recorded so a later session does not re-derive them.
 
 ## Decisions taken
 
--   **One artifact holding both lanes,
-    not two files.**
+-   One artifact holding both lanes,
+    not two files.
     Two files admit a torn pair,
     one lane present and the other missing or from another attempt,
     and every reader would have to join by id and re-validate generation,
     corpus revision and slicing.
     The directory scanners already treat one JSON stem as one settled entry.
 
--   **Both lanes nested,
-    neither at the top level.**
+-   Both lanes nested,
+    neither at the top level.
     Leaving the repair fields where they are and appending a translate block would answer Question 5 invisibly:
     a later reader would take top-level `repairedText` as "the output" and never learn a second lane existed.
     That is the failure `document-lanes.ts` exists to prevent,
@@ -311,20 +311,20 @@ Recorded so a later session does not re-derive them.
     The cost is a version dispatch in each of the five artifact readers,
     which is what the version field was added for.
 
--   **The two-lane fields are REQUIRED at the new version,
-    not optional.**
+-   The two-lane fields are REQUIRED at the new version,
+    not optional.
     The new writer always has both lanes,
     so an optional field could only ever be absent by accident,
     and absence-ambiguity is what `#96` bought the version machinery to end.
 
--   **The per-call deadline stays out of both cache keys.**
+-   The per-call deadline stays out of both cache keys.
     It changes nothing any model is asked,
     only how long this side waits.
     Recorded at both keys in `351f53656`;
     the translate key had already decided it and the repair key had only omitted it.
 
--   **A lane that had no work to do says so,
-    rather than deciding nothing.**
+-   A lane that had no work to do says so,
+    rather than deciding nothing.
     Adopted 2026-08-16 without asking,
     because the evidence determines one answer:
     the alternative corrupts a rate `#105` exists to measure.
@@ -334,7 +334,7 @@ Recorded so a later session does not re-derive them.
     it is a REACHED outcome so the stopped-prefix rule still refuses it after an unexamined slice,
     and the blocked exit therefore intersects anchors with the prefix it actually settled.
 
--   **Both translate roles take the whole roster.**
+-   Both translate roles take the whole roster.
     The lane has a producing stage and a ranking stage and no third,
     so the editor and checker exclusions have nothing to exclude,
     and it is the width the judge-fidelity probe and the window trial both measured.
@@ -463,7 +463,7 @@ because the old wording is what a later reader would otherwise re-derive.
 
 #### What is required, and what version 2 actually owns
 
-**Corrected.**
+Corrected.
 The old clause read "Every field is REQUIRED".
 That contradicts the writer:
 `SettledLaneV2.result` is typed by the LIVE lane shapes on purpose,
@@ -501,7 +501,7 @@ which is one of the things this check exists to catch.
 
 #### Where exactness stops
 
-**Corrected.**
+Corrected.
 The old clause said unknown keys are refused in schema-owned records
 and left the boundary to be inferred,
 which does not survive contact with a lane object holding a strict ledger and a tolerant raw result side by side.
@@ -537,7 +537,7 @@ not to raw results at large.
 
 #### Recomputed, checked, and merely syntactic
 
-**Corrected on two items.**
+##### Corrected on two items
 
 The blocked status CANNOT be recomputed.
 A blocked run and an unblocked one produce the same ledger whenever no slice decided anything different,
@@ -562,8 +562,8 @@ that would produce it,
 the translate lane's counts against its own lists,
 and the whole comparison against the persisted copy.
 
-**Per-row coherence has to be assigned,
-and was not.**
+##### Per-row coherence has to be assigned, and was not
+
 The live comparator asserts `assertWordingCoherent` and `assertDeliveryCoherent` on every row it reads
 (`lane-comparison.ts:515`),
 and the frozen comparison does not,
@@ -581,7 +581,7 @@ these check the pair.
 
 #### What a file alone cannot establish
 
-**Corrected.**
+Corrected.
 The old clause said a corpus-aware reader "re-prepares the texts at the recorded corpus commit".
 It cannot,
 from the file:
@@ -604,8 +604,8 @@ and to whether a raw result and the ledger beside it came from one run:
 
 #### The comparison algorithm has to be frozen too (landed)
 
-**New,
-and it was a defect in code already shipped.**
+New,
+and it was a defect in code already shipped.
 `buildSettledArtifactV2` derives the persisted comparison by calling the LIVE `compareDocumentLanes`
 and projecting the result.
 The frozen vocabulary catches a union that grows;
@@ -632,7 +632,7 @@ so any refusal missing from it is a refusal the reader does not have.
 
 #### Version dispatch
 
-**Corrected.**
+Corrected.
 The old clause refused an explicit version 1.
 A reader that understands a version should not refuse it,
 and `artifact-schema-version.ts` states version 1 is readable;

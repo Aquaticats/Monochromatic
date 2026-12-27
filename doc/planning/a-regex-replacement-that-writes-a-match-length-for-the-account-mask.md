@@ -7,8 +7,7 @@ with nothing built.
 The owner wants the Google Cloud account to read like `b*(x20)m`
 ([owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md),
 section `What the prompt says for each shell, the clock and durations, and how the masked account reads`).
-The question is whether a regular-expression engine can write that count
-inside its replacement syntax,
+The question is whether a regular-expression engine can write that count inside its replacement syntax,
 without a callback in a host language.
 Checked so far:
 engine documentation and source for every engine the brief named,
@@ -36,8 +35,7 @@ ECMAScript,
 Python `re` and `regex`,
 RE2,
 GNU sed,
-and Vim all expose only literal text and captured text in their
-replacement strings.
+and Vim all expose only literal text and captured text in their replacement strings.
 Perl's replacement is interpolated host code or `/e` code,
 Vim's `\=` is a host expression,
 GNU sed's `e` flag runs a shell command,
@@ -46,8 +44,7 @@ Those routes write a count by executing host-language code,
 not by a replacement-template token.
 A chain in the current engine can do it with one rule per hidden length,
 but it needs a rule list and hundreds of rules.
-A single template token such as `${len:middle}` is the smallest
-configuration-only change,
+A single template token such as `${len:middle}` is the smallest configuration-only change,
 and it stays inside the linear-time Rust `regex` engine.
 
 ## Engines and what their replacement text can write
@@ -83,8 +80,7 @@ section `Format`;
   `${name}`,
   `${1}` and `$$`,
   and has no length part.
-  `CompiledRewrite::apply` in
-  `package/async-prompt/cli/src/reading_the_configuration/configuration_ready_to_use.rs`
+  `CompiledRewrite::apply` in `package/async-prompt/cli/src/reading_the_configuration/configuration_ready_to_use.rs`
   walks `captures_iter` and expands its own template.
 - Rust binding:
   this crate itself is the engine used by both programs.
@@ -99,8 +95,7 @@ section `Replacement string syntax`.
   `${name}` for the braced form,
   and `$$` for a literal dollar sign;
   unknown names expand to the empty string.
-- The same method also accepts a `Replacer` closure that receives the
-  `Captures` and returns a string.
+- The same method also accepts a `Replacer` closure that receives the `Captures` and returns a string.
   The listed template forms contain no length token;
   a closure is a host callback.
 - Rust binding:
@@ -119,8 +114,7 @@ sections `PCRE2_SUBSTITUTE_EXTENDED`,
   `$n` or `${n}`,
   `$<name>`,
   `$0` or `$&`,
-  `$`` (prefix), `$'` (suffix), `$_` (entire input),
-  `$+` (highest-numbered matched group),
+  `$`` (prefix), `$'` (suffix), `$_` (entire input), `$+` (highest-numbered matched group),
   and `$*MARK` or `${*MARK}`.
   I found no length token in that list.
 - With `PCRE2_SUBSTITUTE_EXTENDED`,
@@ -131,20 +125,16 @@ sections `PCRE2_SUBSTITUTE_EXTENDED`,
   `\E`,
   `\u`,
   `\l`),
-  and Bash-like conditional defaults `${n:-string}` and
-  `${n:+string1:string2}`.
+  and Bash-like conditional defaults `${n:-string}` and `${n:+string1:string2}`.
   The condition is whether group `n` is set or unset.
   The listed extended forms still contain no length token.
-- `pcre2_set_substitute_callout` and
-  `pcre2_set_substitute_case_callout` register C callbacks.
-  The substitution callout runs after replacement processing and can
-  accept or reject a substitution;
+- `pcre2_set_substitute_callout` and `pcre2_set_substitute_case_callout` register C callbacks.
+  The substitution callout runs after replacement processing and can accept or reject a substitution;
   the case callout transforms case.
   Neither makes a template token,
   and both are host callbacks.
 - Rust binding:
-  crates.io lists `pcre2` 0.2.11 (high-level wrapper)
-  and `pcre2-sys` 0.2.10 (low-level C bindings).
+  crates.io lists `pcre2` 0.2.11 (high-level wrapper) and `pcre2-sys` 0.2.10 (low-level C bindings).
   `pcre2`'s documented methods I read expose matching and captures;
   `pcre2-sys` exposes the C API and therefore `pcre2_substitute`.
   A Rust program can use PCRE2 through these crates,
@@ -159,8 +149,7 @@ sections `onig_search`,
 [`doc/RE`](https://github.com/kkos/oniguruma/blob/master/doc/RE).
 
 - I found no text-substitution function in `doc/API`.
-  `onig_scan` takes a host callback and calls it with each matching
-  region;
+  `onig_scan` takes a host callback and calls it with each matching region;
   `onig_search` and `onig_match` return match regions.
   `onig_regset_replace` replaces a compiled pattern in a registry,
   not text in a subject.
@@ -173,8 +162,7 @@ sections `onig_search`,
   A host layer defines replacement tokens.
 - Rust binding:
   `onig` 6.5.3 (safe wrapper) and `onig_sys` (raw bindings) exist.
-  `onig::Regex::replace` accepts either a replacement string or a
-  `Replacer` closure,
+  `onig::Regex::replace` accepts either a replacement string or a `Replacer` closure,
   so host Rust code can compute a length.
 
 ### Onigmo
@@ -185,8 +173,7 @@ section `onig_scan`;
 [`doc/RE`](https://github.com/k-takata/Onigmo/blob/master/doc/RE).
 
 - The Onigmo library API has matching,
-  searching and scanning with a
-  callback;
+  searching and scanning with a callback;
   I found no text-substitution function in `doc/API`.
   The `doc/RE` pattern document has no replacement template section.
 - Ruby is the common host:
@@ -220,8 +207,7 @@ section `Find and Replace`.
   The table lists no length token.
   `replaceFirst`,
   `replaceAll`,
-  `appendReplacement` and `appendTail`
-  are the named operations.
+  `appendReplacement` and `appendTail` are the named operations.
 - Rust binding:
   I found no published Rust binding to ICU regex on crates.io.
   A crates.io API search for `uregex` returned no crates,
@@ -235,8 +221,7 @@ section `Find and Replace`.
 Docs:
 [Boost.Regex `format_syntax.qbk`](https://github.com/boostorg/regex/blob/develop/doc/format_syntax.qbk),
 section `Search and Replace Format String Syntax`,
-and its included
-[`format_perl_syntax.qbk`](https://github.com/boostorg/regex/blob/develop/doc/format_perl_syntax.qbk),
+and its included [`format_perl_syntax.qbk`](https://github.com/boostorg/regex/blob/develop/doc/format_perl_syntax.qbk),
 [`format_sed_syntax.qbk`](https://github.com/boostorg/regex/blob/develop/doc/format_sed_syntax.qbk),
 [`format_boost_syntax.qbk`](https://github.com/boostorg/regex/blob/develop/doc/format_boost_syntax.qbk).
 
@@ -259,8 +244,7 @@ and its included
   Sed format strings include `&`,
   `\1`,
   and escapes.
-  Boost-extended format strings add conditional expressions
-  `(?Ntrue:false)`.
+  Boost-extended format strings add conditional expressions `(?Ntrue:false)`.
   I found no length token in any of these listed format sequences.
 - A formatter object or formatter expression is a C++ callable
   that computes replacement text and can compute a length.
@@ -286,12 +270,10 @@ section `Remarks`.
   `` $` ``,
   `$'`,
   `$+` and `$_`.
-  The page says substitutions are the only special constructs recognized
-  in a replacement pattern,
+  The page says substitutions are the only special constructs recognized in a replacement pattern,
   and that regular-expression language elements are not supported there.
   I found no length substitution.
-- `Regex.Replace(String, MatchEvaluator)` calls a host delegate for each
-  match and uses its returned string;
+- `Regex.Replace(String, MatchEvaluator)` calls a host delegate for each match and uses its returned string;
   that is a host callback.
 - Rust binding:
   I found no dedicated Rust binding to .NET `Regex`.
@@ -324,13 +306,10 @@ and `22.1.3.19 String.prototype.replace`.
   a function can compute `matched.length`,
   which is a host callback.
 - Rust binding:
-  `boa_engine` 0.22.0 is a Rust JavaScript engine and implements
-  `String.prototype.replace`;
-  `regress` 0.12.0 targets ECMAScript regex syntax and offers
-  `replace`,
+  `boa_engine` 0.22.0 is a Rust JavaScript engine and implements `String.prototype.replace`;
+  `regress` 0.12.0 targets ECMAScript regex syntax and offers `replace`,
   `replace_all`,
-  and closure forms `replace_with` and
-  `replace_all_with`.
+  and closure forms `replace_with` and `replace_all_with`.
   Both keep the same templates and offer callbacks;
   neither documents a length token.
 
@@ -342,26 +321,22 @@ section `re.sub(pattern, repl, string, count=0, flags=0)`,
 and [`Match.expand`](https://docs.python.org/3/library/re.html#re.Match.expand);
 for the third-party module,
 [PyPI `regex`](https://pypi.org/project/regex/) release notes
-and the [`regex.py`](https://github.com/mrabarnett/mrab-regex/blob/main/regex_3/regex.py)
-source docstring for `sub`,
+and the [`regex.py`](https://github.com/mrabarnett/mrab-regex/blob/main/regex_3/regex.py) source docstring for `sub`,
 `subf`,
 `subn` and `subfn`.
 
-- Python `re.sub` replacement templates process backslash escapes and
-  numeric or named group references such as `\1`,
+- Python `re.sub` replacement templates process backslash escapes and numeric or named group references such as `\1`,
   `\g<name>`,
   `\g<number>` and `\g<0>`.
   The `repl` argument may be a function receiving the match object.
   I found no length token in the replacement string documentation.
 - The `regex` module's `sub` accepts a string or callable in the same way;
-  `subf` and `subfn` treat the replacement as a format string with
-  fields such as `{0}` and `{word}`.
+  `subf` and `subfn` treat the replacement as a format string with fields such as `{0}` and `{word}`.
   The docs I read list no length field;
   a callable can compute `len(...)` in host Python.
 - Rust binding:
   I found no Rust reimplementation binding for Python `re` or `regex`.
-  A Rust program can embed CPython with `pyo3` or `cpython` and call
-  those functions,
+  A Rust program can embed CPython with `pyo3` or `cpython` and call those functions,
   or run a Python process.
   Those are host runtimes,
   not a Rust regex binding.
@@ -373,8 +348,7 @@ Docs:
 and the surrounding double-quoted string interpolation rules.
 
 - Without `/e`,
-  the docs say the replacement is evaluated as a
-  double-quoted string (unless single quotes delimit it),
+  the docs say the replacement is evaluated as a double-quoted string (unless single quotes delimit it),
   so variables such as `$1` and `$&` interpolate.
   A double-quoted string can also interpolate `@{[length($2)]}`,
   which runs Perl code during interpolation.
@@ -382,8 +356,7 @@ and the surrounding double-quoted string interpolation rules.
   the right side is a block of Perl code;
   `/ee` evaluates the resulting string again.
   The replacement syntax itself has no length token.
-- A local Perl 5.44.0 run produced `b*(x5)o` for `b12345o`
-  in both forms:
+- A local Perl 5.44.0 run produced `b*(x5)o` for `b12345o` in both forms:
   `s/^(.)(.*)(.)$/$1 . "*(x" . length($2) . ")" . $3/e`
   and `s/^(.)(.*)(.)$/$1*(x@{[length($2)]})$3/`.
   That is host Perl code doing the count.
@@ -398,14 +371,11 @@ Docs:
 [`re2.h`](https://github.com/google/re2/blob/main/re2/re2.h),
 comments for `RE2::Replace` and `RE2::GlobalReplace`.
 
-- The header says `\1` through `\9` insert the corresponding
-  parenthesized group and `\0` inserts the whole match.
+- The header says `\1` through `\9` insert the corresponding parenthesized group and `\0` inserts the whole match.
   I found no length token in that replacement syntax.
-  `GlobalReplace` replaces non-overlapping matches and does not
-  re-match replacements.
+  `GlobalReplace` replaces non-overlapping matches and does not re-match replacements.
 - Rust binding:
-  crates.io lists `re2` 0.0.11 (wrapper for the RE2 C++ library)
-  and `re2-sys` 0.0.9 (bindings).
+  crates.io lists `re2` 0.0.11 (wrapper for the RE2 C++ library) and `re2-sys` 0.0.9 (bindings).
   The Rust `regex` crate is a separate engine,
   not an RE2 binding.
 
@@ -435,8 +405,7 @@ and the `e (command execution)` and `s///[we]` entries.
   I found no binding to the GNU sed engine.
   Crates `sed`,
   `sed-rs`,
-  `ripgsed` and `sedes-sed` are Rust
-  implementations or utilities,
+  `ripgsed` and `sedes-sed` are Rust implementations or utilities,
   not bindings to GNU sed.
   Spawning `sed` is possible through `std::process`.
 
@@ -461,8 +430,7 @@ sections `:substitute`,
 - With `\=`,
   the replacement is a Vimscript expression.
   The docs say `submatch(0)` and `submatch(1)` give matched text,
-  so an expression can call `strlen()` or `strchars()` and build
-  `b*(xN)m`.
+  so an expression can call `strlen()` or `strchars()` and build `b*(xN)m`.
   That is a host expression evaluated per match.
 - Rust binding:
   I found no Rust binding to Vim's regex or substitute engine.
@@ -491,16 +459,14 @@ each has a host callback or host expression.
   Rust can call Java through `jni` or `rjava`.
 - Go `regexp`,
   [source](https://github.com/golang/go/blob/master/src/regexp/regexp.go),
-  `ReplaceAllString` interprets `$name` and `${name}` through
-  `Regexp.Expand`;
+  `ReplaceAllString` interprets `$name` and `${name}` through `Regexp.Expand`;
   `ReplaceAllStringFunc` is the callback form.
   I found no Rust binding to Go's `regexp`.
 - PHP `preg_replace`,
   [docs](https://www.php.net/manual/en/function.preg-replace.php),
   replacement uses `\n` or `$n` and `${n}`;
   named groups require `preg_replace_callback` according to the page.
-  `ext-php-rs` builds PHP extensions and is not a standalone
-  Rust regex binding.
+  `ext-php-rs` builds PHP extensions and is not a standalone Rust regex binding.
 - Tcl `regsub`,
   [docs](https://www.tcl-lang.org/man/tcl8.6/TclCmd/regsub.htm),
   uses `&` or `\0` and `\n` for groups 1 to 9.
@@ -511,8 +477,7 @@ each has a host callback or host expression.
   [manual](https://www.lua.org/manual/5.4/manual.html#pdf-string.gsub),
   uses `%d` for group `d`,
   `%0` for the whole match and `%%` for `%`.
-  A table or function replacement receives matches and can compute
-  a length in Lua.
+  A table or function replacement receives matches and can compute a length in Lua.
   The `mlua` crate embeds Lua.
 - C++ `std::regex_replace`,
   [cppreference](https://en.cppreference.com/w/cpp/regex/regex_replace),
@@ -534,15 +499,11 @@ The current parser has one `rewrite` per segment:
 - `package/async-prompt/cli/src/reading_the_configuration/configuration_as_written.rs`
   defines `WrittenRewrite { value, replace, with }`,
   and `WrittenSegment.rewrite` is `Option<WrittenRewrite>`.
-- `package/async-prompt/cli/src/reading_the_configuration/preparing_the_configuration.rs`
-  compiles that one rewrite;
-  `AccountMasking::Rewrite` in
-  `package/async-prompt/cli/src/reading_the_configuration/configuration_ready_to_use.rs`
+- `package/async-prompt/cli/src/reading_the_configuration/preparing_the_configuration.rs` compiles that one rewrite;
+  `AccountMasking::Rewrite` in `package/async-prompt/cli/src/reading_the_configuration/configuration_ready_to_use.rs`
   holds one `CompiledRewrite`.
-- `CompiledRewrite::apply` expands every match of that one pattern
-  in one pass.
-  A list would need a schema field and an apply loop over the list items
-  in order,
+- `CompiledRewrite::apply` expands every match of that one pattern in one pass.
+  A list would need a schema field and an apply loop over the list items in order,
   each item's output feeding the next.
 
 ### The longest account address
@@ -554,12 +515,10 @@ The installed Google Cloud CLI 596.0.1 source I read has no limit:
   `/opt/google-cloud-cli/lib/googlecloudsdk/core/properties/sections/core.py`
   defines `core.account` with only help text,
   no validator and no choices.
-- `_Property.Validate` in
-  `/opt/google-cloud-cli/lib/googlecloudsdk/core/properties/types.py`
+- `_Property.Validate` in `/opt/google-cloud-cli/lib/googlecloudsdk/core/properties/types.py`
   runs a validator or checks choices only when one is configured.
 - A scratch `gcloud config set account` with 300 `a` characters
-  and another with 1000 `a` characters both printed
-  `Updated property [core/account].` and exited 0,
+  and another with 1000 `a` characters both printed `Updated property [core/account].` and exited 0,
   writing the property to a scratch `CLOUDSDK_CONFIG`.
   So `gcloud` itself accepts an arbitrarily long configuration string.
 
@@ -596,10 +555,8 @@ The rules are:
 - Hidden length `N` from 0 to 253,
   one rule for each `N`,
   covering account lengths 2 through 255:
-  `replace` is
-  `^([^()\x01])([^()\x01]{N})([^()\x01])$`,
-  `with` is
-  `${1}\x01*(xN)${3}`.
+  `replace` is `^([^()\x01])([^()\x01]{N})([^()\x01])$`,
+  `with` is `${1}\x01*(xN)${3}`.
   For `N = 0`,
   the pattern matches a two-character account
   and writes `${1}\x01*(x0)${3}`.
@@ -610,14 +567,12 @@ The rules are:
 - Fallback for any remaining account:
   `replace` is `^([^\x01])([^\x01]*)([^\x01])$`,
   `with` is `${1}*\x01${3}`.
-  It matches any string of at least two characters that still has no
-  sentinel,
+  It matches any string of at least two characters that still has no sentinel,
   including accounts longer than 255 and accounts containing parentheses.
   After cleanup it shows the first character,
   one star and the last,
   without a count.
-  It does not match an output from the earlier rules because those outputs
-  contain the sentinel.
+  It does not match an output from the earlier rules because those outputs contain the sentinel.
 - Cleanup:
   `replace` is `\x01`,
   `with` is the empty string.
@@ -642,10 +597,8 @@ Examples:
   and becomes `b*(x0)m`.
 - A one-character account `b` becomes `*`.
 - A 255-character account with first `a`,
-  253 middle characters and
-  last `z` matches `N = 253` and becomes `a*(x253)z`.
-- A 256-character account falls to the fallback and becomes
-  first character,
+  253 middle characters and last `z` matches `N = 253` and becomes `a*(x253)z`.
+- A 256-character account falls to the fallback and becomes first character,
   `*`,
   last character,
   losing the count because 256 is beyond the bound.
@@ -665,8 +618,7 @@ so the configuration type,
 `AccountMasking`,
 `CompiledRewrite` application and README all need a list form.
 For `gcloud`,
-every item that masks the account must name
-`value: "account"` under the current schema,
+every item that masks the account must name `value: "account"` under the current schema,
 or the list form must choose one value for the whole list.
 The list route also keeps the current fail-closed notice behavior:
 if any item fails to compile,
@@ -674,33 +626,25 @@ the account should still fall back to one star per character.
 
 ## One template token that writes a group's length
 
-A token such as `${len:middle}` would extend the `with` template
-rather than the regex engine or a host callback.
+A token such as `${len:middle}` would extend the `with` template rather than the regex engine or a host callback.
 What it adds:
 
-- The template parser recognizes the reserved `len:` prefix inside the
-  braced form `${...}`,
+- The template parser recognizes the reserved `len:` prefix inside the braced form `${...}`,
   so `${len:middle}` names group `middle` and asks for its length.
-  The remainder is resolved with the same `resolve_group` lookup as
-  `${middle}`,
+  The remainder is resolved with the same `resolve_group` lookup as `${middle}`,
   so an unknown group is still a configuration notice before drawing.
   A bare `${middle}` and `$1` keep their current meaning.
-  The parser and part types in
-  `filling_matched_text_into_a_rewrite.rs` get new
-  `TemplatePart::GroupLength` and `ResolvedTemplatePart::GroupLength`
-  variants,
+  The parser and part types in `filling_matched_text_into_a_rewrite.rs` get new
+  `TemplatePart::GroupLength` and `ResolvedTemplatePart::GroupLength` variants,
   and a branch in the template parser.
-- `expand_resolved_template` appends the decimal length of that
-  group's matched text.
+- `expand_resolved_template` appends the decimal length of that group's matched text.
   The natural counting unit is Unicode scalar values
   (`matched.as_str().chars().count()`),
-  because Rust `regex` `.` matches one scalar value and the count is
-  what the pattern saw.
+  because Rust `regex` `.` matches one scalar value and the count is what the pattern saw.
   If the account can contain combining marks or emoji,
   terminal width or grapheme count is a separate open choice.
   For an unmatched optional group,
-  the choice is empty text (like the group itself currently expands)
-  or `0`;
+  the choice is empty text (like the group itself currently expands) or `0`;
   the doc should state the choice once.
 - A rewrite for an ordinary account becomes one object,
   for example:
@@ -744,11 +688,9 @@ A template token does not add pattern branches or conditionals.
 ### Option 1: Add `${len:<group>}` to the template syntax
 
 How it works:
-the parser and expander gain one braced token that writes a selected
-group's length as decimal digits;
+the parser and expander gain one braced token that writes a selected group's length as decimal digits;
 the account mask becomes one rewrite,
-for example
-`with: "${first}*(x${len:middle})${last}"`,
+for example `with: "${first}*(x${len:middle})${last}"`,
 with a short edge rule for a one-character account.
 
 Pros:
@@ -791,10 +733,8 @@ Pros:
 
 Cons:
 
-- Special-cases one segment instead of solving the general
-  replacement-template question.
-- Adds another configuration field and another code path beside
-  `rewrite`.
+- Special-cases one segment instead of solving the general replacement-template question.
+- Adds another configuration field and another code path beside `rewrite`.
 - Does not let any other segment or `before-enter` use the count.
 - The owner still has to choose a mask format or a fixed form.
 
@@ -850,12 +790,9 @@ Cons:
 - Adds a Perl,
   Vim,
   shell,
-  PCRE2 or other runtime dependency to a
-  prompt that currently depends on the Rust `regex` crate.
-- Some engines backtrack and lack the Rust `regex` crate's linear-time
-  guarantee.
-- Per-prompt subprocess or embedding cost is much larger than a native
-  rewrite.
+  PCRE2 or other runtime dependency to a prompt that currently depends on the Rust `regex` crate.
+- Some engines backtrack and lack the Rust `regex` crate's linear-time guarantee.
+- Per-prompt subprocess or embedding cost is much larger than a native rewrite.
 - Rust binding availability varies:
   PCRE2,
   Oniguruma,
@@ -864,14 +801,12 @@ Cons:
   Boost.Regex,
   ICU,
   .NET,
-  GNU sed and Vim have no ready safe binding
-  found in this search.
+  GNU sed and Vim have no ready safe binding found in this search.
 
 ### Option 5: Keep the current star-per-character mask
 
 How it works:
-leave the shipped `(?<first>^.)?(?<middle>.)(?<last>.$)?` rewrite
-with `${first}*${last}` unchanged.
+leave the shipped `(?<first>^.)?(?<middle>.)(?<last>.$)?` rewrite with `${first}*${last}` unchanged.
 
 Pros:
 
@@ -890,20 +825,14 @@ Ranking:
 Option 1 > Option 2 > Option 3 > Option 4 > Option 5.
 
 - Option 1 ranks above Option 2 because it fixes the general template
-  once and turns the account mask into one ordinary rewrite that any
-  segment can use,
-  while Option 2 adds a one-segment special case and
-  leaves templates unable to count.
+  once and turns the account mask into one ordinary rewrite that any segment can use,
+  while Option 2 adds a one-segment special case and leaves templates unable to count.
 - Option 2 ranks above Option 3 because Option 2 is one short setting
   that handles every length and the edge cases directly,
-  while Option 3 needs list support plus 257 near-duplicate rules and
-  a length ceiling with a count-losing fallback.
+  while Option 3 needs list support plus 257 near-duplicate rules and a length ceiling with a count-losing fallback.
 - Option 3 ranks above Option 4 because Option 3 stays inside the
   current Rust `regex` engine and safe linear-time matching,
   while Option 4 adds a programming language,
-  callback or runtime
-  dependency and several of its engines lack a ready Rust binding.
-- Option 4 ranks above Option 5 only because Option 4 at least produces
-  the requested `b*(xN)m` shape,
-  while Option 5 leaves the current mask
-  unchanged and fails the chosen look.
+  callback or runtime dependency and several of its engines lack a ready Rust binding.
+- Option 4 ranks above Option 5 only because Option 4 at least produces the requested `b*(xN)m` shape,
+  while Option 5 leaves the current mask unchanged and fails the chosen look.

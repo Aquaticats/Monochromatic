@@ -37,7 +37,7 @@ Back up a directory tree with its nested folders:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 a path that does not exist prints a Node.js error with its stack trace instead of a short message
 ([issue 7201](https://github.com/Aquaticats/Monochromatic/issues/7201)).
 

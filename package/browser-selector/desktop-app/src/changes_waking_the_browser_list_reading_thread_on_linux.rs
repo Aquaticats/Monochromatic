@@ -129,11 +129,9 @@ pub(crate) struct Followed {
 }
 
 /// What:
-///     `Followed` with a folder's role added
-///     on the side that matches whether the folder exists.
+///     `Followed` with a folder's role added on the side that matches whether the folder exists.
 /// Why:
-///     A folder that appears or leaves moves the judgement from one side to the other on the next
-///     reading.
+///     A folder that appears or leaves moves the judgement from one side to the other on the next reading.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

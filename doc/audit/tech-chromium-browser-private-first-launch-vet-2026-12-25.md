@@ -1,19 +1,19 @@
 # Chromium browsers that stay silent on first launch, compared with Helium 0.23.4.1
 
-- **Status:**
+- Status:
   comparison finished on 2026-12-25.
   It is not an adoption vet,
   and nothing was installed or switched.
-- **Result:**
+- Result:
   ungoogled-chromium is the only browser checked that meets every requirement.
 - **Written by Claude**,
   who also chose the candidates and ran the tests.
   The owner has not accepted or rejected the result.
-- **Governing skill:**
+- Governing skill:
   `choosing-technology` at commit `9524be5311b`.
-- **Compatibility fingerprint:**
+- Compatibility fingerprint:
   `d59d3b6d39436c96a36cbd3a701c08a09a47f9f11df5511864a65de5057606e0`
-- **Earlier report:**
+- Earlier report:
   none on this subject.
 
 ## Requirements
@@ -35,36 +35,36 @@ This means things like VS Code doesn't qualify."
 
 ### ungoogled-chromium: meets every requirement
 
-- **First launch:**
+- First launch:
   contacted nobody.
-- **Registered extension:**
+- Registered extension:
   contacted nobody.
   One of its patches [deletes the call that starts extension update checks][ug-removed].
   Helium uses the same patch and then [puts the call back][helium-back].
-- **AI:**
+- AI:
   no rule found in its [contribution guide][ug-contrib],
   support page,
   issue forms or pull request template.
   That is silence,
   not permission.
-- **Build:**
+- Build:
   the project aims to [remove all pre-made binaries from the source][ug-pruning].
   Its settings allow the closed Widevine module,
   but neither tested package contains it.
 
 ### Cromite: fails on first launch
 
-- **First launch:**
+- First launch:
   sent a test lookup for `www.ripe.net` to `doh.opendns.com`.
-- **Registered extension:**
+- Registered extension:
   no request for it.
-- **AI:**
+- AI:
   no rule found.
   The maintainer wrote that they have ["already put together a tool for AI-assisted semantic rebasing"][uazo-tool].
-- **Build:**
+- Build:
   GPL-3.0,
   no closed part found.
-- **Age:**
+- Age:
   the [latest release][cromite-release] is based on Chromium 153 from September,
   while stable Chromium is at 159.
   In July the maintainer wrote that [releases were paused][uazo-paused].
@@ -77,50 +77,55 @@ because it had already failed.
 
 ### Brave and Brave Origin: fail on the network and the build
 
-- **First launch:**
+- First launch:
   both contacted Brave's servers.
   Brave also contacted its usage and advertising addresses.
-- **Registered extension:**
+- Registered extension:
   both asked Google for it.
-- **AI:**
+- AI:
   [allowed][brave-ai],
   with the contributor responsible for understanding and testing the change.
-- **Build:**
+- Build:
   the source is open,
   but Brave's terms give the finished program only a ["personal, non-exclusive license"][brave-terms].
   This is the VS Code situation.
 
 ### Not tested, because another requirement already failed
 
-- **Trivalent:**
+- Trivalent:
   its parent project says that ["contributing AI generated code or content of any kind is forbidden"][secureblue].
-- **Thorium:**
+- Thorium:
   its Linux settings [bundle Widevine][thorium-args],
   which is closed.
-- **Vivaldi:**
+- Vivaldi:
   its [license][vivaldi] forbids reverse engineering.
-- **Iridium:**
+- Iridium:
   its repository was last changed in January 2024.
 
 ### Helium 0.23.4.1, for comparison
 
-- **First launch:**
-  requested only its own address that cannot exist.
-- **Registered extension:**
-  asked Google for it.
-- **AI:**
-  bans AI-written issue and pull request descriptions.
+#### First launch
+
+requested only its own address that cannot exist.
+
+#### Registered extension
+
+asked Google for it.
+
+#### AI
+
+bans AI-written issue and pull request descriptions.
 
 ## What switching to ungoogled-chromium would cost
 
-- **Extension updates go straight to Google.**
+- Extension updates go straight to Google.
   The browser has no working Web Store of its own.
   The helper it suggests asks `clients2.google.com` directly,
   [every hour by default][cws-period].
   Helium sends these through its own servers.
   For someone who uses Web Store extensions,
   Helium is the more private of the two in this respect.
-- **The convenient package is behind.**
+- The convenient package is behind.
   On 2026-12-25 the CachyOS package was at 159.0.8154.58,
   while stable Chromium had been at 159.0.8154.112 since 2026-12-17.
   The project's own [portable Linux build][ug-release] and the Flathub package were current.
@@ -129,7 +134,7 @@ because it had already failed.
   Its [159.0.8154.107 build][arch-run] stopped at the checksum check,
   because the recipe [still held the checksum of the 159.0.8154.58 source][arch-checksum].
   No newer build had been started by 2026-12-25.
-- **Spellcheck needs a manual download.**
+- Spellcheck needs a manual download.
 
 ## How it was tested
 
@@ -140,15 +145,15 @@ Nobody clicked anything.
 Nothing could be downloaded,
 because the sandbox had no way out.
 
-- **Plain:**
+- Plain:
   no network,
   once for each browser.
-- **Registered extension:**
+- Registered extension:
   a file for the made-up ID `abcdefghijklmnopabcdefghijklmnop` with Google's address,
   in `/usr/share/chromium/extensions` and the matching folders of the other browsers.
   Twice for each browser,
   with the same result.
-- **Long:**
+- Long:
   seven minutes on a network that leads nowhere,
   so that the browser believes it is online.
   Once each for Chromium,

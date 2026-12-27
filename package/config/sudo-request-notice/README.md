@@ -35,13 +35,13 @@ The line is [`config/pam-auth-line.txt`](config/pam-auth-line.txt).
 
 ## What it cannot do to sudo
 
-- **It decides nothing**:
+- It decides nothing:
   `default=ignore` drops whatever the line returns.
-- **It does not hold `sudo` up**:
+- It does not hold `sudo` up:
   the line ends as soon as the program is started,
   about 2 ms against 20 ms for a start of Node
   (middle of 15 turns on 2026-12-25).
-- **It has no more rights than whoever called `sudo`**:
+- It has no more rights than whoever called `sudo`:
   `sudo` runs as root while it asks,
   `bash` gives that up when it starts,
   and the program refuses to run if it still had it.
@@ -60,6 +60,17 @@ each word is quoted where a shell would need it,
 and a long command shows its start,
 its end and how much is missing.
 
+The notice follows the shell of the person who started `sudo`:
+bash,
+zsh,
+fish and PowerShell 7 are passed over to name the program behind them,
+and the command is quoted the way that shell reads it.
+A single quote inside a word is written as `'\''` in bash and zsh,
+as `\'` in fish and as `''` in PowerShell 7.
+Without a shell in the chain,
+or with one the notice does not know,
+the command is quoted the POSIX way.
+
 ## Install
 
 The program and the notification library lie side by side in a folder only root can change.
@@ -67,9 +78,7 @@ From the root of the checkout:
 
 ```bash
 pants --no-pantsd export-codegen //package/config/sudo-request-notice:build
-sudo install -D --mode=644 --target-directory=/usr/local/lib/sudo-request-notice \
-  package/config/sudo-request-notice/dist/final/node/show-sudo-request.mjs \
-  package/desktop-notification/core/dist/native/desktop-notification-linux-x64.so
+sudo install -D --mode=644 --target-directory=/usr/local/lib/sudo-request-notice package/config/sudo-request-notice/dist/final/node/show-sudo-request.mjs package/desktop-notification/core/dist/native/desktop-notification-linux-x64.so
 ```
 
 Then add the line of `config/pam-auth-line.txt` as the first `auth` line of `/etc/pam.d/sudo`.

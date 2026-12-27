@@ -5,7 +5,7 @@ agent-written,
 unapproved and non-final;
 the owner declares completion.
 
-**Do not run this.**
+Do not run this.
 The fourth gate read of 2026-11-30 went through the second script line by line and found nine defects that
 stop it before its first check,
 and one of those is the topology and not a line:

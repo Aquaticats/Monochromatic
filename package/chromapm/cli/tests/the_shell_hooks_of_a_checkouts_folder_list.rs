@@ -1,7 +1,7 @@
 //! What:
-//! The controls of `chromapm hook bash`,
-//! `chromapm hook zsh`,
-//! `chromapm hook fish` and `chromapm hook pwsh`,
+//! The controls of `chromapm init bash`,
+//! `chromapm init zsh`,
+//! `chromapm init fish` and `chromapm init pwsh`,
 //! typed into those four real shells through their start files.
 //! Why:
 //! A hook text is a program in four shell languages,

@@ -540,21 +540,26 @@ which keep the rewrite out of a reverse-over-lookaround position.
 
 ## What does not work
 
-- **Splitting one complement across multiple rules.**
-  Forbidden-strings combines rules via union,
-  so any rule firing flags the line.
-  Splitting makes detection more permissive,
-   not less.
-- **Inline `(?-m)` flag to disable multiline.**
-  `/(?-m)em&~(^foo$)/` and variants still fail.
-  The flag does not propagate into the complement body's parse context in the configurations tested,
-   and the rewrite at `resharp-parser/src/lib.rs:1425-1441` runs against the surrounding flag state,
-   not a locally-scoped override that reaches the assertion.
-  Use `\A`/`\z` instead.
-- **Wrapping the complement body in a non-capturing group with flag modifiers.**
-  `/em&~((?-m:^foo$))/` fails identically;
-  the `^`/`$` rewrite happens at AST translation,
-   before the group's flag scope is applied to its children's positional semantics.
+### Splitting one complement across multiple rules
+
+Forbidden-strings combines rules via union,
+so any rule firing flags the line.
+Splitting makes detection more permissive,
+ not less.
+
+### Inline `(?-m)` flag to disable multiline
+
+`/(?-m)em&~(^foo$)/` and variants still fail.
+The flag does not propagate into the complement body's parse context in the configurations tested,
+ and the rewrite at `resharp-parser/src/lib.rs:1425-1441` runs against the surrounding flag state,
+ not a locally-scoped override that reaches the assertion.
+Use `\A`/`\z` instead.
+
+### Wrapping the complement body in a non-capturing group with flag modifiers
+
+`/em&~((?-m:^foo$))/` fails identically;
+the `^`/`$` rewrite happens at AST translation,
+ before the group's flag scope is applied to its children's positional semantics.
 
 ## Upstream filing artifact (do not file without an architectural prototype)
 
@@ -571,7 +576,7 @@ Every reported issue that does not satisfy all six is treated as a publicity inc
 
 Walking the six constraints against the resharp complement-of-lookaround restriction:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Mostly no. The restriction is architectural.
      Brzozowski-style symbolic derivatives do not compose naturally with position-sensitive constraints under reversal;
      this doc's "Why this restriction exists" section spells out the algebraic reason.
@@ -584,7 +589,7 @@ Walking the six constraints against the resharp complement-of-lookaround restric
      but that is wording,
      not behaviour.
 
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Partially.
      Positive-lookaround reverse cases are tractable via De Morgan body inversion;
      negative-lookaround reverse cases require preserving position-sensitive match-set
@@ -592,7 +597,7 @@ Walking the six constraints against the resharp complement-of-lookaround restric
      which is non-trivial work touching the algebraic core.
      Not a 1-line change.
 
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     No documented signal.
      The crate's stated value proposition is "high-performance regex engine
     with intersection and complement operations.
@@ -601,7 +606,7 @@ Walking the six constraints against the resharp complement-of-lookaround restric
      example,
      or test shows the combination as expected to work.
 
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Yes.
      The repo carries no `CONTRIBUTING.md`,
      issue template,
@@ -615,7 +620,7 @@ Walking the six constraints against the resharp complement-of-lookaround restric
      was accepted and closed as completed,
      and the maintainer shipped the error-message fix in 0.6.4.
 
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Upstream signal points the other way.
     Commit `e9676b4 2026-04-19 rejecting unsupported patterns, more tests` shows the project scoping down what is supported;
      commit `b256ea8 2026-04-24 rewrite negative lookaheads on construction`
@@ -625,7 +630,7 @@ Walking the six constraints against the resharp complement-of-lookaround restric
      prefix-engine bugfix).
      No movement on complement-of-lookaround in the visible history.
 
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     No,
      and the auto-prototype step is not triggered:
      it fires only when constraints 1-5 hold or sorta-hold,

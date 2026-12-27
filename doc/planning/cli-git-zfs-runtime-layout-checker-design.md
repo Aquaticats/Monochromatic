@@ -750,8 +750,7 @@ the pick is not made here.
   and the commit that carries this entry,
   which changes only this record:
   the revision answering the second gate re-check of `3c547a825d`,
-  kept at
-  `~/temp/agent/zfs-runtime-layout-checker-design-second-revision-gate-recheck-2026-11-19/keep/review.md`
+  kept at `~/temp/agent/zfs-runtime-layout-checker-design-second-revision-gate-recheck-2026-11-19/keep/review.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -911,8 +910,7 @@ the pick is not made here.
   and `71829d109c` at 22:30:30,
   which makes the read order quote the tested module's text as `2.4.4-1`:
   the revision that answers the third gate re-check,
-  kept at
-  `~/temp/agent/zfs-runtime-layout-checker-design-third-revision-gate-recheck-2026-11-19/keep/review.md`
+  kept at `~/temp/agent/zfs-runtime-layout-checker-design-third-revision-gate-recheck-2026-11-19/keep/review.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -4526,8 +4524,7 @@ added no crate to a manifest,
 and ran no product code.
 Every step's command,
 output,
-exit status and checksum is kept under
-`~/temp/agent/zfs-layout-checker-reader-finalist-validation-2026-11-20/keep/`
+exit status and checksum is kept under `~/temp/agent/zfs-layout-checker-reader-finalist-validation-2026-11-20/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).

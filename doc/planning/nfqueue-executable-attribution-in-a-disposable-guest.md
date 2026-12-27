@@ -193,8 +193,8 @@ not the complete OpenSnitch regular expression engine.
 
 ## Implications for the design
 
-**Userspace can decide the rule.
-It cannot reliably infer the sending executable from the last holder.**
+Userspace can decide the rule.
+It cannot reliably infer the sending executable from the last holder.
 For centrally managed services,
 keep the systemd slice strategy the [guest test][plan] demonstrated.
 For arbitrary executable patterns,

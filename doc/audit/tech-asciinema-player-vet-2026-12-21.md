@@ -859,7 +859,7 @@ The measurements quoted in this report are repeated inline so no claim rests on 
 
 ## Result
 
-**Usable with named conditions.**
+### Usable with named conditions
 
 Lock version `asciinema-player` `3.19.0` with these exact artifacts:
 

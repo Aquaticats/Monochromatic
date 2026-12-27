@@ -1321,7 +1321,7 @@ and ZFS's 19 to 30 ms is 1.0 to 3.1 times it.
 
 ## What these runs cannot tell
 
-1.  **A throttled NVMe is not the 860.**
+1.  A throttled NVMe is not the 860.
     `blkdeviotune` caps operations per second but adds no per-operation latency,
     no SATA queue,
     no NCQ,
@@ -1329,7 +1329,7 @@ and ZFS's 19 to 30 ms is 1.0 to 3.1 times it.
     no TRIM timing and no bad-block retries.
     The 6 200 operations a second and its 3 ms each come from a real drive under a real workload;
     here only the rate is real.
-2.  **The two phases did not differ as much as expected.**
+2.  The two phases did not differ as much as expected.
     The unthrottled rounds were not faster than the throttled ones
     (medians 100.0 against 96.8 for btrfs,
     87.0 against 80.0 for ZFS),
@@ -1338,33 +1338,33 @@ and ZFS's 19 to 30 ms is 1.0 to 3.1 times it.
     host volume at 82 percent full under load 66 to 97.
     So the "unlimited" arm measures the host's NVMe through a VM,
     not a fast device.
-3.  **The two arms do not have the same cache ceiling.**
+3.  The two arms do not have the same cache ceiling.
     ARC was capped at half the guest's memory (8 of 16 GiB) because the
     unbounded default ended a round in the guest's out-of-memory killer;
     btrfs's page cache has no such cap and is reclaimable on demand.
     A machine with more memory might give ARC more and might then behave
     differently for a working set larger than 8 GiB.
-4.  **The source tree is the repository's shape,
-    not its size.**
+4.  The source tree is the repository's shape,
+    not its size.
     Files above 32 KiB were left out:
     20 357 files and 143.9 MiB per checkout
     where the real checkout is 23 083 files and 856 MiB.
     Compression and record sizes behave differently at the larger size,
     and a real checkout writes about six times the bytes.
-5.  **The round is a proxy for a working day.**
+5.  The round is a proxy for a working day.
     It runs the four operations once each per worker,
     all at once,
     for a hundred seconds.
     The owner's machine runs them interleaved with builds,
     editors and package installs for hours,
     and filesystem state accumulates in ways a fresh filesystem does not.
-6.  **No qgroups,
+6.  No qgroups,
     no snapshots of the real volume,
-    no send/receive.**
+    no send/receive.
     btrfs ran without quotas because the host volume's qgroups are a separate suspect;
     ZFS ran one dataset tree with no `zfs send`.
-7.  **The background work after a round is bounded,
-    not measured.**
+7.  The background work after a round is bounded,
+    not measured.
     The settle detector waits for free space to stop changing,
     up to 180 seconds.
     It returned in about 1.5 seconds on both arms in every round,
@@ -1372,9 +1372,9 @@ and ZFS's 19 to 30 ms is 1.0 to 3.1 times it.
     `zpool get freeing` was non-zero after some rounds,
     so the work continued
     after the numbers were taken.
-8.  **One VM,
+8.  One VM,
     one kernel,
-    one ZFS release.**
+    one ZFS release.
     Nothing here says how either filesystem behaves on another kernel,
     another OpenZFS release,
     or with a real SATA link in the path.

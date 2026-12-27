@@ -383,19 +383,24 @@ not as proof that a fan-out-prone `gh search` is safe.
 
 ## What does not work
 
--   **Looping or polling `gh search` (including retry-on-403).**
-    Each invocation re-triggers the same fan-out and can drain the whole minute budget;
-     retrying on the 403 just waits for the per-minute reset and then burns the next 30 on the next invocation.
-     Polling makes it strictly worse.
--   **Lowering `--limit`.**
-    `--limit` bounds kept items and `per_page`,
-     not the number of requests.
-     `--limit 3` still fired 31 requests here.
-     Raising or lowering it does not change the empty-page fan-out.
--   **Trusting the `gh api rate_limit` search counter as a green light.**
-    As above,
-     the per-minute window resets and a single invocation can consume it entirely,
-     so `30/30` is not evidence the next `gh search` will complete.
+### Looping or polling `gh search` (including retry-on-403)
+
+Each invocation re-triggers the same fan-out and can drain the whole minute budget;
+ retrying on the 403 just waits for the per-minute reset and then burns the next 30 on the next invocation.
+ Polling makes it strictly worse.
+
+### Lowering `--limit`
+
+`--limit` bounds kept items and `per_page`,
+ not the number of requests.
+ `--limit 3` still fired 31 requests here.
+ Raising or lowering it does not change the empty-page fan-out.
+
+### Trusting the `gh api rate_limit` search counter as a green light
+
+As above,
+ the per-minute window resets and a single invocation can consume it entirely,
+ so `30/30` is not evidence the next `gh search` will complete.
 
 ## Draft upstream issue: a matching issue already exists, so comment, do not file
 
@@ -435,28 +440,28 @@ The contribution is an additive comment on #10426 carrying what the thread lacks
 
 ### Five-constraint audit (for the record)
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes,
      for the client behaviour.
      The pagination loop in `pkg/search/searcher.go` has no empty-page guard and re-runs feature detection per page.
      The empty-`items`-with-`next`-link response is GitHub's server,
      but the gh client should defend against it rather than fan out.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes,
      trivially:
      the four-hunk guard in [gh-search-rate-limit.patch](gh-search-rate-limit.patch).
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes.
      `gh search issues --limit` is a documented,
      first-class command and the pagination is their code.
-4.  **Will they likely fix it?**
+4.  Will they likely fix it?
     Soft yes.
      The search path is actively maintained (the in-progress advanced-issue-search migration).
      #10426 is open
     and labeled `bug` with no won't-fix signal;
      #3292 shows the team acknowledges rate-limit-handling gaps.
      No maintainer has declined a comparable fix.
-5.  **Have we prototyped a minimal fix?**
+5.  Have we prototyped a minimal fix?
     Yes,
      verified pre-patch failing and post-patch passing with the full `pkg/search` suite green
     ([gh-search-rate-limit.patch](gh-search-rate-limit.patch)).

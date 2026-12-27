@@ -54,8 +54,8 @@ measured over thirteen prunings in the journal of `sanoid-prune.service`
 What that cost on 2026-11-29 is three things,
 and this page states each separately because one of them was never measured:
 
-- **the copies of one git-ignored disk image,
-  which are measured.**
+- the copies of one git-ignored disk image,
+  which are measured.
   The checkout held a 3,966,238,720-byte image on a dataset of its own mounted inside it,
   and a worktree's ignored-state copy put that image into the worktree as an ordinary file of the home dataset.
   The four hourly snapshots taken between 20:00 and 23:00 caught **101 distinct image files** that the 19:00 snapshot did not hold,
@@ -72,8 +72,8 @@ and this page states each separately because one of them was never measured:
   which is more than the whole net fall of the evening,
   and no share of the fall is computable from these figures.
   The move described below has already stopped this cause for this image.
-- **the hold of deleted bytes by the hourly snapshots,
-  which has figures that are not a part of the fall.**
+- the hold of deleted bytes by the hourly snapshots,
+  which has figures that are not a part of the fall.
   The four snapshots created at 20:00:30,
   21:00:01,
   22:00:01 and 23:00:03 record 646.10 GiB written for the hours from 19:00 to 23:00.
@@ -86,7 +86,7 @@ and this page states each separately because one of them was never measured:
   and home's `usedbysnapshots` was 843,965,632,512 bytes at 02:12:19 and 1,074,087,153,664 bytes at 06:47:11.
   What no figure does is divide the evening's 287.23 GiB into hold and other,
   and "What would have to be measured" names what would.
-- **a remainder that nothing attributes.**
+- a remainder that nothing attributes.
   The pool's net fall was 287.23 GiB between 18:49:52 and 23:49:53,
   from two readings of one program that prints `statfs` availability.
   Five of home's hourlies were pruned inside that window,
@@ -103,59 +103,65 @@ over a home dataset that is the owner's protection against loss.
 Four things happened after the first version of this page was written,
 and each changes what an option below would buy.
 
-- **The image moved out of the checkout at 02:54:48.**
-  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-  section "The old VM image is moved out of the checkout into the builder's cache folder:
-  the session's pick,
-  veto open",
-  records the copy at 02:53:16 and the removal of the originals at 02:54:48.
-  It says in its own words,
-  under the heading `The old VM image is moved out of the checkout into the builder's cache folder`,
-  "The owner did not decide this" (line 2287 as read on 2026-11-30):
-  it rests on the owner's standing instruction that the session make non-destructive choices itself,
-  with the veto open.
-  Measured at 2026-11-30T04:08:15-05:00:
-  31 worktree directories stand,
-  6 were born after 02:54:48 and **none of them carries the image**,
-  and 22 of the 25 older ones carry it.
-- **The dataset the image was mounted from was destroyed at 05:24:32.**
-  The owner's answer of 2026-11-30 chose "Destroy it",
-  and `zpcachyos/nosnap/vm-builder-output` no longer exists
-  (its "Four answers of 2026-11-30 at about 05:22",
-  the subsection on that dataset).
-  `package/vm-builder/cli/output` is an ordinary Git-ignored folder of the checkout now,
-  so no file system is mounted inside the checkout anywhere.
-  Read at 2026-11-30T06:47:11-05:00:
-  the pool holds seven datasets without snapshots and none of them is mounted under the checkout.
-- **A round mended the wrapper,
-  and its work is in a release.**
-  The same record says at its "What is open" that the wrapper "still copies whatever large ignored file or mounted file system a checkout holds",
-  and that the round `git-policy-cli-an-ignored-state-copy-that-cannot-finish-stops-costing-and-never-takes-what-another-file-system-holds`,
-  started at 02:55,
-  mends that.
-  That branch was merged into `origin/main` at `059db1f982`,
-  whose `git log --format=%cI` is 2026-11-30T04:21:27-05:00,
-  and its module makes a copy stay on "the checkout's own file system",
-  so "a mount point inside a checkout is left out whole and said in one line".
-  The rule first rides in the release `0.6.1-alpha.58`
-  (`3d083152cc`,
-  2026-11-30T09:45:54Z),
-  and the wrapper installed here,
-  `0.6.1-alpha.57`,
-  cannot hold it:
-  the rule's commit `b7b0a0e627` is not an ancestor of `0.6.1-alpha.57`'s release commit `f7c23421e9`.
-  That is Option 1 below,
-  on `main` and in a release.
-  What this page's figures rest on is the measurement,
-  not the wrapper.
-- **Two stage folders that still stand hold the whole image.**
-  At 06:41:45 three folders named `.cli-git-worktree-copy-<id>` stand under `.claude/worktrees`,
-  and two of them hold the image at 3,966,238,720 bytes each.
-  The owner's answer of 2026-11-29 is that a later stage folder whose maker is gone is deleted whole,
-  and the record's section on the fourteen leftover folders says the round above takes up the three that stand.
-  The rule that removes one has been released since `0.6.1-alpha.56`,
-  so these three are not a missing release but a case of the rule's own conditions,
-  which the record states and this page does not re-derive.
+### The image moved out of the checkout at 02:54:48
+
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+section "The old VM image is moved out of the checkout into the builder's cache folder:
+the session's pick,
+veto open",
+records the copy at 02:53:16 and the removal of the originals at 02:54:48.
+It says in its own words,
+under the heading `The old VM image is moved out of the checkout into the builder's cache folder`,
+"The owner did not decide this" (line 2287 as read on 2026-11-30):
+it rests on the owner's standing instruction that the session make non-destructive choices itself,
+with the veto open.
+Measured at 2026-11-30T04:08:15-05:00:
+31 worktree directories stand,
+6 were born after 02:54:48 and **none of them carries the image**,
+and 22 of the 25 older ones carry it.
+
+### The dataset the image was mounted from was destroyed at 05:24:32
+
+The owner's answer of 2026-11-30 chose "Destroy it",
+and `zpcachyos/nosnap/vm-builder-output` no longer exists
+(its "Four answers of 2026-11-30 at about 05:22",
+the subsection on that dataset).
+`package/vm-builder/cli/output` is an ordinary Git-ignored folder of the checkout now,
+so no file system is mounted inside the checkout anywhere.
+Read at 2026-11-30T06:47:11-05:00:
+the pool holds seven datasets without snapshots and none of them is mounted under the checkout.
+
+### A round mended the wrapper, and its work is in a release
+
+The same record says at its "What is open" that the wrapper "still copies whatever large ignored file or mounted file system a checkout holds",
+and that the round `git-policy-cli-an-ignored-state-copy-that-cannot-finish-stops-costing-and-never-takes-what-another-file-system-holds`,
+started at 02:55,
+mends that.
+That branch was merged into `origin/main` at `059db1f982`,
+whose `git log --format=%cI` is 2026-11-30T04:21:27-05:00,
+and its module makes a copy stay on "the checkout's own file system",
+so "a mount point inside a checkout is left out whole and said in one line".
+The rule first rides in the release `0.6.1-alpha.58`
+(`3d083152cc`,
+2026-11-30T09:45:54Z),
+and the wrapper installed here,
+`0.6.1-alpha.57`,
+cannot hold it:
+the rule's commit `b7b0a0e627` is not an ancestor of `0.6.1-alpha.57`'s release commit `f7c23421e9`.
+That is Option 1 below,
+on `main` and in a release.
+What this page's figures rest on is the measurement,
+not the wrapper.
+
+### Two stage folders that still stand hold the whole image
+
+At 06:41:45 three folders named `.cli-git-worktree-copy-<id>` stand under `.claude/worktrees`,
+and two of them hold the image at 3,966,238,720 bytes each.
+The owner's answer of 2026-11-29 is that a later stage folder whose maker is gone is deleted whole,
+and the record's section on the fourteen leftover folders says the round above takes up the three that stand.
+The rule that removes one has been released since `0.6.1-alpha.56`,
+so these three are not a missing release but a case of the rule's own conditions,
+which the record states and this page does not re-derive.
 
 ## The options
 

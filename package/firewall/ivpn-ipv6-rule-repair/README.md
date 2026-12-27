@@ -39,7 +39,7 @@ it names the right interface in the nat chain and adds the group's drop rule to 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-**Known issue**:
+Known issue:
 a pass that changes rules writes its `repaired:` sentence twice,
 once at debug before the commands run and once at info after them,
 rather than the one journal line the text below describes
@@ -57,7 +57,7 @@ and it changes nothing:
 </picture>
 </a>
 
-**Known issue**:
+Known issue:
 the sentences after `would ` are in the past tense,
 so the line reads `would repaired: ... added ...` when the pass ran nothing
 ([issue 7231](https://github.com/Aquaticats/Monochromatic/issues/7231)).
@@ -258,15 +258,9 @@ pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:build
 
 ```bash
 # 1. Copy the two unit files and the program into place.
-sudo install -Dm644 -o root -g root \
- package/firewall/ivpn-ipv6-rule-repair/systemd/ivpn-ipv6-rule-repair.service \
- /etc/systemd/system/ivpn-ipv6-rule-repair.service
-sudo install -Dm644 -o root -g root \
- package/firewall/ivpn-ipv6-rule-repair/systemd/ivpn-ipv6-rule-repair.timer \
- /etc/systemd/system/ivpn-ipv6-rule-repair.timer
-sudo install -Dm644 -o root -g root \
- package/firewall/ivpn-ipv6-rule-repair/dist/final/node/repair.mjs \
- /etc/ivpn-ipv6-rule-repair/repair.mjs
+sudo install -Dm644 -o root -g root package/firewall/ivpn-ipv6-rule-repair/systemd/ivpn-ipv6-rule-repair.service /etc/systemd/system/ivpn-ipv6-rule-repair.service
+sudo install -Dm644 -o root -g root package/firewall/ivpn-ipv6-rule-repair/systemd/ivpn-ipv6-rule-repair.timer /etc/systemd/system/ivpn-ipv6-rule-repair.timer
+sudo install -Dm644 -o root -g root package/firewall/ivpn-ipv6-rule-repair/dist/final/node/repair.mjs /etc/ivpn-ipv6-rule-repair/repair.mjs
 
 # 2. Enable the timer without reloading the manager.
 sudo systemctl enable --no-reload ivpn-ipv6-rule-repair.timer
@@ -387,9 +381,7 @@ where the real `ip6tables` takes each text or refuses it:
 
 ```bash
 # Wrap it in a capped scope of its own, as every command of a run is; the container carries its own limits.
-systemd-run --user --scope --slice=agent-work.slice --property=MemoryMax=2G --property=CPUQuota=200% \
- --property=TasksMax=256 --property=IOWeight=1 --property=RuntimeMaxSec=600 --expand-environment=no \
- -- pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:control.real-ip6tables
+systemd-run --user --scope --slice=agent-work.slice --property=MemoryMax=2G --property=CPUQuota=200% --property=TasksMax=256 --property=IOWeight=1 --property=RuntimeMaxSec=600 --expand-environment=no -- pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:control.real-ip6tables
 ```
 
 It prints one line per control:

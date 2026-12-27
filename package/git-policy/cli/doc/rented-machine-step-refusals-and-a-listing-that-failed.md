@@ -187,9 +187,9 @@ Rest on:
 the source,
 and the controls of section 5.
 
-**Built:
+Built:
 the refusal repeats the last lines the failed command wrote,
-and the failed call's whole output is kept beside the step's log.**
+and the failed call's whole output is kept beside the step's log.
 `runRequiredStepCommand` reads back the log its own call wrote,
 copies it to `<logDirectory>/<log>.failed`,
 and throws a `GuestDriverError` that reads
@@ -212,7 +212,7 @@ its whole output is kept in /…/target/rented-machine-logs/guest-push-rented-ac
   an existing helper of this package (`bin/native-release-host-control-requirements.ts`,
   used by the gate commands' refusals),
   so no new limit was invented for this.
-- **What bounds those files:**
+- What bounds those files:
   one `.failed` file per log name,
   and the log names are the fixed set this package passes (`guest-push.log`,
   `guest-shared-folder.log`,
@@ -431,15 +431,15 @@ Rest on:
 
 ## 8. What was not verified, and why
 
-- **No real `mvm`,
-  provider or machine.**
+- No real `mvm`,
+  provider or machine.
   The brief forbids starting a guest or a machine and any `mvm` verb that creates,
   changes or destroys one,
   so every answer here comes from a stand-in,
   and the provider's line in the fixtures is copied from the record's own capture (its producer is `OvhApiError`'s constructor,
   `package/mvm/cli/src/backend/ovh/api.ts:568`,
   and the `mvm: ` prefix is `cli.ts:459`) rather than from a live 500.
-- **No red run against the pre-change source tree as a whole.**
+- No red run against the pre-change source tree as a whole.
   The red runs plant the old behaviour in the new files,
   because the controls call the new names;
   the reproduction of section 2 is the one run of the code as it stood before the change.
@@ -453,7 +453,7 @@ Rest on:
 
 ## 9. What this round chose that its brief did not decide
 
-- **Where the listing's three answers live:**
+- Where the listing's three answers live:
   its own module,
   `package/git-policy/cli.container-tests/src/remote_machine_listing.rs`,
   beside `package/git-policy/cli.container-tests/src/remote_machine_create.rs`,

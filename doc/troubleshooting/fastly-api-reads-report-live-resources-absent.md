@@ -379,19 +379,19 @@ that does not name the rejected flag.
 
 ## What does not work
 
-- **Retrying the 500.**
+- Retrying the 500.
    The message asks for a retry and names a connection failure.
    It is deterministic and parameter-driven,
    not transient.
-- **Inferring that a service has no domains from `/version/{active}/domain`.**
+- Inferring that a service has no domains from `/version/{active}/domain`.
    This is the failure that costs the most time,
    because the response is a well-formed empty list rather than an error.
-- **Assuming `--json` is global because a sibling subcommand has it.**
+- Assuming `--json` is global because a sibling subcommand has it.
   `pkg/commands/domain/list.go:41` registers it;
   `pkg/commands/domain/create.go` does not.
-- **Reading managed-certificate attributes from `/tls/certificates/{id}`.**
+- Reading managed-certificate attributes from `/tls/certificates/{id}`.
   Use the subscription include.
-- **Treating `tls_authorizations.state` as live.**
+- Treating `tls_authorizations.state` as live.
    Measured `state: passing` with `updated_at` four months before a DNS change that could invalidate it.
 
 ## Upstream filing decision
@@ -422,7 +422,7 @@ had been read,
 and before #1353 had been found.
 Both are corrected here.
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Split.
     The HTML-versus-JSON:API 404 split,
     the absence of a `/tls/authorizations` collection,
@@ -443,21 +443,21 @@ Both are corrected here.
     and its reporter's use case is scripting a create-then-read sequence,
     the same shape as `domain create`.
     Upstream therefore already classifies a subcommand lacking the `--json` its siblings carry as a bug.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     The API items,
     yes,
     but only Fastly can,
     and no public source repository exists for `api.fastly.com`.
     The CLI item is fixable in `fastly/cli` by registering the JSON flag on `create`,
     or by making the parser name the unrecognised flag.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes for the API:
     these are documented resource families,
     and `GET /tls/configurations/{id}?include=dns_records` is explicitly recommended for DNS setup.
     No for the guessed paths:
     nothing documents `/tls/authorizations` as a collection,
     and the absence is discoverable only by trying it.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     For `fastly/cli`,
     probably.
     Checked `CONTRIBUTING.md`,
@@ -470,7 +470,7 @@ Both are corrected here.
     No ban on external or AI-assisted reports was found in any of the three.
     The `--json` finding fits `ISSUES.md`'s Bug type on the strength of #1353's labels,
     not its Feature Request type as first recorded here.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Split.
     For the CLI `--json` finding,
     yes:
@@ -485,7 +485,7 @@ Both are corrected here.
     the searches recorded at the head of this section covered the CLI side.
     Per the skill,
     absence of signal is not a fail.
-6.  **Have we prototyped a minimal fix?**
+6.  Have we prototyped a minimal fix?
     Split.
     For the API findings,
     genuinely not applicable:

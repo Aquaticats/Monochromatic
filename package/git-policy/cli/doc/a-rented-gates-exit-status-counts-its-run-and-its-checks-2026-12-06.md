@@ -93,59 +93,69 @@ it lived in a scratch folder that expires a day after its last change.
 
 ## The mend
 
-- **The three checks are counted.**
-  `bin/native-rented-gate-verdict.ts` is new.
-  `checksAnswerLinesOf` reads the marks and answers one line per check of `RENTED_GATE_CHECK_TASKS`,
-  in the order `bin/native-rented-gate-script.ts` starts them,
-  and `gateVerdictOf` answers one whole gate's status.
-  A check that ended non-zero,
-  one `timeout` stopped at the deadline it was given,
-  which is status 124,
-  one that never wrote a mark,
-  and one whose mark names no status are each printed as not green,
-  and each of them leaves the call red.
-  The call prints those lines where it printed the marks before,
-  so a reader still sees `check test:unit: exit 1`,
-  now followed by `, so this gate is not green`.
-- **The status line shows the run's status whenever the run finished.**
-  `gateStatusLineOf` in `bin/native-rented-gate-summary.ts:202` reads the end mark,
-  and when the log holds none it says from the log what ended the run:
-  that log's last line and the last step the machine marked,
-  from the timeline `RENTED_GATE_TIMELINE` at `bin/native-rented-gate-script.ts:173`,
-  which the call now reads as a fourth file.
-- **A file the call reads is copied out and not printed.**
-  `readMachineFile` in `bin/native-rented-gate-run.ts` uses `mvm pull` and reads the copy,
-  which is the package's README's own advice for a large file,
-  "redirect large output to a file in the guest and fetch it with `mvm pull`".
-  The copy lands in the machine's log folder under a name no other read can be at,
-  and it is removed as soon as its text is in hand.
-  The four files are read once,
-  and the lengths the call prints come from the texts themselves,
-  where four more reads used to run for the same figures.
-- **Two calls of one machine keep their lines apart.**
-  A `gate` call and a `checks` call both streamed into `rented-gate-stream.log`,
-  so each could read the other's lines and the other's status line,
-  which is the shape issue 6863 recorded for the everyday actions.
-  `runTheGate` and `runTheChecks` now name that log with the call's own token,
-  as `actionLogOf` and `prepareLogOf` already do,
-  through `gateStreamLogOf` in `bin/native-rented-machine-log-names.ts`.
-  The whole package's `test:unit` met it:
-  two files drove the same step-file name at once,
-  and one call read the other's page.
-- **The whole rule is in one place.**
-  `main` now ends with `gateVerdictOf({ gateRunStatus, controlsRan, checksPassed })`,
-  and a `checks` call ends red when its own script said so,
-  or when a check's mark is not zero.
+### The three checks are counted
 
-- **A checks call reports no gate.**
-  The log,
-  the samples
-  and the timeline are written by a `gate` call's script,
-  and a machine a gate has run on holds that run's.
-  So a `checks` call printed another run's stages and another run's status as its own,
-  which is the shape this round mended.
-  A `checks` call now reads its three checks' log alone and prints their three answers,
-  and a `gate` call reads all four.
+`bin/native-rented-gate-verdict.ts` is new.
+`checksAnswerLinesOf` reads the marks and answers one line per check of `RENTED_GATE_CHECK_TASKS`,
+in the order `bin/native-rented-gate-script.ts` starts them,
+and `gateVerdictOf` answers one whole gate's status.
+A check that ended non-zero,
+one `timeout` stopped at the deadline it was given,
+which is status 124,
+one that never wrote a mark,
+and one whose mark names no status are each printed as not green,
+and each of them leaves the call red.
+The call prints those lines where it printed the marks before,
+so a reader still sees `check test:unit: exit 1`,
+now followed by `, so this gate is not green`.
+
+### The status line shows the run's status whenever the run finished
+
+`gateStatusLineOf` in `bin/native-rented-gate-summary.ts:202` reads the end mark,
+and when the log holds none it says from the log what ended the run:
+that log's last line and the last step the machine marked,
+from the timeline `RENTED_GATE_TIMELINE` at `bin/native-rented-gate-script.ts:173`,
+which the call now reads as a fourth file.
+
+### A file the call reads is copied out and not printed
+
+`readMachineFile` in `bin/native-rented-gate-run.ts` uses `mvm pull` and reads the copy,
+which is the package's README's own advice for a large file,
+"redirect large output to a file in the guest and fetch it with `mvm pull`".
+The copy lands in the machine's log folder under a name no other read can be at,
+and it is removed as soon as its text is in hand.
+The four files are read once,
+and the lengths the call prints come from the texts themselves,
+where four more reads used to run for the same figures.
+
+### Two calls of one machine keep their lines apart
+
+A `gate` call and a `checks` call both streamed into `rented-gate-stream.log`,
+so each could read the other's lines and the other's status line,
+which is the shape issue 6863 recorded for the everyday actions.
+`runTheGate` and `runTheChecks` now name that log with the call's own token,
+as `actionLogOf` and `prepareLogOf` already do,
+through `gateStreamLogOf` in `bin/native-rented-machine-log-names.ts`.
+The whole package's `test:unit` met it:
+two files drove the same step-file name at once,
+and one call read the other's page.
+
+### The whole rule is in one place
+
+`main` now ends with `gateVerdictOf({ gateRunStatus, controlsRan, checksPassed })`,
+and a `checks` call ends red when its own script said so,
+or when a check's mark is not zero.
+
+### A checks call reports no gate
+
+The log,
+the samples
+and the timeline are written by a `gate` call's script,
+and a machine a gate has run on holds that run's.
+So a `checks` call printed another run's stages and another run's status as its own,
+which is the shape this round mended.
+A `checks` call now reads its three checks' log alone and prints their three answers,
+and a `gate` call reads all four.
 
 ## Where the controls are
 

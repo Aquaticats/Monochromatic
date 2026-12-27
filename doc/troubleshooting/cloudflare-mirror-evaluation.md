@@ -11,7 +11,7 @@ plan-tier constraint rather than a code defect.
 Date:
 2026-05-09.
 Decision:
-**not pursued.**
+not pursued.
 
 ## Symptom
 
@@ -199,18 +199,18 @@ The constraint is a Cloudflare procurement policy,
 not a defect.
 Walking the filing constraints anyway:
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
   No. Plan gating is a business decision.
-- **Can upstream fix it?**
+- Can upstream fix it?
   Yes,
    by opening partial setup to free tier.
    They will not,
    because partial setup is the documented conversion path to paid plans.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
   Yes for paid tiers,
    no
   for free.
-- **Will they likely fix it?**
+- Will they likely fix it?
   No.
 
 Decision:

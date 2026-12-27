@@ -5,8 +5,7 @@
 //! Why:
 //! Those two commands get no `--locked` (`verb.rs`,
 //! `runs_without_added_lock`),
-//! so they can lock a release the policy
-//! never saw.
+//! so they can lock a release the policy never saw.
 //! A later build whose own check also cannot be made (`--offline`,
 //! or crates.io not answering) would
 //! otherwise run with `--locked` on that lockfile and build the release (issue 7213).

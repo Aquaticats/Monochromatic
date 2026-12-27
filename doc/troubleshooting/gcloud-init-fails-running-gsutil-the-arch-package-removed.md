@@ -319,28 +319,28 @@ because constraint 4 fails.
 
 ### The six constraints
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes for the Arch package:
     its `prepare()` deletes `bin/gsutil` and leaves the caller in `gcloud init` that runs it.
     Google's `_FindGsutil` also returns a path without checking it;
     whether Google's own installs reach that state (after `gcloud components remove gsutil`) was not tested.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes:
     the prototype in "Prototype fix" is a change to one function.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes:
     the package ships `gcloud init` unchanged,
     and neither its description nor its component mapping marks it unsupported.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     No.
     The [Arch bug reporting guidelines][arch-bug-guidelines] say "Only human-written reports are accepted.
     Do not create reports using large language models (LLMs)."
     This record and its draft are agent-written.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Plausibly:
     the maintainer already patches the component mapping for this package,
     in three package releases on its first day in the repository (594.0.0-2 to 594.0.0-4).
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes,
     in "Prototype fix".
 
@@ -409,30 +409,30 @@ no Google-built install without gsutil was run.
 
 The six constraints for Google:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Yes:
     `_FindGsutil` returns a path it never checked,
     and Google's own plan makes a missing gsutil the default.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes:
     the prototype in "Prototype fix" patches Google's file.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Yes:
     `gcloud init` is part of every install,
     and the release note tells users to install gsutil separately,
     where `_FindGsutil` cannot see it.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     Not settled.
     A web search for a Google Issue Tracker rule on AI-written reports found none;
     news reports say Google stopped taking reports in its open-source vulnerability reward program
     because of AI-generated submissions,
     which is a different program.
     Google's intake page for the Cloud SDK component was not read.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Plausibly:
     the unbundling is Google's own change,
     and `gcloud init` breaking for every new install would follow from it.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     Yes,
     in "Prototype fix".
 

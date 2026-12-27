@@ -891,8 +891,8 @@ clone and lock state one round would hand the next.
 
 Each with the way not taken and what it costs.
 
-- **The chains are counted as the wait before the machine plus its billed window,
-  and not as a round's own wall clock.**
+- The chains are counted as the wait before the machine plus its billed window,
+  and not as a round's own wall clock.
   How:
   `wait-for-slot` and `wait-for-room` are the only two waits a chain adds,
   because they are the two that stand before a machine exists.
@@ -902,7 +902,7 @@ Each with the way not taken and what it costs.
   one round's wall clock ran past its own destroy by 5,629 s in a harness of its own,
   and another's holds a wait for a provider listing it kept asking;
   the billed window and the two named waits are the two columns every round read the same way.
-- **Every uncovered driver is carried at its route's longest measured chain.**
+- Every uncovered driver is carried at its route's longest measured chain.
   How:
   the two drivers a bigger size was not measured for,
   and the one with no reading at all,
@@ -915,7 +915,7 @@ Each with the way not taken and what it costs.
   and the difference is the carry.
   The line names the drivers it carries,
   so a reader can weigh it.
-- **The zfs-step-19 driver's first inside window is set aside.**
+- The zfs-step-19 driver's first inside window is set aside.
   How:
   its 2,746 s run stands and its 3,807 s run does not,
   on its own page's word that two faults of the round's own are the whole of the gap.
@@ -925,7 +925,7 @@ Each with the way not taken and what it costs.
   What that costs:
   the round's own page says a reader should not take it,
   and taking it would raise today's route's high end from 57.4 to 63.5 minutes without changing its centre.
-- **A size's places are the counts the three size rounds computed from one reading of the provider's quota.**
+- A size's places are the counts the three size rounds computed from one reading of the provider's quota.
   How:
   29,
   10,
@@ -939,7 +939,7 @@ Each with the way not taken and what it costs.
   which this round does not make,
   and the figures are the ones the rounds read between 2026-11-29T21:12 and 2026-11-30T04:02,
   which other rounds were changing while they ran.
-- **A driver's own fastest route is chosen by the mean of its measured chains.**
+- A driver's own fastest route is chosen by the mean of its measured chains.
   How:
   the mean of the two or three counted runs of each arm,
   the shortest winning.
@@ -951,8 +951,8 @@ Each with the way not taken and what it costs.
   What that costs:
   seven of the sixteen drivers keep the outside route in the mix,
   and the round that waited longest for a slot is not one of them.
-- **The mixture is the driver's whole round,
-  not the driver's driver file.**
+- The mixture is the driver's whole round,
+  not the driver's driver file.
   How:
   a driver on the outside route changes its arm's start,
   and this page counts that change as part of the mix's price.
@@ -1044,7 +1044,7 @@ Four things,
 none of them decided here,
 each with what it costs and the way not taken.
 
-1.  **Whether a round's minutes are counted the way this page counts them.**
+1.  Whether a round's minutes are counted the way this page counts them.
     How:
     the wait before the machine plus its billed window,
     dispatched onto the places the quota holds.
@@ -1053,7 +1053,7 @@ each with what it costs and the way not taken.
     What each costs:
     the first is the same reading for every round and leaves one round's harness stall out;
     the second is what a person waits for and holds waits that are not a resource's.
-2.  **Whether the wait for a place is a cost a round pays.**
+2.  Whether the wait for a place is a cost a round pays.
     How:
     it is,
     and it is why the bigger sizes rank where they do.
@@ -1063,7 +1063,7 @@ each with what it costs and the way not taken.
     counting the wait puts `c3-32-flex` at 181.2 minutes;
     not counting it puts it at 10.0,
     and no round would be waiting at all in a project nobody else uses.
-3.  **Whether the host's two slots stand.**
+3.  Whether the host's two slots stand.
     How:
     two builds at a time,
     4 host cores and up to 10 GiB each,
@@ -1076,7 +1076,7 @@ each with what it costs and the way not taken.
     the two slots make the outside route 130.7 minutes over eighteen;
     five make it 71.3;
     a rented build machine makes it 44.9.
-4.  **Whether the heavy build is measured on the bigger sizes.**
+4.  Whether the heavy build is measured on the bigger sizes.
     How:
     the forced act's round on `c3-16-flex`,
     `c3-32-flex` and `b3-32-flex`,

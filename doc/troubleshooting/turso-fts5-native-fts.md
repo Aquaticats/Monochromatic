@@ -200,23 +200,30 @@ The remediation landed in `package/done/app` and `done-postcss`.
 
 ## What does not work
 
-- **Selecting a different 0.6.1 prebuild.**
-   All 0.6.1 platform prebuilts are the same Rust engine;
-   none ship SQLite FTS5.
-   "Pin a build with FTS5" is not achievable for Turso without switching the database engine (libsql,
-   better-sqlite3,
-   node:sqlite).
-- **Keeping the FTS5 triggers.**
-   They insert into `tasks_fts` as if it were an FTS5 vtable;
-   the native index needs neither triggers nor a backfill statement.
-- **Ordering purely by `fts_score`.**
-   It is inconsistent on this build (0 or tied values across multiple matches and non-covered projections,
-   upstream #7636/#7637/ #7532/#7524),
-   so order is unstable without a secondary key.
-- **Substring or prefix search via `fts_match`.**
-   Matching is token-exact;
-   a partial word returns nothing (no error,
-   so the `searchTasks` try/catch does not fall back).
+### Selecting a different 0.6.1 prebuild
+
+All 0.6.1 platform prebuilts are the same Rust engine;
+ none ship SQLite FTS5.
+ "Pin a build with FTS5" is not achievable for Turso without switching the database engine (libsql,
+ better-sqlite3,
+ node:sqlite).
+
+### Keeping the FTS5 triggers
+
+They insert into `tasks_fts` as if it were an FTS5 vtable;
+ the native index needs neither triggers nor a backfill statement.
+
+### Ordering purely by `fts_score`
+
+It is inconsistent on this build (0 or tied values across multiple matches and non-covered projections,
+ upstream #7636/#7637/ #7532/#7524),
+ so order is unstable without a secondary key.
+
+### Substring or prefix search via `fts_match`
+
+Matching is token-exact;
+ a partial word returns nothing (no error,
+ so the `searchTasks` try/catch does not fall back).
 
 ## Upstream filing decision
 
@@ -242,32 +249,32 @@ Duplicate search on `tursodatabase/turso` (open and closed):
 
 6-constraint check:
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
      The FTS5 gap is a deliberate architecture choice,
      not a bug.
     The `fts_score` = 0 behavior is a real gap but already filed.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
      Adding FTS5 is a large feature (#346);
      `fts_score` scoring is engine work.
      Both fixable in principle.
-3.  **Supporting this use case?**
+3.  Supporting this use case?
      Native FTS is supported and tested;
      FTS5 explicitly is not yet (#346 `help wanted`).
-4.  **Would the repo welcome a contribution?**
+4.  Would the repo welcome a contribution?
      Not assessed;
      moot given constraint 6.
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
      #346 is open with `help wanted`;
      the `fts_score` issues are open and recent.
      No won't-fix signal.
-6.  **Prototyped a minimal fix?**
+6.  Prototyped a minimal fix?
      No. Implementing FTS5 or Turso's scoring is deep engine work,
      out of scope for this consumer-side task,
      and the relevant behaviors are already tracked.
 
 Decision:
-**do not file,
-nothing to add.**
+do not file,
+nothing to add.
 Every finding here (FTS5 absence,
 native `USING fts` API,
 `fts_score` = 0,

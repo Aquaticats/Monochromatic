@@ -419,7 +419,8 @@ Page errors were empty at the end of the run.
 Quoted strings are the observed DOM text,
 trimmed.
 
-**S1 Orientation.**
+### S1 Orientation
+
 Load the page.
 Observed:
 kicker `A browser-programming workshop`;
@@ -430,7 +431,8 @@ whole-lesson line `Whole lesson: estimated 145 to 155 minutes across 6 sittings 
 shop preview begins at y 1566;
 6 sitting headers and 14 takeaways present.
 
-**S2 The shop does not make you wait.**
+### S2 The shop does not make you wait
+
 Send the prefilled Saturday question;
 type `What does delivery cost?` and send it;
 type `An unsent draft` without sending;
@@ -443,9 +445,8 @@ the composer still holds `An unsent draft`;
 `Simulated replies waiting: 1`;
 Send is not disabled.
 
-**S3 Define,**
-**call,**
-**and write are three operations.**
+### S3 Define, call, and write are three operations
+
 In the `functions` lab,
 Run as given,
 then remove the `// ` markers and Run again.
@@ -455,7 +456,8 @@ after uncommenting,
 the page reads `Hello Ada` and the monitor holds `Function body ran with: "Ada"` and
 `Returned string stored in message: "Hello Ada"`.
 
-**S4 What removing a listener stops.**
+### S4 What removing a listener stops
+
 In the `listener` lab,
 Run,
 click the greeting button,
@@ -470,7 +472,8 @@ then `Hello Ada`;
 after removal the result stays `Hello Ada` while the connection line reads `No greeting listener attached`.
 Removal does not fake an undo.
 
-**S5 A batch rule that looks right.**
+### S5 A batch rule that looks right
+
 In `callback-batch`,
 Run with `count = 4`,
 then load the worked comparison.
@@ -484,9 +487,8 @@ Observed comparison tail:
 `Batch complete; successful reply count: 4`
 and `Every reply in start order: ["Reply 0", "Reply 1", "Reply 2", "Reply 3"]`.
 
-**S6 Construction,**
-**return,**
-**observation.**
+### S6 Construction, return, observation
+
 In the `constructor` lab,
 Run.
 Observed monitor:
@@ -499,9 +501,8 @@ Observed snapshots:
 the returned Promise is `{}` in JSON and `Promise { <state unknown> }` in Showify both before and after fulfillment,
 while the observer's value is `{"text":"Hello Ada"}` / `{ text: "Hello Ada" }`.
 
-**S7 Settlement,**
-**ignored calls,**
-**receipts.**
+### S7 Settlement, ignored calls, receipts
+
 In the settlement toy,
 click Create 1,
 Reject 1,
@@ -516,7 +517,8 @@ Create 2 shows ticket `02`,
 face `Promise 2: pending from creation; no outcome observed`,
 and the earlier receipt retained once.
 
-**S8 Resolved is not fulfilled.**
+### S8 Resolved is not fulfilled
+
 In the `adoption` lab,
 Run,
 click `Fulfill inner`;
@@ -527,7 +529,8 @@ Observed:
 then `Outer fulfilled with: "The inner reply"` in the first run and
 `Outer rejected with: "The inner failure"` in the second.
 
-**S9 Suspension is not blocking.**
+### S9 Suspension is not blocking
+
 Click `Run the actual trace`,
 then the independent button,
 then `Fulfill the awaited Promise`.
@@ -538,7 +541,8 @@ Observed:
 the independent counter reads `Independent clicks: 1` while the invocation is suspended;
 after fulfillment the trace adds `D: received Hello Ada`.
 
-**S10 An unhandled rejection leaves the UI lying.**
+### S10 An unhandled rejection leaves the UI lying
+
 In the workshop,
 load `failure`,
 Run,
@@ -549,7 +553,8 @@ result `Waiting…` with `Unhandled rejection: Permission denied. Retrying uncha
 Observed comparison:
 `Could not reply: Permission denied. Retrying unchanged inputs will not repair this.` and an empty error record.
 
-**S11 The new diagnosis exercise.**
+### S11 The new diagnosis exercise
+
 Load `waiting`,
 Run,
 click Send;
@@ -565,7 +570,8 @@ so the silence belongs to the missing observer.
 Observed comparison:
 result `Simulated reply to “Hello Ada”` with the record `operation started` / `operation settled` / `page updated`.
 
-**S12 Ownership of overlapping sends.**
+### S12 Ownership of overlapping sends
+
 Load `ownership`,
 Run,
 click the example pair,
@@ -577,7 +583,8 @@ although a reply is still held.
 Observed comparison:
 `Pending sends: 1` with Stop enabled.
 
-**S13 Real backoff and scoped cancellation.**
+### S13 Real backoff and scoped cancellation
+
 In the reference chat choose `Fail twice, then succeed` and Send;
 then click `Reset and stop A during backoff`.
 Observed first run:
@@ -594,7 +601,8 @@ then both A sends log `Cancelled: Stopped by the learner.`,
 while Thread B's send 3 starts at `gap 1003.4 ms` and fulfils.
 No quick click is required.
 
-**S14 Print.**
+### S14 Print
+
 Click `Print the complete lesson`,
 or print from the browser.
 Observed by the guards:
@@ -608,7 +616,8 @@ each matched against extracted text;
 and `.controls` do not print,
 while every `.paper` counterpart and the appendix do.
 
-**S15 Downloads.**
+### S15 Downloads
+
 Use any lab's `Download this example`,
 the workshop's `Download your current HTML`,
 `Download reference chat HTML`,
@@ -622,7 +631,8 @@ an adversarial draft
 (`</ScRiPt><img src=x onerror=alert(1)> & "quoted" 🟢`) survives round-trip as literal text
 with no injected markup and no page errors.
 
-**S16 Narrow width and forced colors.**
+### S16 Narrow width and forced colors
+
 Resize to 390 px wide;
 then enable forced-colors.
 Observed:

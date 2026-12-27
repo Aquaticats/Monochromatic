@@ -111,7 +111,7 @@ impossible cannot pass on this machine because its program asks for `/dev/dri`,
 a parent Wayland or X11 display,
 or a hardware Vulkan adapter.
 
-**Impossible says how a task is written today and not what such a machine can do.**
+Impossible says how a task is written today and not what such a machine can do.
 The crate's own window test runs in the push checks with neither a card nor a desktop:
 `test.wayland` builds the `cpu-vulkan-for-tests` feature,
 which lets the program draw with Mesa's CPU driver (`src/gpu_device/adapter.rs`),
@@ -312,8 +312,7 @@ but every summary read `accepted=0 rejected=0`,
 `bin/inspect-idle-cost.ts` did not import `bin/inspect-idle-cost.samples-results.ts`,
 so no session or measurement ran and no `results.json` was written.
 Commit `cd4240f28cb` restored that import on 2026-12-26,
-which commit `c9b8fae67f1` had dropped while moving the results list
-into `bin/inspect-idle-cost.sample-records.ts`.
+which commit `c9b8fae67f1` had dropped while moving the results list into `bin/inspect-idle-cost.sample-records.ts`.
 The stand-in test `bin/inspect-idle-cost.test.ts` runs the script without a desktop
 and proves the measurement loop is called and that a run with no accepted sample ends red.
 The real measurement has not run since the mend;
@@ -789,8 +788,7 @@ The guard scripts share `bin/guard-inspection-container.ts`,
 which mounts the crate path dependencies with `pathDependencyVolumeArguments`,
 chooses the hardware GPU arguments only when the `/dev/dri/renderD128` render node exists
 and the `MONOCHROMATIC_GUARD_RENDER_MODE` environment variable does not force `cpu-vulkan-for-tests`,
-and otherwise builds `cpu-vulkan-for-tests` with
-`VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`.
+and otherwise builds `cpu-vulkan-for-tests` with `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`.
 Each script prints `GUARD_RENDER_MODE=...`;
 these runs printed `GUARD_RENDER_MODE=cpu-vulkan-for-tests (Mesa CPU Vulkan, no /dev/dri)`.
 With a card the shared runner takes `bin/gpu-arguments.ts` and builds no feature.
@@ -817,8 +815,7 @@ green on a machine with no graphics card and no desktop.
 
 First window case `hint-stamp-native`:
 its baseline passed with status 0,
-then the script ended with
-`Error: Mutation source anchor is absent: let labelled = self.labelled == Some(displayed);`.
+then the script ended with `Error: Mutation source anchor is absent: let labelled = self.labelled == Some(displayed);`.
 The window test now runs without a card;
 the case's anchor no longer occurs in `src/annotation/blocks.rs` (stale case).
 
@@ -857,8 +854,7 @@ green without a graphics card.
 First case that names a window test,
 `model-replacement-click`,
 is a lifecycle control with no removal:
-its baseline passed with status 0 and the task ended
-`Search guard controls passed: ... (1 of 17 guards)`.
+its baseline passed with status 0 and the task ended `Search guard controls passed: ... (1 of 17 guards)`.
 The next window guard,
 `pending-open-focus`,
 passed baseline with status 0,

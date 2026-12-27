@@ -326,8 +326,8 @@ What fails:
 
 ## Verified workarounds
 
-**Ship the binding beside the bundle,
-which keeps the artifact self-contained.**
+Ship the binding beside the bundle,
+which keeps the artifact self-contained.
 Each platform arm of the loader tries a sibling file before it tries the binding package.
 `index.js:287`,
 ahead of the `@bruits/*` require at `index.js:292`:
@@ -426,8 +426,8 @@ The consumer touches no parsing export,
 but `package/cli/markdown-lint/package.json` sets `"sideEffects": true`,
 so rolldown keeps the `parse` re-export at `package/cli/markdown-lint/src/index.ts:15` and everything it reaches.
 
-**Carving `@monochromatic-dev/cli-markdown-lint` out of `NODE_ALWAYS_BUNDLE`,
-while the linter stays private.**
+Carving `@monochromatic-dev/cli-markdown-lint` out of `NODE_ALWAYS_BUNDLE`,
+while the linter stays private.
 Making the linter external emits `import ... from "@monochromatic-dev/cli-markdown-lint"`,
 which resolves to the linter's own directory,
 where `satteri` is declared and its bindings link correctly.
@@ -519,26 +519,26 @@ Duplicate search:
 closed,
 on the same message text.
 
-- **Is it really upstream's fault?**
+- Is it really upstream's fault?
    No.
   `createRequire(import.meta.url)` is the only anchor a napi loader has,
   and it behaves correctly wherever it legitimately sits.
   Our build config moved the file.
   The one genuinely upstream-owned defect is the message wording,
   which asserts an npm-specific cause for a package-manager-independent failure.
-- **Can upstream fix it?**
+- Can upstream fix it?
    Partly.
   The wording is a generated template and could name the resolution base and the
   specifiers tried instead of naming npm.
   The resolution behavior itself cannot change.
-- **Are they supporting this use case?**
+- Are they supporting this use case?
    Not applicable.
   Bundling a napi loader out of its package is not a use case anyone supports,
   and should not be.
-- **Will they likely fix it?**
+- Will they likely fix it?
   napi-rs#2934 is closed on this message text without a wording change,
   which is mild evidence against.
-- **Have we prototyped a minimal fix?**
+- Have we prototyped a minimal fix?
    No,
    and deliberately not.
   The fix belongs in this repository's build configuration,

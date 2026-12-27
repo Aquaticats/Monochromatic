@@ -5,8 +5,7 @@ Written by a Claude Code session on 2026-12-22 from its own run on this workstat
 `git-lfs 3.8.1`,
 the installed wrapper `0.6.1-alpha.135`,
 the `git` profile in enforce mode.
-Codex saw the failure first and filed
-[issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197).
+Codex saw the failure first and filed [issue 7197](https://github.com/Aquaticats/Monochromatic/issues/7197).
 
 ## Symptom
 

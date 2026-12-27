@@ -1,8 +1,7 @@
 //! What:
 //!  The request record,
 //!  internal options record,
-//!  failure type and refused-start sentence
-//!  of one bounded program run.
+//!  failure type and refused-start sentence of one bounded program run.
 //! Why:
 //!  Keeping these declarations beside the runner leaves each file inside the code-line budget,
 //!  while callers still reach every name through `gate_child_bounded_process`.

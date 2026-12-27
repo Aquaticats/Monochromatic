@@ -58,8 +58,7 @@ const READ_BUDGET: Duration = Duration::from_secs(5);
 ///  Owns the connection name and object path that identify the accessible object,
 ///  and the accessible name the toolkit published for it.
 /// Why:
-///       The compositor waits for the new window's accessible object before sending first
-///       keyboard focus,
+///       The compositor waits for the new window's accessible object before sending first keyboard focus,
 ///  so the screen reader can resolve the active-state event's source.
 ///
 /// In TS you'd write (pseudocode):

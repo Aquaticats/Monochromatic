@@ -1,6 +1,6 @@
 # The first publish: the setup and publish runbook
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Every step is below,
 with what it prints when it works.
 The owner reads only the next section;
@@ -174,7 +174,7 @@ which publishes once at once.
 
 ## Every step, in full
 
-**Unapproved and non-final.**
+Unapproved and non-final.
 Written 2026-12-03 by a Pi run,
 not run end to end by anyone,
 and nobody has declared it complete.
@@ -250,7 +250,7 @@ because GitHub makes fine-grained tokens only there.
 - **The owner** gave each publish its one approval in step 14 until 2026-12-04,
   when the owner asked that publishes run without one ("Can you make everything like this auto approve?");
   the `site-publish` environment now has no required reviewer and accepts runs from `main` only.
-- **The signing key.**
+- The signing key.
   The first try was stopped by an AppArmor denial,
   not by an agent's confinement:
   the `gpg` profile refused gpg's lock file in a throwaway home under `~/temp/agent`.
@@ -263,47 +263,58 @@ because GitHub makes fine-grained tokens only there.
 Which machine each block runs on.
 Every step repeats its own line.
 
-- **Your workstation.**
-  This repository's checkout,
-  `gh`,
-  `gpg`,
-  `aws`,
-  `fastly` and `mise`,
-  plus the browser tabs for GitHub,
-  the AWS console and the Fastly control panel.
-  Steps 1 to 3,
-  7 to 14 and 17 to 19 start here,
-  and so does step 21.
-- **The Hetzner server over SSH.**
-  With `sudo` on it:
-  steps 4 to 6,
-  15,
-  step 16's journal reads,
-  and steps 20 and 21's key copy.
-- **The AWS console.**
-  The bucket,
-  the OAC,
-  the OIDC provider,
-  the roles and the distribution edits:
-  steps 7 to 9 and 17.
-- **The Fastly control panel.**
-  The two Compute services,
-  the domain move and the token:
-  steps 8,
-  10 to 12 and 18.
-- **GitHub in the browser or through `gh`.**
-  The builds repository,
-  its immutability setting,
-  the secrets,
-  the variables,
-  the environment and the workflow dispatch:
-  steps 1 to 2,
-  8,
-  10 to 12 and 14 to 15.
-- **A GitHub runner.**
-  The publish itself,
-  started by you in step 14.
-  Nothing of it runs on your machine.
+### Your workstation
+
+This repository's checkout,
+`gh`,
+`gpg`,
+`aws`,
+`fastly` and `mise`,
+plus the browser tabs for GitHub,
+the AWS console and the Fastly control panel.
+Steps 1 to 3,
+7 to 14 and 17 to 19 start here,
+and so does step 21.
+
+### The Hetzner server over SSH
+
+With `sudo` on it:
+steps 4 to 6,
+15,
+step 16's journal reads,
+and steps 20 and 21's key copy.
+
+### The AWS console
+
+The bucket,
+the OAC,
+the OIDC provider,
+the roles and the distribution edits:
+steps 7 to 9 and 17.
+
+### The Fastly control panel
+
+The two Compute services,
+the domain move and the token:
+steps 8,
+10 to 12 and 18.
+
+### GitHub in the browser or through `gh`
+
+The builds repository,
+its immutability setting,
+the secrets,
+the variables,
+the environment and the workflow dispatch:
+steps 1 to 2,
+8,
+10 to 12 and 14 to 15.
+
+### A GitHub runner
+
+The publish itself,
+started by you in step 14.
+Nothing of it runs on your machine.
 
 ## Setup
 
@@ -369,7 +380,7 @@ TODO | DONE
 
 #### Step 1. Create the builds repository
 
-**Runs on your workstation.**
+Runs on your workstation.
 
 1.  Run `gh repo create Aquaticats/aquati.cat-builds --public --add-readme`.
     Expected:
@@ -399,7 +410,7 @@ TODO | DONE
 
 #### Step 2. Create the publishing token and store it
 
-**Runs on your workstation and one GitHub page.**
+##### Runs on your workstation and one GitHub page
 
 1.  Open `https://github.com/settings/personal-access-tokens/new`.
     Expected:
@@ -439,7 +450,7 @@ TODO | DONE
 
 #### Step 3. Create the signing key and put its public half on the server
 
-**Runs on your workstation for the key and on the server for the checks.**
+Runs on your workstation for the key and on the server for the checks.
 The key is made in your own terminal.
 
 The session made this key on 2026-12-03:
@@ -587,7 +598,7 @@ TODO | DONE
 
 #### Step 4. Check the server's tool, its signing programs and its reach
 
-**Runs on the server.**
+##### Runs on the server
 
 Repeat this step after any OS upgrade.
 
@@ -662,7 +673,7 @@ Repeat this step after any OS upgrade.
 
 #### Step 5. Install the transfer file, the service and the timer
 
-**Runs on the server as root.**
+Runs on the server as root.
 
 Write the three files verbatim,
 with `<sysupdate path>` in `ExecStart`.
@@ -763,7 +774,7 @@ with `<sysupdate path>` in `ExecStart`.
 
 #### Step 6. Seed the releases directory, then paste the site block
 
-**Runs on the server as root and in the repository for the block.**
+Runs on the server as root and in the repository for the block.
 
 Do the seed first:
 the site must never answer empty.
@@ -871,7 +882,7 @@ TODO | DONE
 
 #### Step 7. The live bucket, its OAC and the OIDC provider
 
-**Runs in the AWS console and through `gh` for the two variables.**
+##### Runs in the AWS console and through `gh` for the two variables
 
 Create no role in this step.
 Step 8 creates the live role,
@@ -994,7 +1005,7 @@ after an agent has proven the same trust shape on a throwaway one.
 
 #### Step 8. The throwaway access, the live role and the environment
 
-**Runs in the consoles and on your workstation.**
+Runs in the consoles and on your workstation.
 One message to the session follows.
 
 Nothing live is published in this step.
@@ -1110,7 +1121,7 @@ Nothing live is published in this step.
 
 #### Step 9. CloudFront: the throwaway distribution with the live policies
 
-**Runs in the AWS console for the settings and by the agent for the two publishes.**
+Runs in the AWS console for the settings and by the agent for the two publishes.
 
 This step answers the one open risk:
 whether an S3 origin accepts a forwarded viewer `Host`.
@@ -1229,7 +1240,7 @@ whether an S3 origin accepts a forwarded viewer `Host`.
 
 #### Step 10. Fastly: the live Compute service, and the agent's throwaway publish
 
-**Runs on the Fastly panel and on your workstation.**
+Runs on the Fastly panel and on your workstation.
 The agent runs the two publishes.
 
 1.  In the Fastly control panel,
@@ -1281,7 +1292,7 @@ The agent runs the two publishes.
 
 #### Step 11. The Fastly token, and the app's one deploy
 
-**Runs on the Fastly panel and on your workstation.**
+Runs on the Fastly panel and on your workstation.
 
 Only a superuser account can create an automation token.
 The secret is stored through `gh`.
@@ -1327,7 +1338,7 @@ The secret is stored through `gh`.
 
 #### Step 12. Revoke the throwaway access
 
-**Runs in the AWS console and on the Fastly panel.**
+##### Runs in the AWS console and on the Fastly panel
 
 Do this as soon as steps 9 and 10 pass.
 Do it before step 14.
@@ -1373,7 +1384,7 @@ Every publish after the first runs this phase alone.
 
 #### Step 13. Confirm the inputs
 
-**Runs on your workstation in the repository checkout.**
+##### Runs on your workstation in the repository checkout
 
 1.  Fetch and pick the commit:
     `git fetch origin`,
@@ -1392,7 +1403,7 @@ Every publish after the first runs this phase alone.
 
 #### Step 14. Dispatch the publish
 
-**Runs in GitHub in the browser.**
+##### Runs in GitHub in the browser
 
 No approval prompt appears:
 the `site-publish` environment has no required reviewer since 2026-12-04,
@@ -1448,7 +1459,7 @@ at the owner's request.
 
 #### Step 15. Enable the origin's timer, at the first publish only
 
-**Runs on your workstation for the release check and on the server as root for the timer.**
+Runs on your workstation for the release check and on the server as root for the timer.
 
 Do this once the `release` job has finished and its release answers.
 
@@ -1492,7 +1503,7 @@ Do this once the `release` job has finished and its release answers.
 
 #### Step 16. Watch the origin
 
-**Runs nowhere while the job passes.**
+##### Runs nowhere while the job passes
 
 The server's two reads are needed only by a failure.
 
@@ -1531,7 +1542,7 @@ The design's [After the first publish only][design-after-first-publish] section 
 
 #### Step 17. CloudFront: the live switch, with the old configuration saved
 
-**Runs in the AWS console and on your workstation.**
+##### Runs in the AWS console and on your workstation
 
 1.  Read this first,
     because the first publish's `aws` job is where a stopped run shows.
@@ -1606,7 +1617,7 @@ The design's [After the first publish only][design-after-first-publish] section 
 
 #### Step 18. Fastly: move `fastly.aquati.cat` to the Compute service
 
-**Runs on the Fastly panel and on your workstation.**
+Runs on the Fastly panel and on your workstation.
 
 Wait until the publish run's `fastly` job has finished,
 so the service holds this build's collection.
@@ -1659,7 +1670,7 @@ so the service holds this build's collection.
 
 #### Step 19. Read the check, on all four names
 
-**Runs on your workstation.**
+Runs on your workstation.
 
 1.  Read the publish run's `verify` job output,
     one line per assertion.
@@ -1691,7 +1702,7 @@ so the service holds this build's collection.
 
 #### Step 20. Retire the seed and the old tree, a week later
 
-**Runs on the server as root.**
+Runs on the server as root.
 
 Do this once `current` has served a real build for a week.
 
@@ -1727,7 +1738,7 @@ TODO | DONE
 
 #### Step 21. Renew the signing key
 
-**Runs on your workstation for the key and on the server for the checks.**
+Runs on your workstation for the key and on the server for the checks.
 
 Do this before the issue of step 3's date,
 not after it:
@@ -1786,60 +1797,82 @@ Every check below names the exact string to look for.
 Run them in this order after step 19,
 and again after any later publish.
 
-- **The builds repository.**
-  `gh release list --repo Aquaticats/aquati.cat-builds` names one release per publish,
-  newest first,
-  titled `aquati.cat <build id>`;
-  `gh api repos/Aquaticats/aquati.cat-builds/immutable-releases` prints `{"enabled":true}`.
-- **The secrets and variables the workflow reads are all present:**
-  `gh secret list --repo Aquaticats/Monochromatic` names `SITE_BUILDS_TOKEN`,
-  `SITE_BUILDS_GPG_KEY`,
-  `SITE_BUILDS_GPG_PASSPHRASE` and `FASTLY_API_TOKEN`;
-  `gh variable list --repo Aquaticats/Monochromatic` names `AWS_SITE_BUCKET`,
-  `AWS_SITE_REGION`,
-  `AWS_SITE_ROLE_ARN` and `FASTLY_SERVICE`.
-- **The key on the server.**
-  `sudo gpg --no-default-keyring --keyring /etc/systemd/import-pubring.pgp --list-keys` and the same line for
-  `/etc/systemd/import-pubring.gpg` each name one key,
-  and the fingerprints match `<fingerprint>`.
-- **The server's install never failed on a signature:**
-  `sudo journalctl --unit aquati.cat-sysupdate.service --since=-7d --lines=200` holds no line containing
-  `Failed to retrieve image file` and no line containing `Signature` beside a failure,
-  and no line containing `429`.
-  A `429` means GitHub is throttling the five-minute fetch,
-  and the timer's `OnUnitActiveSec` then goes to `15min`.
-- **The origin serves the current tree:**
-  `readlink /srv/aquati.cat/releases/current` prints the newest build's directory,
-  and `curl --silent https://aquati.cat/site-build.json | jq --raw-output .build` prints `<build id>`.
-- **One build id on all four names.**
-  This exits 0,
-  and every line it prints begins `ok `:
-  ```sh
-  mise run //package/ssg/aquati.cat:publish:verify -- --build <build id> \
-    --base https://aquati.cat \
-    --base https://amazon.aquati.cat \
-    --base https://mirror.amazon.aquati.cat \
-    --base https://fastly.aquati.cat
-  ```
-- **The three cache classes.**
-  `curl --include https://<name>/en/about` answers `Cache-Control: no-cache`;
-  `curl --include https://<name>/styles.ff45fb5dc8.css` answers `public, max-age=31536000, immutable`;
-  `curl --include https://<name>/en/no-such-page` answers `404` and the not-found body.
-  Assert `no-store` on `https://aquati.cat` alone:
-  the mirrors set headers per object.
-- **Compression on the origin.**
-  `curl --include --header 'Accept-Encoding: zstd' https://aquati.cat/en/about` answers `Content-Encoding: zstd` and
-  a transferred length smaller than that page's `bytes` in `dist/site-build.json`.
-- **The mirrors keep answering while the origin stops being asked:**
-  `curl --include https://amazon.aquati.cat/` and `curl --include https://fastly.aquati.cat/` each answer the page
-  with `no-cache`,
-  which is what proves each serves its own copy rather than proxying.
-- **The name the old page linked now answers the not-found page:**
-  `curl --include https://aquati.cat/resume-no-pii.1b9eea04ad.pdf` answers `404` with the not-found body.
-- **Restore's own materials still exist:**
-  `cloudfront-before/` holds the three files of step 17,
-  the server's Caddyfile copy from step 6 exists,
-  and the Fastly VCL version number of step 18 is written down.
+### The builds repository
+
+`gh release list --repo Aquaticats/aquati.cat-builds` names one release per publish,
+newest first,
+titled `aquati.cat <build id>`;
+`gh api repos/Aquaticats/aquati.cat-builds/immutable-releases` prints `{"enabled":true}`.
+
+### The secrets and variables the workflow reads are all present
+
+`gh secret list --repo Aquaticats/Monochromatic` names `SITE_BUILDS_TOKEN`,
+`SITE_BUILDS_GPG_KEY`,
+`SITE_BUILDS_GPG_PASSPHRASE` and `FASTLY_API_TOKEN`;
+`gh variable list --repo Aquaticats/Monochromatic` names `AWS_SITE_BUCKET`,
+`AWS_SITE_REGION`,
+`AWS_SITE_ROLE_ARN` and `FASTLY_SERVICE`.
+
+### The key on the server
+
+`sudo gpg --no-default-keyring --keyring /etc/systemd/import-pubring.pgp --list-keys` and the same line for
+`/etc/systemd/import-pubring.gpg` each name one key,
+and the fingerprints match `<fingerprint>`.
+
+### The server's install never failed on a signature
+
+`sudo journalctl --unit aquati.cat-sysupdate.service --since=-7d --lines=200` holds no line containing
+`Failed to retrieve image file` and no line containing `Signature` beside a failure,
+and no line containing `429`.
+A `429` means GitHub is throttling the five-minute fetch,
+and the timer's `OnUnitActiveSec` then goes to `15min`.
+
+### The origin serves the current tree
+
+`readlink /srv/aquati.cat/releases/current` prints the newest build's directory,
+and `curl --silent https://aquati.cat/site-build.json | jq --raw-output .build` prints `<build id>`.
+
+### One build id on all four names
+
+This exits 0,
+and every line it prints begins `ok `:
+
+```sh
+mise run //package/ssg/aquati.cat:publish:verify -- --build <build id> \
+  --base https://aquati.cat \
+  --base https://amazon.aquati.cat \
+  --base https://mirror.amazon.aquati.cat \
+  --base https://fastly.aquati.cat
+```
+
+### The three cache classes
+
+`curl --include https://<name>/en/about` answers `Cache-Control: no-cache`;
+`curl --include https://<name>/styles.ff45fb5dc8.css` answers `public, max-age=31536000, immutable`;
+`curl --include https://<name>/en/no-such-page` answers `404` and the not-found body.
+Assert `no-store` on `https://aquati.cat` alone:
+the mirrors set headers per object.
+
+### Compression on the origin
+
+`curl --include --header 'Accept-Encoding: zstd' https://aquati.cat/en/about` answers `Content-Encoding: zstd` and
+a transferred length smaller than that page's `bytes` in `dist/site-build.json`.
+
+### The mirrors keep answering while the origin stops being asked
+
+`curl --include https://amazon.aquati.cat/` and `curl --include https://fastly.aquati.cat/` each answer the page
+with `no-cache`,
+which is what proves each serves its own copy rather than proxying.
+
+### The name the old page linked now answers the not-found page
+
+`curl --include https://aquati.cat/resume-no-pii.1b9eea04ad.pdf` answers `404` with the not-found body.
+
+### Restore's own materials still exist
+
+`cloudfront-before/` holds the three files of step 17,
+the server's Caddyfile copy from step 6 exists,
+and the Fastly VCL version number of step 18 is written down.
 
 ## Restore
 
@@ -1849,114 +1882,137 @@ TODO | DONE
 Each item undoes one live change and nothing else.
 Do them in any order except where an item says otherwise.
 
-- **The origin's pointer.**
-  Point it back at a version still on disk,
-  which is the seed until step 20 removed it:
-  ```sh
-  sudo ln --symbolic --no-dereference --force aquati.cat_<older version> \
-    /srv/aquati.cat/releases/.current.new
-  sudo mv --force --no-target-directory /srv/aquati.cat/releases/.current.new \
-    /srv/aquati.cat/releases/current
-  ```
-  The temporary name plus `mv` makes the swap one rename,
-  so no request sees a missing `current`.
-  Expected:
-  `readlink /srv/aquati.cat/releases/current` prints the version you named.
-  To hold that choice through a later publish,
-  stop the timer with the next item,
-  because a newer install prunes the oldest directory and a `current` pointing there would dangle.
-- **The origin's timer and units.**
-  `sudo systemctl --no-ask-password disable --now aquati.cat-sysupdate.timer`
-  answers nothing and leaves the timer `disabled`;
-  then remove the two unit files and the transfer file by their
-  written paths (`/etc/systemd/system/aquati.cat-sysupdate.timer`,
-  `/etc/systemd/system/aquati.cat-sysupdate.service`,
-  `/etc/sysupdate.d/70-aquati.cat.conf`) and run `sudo systemctl --no-ask-password daemon-reload`.
-  Expected:
-  `systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` prints the line for no matching timers.
-- **The server's Caddy block.**
-  Put the kept copy back and reload:
-  `sudo cp --archive <the path>.before-the-aquati.cat-site-update <the path>` then
-  `sudo systemctl --no-ask-password reload caddy`.
-  Expected:
-  step 6's first `curl` answers the old homepage again,
-  with no `Cache-Control` header,
-  which is what today's block sends.
-- **The server's public key files.**
-  `sudo rm /etc/systemd/import-pubring.pgp /etc/systemd/import-pubring.gpg`.
-  Expected:
-  both are gone,
-  and nothing else verifies with that key.
-  If the key must never verify anything again,
-  revoke it where the kept copy is,
-  with `gpg --import` of the revocation certificate and `gpg --keyserver` upload,
-  and say so in the issue of step 3.
-- **The CloudFront switch.**
-  Send the saved configuration back with the distribution's current ETag
-  (the saved `etag.txt` named the configuration before step 17,
-  and step 17's own update replaced it,
-  so CloudFront refuses it with `PreconditionFailed`):
-  ```sh
-  cd cloudfront-before
-  aws cloudfront update-distribution --id <distribution id> \
-    --if-match "$(aws cloudfront get-distribution-config --id <distribution id> --query ETag --output text)" \
-    --distribution-config file://distribution-config-before.json
-  ```
-  Expected:
-  the call answers a new `ETag` and `Distribution.Status` reads `InProgress`,
-  then `Deployed` within about fifteen minutes.
-  Both AWS names then answer from their old origin again.
-  The `--if-match` read just before the call is what makes this a rollback and not a race against another change.
-- **The Fastly switch.**
-  Point `fastly.aquati.cat` and `mirror.fastly.aquati.cat` back at the VCL service,
-  one call each:
-  `fastly domain update --domain-id <the id from step 18> --service-id <VCL service id>`,
-  and confirm the certificate still covers the name.
-  Expected:
-  `curl --include https://fastly.aquati.cat/en/about` answers the page from the old service,
-  and the Compute service no longer lists the domain.
-- **The Fastly service and token.**
-  Delete the live Compute service and its `FASTLY_API_TOKEN` secret
-  (`gh secret delete FASTLY_API_TOKEN --repo Aquaticats/Monochromatic`).
-  Expected:
-  the service list no longer names it,
-  and `gh secret list` no longer names the token.
-- **The AWS resources.**
-  Delete the live role,
-  then empty and delete the bucket,
-  then delete the origin access control,
-  then the OIDC provider.
-  Expected:
-  none of them appears in its list,
-  and `gh variable delete AWS_SITE_ROLE_ARN --repo Aquaticats/Monochromatic` removes the variable.
-- **The GitHub side.**
-  Delete the `site-publish` environment,
-  delete the three `SITE_BUILDS_*` secrets,
-  and revoke the fine-grained token on your **Personal access tokens** page.
-  Expected:
-  the environments list is empty,
-  and the token page names the token as revoked.
-  The builds repository itself is the one thing that cannot be undone quietly:
-  its releases are immutable,
-  so its content stays as it was created.
-  Deleting the repository is a separate decision,
-  and its history goes with it.
-- **The seed and the old tree.**
-  If step 20 has not run,
-  they are still what Restore's first item points at.
-  Once `current` points at the seed and Caddy serves the old block,
-  `/srv/aquati.cat` can be removed by its written path
-  (`sudo rm --recursive --force /srv/aquati.cat`).
-  Expected:
-  `ls /srv` no longer names it and the old site answers.
+### The origin's pointer
+
+Point it back at a version still on disk,
+which is the seed until step 20 removed it:
+
+```sh
+sudo ln --symbolic --no-dereference --force aquati.cat_<older version> \
+  /srv/aquati.cat/releases/.current.new
+sudo mv --force --no-target-directory /srv/aquati.cat/releases/.current.new \
+  /srv/aquati.cat/releases/current
+```
+
+The temporary name plus `mv` makes the swap one rename,
+so no request sees a missing `current`.
+Expected:
+`readlink /srv/aquati.cat/releases/current` prints the version you named.
+To hold that choice through a later publish,
+stop the timer with the next item,
+because a newer install prunes the oldest directory and a `current` pointing there would dangle.
+
+### The origin's timer and units
+
+`sudo systemctl --no-ask-password disable --now aquati.cat-sysupdate.timer`
+answers nothing and leaves the timer `disabled`;
+then remove the two unit files and the transfer file by their
+written paths (`/etc/systemd/system/aquati.cat-sysupdate.timer`,
+`/etc/systemd/system/aquati.cat-sysupdate.service`,
+`/etc/sysupdate.d/70-aquati.cat.conf`) and run `sudo systemctl --no-ask-password daemon-reload`.
+Expected:
+`systemctl --no-ask-password list-timers aquati.cat-sysupdate.timer` prints the line for no matching timers.
+
+### The server's Caddy block
+
+Put the kept copy back and reload:
+`sudo cp --archive <the path>.before-the-aquati.cat-site-update <the path>` then
+`sudo systemctl --no-ask-password reload caddy`.
+Expected:
+step 6's first `curl` answers the old homepage again,
+with no `Cache-Control` header,
+which is what today's block sends.
+
+### The server's public key files
+
+`sudo rm /etc/systemd/import-pubring.pgp /etc/systemd/import-pubring.gpg`.
+Expected:
+both are gone,
+and nothing else verifies with that key.
+If the key must never verify anything again,
+revoke it where the kept copy is,
+with `gpg --import` of the revocation certificate and `gpg --keyserver` upload,
+and say so in the issue of step 3.
+
+### The CloudFront switch
+
+Send the saved configuration back with the distribution's current ETag
+(the saved `etag.txt` named the configuration before step 17,
+and step 17's own update replaced it,
+so CloudFront refuses it with `PreconditionFailed`):
+
+```sh
+cd cloudfront-before
+aws cloudfront update-distribution --id <distribution id> \
+  --if-match "$(aws cloudfront get-distribution-config --id <distribution id> --query ETag --output text)" \
+  --distribution-config file://distribution-config-before.json
+```
+
+Expected:
+the call answers a new `ETag` and `Distribution.Status` reads `InProgress`,
+then `Deployed` within about fifteen minutes.
+Both AWS names then answer from their old origin again.
+The `--if-match` read just before the call is what makes this a rollback and not a race against another change.
+
+### The Fastly switch
+
+Point `fastly.aquati.cat` and `mirror.fastly.aquati.cat` back at the VCL service,
+one call each:
+`fastly domain update --domain-id <the id from step 18> --service-id <VCL service id>`,
+and confirm the certificate still covers the name.
+Expected:
+`curl --include https://fastly.aquati.cat/en/about` answers the page from the old service,
+and the Compute service no longer lists the domain.
+
+### The Fastly service and token
+
+Delete the live Compute service and its `FASTLY_API_TOKEN` secret
+(`gh secret delete FASTLY_API_TOKEN --repo Aquaticats/Monochromatic`).
+Expected:
+the service list no longer names it,
+and `gh secret list` no longer names the token.
+
+### The AWS resources
+
+Delete the live role,
+then empty and delete the bucket,
+then delete the origin access control,
+then the OIDC provider.
+Expected:
+none of them appears in its list,
+and `gh variable delete AWS_SITE_ROLE_ARN --repo Aquaticats/Monochromatic` removes the variable.
+
+### The GitHub side
+
+Delete the `site-publish` environment,
+delete the three `SITE_BUILDS_*` secrets,
+and revoke the fine-grained token on your **Personal access tokens** page.
+Expected:
+the environments list is empty,
+and the token page names the token as revoked.
+The builds repository itself is the one thing that cannot be undone quietly:
+its releases are immutable,
+so its content stays as it was created.
+Deleting the repository is a separate decision,
+and its history goes with it.
+
+### The seed and the old tree
+
+If step 20 has not run,
+they are still what Restore's first item points at.
+Once `current` points at the seed and Caddy serves the old block,
+`/srv/aquati.cat` can be removed by its written path
+(`sudo rm --recursive --force /srv/aquati.cat`).
+Expected:
+`ls /srv` no longer names it and the old site answers.
 
 ## What this runbook could not verify
 
-- **Nothing here was run end to end.**
+- Nothing here was run end to end.
   No AWS call,
   no Fastly call,
   no server command and no workflow dispatch was made by the run that wrote it.
-- **Where the console labels come from.**
+- Where the console labels come from.
   GitHub documents the control as **Enable release immutability**,
   in the **Releases** section of a repository's **Settings** page,
   and that wording is used here.
@@ -1966,7 +2022,7 @@ Do them in any order except where an item says otherwise.
   so a label may read slightly differently in your account.
   Each step says what the page must show as a result,
   which is what to match on.
-- **`aws` and `fastly` were not called by the run.**
+- `aws` and `fastly` were not called by the run.
   Their command shapes come from the installed `gh`,
   `aws` and `fastly` help texts on this machine and from the AWS CLI reference for `get-distribution-config`.
 - **The two secrets of step 8's hand-over** are the first credentials an agent of this project is given.
@@ -1981,7 +2037,7 @@ Do them in any order except where an item says otherwise.
   The task itself ran on this machine on 2026-12-03 against a stand-in `aws`
   with the very command line the job builds (245 commands,
   no bucket touched).
-- **The Fastly certificate's carry-over.**
+- The Fastly certificate's carry-over.
   Whether the certificate covers the name after the move is unmeasured,
   and so is the exact status a deployed Compute service returns for its `Settings not found` error.
   Steps 11 and 18 read both.

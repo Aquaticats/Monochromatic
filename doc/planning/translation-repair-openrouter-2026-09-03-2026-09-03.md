@@ -95,7 +95,7 @@ artifacts beside it):
   no refusal from either;
     the meter read 56.94 before and 56.46 after,
     the probes of the same hour included.
-- **MiniMax M3 came back empty on 16 of 31 OpenRouter calls**:
+- MiniMax M3 came back empty on 16 of 31 OpenRouter calls:
   `finish_reason=stop`,
   no content,
   some reasoning characters.
@@ -155,7 +155,7 @@ after `7d680d7fa` (Parasail ignored for MiniMax M3) and `c21437745` (endpoint on
     and 11 abandonments at the 60 second straggler grace against the first pass's 8.
     `verify-published` answered 1 of 1 (`wordings=3 silent=0 chars=787=expected missing=0`);
     the page reads as before.
-- **The Parasail ignore held**:
+- The Parasail ignore held:
   36 of 36 MiniMax calls went to ModelRun and every one completed,
   mean 2.9 seconds,
     with one schema-mismatch (an answer whose every string field was `", "`),
@@ -202,8 +202,8 @@ after `7d680d7fa` (Parasail ignored for MiniMax M3) and `c21437745` (endpoint on
       Modal 1 of 1 at 74 s with 27k reasoning characters and a 10 s first byte.
         One sample;
         watch it before acting.
-- **Rejected:
-  re-routing a voice whose transient-retry ladder is exhausted.**
+- Rejected:
+  re-routing a voice whose transient-retry ladder is exhausted.
     The idea was to treat five failed attempts on 5xx as a refusal and walk to the next provider.
     Measured before building:
     the four-entry Carena run of 2026-09-01 had no exhausted ladder,
@@ -244,7 +244,7 @@ artifacts beside it):
     No refusal,
     no 5xx retry line,
     no exhausted ladder.
-- **The withhold reached only the judge benches.**
+- The withhold reached only the judge benches.
   Kimi-K3 wrote six translations on OpenRouter (Fireworks 3,
     Modal 3),
     a quarter of the pass's bill,
@@ -274,13 +274,13 @@ artifacts beside it):
     restored and passing.
     Not yet exercised live past the pairing round;
     the next OpenRouter-only pass must show no `SPEND provider=openrouter model=moonshotai/kimi-k3` line.
-- **The Parasail ignore and the OpenInference ignore both held**:
+- The Parasail ignore and the OpenInference ignore both held:
   36 of 36 MiniMax calls to ModelRun,
   all completed,
     three schema-mismatches (two consolidation gates,
     one translate vote);
     no DeepSeek Flash stream on OpenInference.
-- **Qwen3.8-27B served by OpenRouter conformed**:
+- Qwen3.8-27B served by OpenRouter conformed:
   31 of 31 completed answers usable,
   all on Parasail,
     completed p50 18.3 s,
@@ -366,7 +366,7 @@ everything else as the third pass (`~/temp/agent/openrouter-live4-20260903.log`)
 Launched from the worktree at tip `47a292e2a` (the roster-wide withhold) at the 120 s dial,
 OpenRouter alone (`~/temp/agent/openrouter-live5-20260903.log`):
 
-- **No Kimi-K3 call at all**:
+- No Kimi-K3 call at all:
   no `SPEND` line and no stream for `moonshotai/kimi-k3` from preparation to consolidation;
     `JUDGE SEATS` read `roster=8 translators=6 readers=3 withheld=hf:moonshotai/Kimi-K3` at all five readings,
     `phase=preparation` first.

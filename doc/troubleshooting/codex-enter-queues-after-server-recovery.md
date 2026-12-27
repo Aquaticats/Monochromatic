@@ -27,8 +27,7 @@ The warning is a rule of `before-enter` (`package/before-enter/cli/README.md`)
 in `~/.config/monochromatic-dev/before-enter/codex.jsonc`,
 which bash,
 zsh and fish ask when Enter is pressed.
-It took the place of hand-written `codex` functions in `~/.bashrc` and `~/.config/fish/conf.d/`
-on 2026-12-17.
+It took the place of hand-written `codex` functions in `~/.bashrc` and `~/.config/fish/conf.d/` on 2026-12-17.
 
 ```text
   before-enter: rule "codex-shared-server": A restart of the shared server can leave follow-ups queued. With --no-daemon it cannot, but the session ends with this terminal.

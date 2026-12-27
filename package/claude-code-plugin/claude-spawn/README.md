@@ -179,19 +179,19 @@ Returns a `spawnId` immediately without waiting for the child to finish.
 Since all Claude sessions in the workspace share the same hooks,
 the child session self-reports its state through the shared hook infrastructure:
 
-- **SessionStart**:
+- SessionStart:
    writes a PID-to-session mapping (for CLI coordination);
   claims spawn ownership by filling in `sessionId` on the pre-created spawn file
   (only if `sessionId` is empty,
    preventing stale `CLAUDE_SPAWN_ID` env vars from hijacking unrelated sessions);
    warns through `systemMessage` with workspace PATH and standalone instructions when `spawn-claude` is not on `PATH`
-- **Stop**:
+- Stop:
    updates the child's `lastMessage` and sets `status: "stopped"` (child sessions,
   guarded by `sessionId` match);
    **consumes** completed children by blocking with `decision: "block"` + `reason` text (parent sessions)
-- **SessionEnd**:
+- SessionEnd:
    no-op pass-through (kept for future use)
-- **PreToolUse/PostToolUse/PostToolUseFailure**:
+- PreToolUse/PostToolUse/PostToolUseFailure:
    **consumes** completed children
   and injects results via `additionalContext` (confirmed working in Claude Code v2.1.76)
 
@@ -244,7 +244,7 @@ All coordination files live under `~/.claude/spawn-results/`:
 
 ## Limitations
 
-- **Sandbox incompatible**:
+- Sandbox incompatible:
    `spawn-claude` must run outside the Bash tool sandbox.
   The sandbox kills detached child processes when the parent command exits,
   so the terminal window never opens.

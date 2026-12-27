@@ -5301,8 +5301,7 @@ and continues after a red case.
 Each script ends with one JSON verdict line per selected case
 (`guardCase`,
 `verdict`,
-and `reason`)
-and exits with status 1 when any verdict is red.
+and `reason`) and exits with status 1 when any verdict is red.
 Only types,
 the one-object call shape,
 and the few narrowings that the strict options demand were added to them;
@@ -5566,6 +5565,9 @@ plus the companion grammars their queries inject for content the repository cont
 [The runtime language plan][runtime-languages] records the measurement,
 each grammar's revision and license,
 and language-server presence on this host.
+Fish and PowerShell scripts are read as the Helix languages `fish` and `powershell`
+and paint with the same colors as a shell script,
+using the grammars of that same pinned Helix revision.
 The published `manifest.json` lists the bundled grammars:
 a file whose recognized language is not listed stays plain text,
 while a listed grammar that fails to load is reported as a broken installation.

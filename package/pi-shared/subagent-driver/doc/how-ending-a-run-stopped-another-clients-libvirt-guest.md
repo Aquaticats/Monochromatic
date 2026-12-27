@@ -2,8 +2,7 @@
 
 ## Incident and correction at 2026-12-21T14:11:04-05:00
 
-The [rules for a Pi brief](rules-every-pi-brief-carries.md) say
-"never stop `mvm-libvirt-session.service`".
+The [rules for a Pi brief](rules-every-pi-brief-carries.md) say "never stop `mvm-libvirt-session.service`".
 The [shared daemon](../../../mvm/cli/README.md) can serve guests from several sessions.
 Codex found [issue 7154][cleanup] during an interrupted Git add check.
 This record cites no separate acceptance of the change.
@@ -14,8 +13,7 @@ On December 21 the session unit started at 12:59:52 Toronto time.
 At 13:19 the same daemon accepted a second client's guest.
 The first Pi run's `system-manager-units.jsonl` contained the service name.
 Its `summary.json` included the name in `endedUnits`.
-At 13:56:34 the user journal for the daemon reported
-`Main process exited, code=killed, status=9/KILL`.
+At 13:56:34 the user journal for the daemon reported `Main process exited, code=killed, status=9/KILL`.
 That was the second the first run ended.
 At 13:57:20 libvirt reported the other guest as crashed.
 The call whose result was missing never reached its test.
@@ -68,8 +66,7 @@ Codex counted 196 refusals across 19 retained Pi runs for [issue 7156][start].
 A private job needs its own CPU,
 task and time limits.
 A shared service can outlive that job.
-The [decision][permission] says
-"Allow only mvm’s exact standard daemon command,
+The [decision][permission] says "Allow only mvm’s exact standard daemon command,
 arguments and memory ceiling.
 Keep the guard for every other job."
 The guard at `a2b71ef3654` checks the full request and recomputes the memory ceiling.

@@ -329,7 +329,7 @@ and the wall clock runs from the arm's first step to its last.
   ratios to the control nearest in time (run 2) are 0.736 billed and 0.737 wall
 - the two windows differ by 56.5 s,
   which is 2.4 percent
-- **no difference is claimed between this arm and the control.**
+- no difference is claimed between this arm and the control.
   Its two windows lie below both control windows,
   but the gap to the shorter control is 220.0 s and the control's own two windows differ by 567.4 s,
   so the gap is smaller than the control's spread.

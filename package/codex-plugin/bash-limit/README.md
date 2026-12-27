@@ -72,10 +72,7 @@ Preserve existing files and check the result of each step before continuing.
 ```sh
 # Repository root
 pants --no-pantsd export-codegen //package/codex-plugin/bash-limit:build
-package=package/codex-plugin/bash-limit
-unit=piwork3285273.slice
-units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-mkdir --parents "$units" "$HOME/.local/libexec"
+sh -c 'mkdir --parents "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user" "$HOME/.local/libexec"'
 ```
 
 Only if the unit is missing,
@@ -83,7 +80,7 @@ restore the shipped defaults.
 
 ```sh
 # Repository root
-cp --update=none-fail -- "$package/systemd/$unit" "$units/$unit"
+sh -c 'cp --update=none-fail -- package/codex-plugin/bash-limit/systemd/piwork3285273.slice "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/piwork3285273.slice"'
 ```
 
 Check that the parent derived from the user manager matches the path in both hooks.
@@ -91,16 +88,12 @@ Use the built executable to verify the controls **before** putting it at the hoo
 
 ```sh
 # Repository root
-manager=$(systemctl show --property=ControlGroup --value -- "user@$(id --user).service")
-parent="/sys/fs/cgroup$manager/$unit"
-printf '%s\n' "$parent"
+printf '%s\n' "/sys/fs/cgroup$(systemctl show --property=ControlGroup --value -- user@$(id --user).service)/piwork3285273.slice"
 ```
 
 ```sh
 # Repository root, after checking the path and only if the helper is missing
-binary="$package/target/release/codex-bash-limit"
-"$binary" --initialize "$parent" &&
-  cp --update=none-fail -- "$binary" "$HOME/.local/libexec/codex-bash-limit"
+package/codex-plugin/bash-limit/target/release/codex-bash-limit --initialize "/sys/fs/cgroup$(systemctl show --property=ControlGroup --value -- user@$(id --user).service)/piwork3285273.slice" && cp --update=none-fail -- package/codex-plugin/bash-limit/target/release/codex-bash-limit "$HOME/.local/libexec/codex-bash-limit"
 ```
 
 In a fresh Codex shell,

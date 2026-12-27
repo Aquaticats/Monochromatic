@@ -27,8 +27,8 @@ with the option's text:
 
 This round built the two controls that shape needs,
 and then built the shape.
-**The shape does not land,
-and this page says exactly where it stopped.**
+The shape does not land,
+and this page says exactly where it stopped.
 No timing was measured:
 no round has run the replacement,
 and this one did not either.
@@ -334,7 +334,7 @@ and the measured page leaves 283 to 500 ms of room,
 so that 10,000 deflated writes of the uncorrected bytes would have to fit in that room.
 Nobody has measured them;
 this round did not.
-2. **List the candidates from a new source**:
+2. List the candidates from a new source:
 the named worktree files read in process,
 with their own version and their own attribute basis,
 instead of the private index's entries.
@@ -472,7 +472,7 @@ the three samples are 9.8,
 and the median is 10.8 ms over.
 
 Measured plainly:
-**one pack sits inside the room's upper part and just outside its narrowest end.**
+one pack sits inside the room's upper part and just outside its narrowest end.
 That is a large improvement on the loose objects of run 2,
 which sat outside every part of the room by 593.8 to 893.8 ms.
 The writing is what changed,

@@ -1,6 +1,6 @@
 # `wfwc.exe` exits with 0xC0000005 after printing correct output
 
-**Symptom.**
+Symptom.
 Every command works.
 The output is complete and correct.
 Then the process exits with `-1073741819` (`0xC0000005`,

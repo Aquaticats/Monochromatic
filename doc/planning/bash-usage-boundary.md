@@ -186,24 +186,24 @@ not that undocumented author intent can be disproved.
 
 ## Which reasons survive scrutiny?
 
-- **Host command launching:**
+- Host command launching:
   a workflow step such as `run: mise install node pnpm` can leave the host's launcher alone.
   Its tradeoff is continued dependence on that host interface.
   It does not require adopting Bash as the language for decisions.
-- **Bootstrap availability:**
+- Bootstrap availability:
   avoid requiring project dependencies before deciding whether to install them.
   This is legitimate,
   but the hosted Node execution evidence shows it does not force Bash here.
   A replacement must still declare its runtime floor and avoid premature workspace imports.
-- **Existing shell interfaces:**
+- Existing shell interfaces:
   interactive shell configuration and third-party launcher contracts are different from
   repository-owned workflow algorithms.
   Retention would require naming the actual boundary,
   not labeling every subprocess call unavoidable.
-- **Familiar CI conventions and copied examples:**
+- Familiar CI conventions and copied examples:
   these explain how the current code arose.
   They do not override the documented scripting prohibition.
-- **Ubuntu-only execution:**
+- Ubuntu-only execution:
   portability is not a functional requirement of this particular job.
   That removes one possible objection to Bash,
   but supplies no positive need for it.

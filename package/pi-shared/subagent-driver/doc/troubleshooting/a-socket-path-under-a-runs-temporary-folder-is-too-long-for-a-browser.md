@@ -227,27 +227,27 @@ the length is the platform's socket address,
 and the folder is Chrome's own choice under the temporary folder it is given.
 Walking the six constraints:
 
-1. **Upstream's fault?**
+1. Upstream's fault?
    Not really.
    `sun_path[108]` is the kernel's structure,
    and Chrome's `SetupSockAddr` refuses what the kernel would refuse with `EINVAL` anyway,
    only earlier and with a message that says why.
    The behaviour we met is a consequence of the path we handed Chrome.
-2. **Could upstream fix it?**
+2. Could upstream fix it?
    It could,
    by not using `mkdtemp` under the temporary folder,
    but that would break the cookie check the code documents (a socket in a sticky folder is what protects a profile from another session).
    Not our call,
    and not needed for us.
-3. **Do they support this use case?**
+3. Do they support this use case?
    A temporary folder of 203 bytes is not a case Chrome's documentation discusses.
-4. **Would the repository welcome our contribution?**
+4. Would the repository welcome our contribution?
    Not checked,
    because 1 and 2 already read no.
-5. **Would they likely fix it?**
+5. Would they likely fix it?
    No signal,
    and no reason to expect one.
-6. **Have we prototyped a minimal fix?**
+6. Have we prototyped a minimal fix?
    Not for Chromium.
    The fix belongs at our boundary,
    and it is built and tested there.

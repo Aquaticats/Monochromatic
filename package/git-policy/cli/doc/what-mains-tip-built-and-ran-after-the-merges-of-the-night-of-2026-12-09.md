@@ -80,7 +80,7 @@ the warnings the first log holds are Git's and OpenSSH's own C compiler warnings
 The second arm's log names the sources the merge changed,
 which is what makes its compile the merge's own:
 `RENTED-MACHINE: sources changed since the last unpack:` and then the paths of the test-folders package and the crate.
-**The tip builds for every target and for the fuzz sidecar.**
+The tip builds for every target and for the fuzz sidecar.
 
 ### Clippy for every target, warnings denied
 
@@ -279,8 +279,8 @@ which is the 160 and the two the merge brought.
 `git ls-tree -r --name-only` over each arm's tree counts them,
 and the two files the merge added are `bin/rust-source-file-of-module.unit.test.ts`,
 and `bin/the-layout-blocks-of-the-repository-configuration.unit.test.ts`.
-**No file failed on either arm,
-so there is no first failing case to name.**
+No file failed on either arm,
+so there is no first failing case to name.
 The one file known to need the repository linter on the `PATH`,
 `bin/the-crate-split-rounds-left-read-from-the-tree.unit.test.ts`,
 ran under the task on the first arm:

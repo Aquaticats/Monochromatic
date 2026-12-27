@@ -5,8 +5,7 @@
 //! the settings file's overrides and default,
 //! and the host triple the settings file names;
 //! this mirrors `rustup_home_with_cwd`,
-//! `RustupSettings::load` and `RustupSettings::lookup_override`
-//! in Starship 1.28.0 `src/modules/rust.rs:245-253`,
+//! `RustupSettings::load` and `RustupSettings::lookup_override` in Starship 1.28.0 `src/modules/rust.rs:245-253`,
 //! `:589-619` and `:753-788`.
 //!
 //! In TS you'd write (pseudocode):

@@ -109,8 +109,7 @@ impl StandInProcess {
 
     /// Waits until the program has finished starting and only sleeps:
     /// state `S`,
-    /// and no turn on a processor between two
-    /// readings.
+    /// and no turn on a processor between two readings.
     /// A program that just started may read as sleeping and run again a moment later,
     /// which a threaded run of these controls met.
     fn until_asleep(&self) {

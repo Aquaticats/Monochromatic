@@ -12,7 +12,7 @@ with no server and no network requests after the page loads.
 
 ## Design
 
-- **Palette**:
+- Palette:
    strictly five opaque grayscale stops,
    `oklch(L 0 0)` for L in 0,
    0.1,
@@ -24,7 +24,7 @@ with no server and no network requests after the page loads.
    subtlety comes from adjacent stops (0.9 surfaces on a 1 background in light mode,
   0 surfaces on a 0.1 background in dark mode).
    A unit test scans the palette fragments and rejects any other `oklch()` value.
-- **Contrast**:
+- Contrast:
    every text role meets WCAG AAA small-text contrast (7:1).
   For achromatic oklch the WCAG relative luminance is L cubed,
    so mid-gray (0.5) text peaks at 6.0:1 on white and 3.4:1 on the dark background;
@@ -37,20 +37,20 @@ with no server and no network requests after the page loads.
   (textarea),
    which meet the 3:1 non-text minimum.
   A unit test computes the ratios for every rendered ink-on-paper pairing in both themes and rejects regressions.
-- **Type**:
+- Type:
    everything renders in Inter (variable,
    weights 100 to 900),
   auto-subsetted (see the fonts section) and inlined as a woff2 data URI.
   Frequency numbers use tabular numerals;
    tile headline numbers keep Inter's default proportional figures.
-- **Layout**:
+- Layout:
    flexbox only;
    CSS grid is not allowed in this package.
    At wide viewports the input sits beside a sticky results column;
    below 64rem they stack.
    The input box prefers 100% of its column,
    clamped between `min(60ch, 100%)` and `90ch`.
-- **Stats**:
+- Stats:
    six tiles.
    Chars,
    lines,
@@ -61,7 +61,7 @@ with no server and no network requests after the page loads.
    max sentence length in words,
    max paragraph length in sentences);
    bytes stands alone.
-- **Frequency rows**:
+- Frequency rows:
    flex rows with ARIA table roles instead of a native `<table>`,
    because `content-visibility: auto` (used to keep unbounded
   row counts cheap) is ignored on internal table boxes like `tr`.
@@ -165,38 +165,38 @@ a debounced (150ms) recompute updates two sections.
 
 ### Stats
 
-- **Bytes**:
+- Bytes:
    UTF-8 encoded byte length.
-- **Chars**:
+- Chars:
    grapheme cluster count (`Intl.Segmenter`,
   `granularity: 'grapheme'`),
    so combining accents and multi-codepoint emoji count as one character each,
    matching what a person would count by eye.
-- **Widest char**:
+- Widest char:
    UTF-8 encoded byte length of the widest grapheme cluster (a family emoji is one char but many bytes).
-- **Lines**:
+- Lines:
    non-blank line count.
    Blank (empty or whitespace-only) lines are not counted (`'a\n\n'` is 1 line);
    they still separate paragraphs.
-- **Max line length**:
+- Max line length:
    grapheme cluster length of the longest line.
-- **Words**:
+- Words:
    word-like segments (`Intl.Segmenter`,
    `granularity: 'word'`,
   `isWordLike` segments only),
    so CJK text with no spaces between words tokenizes correctly and punctuation-only segments are dropped.
-- **Max word length**:
+- Max word length:
    grapheme cluster length of the longest word.
-- **Sentences**:
+- Sentences:
    sentence segments (`Intl.Segmenter`,
   `granularity: 'sentence'`),
    trimmed of surrounding whitespace.
-- **Max sentence length**:
+- Max sentence length:
    word count of the longest sentence (the standard readability-analysis unit).
-- **Paragraphs**:
+- Paragraphs:
    blocks of text separated by one or more blank
   (whitespace-only) lines.
-- **Max paragraph length**:
+- Max paragraph length:
    sentence count of the longest paragraph.
 
 ### Frequency

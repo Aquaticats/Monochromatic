@@ -262,8 +262,7 @@ The owner then asked,
 "What about installing `secret` to terminals?"
 and said that a mise install to terminals does more than making mise available,
 "and we should use that effectively too".
-[What mise prints for fish](https://github.com/jdx/mise/blob/main/src/shell/fish.rs)
-is a function with its own name,
+[What mise prints for fish](https://github.com/jdx/mise/blob/main/src/shell/fish.rs) is a function with its own name,
 a hook at each prompt and one for each change of the folder.
 `secret init fish` does the same with these differences,
 chosen by Claude:
@@ -278,8 +277,7 @@ chosen by Claude:
 - Programs that need `secret run` get a function of their own name.
 - Only terminals that get a stand-in send their connections through the service.
 
-The owner also said that Bazel
-"effectively keeps its service alive while you're actively using it".
+The owner also said that Bazel "effectively keeps its service alive while you're actively using it".
 Until then only questions and connections had counted as use.
 
 After installing that version the owner said:
@@ -300,8 +298,7 @@ Claude chose the details:
 
 Claude had also asked the owner not to type `secret shell` any more.
 The owner answered
-that a sentence like this means the program
-"doesn't protects against misuse when it can do it cheaply".
+that a sentence like this means the program "doesn't protects against misuse when it can do it cheaply".
 So these are caught now:
 
 - `secret shell` where everything is there already,
@@ -402,8 +399,7 @@ They then asked for a question at the installation,
 which "must be sound to someone who doesn't know what either is",
 and for a graceful fallback with a warning "on no TPM and the like".
 A first draft also offered a lock to the disk alone.
-The owner rejected that as
-"invalid except for a really barebones machine"
+The owner rejected that as "invalid except for a really barebones machine"
 and wanted more steps for the lock to the computer.
 The steps are now the chip,
 the chip with Secure Boot,

@@ -39,8 +39,7 @@ use crate::output::{
     show_screen,
 };
 /// What:
-///     `crate::uninstall_types::{ DecisionsChoice, UninstallInventory, UninstallOutcome }`
-///     are where decisions go,
+///     `crate::uninstall_types::{ DecisionsChoice, UninstallInventory, UninstallOutcome }` are where decisions go,
 ///     what removal found and what removal reported.
 /// Why:
 ///     The inventory drives the screens,

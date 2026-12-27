@@ -217,8 +217,7 @@ pub(super) struct Checkouts {
 /// The two things asked of the checkouts.
 impl Checkouts {
     /// What:
-    /// `pub(super) fn of_repository(start: &Path) -> Checkouts` lists the checkouts of the repository holding
-    /// `start`.
+    /// `pub(super) fn of_repository(start: &Path) -> Checkouts` lists the checkouts of the repository holding `start`.
     /// `Checkouts::default()` is the value with nothing in it.
     /// Why:
     /// The list is read once in a pass.

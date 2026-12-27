@@ -173,7 +173,7 @@ The number of opens depends on what is installed.
 
 ## After an application is installed
 
-**A rebuild runs on KWin's main thread when KWin is the first to look something up after the install.**
+A rebuild runs on KWin's main thread when KWin is the first to look something up after the install.
 
 On a run,
 script `lookup-after-install.sh`:
@@ -538,8 +538,8 @@ Tradeoffs:
 
 ## Upstream filing decision
 
-**Do not post anything written by an agent.
-Whether to post at all is the owner's decision.**
+Do not post anything written by an agent.
+Whether to post at all is the owner's decision.
 
 `.out-of-scope/` has no entry for KDE,
 KService or KWin.

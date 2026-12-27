@@ -786,8 +786,8 @@ and release consumer tests remain open.
 
 ## Terminal discovery result
 
-- **Registry class:
-   finished.**
+- Registry class:
+   finished.
    The five frozen numeric queries (`exact decimal`,
    `bigint`,
    `arbitrary precision json`,
@@ -800,8 +800,8 @@ and release consumer tests remain open.
    `decimal exponent`) also ended at `next_page=null`.
    Limitation recorded rather than hidden:
    keyword lead extraction can pass over a crate whose name and description avoid both term families.
-- **Repository-host class:
-   finished.**
+- Repository-host class:
+   finished.
    The frozen queries `rust arbitrary precision decimal json`,
    `rust bigint` and the expansion `rust json number` returned no matches.
    The delegated comparable queries returned 15 for `decimal arbitrary precision` and zero for
@@ -813,12 +813,12 @@ and release consumer tests remain open.
    `bigfixed`,
    `qubit-json`,
    `postgres-jsonb-canonical`) is classified in the screen above.
-- **Broader-web class:
+- Broader-web class:
    frozen schedule finished,
-   completeness not provable.**
+   completeness not provable.
    The recorded queries returned source and documentation leads without totals or cursors.
-- **In-repo class:
-   finished.**
+- In-repo class:
+   finished.
    The maintained TypeScript number behavior,
    the prior structured-edits research and the existing Cargo dependency set were read;
    the repository-owned prototype is the incumbent baseline.

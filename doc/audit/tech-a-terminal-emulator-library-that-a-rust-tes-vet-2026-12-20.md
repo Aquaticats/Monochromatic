@@ -49,12 +49,10 @@ Only the project declares work complete (rule `SGO`).
   The vet report issued no recommendation while the controlling preference was unanswered;
   the owner's choice of `alacritty_terminal` on 2026-12-21 matches the baseline weight 1 ranking.
   The conditional ranking and its controlling preference remain recorded in section `Recommendation and terminal result`.
-  Baseline scores with weight 1 for every criterion are
-  `alacritty_terminal` 25 / 32 = 78.1,
+  Baseline scores with weight 1 for every criterion are `alacritty_terminal` 25 / 32 = 78.1,
   `vt100` 24 / 32 = 75.0,
   and `wezterm-term` with `termwiz` 20 / 32 = 62.5.
-  With C5 at weight 2 through 5 the order reverses to
-  `vt100`,
+  With C5 at weight 2 through 5 the order reverses to `vt100`,
   `alacritty_terminal`,
   `wezterm-term`;
   the historical combined weights give `alacritty_terminal` 76.6,
@@ -111,8 +109,7 @@ Only the project declares work complete (rule `SGO`).
   scored all three against the frozen criteria;
   audited every frozen weight for a reported source and found none,
   so set the baseline weight to 1 for every criterion;
-  ran the complete one-at-a-time weight matrix from 1 through 5 for every criterion
-  over all three finalists;
+  ran the complete one-at-a-time weight matrix from 1 through 5 for every criterion over all three finalists;
   ran the confidence moves for every medium-confidence rating;
   named the controlling preference and left conditional rankings with recommendation none.
 - What is open:
@@ -165,10 +162,8 @@ Only the project declares work complete (rule `SGO`).
   owns the equal-depth resize diagnosis and provisional scoring amendment,
   and this completion pass with termwiz scoring and the weight matrix;
   the first scoring pass was by the same run;
-  the finalist validation phase for `vt100` was written by
-  `pi-validate-vt100-for-reading-a-shells-screen-in-tests-1`;
-  the targeted source evidence phase was written by
-  `pi-vet-vt100-for-reading-a-shells-screen-in-tests-1`;
+  the finalist validation phase for `vt100` was written by `pi-validate-vt100-for-reading-a-shells-screen-in-tests-1`;
+  the targeted source evidence phase was written by `pi-vet-vt100-for-reading-a-shells-screen-in-tests-1`;
   the Windows validation run for `wezterm-term` is the separate Pi unit
   `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3`,
   which finished its validation and committed its evidence at `82e169ef915`;
@@ -371,8 +366,7 @@ The criteria were frozen before any candidate-specific rating.
 They apply to every candidate in the ledger.
 Hard gates are outside arithmetic and cannot be offset by points.
 These criteria were frozen before candidate ratings and are used unchanged in section `Weighted scoring for validated finalists`.
-The frozen numeric weights from the first freeze were
-5,
+The frozen numeric weights from the first freeze were 5,
 5,
 3,
 4,
@@ -525,8 +519,7 @@ and `alacritty_terminal`.
 Literal commands and reads run for discovery and precedent on 2026-12-20,
 with working directory `~/Monochromatic` unless noted:
 
-- `rg -n --hidden --glob '!*.lock' '\bvt100\b' doc package .agents`
-  found the handover naming the three vet runs
+- `rg -n --hidden --glob '!*.lock' '\bvt100\b' doc package .agents` found the handover naming the three vet runs
   (`doc/handover/bash-prompt-to-replace-starship.md:118-120`)
   and an unrelated `vt100` `agetty` term setting in `package/mvm/cli`.
   No prior `vt100` vet report exists.
@@ -549,24 +542,20 @@ with working directory `~/Monochromatic` unless noted:
   newest version `0.18.1`,
   published 2026-10-19T07:38:53Z,
   licence `MIT`.
-- `gh api repos/doy/vt100-rust`
-  returned default branch `main`,
+- `gh api repos/doy/vt100-rust` returned default branch `main`,
   licence `MIT`,
   archived `false`,
   pushed at 2026-10-19T07:39:15Z.
-- `gh api repos/doy/vt100-rust/tags`
-  returned `v0.18.1` at `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`,
+- `gh api repos/doy/vt100-rust/tags` returned `v0.18.1` at `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`,
   newest of the tags,
   matching the crates.io release.
-- `gh release list --repo doy/vt100-rust --limit 10`
-  returned an empty list;
+- `gh release list --repo doy/vt100-rust --limit 10` returned an empty list;
   the project uses tags and crates.io releases,
   not GitHub releases.
 - `gh repo clone doy/vt100-rust vt100-rust-at-v0.18.1 -- --depth 1 --branch v0.18.1`
   created the clone used for every source citation.
 - `curl -sS -L -A 'Monochromatic technology vet (scratch)' -o vte-0.15.0.crate https://crates.io/api/v1/crates/vte/0.15.0/download`
-  fetched the `vte` dependency tarball whose SHA-256
-  `a5924018406ce0063cd67f8e008104968b74b563ee1b85dde3ed1f7cb87d3dbd`
+  fetched the `vte` dependency tarball whose SHA-256 `a5924018406ce0063cd67f8e008104968b74b563ee1b85dde3ed1f7cb87d3dbd`
   matches the `vte` entry in the clone's `Cargo.lock`.
 
 Discovery result:
@@ -594,8 +583,7 @@ overlays and screening result.
 - Discovery source:
   the brief's named candidate,
   general knowledge of Rust terminal parsers,
-  and repository precedent in
-  `doc/handover/bash-prompt-to-replace-starship.md` and `package/terminal/app/README.md`.
+  and repository precedent in `doc/handover/bash-prompt-to-replace-starship.md` and `package/terminal/app/README.md`.
 - Base category:
   inspectable open-source local technology.
 - Overlays:
@@ -627,8 +615,7 @@ overlays and screening result.
 - Screening result and evidence:
   owned by the separate `termwiz` run at
   [`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md`](evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md).
-  Its finalist validation finished in Pi unit
-  `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3`,
+  Its finalist validation finished in Pi unit `pi-validate-wezterm-term-for-reading-a-shells-screen-in-tests-3`,
   whose Windows results are committed at `82e169ef915`;
   it passed finalist validation with recorded limits,
   scores 20 of 32 or 62.5 at baseline weight 1,
@@ -700,8 +687,7 @@ no candidate code was executed.
   and the Linux consumer raw captures contain none of those sequences.
 - H4 test read API:
   pending targeted source evidence at screening;
-  source evidence is recorded in
-  section `Evidence record: feeding bytes and reading rows, cursor and scrollback`.
+  source evidence is recorded in section `Evidence record: feeding bytes and reading rows, cursor and scrollback`.
 - H5 licence,
   inspectability and provenance:
   pass at screening.
@@ -812,14 +798,11 @@ commit `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`,
 commit date 2026-10-19T03:38:38-04:00.
 That clone path is in the run's scratch folder and expires;
 the upstream repository URL and commit identify every citation.
-The clone's `Cargo.toml` hashes to
-`037cc249dd9f396154a944e39cce012dea193149bd0ed9e853525a6fa6e5e502`,
-and its `Cargo.lock` hashes to
-`f6590dd7818fbd145f150043cb5ec1f1266ffd5b6bac1bc96a1b9b2cde4c0e2b`.
+The clone's `Cargo.toml` hashes to `037cc249dd9f396154a944e39cce012dea193149bd0ed9e853525a6fa6e5e502`,
+and its `Cargo.lock` hashes to `f6590dd7818fbd145f150043cb5ec1f1266ffd5b6bac1bc96a1b9b2cde4c0e2b`.
 The `vte` `0.15.0` dependency tarball was unpacked at
 `~/temp/agent/pi-vet-vt100-for-reading-a-shells-screen-in-tests-1-scratch/vte-0.15.0-unpacked/vte-0.15.0`
-from the crates.io tarball whose SHA-256 is
-`a5924018406ce0063cd67f8e008104968b74b563ee1b85dde3ed1f7cb87d3dbd`.
+from the crates.io tarball whose SHA-256 is `a5924018406ce0063cd67f8e008104968b74b563ee1b85dde3ed1f7cb87d3dbd`.
 
 Commands run in this phase were reads only:
 `gh api`,
@@ -919,9 +902,7 @@ the upstream URL and commit identify every citation.
   open pull request
   [`#59`, `feat: support CSI s and CSI u (save and restore the cursor)`](https://github.com/doy/vt100-rust/pull/59)
   opened 2026-12-13 says both "go to `unhandled_csi` today",
-  and issue
-  [`#43`](https://github.com/doy/vt100-rust/issues/43)
-  lists `SCOSC/SCORC CSI s, CSI u` with a reproduction.
+  and issue [`#43`](https://github.com/doy/vt100-rust/issues/43) lists `SCOSC/SCORC CSI s, CSI u` with a reproduction.
   No test in `tests/` uses `CSI s` or `CSI u`.
 
   ```rust
@@ -1054,8 +1035,7 @@ the upstream URL and commit identify every citation.
   `tests/basic.rs`;
   accessed 2026-12-20.
 - Right-margin wrap and pending wrap:
-  printing a character advances the cursor with `col_inc(width)`
-  without clamping (`src/screen.rs:1082-1097`),
+  printing a character advances the cursor with `col_inc(width)` without clamping (`src/screen.rs:1082-1097`),
   so after a character in the last column the cursor column may equal the width.
   On the next printable character,
   `new_character_should_wrap` checks whether the last cell has contents or is a wide continuation
@@ -1124,8 +1104,7 @@ the upstream URL and commit identify every citation.
   trims trailing blank cells,
   and calls `on_scroll` for rows evicted by capacity;
   otherwise it resets them (`src/grid.rs:681-749`).
-  Scroll regions are set with `CSI r` (`DECSTBM`)
-  (`src/perform.rs:102-105`,
+  Scroll regions are set with `CSI r` (`DECSTBM`) (`src/perform.rs:102-105`,
   `src/screen.rs:1579-1583`,
   `src/grid.rs:767-778`),
   and `CSI S`,
@@ -1159,8 +1138,7 @@ the upstream URL and commit identify every citation.
   ```
 
 - Window size change:
-  `Parser::set_size(rows, cols)` and `Screen::set_size(rows, cols)` take `NonZeroU16`
-  values (`src/parser.rs:108-114`,
+  `Parser::set_size(rows, cols)` and `Screen::set_size(rows, cols)` take `NonZeroU16` values (`src/parser.rs:108-114`,
   `src/screen.rs:135-143`).
   Height changes discard bottom rows until the cursor is at the bottom,
   push excess top rows into scrollback,
@@ -1168,8 +1146,7 @@ the upstream URL and commit identify every citation.
   then add blank rows at the bottom
   (`src/parser.rs:68-105`,
   `src/grid.rs:81-171`).
-  Width changes "naively truncated or extended with blank cells"
-  and do not match most terminals,
+  Width changes "naively truncated or extended with blank cells" and do not match most terminals,
   says the library's own documentation
   (`src/parser.rs:89-92`).
   `CSI 8 ; rows ; cols t` in `src/perform.rs:106-120` calls `Callbacks::resize`,
@@ -1179,8 +1156,7 @@ the upstream URL and commit identify every citation.
   `tests/basic.rs:86-331` covers scrollback interaction,
   small-scrollback cases and alternate-screen resizing;
   `tests/quickcheck.rs:185-230` generates random resizes among input operations.
-  Open pull request
-  [`#55`](https://github.com/doy/vt100-rust/pull/55)
+  Open pull request [`#55`](https://github.com/doy/vt100-rust/pull/55)
   proposes reflow on width change and calls it a breaking change;
   it is not in tag `v0.18.1`.
   Pull request `#45`
@@ -1458,8 +1434,7 @@ the upstream URL and commit identify every citation.
   restricted to columns,
   with no newlines
   (`src/screen.rs:215-232`).
-  `Screen::cell(row, col)` returns the `Cell`
-  with `contents()`,
+  `Screen::cell(row, col)` returns the `Cell` with `contents()`,
   `is_wide()`,
   `is_wide_continuation()`,
   colours and attributes
@@ -1582,8 +1557,7 @@ the upstream URL and commit identify every citation.
   `arrayvec` and `memchr` declare no build script in their unpacked registry manifests
   (`build = false`),
   and `vte` declares `build = false` (`Cargo.toml:21` in the unpacked crate).
-  The production closure on default features is therefore
-  `vt100`,
+  The production closure on default features is therefore `vt100`,
   `itoa`,
   `unicode-width`,
   `vte`,
@@ -1721,18 +1695,15 @@ the upstream URL and commit identify every citation.
   and 10,000 random input round trips by default,
   with longer ignored variants.
 - Test oracle limit:
-  the fixture `.json` expected screens under `tests/data/fixtures` are generated by
-  `examples/generate_fixture.rs`,
+  the fixture `.json` expected screens under `tests/data/fixtures` are generated by `examples/generate_fixture.rs`,
   which runs the library on each `.in` line and serializes its own screen
   (`examples/generate_fixture.rs:29-37`);
   `bin/regen-fixtures` runs that generator for each `.in`.
   These fixture tests are therefore regression snapshots of `vt100` itself,
   not an independent terminal oracle.
   `examples/real_terminal_compare.rs` exists to compare against a live terminal
-  (`examples/unix/real_terminal_compare.rs:1-138`)
-  but no workflow runs it.
-  The recorded input `tests/data/weechat.typescript` and `tests/data/crawl` frames
-  exercise real captured streams,
+  (`examples/unix/real_terminal_compare.rs:1-138`) but no workflow runs it.
+  The recorded input `tests/data/weechat.typescript` and `tests/data/crawl` frames exercise real captured streams,
   while their expected screens still come from the library's own formatted output.
 
   ```rust
@@ -1975,8 +1946,7 @@ the upstream URL and commit identify every citation.
   the October 2026 work landed as commits on `main`,
   and recent pull requests are unreviewed at the access date.
 - Maintainer concentration:
-  `gh api 'repos/doy/vt100-rust/commits?since=2025-12-20T00:00:00Z&per_page=100' --paginate`
-  returned 45 commits.
+  `gh api 'repos/doy/vt100-rust/commits?since=2025-12-20T00:00:00Z&per_page=100' --paginate` returned 45 commits.
   All 45 have committer `doy`;
   authors are `taylordotfish` on 17,
   `doy` on 16,
@@ -2221,20 +2191,13 @@ network endpoint or native boundary stops execution and amends this manifest bef
   and no host path is bind-mounted.
 - Artifact checksums:
   the source pin uses the checksums recorded in the targeted source evidence section:
-  `Cargo.toml` SHA-256
-  `037cc249dd9f396154a944e39cce012dea193149bd0ed9e853525a6fa6e5e502`,
-  `Cargo.lock` SHA-256
-  `f6590dd7818fbd145f150043cb5ec1f1266ffd5b6bac1bc96a1b9b2cde4c0e2b`,
-  `LICENSE` SHA-256
-  `53a04b0a11073f3d0183c31a4b7bdf9a3f68d453adeec136e59e5a9d9a554370`,
-  `CHANGELOG.md` SHA-256
-  `d125987ddb6ab7e88531dca09e2efc7f5d763344c43a92fa7d5a933e2891e546`,
-  `src/screen.rs` SHA-256
-  `d9dbe7ba7ae6952d0cd7cd12e65a8827c755faf4897252d9893329ea80fcc81d`,
-  `src/grid.rs` SHA-256
-  `96a3c27c1e11015ced41dba140033089305ed98d37cedb6acc5cb93a1455efb6`,
-  `src/perform.rs` SHA-256
-  `3874356974d7f049a7033b12c8b39c104e7704d6c3563eea67dddd69a7cbb2a6`,
+  `Cargo.toml` SHA-256 `037cc249dd9f396154a944e39cce012dea193149bd0ed9e853525a6fa6e5e502`,
+  `Cargo.lock` SHA-256 `f6590dd7818fbd145f150043cb5ec1f1266ffd5b6bac1bc96a1b9b2cde4c0e2b`,
+  `LICENSE` SHA-256 `53a04b0a11073f3d0183c31a4b7bdf9a3f68d453adeec136e59e5a9d9a554370`,
+  `CHANGELOG.md` SHA-256 `d125987ddb6ab7e88531dca09e2efc7f5d763344c43a92fa7d5a933e2891e546`,
+  `src/screen.rs` SHA-256 `d9dbe7ba7ae6952d0cd7cd12e65a8827c755faf4897252d9893329ea80fcc81d`,
+  `src/grid.rs` SHA-256 `96a3c27c1e11015ced41dba140033089305ed98d37cedb6acc5cb93a1455efb6`,
+  `src/perform.rs` SHA-256 `3874356974d7f049a7033b12c8b39c104e7704d6c3563eea67dddd69a7cbb2a6`,
   and the production dependency `vte` `0.15.0` crates.io tarball SHA-256
   `a5924018406ce0063cd67f8e008104968b74b563ee1b85dde3ed1f7cb87d3dbd`.
   The clone command uses `--depth 1 --branch v0.18.1`.
@@ -3268,8 +3231,7 @@ Only the project declares work complete (rule `SGO`).
   the Windows `pwsh` raw captures are checked in section `Finalist validation for vt100`.
   The failure therefore does not bear on the use.
 - Brief on licence:
-  the repository licence `LGPL-3.0-or-later` and the third-party compatibility record
-  confirm the licence bar.
+  the repository licence `LGPL-3.0-or-later` and the third-party compatibility record confirm the licence bar.
   `vt100` `MIT` meets it;
   the production dependencies also declare permissive licences.
 - Brief on the candidate source:
@@ -3311,8 +3273,7 @@ Only the project declares work complete (rule `SGO`).
   commit `fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad`;
   source citations for `alacritty_terminal` come from the clone at tag `alacritty_terminal_v0.26.0`,
   commit `94e7c8874e526b1e67b349d9ba30ddf81669119e`;
-  source citations for `wezterm-term` and `termwiz` come from commit
-  `e832d45d26b047f17f607a567294bc98e1cbcf2e`.
+  source citations for `wezterm-term` and `termwiz` come from commit `e832d45d26b047f17f607a567294bc98e1cbcf2e`.
   The clone paths expire;
   the upstream URLs and commits identify all citations.
 - The `vt100` transitive dependency closure built from the locked crates was produced
@@ -3409,8 +3370,7 @@ not a finalist validation rejection.
     both matching the documented no-reflow width truncation and extension,
     and the Windows boundary had zero differing rows
     (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2895-3030`
-    and
-    `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:3031-3240`).
+    and `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:3031-3240`).
     Under section `Window resize surface in the async-prompt design`,
     those two rows are a scored C2 limit and not a finalist validation failure.
   - H3 fails at source level as written because `CSI s` and `CSI u` are absent;
@@ -3445,8 +3405,7 @@ not a finalist validation rejection.
     all 72 cases other than `window-size-change` matched rows and cursor,
     and the Windows ConPTY boundary matched all 24 rows and its cursor
     (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3426-3431`
-    and
-    `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3472-3584`).
+    and `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3472-3584`).
   - The five `window-size-change` differences are diagnosed in section `Alacritty_terminal resize diagnosis`.
     They are documented primary-grid reflow and pending-wrap cursor convention,
     together with a harness capture gap in which shell output emitted on resize was not fed to the probe;
@@ -3596,24 +3555,21 @@ not a finalist validation rejection.
     it did not fail a validation suite or the ASCII consumer fixtures,
     and it is scored as a C2 limit and named in section `Unresolved preferences`
     (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2091-2270`
-    and
-    `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
+    and `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
   - H6 limits for the dependency surface,
     the git `finl_unicode` dependency and the pure-Rust `terminfo` build script
     were recorded at screening with pass-with-limits;
     they are scored under C5.
     No failing relevant suite remains inside the candidate or consumed surface
     (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:710-875`
-    and
-    `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2585-2756`).
+    and `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2585-2756`).
 
 ## Weighted scoring for validated finalists
 
 All three finalists stand after finalist validation and receive scores.
 The criteria are frozen in section `Frozen criteria and weights`;
 the scoring baseline uses weight 1 for every criterion because no owner decision or stated requirement sets a numeric priority for any weight.
-The historical weight vector
-5,
+The historical weight vector 5,
 5,
 3,
 4,
@@ -3644,8 +3600,7 @@ with no low-signal ranges.
   Gaps in the brief's sequence list are proven outside the captured shell input,
   which contains none of those four sequences
   (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:844-1023`
-  and
-  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2895-3030`).
+  and `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2895-3030`).
   The rating is good rather than strong because the named save and restore sequences are not all implemented.
 - C2 Line wrap,
   pending wrap,
@@ -3667,8 +3622,7 @@ with no low-signal ranges.
   both matching the documented no-reflow width behavior,
   with zero differing cursors
   (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1024-1210`
-  and
-  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1211-1308`).
+  and `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:1211-1308`).
   The rating is acceptable because a window-size change differs from `tmux` reflow on an exercised row
   and the width-3 clamp and pending-wrap column equal to the screen width remain caller concerns.
 - C3 Bracketed paste and shell queries,
@@ -3791,8 +3745,7 @@ with no low-signal ranges.
   passed 161 default and 157 no-default nextest tests plus both doctest counts,
   and ran the `pwsh` pseudo-console boundary with zero differing rows and zero differing cursors in six cases
   (`doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:2008-2057`
-  and
-  `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:3031-3240`).
+  and `doc/audit/tech-a-terminal-emulator-library-that-a-rust-tes-vet-2026-12-20.md:3031-3240`).
 
 
 ### Ratings for alacritty_terminal
@@ -3815,8 +3768,7 @@ with no low-signal ranges.
   and `clear_line` ignores right-clear while pending wrap;
   the fix for `ED 1` is on master only
   (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:480-872`
-  and
-  `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:2350-2485`).
+  and `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:2350-2485`).
 - C2 Line wrap,
   pending wrap,
   width counting and resize,
@@ -3836,8 +3788,7 @@ with no low-signal ranges.
   pending-wrap representation,
   and the missing post-resize shell bytes recorded in section `Alacritty_terminal resize diagnosis`
   (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:658-1191`
-  and
-  `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:2350-2485`).
+  and `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:2350-2485`).
 - C3 Bracketed paste and shell queries,
   baseline weight 1,
   frozen weight 3:
@@ -3871,8 +3822,7 @@ with no low-signal ranges.
   `scroll_display` and `display_iter`;
   both Linux and Windows consumer boundaries used that API on every capture
   (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:294-479`
-  and
-  `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3360-3584`).
+  and `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3360-3584`).
   Callers must supply at least 2 columns and a listener to answer queries.
 - C5 License,
   dependency surface,
@@ -3896,8 +3846,7 @@ with no low-signal ranges.
   the default `serde` feature has open deserialization soundness issue 9142,
   and PGP tag signatures were not verified
   (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:1371-1827`
-  and
-  `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:2350-2485`).
+  and `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:2350-2485`).
 - C6 Upstream tests,
   CI and fuzzing,
   baseline weight 1,
@@ -3960,8 +3909,7 @@ with no low-signal ranges.
   and the Windows x86-64 guest passed 134 default and 133 no-default unit tests,
   45 ref tests and doc tests and matched the `pwsh` ConPTY rows and cursor
   (`doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:2227-2349`
-  and
-  `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3472-3584`).
+  and `doc/audit/evidence-on-alacritty-terminal-for-reading-a-shells-screen-in-tests-2026-12-20.md:3472-3584`).
 
 
 ### Ratings for wezterm-term with termwiz
@@ -3985,8 +3933,7 @@ with no low-signal ranges.
   No dedicated test covers cursor save and restore,
   so the rating is good rather than strong
   (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:1424-1989`
-  and
-  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
+  and `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
 - C2 Line wrap,
   pending wrap,
   width counting and resize,
@@ -4006,8 +3953,7 @@ with no low-signal ranges.
   these are source-visible H3 limits,
   scored here as acceptable rather than good
   (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:1784-2270`
-  and
-  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
+  and `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
 - C3 Bracketed paste and shell queries,
   baseline weight 1,
   frozen weight 3:
@@ -4043,8 +3989,7 @@ with no low-signal ranges.
   and the background writer has no public flush,
   so the rating is good rather than strong
   (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:1237-1421`
-  and
-  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
+  and `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3546-3984`).
 - C5 License,
   dependency surface,
   native code and build provenance,
@@ -4065,10 +4010,8 @@ with no low-signal ranges.
   the transitive license and build-script audit was incomplete,
   giving a weak rating
   (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:473-588`
-  and
-  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:710-875`
-  and
-  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2585-2756`).
+  and `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:710-875`
+  and `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2585-2756`).
 - C6 Upstream tests,
   CI and fuzzing,
   baseline weight 1,
@@ -4089,8 +4032,7 @@ with no low-signal ranges.
   the workspace-wide suite failures were outside the candidate crates,
   but test coverage of the claimed surface is acceptable rather than strong
   (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2418-2519`
-  and
-  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3447-3984`).
+  and `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3447-3984`).
 - C7 Maintenance responsiveness and release cadence,
   baseline weight 1,
   frozen weight 3:
@@ -4121,8 +4063,7 @@ with no low-signal ranges.
   the guest used the GNU target while upstream uses MSVC,
   and the workspace-wide Perl gap was outside the candidate crates
   (`doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:2897-2954`
-  and
-  `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3780-3984`).
+  and `doc/audit/evidence-on-termwiz-for-reading-a-shells-screen-in-tests-2026-12-20.md:3780-3984`).
 
 ### Score arithmetic for baseline weight 1
 
@@ -4180,25 +4121,21 @@ normalized score 62.5.
 No soft criterion is removed from the denominator.
 
 For reference,
-the historical weight vector
-5,
+the historical weight vector 5,
 5,
 3,
 4,
 4,
 3,
-3 and 4 gives
-`vt100` 94 / 124 = 75.8,
-`alacritty_terminal` 95 / 124 = 76.6 and
-`wezterm-term` 78 / 124 = 62.9.
+3 and 4 gives `vt100` 94 / 124 = 75.8,
+`alacritty_terminal` 95 / 124 = 76.6 and `wezterm-term` 78 / 124 = 62.9.
 The same finalist order appears there as at baseline weight 1.
 
 ## Sensitivity analysis
 
 ### Weight source audit and weight matrix
 
-The frozen weights are
-5,
+The frozen weights are 5,
 5,
 3,
 4,
@@ -4319,8 +4256,7 @@ with the order at each weight.
   50.0.
   Order at weight 1:
   `alacritty_terminal` > `vt100` > `wezterm-term`.
-  Order at weights
-  2,
+  Order at weights 2,
   3,
   4 and 5:
   `vt100` > `alacritty_terminal` > `wezterm-term`.
@@ -4395,8 +4331,7 @@ at C5 weight 2 through 5 it reverses the top two.
 
 ### Confidence moves
 
-The medium-confidence exact ratings are
-`vt100` C7 at 2,
+The medium-confidence exact ratings are `vt100` C7 at 2,
 `alacritty_terminal` C7 at 3,
 and `wezterm-term` C7 at 2.
 No other exact rating is medium or low confidence,
@@ -4435,10 +4370,7 @@ the aggregate normalized ranges are:
 `vt100` 71.9 to 83.3,
 `alacritty_terminal` 68.8 to 85.4,
 `wezterm-term` 50.0 to 75.0.
-Baseline weights rank
-`alacritty_terminal` 78.1 >
-`vt100` 75.0 >
-`wezterm-term` 62.5.
+Baseline weights rank `alacritty_terminal` 78.1 > `vt100` 75.0 > `wezterm-term` 62.5.
 The only weight that changes the winner or adjacent order is C5:
 at weight 2 through 5,
 `vt100` ranks first and `alacritty_terminal` second.
@@ -4687,16 +4619,14 @@ No confidence move reverses the top two.
 
 ### Other conditional reference
 
-With the historical combined weight vector
-5,
+With the historical combined weight vector 5,
 5,
 3,
 4,
 4,
 3,
 3 and 4,
-the order is
-`alacritty_terminal` 95 of 124 = 76.6,
+the order is `alacritty_terminal` 95 of 124 = 76.6,
 `vt100` 94 of 124 = 75.8,
 `wezterm-term` 78 of 124 = 62.9.
 That vector is not the baseline because no source sets those weights.
@@ -4758,12 +4688,10 @@ That vector is not the baseline because no source sets those weights.
   If the owner also moves a C7 rating to the boundary,
   the exact tie outcomes in section `Conditional rankings and terminal outcome` need a tie-break.
 - Score and range:
-  baseline weight 1 scores are
-  `alacritty_terminal` 25 of 32 = 78.1,
+  baseline weight 1 scores are `alacritty_terminal` 25 of 32 = 78.1,
   `vt100` 24 of 32 = 75.0,
   and `wezterm-term` 20 of 32 = 62.5;
-  aggregate one-at-a-time ranges are
-  `vt100` 71.9 to 83.3,
+  aggregate one-at-a-time ranges are `vt100` 71.9 to 83.3,
   `alacritty_terminal` 68.8 to 85.4,
   and `wezterm-term` 50.0 to 75.0.
 - Adoption:

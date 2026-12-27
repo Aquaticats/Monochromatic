@@ -17,8 +17,7 @@
 //!    and the body carries `progress` (0..1) and `progress-visible`.
 //!
 //! Everything is best-effort:
-//!  with no session bus (or a shell that ignores the
-//! protocol) the signal is dropped and playback is unaffected;
+//!  with no session bus (or a shell that ignores the protocol) the signal is dropped and playback is unaffected;
 //!  a missing session bus is logged at debug so the disabled badge has a trail.
 
 /// What:

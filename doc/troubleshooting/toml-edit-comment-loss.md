@@ -864,29 +864,38 @@ Tradeoffs:
 
 ## What does not work
 
-- **Copying the old value decor and then calling `Table::insert`.**
-  The item decor survives,
-   but `Key::fmt` still clears the key's leaf decor,
-   deleting leading comments and key spacing (`table-insert-occupied-key-copied-value-decor`).
-- **Assigning into `Array::get_mut`.**
-  The new element has no decor,
-   so the line break and the comment stored in the old prefix disappear
-   and the element joins the previous line (`value-assign-array-element`).
-   Use `Array::replace`.
-- **Renaming by `remove` then `insert`.**
-  The key moves to the end of the table and its leading comment is deleted
-   (research case `t15`,
-  output `next = 2` / `new = 1  # trail` from `# above` / `old = 1  # trail` / `next = 2`).
-   `toml_edit` has no rename API;
-   the research wrapper rebuilds the table order with `remove_entry` and `insert_formatted`.
-- **Calling `Table::fmt` or `InlineTable::fmt` to tidy up after an edit.**
-  Upstream reports that `fmt` drops comments between items ([toml-rs/toml#818][issue-818]),
-   and the maintainer called it "fairly naive in what it does".
-- **Waiting for upstream to attach comments by paragraph.**
-  The maintainer declined that heuristic in [toml-rs/toml#791][issue-791]:
-   "At this time,
-  I think I'd rather avoid heuristics as we can easily get things wrong.
-   You are welcome to explore these ideas in helpers built on top".
+### Copying the old value decor and then calling `Table::insert`
+
+The item decor survives,
+ but `Key::fmt` still clears the key's leaf decor,
+ deleting leading comments and key spacing (`table-insert-occupied-key-copied-value-decor`).
+
+### Assigning into `Array::get_mut`
+
+The new element has no decor,
+ so the line break and the comment stored in the old prefix disappear
+ and the element joins the previous line (`value-assign-array-element`).
+ Use `Array::replace`.
+
+### Renaming by `remove` then `insert`
+
+The key moves to the end of the table and its leading comment is deleted
+ (research case `t15`,
+output `next = 2` / `new = 1  # trail` from `# above` / `old = 1  # trail` / `next = 2`).
+ `toml_edit` has no rename API;
+ the research wrapper rebuilds the table order with `remove_entry` and `insert_formatted`.
+
+### Calling `Table::fmt` or `InlineTable::fmt` to tidy up after an edit
+
+Upstream reports that `fmt` drops comments between items ([toml-rs/toml#818][issue-818]),
+ and the maintainer called it "fairly naive in what it does".
+
+### Waiting for upstream to attach comments by paragraph
+
+The maintainer declined that heuristic in [toml-rs/toml#791][issue-791]:
+ "At this time,
+I think I'd rather avoid heuristics as we can easily get things wrong.
+ You are welcome to explore these ideas in helpers built on top".
 
 ## Upstream filing artifact (do not file)
 
@@ -900,7 +909,7 @@ so no exemption applies.
 
 Walking the six constraints:
 
-1.  **Is it really upstream's fault?**
+1.  Is it really upstream's fault?
     Mostly no.
     Every symptom follows from the deliberate,
     tested comment-ownership model (Step 1) and from documented value-replacement semantics (Step 2);
@@ -911,13 +920,13 @@ Walking the six constraints:
     and the `Table::insert` and `InlineTable::insert` doc comments
     (`table.rs:428`,
     `inline_table.rs:395`) do not mention the key reset.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     Documentation is a small change;
     a formatting-carrying insert is tracked in #231,
     and `Array::replace` already shows the pattern.
     Comment association on removal is technically possible.
-3.  **Are they supporting this use case?**
+3.  Are they supporting this use case?
     Partly.
     The README value proposition is preserving comments,
     and the crate is "primarily tailored for cargo-edit needs";
@@ -925,7 +934,7 @@ Walking the six constraints:
     and Cargo carries decor over in its own editor (`overwrite_value`).
     The supported path is consumer-side helpers,
     which is what the workarounds do.
-4.  **Would the repo welcome our contribution?**
+4.  Would the repo welcome our contribution?
     No.
     `AI_POLICY.md` at `toml-rs/toml` HEAD (added 2026-08-12,
     commits `d016feb`,
@@ -944,7 +953,7 @@ Walking the six constraints:
     `.github/PULL_REQUEST_TEMPLATE.md` ("LLM involvement:"
     field),
     no issue templates (`gh api repos/toml-rs/toml/contents/.github/ISSUE_TEMPLATE` returned 404).
-5.  **Will they likely fix it?**
+5.  Will they likely fix it?
     Split by symptom.
     Removal-side comment association:
     no,
@@ -972,7 +981,7 @@ Walking the six constraints:
     `encode.rs` and `repr.rs`) emits a key's comment before the header bracket
     when an inline table carrying a comment is replaced by a table,
     a narrow fix for #691 rather than a change to comment ownership.
-6.  **Have we prototyped a minimal fix compatible with their architecture?**
+6.  Have we prototyped a minimal fix compatible with their architecture?
     No.
     The auto-prototype step is not triggered:
     it requires constraints 1 to 5 to hold or sorta-hold,

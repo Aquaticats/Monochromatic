@@ -149,7 +149,7 @@ and the four that mount a procfs of their own PID namespace do not:
 Each way is named with what it lets the container's root reach,
 and none that widens that reach was taken.
 
-1. **`--security-opt unmask=ALL` on the gate's containers.**
+1. `--security-opt unmask=ALL` on the gate's containers.
    It stops the engine overmounting the masked paths,
    so the visibility check passes and all four controls run.
    What it hands the container's root:
@@ -165,7 +165,7 @@ and none that widens that reach was taken.
    It is the only way here that widens what the container's root can reach.
    The round on issue 6839 measured it and did not take it,
    and this round leaves it untaken.
-2. **State the absence the way the crate states a btrfs or a ZFS one.**
+2. State the absence the way the crate states a btrfs or a ZFS one.
    Each of the four could print one `CONTROL NOT RUN` line naming the refusal and pass,
    under an acknowledgement variable the gate's container sets,
    as `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED`,
@@ -177,14 +177,14 @@ and none that widens that reach was taken.
    whose proof would then be a kernel that has the exemption,
    and a green gate would mean four controls never ran,
    which the printed line is what keeps visible.
-3. **A newer kernel image.**
+3. A newer kernel image.
    A kernel that carries the exemption lets all four run with the same bounds and the same reach,
    and this workstation's `7.3.6-3-cachyos` is one.
    Cost:
    the catalogue holds no such image on 2026-12-02,
    so this is a bounded wait for the next LTS or for a newer kernel in the 26.04 image,
    or a kernel built into an image of the project's own.
-4. **Run the engine rootless on the gate machine.**
+4. Run the engine rootless on the gate machine.
    The exemption is the kernel's and not the engine's mode,
    so on `7.0.0-28` a rootless container meets the same rule over the same masked paths.
    It also needs `uidmap`,
@@ -193,7 +193,7 @@ and none that widens that reach was taken.
    less,
    in principle.
    This round did not measure it on `7.0.0-28`.
-5. **A looser start option or a procfs of the control's own at another path.**
+5. A looser start option or a procfs of the control's own at another path.
    A capability of any kind,
    `--privileged`,
    `seccomp=unconfined` and `--pid=host` all fail to help:
@@ -216,25 +216,25 @@ and the crate's own `check`,
 Issue 6855's "Done means" holds four sentences and one coordination note.
 This record and the branch beside it answer each.
 
-1. **The image is chosen for what the gate's controls ask of a kernel.**
+1. The image is chosen for what the gate's controls ask of a kernel.
    The guide says which image and why,
    and the choice is the catalogue's `Ubuntu 26.04`.
-2. **One whole gate run is made on that image and its counts are given.**
+2. One whole gate run is made on that image and its counts are given.
    Each of the six controls is named with its outcome,
    and the section above gives the four stage lengths,
    the suite's counts and the highest memory in use.
-3. **For any of the six that still fails the cause is measured.**
+3. For any of the six that still fails the cause is measured.
    The cause is the kernel's procfs rule over the engine's masking,
    measured here and in the troubleshooting record.
-4. **The ways to make those run are laid out with what each exposes.**
+4. The ways to make those run are laid out with what each exposes.
    The five ways are above,
    each with what it hands the container's root.
-5. **None that widens that reach is taken without being named for the owner.**
+5. None that widens that reach is taken without being named for the owner.
    The one that widens it is named for the owner and left untaken.
-6. **The cost of a gate run on that image is given as the earlier measurement gave it.**
+6. The cost of a gate run on that image is given as the earlier measurement gave it.
    The stage lengths,
    the suite's counts and the highest memory in use are in that form.
-7. **The round on the gate's entry changes the same files.**
+7. The round on the gate's entry changes the same files.
    That round merged as `18572368da` on 2026-12-01,
    and this branch rests on `main` after it,
    so the two no longer meet in the same files.

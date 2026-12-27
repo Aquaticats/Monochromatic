@@ -232,8 +232,7 @@ fn read_exact_at(
 ///  and the whole file only for FLAC;
 ///  a read failure yields the uninformed provenance.
 ///  Why:
-///  a phone descriptor or content reader must not pull a long film into memory
-///  to learn that it is not lossless.
+///  a phone descriptor or content reader must not pull a long film into memory to learn that it is not lossless.
 pub fn probe_inputs_from_read_at(
     reader: &dyn ReadAt,
     policy: &Policy,

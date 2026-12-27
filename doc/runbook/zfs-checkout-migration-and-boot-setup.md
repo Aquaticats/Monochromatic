@@ -828,7 +828,7 @@ The [host setup decision][who] records the division of work.
     sudo --non-interactive zfs list -H -o name,used,refer -t snapshot -r "$home_dataset"
     ```
 
-    **Corrected 2026-11-27:**
+    Corrected 2026-11-27:
     the name carried the day the page was written,
     so a second run on another day failed on an existing snapshot or named one a reader could not tell from the first.
     The name is the day the operator runs the step,
@@ -1220,7 +1220,7 @@ Repeat the check on the intended parent before mounting the workstation checkout
 
 ## The key provider the boot needs
 
-**Added 2026-11-27:**
+Added 2026-11-27:
 the checkout dataset is encrypted,
 and `zfs mount -a` does not load a key from a file `keylocation`.
 Measured in the guest of 2026-11-27:
@@ -1991,7 +1991,7 @@ Ask before changing boot units or mount settings.
 With about twenty worktrees mounted,
 none of these unmounts or removes a worktree.
 
-**Root's own copy comes before the mount change and the boot units.**
+Root's own copy comes before the mount change and the boot units.
 While `/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets` is older than this release,
 every root run and every boot makes the checkout private again,
 so the mount change and the unit rewrite do not last.
@@ -2012,7 +2012,7 @@ that copy is the cause when `doctor` or a clone attach says the checkout is not 
 and the cure is replacing root's copy first,
 not `mount --make-shared` alone.
 
-**The `zed` AppArmor profile comes with it.**
+The `zed` AppArmor profile comes with it.
 Root's program runs inside that profile when ZFS events call it,
 and it needs a line that allows the unmount at the worktree:
 

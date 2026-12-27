@@ -27,8 +27,8 @@ and whether Hetzner's `vendor_data` blocks the `cachyos` login.
 
 ## The answer
 
-- **Yes,
-   by writing the disk in rescue mode and snapshotting the server.**
+- Yes,
+   by writing the disk in rescue mode and snapshotting the server.
    Hetzner Cloud has no direct disk upload;
    its only custom image is a snapshot of a server's root disk
    ([`hcloud-upload-image` README][hcloud-upload-image-readme],
@@ -38,7 +38,7 @@ and whether Hetzner's `vendor_data` blocks the `cachyos` login.
    writes it to `/dev/sda`,
    shuts down,
    and is snapshotted into a stored snapshot image.
-- **The fitting release file is `cachyos-server-x86-64.raw.zst`.**
+- The fitting release file is `cachyos-server-x86-64.raw.zst`.
    CachyOS lists `.raw.zst` for Hetzner Cloud with `hcloud-upload-image`
    ([README line 21][readme-line-21]) and gives a Hetzner upload example
    ([README lines 85 to 95][readme-lines-85-to-95]).
@@ -51,7 +51,7 @@ and whether Hetzner's `vendor_data` blocks the `cachyos` login.
    while a raw image is limited only by the server's root disk
    ([the tool's upload documentation][the-tool-s-upload-documentation],
    [its observed rescue size][its-observed-rescue-size]).
-- **The image covers both firmware modes and names the Hetzner datasource.**
+- The image covers both firmware modes and names the Hetzner datasource.
    CachyOS builds a hybrid BIOS plus UEFI GRUB disk with a BIOS boot partition and an ESP
    ([README line 45][readme-line-45],
    [cloud profile lines 1 to 31][cloud-profile-lines-1-to-31],
@@ -71,7 +71,7 @@ and whether Hetzner's `vendor_data` blocks the `cachyos` login.
    ([lines 40 to 44][lines-40-to-44]),
    and passes `public-keys` to the guest
    ([line 175][line-175]).
-- **The baseline `x86-64` image is the safe first choice.**
+- The baseline `x86-64` image is the safe first choice.
    CachyOS recommends `x86-64-v3` for modern cloud and KVM VMs
    and the baseline for shared-vCPU fleets where AVX2 may be masked
    ([README lines 11 to 12][readme-lines-11-to-12]).
@@ -87,8 +87,8 @@ and whether Hetzner's `vendor_data` blocks the `cachyos` login.
    because N1 processors can lack AVX2
    ([`README.md:1061`](../README.md#L1061-L1062)),
    and only a real guest shows its exposed flags.
-- **The smallest listed x86 type is CPX02,
-   but its 1 GB RAM is risky for rescue.**
+- The smallest listed x86 type is CPX02,
+   but its 1 GB RAM is risky for rescue.
    On 2026-12-23 the regular pricing page listed CPX02 at 1 AMD vCPU,
    1 GB RAM,
    20 GB NVMe,
@@ -116,8 +116,8 @@ and whether Hetzner's `vendor_data` blocks the `cachyos` login.
    A CPX12,
    or a CPX02 only after a real test,
    is the safe bake machine.
-- **A snapshot costs EUR 0.0143 per GB per month,
-   billed on compressed size.**
+- A snapshot costs EUR 0.0143 per GB per month,
+   billed on compressed size.
    The pricing page gives EUR 0.0143 per GB per month excluding VAT
    ([pricing page][hetzner-pricing-regular]),
    and Hetzner bills only the compressed snapshot space and prorates a fraction of a month
@@ -133,8 +133,8 @@ and whether Hetzner's `vendor_data` blocks the `cachyos` login.
    Incoming traffic is free
    ([billing FAQ][hetzner-billing]),
    so downloading the release file does not add egress cost.
-- **Hetzner keeps a snapshot until someone deletes it;
-   `mvm`'s policy is 24 hours.**
+- Hetzner keeps a snapshot until someone deletes it;
+   `mvm`'s policy is 24 hours.
    Hetzner says snapshots are never deleted or updated automatically
    ([snapshot overview][hetzner-snapshots],
    [snapshot FAQ][hetzner-snapshots-faq]).
@@ -153,7 +153,7 @@ and whether Hetzner's `vendor_data` blocks the `cachyos` login.
    ([API specification][hetzner-api],
    section "Label Selector"),
    so a clean-up can select both without treating CachyOS as the dev-tools image.
-- **A Hetzner server cannot be told to delete itself.**
+- A Hetzner server cannot be told to delete itself.
    A read of the Cloud API specification on 2026-12-23 found no server expiry,
    run-duration limit or termination action;
    `auto_delete` appears only in Primary IP operations.
@@ -172,13 +172,13 @@ All requests go to `https://api.hetzner.cloud/v1`
 ([`config.ts:29`](../src/backend/hetzner/config.ts#L29),
 [`README.md:3900`](../README.md#L3899-L3906)).
 
-1.  **Ensure a project SSH key.**
+1.  Ensure a project SSH key.
     `POST /ssh_keys` with `name` and `public_key` returns an SSH key ID
     ([API specification][hetzner-api],
     operation `create_ssh_key`).
     `mvm` already keeps a managed keypair and uploads its public key when the project lacks it
     ([`ssh-key.ts:226`](../src/backend/hetzner/ssh-key.ts#L226-L251)).
-2.  **Create a stopped temporary server.**
+2.  Create a stopped temporary server.
     `POST /servers` with `name`,
     `server_type` (CPX12 or CPX02),
     `image` (a bootable system image,
@@ -195,7 +195,7 @@ All requests go to `https://api.hetzner.cloud/v1`
     `mvm`'s `createServer` helper always sends `start_after_create: true`
     ([`api-resources.ts:87`][api-resources-ts-87]),
     so this flow needs a wrapper option or a power-off before rescue.
-3.  **Enable rescue mode.**
+3.  Enable rescue mode.
     `POST /servers/{id}/actions/enable_rescue` with `{"type":"linux64","ssh_keys":[KEY_ID]}`
     returns a root password and an action
     ([API specification][hetzner-api],
@@ -204,7 +204,7 @@ All requests go to `https://api.hetzner.cloud/v1`
     and enabling it does not reboot the server
     ([Hetzner rescue guide][hetzner-rescue],
     [API specification][hetzner-api]).
-4.  **Boot the server into rescue.**
+4.  Boot the server into rescue.
     If the server was created stopped,
     `POST /servers/{id}/actions/poweron`;
     if it is running,
@@ -214,7 +214,7 @@ All requests go to `https://api.hetzner.cloud/v1`
     Wait for the returned action to report `success`.
     `hcloud-upload-image` enables rescue first and then powers the stopped server on
     ([`client.go:241`][client-go-241]).
-5.  **SSH into rescue and write the disk.**
+5.  SSH into rescue and write the disk.
     Connect as `root` to the server's public IPv4
     ([Hetzner rescue guide][hetzner-rescue]).
     Inside rescue,
@@ -241,7 +241,7 @@ All requests go to `https://api.hetzner.cloud/v1`
     so the temporary copy of the 407 MB archive must fit there;
     a streaming download with no temporary file avoids that need,
     but the Google Cloud script currently saves the archive under `/var/tmp`.
-6.  **Shut the server down before snapshotting.**
+6.  Shut the server down before snapshotting.
     Run `shutdown now` over SSH as `hcloud-upload-image` does
     ([`client.go:336`][client-go-336]),
     or call `POST /servers/{id}/actions/shutdown`
@@ -250,7 +250,7 @@ All requests go to `https://api.hetzner.cloud/v1`
     while `POST /servers/{id}/actions/poweroff` cuts power and reports the stop,
     and `create_server_image` recommends shutting down for a consistent image
     ([API specification][hetzner-api]).
-7.  **Create the stored snapshot with labels.**
+7.  Create the stored snapshot with labels.
     `POST /servers/{id}/actions/create_image` with `{"description":"...","type":"snapshot","labels":{...}}`
     returns an action and an image
     ([API specification][hetzner-api],
@@ -273,7 +273,7 @@ All requests go to `https://api.hetzner.cloud/v1`
     and `mvm-image-digest` with the first 12 hex characters of the recipe digest
     ([`cachyos-image-labels.ts:53`][cachyos-image-labels-ts-53],
     [`stored-image-labels.ts:22`][stored-image-labels-ts-22]).
-8.  **Delete the temporary server.**
+8.  Delete the temporary server.
     `DELETE /servers/{id}` immediately removes the server and returns an action
     ([API specification][hetzner-api],
     operation `delete_server`).
@@ -285,7 +285,7 @@ All requests go to `https://api.hetzner.cloud/v1`
     ([billing FAQ][hetzner-billing]).
     `hcloud-upload-image` deletes its temporary server in a deferred cleanup after image creation
     ([`client.go:427`][client-go-427]).
-9.  **Boot a machine from the snapshot by image ID.**
+9.  Boot a machine from the snapshot by image ID.
     `POST /servers` accepts an image ID or name in `image`
     ([API specification][hetzner-api],
     operation `create_server`),
@@ -302,7 +302,7 @@ All requests go to `https://api.hetzner.cloud/v1`
     disables SSH password auth,
     and grows the root partition to the rented disk
     ([`99-cachyos.cfg` lines 3 to 24][99-cachyos-cfg-lines-3-to-24]).
-10. **Delete the stored snapshot when it is no longer wanted.**
+10. Delete the stored snapshot when it is no longer wanted.
     `DELETE /images/{id}` deletes a snapshot
     ([API specification][hetzner-api],
     operation `delete_image`);
@@ -319,7 +319,7 @@ Hetzner documents the rescue system as a minimal Linux distribution and lists no
 ([Hetzner rescue guide][hetzner-rescue]).
 The evidence found for each tool is indirect:
 
-- **`curl`**:
+- `curl`:
    a community Packer build with `rescue = "linux64"` runs `curl` and `sha256sum -c -` inside the
    Hetzner Cloud rescue system
    ([Packer hcloud post][packer-hcloud-post]),
@@ -327,7 +327,7 @@ The evidence found for each tool is indirect:
    ([Arch Linux on a VPS][archwiki-hetzner]).
    `hcloud-upload-image` uses `wget` instead
    ([`client.go:600`][client-go-600]).
-- **`sha256sum`**:
+- `sha256sum`:
    the same Packer build checks a digest with `sha256sum -c -` inside the same rescue system
    ([Packer hcloud post][packer-hcloud-post]).
    The Google Cloud CachyOS script also makes `awk`,
@@ -336,7 +336,7 @@ The evidence found for each tool is indirect:
    `dd`,
    `mktemp` and `sync` requirements
    ([`cachyos-disk-write-script.ts:30`][cachyos-disk-write-script-ts-30]).
-- **`zstd`**:
+- `zstd`:
    no Hetzner page lists it.
    `hcloud-upload-image` runs `zstd -cd` in the rescue system for zstd-compressed uploads,
    and CachyOS's README points Hetzner users to that tool with a `.raw.zst` file
@@ -344,7 +344,7 @@ The evidence found for each tool is indirect:
    [CachyOS README lines 85 to 95][readme-lines-85-to-95]).
    That is the strongest evidence that `zstd` exists there,
    but it is the tool's code and not a Hetzner promise.
-- **The other tools**:
+- The other tools:
    `bash` is needed for `pipefail` in `hcloud-upload-image`
    ([`client.go:631`][client-go-631]),
    and `dd` and `sync` are both called in its write command
@@ -498,47 +498,50 @@ What the Hetzner backend does not have:
 
 ## What is left if mvm is killed
 
-- **A temporary server,
-   if it was created before the kill.**
-   Hetzner has no server expiry,
-   bills a server until it is deleted,
-   and bills a powered-off server as well
-   ([billing FAQ][hetzner-billing]).
-   A server created through `createWithFallback` carries `mvm=true`,
-   so `mvm --backend hetzner list` shows it and `mvm --backend hetzner destroy --all` deletes it
-   ([`destroy-and-list.ts:206`][destroy-and-list-ts-206]).
-   If rescue was enabled and never booted,
-   Hetzner disables rescue after 60 minutes or on the first boot
-   ([Hetzner rescue guide][hetzner-rescue],
-   [API specification][hetzner-api]).
-   The server then stays on its original system image until deleted.
-- **A snapshot,
-   if `create_image` succeeded before the kill.**
-   It remains after the server is deleted,
-   is billed for its compressed size,
-   and keeps billing until deleted
-   ([snapshot overview][hetzner-snapshots],
-   [billing FAQ][hetzner-billing]).
-   If it carries `mvm=cachyos-plain`,
-   the current `destroy --all` sweep does not select it
-   ([`destroy-and-list.ts:269`][destroy-and-list-ts-269]);
-   a person must call `DELETE /images/{id}` or a new sweep must select it.
-   If the kill happened while `create_image` was running,
-   the action may still finish and leave a snapshot.
-- **A local bake lock,
-   if a bake had claimed one.**
-   The next claim removes the stale lock when its recorded PID is no longer alive
-   ([`stored-image-bake-lock.ts:340`][stored-image-bake-lock-ts-340]).
-   A lock whose owner PID was reused by an unrelated process stays until that process exits,
-   because the lock records only PID and start time.
-- **A partially written root disk,
-   if the kill happened during the write.**
-   The server remains and its disk is incomplete;
-   it should be deleted and restarted rather than snapshotted.
-   A `SIGINT` or `SIGTERM` handler with an `await using` cleanup like Google Cloud's bake guard
-   makes the script remove what it made,
-   but `SIGKILL` and a host crash bypass it,
-   and Hetzner itself deletes nothing by itself.
+### A temporary server, if it was created before the kill
+
+Hetzner has no server expiry,
+ bills a server until it is deleted,
+ and bills a powered-off server as well
+ ([billing FAQ][hetzner-billing]).
+ A server created through `createWithFallback` carries `mvm=true`,
+ so `mvm --backend hetzner list` shows it and `mvm --backend hetzner destroy --all` deletes it
+ ([`destroy-and-list.ts:206`][destroy-and-list-ts-206]).
+ If rescue was enabled and never booted,
+ Hetzner disables rescue after 60 minutes or on the first boot
+ ([Hetzner rescue guide][hetzner-rescue],
+ [API specification][hetzner-api]).
+ The server then stays on its original system image until deleted.
+
+### A snapshot, if `create_image` succeeded before the kill
+
+It remains after the server is deleted,
+ is billed for its compressed size,
+ and keeps billing until deleted
+ ([snapshot overview][hetzner-snapshots],
+ [billing FAQ][hetzner-billing]).
+ If it carries `mvm=cachyos-plain`,
+ the current `destroy --all` sweep does not select it
+ ([`destroy-and-list.ts:269`][destroy-and-list-ts-269]);
+ a person must call `DELETE /images/{id}` or a new sweep must select it.
+ If the kill happened while `create_image` was running,
+ the action may still finish and leave a snapshot.
+
+### A local bake lock, if a bake had claimed one
+
+The next claim removes the stale lock when its recorded PID is no longer alive
+ ([`stored-image-bake-lock.ts:340`][stored-image-bake-lock-ts-340]).
+ A lock whose owner PID was reused by an unrelated process stays until that process exits,
+ because the lock records only PID and start time.
+
+### A partially written root disk, if the kill happened during the write
+
+The server remains and its disk is incomplete;
+ it should be deleted and restarted rather than snapshotted.
+ A `SIGINT` or `SIGTERM` handler with an `await using` cleanup like Google Cloud's bake guard
+ makes the script remove what it made,
+ but `SIGKILL` and a host crash bypass it,
+ and Hetzner itself deletes nothing by itself.
 
 ## What only a real machine can show
 

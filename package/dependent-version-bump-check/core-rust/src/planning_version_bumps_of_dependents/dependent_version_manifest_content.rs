@@ -39,8 +39,7 @@ use monochromatic_jsonc_edit::JsoncValue;
 ///  Manifest fields whose values name shipped files or directories.
 /// Why:
 ///  A value under `dist` or `bundle` is build output,
-///  so tracked package inputs can change the shipped bytes even when the manifest's
-///  `files` list omits the inputs.
+///  so tracked package inputs can change the shipped bytes even when the manifest's `files` list omits the inputs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,10 +64,8 @@ const BUILT_OUTPUT_DIRECTORIES: &[&str] = &["bundle", "dist"];
 ///  The package facts the shipped-content rule reads.
 /// Why:
 ///  `files` is `None` when the manifest has no `files` field and `Some` when it does,
-///  because an absent list packs the package's tracked files while an empty list packs
-///  only the always-included files.
-///  `builds_output` is true when an entry field or `files` names a path under a
-///  built output directory.
+///  because an absent list packs the package's tracked files while an empty list packs only the always-included files.
+///  `builds_output` is true when an entry field or `files` names a path under a built output directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

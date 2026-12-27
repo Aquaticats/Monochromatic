@@ -455,8 +455,8 @@ supplies only a light custom fill under a dark theme.
 
 The six filing constraints resolve as follows:
 
-1.  **Is it really upstream's fault?
-     No.**
+1.  Is it really upstream's fault?
+     No.
     The consumer supplied half of a palette pair.
     `classDef` is a direct styling mechanism,
     and Mermaid correctly preserved both the requested fill and the selected theme foreground.
@@ -468,22 +468,22 @@ The six filing constraints resolve as follows:
     style id2 fill:#bbf,stroke:#f66,stroke-width:2px,color:#fff,stroke-dasharray: 5 5
     ```
 
-2.  **Can upstream fix it?
+2.  Can upstream fix it?
      Yes,
-     technically.**
+     technically.
     Mermaid could derive foreground contrast after every custom fill or add a documentation warning.
     Automatic derivation would change direct CSS semantics and could override deliberate author choices.
     This possibility does not turn the consumer omission into an upstream bug.
 
-3.  **Are they supporting this use case?
+3.  Are they supporting this use case?
      Yes,
-     with explicit styling.**
+     with explicit styling.
     The theming guide calls `dark` suitable for dark elements at `packages/mermaid/src/docs/config/theming.md:13`,
     and the flowchart guide documents `classDef` at `packages/mermaid/src/docs/syntax/flowchart.md:1203-1217`.
     Neither promises contrast inference for a custom fill.
 
-4.  **Would the repository welcome a contribution?
-     Yes.**
+4.  Would the repository welcome a contribution?
+     Yes.
     The guide opens with this statement at `packages/mermaid/src/docs/community/contributing.md:3`:
 
     ```text
@@ -500,16 +500,16 @@ The six filing constraints resolve as follows:
     pull request template,
     and code of conduct contain no ban on AI-assisted reports.
 
-5.  **Will they likely fix it?
+5.  Will they likely fix it?
      Yes for a real defect;
-     no refusal signal exists.**
+     no refusal signal exists.
     PR #1956 shows maintainers previously merged explicit text-color support.
     Recent history in `flowDb.ts` and `styles.ts` contains no rejection of contrast work.
     Mermaid 11.16.1 does not change the relevant path from 11.16.0.
     This constraint does not justify filing because constraint 1 fails.
 
-6.  **Have we prototyped a minimal upstream fix?
-     No.**
+6.  Have we prototyped a minimal upstream fix?
+     No.
     The automatic prototype rule does not trigger because constraint 1 is an outright failure.
     The verified consumer fix is intentionally at this repository's styling
     interface and does not pretend to be an upstream engine patch.

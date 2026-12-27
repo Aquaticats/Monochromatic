@@ -144,7 +144,7 @@ fix2  pointer + retire bound  change of release   6996           0       6934
 
 Read:
 
-- **the provisioning part of a change of release is gone**:
+- the provisioning part of a change of release is gone:
   184 to 254 ms before,
   0 to 29 ms after,
   and none of those milliseconds is a manager call
@@ -157,7 +157,7 @@ Read:
   a release after that pays nothing (`new2`,
   `fix2`:
   `provisionMs` 9 and 4 ms on a first commit);
-- **the reach part is untouched**:
+- the reach part is untouched:
   `reachMs` 6,934 to 7,355 ms on the container's stand-in,
   `startWaitMs` up to 8,580 ms on the other agent's fixture,
   and `answerWaitMs` is the new service's own first work;
@@ -194,7 +194,7 @@ Moved off the commit's wait:
 Still on the wait,
 and why:
 
-- **the service of the earlier release leaving.**
+- the service of the earlier release leaving.
   The commit cannot be handed to a service of this release before the old one has gone,
   because the manager starts one service per socket unit,
   and the two must never act on one repository's commits at once.

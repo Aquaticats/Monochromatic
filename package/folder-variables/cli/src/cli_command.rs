@@ -1,7 +1,7 @@
 //! What:
 //! The command line of `folder-variables`.
 //! Why:
-//! `hook` prints a shell's hook,
+//! `init` puts the hook into the shells,
 //! `doctor` explains,
 //! and `apply` is the hidden helper for hooks.
 //!
@@ -30,7 +30,7 @@ use clap::{
 /// What:
 /// The whole command line.
 /// Why:
-/// A person types `folder-variables hook bash` or `folder-variables doctor`.
+/// A person types `folder-variables init` or `folder-variables doctor`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -39,6 +39,7 @@ use clap::{
 #[derive(Debug, Parser)]
 #[command(
     name = "folder-variables",
+    version,
     about = "Sets a project's variables after cd, within the person's allowed pairs of patterns."
 )]
 pub struct Cli {
@@ -54,17 +55,24 @@ pub struct Cli {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Command = { kind: 'hook'; shell: string } | { kind: 'doctor' } | { kind: 'apply'; shell: string; folder: string };
+/// type Command = { kind: 'init'; shell?: string; everyShell: boolean; noShell: boolean } | { kind: 'doctor' } | { kind: 'apply'; shell: string; folder: string };
 /// ```
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Prints the hook a shell loads from its start file.
-    Hook {
-        /// The shell whose hook is printed:
+    /// Chooses the shells that have the hook in every new terminal
+    Init {
+        /// Print the hook for this shell instead:
         /// bash,
         /// zsh,
         /// fish or pwsh.
-        shell: String,
+        shell: Option<String>,
+        /// Give every shell the line,
+        /// without a question.
+        #[arg(long, conflicts_with_all = ["shell", "no_shell"])]
+        every_shell: bool,
+        /// Take every line out.
+        #[arg(long, conflicts_with_all = ["shell", "every_shell"])]
+        no_shell: bool,
     },
     /// Says what is not in order and what the project gets and why.
     Doctor,

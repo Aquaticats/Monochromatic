@@ -1,7 +1,7 @@
 # Step 2's merge checks: the gate image, the fuzz smoke and the guest run
 
-**Non-final,
-unapproved.**
+Non-final,
+unapproved.
 This records what an agent ran and what each check answered;
 it is not the project's acceptance of step 2,
 and the owner alone decides that.

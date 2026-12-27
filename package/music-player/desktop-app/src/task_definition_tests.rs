@@ -137,8 +137,7 @@ fn target_block(
 /// The package `BUILD` build target enables Slint's internal types.
 /// Why:
 /// `ui/theme.slint` reads `SlintInternal.accent-color`,
-/// so a host build without this
-/// entry fails to compile the UI.
+/// so a host build without this entry fails to compile the UI.
 #[test]
 fn the_build_target_enables_slint_internal_types() {
     let source: String = package_file("BUILD");

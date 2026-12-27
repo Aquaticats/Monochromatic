@@ -166,8 +166,8 @@ which bypasses modifier logic.
 
 Two independent issues combine to produce the failure:
 
-**1.
-Upstream publisher ships build metadata in dependency specs.**
+1\.
+Upstream publisher ships build metadata in dependency specs.
 
 `@optique/run@1.0.0-dev.1692` declares `"@optique/core": "1.0.0-dev.1692+5c265bd4"`.
 Both tarballs also contain `"version": "1.0.0-dev.1692+5c265bd4"` in their `package.json`.
@@ -181,8 +181,8 @@ npm stripping `+` from versions means the public registry has zero packages with
 The `@optique` project is an outlier because its toolchain writes `+<git-sha>` into both the version field
 and cross-package dependency pinning before publish.
 
-**2.
-vlt passes build metadata verbatim into registry manifest URLs.**
+2\.
+vlt passes build metadata verbatim into registry manifest URLs.
 
 The npm registry returns 404 for version URLs containing `+`:
 
@@ -200,14 +200,12 @@ before constructing the per-version manifest URL.
 
 All paths in this section are relative to the **vltpkg/vltpkg** monorepo.
 
-**Entry point:
-dependency spec parsing:**
+#### Entry point: dependency spec parsing
 
 `src/spec/src/browser.ts:644` sets `registrySpec = bareSpec` verbatim,
 preserving the `+5c265bd4` suffix from the dependency declaration.
 
-**Trigger:
-single-version fast path:**
+#### Trigger: single-version fast path
 
 `src/package-info/src/index.ts:714-716` (rc.
 29;
@@ -224,8 +222,7 @@ A version with build metadata parses as `isSingle === true` (the `+` part is met
 not a range operator),
 so vlt takes the fast path instead of fetching the full packument.
 
-**Failure:
-URL construction:**
+#### Failure: URL construction
 
 `src/package-info/src/index.ts:476-478` (rc.
 29;
@@ -243,8 +240,7 @@ In URL semantics,
 `new URL()` preserves it literally rather than encoding it,
 and the npm registry does not recognize the resulting path.
 
-**Second trigger:
-extraction bypass of modifiers:**
+#### Second trigger: extraction bypass of modifiers
 
 `src/graph/src/reify/extract-node.ts:57` hydrates the spec from the node's DepID:
 
@@ -352,7 +348,7 @@ No reliable workaround exists within vlt's configuration:
 
 Viable alternatives until vlt is patched:
 
-- **Pin to a version of `@optique/*` that does not use build metadata**
+- Pin to a version of `@optique/*` that does not use build metadata
   (if one exists)
 - **Use a different package manager** (npm,
    pnpm,
@@ -381,7 +377,7 @@ which state build metadata **MUST** be ignored when determining version preceden
 
 Walked against the 5-constraint upstream-filing check.
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
     Yes.
      SemVer 2.0.0 items 10-11 state build metadata MUST be ignored when determining version precedence;
      vlt's single-version fast path violates this by treating `+<build>` as part of the addressable version.
@@ -389,16 +385,16 @@ Walked against the 5-constraint upstream-filing check.
     (npm/npm#6379,
      2014);
      vlt's URL construction does not.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes;
      one-line fix in `src/package-info/src/index.ts:476-478` (rc.
     29) to strip `+.*$` before URL construction,
      or a broader fix in `src/spec/src/browser.ts:644` so all downstream consumers see clean versions.
      Both are tractable given the cited code.
-3.  **Supporting this use case?**
+3.  Supporting this use case?
     vlt is positioned as a general-purpose npm-compatible package manager;
      SemVer-compliant version handling is in scope.
-4.  **Will they fix it?**
+4.  Will they fix it?
     Plausible.
      vlt is actively developed;
      the change is small.
@@ -406,7 +402,7 @@ Walked against the 5-constraint upstream-filing check.
      #1263,
      #1534 are all different "failed to fetch manifest" causes).
      Acceptance is likely but not guaranteed.
-5.  **Minimal-fix prototype?**
+5.  Minimal-fix prototype?
     Yes.
      Cloned `vltpkg/vltpkg` at commit `8ece488d` (tag `v1.0.0-rc.29-1`) into a fresh `mktemp -d` workspace,
      ran `vlt install` (via the bootstrap published rc.
@@ -462,8 +458,8 @@ Walked against the 5-constraint upstream-filing check.
     patch extends and remains green;
      the new `+`-strip slots in immediately after the existing `=/^/~/v` strip.
 
-**Decision:
-file upstream.**
+Decision:
+file upstream.
 All five constraints hold with verified evidence.
 The draft bug report is the in-line draft in section `Why we would file this upstream (5 constraints)`;
 the verified diff and verification commands in section `Why we would file this upstream (5 constraints)` can be carried into the upstream issue as-is.
@@ -1017,36 +1013,36 @@ resolved and does not restore the vulnerable dependency for ordinary consumers.
 
 The filing constraints resolve as follows:
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
     Yes.
     Version 4.4.4 installs a deprecated CLI for every textures consumer even though
     source code only launches it for one experimental writer.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Yes.
     PR #3553 removed the manifest edge while preserving the application-supplied CLI path.
-3.  **Does upstream support the use case?**
+3.  Does upstream support the use case?
     Yes.
     `@loaders.gl/textures` documents `CompressedTextureWriter`,
     and package installation without an unused vulnerable tool is part of that published surface.
-4.  **Would upstream welcome the contribution?**
+4.  Would upstream welcome the contribution?
     Yes.
     `CONTRIBUTING.md:1-13` welcomes contributions,
     `.github/ISSUE_TEMPLATE/bug-report.yml:13-28` requests actionable,
     deduplicated reports,
     no contribution policy or tracker result bans AI-assisted work,
     and maintainers merged PR #3553.
-5.  **Will upstream fix it?**
+5.  Will upstream fix it?
     Yes,
     already fixed on `master` by merge commit `ce8b32a`.
-6.  **Was a minimal compatible fix prototyped?**
+6.  Was a minimal compatible fix prototyped?
     Yes.
     The candidate fix was absent from installed 4.4.4 and present on current `master`.
     The workspace applied the same dependency removal at its consumer boundary,
     regenerated the lockfile,
     and verified the clean graph and zero-advisory audit.
 
-**Decision:
-post nothing upstream.**
+Decision:
+post nothing upstream.
 The exact issue is closed by a merged fix,
 and this section is the workspace audit trail until a stable loaders.gl release carries it.
 
@@ -1814,7 +1810,7 @@ and the global blocklist mechanism).
 The conclusion is the same across all of them;
 doing the audit once at the category level is correct since the constraints do not differ per-entry.
 
-1.  **Upstream's fault?**
+1.  Upstream's fault?
     No. Each upstream package functions as documented;
      the substitution / removal / ban is a workspace policy decision about runtime profile (Node 22+ / Bun),
      maintenance posture (3+ years abandoned),
@@ -1822,27 +1818,27 @@ doing the audit once at the category level is correct since the constraints do n
      or licensing / provenance posture.
      The packages are not defective;
      they are unsuitable for this workspace's policy.
-2.  **Can upstream fix it?**
+2.  Can upstream fix it?
     Not applicable.
      Upstream would have to un-abandon,
      re-license,
      or merge with a platform primitive.
      The policy decision is upstream-independent.
-3.  **Supporting this use case?**
+3.  Supporting this use case?
     Not applicable.
      The use case
     ("don't pull this package into this workspace") is workspace-local.
-4.  **Will they fix it?**
+4.  Will they fix it?
     Not applicable.
      Several packages are abandoned (no commits in 3+ years);
      some are deprecated by their maintainer's own README ("Use your platform's native DOMException instead").
      The policy already takes upstream signals into account
     when making the decision.
-5.  **Minimal-fix prototype?**
+5.  Minimal-fix prototype?
     Not applicable.
 
-**Decision:
-no upstream report for any policy entry.**
+Decision:
+no upstream report for any policy entry.
 Each entry's documentation in this file is the workspace-internal audit trail justifying the decision.
 The "Conditions for revisiting" subsections spell out the trigger that would re-open the entry,
 so a future reviewer can validate the decision without re-deriving the analysis.
