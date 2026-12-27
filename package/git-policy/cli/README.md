@@ -9070,24 +9070,13 @@ and a configuration that does not name a policy behaves exactly as it did before
   Refuses a new branch or worktree name that the oxlint rule `no-low-information-symbol-description` refuses,
    with that rule's test for a repeated word left out.
   `--no-enforce-name-description` skips the check for one invocation.
-  See [`The name-description policy`](SPEC.md#the-name-description-policy) in `SPEC.md` for the exact rule and its edge cases.
+  See [`The name-description policy`](SPEC.md#the-name-description-policy) in `SPEC.md` for the exact rule,
+  its edge cases and why this repository's `error` line lands with the release that ships the policy.
   The owner settled it as a wrapper policy and nothing else,
-   and as an error where a repository lists it (issue 574;
-   `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
+  and as an error where a repository lists it (issue 574;
+  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   "Issue 574:
-   the name check is a wrapper policy and nothing else",
-  "Issue 574:
-   the name policy is an error where a repository lists it",
-  "Issue 574:
-   the owner pointed at the repository's own lint rule where the session asked for a source of words",
-  and "Issue 574:
-   the name policy judges a name by its structure,
-   with the repetition test left out").
-  The owner's answer chose `error` for this repository,
-   and `SPEC.md` says why the line lands with a release rather than with the policy:
-   a wrapper refuses a configuration that names a policy it does not ship,
-   so this repository's `monochromatic-git-policy-cli.config.jsonc` lists
-   `"name-description": "error"` in the release that ships the policy.
+   the name check is a wrapper policy and nothing else" and the answers beside it).
 - `worktree-place`:
    default `error`,
    options `place` (a folder relative to the main checkout's top level and inside the repository,
