@@ -19,6 +19,7 @@ import type {
   GrepToolInput,
   LspToolInput,
   NotebookEditToolInput,
+  PowerShellToolInput,
   ReadToolInput,
   SkillToolInput,
   TaskCreateToolInput,
@@ -52,6 +53,7 @@ export type NoToolInput = Record<string, never>;
  */
 export type BuiltInToolInputMap = {
   Bash: BashToolInput;
+  PowerShell: PowerShellToolInput;
   Write: WriteToolInput;
   Edit: EditToolInput;
   Read: ReadToolInput;
