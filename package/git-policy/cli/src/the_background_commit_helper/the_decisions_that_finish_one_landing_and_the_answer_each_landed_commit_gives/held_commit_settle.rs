@@ -410,7 +410,7 @@ fn one_for(
 /// ```ts
 /// for (const held of await list(gitDir)) results.push([held, settleOne(held, clearing)]);
 /// ```
-pub fn waiting_for_target(
+pub(crate) fn waiting_for_target(
     git: &GitContext,
     git_dir: &Path,
     target: &str,

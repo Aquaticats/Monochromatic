@@ -4202,7 +4202,7 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
     let base: String = git_text(
         &fixture,
         repo.as_path(),
-        &["rev-parse", "feature^"].as_slice(),
+        ["rev-parse", "feature^"].as_slice(),
     )
     .trim()
     .to_owned();
