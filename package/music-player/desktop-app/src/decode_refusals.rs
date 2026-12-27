@@ -327,9 +327,12 @@ pub(crate) fn proven_refusal(error: &Error) -> Option<&'static ProvenRefusal> {
         Error::DecodeError(words) | Error::Unsupported(words) => *words,
         _ => return None,
     };
-    return PROVEN_REFUSALS
-        .iter()
-        .find(|entry| return entry.names_answer(answer));
+    for entry in PROVEN_REFUSALS {
+        if entry.names_answer(answer) {
+            return Some(entry);
+        }
+    }
+    return None;
 }
 
 /// The file-fact entry that matches a file Symphonia decodes without an error.
@@ -337,9 +340,12 @@ pub(crate) fn file_says_wrongly_decoded(
     format: FormatId,
     audio: &AudioCodecParameters,
 ) -> Option<&'static ProvenRefusal> {
-    return PROVEN_REFUSALS
-        .iter()
-        .find(|entry| return entry.matches_file(format, audio));
+    for entry in PROVEN_REFUSALS {
+        if entry.matches_file(format, audio) {
+            return Some(entry);
+        }
+    }
+    return None;
 }
 
 /// The FFmpeg opening steps for proven refusals and wrongly decoded files.

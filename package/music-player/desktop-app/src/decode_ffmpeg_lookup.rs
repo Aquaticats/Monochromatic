@@ -26,9 +26,12 @@ fn fallback_directories() -> Vec<PathBuf> {
 /// Directories searched for the installed `ffmpeg` executable.
 fn search_directories() -> Vec<PathBuf> {
     let path = std::env::var_os("PATH").unwrap_or_default();
-    let mut directories: Vec<PathBuf> = std::env::split_paths(&path)
-        .filter(|directory| return directory.is_absolute())
-        .collect();
+    let mut directories: Vec<PathBuf> = Vec::new();
+    for directory in std::env::split_paths(&path) {
+        if directory.is_absolute() {
+            directories.push(directory);
+        }
+    }
     directories.extend(fallback_directories());
     return directories;
 }
@@ -61,15 +64,19 @@ fn is_usable_executable(program: &Path) -> bool {
 /// in order,
 /// whether it exists or not.
 pub(crate) fn candidate_paths() -> Vec<PathBuf> {
-    return search_directories()
-        .into_iter()
-        .map(|directory| return program_path(&directory))
-        .collect();
+    let mut programs: Vec<PathBuf> = Vec::new();
+    for directory in search_directories() {
+        programs.push(program_path(&directory));
+    }
+    return programs;
 }
 
 /// The first usable `ffmpeg` executable in the search path.
 pub(super) fn installed_ffmpeg() -> Option<PathBuf> {
-    return candidate_paths()
-        .into_iter()
-        .find(|program| return is_usable_executable(program));
+    for program in candidate_paths() {
+        if is_usable_executable(&program) {
+            return Some(program);
+        }
+    }
+    return None;
 }

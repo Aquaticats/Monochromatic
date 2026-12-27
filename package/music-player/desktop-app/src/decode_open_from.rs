@@ -162,10 +162,9 @@ pub(super) fn open_from(
 
         if let Some(entry) =
             refusals::file_says_wrongly_decoded(format.format_info().format, audio_params)
+            && let Some(opened) = refusals::open_decoded_wrongly(path, entry)
         {
-            if let Some(opened) = refusals::open_decoded_wrongly(path, entry) {
-                return opened;
-            }
+            return opened;
         }
 
         // What:     `(track.id, audio_params.codec == CODEC_ID_OPUS, track.clone())`.

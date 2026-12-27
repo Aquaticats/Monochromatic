@@ -43,6 +43,7 @@ use symphonia::core::meta::MetadataOptions;
 /// Import the child process owner.
 #[path = "decode_ffmpeg_process.rs"]
 mod process;
+/// Import the owned FFmpeg child process handle.
 use process::Process;
 /// Import the FFmpeg duration report reader.
 #[path = "decode_ffmpeg_duration.rs"]
