@@ -63,6 +63,48 @@ use super::{
     write_files_for_containers,
 };
 
+/// What:
+/// The path of the build step runtime.
+/// Why:
+/// `podman-shadow` looks for this name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RUNTIME_FOR_BUILDS } from '../places_on_this_computer/where_everything_is.ts';
+/// ```
+use crate::places_on_this_computer::where_everything_is::RUNTIME_FOR_BUILDS;
+
+/// The runtime name is the one `podman-shadow` looks for.
+#[test]
+fn the_build_step_runtime_has_the_path_podman_shadow_looks_for() {
+    assert_eq!(
+        RUNTIME_FOR_BUILDS,
+        "/usr/local/lib/secret-store/crun-for-a-step-of-a-build"
+    );
+}
+
+/// The folder of the build link is taken away when nothing else is in it.
+#[test]
+fn the_folder_of_the_build_link_goes_when_empty() {
+    let base: PathBuf = fixture("files-for-containers-link-folder");
+    let hooks: PathBuf = base.join("share/secret-store/oci-hooks");
+    let link_folder: PathBuf = base.join("lib/secret-store");
+    let link: PathBuf = link_folder.join("crun-for-a-step-of-a-build");
+    let command: PathBuf = base.join("bin/secret");
+    write_files_for_containers(&hooks, &link, &command).expect("can be written");
+    remove_files_for_containers(&hooks, &link).expect("can be removed");
+    assert!(!link.exists());
+    assert!(!link_folder.exists());
+    assert!(base.join("lib").is_dir(), "the folder around it stays");
+    let kept: PathBuf = base.join("lib/secret-store");
+    fs::create_dir_all(&kept).expect("makes folders");
+    fs::write(kept.join("another-file"), b"keep").expect("writes");
+    let link: PathBuf = kept.join("crun-for-a-step-of-a-build");
+    write_files_for_containers(&hooks, &link, &command).expect("can be written");
+    remove_files_for_containers(&hooks, &link).expect("can be removed");
+    assert!(kept.is_dir(), "a folder with another file stays");
+}
+
 /// The hook names the command and the hidden stage,
 /// the link points to the command,
 /// and both go away again.

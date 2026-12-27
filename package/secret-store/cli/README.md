@@ -430,7 +430,7 @@ secret uninstall         # takes everything away but your secrets, also from the
   Only terminals with stand-ins name it.
 - `/usr/local/share/secret-store/oci-hooks/secret-store.json` prepares a container before Podman creates it.
   The file in `/usr/local/share/secret-store-for-containers.conf` adds the folder to the hook folders that you set yourself.
-- `/usr/local/libexec/secret-store-for-builds` is another name of the command,
+- `/usr/local/lib/secret-store/crun-for-a-step-of-a-build` is another name of the command,
   which a build uses as the runtime of each step.
 - `/usr/local/bin/secret` has a group of its own.
   The service gives real values only to a program with that group.

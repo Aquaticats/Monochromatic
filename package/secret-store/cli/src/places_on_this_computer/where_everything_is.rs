@@ -150,13 +150,14 @@ pub const HOOKS_FOR_CONTAINERS: &str = "/usr/local/share/secret-store/oci-hooks"
 /// The second name of the command under which a build step starts it as its runtime.
 /// Why:
 /// A build cannot use the stage before it creates a container,
-/// so its runtime is started as a link to the command.
+/// so its runtime is started as a link to the command,
+/// at the name `podman-shadow` looks for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const RUNTIME_FOR_BUILDS = '/usr/local/libexec/secret-store-for-builds';
+/// const RUNTIME_FOR_BUILDS = '/usr/local/lib/secret-store/crun-for-a-step-of-a-build';
 /// ```
-pub const RUNTIME_FOR_BUILDS: &str = "/usr/local/libexec/secret-store-for-builds";
+pub const RUNTIME_FOR_BUILDS: &str = "/usr/local/lib/secret-store/crun-for-a-step-of-a-build";
 
 /// What:
 /// Where the service sees the folder with the secrets.

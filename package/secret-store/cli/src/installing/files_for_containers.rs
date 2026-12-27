@@ -168,25 +168,40 @@ pub fn remove_files_for_containers(
 ) -> Result<(), String> {
     remove(hooks_folder)?;
     remove(runtime_link)?;
-    if let Some(parent) = hooks_folder.parent()
-        && !parent.as_os_str().is_empty()
-    {
-        // The folder around it belongs to us as well,
-        // but only when nothing else is in it.
-        return match fs::remove_dir(parent) {
-            Ok(()) => Ok(()),
-            Err(problem)
-                if matches!(
-                    problem.kind(),
-                    io::ErrorKind::NotFound | io::ErrorKind::DirectoryNotEmpty
-                ) =>
-            {
-                Ok(())
-            }
-            Err(problem) => Err(format!("{} cannot be removed: {problem}", parent.display())),
-        };
-    }
+    remove_folder_when_empty(hooks_folder)?;
+    remove_folder_when_empty(runtime_link)?;
     return Ok(());
+}
+
+/// What:
+/// Takes away the folder around a removed file when nothing else is in it.
+/// Why:
+/// Both the folder of hooks and the folder of the build link belong to us,
+/// and another file in them belongs to somebody else.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeFolderWhenEmpty(path: string): void
+/// ```
+fn remove_folder_when_empty(path: &Path) -> Result<(), String> {
+    let Some(parent) = path.parent() else {
+        return Ok(());
+    };
+    if parent.as_os_str().is_empty() {
+        return Ok(());
+    }
+    return match fs::remove_dir(parent) {
+        Ok(()) => Ok(()),
+        Err(problem)
+            if matches!(
+                problem.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::DirectoryNotEmpty
+            ) =>
+        {
+            Ok(())
+        }
+        Err(problem) => Err(format!("{} cannot be removed: {problem}", parent.display())),
+    };
 }
 
 /// What:
