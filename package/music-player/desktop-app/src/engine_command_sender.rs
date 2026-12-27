@@ -88,6 +88,46 @@ impl super::Engine {
         crate::read_ahead::note_memory_setting(chosen);
         self.cache.set_memory_limit(chosen);
     }
+
+    /// What:
+    /// `set_app_volume` stores the Settings slider's whole percentage in the shared gain target.
+    /// Why:
+    /// every open output reads the target on its next block,
+    /// even while the worker waits for a slow drive.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setAppVolume(percent: number): void { this.appVolume.setPercent(percent); }
+    /// ```
+    pub fn set_app_volume(
+        &self,
+        percent: u8,
+    ) {
+        self.app_volume.set_percent(percent);
+    }
+
+    /// What:
+    /// `send` queues one command for the engine worker and wakes it.
+    /// Why:
+    /// the UI's only way to control playback,
+    /// shared with the off-UI-thread command sender.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// send(command: Command): void { sendAndWake(this.tx, this.worker, command, this.updates); }
+    /// ```
+    pub fn send(
+        &self,
+        command: Command,
+    ) {
+        send_and_wake(
+            &self.tx,
+            &self.worker,
+            command,
+            &self.updates,
+            &self.drive_wait,
+        );
+    }
 }
 
 /// Test access to the wait the engine thread is in.

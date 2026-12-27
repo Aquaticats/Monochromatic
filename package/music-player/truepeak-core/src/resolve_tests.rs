@@ -23,6 +23,7 @@ struct FakeSource {
     cursor: usize,
     chunk: usize,
     seeks: Vec<u64>,
+    strict_end: bool,
 }
 
 impl FakeSource {
@@ -40,6 +41,7 @@ impl FakeSource {
             cursor: 0,
             chunk: 4,
             seeks: Vec::new(),
+            strict_end: false,
         };
     }
 }
@@ -68,6 +70,12 @@ impl TruePeakSource for FakeSource {
         frame: u64,
     ) -> Result<(), TruePeakError> {
         self.seeks.push(frame);
+        let frames = self.samples.len() / usize::from(self.channels);
+        if self.strict_end && frame as usize > frames {
+            return Err(TruePeakError::Seek {
+                message: "requested seek timestamp is out-of-range for stream".to_string(),
+            });
+        }
         self.cursor = frame as usize * self.channels as usize;
         return Ok(());
     }
@@ -280,4 +288,19 @@ fn bones_seeds_guide_the_lossless_probe() {
     );
     assert!(source.seeks.len() <= 2);
     assert!(decision.measured_peak >= 1.4);
+}
+
+// A header whose length is a little too long sends a late probe window past the end:
+// the measurement reads the whole file to its end instead of failing.
+#[test]
+fn a_probe_seek_past_the_end_full_scans_to_the_end() {
+    let samples = vec![0.0_f32, 0.0, 0.0, 0.9, 0.9, 0.0, 0.0, 0.0];
+    let mut source = FakeSource::new(samples.clone(), 1, 10, 2.0);
+    source.strict_end = true;
+    let policy = test_policy(0.5, 1.0, 0.5, 0.8);
+    let decision = resolve_decision(&policy, &mut source)
+        .expect("a seek past the stated end must not fail the measurement");
+    let expected_peak = true_peak_interleaved(&samples, 1);
+    assert_eq!(decision.kind, DecisionKind::FullScanExact);
+    assert!((decision.measured_peak - expected_peak).abs() < 1e-6);
 }

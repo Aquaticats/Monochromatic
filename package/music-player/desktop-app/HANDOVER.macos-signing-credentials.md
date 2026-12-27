@@ -92,9 +92,7 @@ TODO | DONE
     Generate the CSR and private key off-box (keeps the key on the Linux signing host):
    ```bash
    # On the Linux signing box:
-   openssl req -new -newkey rsa:2048 -nodes \
-     -keyout dist/devid.key -out dist/devid.csr \
-     -subj "/CN=<Canadian Org Legal Name>"
+   openssl req -new -newkey rsa:2048 -nodes -keyout dist/devid.key -out dist/devid.csr -subj "/CN=<Canadian Org Legal Name>"
    ```
    Upload `dist/devid.csr`.
     Expected:
@@ -105,10 +103,7 @@ TODO | DONE
    Assemble the `.p12` (leaf + intermediate + key):
    ```bash
    openssl x509 -inform DER -in developerID_application.cer -out dist/devid.crt
-   openssl pkcs12 -export \
-     -inkey dist/devid.key -in dist/devid.crt \
-     -certfile DeveloperIDG2CA.cer \
-     -out dist/developer-id.p12 -passout pass:CHANGES_ME
+   openssl pkcs12 -export -inkey dist/devid.key -in dist/devid.crt -certfile DeveloperIDG2CA.cer -out dist/developer-id.p12 -passout pass:CHANGES_ME
    printf 'CHANGES_ME' > dist/developer-id.p12.pass
    ```
    Expected:
@@ -126,9 +121,7 @@ TODO | DONE
    and can read the **Issuer ID** (a UUID) and **Key ID** on the page.
 6. Encode the API key into the single JSON `rcodesign` expects:
    ```bash
-   mise exec -- rcodesign encode-app-store-connect-api-key \
-     -o dist/asc-api-key.json \
-     <ISSUER_ID> <KEYID> AuthKey_<KEYID>.p8
+   mise exec -- rcodesign encode-app-store-connect-api-key -o dist/asc-api-key.json '<ISSUER_ID>' '<KEYID>' 'AuthKey_<KEYID>.p8'
    ```
    Expected:
     `dist/asc-api-key.json` is written.
@@ -136,12 +129,9 @@ TODO | DONE
    the Mac and synced to `dist/music-player` first,
     see the package README):
    ```bash
-   export MP_MACOS_P12=dist/developer-id.p12
-   export MP_MACOS_P12_PASSWORD_FILE=dist/developer-id.p12.pass
-   export MP_ASC_API_KEY_JSON=dist/asc-api-key.json
-   mise run //package/music-player/desktop-app:bundle:macos
-   mise run //package/music-player/desktop-app:sign:macos
-   mise run //package/music-player/desktop-app:notarize:macos
+   env MP_MACOS_P12=dist/developer-id.p12 MP_MACOS_P12_PASSWORD_FILE=dist/developer-id.p12.pass MP_ASC_API_KEY_JSON=dist/asc-api-key.json mise run //package/music-player/desktop-app:bundle:macos
+   env MP_MACOS_P12=dist/developer-id.p12 MP_MACOS_P12_PASSWORD_FILE=dist/developer-id.p12.pass MP_ASC_API_KEY_JSON=dist/asc-api-key.json mise run //package/music-player/desktop-app:sign:macos
+   env MP_MACOS_P12=dist/developer-id.p12 MP_MACOS_P12_PASSWORD_FILE=dist/developer-id.p12.pass MP_ASC_API_KEY_JSON=dist/asc-api-key.json mise run //package/music-player/desktop-app:notarize:macos
    ```
    Expected:
     `sign:macos` prints `signing with Developer ID (.p12) for notarization`,
@@ -157,7 +147,7 @@ TODO | DONE
    not a person.
    Confirm with:
   ```bash
-  mise exec -- rcodesign verify dist/Music\ Player.app
+  mise exec -- rcodesign verify "dist/Music Player.app"
   ```
   Expected:
    a line naming `Developer ID Application: <Canadian Org Legal Name>`,
@@ -167,7 +157,7 @@ TODO | DONE
 - On any Mac (for example `ssh m1`),
    Gatekeeper accepts the stapled app:
   ```bash
-  spctl --assess --type execute --verbose=4 dist/Music\ Player.app
+  spctl --assess --type execute --verbose=4 "dist/Music Player.app"
   ```
   Expected:
    `accepted` and `source=Notarized Developer ID`.

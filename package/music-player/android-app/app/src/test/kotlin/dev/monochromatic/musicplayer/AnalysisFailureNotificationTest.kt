@@ -54,11 +54,11 @@ class AnalysisFailureNotificationTest {
         val notification: Notification = posted().single()
         assertEquals("Could not analyze broken.mp3.", extra(notification, Notification.EXTRA_TITLE))
         assertEquals(
-            "Its file could not be decoded. The app tries again when your library changes.",
+            "No sound could be read from it. The app tries again when your library changes.",
             extra(notification, Notification.EXTRA_TEXT),
         )
         assertEquals(
-            "Its file could not be decoded. The app tries again when your library changes.",
+            "No sound could be read from it. The app tries again when your library changes.",
             extra(notification, Notification.EXTRA_BIG_TEXT),
         )
         assertEquals(Notification.CATEGORY_ERROR, notification.category)
@@ -154,7 +154,7 @@ class AnalysisFailureNotificationTest {
         postUnplayableFilesNotification(context, UnplayableReport(listOf("a.mp3", "b.mp3"), timedOut = false))
         val notification: Notification = posted().single()
         assertEquals("Could not play 2 files, including a.mp3.", extra(notification, Notification.EXTRA_TITLE))
-        assertEquals("They could not be opened.", extra(notification, Notification.EXTRA_TEXT))
+        assertEquals("No sound could be read from them.", extra(notification, Notification.EXTRA_TEXT))
         assertEquals(ANALYSIS_FAILURE_CHANNEL_ID, notification.channelId)
         assertTrue(notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
         assertNotNull(notification.contentIntent)

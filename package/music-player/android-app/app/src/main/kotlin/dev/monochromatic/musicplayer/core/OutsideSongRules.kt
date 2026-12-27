@@ -34,6 +34,18 @@ private const val CONTENT_SCHEME: String = "content"
 private val APPLICATION_AUDIO_TYPES: Set<String> = setOf("application/ogg", "application/x-ogg", "application/x-flac")
 
 /**
+ * What:     Types Android gives films whose sound the player plays, whatever else the film holds.
+ * Why:      Android gives a WebM or Matroska film `video/` types, so a file manager would not offer the player.
+ *           `video/mp4` stays out: cameras write it, so every camera video would ask which app.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const FILM_TYPES = new Set(["video/webm", "video/x-matroska"]);
+ * ```
+ */
+private val FILM_TYPES: Set<String> = setOf("video/webm", "video/x-matroska")
+
+/**
  * What:     The type a provider gives a file it does not know.
  * Why:      A song so typed is accepted only when its name ends like a song's.
  *
@@ -68,7 +80,7 @@ fun mayBeAskedAbout(scheme: String?, authority: String?, ownAuthorities: Set<Str
  * ```
  */
 fun isHandedSong(type: String?, name: String?): Boolean {
-    if (type != null && (type.startsWith("audio/") || type in APPLICATION_AUDIO_TYPES)) {
+    if (type != null && (type.startsWith("audio/") || type in APPLICATION_AUDIO_TYPES || type in FILM_TYPES)) {
         return true
     }
     // What:     `name != null && ...` checks for null before the name is read.

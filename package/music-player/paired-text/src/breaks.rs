@@ -91,7 +91,10 @@ impl<'a> Breaks<'a> {
             byte = end;
             let mut remainder = text[end..].chars();
             let Some(after) = remainder.next() else { break };
-            while words.peek().is_some_and(|position| return *position < end) {
+            while let Some(position) = words.peek() {
+                if *position >= end {
+                    break;
+                }
                 words.next();
             }
             let dictionary = words.peek() == Some(&end);
@@ -111,7 +114,12 @@ impl<'a> Breaks<'a> {
 
     /// Whether wrapping is possible without splitting a word.
     pub(super) fn has_words(&self) -> bool {
-        return self.points.iter().any(|point| return point.word);
+        for point in &self.points {
+            if point.word {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// Prefer balanced words.
@@ -141,18 +149,23 @@ impl<'a> Breaks<'a> {
     ) -> Option<(String, usize)> {
         let (head, tail) = self.split()?;
         let (start, end) = if wider_first {
-            let previous = self
-                .points
-                .iter()
-                .rev()
-                .find(|p| return p.word && p.byte < head.len())?;
-            (previous.byte, self.text.len() - tail.len())
+            // The points ascend, so the last match is the one nearest to the wrap.
+            let mut previous = None;
+            for point in &self.points {
+                if point.word && point.byte < head.len() {
+                    previous = Some(point.byte);
+                }
+            }
+            (previous?, self.text.len() - tail.len())
         } else {
-            let following = self
-                .points
-                .iter()
-                .find(|p| return p.word && p.byte > self.text.len() - tail.len())?;
-            (head.len(), following.byte)
+            // Read backwards, so here too the last match is the one nearest to the wrap.
+            let mut following = None;
+            for point in self.points.iter().rev() {
+                if point.word && point.byte > self.text.len() - tail.len() {
+                    following = Some(point.byte);
+                }
+            }
+            (head.len(), following?)
         };
         let prefix = self.text[..start]
             .trim_end()
@@ -253,16 +266,21 @@ impl<'a> Breaks<'a> {
     /// Smallest visible fragment at the start,
     /// used when an indivisible word must still leave one cluster.
     pub(super) fn first_grapheme(&self) -> &'a str {
-        return &self.text[..self
-            .points
-            .first()
-            .map_or(self.text.len(), |point| return point.byte)];
+        let end = match self.points.first() {
+            Some(point) => point.byte,
+            None => self.text.len(),
+        };
+        return &self.text[..end];
     }
 
     /// Smallest visible fragment at the end,
     /// used when an indivisible word must still leave one cluster.
     pub(super) fn last_grapheme(&self) -> &'a str {
-        return &self.text[self.points.last().map_or(0, |point| return point.byte)..];
+        let start = match self.points.last() {
+            Some(point) => point.byte,
+            None => 0,
+        };
+        return &self.text[start..];
     }
 }
 
