@@ -92,7 +92,11 @@ What stays on GitHub's machines:
   the release of `monochromatic-chromapm` 0.3.0-alpha.18,
   `build-binary (…, aarch64-apple-darwin)` waited 15 minutes and then 17,
   was cancelled both times with "The job was not acquired by Runner of type hosted even after multiple attempts",
-  and waits a third time.
+  and only the third attempt got a GitHub machine,
+  in 3.6 minutes.
+  A dry run of `cargo-publish.yml` on a branch (`monochromatic-chromapm`,
+  run 52140768102)
+  built and verified the same archive on `nsc-runner-9b66l4mqt797u`.
   Its build job holds `contents: read` alone and names no secret;
   it takes no cache label and uses no cache volume,
   because a release reads nothing a branch can write.
