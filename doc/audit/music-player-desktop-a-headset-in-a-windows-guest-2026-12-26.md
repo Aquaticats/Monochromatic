@@ -1,6 +1,6 @@
 # A headset pulled and plugged in in a Windows guest, 2026-12-26
 
-**Written by Claude.**
+**Written by Claude**.
 Unapproved and non-final.
 Tried with the built `r4-player.exe`
 (sha256 `bb01b527a808873ec1752d76caed14d073f8bc09a4b14d7f132d751d26644945`).
@@ -9,11 +9,10 @@ not in this repository.
 
 ## The machine and how the guest was detached
 
-**Written by Claude.**
+**Written by Claude**.
 A Windows Server 2025 Standard Evaluation desktop guest
 (Windows Server 2025 Standard Evaluation,
-build 26100.ge_release.240331-1435)
-named `mp-headset-win-1`,
+build 26100.ge_release.240331-1435) named `mp-headset-win-1`,
 4 vCPUs and 6 GiB,
 run in a rented Google Cloud machine
 (`mvm --backend gcloud create --needs-vm kvm --vcpus 8 --memory 16`,
@@ -24,8 +23,7 @@ Its music is invented silent WAV files in `C:\Music`.
 Two QEMU USB sound cards were attached through QMP:
 `usbaudio0` is the headset,
 `usbaudio1` is the other output.
-Before every detach the player's log line
-`the sound output opens on this device device="..."` was compared with the
+Before every detach the player's log line `the sound output opens on this device device="..."` was compared with the
 endpoint left after a short detach of `usbaudio1`;
 only the headset's own endpoint was ever detached.
 Times are the guest's UTC log times unless called host time.
@@ -39,7 +37,7 @@ or an HDMI screen that plays.
 
 ## The four cases, each three times
 
-**Written by Claude.**
+**Written by Claude**.
 
 - Case 1,
   headset pulled while playing,
@@ -68,8 +66,7 @@ or an HDMI screen that plays.
   and never opened an output (`no default output device` retries only);
   the window showed the play button,
   the same position and no message.
-  Pressing Play while there was no output left `playing` true but the position
-  did not move and no output opened.
+  Pressing Play while there was no output left `playing` true but the position did not move and no output opened.
 - Case 3,
   headset pulled while paused,
   another output present (three runs):
@@ -88,13 +85,11 @@ or an HDMI screen that plays.
     the new headset endpoint appeared (`OnDeviceStateChanged state=1`) but the
     player kept its output on the other output,
     stayed paused,
-    and Play went on
-    at the paused place on the other output.
+    and Play went on at the paused place on the other output.
   - after case 2,
     the headset was the only output and became the default again;
     the player opened the new headset endpoint 8.168 s,
-    0.441 s and 0.308 s after
-    the host's `device_add`,
+    0.441 s and 0.308 s after the host's `device_add`,
     stayed paused,
     and Play went on at the paused place
     (9.903 s,
@@ -102,8 +97,7 @@ or an HDMI screen that plays.
     8.703 s) on the new headset endpoint.
   - In every run the window showed the play button and no message until Play.
 
-Screenshots were looked at for one run of each case (kept in scratch
-`keep/shots`,
+Screenshots were looked at for one run of each case (kept in scratch `keep/shots`,
 not in this repository):
 case 1 `pull-other-1-after-pull.png` shows paused at 0:09 with the play triangle;
 case 2 `pull-none-1-after-pull.png` shows paused at 0:09,
@@ -114,16 +108,13 @@ All four show no message.
 
 ## Another output chosen in Windows while playing
 
-**Written by Claude.**
-Three runs (default set from the headset endpoint to the other endpoint while
-playing):
+**Written by Claude**.
+Three runs (default set from the headset endpoint to the other endpoint while playing):
 the player did not pause (`playing` true throughout),
-no message
-appeared,
+no message appeared,
 and the new default opened on the other endpoint.
 The time without sound,
-from `the sound output was lost` to
-`the sound output is open`,
+from `the sound output was lost` to `the sound output is open`,
 was 1.445 s,
 1.463 s and 1.481 s.
 This is not shorter than the 1.1 s measured on the round-3 binary;
@@ -131,10 +122,9 @@ the immediate first try added in round 4 was not seen to shorten it.
 
 ## What came first on a pull
 
-**Written by Claude.**
+**Written by Claude**.
 Across all nine pulls a probe (`NotifProbe`,
-an `IMMNotificationClient`
-logging each callback with the active render endpoint list and default read at
+an `IMMNotificationClient` logging each callback with the active render endpoint list and default read at
 that moment,
 plus a 20 ms poll) and the player log agree:
 
@@ -144,12 +134,10 @@ plus a 20 ms poll) and the player log agree:
   the default had already moved to the other output (or was empty in case 2).
 - `OnDefaultDeviceChanged` for the three roles followed 1.7 ms to 4.2 ms later.
 - The player logged `what became of the sound output note=1 pulled=true`
-  and `paused: the sound output was pulled out` about 4 ms after the first
-  callback.
+  and `paused: the sound output was pulled out` about 4 ms after the first callback.
 - The stream's own `cpal stream error` (`Failed to get current padding`)
   followed a further 7 ms to 18 ms after the pause,
-  or did not appear before
-  the pause was already logged.
+  or did not appear before the pause was already logged.
 
 No run showed the player going on loud on the other output.
 Microsoft's pages for
@@ -157,19 +145,17 @@ Microsoft's pages for
 and
 [OnDeviceStateChanged](https://learn.microsoft.com/en-us/windows/win32/api/mmdeviceapi/nf-mmdeviceapi-immnotificationclient-ondevicestatechanged)
 say nothing about the order of the two callbacks,
-and [Device Events](https://learn.microsoft.com/en-us/windows/win32/coreaudio/device-events)
-states no order either.
+and [Device Events](https://learn.microsoft.com/en-us/windows/win32/coreaudio/device-events) states no order either.
 
 ### The smallest safe rule for an unpromised order
 
-**Written by Claude.**
+**Written by Claude**.
 Round 4 added an immediate first try after a default change:
 `ready_new_default` in `output_cpal.rs`,
 `take_default_ready` in the output trait and the backend,
 `Recovery::starting_ready` in `sound-output-recovery`
 and the matching keeper test.
-Here the time without sound after a default change while playing was
-1.445 s,
+Here the time without sound after a default change while playing was 1.445 s,
 1.463 s and 1.481 s,
 not shorter than the 1.1 s measured on the round-3 binary before it,
 so it saves nothing.
@@ -195,8 +181,6 @@ and a default the person changed.
 
 ## Destroyed
 
-**Written by Claude.**
-The rented Google Cloud machine `mp-headset-win-1` and its Windows guest were
-destroyed at the end of the run;
-the temporary transfer bucket used to carry the disk image was removed before
-the guest started.
+**Written by Claude**.
+The rented Google Cloud machine `mp-headset-win-1` and its Windows guest were destroyed at the end of the run;
+the temporary transfer bucket used to carry the disk image was removed before the guest started.
