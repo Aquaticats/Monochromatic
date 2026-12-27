@@ -6,7 +6,7 @@
 //! no test reaches the person's session bus or starts a real file manager.
 
 use super::*;
-use crate::time_limits_for_tests::{
+use monochromatic_waiting_in_tests::{
     A_HANG,
     returns_while_held,
 };

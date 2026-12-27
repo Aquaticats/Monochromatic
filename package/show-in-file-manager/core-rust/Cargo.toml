@@ -35,6 +35,10 @@ zruntime = { workspace = true, default-features = false, features = ["runtime", 
 # `StreamExt::next` for the portal's Response signal.
 futures-util = { workspace = true, default-features = false }
 
+[dev-dependencies]
+# The hang limit and the returns-while-held check every test waits under (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
+
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 # Times the file address writer at two input sizes in turns.
 monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }

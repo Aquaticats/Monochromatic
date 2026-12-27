@@ -168,10 +168,15 @@ version = "0.1.0"
 dependencies = [
  "futures-util",
  "monochromatic-time-growth-with-input-size",
+ "monochromatic-waiting-in-tests",
  "tracing",
  "zbus",
  "zruntime",
 ]
+
+[[package]]
+name = "monochromatic-waiting-in-tests"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-time-growth-with-input-size"

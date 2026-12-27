@@ -43,9 +43,6 @@ mod macos;
 /// The stand-in for every other system.
 #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 mod other_systems;
-/// The one hang limit every test waits under.
-#[cfg(test)]
-pub(crate) mod time_limits_for_tests;
 /// The Windows implementation.
 #[cfg(windows)]
 mod windows;
