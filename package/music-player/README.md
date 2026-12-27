@@ -1087,8 +1087,7 @@ The same page provides [checksums](#verify-a-download) and license notices.
   The regular Linux archives require glibc.
 - Flatpak (x86_64 only):
   `flatpak install --user https://music-player-flatpak.aquaticat.workers.dev/music-player.flatpakref`
-  or `flatpak install --user dev.monochromatic.musicplayer.flatpak`
-  installs it,
+  or `flatpak install --user dev.monochromatic.musicplayer.flatpak` installs it,
   and `flatpak update` brings newer releases from the player's own repository after either.
   The single file carries the repository's address,
   the runtime repository and the public signing key,

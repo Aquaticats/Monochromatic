@@ -9,7 +9,8 @@ and infrastructure automation.
 
 ## Highlights
 
-**Minimal MCP server**:
+### Minimal MCP server
+
 [`mcp-stdio`](package/mcp/stdio/) implements Model Context Protocol revision 2026-07-28 over stdio,
 with three runtime dependencies:
 one workspace module,
@@ -26,7 +27,8 @@ this package implements only JSON-RPC 2.0,
 `tools/list`,
 and `tools/call`.
 
-**Coding-agent infrastructure**:
+### Coding-agent infrastructure
+
 [`claude-code-plugin`](package/claude-code-plugin/) packages Claude Code hooks and plugins
 (guardrail,
 statusline,
@@ -42,7 +44,8 @@ usage projection,
 shell-command analysis,
 terminal titles) lives in [`agent-harness-shared`](package/agent-harness-shared/).
 
-**Unified linter**:
+### Unified linter
+
 [`linter/monochromatic-lint`](package/linter/monochromatic-lint/) is one Rust executable
 that lints Rust,
 Markdown,
@@ -55,7 +58,8 @@ under the root `monochromatic-lint.config.jsonc`,
 from `pants --no-pantsd export-codegen //:lint` and `//:format`.
 A sibling Gradle-based Kotlin linter lives in [`linter/kotlin`](package/linter/kotlin/).
 
-**Policy-aware git tooling**:
+### Policy-aware git tooling
+
 [`git-policy-cli`](package/git-policy/cli/) wraps git with policy guards
 (rejecting bulk staging and pathspec-less commits,
 guarding worktree removal) as a native Rust executable configured by data in the settings file,
@@ -64,7 +68,8 @@ guarding worktree removal) as a native Rust executable configured by data in the
 for banned tokens and leaked credentials,
 with a coverage-guided [`cargo-fuzz` harness](package/forbidden-strings/cli.fuzz/).
 
-**Custom Oxlint plugins**:
+### Custom Oxlint plugins
+
 [`oxlint-tsdoc`](package/oxlint-plugin/tsdoc/) enforces TSDoc correctness across 20+ rules with fixture-based tests,
 replacing the slow eslint-plugin-jsdoc integration that previously required ESLint.
 [`oxlint-no-restricted-syntax`](package/oxlint-plugin/no-restricted-syntax/)
@@ -76,7 +81,8 @@ alongside [`stylistic`](package/oxlint-plugin/stylistic/),
 [`prefer-readonly-parameter-type`](package/oxlint-plugin/prefer-readonly-parameter-type/),
 and [`test-import`](package/oxlint-plugin/test-import/) plugins.
 
-**Wayland-native desktop applications**:
+### Wayland-native desktop applications
+
 [`system-monitor/app`](package/system-monitor/app/) draws everything the computer reports as line graphs on one page,
 the used space of ZFS pools included.
 [`nested-wayland-session/cli`](package/nested-wayland-session/cli/) hosts one Wayland client
@@ -91,7 +97,8 @@ and [`paired-text`](package/music-player/paired-text/) to fit long folder and tr
 The desktop app also uses [`search-core`](package/music-player/search-core/) for its library search;
 Android does not depend on it yet.
 
-**Security-audited dependency selection**:
+### Security-audited dependency selection
+
 [`AUDIT.md`](doc/audit/README.md) documents source-code audits with dates and verdicts
 for every non-trivial dependency.
 Framework selection rejected Elysia after discovering an RCE vulnerability chain
@@ -100,13 +107,15 @@ through `new Function()` code generation
 and measuring a 45x performance regression (3,853 vs 175,951 req/s) when AOT compilation was disabled.
 See [`PHILOSOPHY.tool-choices.md`](doc/philosophy/tool-choices.md) for the full analysis of h3 vs Elysia vs Hono.
 
-**Monorepo-aware CSS build tool**:
+### Monorepo-aware CSS build tool
+
 [`build-tool-css`](package/css/cli/) resolves `@import` through `package.json` exports mappings and `node_modules`,
 processes custom `@mixin`/`@apply` syntax,
 and generates CSS strings for Shadow DOM injection,
 all without native binaries.
 
-**OpenTofu firewall automation**:
+### OpenTofu firewall automation
+
 [`config-tofu`](package/config/tofu/) dynamically aggregates CIDR ranges from 7 CDN sources (Cloudflare,
 CloudFront,
 Fastly,
@@ -117,13 +126,15 @@ Coolify),
 summarizes them to minimize Hetzner firewall rule count,
 and caches ASN lookups for 30 days with graceful fallback to expired cache on fetch failure.
 
-**Custom typeface from SVG geometry**:
+### Custom typeface from SVG geometry
+
 [`typeface-aquaticat`](package/typeface/aquaticat/) parses a master glyph strip SVG,
 expands stroked outlines into filled contours using polygon offset math,
 assembles an OpenType font via opentype.js,
 and converts to WOFF2 through fonttools.
 
-**Inference canary (paused)**:
+### Inference canary (paused)
+
 [`inference-canary`](package-paused/dev-script/inference-canary/) runs five
 code-generation probes against LLM models in parallel,
 each executing inside a locked-down Podman container (no network,
@@ -394,46 +405,46 @@ package-deprecated/         Deprecated packages retained for reference
 
 ## Technical stack
 
-- **Task runner**:
+- Task runner:
   [Pants](doc/runbook/pants.md) over the committed `BUILD` files,
   with Node inline scripts for cross-platform task logic,
   and the environment launcher (`package/environment/launcher`) for the checkout's `PATH` and variables
 - **Toolchain manager** [chromapm](package/chromapm/cli/README.md) manages the project plan,
   locked tool versions,
   per-worktree links and account-wide installations.
-- **Runtime**:
+- Runtime:
   [Node.js](https://nodejs.org/) for TypeScript task and CLI execution.
   Bun stays installed only for explicit Bun islands,
   such as the runtime-error fixtures.
-- **Package manager**:
+- Package manager:
   [pnpm](https://pnpm.io/) workspaces with catalog dependency management and isolated node_modules
-- **Bundler**:
+- Bundler:
   [tsdown](https://tsdown.dev/) (Rolldown-based)
-- **Languages**:
+- Languages:
   TypeScript 7 with `tsrs` for type checking;
   Rust on the nightly toolchain as standalone crates without a root Cargo workspace
   (see [`doc/decision/no-root-cargo-workspace.md`](doc/decision/no-root-cargo-workspace.md));
   Kotlin on Gradle for the Android app,
   IntelliJ plugin,
   and Kotlin linter
-- **Linters**:
+- Linters:
   Oxlint (with custom JS plugins for TSDoc and restricted syntax),
   the in-repo pluggable Rust linter plus Clippy,
   detekt,
   Harper (prose)
-- **Formatter**:
+- Formatter:
   dprint (orchestrates all formatters including oxlint auto-fix)
-- **Testing**:
+- Testing:
   `@monochromatic-dev/test-harness-core` unit files executed through Pants targets,
   Playwright in Podman for browser and e2e tests,
   `cargo-fuzz` for coverage-guided fuzzing
-- **HTTP framework**:
+- HTTP framework:
   [h3](https://h3.dev/) for server applications
-- **Desktop UI**:
+- Desktop UI:
   GTK4,
   Slint,
   and Electron
-- **Infrastructure**:
+- Infrastructure:
   OpenTofu,
   Hetzner Cloud,
   Caddy,
