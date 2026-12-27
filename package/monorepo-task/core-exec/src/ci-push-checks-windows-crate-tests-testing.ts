@@ -1,5 +1,5 @@
 /**
- Built testing seam for the Windows firewall tests check.
+ Built testing seam for the Windows crate-test checks.
 
  This sub-entry exists only so package tests exercise bundled code, beside `ci-push-checks-testing.ts`, which is at the
  file's line limit. Every re-exported declaration is internal and carries no compatibility promise: the workflow runs the
@@ -24,20 +24,27 @@ export {
   PUSH_CHECKS_WORKFLOW_PATH,
 } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 export {
+  windowsCrateTestGroupOf,
+  WINDOWS_CRATE_TEST_CRATES,
+  WINDOWS_CRATE_TEST_GROUPS,
+  WINDOWS_CRATE_TESTS_CHECK_ID,
+  WINDOWS_FIREWALL_CHECK_ID,
+  WINDOWS_FIREWALL_CRATES,
+  WINDOWS_FIREWALL_FOLDER,
+  type WindowsCrateTestGroup,
+} from './ci-push-checks-windows-crate-tests-groups.data.ts';
+export {
   jobChangeOf,
   jobToolsOf,
-  WINDOWS_FIREWALL_JOB_ID,
-  WINDOWS_FIREWALL_JOB_INPUT_PATTERNS,
-} from './ci-push-checks-windows-firewall-job-inputs.ts';
+  WINDOWS_CRATE_TESTS_JOB_INPUT_PATTERNS,
+} from './ci-push-checks-windows-crate-tests-job-inputs.ts';
+export { CRATE_TEST_EXTRA_READS, } from './ci-push-checks-rust-tests-extra-reads.data.ts';
 export {
   cargoClosureOf,
-  decideWindowsFirewallCheck,
+  decideWindowsCrateTestsCheck,
   isCrateTestInputPath,
-  selectWindowsFirewallCrates,
-  WINDOWS_FIREWALL_CHECK_ID,
-  WINDOWS_FIREWALL_FOLDER,
-  windowsFirewallCratesOf,
-} from './ci-push-checks-windows-firewall-selection.ts';
+  selectWindowsCrateTests,
+} from './ci-push-checks-windows-crate-tests-selection.ts';
 export {
   crateOutcomeOf,
   MEASURED_TIMES_NEXTEST_CONFIG,
@@ -45,7 +52,7 @@ export {
   nextestSummaryOf,
   notPassedTestsOf,
   outcomeSummaryLinesOf,
-  testWindowsFirewallCrates,
+  testWindowsCrates,
   type CrateOutcome,
   type NextestSummary,
-} from './ci-push-checks-windows-firewall-tests.ts';
+} from './ci-push-checks-windows-crate-tests.ts';

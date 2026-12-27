@@ -1,10 +1,11 @@
 /**
- Which crates of `package/windows-firewall` one run tests on Windows, and the plan's decision for that check.
+ Which crates one Windows crate-test check runs on Windows, and the plan's decision for that check.
 
  A push tests the crates it can have changed: a crate whose own files changed, a crate that depends through Cargo on a
  folder whose files changed, every crate when the job itself changed, and the crates that were red at the last run that
  looked at them. The dependencies are read from the `Cargo.toml` files alone: a crate's `package.json` names what its
- README videos are recorded with, and no test reads that.
+ README videos are recorded with, and no test reads that. Each check gives its crates as a list, so a third crate is one
+ line of `ci-push-checks-windows-crate-tests-groups.data.ts`.
 
  @module
  */
@@ -22,8 +23,11 @@ import {
   orderedFoldersOf,
   type PackageSelection,
 } from './ci-push-checks-per-package-selection.ts';
-import { jobChangeOf, } from './ci-push-checks-windows-firewall-job-inputs.ts';
+import { jobChangeOf, } from './ci-push-checks-windows-crate-tests-job-inputs.ts';
+import type { WindowsCrateTestGroup, } from './ci-push-checks-windows-crate-tests-groups.data.ts';
 import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
+import { anyPathMatches, } from './ci-push-checks-paths.ts';
+import { CRATE_TEST_EXTRA_READS, } from './ci-push-checks-rust-tests-extra-reads.data.ts';
 import {
   PUSH_CHECKS_WORKFLOW_PATH,
   workflowJobChangeOfRange,
@@ -35,16 +39,6 @@ import {
 } from './ci-push-checks-types.ts';
 
 //region Constants
-
-/**
- The id of the Windows firewall tests check in the catalogue.
- */
-export const WINDOWS_FIREWALL_CHECK_ID = 'windows-firewall-tests';
-
-/**
- The folder whose crates the check tests.
- */
-export const WINDOWS_FIREWALL_FOLDER = 'package/windows-firewall/';
 
 /**
  The folders inside a crate that no test reads: documents, the README's pictures and videos, and licence texts.
@@ -83,35 +77,14 @@ const FOLDERS_OF_ITS_OWN_TESTS: readonly string[] = [
 //region The crates and what each reads
 
 /**
- Every crate folder the check tests, ordered.
-
- @param cargoFolders - every folder the commit's tree holds a `Cargo.toml` for
-
- @returns the crates of the Windows firewall
-
- @example
- ```ts
- windowsFirewallCratesOf({ cargoFolders: new Set(['package/windows-firewall/command-app']) });
- ```
- */
-export function windowsFirewallCratesOf({
-  cargoFolders,
-}: {
-  readonly cargoFolders: ReadonlySet<string>;
-},): readonly string[] {
-  return orderedFoldersOf([...cargoFolders,].filter(function isCrate(folder: string,): boolean {
-    return folder.startsWith(WINDOWS_FIREWALL_FOLDER,);
-  },),);
-}
-
-/**
- Whether one changed path is a file of a folder that a test of a crate built from it can read.
+ Whether one changed path is a file that a test of a crate built from a folder reads.
 
  @param path - repository-relative changed path
 
  @param folder - the folder
 
- @returns whether the path is under the folder and is no document and no file of another tool
+ @returns whether the path is under the folder or one of the extra files its tests read, and is no document and no
+   file of another tool
 
  @example
  ```ts
@@ -126,6 +99,10 @@ export function isCrateTestInputPath({
   readonly path: string;
   readonly folder: string;
 },): boolean {
+  if (anyPathMatches({
+    path,
+    patterns: CRATE_TEST_EXTRA_READS[folder] ?? [],
+  },)) return true;
   if (!path.startsWith(`${folder}/`,)) return false;
   /**
    The path from the folder.
@@ -232,6 +209,8 @@ export async function cargoClosureOf({
 /**
  The crates one range tests.
 
+ @param checkId - the check's id in the catalogue
+
  @param changed - the check's range, or `start: whole-tree` for every crate
 
  @param redPackages - crates the last record said were red
@@ -246,16 +225,18 @@ export async function cargoClosureOf({
 
  @example
  ```ts
- await selectWindowsFirewallCrates({ changed, redPackages: [], crates, headCommit, textAt });
+ await selectWindowsCrateTests({ checkId: 'windows-firewall-tests', changed, redPackages: [], crates, headCommit, textAt });
  ```
  */
-export async function selectWindowsFirewallCrates({
+export async function selectWindowsCrateTests({
+  checkId,
   changed,
   redPackages,
   crates,
   headCommit,
   textAt,
 }: {
+  readonly checkId: string;
   readonly changed: ChangedPaths;
   readonly redPackages: readonly string[];
   readonly crates: readonly string[];
@@ -299,7 +280,7 @@ export async function selectWindowsFirewallCrates({
    */
   const workflowChange = await workflowJobChangeOfRange({
     changed,
-    checkId: WINDOWS_FIREWALL_CHECK_ID,
+    checkId,
     headCommit,
     textAt,
   },);
@@ -348,10 +329,12 @@ export async function selectWindowsFirewallCrates({
 }
 
 /**
- The plan's decision for the Windows firewall tests check on one run.
+ The plan's decision for one Windows crate-test check on one run.
 
  The daily run starts nothing here: every change that can reach a crate starts the check on its own push, red crates stay
  selected until they pass, and a second run would cost Windows minutes to say the same.
+
+ @param group - the check and its crates
 
  @param record - what the record store answered for this check
 
@@ -361,8 +344,6 @@ export async function selectWindowsFirewallCrates({
 
  @param changedPathsFrom - reads the range from one commit to this head, at most once per commit
 
- @param cargoFolders - every folder that holds a crate
-
  @param headCommit - the commit under test
 
  @param textAt - reads one file at one commit
@@ -371,28 +352,28 @@ export async function selectWindowsFirewallCrates({
 
  @example
  ```ts
- await decideWindowsFirewallCheck({ record, kind: 'push-main', requestChanged, changedPathsFrom, cargoFolders, headCommit, textAt });
+ await decideWindowsCrateTestsCheck({ group, record, kind: 'push-main', requestChanged, changedPathsFrom, headCommit, textAt });
  ```
  */
-export async function decideWindowsFirewallCheck({
+export async function decideWindowsCrateTestsCheck({
+  group,
   record,
   kind,
   requestChanged,
   changedPathsFrom,
-  cargoFolders,
   headCommit,
   textAt,
 }: {
+  readonly group: WindowsCrateTestGroup;
   readonly record: RecordState;
   readonly kind: 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
   readonly requestChanged: ChangedPaths;
   readonly changedPathsFrom: (start: string,) => Promise<ChangedPaths>;
-  readonly cargoFolders: ReadonlySet<string>;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
 },): Promise<PackageDecision> {
   if (kind === 'schedule') return {
-    id: WINDOWS_FIREWALL_CHECK_ID,
+    id: group.id,
     run: false,
     start: WHOLE_TREE_START,
     reason: 'a push starts it when it can have changed a crate, so the daily run does not run it again',
@@ -401,17 +382,13 @@ export async function decideWindowsFirewallCheck({
     fail: false,
   };
   /**
-   Every crate the check tests.
+   Every crate the check tests, ordered.
    */
-  const crates = windowsFirewallCratesOf({ cargoFolders, },);
+  const crates = orderedFoldersOf(group.crates,);
   return await decidePackageCheck({
     check: {
-      id: WINDOWS_FIREWALL_CHECK_ID,
-      words: {
-        does: 'tests',
-        reads: 'tests on Windows read',
-        subjects: 'Windows firewall crates',
-      },
+      id: group.id,
+      words: group.words,
       everyPackage: function everyCrate(): string {
         return crates.join(' ',);
       },
@@ -423,7 +400,8 @@ export async function decideWindowsFirewallCheck({
         readonly changed: ChangedPaths;
         readonly redPackages: readonly string[];
       },): Promise<PackageSelection> {
-        return await selectWindowsFirewallCrates({
+        return await selectWindowsCrateTests({
+          checkId: group.id,
           changed,
           redPackages,
           crates,

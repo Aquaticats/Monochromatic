@@ -30,8 +30,9 @@ import { selectTestedCrates, } from '../dist/final/node/ci-push-checks-rust-test
 import { selectRustLintCrates, } from '../dist/final/node/ci-push-checks-rust-lint-testing.mjs';
 import {
   PUSH_CHECKS_WORKFLOW_PATH,
-  selectWindowsFirewallCrates,
-} from '../dist/final/node/ci-push-checks-windows-firewall-testing.mjs';
+  selectWindowsCrateTests,
+  WINDOWS_FIREWALL_CHECK_ID,
+} from '../dist/final/node/ci-push-checks-windows-crate-tests-testing.mjs';
 
 //region Fixtures
 
@@ -665,7 +666,8 @@ await describe({
         it({
           name: 'names the job files and tool-lock rows of the Windows firewall tests check',
           fn: async () => {
-            expect((await selectWindowsFirewallCrates({
+            expect((await selectWindowsCrateTests({
+              checkId: WINDOWS_FIREWALL_CHECK_ID,
               changed: rangeOf(['.cargo/config.toml',],),
               redPackages: [],
               crates: [PACKAGE_FOLDER,],
@@ -676,7 +678,8 @@ await describe({
             },)).reason,).toBe(
               'shared input .cargo/config.toml changed as part of the job, so it tests every crate',
             );
-            expect((await selectWindowsFirewallCrates({
+            expect((await selectWindowsCrateTests({
+              checkId: WINDOWS_FIREWALL_CHECK_ID,
               changed: rangeOf([PUSH_CHECKS_WORKFLOW_PATH,],),
               redPackages: [],
               crates: [PACKAGE_FOLDER,],
@@ -690,7 +693,8 @@ await describe({
             },)).reason,).toBe(
               `shared input ${PUSH_CHECKS_WORKFLOW_PATH} changed the job's own part, so it tests every crate`,
             );
-            expect((await selectWindowsFirewallCrates({
+            expect((await selectWindowsCrateTests({
+              checkId: WINDOWS_FIREWALL_CHECK_ID,
               changed: rangeOf(['chromapm.lock.json',],),
               redPackages: [],
               crates: [PACKAGE_FOLDER,],

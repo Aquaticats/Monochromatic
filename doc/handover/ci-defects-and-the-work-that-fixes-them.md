@@ -48,14 +48,11 @@ measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/kee
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
 
-- `feat/push-checks-the-windows-tests-of-more-crates-run-on-a-push`:
-  the Windows tests of three crates on a push,
-  all green on Windows (388 of `forbidden-strings/cli` in run 52151572629);
-  under check in run 52155638981,
+- `feat/package-test-kinds-a-rust-test-declares-the-files-it-reads-elsewhere`:
+  a Rust test declares the files it reads in other packages;
+  86 test files had such reads that nothing named.
+  Under check in run 52159199050,
   then to be landed.
-- `feat/package-test-kinds-a-rust-test-declares-the-files-it-reads-elsewhere`
-  (`ci-rust-foreign-reads`):
-  Rust tests that read a file no `BUILD` declares.
 - `ci/codeql-reads-the-git-wrapper-without-losing-its-machine`
   (`ci-codeql-git-policy`):
   CodeQL reads the Git wrapper too.
@@ -63,6 +60,16 @@ An agent that a restart cut off goes on from the session file its run folder nam
   which rust-analyzer follows without end:
   a machine of 128 GB filled up with them,
   and without them the reading takes under 5 GB.
+  Its 181 findings were read one by one on 2026-12-27;
+  nearly all name what the program is for,
+  so its part is to take files alone as a source,
+  not the command line.
+- `fix/git-policy-cli-a-plan-is-read-from-the-file-that-was-checked`
+  (`git-policy-plan-read`):
+  what that reading asks for.
+- `test/music-player-search-core-search-stays-fast-as-the-library-grows`
+  (`search-core-speed`):
+  the automatic speed test of `music-player/search-core`.
 
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.
@@ -129,16 +136,13 @@ Being worked on:
 - `main` passed every push check last at 04:27 on 2026-12-27 (run 52086901771).
   Run 52116756598 (13:37 UTC) took 17.5 minutes,
   run 52107348207 before it 57.
-  Red in run 52148198020 (17:53 UTC of that day):
-  `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
-  mended on `main` since 2026-12-27T13:09-05:00
-  (green on Namespace in run 52148217996 and on a machine of GitHub in run 52150487854);
-  `a_leaving_volume_lets_a_half_read_next_go_and_closes_its_file` of the Android music player,
-  a defect of the player that its session mends
-  (`fix/music-player-a-song-let-go-is-not-read-on`);
-  and the owner's new lint rule on the website's pages.
-  The lock check of the Git wrapper no longer calls a lock stale when a package was never downloaded on that machine,
-  since 2026-12-27T13:18-05:00.
+  Runs 52150176323 and 52151552571 (18:09 and 18:20 UTC of that day) were red only for the owner's new lint rule
+  on the website's pages.
+  Run 52153080935 after them was red for three more things,
+  all mended on `main` by 2026-12-27T14:14-05:00:
+  a command chain in the player's Mac step,
+  a package that did not declare the recorder,
+  and two tests of `secret-store/cli` that need user namespaces.
 - The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
   the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
@@ -175,17 +179,16 @@ Counted on 2026-12-24 over 309 package folders,
 by comparing each `BUILD` file with the tasks the workflows and the push-checks catalogue name
 ([the counts](../audit/ci-package-and-job-counts-of-2026-12-24.md)).
 
-- Windows or macOS code is not linted where its dependencies need a compiler of that system.
-  On `main` since 2026-12-25T05:08-05:00 the Rust lint reads it for each crate whose dependencies allow it from Linux.
-  The rest are named with their reason in `unit_test_exempt_packages.json`
-  (`rust-windows-clippy`,
-  `rust-macos-clippy`);
-  `chromapm` and `monochromatic-lint` need a runner of that system,
-  and the others name a dependency that compiles only for one system,
-  or a session changing the crate.
-  The macOS code of the music player is linted by the macOS leg of
-  `.github/workflows/music-player-tests-on-windows-and-mac.yml`.
-  Open for the rest.
+- Two crates have code for another system that Clippy does not read:
+  `chromapm/cli` for macOS and `linter/monochromatic-lint` for Windows.
+  In each it is a few lines,
+  which the release build for that system compiles.
+  Decided by Claude on 2026-12-27:
+  no runner of that system is taken for them.
+  Every other crate in `unit_test_exempt_packages.json` under `rust-windows-clippy` or `rust-macos-clippy`
+  is released for Linux only,
+  or its release leg lints it
+  (`.github/workflows/music-player-tests-on-windows-and-mac.yml`).
 
 ## Packages without the right kinds of tests
 
