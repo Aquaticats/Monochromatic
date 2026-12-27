@@ -26,6 +26,7 @@ import {
   quotedWord,
 } from './run-commit-android-toolchain.ts';
 import type { ToolchainPins, } from './toolchain-pins.ts';
+import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
 
 export { RUN_COMMIT_TOOLCHAIN_ROOT, } from './run-commit-android-toolchain.ts';
 
@@ -54,16 +55,26 @@ const RECIPE_HEREDOC_END = 'MVM_DEV_TOOLS_RECIPE_END';
  workspaceLinesOf('/root');
  ```
  */
-function workspaceLinesOf(home: string,): readonly string[] {
+function workspaceLinesOf({
+  architecture = 'x64',
+  home,
+}: {
+  readonly architecture?: DevToolsArchitecture;
+  readonly home: string;
+},): readonly string[] {
   /**
    Marker inside the home holding the workspace lock the template was installed for.
    */
   const workspaceMarker = `${home}/.mvm/prepared-workspace`;
+  /**
+   pnpm processor word for the machine's architecture.
+   */
+  const pnpmCpu = architecture === 'arm64' ? 'arm64' : 'x64';
   return [
     'workspace_digest=$(sha256sum pnpm-lock.yaml | cut --delimiter=\' \' --fields=1)',
     `if test "$(cat ${workspaceMarker} 2>/dev/null || true)" != "$workspace_digest" || ! test -d node_modules/.pnpm; then`,
     '  echo "mvm run-commit: installing workspace dependencies"',
-    '  pnpm install --frozen-lockfile --os=linux --cpu=x64 --libc=glibc',
+    `  pnpm install --frozen-lockfile --os=linux --cpu=${pnpmCpu} --libc=glibc`,
     `  mkdir --parents ${home}/.mvm`,
     `  printf '%s\\n' "$workspace_digest" > ${workspaceMarker}`,
     'fi',
@@ -98,6 +109,7 @@ function workspaceLinesOf(home: string,): readonly string[] {
  */
 export async function runCommitPreparationScriptOf({
   androidDigest = '',
+  architecture = 'x64',
   needsAndroidSdk = false,
   needsWorkspace,
   pins,
@@ -105,6 +117,7 @@ export async function runCommitPreparationScriptOf({
   home = '/root',
 }: {
   readonly androidDigest?: string;
+  readonly architecture?: DevToolsArchitecture;
   readonly needsAndroidSdk?: boolean;
   readonly needsWorkspace: boolean;
   readonly pins: ToolchainPins;
@@ -114,7 +127,10 @@ export async function runCommitPreparationScriptOf({
   /**
    The one recipe every image and run-commit machine installs its tools from.
    */
-  const recipe = await devToolsRecipeOf({ root, },);
+  const recipe = await devToolsRecipeOf({
+    architecture,
+    root,
+  },);
   /**
    Path the recipe script is written to inside the guest before it runs.
    */
@@ -143,7 +159,12 @@ export async function runCommitPreparationScriptOf({
         pins,
       },)
       : []),
-    ...(needsWorkspace ? workspaceLinesOf(home,) : []),
+    ...(needsWorkspace
+      ? workspaceLinesOf({
+        architecture,
+        home,
+      },)
+      : []),
   ];
 }
 

@@ -204,7 +204,7 @@ export function runsAloneOf({
 
  @example
  ```ts
- crateLegNeedsOf({ folders: ['package/terminal/app'], needs: CRATE_TEST_RUNNER_NEEDS });
+ crateLegNeedsOf({ folders: ['package/ide/app'], needs: CRATE_TEST_RUNNER_NEEDS });
  ```
  */
 export function crateLegNeedsOf({

@@ -2376,6 +2376,71 @@ await describe({
       ],
     },),
     //endregion The scan's place
+    //region The package-tests job's scanner install
+    describe({
+      name: 'the package-tests scanner install',
+      children: [
+        it({
+          name: 'installs the scanner only for a leg whose packages need it, with the token on that step alone, and runs no test when the download fails',
+          fn: async function packageTestsScannerInstall() {
+            /**
+             The package tests job.
+             */
+            const job = jobOf({ id: 'package-tests', },);
+            /**
+             The package tests job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job, },);
+            /**
+             Where the scanner install step stands.
+             */
+            const installAt = steps.findIndex(function isInstall(step: WorkflowStep,): boolean {
+              return (step.fields.get('run',) ?? '').endsWith('forbidden-strings-cli-install.ts',);
+            },);
+            expect(installAt,).toBeGreaterThanOrEqual(0,);
+            /**
+             The scanner install step.
+             */
+            const install = steps[installAt];
+            expect(install?.fields.get('if',),).toBe(`\${{ steps.needs.outputs.scanner == 'yes' }}`,);
+            expect(install?.fields.get('continue-on-error',),).toBeUndefined();
+            /**
+             The install step's whole text, which holds its environment block.
+             */
+            const installText = (install?.lines ?? []).join('\n',);
+            expect(installText,).toContain(`GH_TOKEN: \${{ github.token }}`,);
+            /**
+             Every step of the job whose text names the token.
+             */
+            const tokenSteps = steps.filter(function namesToken(step: WorkflowStep,): boolean {
+              return (step.lines ?? []).join('\n',)
+                .includes('GH_TOKEN',);
+            },);
+            expect(tokenSteps.length,).toBe(1,);
+            expect(tokenSteps[0]?.fields.get('name',),).toBe(install?.fields.get('name',),);
+            /**
+             Where the preparation the install reads its answer from runs, and where the tests run.
+             */
+            const prepareAt = steps.findIndex(function isPrepare(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'needs';
+            },);
+            const testsAt = steps.findIndex(function isTests(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'package-tests';
+            },);
+            expect(installAt,).toBeGreaterThan(prepareAt,);
+            expect(installAt,).toBeLessThan(testsAt,);
+            /**
+             What the test step starts on.
+             */
+            const guard = steps[testsAt]?.fields.get('if',) ?? '';
+            expect(guard,).toContain('!cancelled()',);
+            expect(guard,).toContain(`needs.plan.outputs.check-package-tests-runs == 'true'`,);
+            expect(guard,).toContain(`steps.needs.outputs.scanner != 'yes' || steps.scanner-install.outcome == 'success'`,);
+          },
+        },),
+      ],
+    },),
+    //endregion The package-tests job's scanner install
     //region The history the plan deepens
     describe({
       name: 'the history the plan deepens',

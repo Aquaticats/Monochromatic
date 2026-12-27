@@ -17,7 +17,7 @@ export type PackageRunnerNeed = {
    */
   readonly folder: string;
   /**
-   One of `user-manager`, `user-namespaces`, `system-node`, `tool:<name>`, `rust`, `rust:<component>`,
+   One of `user-manager`, `user-namespaces`, `system-node`, `scanner`, `tool:<name>`, `rust`, `rust:<component>`,
    `apt:<package>`, `task:<Pants address>`, `image:<container image>`, `lfs:<include patterns>` or
    `env:<name>=<value>`.
    */
@@ -63,6 +63,10 @@ export type LegNeeds = {
    */
   readonly systemNode: boolean;
   /**
+   Whether one drives the released forbidden-strings scanner on `PATH`.
+   */
+  readonly scanner: boolean;
+  /**
    The repository tools to install with the workflow's own action.
    */
   readonly tools: readonly string[];
@@ -83,7 +87,7 @@ export type LegNeeds = {
 /**
  The needs that are a single word, each with the field that says it is needed.
  */
-const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'systemNode' | 'rustToolchain'> = new Map([
+const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'systemNode' | 'scanner' | 'rustToolchain'> = new Map([
   [
     'user-manager',
     'userManager',
@@ -95,6 +99,10 @@ const FLAG_NEEDS: ReadonlyMap<string, 'userManager' | 'userNamespaces' | 'system
   [
     'system-node',
     'systemNode',
+  ],
+  [
+    'scanner',
+    'scanner',
   ],
   [
     'rust',
@@ -413,6 +421,7 @@ export function legNeedsOf({
     userManager: false,
     userNamespaces: false,
     systemNode: false,
+    scanner: false,
     rustToolchain: false,
   };
   /**

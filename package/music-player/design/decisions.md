@@ -6762,6 +6762,14 @@ What this means in the player (**Written by Claude**):
   without bundling it").
   Without it such a file cannot be played,
   as today.
+- "Outright wrong" also means a file Symphonia plays without an error but with the wrong sound.
+  No answer gives such a file away,
+  so its entry on the list names what the file says of itself.
+  The first is FLAC with 32 bits per sample:
+  Symphonia 0.6.1 loses the top bit where it puts two channels together,
+  and loud samples come out wrong by full scale
+  (added 2026-12-26,
+  **Written by Claude**).
 - Each entry has a test with an invented file that Symphonia must refuse.
   When a later Symphonia reads it,
   that test fails and the entry goes.
@@ -6784,3 +6792,24 @@ Not covered by the owner's words:
 Android,
 where an app finds no installed FFmpeg.
 There such a file stays refused.
+
+### D191. UniFFI comes from its makers' newest commit (2026-12-26T23:54:56-05:00)
+
+The owner:
+"Fix our fault and try to track latest UniFFI."
+Earlier the same day:
+"We don't need our own copy of uniffi since upstream merged our pr,
+right?"
+
+- The Android app takes UniFFI from `mozilla/uniffi-rs`,
+  newest `main`,
+  and no longer from the fork `Aquaticat/uniffi-rs`.
+- "Our fault":
+  the loader of the unit tests made a new copy of the host library at every call.
+  It makes one for each class loader
+  (Java refuses to load one file into two of them).
+- "Track":
+  the daily update moves UniFFI like every other dependency,
+  and a commit that breaks the app's tests stops there
+  (how that is built is **Written by Claude**).
+- It goes back to released versions once a release has the setting `loader_function`.

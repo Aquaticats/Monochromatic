@@ -1103,8 +1103,10 @@ Its behaviour and its log lines are those of the steps it replaced.
 Those cases came from a suite that no longer exists,
 `package/forbidden-strings/cli/tests/ci_scan_scope.rs`.
 They live in `package/monorepo-task/core-exec/src/forbidden-strings-cli-scan-*.unit.test.ts`,
-and `pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.ci-scan` builds this crate's release scanner,
-then runs them.
+and run with that package's unit tests,
+`pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit`,
+with the scanner on `PATH`,
+or without one the scanner this checkout has built.
 The step headings this section quoted before this note name the shell steps of their time.
 One limit arrives with the program:
 a changed path whose bytes are not valid UTF-8 cannot be passed to a program as an argument,

@@ -5,6 +5,8 @@
  @module
  */
 
+import type { DevToolsArchitecture, } from './dev-tools-recipe-systems.ts';
+
 //region Root and marker
 
 /**
@@ -74,9 +76,27 @@ export const DEV_TOOLS_LINTER_DIR: string = `${DEV_TOOLS_ROOT}/linter`;
 export const DEV_TOOLS_PODMAN_DIR: string = `${DEV_TOOLS_ROOT}/podman`;
 
 /**
- Folder inside the podman archive.
+ Folder inside the static podman archive, for the x64 architecture.
  */
 export const DEV_TOOLS_PODMAN_ARCHIVE: string = `${DEV_TOOLS_PODMAN_DIR}/podman-linux-amd64`;
+
+/**
+ Folder inside the static podman archive, named for one architecture.
+
+ @param architecture - target architecture
+
+ @returns path inside the installed podman folder
+
+ @example
+ ```ts
+devToolsPodmanArchiveOf('arm64'); // '/opt/mvm-dev-tools/podman/podman-linux-arm64'
+```
+ */
+export function devToolsPodmanArchiveOf(architecture: DevToolsArchitecture,): string {
+  return (architecture === 'arm64')
+    ? `${DEV_TOOLS_PODMAN_DIR}/podman-linux-arm64`
+    : DEV_TOOLS_PODMAN_ARCHIVE;
+}
 
 /**
  Prefix Git is built and installed into.

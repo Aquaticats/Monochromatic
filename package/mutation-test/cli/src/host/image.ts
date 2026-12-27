@@ -50,7 +50,7 @@ const l = tagged({ tag: 'mutation-test', },);
 //region Image constants
 
 /**
- Bound of the runtime image build: 4 GiB and 4 CPUs, the bound `package/terminal/app` has put on the build of its Ghostty and
+ Bound of the runtime image build: 4 GiB and 4 CPUs, the bound `package-paused/terminal/app` has put on the build of its Ghostty and
  Slint image (adopted for this CachyOS image, not measured).
  `podman build` has no process or disk-weight option, so the bound is memory and the CFS quota only.
  */

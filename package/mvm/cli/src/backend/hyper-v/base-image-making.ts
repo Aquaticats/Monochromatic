@@ -8,6 +8,8 @@
  */
 
 import { stat, } from 'node:fs/promises';
+
+import { MS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
 import {
   readHostText,
   removeHostFile,
@@ -89,7 +91,7 @@ export async function makeBase({
   /**
    File name of this base.
    */
-  const fileName = baseFileNameAt(new Date(now,),);
+  const fileName = baseFileNameAt({ madeAt: new Date(now,) },);
   /**
    Base disk path on the host.
    */
@@ -197,6 +199,7 @@ export async function makeBase({
       .toISOString(),
     sha256: converted.sha256,
     size,
+    sourceDigest: converted.sourceDigest,
   };
   await writeHostText({
     alias,
@@ -341,6 +344,10 @@ export async function clearHalfMade({
 
  @param fresh - file name of the base that just stood
 
+ @param freshIsPlain - whether that base holds no dev tools, so no older plain base is needed for the next bake
+
+ @param keepingDigest - recipe digest of this checkout; a young base of another recipe stays
+
  @param older - whole bases that stood before it
 
  @param root - mvm's folder on the host
@@ -352,6 +359,7 @@ export async function clearHalfMade({
  await removeOldBases({
    alias: 'x13-win',
    fresh: 'ubuntu-24.04-amd64-20260102T030405Z.vhdx',
+   freshIsPlain: true,
    older: [],
    onLine: function say(line) { console.log(line); },
    root: 'C:\\ProgramData\\mvm',
@@ -361,18 +369,54 @@ export async function clearHalfMade({
 export async function removeOldBases({
   alias,
   fresh,
+  freshIsPlain,
   older,
+  keepingDigest,
   onLine,
   root,
 }: {
   readonly alias: string;
   readonly fresh: string;
+  readonly freshIsPlain: boolean;
+  readonly keepingDigest?: string;
   readonly older: readonly FoundBase[];
   readonly onLine: (line: string,) => void;
   readonly root: string;
 },): Promise<void> {
   if (older.length === 0)
     return;
+  /**
+   Newest plain base among the older bases, spared for the next bake; none when the fresh base is the plain one.
+   */
+  const newestPlain = older
+    .filter(function plainOnly(old,) {
+      return (!freshIsPlain) && (old.record
+        ?.digest
+        === undefined);
+    },)
+    .toSorted(function newestFirst(
+      left,
+      right,
+    ) {
+      /**
+       Record of the right base, when one stands.
+       */
+      const rightRecord = right.record;
+      /**
+       Moment the right base was made, as text.
+       */
+      const rightSaved = (rightRecord === undefined) ? '' : rightRecord.madeAt;
+      /**
+       Record of the left base, when one stands.
+       */
+      const leftRecord = left.record;
+      /**
+       Moment the left base was made, as text.
+       */
+      const leftSaved = (leftRecord === undefined) ? '' : leftRecord.madeAt;
+      return Date.parse(rightSaved,) - Date.parse(leftSaved,);
+    },)
+    .at(0,);
   /**
    Parent paths every child disk under mvm's folder names.
    */
@@ -383,6 +427,25 @@ export async function removeOldBases({
   for (const old of older) {
     if (old.fileName === fresh)
       continue;
+    if (old.fileName === newestPlain?.fileName) {
+      onLine(`kept the newest plain Hyper-V base ${old.fileName} on host ${alias}`,);
+      continue;
+    }
+    /**
+     Record of the old base, when it has one.
+     */
+    const oldRecord = old.record;
+    /**
+     Whether the old base is a tool base of another recipe younger than a day.
+     */
+    const otherRecipeYoung = (oldRecord?.digest !== undefined)
+      && (keepingDigest !== undefined)
+      && (oldRecord.digest !== keepingDigest)
+      && ((Date.now() - Date.parse(oldRecord.madeAt,)) < MS_PER_DAY);
+    if (otherRecipeYoung) {
+      onLine(`kept the young Hyper-V base ${old.fileName} of another recipe on host ${alias}`,);
+      continue;
+    }
     if (parents.includes(old.path,)) {
       onLine(`kept the old Hyper-V base ${old.fileName} on host ${alias}: a child disk still stands on it`,);
       continue;

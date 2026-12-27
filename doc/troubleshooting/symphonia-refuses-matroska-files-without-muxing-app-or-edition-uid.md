@@ -380,6 +380,102 @@ This covers all 25 missing-element `ok_or` messages in `symphonia-format-mkv-0.6
 22 were made and probed,
 and the three under "Not tried with invented fixtures" were not.
 
+### Prototype patches
+
+**Written by Claude**:
+two patches were tried on a fresh clone of `pdeljanov/Symphonia` at
+`main` commit `a0fded45fa47152393f544ce1a65fa56c9b3a46a` on a rented Ubuntu machine,
+using the invented fixtures built by the shell steps under Verification.
+
+- [EditionUID patch][edition-uid-patch] changes `symphonia-format-mkv/src/segment.rs`
+  by 10 insertions and 7 deletions.
+  `EditionEntryElement::uid` becomes `Option<NonZeroU64>`,
+  a present zero still returns `mkv: invalid (0) edition uid`,
+  tag target UIDs are registered only when a UID is present,
+  and chapter-group tag lookup skips the edition when it is absent.
+- [MuxingApp and WritingApp patch][muxing-writing-app-patch] changes the same file
+  by 10 insertions and 6 deletions.
+  A missing `MuxingApp` or `WritingApp` becomes an empty string with a `log::warn!`
+  message,
+  matching the warnings used in `symphonia-format-mkv/src/demuxer.rs`.
+  What speaks against it:
+  RFC 9559 makes both elements mandatory,
+  the module conventions at [`segment.rs:90-101`][segment-conventions] say
+  a missing mandatory element without a schema default returns an error,
+  so this patch replaces that rule with a leniency change,
+  synthesizes app names that are not in the file,
+  and still leaves the other missing mandatory element errors in place.
+
+Verification used four extra fixtures from the invented Matroska file:
+`broken-edition-zero.mkv` has the `EditionUID` payload zeroed,
+`two-editions-no-uid-voided.mkv` has two editions whose `EditionUID` elements are voided,
+`two-editions-visible-voided.mkv` has two visible editions whose `EditionUID` elements are voided,
+and `edition-tag.mkv` has two editions with UIDs 41 and 42 and a tag targeting `EditionUID` 42.
+
+Before either patch,
+the reproducer printed:
+
+```text
+# invented fixtures before any patch
+base.webm: OK tracks=2
+base.mkv: OK tracks=1
+broken-muxing.webm: DecodeError("mkv: missing info muxing app")
+broken-writing.webm: DecodeError("mkv: missing info writing app")
+broken-both-apps.webm: DecodeError("mkv: missing info muxing app")
+broken-edition-uid.mkv: DecodeError("mkv: missing edition uid")
+broken-edition-zero.mkv: DecodeError("mkv: invalid (0) edition uid")
+two-editions-no-uid-voided.mkv: DecodeError("mkv: missing edition uid")
+two-editions-visible-voided.mkv: DecodeError("mkv: missing edition uid")
+edition-tag.mkv: OK tracks=1
+```
+
+After the EditionUID patch,
+the WebM controls and errors stayed the same,
+and the Matroska variants printed:
+
+```text
+# invented fixtures after the EditionUID patch
+broken-edition-uid.mkv: OK tracks=1
+broken-edition-zero.mkv: DecodeError("mkv: invalid (0) edition uid")
+two-editions-no-uid-voided.mkv: OK tracks=1
+two-editions-visible-voided.mkv: OK tracks=1
+edition-tag.mkv: OK tracks=1
+two-editions-no-uid-voided.mkv: OK chapters=Some(["Second edition"])
+two-editions-visible-voided.mkv: OK chapters=Some(["First edition"])
+edition-tag.mkv: OK chapters=Some(["Invented edition title", "Second edition"])
+```
+
+The hidden first edition was skipped and the second edition without a UID supplied its chapter;
+the two visible editions kept their own chapter titles in order;
+and the tag naming edition 42 still reached its edition.
+
+After the MuxingApp and WritingApp patch,
+the WebM variants printed:
+
+```text
+# invented fixtures after the MuxingApp and WritingApp patch
+base.webm: OK tracks=2
+broken-muxing.webm: OK tracks=2
+broken-writing.webm: OK tracks=2
+broken-both-apps.webm: OK tracks=2
+broken-muxing.webm: OK tracks=2 # empty hint
+broken-edition-uid.mkv: DecodeError("mkv: missing edition uid")
+broken-edition-zero.mkv: DecodeError("mkv: invalid (0) edition uid")
+```
+
+For each patch separately,
+on the same rented Ubuntu machine with rustfmt
+1.13.0-nightly,
+these commands exited 0:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --all -- -D warnings
+cargo clippy --all --all-features --exclude symphonia-play -- -D warnings
+cargo test --all --exclude symphonia-play
+cargo test --all --all-features --exclude symphonia-play
+```
+
 ## Verified workarounds
 
 All workarounds were tried on the invented fixtures.
@@ -563,6 +659,25 @@ both open and closed states for `"missing info muxing app"`,
 `"matroska"`,
 and `"mkv"`.
 No issue or pull request reports either missing-element refusal.
+A second run on 2026-12-26 of `"missing edition uid"`,
+`"EditionUID"`,
+`"edition uid"`,
+`"missing info muxing app"`,
+`"missing info writing app"`,
+`"MuxingApp"`,
+`"WritingApp"`,
+`"muxing app"`,
+`"writing app"`,
+`"missing mandatory"`,
+`"missing element"`,
+`"mandatory element"`,
+`"strict mkv"`,
+`"lenient mkv"`,
+`"webm missing"`,
+`"mkv missing"`,
+`"matroska"`,
+and `"mkv"` in open and closed issues and pull requests returned the same:
+no report of either missing-element refusal.
 The nearest Matroska reports are:
 [issue #678](https://github.com/pdeljanov/Symphonia/issues/678),
 about an omitted `FlagDefault` reading as not default and header-stripped frames not being restored,
@@ -584,6 +699,9 @@ cleanup); no fix is present on `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a4
 
 ### Check of the six constraints
 
+**Written by Claude**:
+constraint assessments in this section.
+
 1. **Is it really upstream's fault?**
    For `EditionUID`,
    yes:
@@ -594,15 +712,18 @@ cleanup); no fix is present on `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a4
    RFC 9559 makes both mandatory,
    so the file violates the
    specification and Symphonia rejects it under its documented convention.
-   A request to accept those two anyway would be a leniency change,
-   not a bug fix.
+   The second prototype patch accepts those two anyway as a leniency change,
+   not as a bug fix.
 2. **Can upstream fix it?**
-   Yes.
-   `EditionUID` can be stored as an optional value,
-   and the tag target lookup can skip editions
-   without a UID;
-   this is a small local change in `EditionEntryElement` and `EditionUid` handling.
-   No architectural limitation blocks it.
+   Yes for `EditionUID`:
+   the verified prototype changes one file,
+   `symphonia-format-mkv/src/segment.rs`,
+   with 10 insertions and 7 deletions;
+   it stores `EditionUID` as an optional value,
+   keeps the zero check,
+   and skips edition tag targeting when no UID is present.
+   Upstream can also adopt the separate leniency patch for `MuxingApp` and `WritingApp`,
+   though that changes documented error handling.
 3. **Are they supporting this use case?**
    Yes for `EditionUID`:
    the README lists MKV/WebM support at status `Good`
@@ -614,14 +735,25 @@ cleanup); no fix is present on `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a4
    that does not make rejecting a valid optional element
    intended behavior.
 4. **Would the repository welcome our contribution?**
-   No for a communication written by this agent:
-   `CONTRIBUTING.md` says
-   `Do not use AI for any communications (e.g., issue or PR comments) unless it is being used for translation`
-   ([CONTRIBUTING.md on `v0.6.1`][contributing]).
-   AI-assisted code PRs are discussed with disclosure requirements,
-   but AI-written issue or comment
-   text is explicitly disallowed.
-   Therefore the draft under "Risk to the poster and draft" is kept as a record and must not be filed as-is by this agent.
+   For an owner-written filing with the required disclosure,
+   yes.
+   `CONTRIBUTING.md` says,
+   word for word:
+   "Responsible use of AI as a coding assistant is acceptable.
+   However,
+   using AI to generate the entire implementation of a feature is discouraged."
+   "Do not use AI for any communications (e.g.,
+   issue or PR comments)
+   unless it is being used for translation if English is not a language you can speak."
+   "In all cases:
+   Please disclose the use of AI."
+   ([CONTRIBUTING.md on `main`][contributing]).
+   The owner said on 2026-12-26:
+   "I'm still going to open issues on Symphonia,
+   with public repro repos.
+   They only banned direct AI text and full PRs."
+   The owner writes the issue text personally,
+   and the AI-assisted prototype is disclosed.
 5. **Will they likely fix it?**
    No signal either way:
    no existing report,
@@ -632,13 +764,26 @@ cleanup); no fix is present on `main` at `a0fded45fa47152393f544ce1a65fa56c9b3a4
    so this does not meet the
    "actively leaning no" bar.
 6. **Have we prototyped a minimal fix compatible with their architecture?**
-   Not run.
-   The skill's auto-prototype trigger requires constraints 1 to 5 to hold or sorta-hold;
-   constraint
-   4 fails,
-   so the trigger does not fire and no patch was prepared.
+   Yes for `EditionUID`.
+   [The EditionUID patch][edition-uid-patch] changes
+   `symphonia-format-mkv/src/segment.rs` by 10 insertions and 7 deletions.
+   It passed the invented fixtures,
+   `cargo fmt --all -- --check`,
+   `cargo clippy`,
+   and `cargo test`;
+   the commands and results are under [Prototype patches].
+   A second patch,
+   [the MuxingApp and WritingApp patch][muxing-writing-app-patch],
+   changes the same file by 10 insertions and 6 deletions:
+   it defaults a missing `MuxingApp` or `WritingApp` to an empty string with a warning
+   and still opens the file.
+   That second patch conflicts with the module convention that a missing mandatory element
+   without a schema default returns an error
+   ([`segment.rs:90-101`][segment-conventions])
+   and accepts files that violate RFC 9559;
+   compatibility with players such as FFmpeg is what speaks for it.
 
-### Risk to the poster and draft
+### Risk to the poster and facts for the issue author
 
 The repository has no Vouch or similar trust list found in its current tree or code search on
 2026-12-26 (searched tree paths for `vouch`,
@@ -659,41 +804,77 @@ a maintainer may judge
 it unwelcome or low-effort,
 and other projects sometimes share such lists.
 Filing is the poster's decision.
-No filing is recommended while constraint 4 fails for an AI-authored report.
-Draft for a person who chooses to use the findings,
-marked **do not file as-is**:
+**Written by Claude**:
+for the owner-written `EditionUID` report with AI-use disclosure,
+all six constraints hold after the prototype checks;
+the live repository and tracker should still be checked again on the day of posting.
 
-```markdown
-Title: mkv: EditionUID is optional in RFC 9559 and should not reject the whole file
+Facts for the owner to look at while writing,
+with no text to paste:
 
-Labels: bug
-
-**Description**
-
-Symphonia 0.6.1 refuses a Matroska file whose `EditionEntry` has no `EditionUID` with
-`DecodeError("mkv: missing edition uid")`.
-
-RFC 9559 section 5 says schema attributes at their default value, including `minOccurs`, are omitted;
-RFC 8794 section 11.1.6.4 says an absent `minOccurs` means 0.
-RFC 9559 section 5.1.7.1.1 gives `EditionUID` only `maxOccurs: 1` and no `minOccurs`, so it is
-optional and the file is valid.
-The reader's comment at `symphonia-format-mkv/src/segment.rs:1822` calls it mandatory, and
-`segment.rs:1851` returns the error when it is absent.
-
-Reproduction with Symphonia 0.6.1:
-- Build a Matroska file with one Vorbis track, two attachments, and chapters whose `EditionEntry`
-  carries no `EditionUID`.
-- Probe it with `symphonia = "=0.6.1"`, `default-features = false`, feature `mkv`.
-- It returns `DecodeError("mkv: missing edition uid")`; `ffprobe` reads the file normally.
-
-The same reader also treats `MuxingApp` and `WritingApp` as mandatory, but RFC 9559 does make those
-mandatory, so that part is a file defect rather than a reader bug.
-
-**Suggested fix**
-
-Make `EditionEntryElement::uid` optional; keep the existing zero check when the element is present,
-and skip edition tag targeting in `get_target_uids` and `into_chapter_group` when it is absent.
-```
+- Version:
+  Symphonia 0.6.1 at commit `ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee`,
+  crates.io checksum `d015c5c0558864665894b3f4cbd95e10abb01b9c868e751c72670f326a56360e`;
+  the same reader code is on `main` at
+  `a0fded45fa47152393f544ce1a65fa56c9b3a46a` (2026-12-05).
+- One-line cause:
+  `EditionEntryElement::read` returns `mkv: missing edition uid` when `EditionUID` is absent
+  at [`segment.rs:1851` on main][main-edition];
+  the same line is at [`segment.rs:1851` on `v0.6.1`][segment-edition-ok].
+- RFC 9559,
+  section 5:
+  "Attributes using their default value (like minOccurs,
+  minver,
+  etc.)
+  or attributes with undefined values (like length,
+  maxver,
+  etc.) are omitted."
+  ([link][rfc9559-attrs]);
+  section 5.1.7.1.1 gives `EditionUID` `maxOccurs: 1` and no `minOccurs`
+  ([link][rfc9559-editionuid]),
+  with definition "A UID that identifies the edition.
+   It's useful for tagging an edition."
+  ([link][rfc9559-editionuid]).
+- One-line cause for `MuxingApp` and `WritingApp`:
+  `InfoElement::read` returns `mkv: missing info muxing app` or
+  `mkv: missing info writing app` at [`segment.rs:1031-1036` on main][main-info].
+- RFC 9559,
+  sections 5.1.2.13 and 5.1.2.14:
+  `MuxingApp` and `WritingApp` each state `minOccurs / maxOccurs: 1 / 1`
+  ([MuxingApp][rfc9559-muxing],
+  [WritingApp][rfc9559-writing]),
+  so both are mandatory.
+- FFmpeg 6.1.1-3ubuntu5:
+  `ffprobe` exits 0 with no error and lists the same streams for the missing-EditionUID file
+  and for the missing-MuxingApp and missing-WritingApp WebM files;
+  `ffmpeg` remux exits 0,
+  writes its own `MuxingApp` and `WritingApp`,
+  but still writes no `EditionUID`,
+  so Symphonia still refuses the Matroska remux.
+- Reproduction repository for chapters without `EditionUID`:
+  [Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction][chapters-repro].
+- Reproduction repository for a missing mandatory element:
+  [Aquaticat/symphonia-mkv-missing-mandatory-element-reproduction][missing-element-repro].
+- Size of the `EditionUID` fix:
+  one file,
+  `symphonia-format-mkv/src/segment.rs`,
+  10 insertions and 7 deletions,
+  [patch][edition-uid-patch].
+- Size of the `MuxingApp` and `WritingApp` leniency patch:
+  one file,
+  `symphonia-format-mkv/src/segment.rs`,
+  10 insertions and 6 deletions,
+  [patch][muxing-writing-app-patch];
+  RFC 9559 makes both elements mandatory,
+  so that patch accepts a file defect.
+- Checks on a rented Ubuntu machine with rustfmt 1.13.0-nightly:
+  `cargo fmt --all -- --check`,
+  `cargo clippy --all -- -D warnings`,
+  `cargo clippy --all --all-features --exclude symphonia-play -- -D warnings`,
+  `cargo test --all --exclude symphonia-play`,
+  and `cargo test --all --all-features --exclude symphonia-play`
+  all exited 0 for each patch;
+  outputs under [Prototype patches].
 
 ### Readiness record
 
@@ -711,9 +892,11 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
    these fields.
 3. Fit the target intake:
    no issue templates exist;
-   `CONTRIBUTING.md` asks for disclosure of AI use,
-   asks to raise an issue ahead for larger work,
-   and forbids AI-written communications.
+   `CONTRIBUTING.md` accepts AI as a coding assistant,
+   discourages a whole implementation by AI,
+   forbids AI-written communications,
+   and always asks for AI-use disclosure;
+   the owner writes the issue text personally.
 4. Automation:
    `.github/workflows/ci.yml` runs checks,
    tests,
@@ -723,32 +906,55 @@ Checked on 2026-12-26 against `v0.6.1` (commit `ee35874b571a35a9a6e15d3bc9a3aaf8
    auto-close,
    or trust-list automations were found.
 5. Re-run duplicate and work-in-progress searches:
-   run on 2026-12-26 with the queries under "Duplicate search and work in progress";
-   no duplicate
-   or in-progress fix.
-6. Run the draft's reproduction as written:
+   run again on 2026-12-26 with the queries in
+   "Duplicate search and work in progress";
+   no duplicate or in-progress fix.
+6. Run the reproduction as written:
    this document's reproduction was run on a rented Ubuntu
    machine with the companion harness and the versions listed under Verification;
-   the failing
-   variants produced the quoted errors and the controls passed.
+   the failing variants produced the quoted errors and the controls passed;
+   both prototype patches failed before and passed after on those invented files,
+   as recorded under [Prototype patches].
 7. Make the reproduction runnable by others:
-   the companion files and shell steps are in this
-   document;
-   no public reproduction repository was created because no filing is recommended.
+   two reproduction repositories,
+   public since 2026-12-26T23:23:58-05:00
+   ("with public repro repos",
+   the owner on 2026-12-26):
+   [Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction][chapters-repro]
+   and
+   [Aquaticat/symphonia-mkv-missing-mandatory-element-reproduction][missing-element-repro].
+   Every file,
+   every commit and every author line was read before that.
+   Two runs of each fail only on the step that expects the file to open,
+   with Symphonia 0.6.1 and with `main`:
+   [the first][chapters-run-1] and [the second][chapters-run-2] run for the chapters,
+   [the first][element-run-1] and [the second][element-run-2] run for the missing elements.
 8. Verdict:
-   draft only,
-   not fileable by this agent because constraint 4 fails for AI-written
-   communications;
-   filing is the poster's decision.
+   **Written by Claude**:
+   ready for the owner to write and file,
+   with the risk and facts recorded under
+   "Risk to the poster and facts for the issue author";
+   all six constraints hold for the `EditionUID` patch,
+   while constraint 1 fails for `MuxingApp` and `WritingApp` because RFC 9559 makes them mandatory;
+   the owner opens issues and writes the text,
+   and nothing is posted by this session.
 
 [android-extensions]: ../../package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/core/AudioExtensions.kt
-[contributing]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/CONTRIBUTING.md?plain=1#L63-L76
+[chapters-repro]: https://github.com/Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction
+[chapters-run-1]: https://github.com/Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction/actions/runs/52056096786
+[chapters-run-2]: https://github.com/Aquaticat/symphonia-mkv-chapters-without-edition-uid-reproduction/actions/runs/52056106680
+[contributing]: https://github.com/pdeljanov/Symphonia/blob/a0fded45fa47152393f544ce1a65fa56c9b3a46a/CONTRIBUTING.md?plain=1#L63-L76
 [desktop-extensions]: ../../package/music-player/desktop-app/src/playback.rs
 [demuxer-error]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-format-mkv/src/demuxer.rs#L668-L698
 [demuxer-probe]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-format-mkv/src/demuxer.rs#L553-L561
 [demuxer-read]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/symphonia-format-mkv/src/demuxer.rs#L126-L157
+[edition-uid-patch]: symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid-edition-uid.patch
 [main-edition]: https://github.com/pdeljanov/Symphonia/blob/a0fded45fa47152393f544ce1a65fa56c9b3a46a/symphonia-format-mkv/src/segment.rs#L1851
 [main-info]: https://github.com/pdeljanov/Symphonia/blob/a0fded45fa47152393f544ce1a65fa56c9b3a46a/symphonia-format-mkv/src/segment.rs#L1031-L1036
+[element-run-1]: https://github.com/Aquaticat/symphonia-mkv-missing-mandatory-element-reproduction/actions/runs/52056223472
+[element-run-2]: https://github.com/Aquaticat/symphonia-mkv-missing-mandatory-element-reproduction/actions/runs/52056232853
+[missing-element-repro]: https://github.com/Aquaticat/symphonia-mkv-missing-mandatory-element-reproduction
+[muxing-writing-app-patch]: symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid-muxing-writing-app.patch
 [readme]: https://github.com/pdeljanov/Symphonia/blob/ee35874b571a35a9a6e15d3bc9a3aaf8f11fbeee/README.md?plain=1#L83
 [repro-rs]: symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid-repro.rs
 [rfc8794-minoccurs]: https://www.rfc-editor.org/rfc/rfc8794.html#section-11.1.6.4:~:text=minOccurs%20value%20of%200

@@ -83,7 +83,7 @@ export async function clearTestEvidence({ cwd, }: { readonly cwd: string; },): P
 
  @example
  ```ts
- await keepWindowEvidence({ folder: 'package/file-manager/app', cwd: process.cwd(), output: 'log' });
+ await keepWindowEvidence({ folder: 'package/system-monitor/app', cwd: process.cwd(), output: 'log' });
  ```
  */
 export async function keepWindowEvidence({

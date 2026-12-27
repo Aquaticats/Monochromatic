@@ -123,7 +123,18 @@ and 4 lost their mend in a later change.
   ([D190](../../package/music-player/design/decisions.md)),
   on `feat/music-player-desktop-app-installed-ffmpeg-reads-what-symphonia-wrongly-refuses`.
   Beside it a search for further proven cases,
-  on `docs/planning-which-files-symphonia-refuses-and-ffmpeg-reads`.
+  on `docs/planning-which-files-symphonia-refuses-and-ffmpeg-reads`:
+  the search itself is done,
+  and the cause of the wrong sound of 32-bit FLAC files is being proven with a small fix.
+  What Android,
+  and a computer without FFmpeg,
+  do with a 32-bit FLAC file is decided when the size of that fix is known.
+- After 0.2.1-alpha.4:
+  an Ogg file joined from several streams plays only its first one,
+  because the desktop player takes Symphonia's `ResetRequired` for the end of the song
+  (`package/music-player/desktop-app/src/decode.rs` and `opus.rs`).
+  Find what Android does,
+  then play such a file to its end.
   Both apps list WebM and Matroska files from then on,
   on `feat/music-player-both-apps-list-webm-and-matroska-files`.
 - The owner opens issues at Symphonia
@@ -132,14 +143,14 @@ and 4 lost their mend in a later change.
   with public repro repos.
   They only banned direct AI text and full PRs.")
   and writes their text.
-  Being prepared:
-  two reproduction repositories in the account `Aquaticat`,
-  private until every file and commit of them has been read,
-  and a small fix tried against Symphonia's newest code,
-  on `docs/troubleshooting-symphonia-chapters-without-an-edition-number-small-fix`.
-- Asked by the owner on 2026-12-26 and being measured:
-  what the player would cost in size and speed with `ffmpeg-next` in place of Symphonia.
-  No decision to switch.
+  Ready since 2026-12-26:
+  two public reproduction repositories,
+  the facts and the small fixes that were tried,
+  all on or beside
+  [the page](../troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md).
+  Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
+  [Issue 7330](https://github.com/Aquaticats/Monochromatic/issues/7330) reminds the owner to post;
+  the 32-bit FLAC report is added there when its cause is proven.
 - After 0.2.1-alpha.4:
   UniFFI comes from its makers again and no longer from a copy of our own.
   The owner on 2026-12-26:
@@ -152,6 +163,16 @@ and 4 lost their mend in a later change.
   (**Written by Claude**).
   Being worked on,
   on `fix/uniffi-kotlin-jni-a-closed-object-refuses-calls-instead-of-reading-freed-memory`.
+  With upstream's commit of 2026-12-23 six tests of the Android search fail (2026-12-26);
+  with the commit before it,
+  where our own change was merged,
+  they pass,
+  so the branch pins that one.
+  The later one failed in the unit tests only:
+  their loader made a new copy of the library at every call.
+  That is being proven and mended there,
+  and the branch then follows upstream's newest `main`
+  ([D191](../../package/music-player/design/decisions.md)).
 - On the same branch:
   in the Kotlin code UniFFI generates,
   a method called on a closed object reads freed memory instead of failing,
