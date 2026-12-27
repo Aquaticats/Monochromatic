@@ -151,6 +151,8 @@ pub(crate) fn watch_targets(
 /// Why:
 ///  Newly discovered directories are added,
 /// directories no longer needed are dropped.
+///  A registration whose folder is already gone stays until its queued event is read,
+/// because dropping it from `current` first hides the rename or removal from the rescan it asks for.
 ///  The result says whether a directory was newly watched,
 /// because a change made to it before the watch began produced no event
 /// and only a fresh run can notice it.
@@ -169,6 +171,13 @@ pub(crate) fn sync_watches(
         .cloned()
         .collect::<Vec<PathBuf>>()
     {
+        let folder_still_there = match std::fs::symlink_metadata(&stale) {
+            Ok(metadata) => metadata.file_type().is_dir(),
+            Err(_) => false,
+        };
+        if !folder_still_there {
+            continue;
+        }
         let _ = watcher.unwatch(&stale);
         current.remove(&stale);
     }
