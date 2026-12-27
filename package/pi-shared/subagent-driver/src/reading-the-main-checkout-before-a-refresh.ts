@@ -12,7 +12,11 @@
 import {
   readFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  join,
+  resolve,
+} from 'node:path';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import {
   INSTALLED_LOCK_FILE_PARTS,
@@ -122,6 +126,140 @@ export function complaintOf({ answered, }: {
     0,
     COMPLAINT_CHARACTERS,
   );
+}
+
+/**
+ Reads a text file, or answers no text when the operating system refused the read.
+
+ @param path - the file to read
+
+ @returns its text, absent when it could not be read
+
+ @example
+ ```ts
+ const { text } = await textOrNothingOf({ path: '/repo/.git/HEAD', });
+ ```
+ */
+async function textOrNothingOf({ path, }: { readonly path: string },): Promise<{ readonly text?: string }> {
+  try {
+    return { text: await readFile(
+      path,
+      'utf8',
+    ), };
+  }
+  catch (error) {
+    void caughtValueText(error,);
+    return {};
+  }
+}
+
+/**
+ Reads the commit the main checkout's own Git files name, without starting a Git process.
+
+ A checkout's `HEAD` names either a commit or the ref whose file, or line of `packed-refs`, holds the commit. A checkout whose files
+ do not answer this way leaves no commit, and the caller asks Git instead.
+
+ @param mainCheckout - the checkout whose commit is asked for
+
+ @returns the commit its Git files name, or no commit when they do not answer simply
+
+ @example
+ ```ts
+ const { head } = await headOfCheckoutFromItsGitFiles({ mainCheckout: '/repo', });
+ ```
+ */
+export async function headOfCheckoutFromItsGitFiles({
+  mainCheckout,
+}: {
+  readonly mainCheckout: string;
+},): Promise<CommitOfTheCheckout> {
+  /**
+   The checkout's Git marker, which a plain checkout keeps as a folder and a linked worktree as a file naming its Git directory.
+   */
+  const marker = join(
+    mainCheckout,
+    '.git',
+  );
+  /**
+   The text of the marker, which is no file for a plain checkout.
+   */
+  const markerText = await textOrNothingOf({ path: marker, },);
+  /**
+   The Git directory the marker names, when the checkout is a linked worktree.
+   */
+  const gitDirectory = (markerText.text === undefined)
+    ? marker
+    : (markerText.text.trim().startsWith('gitdir:',) ? resolve(
+      mainCheckout,
+      markerText.text.trim().slice('gitdir:'.length,)
+        .trim(),
+    ) : undefined);
+  if (gitDirectory === undefined) {
+    return {};
+  }
+  /**
+   What the Git directory's `HEAD` holds.
+   */
+  const headText = await textOrNothingOf({ path: join(
+    gitDirectory,
+    'HEAD',
+  ), },);
+  if (headText.text === undefined) {
+    return {};
+  }
+  /**
+   The trimmed `HEAD` line.
+   */
+  const shown = headText.text.trim();
+  if (!shown.startsWith('ref:',)) {
+    return (/^[0-9a-f]{40,64}$/i.test(shown,)) ? { head: shown, } : {};
+  }
+  /**
+   The ref `HEAD` names, such as `refs/heads/main`.
+   */
+  const ref = shown.slice('ref:'.length,)
+    .trim();
+  if (!ref.startsWith('refs/',)) {
+    return {};
+  }
+  /**
+   The ref's own file, when it is a loose ref.
+   */
+  const loose = await textOrNothingOf({ path: join(
+    gitDirectory,
+    ref,
+  ), },);
+  if (loose.text !== undefined) {
+    /**
+     The commit the loose ref names.
+     */
+    const commit = loose.text.trim();
+    return (/^[0-9a-f]{40,64}$/i.test(commit,)) ? { head: commit, } : {};
+  }
+  /**
+   The packed refs file, which holds a ref whose loose file is gone.
+   */
+  const packed = await textOrNothingOf({ path: join(
+    gitDirectory,
+    'packed-refs',
+  ), },);
+  if (packed.text === undefined) {
+    return {};
+  }
+  for (const line of packed.text.split('\n',)) {
+    if (line.startsWith('#',)) {
+      continue;
+    }
+    /**
+     The fields of one packed ref line: the commit and the ref name.
+     */
+    const [commit, name,] = line.trim()
+      .split(' ',);
+    if ((name === ref) && (commit !== undefined) && (/^[0-9a-f]{40,64}$/i.test(commit,))) {
+      return { head: commit, };
+    }
+  }
+  return {};
 }
 
 /**

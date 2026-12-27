@@ -32,6 +32,7 @@ import {
   keepTheStamp,
   stampIn,
 } from './the-record-and-the-claim-of-a-pi-plugins-refresh.ts';
+import { builtFileStampsOf, } from './the-record-of-the-last-refresh-of-the-pi-plugins.ts';
 
 //region What a start decides
 
@@ -126,6 +127,46 @@ async function pluginsBehindTheRecord({
 }
 
 /**
+ Says whether the built files' metadata stamps differ from the ones the record holds.
+
+ @param left - the stamps the record holds, absent when it holds none
+
+ @param right - the stamps the built files give now
+
+ @returns whether a record written with the right stamps would differ from the left ones
+
+ @example
+ ```ts
+ const differ = stampsDiffer({ left: {}, right: {}, });
+ ```
+ */
+function stampsDiffer({
+  left,
+  right,
+}: {
+  readonly left?: Readonly<Record<string, string>>;
+  readonly right: Readonly<Record<string, string>>;
+},): boolean {
+  if (left === undefined) {
+    return true;
+  }
+  /**
+   The plugin names the record stamps.
+   */
+  const leftNames = Object.keys(left,);
+  /**
+   The plugin names the current stamps cover.
+   */
+  const rightNames = Object.keys(right,);
+  if (leftNames.length !== rightNames.length) {
+    return true;
+  }
+  return leftNames.some(function differs(name,) {
+    return left[name] !== right[name];
+  },);
+}
+
+/**
  Decides what this start must build, and says why nothing is built when nothing is.
 
  @param mainCheckout - the checkout whose built files Pi loads
@@ -214,6 +255,27 @@ export async function decideWhatTheRefreshBuilds({
     head,
   },);
   if (recordNamesTheCommit && (behindTheRecord.length === 0)) {
+    /**
+     The metadata stamps of the built files now, so a later start can ask its cheap question from the record without walking.
+     */
+    const stamps = await builtFileStampsOf({
+      mainCheckout,
+      plugins,
+    },);
+    if ((record.stamp !== undefined) && (stampsDiffer({
+      ...(record.stamp.stamps === undefined ? {} : { left: record.stamp.stamps, }),
+      right: stamps,
+    },))) {
+      await keepTheStamp({
+        mainCheckout,
+        stamp: {
+          head,
+          refreshedAt: new Date().toISOString(),
+          files: record.stamp.files,
+          stamps,
+        },
+      },);
+    }
     return {
       lines: said,
       build: [],
@@ -264,6 +326,13 @@ export async function decideWhatTheRefreshBuilds({
   if (toBuild.length === 0) {
     // A commit that touched no input a plugin is built from is recorded and nothing is built, so the next start asks nothing about
     // it.
+    /**
+     The metadata stamps of the built files now, which the record carries for a start's cheap question.
+     */
+    const stamps = await builtFileStampsOf({
+      mainCheckout,
+      plugins,
+    },);
     await keepTheStamp({
       mainCheckout,
       stamp: {
@@ -272,6 +341,7 @@ export async function decideWhatTheRefreshBuilds({
         files: record.stamp
           ?.files
           ?? {},
+        stamps,
       },
     },);
     return {

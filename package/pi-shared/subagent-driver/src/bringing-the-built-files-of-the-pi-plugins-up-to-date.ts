@@ -37,13 +37,18 @@ import {
   lineOfARefreshThatStopped,
 } from './built-files-of-the-pi-plugins.ts';
 import { decideWhatTheRefreshBuilds, } from './deciding-what-a-refresh-builds.ts';
-import { headOf, } from './reading-the-main-checkout-before-a-refresh.ts';
+import {
+  headOf,
+  headOfCheckoutFromItsGitFiles,
+} from './reading-the-main-checkout-before-a-refresh.ts';
 import { pluginPackagesOfACheckout, } from './reading-the-plugin-packages-of-a-checkout.ts';
 import {
   CLAIM_WAIT_SECONDS,
   claimTheRefresh,
   removeAClaimNobodyHolds,
+  stampIn,
 } from './the-record-and-the-claim-of-a-pi-plugins-refresh.ts';
+import { builtFilesMatchStamps, } from './the-record-of-the-last-refresh-of-the-pi-plugins.ts';
 import {
   refreshWithTheClaimHeld,
   waitForAnotherStartsRefresh,
@@ -148,6 +153,41 @@ export async function bringTheBuiltFilesOfThePiPluginsUpToDate({
 }
 
 /**
+ Says whether the checkout's record already proves every built file current for a commit.
+
+ @param mainCheckout - the checkout whose record and built files are asked about
+
+ @param head - the commit the checkout stands at
+
+ @returns whether the record names that commit and every built file still has the metadata stamp the record wrote
+
+ @example
+ ```ts
+ const current = await recordProvesBuiltFilesCurrent({ mainCheckout: '/repo', head: 'deadbeef', });
+ ```
+ */
+async function recordProvesBuiltFilesCurrent({
+  mainCheckout,
+  head,
+}: {
+  readonly mainCheckout: string;
+  readonly head: string;
+},): Promise<boolean> {
+  /**
+   What the checkout's record says.
+   */
+  const record = await stampIn({ mainCheckout, },);
+  if ((record.stamp === undefined) || (record.stamp.head !== head)) {
+    return false;
+  }
+  return await builtFilesMatchStamps({
+    mainCheckout,
+    ...(record.stamp.stamps === undefined ? {} : { stamps: record.stamp.stamps, }),
+    names: Object.keys(record.stamp.files,),
+  },);
+}
+
+/**
  One refresh as it runs when nothing goes wrong: the reading, the recording, the claiming and the building, in the order a start needs
  them.
 
@@ -180,15 +220,22 @@ async function refreshTheBuiltFiles({
   readonly claimWaitMilliseconds: number;
 },): Promise<PiPluginsRefresh> {
   /**
-   Every plugin that owes a build, the lines naming the manifests no reader could read, and whether the folder of packages was there at
-   all.
+   The checkout's commit read from its Git files, which costs no Git process.
    */
-  const {
-    plugins,
-    lines: unreadable,
-    folderIsThere,
-    workspacePackages,
-  } = await pluginPackagesOfACheckout({ mainCheckout, },);
+  const cheapHead = await headOfCheckoutFromItsGitFiles({ mainCheckout, },);
+  if ((cheapHead.head !== undefined)
+    && (await recordProvesBuiltFilesCurrent({
+      mainCheckout,
+      head: cheapHead.head,
+    },))) {
+    return {
+      lines: [],
+      rebuilt: [],
+      failed: [],
+      current: true,
+      head: cheapHead.head,
+    };
+  }
   /**
    The commit the checkout stands at, without which no refresh knows what it would bring the files to.
    */
@@ -199,6 +246,29 @@ async function refreshTheBuiltFiles({
     run,
     mainCheckout,
   },);
+  if ((head !== undefined)
+    && (await recordProvesBuiltFilesCurrent({
+      mainCheckout,
+      head,
+    },))) {
+    return {
+      lines: [],
+      rebuilt: [],
+      failed: [],
+      current: true,
+      head,
+    };
+  }
+  /**
+   Every plugin that owes a build, the lines naming the manifests no reader could read, and whether the folder of packages was there at
+   all.
+   */
+  const {
+    plugins,
+    lines: unreadable,
+    folderIsThere,
+    workspacePackages,
+  } = await pluginPackagesOfACheckout({ mainCheckout, },);
   if (!folderIsThere) {
     // A checkout of another shape owes no built file, so there is nothing to claim, build or record, and a start says nothing: a line
     // per start about plugins a checkout never had is one a reader learns to skip. The commit is still read, so the command a person
