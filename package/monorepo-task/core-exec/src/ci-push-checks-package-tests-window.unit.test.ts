@@ -224,6 +224,8 @@ await describe({
               .join('\n',);
             expect(end,).toBeGreaterThan(0,);
             expect(job,).toContain(`if: \${{ steps.needs.outputs.toolchain != '' }}`,);
+            expect(job,).toContain(`if: \${{ steps.needs.outputs.scanner == 'yes' }}`,);
+            expect(job,).toContain('run: node package/monorepo-task/core-exec/src/forbidden-strings-cli-install.ts',);
             expect(job,).toContain(`if: \${{ !cancelled() && steps.package-tests.outcome == 'failure' }}`,);
             expect(job,).toContain('path: target/window-test-evidence/',);
           },

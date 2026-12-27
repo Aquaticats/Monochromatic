@@ -2001,6 +2001,7 @@ await describe({
                   'user-manager',
                   'user-namespaces',
                   'system-node',
+                  'scanner',
                   'tool:sops',
                   'tool:dprint',
                   'rust:rustfmt',
@@ -2031,6 +2032,7 @@ await describe({
               userManager: true,
               userNamespaces: true,
               systemNode: true,
+              scanner: true,
               tools: [
                 'age',
                 'dprint',
@@ -2047,6 +2049,7 @@ await describe({
               userManager: false,
               userNamespaces: false,
               systemNode: false,
+              scanner: false,
               tools: [],
               rustToolchain: false,
               rustComponents: [],

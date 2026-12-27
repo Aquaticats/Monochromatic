@@ -317,7 +317,7 @@ The part of the program that starts `sudo` cannot be used without that sentence.
   That happens once the owner is satisfied with using this.
 - SSH keys that count only for certain computers.
 - Stand-ins that count inside containers.
-  See "Containers started from a terminal with stand-ins".
+  [The page about it](../planning/stand-ins-inside-containers.md) has the best way found so far.
 
 ## What it does not protect against
 

@@ -7,6 +7,7 @@
  - `user-manager`: a lingering systemd user manager for the job's account
  - `user-namespaces`: unprivileged user namespaces, which Ubuntu's AppArmor setting restricts
  - `system-node`: the job's Node linked into `/usr/bin`, for programs started under a `PATH` of the system folders alone
+ - `scanner`: the released `forbidden-strings` scanner installed on `PATH` for the package's tests
  - `tool:<name>`: a tool `.github/actions/repo-tools-setup` installs
  - `rust`: the locked Rust toolchain
  - `rust:<component>`: that toolchain with the component added
@@ -47,10 +48,10 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     needs: [
       'tool:dprint',
       'rust:rustfmt',
-      'task://package/forbidden-strings/cli:build',
+      'scanner',
       'task://package/terminal-recording/recorder:build',
     ],
-    reason: 'its tests format with dprint and the locked rustfmt, run the built scanner, and judge the built command of terminal-recorder',
+    reason: 'its tests format with dprint and the locked rustfmt, drive the released scanner, and judge the built command of terminal-recorder',
   },
   {
     folder: 'package/music-player/desktop-e2e',

@@ -2637,7 +2637,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        "//package/forbidden-strings/cli:build",
     ],
     workdir=".",
     environment="workspace",
@@ -3058,7 +3057,7 @@ adhoc_tool(
 )
 
 # task //package/monorepo-task/core-exec:test:ci-scan
-# Workspace: runs after a build task whose outputs it reads in the checkout
+# Workspace: package declares this task runs in the workspace
 adhoc_tool(
     name="_test.ci-scan_step_0",
     runnable="//:node",
@@ -3066,7 +3065,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        "//package/forbidden-strings/cli:build",
     ],
     workdir=".",
     environment="workspace",

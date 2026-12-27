@@ -68,12 +68,10 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   then start one script for everything that needs it.
 - **`podman-lean`** `0.1.0-alpha.2` runs each hour by its own user timer,
   enabled 2026-12-24 at 20:05.
-  **`cargo-shadow`** `0.1.5-alpha.68` is installed,
+  **`cargo-shadow`** `0.1.5-alpha.69` is installed since 2026-12-26 23:14,
   without its Podman part and with the working `cargo fetch` of issue 7213.
   Issues 7277 and 7213 close when both have been seen in use.
-  On `main` since then:
-  a refusal counts only its findings (task 279).
-  It goes out with the next release.
+  A refusal counts only its findings (task 279).
   One of its fault tests turned `main` red in about one push of three until 2026-12-26 18:04 (task 299):
   the kernel can empty the scope before the stop first looks,
   so the fault the test plants in the inspection was not always reached.
@@ -85,12 +83,12 @@ The append-only log that preceded this page ends at commit `e10b8186bc`;
   on systemd 255 a dollar sign in an argument was doubled,
   which made 144 of its tests fail on a machine set up as GitHub's.
   A test of the namespaced Cargo failed once at GitHub without saying why (task 311):
-  every such failure now prints the program's last lines
-  (`fix/cargo-shadow-a-failed-namespaced-cargo-says-why`,
-  landing by itself,
-  unit `land-pch-6360`),
-  and unit `loop-pch-6360` repeats the test a hundred times on a rented machine.
-  The next release of `cargo-shadow` follows that landing.
+  a hundred repeats on a rented machine set up as GitHub's were green,
+  so the cause is unknown;
+  since 2026-12-26 23:01 (`c45738c797b`) every such failure on `main` prints the program's last lines,
+  and the next red names it.
+  All of this is in `0.1.5-alpha.69`,
+  and words with a dollar sign arrived unchanged in a real run after the install.
 - **`mvm`.**
   `auto` is the combined provider of this computer,
   Beam,
@@ -246,21 +244,33 @@ the others that of 2026-12-25 13:20.
     a mount back by the next Git command and new work there:
     the next unforced removal destroyed that work
     (`fix/git-policy-cli-files-below-an-unmounted-worktree-are-kept`,
-    with the refusal that did not say where moved files are);
-  - the copy on the plain way refuses for ever when a file already stands
-    (`fix/git-policy-cli-the-plain-way-brings-the-ignored-files-too`);
+    with the refusal that did not say where moved files are).
+    Mended,
+    read and joined at 23:19 (`4d34576df4e`):
+    a clone mounted at its slot is read again,
+    and an unmounted one goes on only while its last request is still the unmount of that removal;
+  - the copy on the plain way refuses for ever when a file already stands:
+    mended,
+    read and joined at 23:07 (`e4ef6112623`);
   - two commands at once get a false refusal,
     and files in the bare folder make root refuse without the way out named
     (`fix/git-policy-cli-no-git-beside-an-unmounted-worktree`).
-    Its control of a shell in the bare folder passes without its line on a real pool,
-    so it proves nothing yet;
+    Mended;
+    back at its author since 23:05,
+    because a command beside a removal waited where it was refused at once before,
+    and root's reason was lost.
+    The control of a shell in the bare folder passed without its line,
+    was written again,
+    and runs without its line on a real pool (unit `red-shell-6360`);
   - the wait did not see a root pass started by ZED:
     mended on the join (`fb7d85b2f2b`).
 
   Then:
   the join,
   its whole run and ZFS suite,
-  the linter (two top docs without a file each and one loop of folders are open),
+  the linter (two top docs without a file each and one loop of folders:
+  `refactor/git-policy-cli-no-loop-between-worktree-folders`,
+  since 23:08),
   the same reader on the mends,
   the release,
   and the owner's touch for root's half.
@@ -273,7 +283,10 @@ the others that of 2026-12-25 13:20.
   lets `auto` choose the provider,
   and ends the machines with the suite
   (`feat/zfs-the-add-suite-takes-another-cloud-and-ends-its-machines`).
-  `mvm create --end-with-process` (task 312) ends a machine once its process is gone.
+  `mvm create --end-with-process` (task 312) ends a machine once its process is gone;
+  it lands by itself since 23:29 (unit `land-ends-with-process-6360`).
+  Then the suite's change is merged into the next release's branch,
+  whose one ZFS run on `auto` is the real try of both.
 - **A version with a guard taken out is made only inside a rented machine.**
   On 2026-12-26 from 22:27 to 22:37 a worktree of task 312 held one for a red proof
   and used that `mvm` for real:
@@ -564,7 +577,9 @@ the others that of 2026-12-25 13:20.
   takes 467 s beside the runs,
   and the tools step of a run went from 24 seconds to none.
   Next:
-  `run-commit` in a Windows machine,
+  `run-commit` in a Windows machine
+  (what it needs is looked up on `docs/planning-run-commit-in-a-windows-machine` since 22:57,
+  and the page is read before anybody builds it),
   a kept template for the second run,
   in the order of [the plan][windows-mac-plan] ([evidence][windows-mac-evidence]).
   `auto` knows both computers on `main` since 2026-12-26 18:01 (`7d14c473234`),
@@ -583,11 +598,8 @@ the others that of 2026-12-25 13:20.
   ending 6.4 s.
   `run-commit` in a fresh Linux machine works there
   and is on `main` since 2026-12-26 16:26 (`347c3dcc06b`).
-  The dev tools stand in its Linux base
-  (`feat/mvm-cli-dev-tools-in-the-bases-of-the-mac`,
-  read,
-  257 of 257 test files green;
-  it lands when three oxlint warnings are gone).
+  The dev tools stand in its Linux base,
+  on `main` since 2026-12-26 23:05 (`838a6eaa0ab`).
   Left:
   the base of the Windows for Arm machine without a click.
   Pictures of a Windows for Arm machine are on `main` since 2026-12-26 13:39 (`c453b37ff54`):
