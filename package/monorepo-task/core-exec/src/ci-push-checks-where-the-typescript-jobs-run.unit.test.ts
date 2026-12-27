@@ -195,10 +195,7 @@ await describe({
         expect(namespaceUnmetNeedsOf({
           folders: ['package/mvm/cli',],
           needs: PACKAGE_TEST_RUNNER_NEEDS,
-        },)
-          .map(function needOf(need,) {
-            return need.need;
-          },),).toStrictEqual(['own-control-group',],);
+        },),).toStrictEqual([],);
         for (const [folder, expectedNeed,] of [
           ['package/claude-cpu-cap/daemon', 'hwmon',],
           ['package/pnpm-override/shim-proper-lockfile', 'mount-proc',],
