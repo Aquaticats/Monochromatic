@@ -31,6 +31,8 @@ use crate::words::{
     codec_display_name,
     format_display_name,
 };
+/// Import the channels type for counting.
+use symphonia::core::audio::Channels;
 /// Import the codec parameters enum.
 use symphonia::core::codecs::CodecParameters;
 /// Import the limit type for metadata caps.
@@ -39,6 +41,8 @@ use symphonia::core::common::Limit;
 use symphonia::core::formats::Attachment;
 /// Import the format options type.
 use symphonia::core::formats::FormatOptions;
+/// Import the audio track type.
+use symphonia::core::formats::Track;
 /// Import the audio track type check.
 use symphonia::core::formats::TrackType;
 /// Import the format probe hint.
@@ -92,40 +96,44 @@ pub fn read_facts(
     let mut pictures: Vec<PictureFacts> = Vec::new();
     collect_image_attachments(format.attachments(), &mut pictures);
 
-    let audio_track = tracks.iter().find(|track| {
-        return track.track_type() == Some(TrackType::Audio);
-    });
-    let audio_params = audio_track.and_then(|track| {
-        return match &track.codec_params {
+    let mut audio_track = None;
+    for track in tracks.iter() {
+        if track.track_type() == Some(TrackType::Audio) {
+            audio_track = Some(track);
+            break;
+        }
+    }
+    let audio_params = match audio_track {
+        Some(track) => match &track.codec_params {
             Some(CodecParameters::Audio(params)) => Some(params),
             _ => None,
-        };
-    });
-    let codec_name = audio_params
-        .map(|params| {
-            return codec_display_name(params.codec);
-        })
-        .filter(|name| {
-            return !name.is_empty();
-        });
-    let bit_kind = audio_params.and_then(|params| {
-        return codec_bit_depth_kind(params.codec);
-    });
-    let bits_per_sample = audio_params.and_then(|params| {
-        if bit_kind.is_none() {
-            return None;
+        },
+        None => None,
+    };
+    let codec_name = match audio_params {
+        Some(params) => {
+            let name = codec_display_name(params.codec);
+            if name.is_empty() { None } else { Some(name) }
         }
-        return params.bits_per_sample.or(params.bits_per_coded_sample);
-    });
+        None => None,
+    };
+    let bit_kind = match audio_params {
+        Some(params) => codec_bit_depth_kind(params.codec),
+        None => None,
+    };
+    let bits_per_sample = match (audio_params, bit_kind) {
+        (Some(params), Some(_)) => params.bits_per_sample.or(params.bits_per_coded_sample),
+        _ => None,
+    };
     let float_bits = bit_kind.unwrap_or(false);
-    let sample_rate = audio_params.and_then(|params| {
-        return params.sample_rate;
-    });
-    let channels = audio_params.and_then(|params| {
-        return params.channels.as_ref().map(|c| {
-            return c.count();
-        });
-    });
+    let sample_rate = match audio_params {
+        Some(params) => params.sample_rate,
+        None => None,
+    };
+    let channels = match audio_params {
+        Some(params) => params.channels.as_ref().map(count_channels),
+        None => None,
+    };
     let mut duration_secs = duration_of(media_info.time_base, media_info.duration);
     if duration_secs.is_none()
         && let Some(track) = audio_track
@@ -141,9 +149,7 @@ pub fn read_facts(
 
     let format_name = format_display_name(format_info.short_name, codec_name.as_deref());
     let mut tag_records: Vec<TagRecord> = Vec::new();
-    let audio_id = audio_track.map(|track| {
-        return u64::from(track.id);
-    });
+    let audio_id = audio_track.map(track_id_of);
     let mut metadata = format.metadata();
     loop {
         if let Some(revision) = metadata.current() {
@@ -168,9 +174,7 @@ pub fn read_facts(
     if let Some(group) = chapters.as_ref() {
         collect_chapters(group, &mut chapter_facts);
     }
-    chapter_facts.sort_by(|left, right| {
-        return left.start_secs.total_cmp(&right.start_secs);
-    });
+    chapter_facts.sort_by(compare_chapters);
 
     let mut facts = AudioFileFacts {
         format_name,
@@ -186,6 +190,24 @@ pub fn read_facts(
     };
     finalize_facts(&mut facts);
     return Some(facts);
+}
+
+/// Counts the channels in one channel set.
+fn count_channels(channel_set: &Channels) -> usize {
+    return channel_set.count();
+}
+
+/// Reads one audio track's identifier as a number.
+fn track_id_of(track: &Track) -> u64 {
+    return u64::from(track.id);
+}
+
+/// Orders chapters by their start time.
+fn compare_chapters(
+    left: &crate::chapter_facts::ChapterFacts,
+    right: &crate::chapter_facts::ChapterFacts,
+) -> std::cmp::Ordering {
+    return left.start_secs.total_cmp(&right.start_secs);
 }
 
 /// Adds image attachments as pictures,

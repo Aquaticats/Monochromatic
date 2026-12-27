@@ -15,12 +15,9 @@ use crate::words::raw_value_text;
 /// Import the codec id under test.
 use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
 /// Import the codec id type.
-use symphonia::core::meta::RawTag;
-use symphonia::core::meta::RawTagSubField;
 use symphonia::core::meta::RawValue;
 /// Import the standard tag type.
 use symphonia::core::meta::StandardTag;
-use symphonia::core::meta::Tag;
 
 #[path = "detail_tests.rs"]
 mod detail_tests;

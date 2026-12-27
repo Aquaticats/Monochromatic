@@ -1,5 +1,5 @@
-//! Reads everything a sound file says about itself from its header and gives it as one ordered
-//! list of rows,
+//! Reads everything a sound file says about itself from its header
+//! and gives it as one ordered list of rows,
 //! in the order of D188.
 //!
 //! The package reads the header once,

@@ -60,9 +60,9 @@ pub(crate) enum Part {
     /// A movement total in a movement pair.
     MovementTotal,
     /// A part number in a part pair.
-    PartNumber,
+    PieceNumber,
     /// A part total in a part pair.
-    PartTotal,
+    PieceTotal,
     /// A volume number in a volume pair.
     VolumeNumber,
     /// A volume total in a volume pair.
@@ -75,12 +75,16 @@ pub(crate) enum Part {
     EpisodeNumber,
     /// A TV episode total in an episode pair.
     EpisodeTotal,
-    /// A release or recording date;
-    /// larger ranks are more exact.
-    Date(u8),
-    /// An original date;
-    /// larger ranks are more exact.
-    OriginalDate(u8),
+    /// A release or recording date.
+    Date {
+        /// Larger ranks are more exact.
+        rank: u8,
+    },
+    /// An original date.
+    OriginalDate {
+        /// Larger ranks are more exact.
+        rank: u8,
+    },
 }
 
 /// One standard tag placed in a section with its finished text.

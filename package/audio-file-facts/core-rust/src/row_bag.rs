@@ -122,18 +122,23 @@ impl RowBag {
         &self,
         priority: &[&str],
     ) -> Vec<FactRow> {
-        let mut ordered: Vec<&RowValue> = self.entries.iter().collect();
-        ordered.sort_by_key(|entry| {
-            let rank = priority
-                .iter()
-                .position(|label| {
-                    return *label == entry.label;
-                })
-                .unwrap_or(priority.len());
-            return rank;
-        });
+        let mut priority_map: HashMap<&str, usize> = HashMap::new();
+        let mut priority_index = 0;
+        while priority_index < priority.len() {
+            priority_map.insert(priority[priority_index], priority_index);
+            priority_index += 1;
+        }
+        let mut ranked: Vec<(usize, &RowValue)> = Vec::new();
+        for entry in self.entries.iter() {
+            let rank = match priority_map.get(entry.label.as_str()) {
+                Some(found) => *found,
+                None => priority.len(),
+            };
+            ranked.push((rank, entry));
+        }
+        ranked.sort_by(compare_ranked_rows);
         let mut rows: Vec<FactRow> = Vec::new();
-        for entry in ordered {
+        for (_, entry) in ranked {
             let mut value = entry.values.join("; ");
             if !entry.stands_below {
                 value = value.replace('\n', " ");
@@ -146,4 +151,12 @@ impl RowBag {
         }
         return rows;
     }
+}
+
+/// Orders ranked rows by their priority number.
+fn compare_ranked_rows(
+    left: &(usize, &RowValue),
+    right: &(usize, &RowValue),
+) -> std::cmp::Ordering {
+    return left.0.cmp(&right.0);
 }

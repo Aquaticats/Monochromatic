@@ -124,11 +124,13 @@ fn sound_group(
     app: &KnownByTheApp,
 ) -> FactGroup {
     let mut rows: Vec<FactRow> = Vec::new();
-    let duration_secs = app.duration_secs.or_else(|| {
-        return facts.and_then(|present| {
-            return present.duration_secs;
-        });
-    });
+    let mut duration_secs = app.duration_secs;
+    if duration_secs.is_none() {
+        duration_secs = match facts {
+            Some(present) => present.duration_secs,
+            None => None,
+        };
+    }
     let format_value = match facts {
         Some(present) if !present.format_name.is_empty() => match present.bits_per_sample {
             Some(bits) => format!(
@@ -143,49 +145,44 @@ fn sound_group(
     rows.push(simple_row("Format", &format_value));
     let bit_rate = match (app.size_bytes, duration_secs) {
         (Some(size_bytes), Some(seconds)) => {
-            let picture_bytes: usize = facts
-                .map(|present| {
-                    return present
-                        .pictures
-                        .iter()
-                        .map(|picture| {
-                            return picture.bytes;
-                        })
-                        .sum();
-                })
-                .unwrap_or(0);
+            let mut picture_bytes: usize = 0;
+            if let Some(present) = facts {
+                for picture in present.pictures.iter() {
+                    picture_bytes += picture.bytes;
+                }
+            }
             let audio_bytes = size_bytes.saturating_sub(picture_bytes as u64);
             average_bit_rate(audio_bytes, seconds)
         }
         _ => None,
     };
-    rows.push(simple_row(
-        "Bit rate",
-        &bit_rate.unwrap_or_else(|| {
-            return "Unknown".to_string();
-        }),
-    ));
-    let rate_value = facts
-        .and_then(|present| {
-            return present.sample_rate;
-        })
-        .map(frequency_text)
-        .unwrap_or_else(|| {
-            return "Unknown".to_string();
-        });
+    let bit_rate_text = match bit_rate {
+        Some(text) => text,
+        None => "Unknown".to_string(),
+    };
+    rows.push(simple_row("Bit rate", &bit_rate_text));
+    let sample_rate = match facts {
+        Some(present) => present.sample_rate,
+        None => None,
+    };
+    let rate_value = match sample_rate {
+        Some(rate) => frequency_text(rate),
+        None => "Unknown".to_string(),
+    };
     rows.push(simple_row("Sample rate", &rate_value));
-    let channels_value = facts
-        .and_then(|present| {
-            return present.channels;
-        })
-        .map(channels_text)
-        .unwrap_or_else(|| {
-            return "Unknown".to_string();
-        });
+    let channel_count = match facts {
+        Some(present) => present.channels,
+        None => None,
+    };
+    let channels_value = match channel_count {
+        Some(count) => channels_text(count),
+        None => "Unknown".to_string(),
+    };
     rows.push(simple_row("Channels", &channels_value));
-    let duration_value = duration_secs.map(format_time).unwrap_or_else(|| {
-        return "Unknown".to_string();
-    });
+    let duration_value = match duration_secs {
+        Some(seconds) => format_time(seconds),
+        None => "Unknown".to_string(),
+    };
     rows.push(simple_row("Duration", &duration_value));
     rows.push(simple_row("True peak", &app.true_peak));
     rows.push(simple_row("Playback level", &app.playback_level));
@@ -202,9 +199,10 @@ fn file_group(
     file_rows: &[FactRow],
 ) -> FactGroup {
     let mut rows: Vec<FactRow> = Vec::new();
-    let size_value = app.size_bytes.map(human_size).unwrap_or_else(|| {
-        return "Unknown".to_string();
-    });
+    let size_value = match app.size_bytes {
+        Some(bytes) => human_size(bytes),
+        None => "Unknown".to_string(),
+    };
     rows.push(simple_row("File size", &size_value));
     rows.push(simple_row(
         "Modified",
