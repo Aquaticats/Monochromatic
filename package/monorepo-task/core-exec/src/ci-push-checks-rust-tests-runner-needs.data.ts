@@ -141,6 +141,11 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its disk work test counts one plain question of the program under strace',
   },
   {
+    folder: 'package/git-policy/cli.container-tests',
+    needs: ['apt:strace',],
+    reason: 'its wrapper speed test counts a Git command through the wrapper and through real Git under strace',
+  },
+  {
     folder: 'package/fy/cli-rust',
     needs: [
       'crates:package/fs-id/core-rust',
