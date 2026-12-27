@@ -48,11 +48,6 @@ measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/kee
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
 
-- `feat/package-test-kinds-a-rust-test-declares-the-files-it-reads-elsewhere`:
-  a Rust test declares the files it reads in other packages;
-  86 test files had such reads that nothing named.
-  Under check in run 52159199050,
-  then to be landed.
 - `ci/codeql-reads-the-git-wrapper-without-losing-its-machine`
   (`ci-codeql-git-policy`):
   CodeQL reads the Git wrapper too.
