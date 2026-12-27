@@ -79,7 +79,11 @@ and refuses `$d`,
 `$env:TEMP`,
 `$(...)`,
 `(...)` and `@(...)` targets as computed.
-A parameter the reader does not know leaves that whole command alone.
+A parameter the reader does not know leaves that whole command alone,
+and so does a target on a drive without files:
+`Remove-Item Env:$name` takes a variable away,
+and `Function:`,
+`Variable:` and `Alias:` are the others.
 A deletion command fed by a pipeline reports `another-program-supplies-the-paths`.
 A PowerShell here-string counts as a here-document for the script file guard,
 while a here-string inside a comment or an ordinary string does not.

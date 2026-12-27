@@ -15,6 +15,7 @@ import {
   type DeletionTarget,
   NO_DELETION_PROGRAM,
 } from './deletion-programs.ts';
+import { isOnADriveWithoutFiles, } from './powershell-drives-without-files.ts';
 import type { ScriptCommandWord, } from './script-command-words.ts';
 
 //region Constants
@@ -517,7 +518,11 @@ function powerShellDeletionTargetsOf({
     }
     return {
       known: true,
-      targets,
+      targets: (program.kind === 'remove-item')
+        ? targets.filter(function canBeAFile(target,): boolean {
+          return !isOnADriveWithoutFiles(simpleUnquotedText(target.value,),);
+        },)
+        : targets,
     };
   })();
 }

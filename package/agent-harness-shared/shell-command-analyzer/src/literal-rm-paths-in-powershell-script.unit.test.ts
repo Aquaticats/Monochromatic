@@ -43,6 +43,8 @@ const POWERSHELL_COMPUTED_DELETIONS: readonly { readonly source: string; readonl
   { source: 'Remove-Item /\n', word: '/', },
   { source: 'if ($ok) { Remove-Item -Recurse $d }\n', word: '$d', },
   { source: 'rm -rf $d\n', word: '$d', },
+  { source: 'Remove-Item "$drive:$name"\n', word: '"$drive:$name"', },
+  { source: 'Remove-Item "C:/env:$name"\n', word: '"C:/env:$name"', },
 ];
 
 /**
@@ -58,6 +60,10 @@ const POWERSHELL_LITERAL_DELETIONS: readonly string[] = [
   "<#\nRemove-Item $d\n#>\n",
   'Remove-Item -Filter $pattern /fixture/homedir/temp/agent/scratch\n',
   "$script = @'\nrm -rf $d\n'@\n",
+  'Remove-Item -Path "Function:$name" -ErrorAction SilentlyContinue\n',
+  'Remove-Item Env:$name\n',
+  "Remove-Item 'Variable:one'\n",
+  'ri alias:$name\n',
 ];
 
 //endregion Fixtures
