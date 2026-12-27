@@ -26,7 +26,7 @@ use std::time::Instant;
 use crate::Identity;
 use crate::MediaControlsThread;
 use crate::NowPlaying;
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// The variable that says a process is such a child.
 const ROLE: &str = "MEDIA_CONTROLS_TEST_CHILD";

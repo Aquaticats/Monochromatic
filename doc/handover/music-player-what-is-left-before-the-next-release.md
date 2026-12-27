@@ -84,14 +84,18 @@ and 4 lost their mend in a later change.
   (D184,
   `a84bb32c485`).
   The package that starts and watches programs is left to the Git tool's session (7329).
+- The helpers those tests wait with are one package for tests,
+  `package/waiting-in-tests/core-rust`
+  (`8c1b140453a`).
 - Being worked on (**Written by Claude**):
-  the run on Windows and the Mac tests only the app,
-  so the changed Windows and Mac tests of those packages are on `main` and have run on neither system.
-  `ci/music-player-tests-on-windows-and-mac-the-packages-of-the-app-too` lets that run test the packages too;
-  its first green run proves them.
-- Being worked on (**Written by Claude**):
-  the helpers those tests wait with move from their copies into one package for tests,
-  on `refactor/waiting-in-tests-one-package-for-the-waits-of-rust-tests`.
+  `ci/music-player-tests-on-windows-and-mac-the-packages-of-the-app-too` lets the run on Windows and the Mac
+  test the packages the app is built from as well.
+  All eighteen pass on Windows.
+  On the Mac one fails:
+  on a FAT drive a song does not come back from the trash (`package/trash-and-put-back`);
+  it stays in the trash,
+  and its cause is being looked for.
+  The branch also mends an answer of `package/debounced-folder-watch` that the player does not use.
 - Being worked on:
   File details shows every tag and every fact of a song
   ([D188](../../package/music-player/design/decisions.md)).
@@ -114,6 +118,65 @@ and 4 lost their mend in a later change.
 - When both are on `main`:
   release 0.2.1-alpha.4,
   then the owner's phone and computer (D187).
+- After 0.2.1-alpha.4:
+  a file Symphonia refuses without good reason goes to the installed FFmpeg
+  ([D190](../../package/music-player/design/decisions.md)),
+  on `feat/music-player-desktop-app-installed-ffmpeg-reads-what-symphonia-wrongly-refuses`.
+  Beside it a search for further proven cases,
+  on `docs/planning-which-files-symphonia-refuses-and-ffmpeg-reads`:
+  the search itself is done,
+  and the cause of the wrong sound of 32-bit FLAC files is being proven with a small fix.
+  What Android,
+  and a computer without FFmpeg,
+  do with a 32-bit FLAC file is decided when the size of that fix is known.
+- After 0.2.1-alpha.4:
+  an Ogg file joined from several streams plays only its first one,
+  because the desktop player takes Symphonia's `ResetRequired` for the end of the song
+  (`package/music-player/desktop-app/src/decode.rs` and `opus.rs`).
+  Find what Android does,
+  then play such a file to its end.
+  Both apps list WebM and Matroska files from then on,
+  on `feat/music-player-both-apps-list-webm-and-matroska-files`.
+- The owner opens issues at Symphonia
+  (2026-12-26:
+  "I'm still going to open issues on Symphonia,
+  with public repro repos.
+  They only banned direct AI text and full PRs.")
+  and writes their text.
+  Ready since 2026-12-26:
+  two public reproduction repositories,
+  the facts and the small fixes that were tried,
+  all on or beside
+  [the page](../troubleshooting/symphonia-refuses-matroska-files-without-muxing-app-or-edition-uid.md).
+  Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
+  [Issue 7330](https://github.com/Aquaticats/Monochromatic/issues/7330) reminds the owner to post;
+  the 32-bit FLAC report is added there when its cause is proven.
+- After 0.2.1-alpha.4:
+  UniFFI comes from its makers again and no longer from a copy of our own.
+  The owner on 2026-12-26:
+  "We don't need our own copy of uniffi since upstream merged our pr,
+  right?"
+  The copy's only commit is [upstream's pull request 3130](https://github.com/mozilla/uniffi-rs/pull/3130),
+  merged on 2026-12-21.
+  No release holds it yet,
+  so the three pins in `rust-catalog.toml` go to a commit of upstream's `main`
+  (**Written by Claude**).
+  Being worked on,
+  on `fix/uniffi-kotlin-jni-a-closed-object-refuses-calls-instead-of-reading-freed-memory`.
+  With upstream's commit of 2026-12-23 six tests of the Android search fail (2026-12-26);
+  with the commit before it,
+  where our own change was merged,
+  they pass,
+  so the branch pins that one.
+  Why the later one breaks the search is being looked for.
+- On the same branch:
+  in the Kotlin code UniFFI generates,
+  a method called on a closed object reads freed memory instead of failing,
+  also in upstream's newest code.
+  A test for the new File details dialog found it on 2026-12-26.
+  The app keeps itself from such a call.
+  A patch and a text for upstream are prepared;
+  nothing is sent before the owner has read the text.
 - With the CI session:
   the checks of the Android app at GitHub
   ([what was measured](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).

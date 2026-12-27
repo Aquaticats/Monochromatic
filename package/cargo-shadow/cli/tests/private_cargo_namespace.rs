@@ -616,8 +616,86 @@ fn wait_for_journal_unlink(
 /// for a failure message.
 fn tail_of(text: &str) -> String {
     let lines: Vec<&str> = text.lines().collect();
-    let start: usize = lines.len().saturating_sub(20);
+    let start: usize = lines.len().saturating_sub(LOG_TAIL_LINES);
     return lines[start..].join("\n");
+}
+
+/// How many last lines of each stream a failure message carries.
+const LOG_TAIL_LINES: usize = 20;
+
+/// Whether one line of a combined trace log is strace's own trace line rather than the program's words.
+fn is_strace_line(line: &str) -> bool {
+    let trimmed: &str = line.trim();
+    if trimmed.starts_with("strace:") || trimmed.starts_with("--- ") || trimmed.starts_with("+++ ")
+    {
+        return true;
+    }
+    let rest: &str = match trimmed.strip_prefix("[pid ") {
+        Some(after) => match after.find("] ") {
+            Some(end) => &after[end + 2..],
+            None => return true,
+        },
+        None => trimmed,
+    };
+    if rest.starts_with("+++") || rest.starts_with("---") || rest.starts_with("strace:") {
+        return true;
+    }
+    let Some(open) = rest.find('(') else {
+        return false;
+    };
+    let name: &str = &rest[..open];
+    if name.is_empty()
+        || !name.chars().all(|character| {
+            return character.is_ascii_alphanumeric() || character == '_' || character == '.';
+        })
+    {
+        return false;
+    }
+    let Some(close) = rest.rfind(')') else {
+        return false;
+    };
+    let tail: &str = &rest[close + 1..];
+    return tail.contains(" = ")
+        || tail.trim_start().starts_with('=')
+        || rest.contains("<unfinished ...>")
+        || rest.contains(" resumed>");
+}
+
+/// The last lines of a program's standard output and of its standard error without strace's trace lines,
+/// and the folder holding its logs.
+fn logs_of_run(
+    root: &Path,
+    label: &str,
+) -> String {
+    let stdout_path: PathBuf = root.join(format!("{label}-stdout.log"));
+    let stderr_path: PathBuf = if root.join(format!("{label}-trace.log")).exists() {
+        root.join(format!("{label}-trace.log"))
+    } else {
+        root.join(format!("{label}-stderr.log"))
+    };
+    let stdout_text: String = match fs::read_to_string(&stdout_path) {
+        Ok(found) => found,
+        Err(error) => format!("(could not read {}: {error})", stdout_path.display()),
+    };
+    let stderr_text: String = match fs::read_to_string(&stderr_path) {
+        Ok(found) => found,
+        Err(error) => format!("(could not read {}: {error})", stderr_path.display()),
+    };
+    let stderr_lines: Vec<&str> = stderr_text
+        .lines()
+        .filter(|line| return !is_strace_line(line))
+        .collect();
+    let stderr_start: usize = stderr_lines.len().saturating_sub(LOG_TAIL_LINES);
+    let stdout_lines: Vec<&str> = stdout_text.lines().collect();
+    let stdout_start: usize = stdout_lines.len().saturating_sub(LOG_TAIL_LINES);
+    return format!(
+        "logs are in {}\nlast lines of {} standard output:\n{}\nlast lines of {} standard error without strace lines:\n{}",
+        root.display(),
+        label,
+        stdout_lines[stdout_start..].join("\n"),
+        label,
+        stderr_lines[stderr_start..].join("\n"),
+    );
 }
 
 /// Waits for a started command to end within the bound,
@@ -688,8 +766,8 @@ fn an_outside_quick_check_of_the_shared_database_stays_ok_after_a_namespaced_car
     let normal_status: ExitStatus = wait_finished(&mut normal_child, "the normal namespaced Cargo");
     assert!(
         normal_status.success(),
-        "the normal namespaced Cargo failed with {normal_status:?}; logs are in {}",
-        normal.root.display(),
+        "the normal namespaced Cargo failed with {normal_status:?}; {}",
+        logs_of_run(&normal.root, "runs"),
     );
     assert_quick_check_ok(&normal_database);
     let normal_after: Vec<u8> =
@@ -734,8 +812,8 @@ fn a_plain_build_folder_under_the_cargo_home_receives_build_output_and_keeps_the
     let status: ExitStatus = wait_finished(&mut child, "the plain-folder namespaced build");
     assert!(
         status.success(),
-        "the namespaced build with a plain build folder failed with {status:?}; logs are in {}",
-        world.root.display(),
+        "the namespaced build with a plain build folder failed with {status:?}; {}",
+        logs_of_run(&world.root, "plain-build"),
     );
     assert!(
         folder_holds_regular_file(&world.shared_home.join("build")),
@@ -778,8 +856,8 @@ fn a_mounted_registry_and_build_below_the_cargo_home_keep_build_output_shared_an
         let status: ExitStatus = wait_finished(&mut child, "the mounted-layout namespaced build");
         assert!(
             status.success(),
-            "the namespaced build with mounted registry and build failed with {status:?}; logs are in {}",
-            world.root.display(),
+            "the namespaced build with mounted registry and build failed with {status:?}; {}",
+            logs_of_run(&world.root, "mounted-build"),
         );
         assert!(
             folder_holds_regular_file(&world.host_build),
@@ -881,8 +959,8 @@ fn main() {
     let status: ExitStatus = wait_finished(&mut child, "the detached-source namespaced build");
     assert!(
         status.success(),
-        "the detached-source build failed with {status:?}; logs are in {}",
-        world.root.display(),
+        "the detached-source build failed with {status:?}; {}",
+        logs_of_run(&world.root, "detached-source"),
     );
     assert_eq!(
         entries(shared),
@@ -935,8 +1013,8 @@ fn top_level_links_and_special_entries_do_not_stop_a_build() {
     let status: ExitStatus = wait_finished(&mut child, "the special-entries namespaced run");
     assert!(
         status.success(),
-        "a top-level link, FIFO or socket stopped the namespaced run with {status:?}; logs are in {}",
-        world.root.display(),
+        "a top-level link, FIFO or socket stopped the namespaced run with {status:?}; {}",
+        logs_of_run(&world.root, "special-entries"),
     );
     assert_eq!(
         entries(shared),
@@ -992,8 +1070,8 @@ fn main() {
     let status: ExitStatus = wait_finished(&mut child, "the copy-on-write namespaced build");
     assert!(
         status.success(),
-        "the copy-on-write build failed with {status:?}; logs are in {}",
-        world.root.display(),
+        "the copy-on-write build failed with {status:?}; {}",
+        logs_of_run(&world.root, "copy-on-write"),
     );
     assert_eq!(
         entries(&shared.join("registry")),
@@ -1046,8 +1124,8 @@ fn main() {
     let status: ExitStatus = wait_finished(&mut child, "the private-top-file namespaced build");
     assert!(
         status.success(),
-        "the private-top-file build failed with {status:?}; logs are in {}",
-        world.root.display(),
+        "the private-top-file build failed with {status:?}; {}",
+        logs_of_run(&world.root, "private-top-file"),
     );
     assert_eq!(
         fs::read_to_string(shared.join("top-file")).expect("read shared top file"),
@@ -1075,8 +1153,8 @@ fn a_missing_configured_build_folder_under_the_cargo_home_receives_shared_build_
     let status: ExitStatus = wait_finished(&mut child, "the missing-build namespaced build");
     assert!(
         status.success(),
-        "the missing-build namespaced build failed with {status:?}; logs are in {}",
-        world.root.display(),
+        "the missing-build namespaced build failed with {status:?}; {}",
+        logs_of_run(&world.root, "missing-build"),
     );
     assert!(
         folder_holds_regular_file(&build_folder),
@@ -1114,8 +1192,8 @@ fn a_missing_custom_build_folder_named_through_a_symlinked_cargo_home_receives_s
     let status: ExitStatus = wait_finished(&mut child, "the linked-home namespaced build");
     assert!(
         status.success(),
-        "the linked-home build failed with {status:?}; logs are in {}",
-        world.root.display(),
+        "the linked-home build failed with {status:?}; {}",
+        logs_of_run(&world.root, "linked-home-build"),
     );
     assert!(
         folder_holds_regular_file(&world.shared_home.join("custom-build")),
@@ -1179,5 +1257,63 @@ fn a_state_folder_holding_an_overlay_option_delimiter_is_refused_with_a_clear_me
             && stderr.contains("overlay mount option")
             && stderr.contains("`:`"),
         "the refusal does not name the state folder and the overlay delimiter: {stderr}"
+    );
+}
+
+#[test]
+fn a_failure_that_names_the_log_folder_prints_the_program_last_lines_without_strace_lines() {
+    programs_or_skip();
+    let world: World = World::new();
+    let bad_state: PathBuf = world.root.join("st:colon");
+    let (mut command, _trace) = world.traced_command("logs-on-failure");
+    command.env(PRIVATE_STATE_VARIABLE, &bad_state);
+    let mut child: Child = command.spawn().expect("start the failing traced run");
+    let status: ExitStatus = wait_finished(&mut child, "the traced failure");
+    assert!(!status.success(), "a colon state folder was accepted");
+    let printed: String = logs_of_run(&world.root, "logs-on-failure");
+    assert!(
+        printed.contains(&format!("logs are in {}", world.root.display())),
+        "the failure does not name the log folder: {printed}"
+    );
+    assert!(
+        printed.contains("private Cargo state folder") && printed.contains("`:`"),
+        "the shadow's own words were lost among the trace lines: {printed}"
+    );
+    assert!(
+        !printed.contains("unlink(") && !printed.contains("[pid "),
+        "trace lines reached the printed failure: {printed}"
+    );
+}
+
+#[test]
+fn a_failed_program_is_printed_with_the_last_lines_of_both_its_streams() {
+    programs_or_skip();
+    let failing: World = World::new();
+    fs::write(
+        failing.workspace.join("src").join("main.rs"),
+        "fn main() {\n    for line in 1..=30 { println!(\"stdout-line-{line}\"); }\n    for line in 1..=30 { eprintln!(\"stderr-line-{line}\"); }\n    std::process::exit(1);\n}\n",
+    )
+    .expect("write a failing program");
+    let mut command: Command = failing.command(
+        "failing-program",
+        &["run", "--offline"],
+        &failing.default_build_dir,
+        false,
+    );
+    let mut child: Child = command.spawn().expect("start the failing program");
+    let status: ExitStatus = wait_finished(&mut child, "the failing program run");
+    assert!(
+        !status.success(),
+        "the fixture program ended successfully: {}",
+        logs_of_run(&failing.root, "failing-program")
+    );
+    let printed: String = logs_of_run(&failing.root, "failing-program");
+    assert!(
+        printed.contains("stdout-line-30") && !printed.contains("stdout-line-1\n"),
+        "the last lines of standard output were not printed: {printed}"
+    );
+    assert!(
+        printed.contains("stderr-line-30") && !printed.contains("stderr-line-1\n"),
+        "the last lines of standard error were not printed: {printed}"
     );
 }

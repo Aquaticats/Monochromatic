@@ -49,11 +49,17 @@ export const HYPERV_BASE_FILE_SUFFIX = '.vhdx';
 export const HYPERV_BASE_MAKING_FILE = 'making.json';
 
 /**
- Days a base may stand before a call renews it, the owner's decision recorded
- in `doc/planning/mvm-on-the-windows-computer-and-the-mac.md`: a create renews
- one older than 30 days.
+ Days a Windows base may stand before a call renews it, the owner's decision
+ recorded in `doc/planning/mvm-on-the-windows-computer-and-the-mac.md`: a create
+ renews one older than 30 days.
  */
 export const HYPERV_BASE_MAX_AGE_DAYS = 30;
+
+/**
+ Hours a Linux base may stand before a run makes it anew, the owner's decision
+ of 2026-12-23: stored images are made anew after a day so they never get stale.
+ */
+export const HYPERV_BASE_LIFETIME_HOURS = 24;
 
 /**
  Milliseconds in one day.
@@ -90,6 +96,14 @@ export type HyperVBaseRecord = {
   readonly madeAt: string;
   readonly sha256: string;
   readonly size: number;
+  /**
+   Recipe digest of the dev tools baked in, absent on a plain base.
+   */
+  readonly digest?: string;
+  /**
+   Digest of the Ubuntu cloud image a plain base was made from, when known.
+   */
+  readonly sourceDigest?: string;
 };
 
 /**
@@ -250,15 +264,23 @@ export function makingPathOf(folder: string,): string {
 
  @param madeAt - moment the base is made
 
+ @param digest - recipe digest the dev tools carry, absent on a plain base
+
  @returns file name
 
  @example
  ```ts
- baseFileNameAt(new Date('2026-01-02T03:04:05.000Z'));
+ baseFileNameAt({ madeAt: new Date('2026-01-02T03:04:05.000Z') });
  // 'ubuntu-24.04-amd64-20260102T030405Z.vhdx'
  ```
  */
-export function baseFileNameAt(madeAt: Date,): string {
+export function baseFileNameAt({
+  digest,
+  madeAt,
+}: {
+  readonly madeAt: Date;
+  readonly digest?: string;
+},): string {
   /**
    ISO 8601 text of the moment.
    */
@@ -285,7 +307,23 @@ export function baseFileNameAt(madeAt: Date,): string {
     ':',
     '',
     );
-  return `${HYPERV_BASE_FILE_PREFIX}-${day}T${clock}Z${HYPERV_BASE_FILE_SUFFIX}`;
+  /**
+   Digest part of the name, empty on a plain base.
+   */
+  /**
+   Characters of a recipe digest the base file name keeps.
+   */
+  const DIGEST_NAME_LENGTH = 12;
+  /**
+   Digest part of the name, empty on a plain base.
+   */
+  const digestPart = ((digest === undefined) || (digest === ''))
+    ? ''
+    : `-${digest.slice(
+      0,
+      DIGEST_NAME_LENGTH,
+    )}`;
+  return `${HYPERV_BASE_FILE_PREFIX}-${day}T${clock}Z${digestPart}${HYPERV_BASE_FILE_SUFFIX}`;
 }
 
 //endregion Paths
@@ -335,11 +373,33 @@ export function parseHyperVBaseRecord(text: string,): HyperVBaseRecord | typeof 
     || (!Number.isInteger(parsed.size,))
     || (parsed.size === 0))
     return NOT_HYPERV_BASE_RECORD;
+  if (('digest' in parsed) && ((typeof parsed.digest) !== 'string'))
+    return NOT_HYPERV_BASE_RECORD;
+  if (('sourceDigest' in parsed) && ((typeof parsed.sourceDigest) !== 'string'))
+    return NOT_HYPERV_BASE_RECORD;
+  /**
+   Recipe digest the record names, when it is non-empty text.
+   */
+  const digest = (('digest' in parsed)
+    && ((typeof parsed.digest) === 'string')
+    && (parsed.digest !== ''))
+    ? parsed.digest
+    : undefined;
+  /**
+   Cloud image digest the record names, when it is non-empty text.
+   */
+  const sourceDigest = (('sourceDigest' in parsed)
+    && ((typeof parsed.sourceDigest) === 'string')
+    && (parsed.sourceDigest !== ''))
+    ? parsed.sourceDigest
+    : undefined;
   return {
     fileName: parsed.fileName,
     madeAt: parsed.madeAt,
     sha256: parsed.sha256,
     size: parsed.size,
+    ...((digest === undefined) ? {} : { digest, }),
+    ...((sourceDigest === undefined) ? {} : { sourceDigest, }),
   };
 }
 

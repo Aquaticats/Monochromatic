@@ -12,6 +12,10 @@ description = "Watches a folder and reports a burst of changes as one: the paths
 name = "monochromatic_debounced_folder_watch"
 path = "src/lib.rs"
 
+[dev-dependencies]
+# The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
+
 [dependencies]
 # The raw watcher of each system (inotify on Linux, FSEvents on macOS, ReadDirectoryChangesW on Windows), taken as the
 # `notify` crate this one re-exports. Events are filtered by kind and debounced by this crate itself.

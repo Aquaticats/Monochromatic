@@ -47,6 +47,7 @@ import {
   type ProgramRunner as ProgramRunnerShape,
 } from './forbidden-strings-cli-install-seams.ts';
 import {
+  downloadAnswerOrFail,
   downloadOrFail,
   fail,
   newestRelease,
@@ -201,10 +202,15 @@ export async function installScanner({
   /**
    What the first download answered for the version this checkout names.
    */
-  const first = await download(archiveUrlOf({
+  const first = await downloadAnswerOrFail({
+    download,
+    url: archiveUrlOf({
+      repository,
+      release: named,
+    },),
+    archive: named.archive,
     repository,
-    release: named,
-  },),);
+  },);
   if ((first.status !== NOT_FOUND_STATUS) && (first.status !== OK_STATUS)) {
     fail(`Downloading ${named.archive} from ${repository} returned HTTP ${String(first.status,)}.`,);
   }

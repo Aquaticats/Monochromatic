@@ -21,13 +21,6 @@ use crate::generated::{
     Settings as WindowSettings,
     Theme,
 };
-/// The readings of one second.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { type Moment } from './monitor.ts';
-/// ```
-use crate::monitor::Moment;
 /// The font of the numbers beside a graph.
 ///
 /// In TS you'd write (pseudocode):
@@ -42,6 +35,13 @@ use crate::scale_font::monospace_font;
 /// import { type SettingsFile } from './settings_file.ts';
 /// ```
 use crate::settings_file::SettingsFile;
+/// The readings of one second.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Moment } from './what_was_read.ts';
+/// ```
+use crate::what_was_read::Moment;
 /// The answers for each second.
 ///
 /// In TS you'd write (pseudocode):
@@ -131,6 +131,14 @@ use std::rc::Rc;
 use std::sync::mpsc::Receiver;
 
 /// What:
+///     Lets the window ask for everything it draws once more.
+///     `wrapping_add` starts over after two billion seconds instead of stopping the program.
+fn draw_anew(window: &App) {
+    let readings: Readings = window.global::<Readings>();
+    readings.set_second(readings.get_second().wrapping_add(1));
+}
+
+/// What:
 ///     Makes the window and connects it.
 ///     It takes the readings out of `moments` each time `take-readings` is called.
 ///     The answer is the window and what it works with,
@@ -156,9 +164,23 @@ pub fn open_window(
     listen(&app, &shared);
     listen_to_settings(&app, &shared);
     show_settings(&app, &shared);
+    let state_to_freeze: Shared = Rc::clone(&shared);
+    let window_to_freeze = app.as_weak();
+    readings.on_freeze(move |is_frozen| {
+        let Some(window) = window_to_freeze.upgrade() else {
+            return;
+        };
+        state_to_freeze.borrow_mut().monitor.freeze(is_frozen);
+        window.global::<Readings>().set_is_frozen(is_frozen);
+        // A disk that came in the meantime gets its graph now.
+        show_page(&window, &state_to_freeze);
+        draw_anew(&window);
+    });
     let last: Shared = Rc::clone(&shared);
     // A weak handle does not keep the window alive, so closing it really ends it.
     let weak = app.as_weak();
+    // How often the graphs had changed when they were drawn last.
+    let mut drawn: u32 = 0;
     readings.on_take_readings(move || {
         let Some(window) = weak.upgrade() else {
             return;
@@ -176,9 +198,15 @@ pub fn open_window(
             show_page(&window, &shared);
         }
         keep_settings(&window, &shared);
-        let seen: Readings = window.global::<Readings>();
-        // `wrapping_add` starts over after two billion seconds instead of stopping the program.
-        seen.set_second(seen.get_second().wrapping_add(1));
+        let (is_frozen, redraws): (bool, u32) = {
+            let state = shared.borrow();
+            (state.monitor.is_frozen(), state.monitor.redraws())
+        };
+        // A frozen view has nothing new to draw unless a person changed it.
+        if !is_frozen || redraws != drawn {
+            drawn = redraws;
+            draw_anew(&window);
+        }
     });
     return Ok((app, last));
 }

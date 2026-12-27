@@ -20,7 +20,6 @@ import { randomBytes, } from 'node:crypto';
 import {
   lstat,
   mkdir,
-  readFile,
   readlink,
   symlink,
   unlink,
@@ -30,6 +29,11 @@ import { join, } from 'node:path';
 import { MS_PER_DAY, } from '@monochromatic-dev/const-core/ts';
 
 import { DATA_DIR, } from '../../config.ts';
+import {
+  ownerProcessIsAlive,
+  readProcessNamespace,
+  readProcessStartId,
+} from '../process-owner.ts';
 
 //region Constants
 
@@ -49,11 +53,6 @@ const LOCK_TOKEN_BYTES = 16;
 const LOCK_ACQUIRE_ATTEMPTS = 3;
 
 /**
- Index of the process start time in the fields after `/proc/<pid>/stat`'s command name.
- */
-const PROC_STAT_STARTTIME_INDEX = 19;
-
-/**
  Number of space-separated fields in a lock link target.
  */
 const OWNER_FIELD_COUNT = 4;
@@ -63,11 +62,6 @@ const OWNER_FIELD_COUNT = 4;
  there so older readers of exactly four fields still read the token.
  */
 const OWNER_NAMESPACE_SEPARATOR = '@ns=';
-
-/**
- Path of this process's process-namespace identity.
- */
-const PROCESS_NAMESPACE_PATH = '/proc/self/ns/pid';
 
 /**
  How long the lock of an owner in another process namespace keeps the next run
@@ -115,120 +109,6 @@ export type RunCommitMachineLock = AsyncDisposable & {
 //region Owner identity
 
 /**
- The process start id from `/proc/<pid>/stat`, when this platform exposes it.
-
- @param pid - process id to read
-
- @returns the start time field, or empty text when it cannot be read
- */
-async function processStartIdOf(pid: number,): Promise<string> {
-  if (process.platform !== 'linux')
-    return '';
-  try {
-    /**
-     The process's stat line.
-     */
-    const stat = await readFile(
-      `/proc/${String(pid,)}/stat`,
-      'utf8',
-    );
-    /**
-     Where the command name's closing parenthesis stands; the command can hold parentheses.
-     */
-    const closeAt = stat.lastIndexOf(')',);
-    if (closeAt === (-1))
-      return '';
-    /**
-     Fields after the command name, starting with state as field 3.
-     */
-    const fields = stat.slice(closeAt + 2,)
-      .trim()
-      .split(' ',);
-    // Field 22 is starttime; field 3 is fields[0], so starttime is fields[19].
-    return fields[PROC_STAT_STARTTIME_INDEX] ?? '';
-  }
-  catch (error: unknown) {
-    // A process that vanished, or a platform without procfs, has no start id here.
-    if (Error.isError(error,) && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return '';
-    return '';
-  }
-}
-
-/**
- This process's process-namespace identity, empty when this platform exposes no
- such identity.
-
- @returns the namespace identity, as `readlink` prints it
- */
-async function processNamespaceId(): Promise<string> {
-  try {
-    return await readlink(PROCESS_NAMESPACE_PATH,);
-  }
-  catch (error: unknown) {
-    // A platform without procfs or a namespace link has no identity to compare.
-    if (!(Error.isError(error,)))
-      throw error;
-    return '';
-  }
-}
-
-/**
- Whether a process id, start id and namespace still name a live owner. An owner
- whose recorded namespace differs from this process's counts as alive, since its
- process id means another process here, or none.
-
- @param namespaceId - owner process namespace, absent or empty for an older lock
-
- @param pid - owner process id
-
- @param startId - owner process start id, empty when it was unavailable
-
- @returns whether the owner is still alive
- */
-async function ownerIsAlive({
-  namespaceId,
-  pid,
-  startId,
-}: {
-  readonly namespaceId?: string;
-  readonly pid: number;
-  readonly startId: string;
-},): Promise<boolean> {
-  if (namespaceId !== undefined) {
-    /**
-     This process's own namespace identity.
-     */
-    const currentNamespace = await processNamespaceId();
-    if ((currentNamespace === '') || (currentNamespace !== namespaceId))
-      return true;
-  }
-  try {
-    process.kill(
-      pid,
-      0,
-    );
-  }
-  catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error)
-      && (error.code === 'ESRCH'))
-      return false;
-    return true;
-  }
-  if (process.platform !== 'linux')
-    return true;
-  /**
-   The live process's own start id.
-   */
-  const liveStartId = await processStartIdOf(pid,);
-  if ((startId !== '') && (liveStartId !== '')
-    && (startId !== liveStartId))
-    return false;
-  return true;
-}
-
-/**
  Whether a lock whose owner lives in another process namespace is older than any
  machine of its run, so the next run may take it over.
 
@@ -245,7 +125,7 @@ async function foreignOwnerLockIsOver({
   readonly namespaceId?: string;
   readonly path: string;
 },): Promise<boolean> {
-  if ((namespaceId === undefined) || (namespaceId === (await processNamespaceId())))
+  if ((namespaceId === undefined) || (namespaceId === (await readProcessNamespace())))
     return false;
   try {
     /**
@@ -383,11 +263,11 @@ export async function acquireRunCommitLock({
   /**
    This process's start id, empty when unavailable.
    */
-  const startId = await processStartIdOf(process.pid,);
+  const startId = await readProcessStartId(process.pid,);
   /**
    This process's namespace identity, empty when unavailable.
    */
-  const namespaceId = await processNamespaceId();
+  const namespaceId = await readProcessNamespace();
   /**
    Owner text the symbolic link points at.
    */
@@ -451,10 +331,10 @@ export async function acquireRunCommitLock({
        Whether the owner still lives, as far as this process can tell.
        */
       // oxlint-disable-next-line no-await-in-loop -- one liveness read per bounded attempt
-      const alive = await ownerIsAlive({
-        ...ownerNamespace,
+      const alive = await ownerProcessIsAlive({
+        ...(owner.namespaceId === undefined ? {} : { processNamespace: owner.namespaceId, }),
         pid: owner.pid,
-        startId: owner.startId,
+        processStart: owner.startId,
       },);
       /**
        Whether the lock outlived whatever its owner in another namespace could still hold.
@@ -532,10 +412,10 @@ export async function isRunCommitLockHeld({
     const owner = parseOwnerText(target,);
     if (owner.kind === 'unknown')
       return true;
-    return await ownerIsAlive({
-      ...(owner.namespaceId === undefined ? {} : { namespaceId: owner.namespaceId, }),
+    return await ownerProcessIsAlive({
+      ...(owner.namespaceId === undefined ? {} : { processNamespace: owner.namespaceId, }),
       pid: owner.pid,
-      startId: owner.startId,
+      processStart: owner.startId,
     },);
   }
   catch (error: unknown) {

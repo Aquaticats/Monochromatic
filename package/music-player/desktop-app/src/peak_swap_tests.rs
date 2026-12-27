@@ -80,7 +80,7 @@ fn wait_cached(
     cache: &CacheHandle,
     path: &Path,
 ) -> bool {
-    let hang = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let hang = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while std::time::Instant::now() < hang {
         if cache.get_path(path).is_some() {
             return true;
@@ -189,7 +189,7 @@ fn async_current_track_measurement_populates_cache_and_returns_gain() {
     // What:     `let status = wait_until_ready(&pending, A_HANG);`. Poll until the worker answers
     //           or the wait counts as a hang.
     // Why:      The worker runs on another thread, so a wait ends only for a hang.
-    let status = wait_until_ready(&pending, crate::time_limits_for_tests::A_HANG);
+    let status = wait_until_ready(&pending, monochromatic_waiting_in_tests::A_HANG);
     // What:     `let result = match status { ... }`. Extract the ready result or fail.
     // Why:      The async measurement must complete and report a gain.
     let result = match status {

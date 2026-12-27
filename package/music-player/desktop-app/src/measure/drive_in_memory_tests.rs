@@ -9,6 +9,7 @@ use super::shared_by_sweeps::{
 use super::*;
 use crate::sweep_report::FileStamp;
 use crate::what_is_heard_goes_first::HeardFirst;
+use monochromatic_waiting_in_tests::wait_until;
 use std::io::{
     Read,
     Seek,
@@ -40,7 +41,7 @@ const PIECES: usize = 20;
 /// Bytes of one piece.
 const PIECE: usize = 1_000;
 /// Longest a test waits for a sweep.
-const PATIENCE: Duration = crate::time_limits_for_tests::A_HANG;
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
 /// How long a reader has to be silent before the test of a file that does not answer counts it as stalled.
 /// It has to be longer than any pause of a reader that does answer.
 /// Sweep threads run at the lowest priority,
@@ -422,28 +423,17 @@ fn a_stamp_on_the_drive_is_counted_so_an_eject_waits_and_no_stamp_starts_after_i
     );
 }
 
-fn until(
-    what: &str,
-    done: impl Fn() -> bool,
-) {
-    let start = std::time::Instant::now();
-    while !done() {
-        assert!(start.elapsed() < PATIENCE, "{what} did not happen");
-        thread::sleep(Duration::from_millis(5));
-    }
-}
-
 #[test]
 fn started_twice_each_file_is_read_once_and_the_newer_sweep_takes_over() {
     let rig = Rig::new(1, PATIENCE);
     rig.memory.hang(0);
     rig.sweep(1, &[0, 1, 2, 3, 4, 5]);
-    until("the first file is in hand", || {
+    wait_until("the first file is in hand", || {
         return !rig.memory.asked().is_empty();
     });
     rig.sweep(2, &[5, 4, 3, 2, 1, 0]);
     rig.memory.release(0);
-    until("every file is reported to the newer sweep", || {
+    wait_until("every file is reported to the newer sweep", || {
         return rig.peaks(2) == [0, 1, 2, 3, 4, 5];
     });
     // Time for a sweep that did not stop to read something again.
@@ -530,7 +520,7 @@ fn a_file_that_does_not_answer_holds_up_only_its_own_reader() {
     let rig = Rig::whose_clock_is(1, STALL_IN_THIS_TEST, clock.clock());
     rig.memory.hang(0);
     rig.sweep(1, &[0, 1, 2, 3]);
-    until("the first file is in hand", || {
+    wait_until("the first file is in hand", || {
         return !rig.memory.asked().is_empty();
     });
     // What:     `clock.advance(STALL_IN_THIS_TEST + 1 ms)` moves the clock past the stall bound once.
@@ -542,7 +532,7 @@ fn a_file_that_does_not_answer_holds_up_only_its_own_reader() {
     // clock.advance(STALL_IN_THIS_TEST + 1);
     // ```
     clock.advance(STALL_IN_THIS_TEST + Duration::from_millis(1));
-    until("the sweep ends without the hung file", || {
+    wait_until("the sweep ends without the hung file", || {
         return rig.ended(1, 4);
     });
     assert_eq!(rig.peaks(1), [1, 2, 3]);
@@ -559,7 +549,7 @@ fn a_file_that_does_not_answer_holds_up_only_its_own_reader() {
         "a file that does not answer is not told as unplayable"
     );
     rig.memory.release(0);
-    until("the late answer counts", || {
+    wait_until("the late answer counts", || {
         return rig.peaks(1) == [0, 1, 2, 3];
     });
 }
@@ -582,14 +572,14 @@ fn a_sweep_ends_when_every_reader_hangs_and_goes_on_through_its_list_when_the_dr
         rig.memory.hang(file);
     }
     rig.sweep(1, &files);
-    until("the sweep ends without the drive", || {
+    wait_until("the sweep ends without the drive", || {
         return rig.ended(1, files.len());
     });
     thread::sleep(PAST_A_PROGRESS_INTERVAL);
     for &file in &files {
         rig.memory.release(file);
     }
-    until("every track gets its turn", || return rig.peaks(1) == files);
+    wait_until("every track gets its turn", || return rig.peaks(1) == files);
     thread::sleep(PAST_A_PROGRESS_INTERVAL);
     assert_eq!(
         rig.memory.asked().len(),
@@ -619,7 +609,7 @@ fn a_file_whose_drive_was_silent_before_the_error_is_not_told_as_broken_and_is_r
     let rig = Rig::new(1, STALL_WHEN_ALL_HANG);
     rig.memory.hang(0);
     rig.sweep(1, &[0]);
-    until("the sweep ends without the drive", || {
+    wait_until("the sweep ends without the drive", || {
         return rig.ended(1, 1);
     });
     rig.memory.break_file(0);
@@ -639,7 +629,7 @@ fn a_file_whose_drive_was_silent_before_the_error_is_not_told_as_broken_and_is_r
     );
     rig.memory.heal(0);
     rig.sweep(2, &[0]);
-    until("the next sweep reads it", || return rig.peaks(2) == [0]);
+    wait_until("the next sweep reads it", || return rig.peaks(2) == [0]);
 }
 
 /// The control of the test with a silent drive:
@@ -649,7 +639,7 @@ fn a_file_whose_error_comes_at_once_is_told_as_broken() {
     let rig = Rig::new(1, PATIENCE);
     rig.memory.break_file(0);
     rig.sweep(1, &[0]);
-    until("the broken file is told", || {
+    wait_until("the broken file is told", || {
         return rig
             .reports
             .lock()
@@ -666,7 +656,7 @@ fn nothing_more_is_asked_for_while_something_is_to_be_heard_and_the_sweep_goes_o
     let rig = Rig::new(1, PATIENCE);
     let files: [usize; 4] = [0, 1, 2, 3];
     rig.sweep(1, &files);
-    until("the sweep reads", || return rig.memory.asked().len() > 2);
+    wait_until("the sweep reads", || return rig.memory.asked().len() > 2);
     let click = rig.heard.raise();
     let at_the_click: usize = rig.memory.asked().len();
     // The clicked track is opened now; far longer than the rest of the sweep would take.
@@ -677,7 +667,7 @@ fn nothing_more_is_asked_for_while_something_is_to_be_heard_and_the_sweep_goes_o
         "{after} foreign pieces were asked for after the click; only the one under way may be"
     );
     drop(click);
-    until("the sweep goes on", || return rig.peaks(1) == files);
+    wait_until("the sweep goes on", || return rig.peaks(1) == files);
     assert_eq!(rig.memory.asked().len(), files.len() * PIECES);
 }
 
@@ -704,7 +694,7 @@ fn a_quit_in_the_middle_of_a_long_song_starts_no_more_reads() {
     let rig = Rig::new(1, PATIENCE);
     rig.memory.hang(0);
     rig.sweep(1, &[0, 1]);
-    until("the long song's first piece is in the kernel", || {
+    wait_until("the long song's first piece is in the kernel", || {
         return !rig.memory.asked().is_empty();
     });
     // What: copy the file numbers asked for so far before raising the quit sign.
@@ -724,7 +714,7 @@ fn a_quit_in_the_middle_of_a_long_song_starts_no_more_reads() {
     // ```
     crate::sweep_gate::SweepGate::shared().close();
     rig.memory.release(0);
-    until("the sweep ends after the quit", || return rig.ended(1, 2));
+    wait_until("the sweep ends after the quit", || return rig.ended(1, 2));
     assert_eq!(
         rig.memory.asked(),
         asked_before_quit,

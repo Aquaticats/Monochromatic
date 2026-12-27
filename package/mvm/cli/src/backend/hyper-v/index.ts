@@ -36,6 +36,8 @@ export {
   HYPERV_BASE_FILE_PREFIX,
   HYPERV_BASE_FILE_SUFFIX,
   HYPERV_BASE_IMAGE_URL_ENV,
+  HYPERV_BASE_LIFETIME_HOURS,
+  baseFileNameAt,
   HYPERV_BASE_MAKING_FILE,
   HYPERV_BASE_MAX_AGE_DAYS,
   NOT_HYPERV_BASE_RECORD,
@@ -47,7 +49,34 @@ export {
   hyperVBaseOf,
 } from './base-image.ts';
 export {
+  bakeHyperVDevToolsBase,
+} from './base-image-bake-on-host.ts';
+export {
+  HYPER_V_BASE_BAKE_HOST_ENV,
+  HYPER_V_BASE_BAKE_START_ENV,
+  HYPER_V_BASE_BAKE_UNIT,
+  startHyperVDevToolsBaseBake,
+} from './base-image-bake-on-host-start.ts';
+export {
+  hyperVBaseBakeNote,
+  hyperVBaseDigestOf,
+  hyperVBaseRecipeOf,
+} from './base-image-dev-tools-recipe.ts';
+export {
+  baseBakeSeedBytes,
+  baseBakeUserData,
+} from './base-image-dev-tools-seed.ts';
+export {
+  bakeMachineCreateScript,
+  bakeMachineStateScript,
+  bakeStatusScript,
+  baseLengthScript,
+  parseBakeWatchAnswer,
+} from './base-image-dev-tools-scripts.ts';
+export {
   hashBaseOnHost,
+  isStaleBase,
+  isStalePlainBase,
   markReadOnlyOnHost,
 } from './base-image-host.ts';
 export {

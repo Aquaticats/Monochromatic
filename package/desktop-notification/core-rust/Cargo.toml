@@ -21,6 +21,10 @@ shadow_unrelated = "deny"
 # The private bus and the recording notification service, for an app's own tests.
 recording-server = []
 
+[dev-dependencies]
+# The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
+
 [dependencies]
 tracing = { workspace = true }
 

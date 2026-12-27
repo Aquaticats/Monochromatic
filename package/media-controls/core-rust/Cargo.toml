@@ -23,6 +23,10 @@ shadow_unrelated = "deny"
 name = "monochromatic_media_controls"
 path = "src/lib.rs"
 
+[dev-dependencies]
+# The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
+monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
+
 [dependencies]
 # MPRIS on Linux, the System Media Transport Controls on Windows, Now Playing on macOS.
 playwire = { workspace = true }

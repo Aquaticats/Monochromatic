@@ -104,28 +104,29 @@ fn the_next_library_opens_without_making_the_caller_wait_for_the_old_one() {
         .expect("look");
     assert!(
         entered_rx
-            .recv_timeout(crate::time_limits_for_tests::A_HANG)
+            .recv_timeout(monochromatic_waiting_in_tests::A_HANG)
             .is_ok(),
         "the old worker reached its slow write"
     );
     let closed_on = previous.closing_thread_in_a_test();
     let escape = release_tx.clone();
-    let (_next, opened, still_held, dropped_by) = crate::time_limits_for_tests::returns_while_held(
-        "opening the next library waited for the old worker's write",
-        move || {
-            let _ = escape.send(());
-        },
-        || {
-            let next =
-                MusicFolderLibrary::open_after(request, std::thread::current(), Some(previous));
-            let opened = next_event(&next);
-            let still_held = !finished.load(std::sync::atomic::Ordering::SeqCst);
-            let dropped_by = *closed_on
-                .lock()
-                .expect("the closing thread cell is readable");
-            return (next, opened, still_held, dropped_by);
-        },
-    );
+    let (_next, opened, still_held, dropped_by) =
+        monochromatic_waiting_in_tests::returns_while_held(
+            "opening the next library waited for the old worker's write",
+            move || {
+                let _ = escape.send(());
+            },
+            || {
+                let next =
+                    MusicFolderLibrary::open_after(request, std::thread::current(), Some(previous));
+                let opened = next_event(&next);
+                let still_held = !finished.load(std::sync::atomic::Ordering::SeqCst);
+                let dropped_by = *closed_on
+                    .lock()
+                    .expect("the closing thread cell is readable");
+                return (next, opened, still_held, dropped_by);
+            },
+        );
     assert!(
         still_held,
         "the old worker's write was still held when the next library opened"

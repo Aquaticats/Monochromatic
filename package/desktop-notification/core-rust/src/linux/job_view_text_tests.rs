@@ -17,13 +17,13 @@ use crate::linux::recording_job_server::{
     SaysItIs,
     serve_jobs,
 };
-use crate::time_limits_for_tests::A_HANG;
 use crate::what_every_system_shares::notice::AppIdentity;
 use crate::what_every_system_shares::progress_view::{
     ProgressEnd,
     ProgressLook,
     ProgressView,
 };
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// A title with the characters markup gives a meaning.
 const TITLE_WITH: &str = "R&D: <file> is > 1 GiB";

@@ -305,7 +305,7 @@ export async function runStreamed({
 
  @example
  ```ts
- await runNeededStep({ step: { kind: 'task', target: '//package/forbidden-strings/cli:build' }, cwd: process.cwd() });
+ await runNeededStep({ step: { kind: 'task', target: '//package/logger/core:build' }, cwd: process.cwd() });
  ```
  */
 export async function runNeededStep({

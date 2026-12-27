@@ -21,9 +21,12 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Arrangement } from './arrangement.ts';
+/// import { type Arrangement, WHOLE_PAGE } from './arrangement.ts';
 /// ```
-use crate::arrangement::Arrangement;
+use crate::arrangement::{
+    Arrangement,
+    WHOLE_PAGE,
+};
 /// Changing graphs.
 ///
 /// In TS you'd write (pseudocode):
@@ -201,8 +204,8 @@ impl Page {
             Key::Right => (from + 1).min(last),
             Key::Up => self.in_the_row_above(from, 1),
             Key::Down => self.in_the_row_below(from, 1),
-            Key::PageUp => self.in_the_row_above(from, WINDOW_IN_TENTHS),
-            _ => self.in_the_row_below(from, WINDOW_IN_TENTHS),
+            Key::PageUp => self.in_the_row_above(from, WINDOW_IN_TWELFTHS),
+            _ => self.in_the_row_below(from, WINDOW_IN_TWELFTHS),
         };
         let id: i32 = self.places()[to].id;
         // The only graph there is gets selected even though the keyboard does not move.
@@ -226,19 +229,19 @@ impl Page {
 
     /// What:
     ///     The graph above this one,
-    ///     at least so many tenths of the page higher,
+    ///     at least so many twelfths of the page higher,
     ///     whose left edge is closest.
     ///     Without such a row it is the graph itself.
     fn in_the_row_above(
         &self,
         from: usize,
-        tenths: u32,
+        twelfths: u32,
     ) -> usize {
         let start: Placed = self.places()[from];
         // The nearest row that is far enough, or else the first one.
         let mut row: Option<u32> = None;
         for placed in self.places() {
-            let is_far_enough: bool = placed.top + tenths <= start.top;
+            let is_far_enough: bool = placed.top + twelfths <= start.top;
             // Rows come from the top down, so the last one that is far enough is the nearest.
             if is_far_enough || (row.is_none() && placed.top < start.top) {
                 row = Some(placed.top);
@@ -251,7 +254,7 @@ impl Page {
     fn in_the_row_below(
         &self,
         from: usize,
-        tenths: u32,
+        twelfths: u32,
     ) -> usize {
         let start: Placed = self.places()[from];
         let mut row: Option<u32> = None;
@@ -261,7 +264,7 @@ impl Page {
             }
             row = Some(placed.top);
             // The first row that is far enough is the nearest, and without one the last row stays.
-            if placed.top >= start.top + tenths.max(start.height) {
+            if placed.top >= start.top + twelfths.max(start.height) {
                 break;
             }
         }
@@ -290,7 +293,7 @@ impl Page {
 
     /// What:
     ///     Alt and an arrow move the selected graphs by one place,
-    ///     and with Shift they resize them by a tenth of the page.
+    ///     and with Shift they resize them by a twelfth of the page.
     fn press_with_alt(
         &mut self,
         key: Key,
@@ -301,7 +304,7 @@ impl Page {
             return false;
         }
         if held.shift {
-            self.resize_by_a_tenth(key, &ids);
+            self.resize_by_a_twelfth(key, &ids);
             return true;
         }
         let order: &[i32] = self.selection.order();
@@ -336,7 +339,7 @@ impl Page {
     /// Makes the selected graphs wider,
     /// narrower,
     /// higher or lower.
-    fn resize_by_a_tenth(
+    fn resize_by_a_twelfth(
         &mut self,
         key: Key,
         ids: &[i32],
@@ -353,15 +356,17 @@ impl Page {
                 Key::Up => (width, height.saturating_sub(1)),
                 _ => (width, height + 1),
             };
-            // `resize` keeps both between a tenth and the whole page.
+            // `resize` keeps both between a twelfth and the whole page.
             resize(&mut self.arrangement, &[graph.id], Some(wide), Some(high));
         }
         self.remember(old);
     }
 }
 
-/// A window's height in tenths of the page.
-const WINDOW_IN_TENTHS: u32 = 10;
+/// A window's height in twelfths of the page.
+/// `as` turns the small number into a larger one,
+/// which `From` cannot do in a constant.
+const WINDOW_IN_TWELFTHS: u32 = WHOLE_PAGE as u32;
 
 /// The controls of this file,
 /// compiled only for a test run.

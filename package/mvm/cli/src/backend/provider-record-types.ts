@@ -234,6 +234,10 @@ export type ProviderRecord = {
    */
   readonly processStart: string;
   /**
+   Process namespace of the owner.
+   */
+  readonly processNamespace?: string;
+  /**
    Compute Engine zone of a Google Cloud machine, when known.
    */
   readonly zone?: string;
@@ -263,7 +267,10 @@ export type ProcessStartAnswer =
     readonly found: true;
     readonly start: string
   }
-    | { readonly found: false; };
+    | {
+      readonly found: false;
+      readonly gone: boolean;
+    };
 
 /**
  The file and process operations a record store uses.
@@ -287,6 +294,7 @@ export type ProviderRecordIo = {
   readonly unlink: (path: string,) => Promise<void>;
   readonly flushDir: (path: string,) => Promise<void>;
   readonly processStartOf: (pid: number,) => Promise<ProcessStartAnswer>;
+  readonly processNamespaceOf: (pid: number,) => Promise<string>;
   readonly isAlive: (pid: number,) => boolean;
 };
 
@@ -303,6 +311,7 @@ export type ProviderRecordIoOverrides = {
   readonly unlink?: ProviderRecordIo['unlink'];
   readonly flushDir?: ProviderRecordIo['flushDir'];
   readonly processStartOf?: ProviderRecordIo['processStartOf'];
+  readonly processNamespaceOf?: ProviderRecordIo['processNamespaceOf'];
   readonly isAlive?: ProviderRecordIo['isAlive'];
 };
 
@@ -317,9 +326,10 @@ export type ProviderRecordStore = {
   writeReplacing: (record: ProviderRecord,) => Promise<void>;
   remove: (name: string,) => Promise<void>;
   ownerIsAlive: (record: ProviderRecord,) => Promise<boolean>;
-  identity: () => Promise<{
+  identity: (pid?: number,) => Promise<{
     readonly pid: number;
     readonly processStart: string;
+    readonly processNamespace?: string;
     readonly computer?: string
   }>;
   pathOf: (name: string,) => string;
@@ -469,6 +479,9 @@ export function isProviderRecord(value: unknown,): value is ProviderRecord {
   if (('computer' in value) && ((typeof value.computer) !== 'string')) {
     return false;
   }
+  if (('processNamespace' in value) && ((typeof value.processNamespace) !== 'string')) {
+    return false;
+  }
   if (('worktree' in value) && ((typeof value.worktree) !== 'string')) {
     return false;
   }
@@ -533,6 +546,8 @@ export function recordText(record: ProviderRecord,): string {
     plain.computer = record.computer;
   if (record.worktree !== undefined)
     plain.worktree = record.worktree;
+  if (record.processNamespace !== undefined)
+    plain.processNamespace = record.processNamespace;
   if (record.host !== undefined)
     plain.host = record.host;
   return `${JSON.stringify(

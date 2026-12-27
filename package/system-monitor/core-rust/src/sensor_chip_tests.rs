@@ -107,6 +107,33 @@ fn the_chip_of_a_network_card_is_named_after_its_connection() {
     assert_eq!(known_as("r8169_0_800:00", &["net/enp8s0/mtu"]).0, "enp8s0");
 }
 
+/// A Wi-Fi card's chip hangs two folders below the card that has the connection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('the chip of a Wi-Fi card belongs to its connection', () => ...);
+/// ```
+#[test]
+fn the_chip_of_a_wifi_card_belongs_to_its_connection() {
+    let kernel: AKernel = AKernel::new();
+    kernel.write("sys/class/hwmon/hwmon9/name", "ath12k_hwmon");
+    kernel.link(
+        "sys/class/hwmon/hwmon9/device",
+        "sys/devices/0000:09:00.0/ieee80211/phy0",
+    );
+    kernel.write("sys/devices/0000:09:00.0/net/wlan0/mtu", "1500");
+    let chip: Chip = chip_in(
+        &kernel.folders.sys.join("class/hwmon/hwmon9"),
+        &CardNames::new(),
+    )
+    .expect("a chip with a name");
+    assert_eq!(chip.title, "wlan0");
+    assert_eq!(
+        chip.place(Shows::Temperature),
+        FirstPlace::of(Part::Network, "wlan0", Shows::Temperature)
+    );
+}
+
 /// A folder without a name is no chip.
 ///
 /// In TS you'd write (pseudocode):
