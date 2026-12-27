@@ -23,6 +23,9 @@ import {
   machinesListedIn,
 } from './host-commands.ts';
 import { removeWhatAFailedCreateLeft, } from './what-a-failed-create-leaves.ts';
+import {
+  suiteOwnerPid,
+} from './the-suite-ends-its-machines-when-stopped.ts';
 
 //region Constants
 
@@ -343,6 +346,8 @@ function attemptTheCreate(machine: MachineToCreate,): CreateAttempt {
         ...backend.mvmArgumentWords,
         'create',
         ...backend.createMachineKindWords,
+        '--end-with-process',
+        String(suiteOwnerPid(),),
         ...((imageWord === undefined) ? [] : [
           '--image',
           imageWord,

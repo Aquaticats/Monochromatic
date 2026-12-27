@@ -1,10 +1,11 @@
 // Running the whole ZFS add suite from one command across several rented guests.
 //
-// What:  starts the add tests archive build on a rented machine and the test guests' create, prepare and pool side by
-//        side, gives each guest one measured-time share of the archive, runs the delegated account arm on a guest of
-//        its own, destroys each guest as soon as its share is done (also when another failed), replaces a guest the
-//        provider took back by running that guest's share again, and gathers every guest's log into one log with one
-//        `Summary [` line and any `FAIL` lines.
+// What:  starts the add tests archive build on a rented machine, waits until the archive's machine stands before any
+//        guest is made, then starts the test guests' create, prepare and pool beside the archive build, gives each
+//        guest one measured-time share of the archive, runs the delegated account arm on a guest of its own, destroys
+//        each guest as soon as its share is done (also when another failed), replaces a guest the provider took back
+//        by running that guest's share again, and gathers every guest's log into one log with one `Summary [` line
+//        and any `FAIL` lines.
 // Why side by side: create and prepare cost about 4.5 to 6 minutes while the archive build costs about 10 minutes on a
 //        rented machine, so overlapping them and sharing the suite over two guests brings the whole to a quarter hour.
 
@@ -19,7 +20,11 @@ import {
 
 import {
   buildAddTestsOnRentedMachine,
+  ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
 } from './building-the-add-tests-on-a-rented-machine.ts';
+import {
+  waitForArchiveMachine,
+} from './waiting-for-the-archive-machine.ts';
 import {
   asAccount,
   asRoot,
@@ -50,6 +55,14 @@ import {
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
+import {
+  backendForShareOf,
+} from './the-add-suite-guest-share-helpers.ts';
+import {
+  keepTheSuiteEndingItsMachines,
+  SUITE_OWNER_PID_ENV,
+  suiteMachines,
+} from './the-suite-ends-its-machines-when-stopped.ts';
 
 //region Constants
 
@@ -265,11 +278,47 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     },
   ];
   /**
+   Every machine this suite asks a provider for, so a signal ends them before the suite goes.
+   */
+  const machines = suiteMachines();
+  for (const share of shares)
+    machines.add({
+      name: share.name,
+      backendKind: backendForShareOf({
+        options: {
+          ...options,
+          name: share.name,
+        },
+      },)
+        .kind,
+    },);
+  /**
+   The suite's own process number, which every create names in `--end-with-process`, so a machine ends when this
+   suite is gone even after a SIGKILL.
+   */
+  process.env[SUITE_OWNER_PID_ENV] = String(process.pid,);
+  /**
+   The signal listening that ends every remembered machine before this suite goes.
+   */
+  using stopping = keepTheSuiteEndingItsMachines({
+    logDir: options.logDir,
+    machines,
+  },);
+  /**
    The timing lines one per step, kept in a log file as evidence.
    */
   const timings: string[] = [];
   /**
-   Every guest's share started before the archive finishes, so their create and prepare overlap its build.
+   Wait until the archive's machine stands, so a suite that waits for its archive holds no guest.
+   */
+  await waitForArchiveMachine({
+    options,
+    machineName: `${options.name}-archive`,
+    archiveBuild: archivePromise,
+    buildBoundMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
+  },);
+  /**
+   Every guest's share started once the archive's machine stands, so their prepare overlaps its build.
    */
   const resultsPromise = Promise.all(shares.map(function startShare(share: GuestShare,): Promise<GuestShareResult> {
     return runOneGuestShare({
@@ -292,8 +341,12 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    Every guest's result.
    */
   const results = await resultsPromise;
-  for (const result of results)
+  for (const result of results) {
     timings.push(...result.timings,);
+    if ((result.standingMachines ?? []).length === 0)
+      machines.remove(result.log
+        .label,);
+  }
   /**
    The index of the guest that ran the delegated account arm.
    */
