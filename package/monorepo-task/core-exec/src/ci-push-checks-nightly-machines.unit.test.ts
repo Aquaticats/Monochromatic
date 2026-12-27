@@ -79,11 +79,21 @@ function singleSlotOf({ job, }: { readonly job: WorkflowJob; },): number {
    */
   const group = job.concurrency?.group ?? '';
   /**
-   The matched slot number, or nothing.
+   Where the slot number starts after the run identifier argument.
    */
-  const matched = /github\.run_id, (?<slot>[0-9]+)\)\)/u.exec(group,);
-  if (matched?.groups?.slot === undefined) throw new Error(`job concurrency group names no single slot: ${group}`,);
-  return Number(matched.groups.slot,);
+  const marker = 'github.run_id, ';
+  const at = group.indexOf(marker,);
+  if (at === (-1)) throw new Error(`job concurrency group names no single slot: ${group}`,);
+  /**
+   The text after the marker.
+   */
+  const rest = group.slice(at + marker.length,);
+  /**
+   Where the parentheses closing the format call starts.
+   */
+  const end = rest.indexOf('))',);
+  if (end <= 0) throw new Error(`job concurrency group names no single slot: ${group}`,);
+  return Number(rest.slice(0, end,),);
 }
 
 /**

@@ -67,6 +67,22 @@ export function nightlySlotCountOf({
 //region Slots in a matrix
 
 /**
+ Whether a parsed JSON value is an object whose keys can be copied.
+
+ @param value - the parsed value
+
+ @returns whether the value is a non-null, non-array object
+
+ @example
+ ```ts
+ isObjectRecord({ shard: 1 }); // true
+ ```
+ */
+function isObjectRecord(value: unknown,): value is Record<string, unknown> {
+  return ((typeof value) === 'object') && (value !== null) && (!Array.isArray(value,));
+}
+
+/**
  One matrix with a slot number on each leg, and the next slot number after it.
 
  @param matrix - the matrix JSON text the plan built
@@ -110,14 +126,14 @@ export function slottedMatrixOf({
    Each leg with its slot number.
    */
   const slotted = parsed.map(function withSlot(leg: unknown,): Record<string, unknown> {
-    if (((typeof leg) !== 'object') || (leg === null) || Array.isArray(leg,)) {
+    if (!isObjectRecord(leg,)) {
       throw new Error(`a matrix leg must be a JSON object: ${matrix}`,);
     }
     /**
      The leg with this leg's slot.
      */
-    const result = {
-      ...(leg as Record<string, unknown>),
+    const result: Record<string, unknown> = {
+      ...leg,
       slot: nextSlot % slotCount,
     };
     nextSlot += 1;
