@@ -24,12 +24,6 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     begin_a_landed_sweep,
 };
 use super::service_work_git_handlers::GitHandlers;
-pub(crate) use super::service_work_maintenance::{
-    maintenance,
-    maintenance_awaiting,
-};
-#[cfg(test)]
-use super::service_work_maintenance::maintenance_while_shallow;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepControl;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;

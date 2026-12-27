@@ -15,11 +15,6 @@
 //! const lines = await releaseAndCheckoutWithGit(steps, record, fate);
 //! ```
 
-pub(super) use super::add_proof_fallback_finish::{
-    finish_the_ignored_state_and_repair,
-    remove_the_adds_records,
-    what_the_worktree_has_and_what_comes,
-};
 use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_add_binding::bind_registration;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,

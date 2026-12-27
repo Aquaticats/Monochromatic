@@ -1,6 +1,10 @@
 //! While a repository is shallow the service's upkeep starts no maintenance and says so once.
 
 use super::*;
+use super::super::service_work_maintenance::{
+    maintenance,
+    maintenance_while_shallow,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
     fixture,
