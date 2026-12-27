@@ -1491,16 +1491,19 @@ fn start_the_arm_program(
 /// expect(() => startTheTestBinaryArm(root, 'missing-test', 'the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::no_such_test')).toThrow(/ran no test/);
 /// ```
 #[test]
-#[allow(
-    clippy::zombie_processes,
-    reason = "the arm returns a child only after its facts file appears, and this name makes its own facts wait panic before it can return"
-)]
 fn a_missing_child_test_name_is_refused() {
     // The missing name is one no test of this binary answers to.
-    let missing: &str = "the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::no_such_test";
+    let missing: &'static str = "the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::tests::no_such_test";
     let root: PathBuf = fixture("pdeath-missing-child-test");
+    let arm: PdeathArm = PdeathArm {
+        name: "missing-test",
+        program: PathBuf::new(),
+        arguments: &[],
+        exact_test: Some(missing),
+        forked_by: PdeathFork::TheMiddleItself,
+    };
     let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let _child: Child = start_the_test_binary_arm(root.as_path(), "missing-test", missing);
+        start_the_child_and_remember_its_number(root.as_path(), &arm);
     }));
     let payload = outcome.expect_err("a missing child test name is refused");
     let message: String = what_a_panic_said(payload);
