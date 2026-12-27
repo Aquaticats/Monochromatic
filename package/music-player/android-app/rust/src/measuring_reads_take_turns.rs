@@ -188,7 +188,7 @@ impl Asking {
         let left = self.time_left(now, stalled_after, moment);
         return match left {
             None => true,
-            Some(_remaining) => false,
+            Some(remaining) => remaining.is_zero(),
         };
     }
 }
