@@ -16,6 +16,7 @@ use std::time::{
 use windows::Win32::System::Com::{
     CLSCTX_ALL,
     CoCreateInstance,
+    IDispatch,
 };
 use windows::Win32::System::Variant::{
     VARIANT,
@@ -34,7 +35,6 @@ use windows::Win32::UI::Shell::{
 };
 use windows::core::{
     BSTR,
-    IDispatch,
     IUnknown,
     Interface,
 };
