@@ -433,6 +433,7 @@ pub fn the_removal_with(
     if !whole_clone {
         return None;
     }
+    let mut set_aside_line: Option<String> = None;
     if matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. }) {
         let recorded = match read_the_recorded_binding(request.common_dir, slot.as_str()) {
             Ok(recorded) => recorded,
@@ -476,6 +477,10 @@ pub fn the_removal_with(
                     readings.sources.intents,
                 );
                 unmounted_clone = matches!(&at.state, SlotRouteState::KnownUnmountedClone { .. });
+                set_aside_line = Some(format!(
+                    "The entries that lay in the bare slot folder below the unmounted clone `{slot}` were moved to {}, where every one of them is kept until you remove that folder.\n",
+                    folder.display()
+                ));
             }
             Err(refusal) => {
                 let said: String = match refusal {
@@ -552,6 +557,9 @@ pub fn the_removal_with(
             _ => TheOpeningLinesArm::Refused,
         },
     });
+    if let Some(line) = &set_aside_line {
+        stderr.push_str(line.as_str());
+    }
     // The mount and the plan can change while this command runs.
     // Keep the evidence from the check and replace the advice for an idle worktree.
     at.report.next_safe_action = String::from(

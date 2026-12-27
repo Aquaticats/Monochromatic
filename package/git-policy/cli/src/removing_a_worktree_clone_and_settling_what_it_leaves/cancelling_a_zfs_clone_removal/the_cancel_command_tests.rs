@@ -77,7 +77,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::slot_state_mounts::CloneMount;
 use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts::mounted_dataset_instance::MountedDatasetInstance;
 use monochromatic_zfs_request_to_openzfs_kernel_device::DatasetIdentity;
-use std::cell::Cell;
+use std::cell::{
+    Cell,
+    RefCell,
+};
 use std::path::{
     Path,
     PathBuf,
@@ -109,6 +112,30 @@ impl TheSlotMount for ATable {
         return CloneMount::Elsewhere {
             described: self.rows[0].described(),
         };
+    }
+}
+
+/// What:
+/// A mount table that says the clone is nowhere on the first read and at its slot after.
+/// Why:
+/// The reversal reads the table once before the request and once after the answer.
+struct ATableThatMounts {
+    reads: RefCell<usize>,
+}
+
+impl TheSlotMount for ATableThatMounts {
+    fn where_the_clone_stands(
+        &self,
+        clone_dataset: &str,
+        slot_path: &Path,
+    ) -> CloneMount {
+        let _ = (clone_dataset, slot_path);
+        let mut reads = self.reads.borrow_mut();
+        *reads += 1;
+        if *reads == 1 {
+            return CloneMount::Nowhere;
+        }
+        return CloneMount::AtItsSlot;
     }
 }
 
@@ -840,7 +867,9 @@ fn a_second_cancellation_moves_the_entries_aside_and_requests_the_mount_again() 
     let slot: CancelRequest = CancelRequest {
         slot: String::from(SLOT),
     };
-    let table: ATable = nowhere();
+    let table: ATableThatMounts = ATableThatMounts {
+        reads: RefCell::new(0),
+    };
     let input: TheCancelCommand<'_> = a_run(
         &repository,
         checkout.as_path(),
