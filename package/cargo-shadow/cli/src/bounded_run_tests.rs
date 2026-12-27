@@ -70,7 +70,7 @@ fn a_child_that_outlives_its_bound_is_stopped_and_named() {
         },
         &mut |limit| {
             // The payload writes `finished` only after a fallback longer than its bound, so `finished` absent when the call returns proves the child was stopped at its bound and not waited for.
-            let looks: u128 = (limit + Duration::from_secs(5)).as_millis() / 50;
+            let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
             let script: String = format!(
                 "echo $$ > {pid}; : > {marker}; i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}",
                 pid = pid_file.display(),
@@ -151,11 +151,13 @@ fn a_grandchild_that_keeps_the_pipes_open_does_not_hold_the_caller() {
     let release: std::path::PathBuf = directory.path().join("release");
     let finished: std::path::PathBuf = directory.path().join("finished");
     let pid_file: std::path::PathBuf = directory.path().join("grandchild-pid");
+    let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
     let script: String = format!(
-        "(i=0; while [ ! -e {release} ] && [ $i -lt 1500 ]; do sleep 0.05; i=$((i+1)); done; : > {finished}) & echo $! > {pid}; echo done",
+        "(i=0; while [ ! -e {release} ] && [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}) & echo $! > {pid}; echo done",
         release = release.display(),
         finished = finished.display(),
         pid = pid_file.display(),
+        looks = looks,
     );
 
     // `None`: the present or the absent value of an `Option`.
@@ -359,7 +361,7 @@ fn a_descendant_is_stopped_with_its_parent_at_the_bound() {
             });
         },
         &mut |limit| {
-            let looks: u128 = (limit + Duration::from_secs(5)).as_millis() / 50;
+            let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
             // The descendant touches `finished` only after a fallback longer than the bound; absent at return means it was stopped at the bound.
             let script = format!(
                 "(i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}) & echo $! > {pid}; i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done",
@@ -459,13 +461,17 @@ fn a_descendant_in_another_session_that_holds_the_pipes_is_stopped_and_the_outpu
     let release = directory.path().join("release");
     let finished = directory.path().join("finished");
     let limit: Duration = Duration::from_secs(10);
-    let looks: u128 = (limit.as_secs() * 4 * 20) as u128;
+    let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
+    let looks_of_the_handshake: u128 =
+        crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 10;
     // The descendant writes its pid, holds the pipes until a release the test never gives before the answer, and touches `finished` only after a fallback longer than the bound.
     let script = format!(
-        "setsid sh -c 'echo $$ > {pid}.part; mv {pid}.part {pid}; i=0; while [ ! -e {release} ] && [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}' & i=0; while [ ! -s {pid} ] && [ $i -lt 500 ]; do sleep 0.01; i=$((i+1)); done; echo started",
+        "setsid sh -c 'echo $$ > {pid}.part; mv {pid}.part {pid}; i=0; while [ ! -e {release} ] && [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}' & i=0; while [ ! -s {pid} ] && [ $i -lt {looks_of_the_handshake} ]; do sleep 0.01; i=$((i+1)); done; echo started",
         pid = pid_file.display(),
         release = release.display(),
         finished = finished.display(),
+        looks = looks,
+        looks_of_the_handshake = looks_of_the_handshake,
     );
 
     let result = output_within(
@@ -570,7 +576,7 @@ fn a_scope_that_starts_slower_than_the_first_bound_is_retried_with_a_longer_boun
         },
         &mut |limit| {
             attempts.set(attempts.get() + 1);
-            let looks: u128 = (limit + Duration::from_secs(5)).as_millis() / 50;
+            let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
             let script = format!(
                 "(i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}) & echo $! > {pid}; i=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done",
                 pid = pid_file.display(),

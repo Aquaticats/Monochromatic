@@ -1210,9 +1210,10 @@ fn a_manager_that_does_not_answer_ends_the_discovery_at_its_deadline() {
     fs::write(
         &stand_in,
         format!(
-            "#!/bin/bash\nexec 3<> '{fifo}'\nread -r -t 5 -u 3 line\n: > '{finished}'\n",
+            "#!/bin/bash\nexec 3<> '{fifo}'\nread -r -t {hang} -u 3 line\n: > '{finished}'\n",
             fifo = fifo.display(),
             finished = finished.display(),
+            hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
         ),
     )
     .expect("write the stand-in");

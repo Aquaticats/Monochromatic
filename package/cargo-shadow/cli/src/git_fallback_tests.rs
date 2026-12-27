@@ -862,10 +862,11 @@ fn a_git_that_outlives_its_bound_is_stopped_and_named() {
         // `bounded_run_tests` separately checks descendants left by a command.
         // The stand-in waits inside bash without starting a child, so it shows no sign of work and the quiet window stops it.
         let body: String = format!(
-            ": > {started}\nexec bash -c 'exec 3<> \"$1\"; read -r -t 5 -u 3 line; : > \"$2\"' bash '{fifo}' '{finished}'",
+            ": > {started}\nexec bash -c 'exec 3<> \"$1\"; read -r -t {hang} -u 3 line; : > \"$2\"' bash '{fifo}' '{finished}'",
             started = started_marker.display(),
             fifo = fifo.display(),
             finished = finished.display(),
+            hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
         );
         environment.git.program = script(directory.path(), "slow-git", &body);
         environment.git.bound = limit;

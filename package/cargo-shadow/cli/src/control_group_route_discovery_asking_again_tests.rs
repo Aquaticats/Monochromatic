@@ -303,10 +303,11 @@ fn a_manager_that_answers_nothing_is_asked_once_and_ends_the_discovery_with_its_
         directory.path(),
         "systemctl-never-answers",
         &format!(
-            "#!/bin/bash\nprintf '%s\\n' \"$*\" >> '{log}'\nexec 3<> '{fifo}'\nread -r -t 5 -u 3 line\n: > '{finished}'\n",
+            "#!/bin/bash\nprintf '%s\\n' \"$*\" >> '{log}'\nexec 3<> '{fifo}'\nread -r -t {hang} -u 3 line\n: > '{finished}'\n",
             log = log.display(),
             fifo = fifo.display(),
             finished = finished.display(),
+            hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
         ),
     );
     // The bound of this control is short, so a discovery that asked again would take about twice it.

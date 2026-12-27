@@ -132,7 +132,7 @@ fn a_cargo_that_outlives_its_bound_is_stopped_and_named() {
         Result<crate::cargo_run::CargoOutcome, String>,
     )> = None;
     for _attempt in 0..6 {
-        let looks: u128 = (limit + Duration::from_secs(5)).as_millis() / 50;
+        let looks: u128 = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_millis() / 50;
         let body: String = format!(
             ": > {started}\ni=0; while [ $i -lt {looks} ]; do sleep 0.05; i=$((i+1)); done; : > {finished}",
             started = started_marker.display(),

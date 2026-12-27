@@ -865,10 +865,11 @@ fn the_one_question_is_bounded_and_its_killed_program_is_reaped() {
     fs::write(
         &stand_in,
         format!(
-            "#!/bin/bash\necho $$ > '{pid}'\nexec 3<> '{fifo}'\nread -r -t 5 -u 3 line\n: > '{finished}'\n",
+            "#!/bin/bash\necho $$ > '{pid}'\nexec 3<> '{fifo}'\nread -r -t {hang} -u 3 line\n: > '{finished}'\n",
             pid = pid_file.display(),
             fifo = fifo.display(),
             finished = finished.display(),
+            hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
         ),
     )
     .expect("write the stand-in");
@@ -1621,9 +1622,10 @@ fn the_question_keeps_the_bound_it_promises() {
     fs::write(
         &stand_in,
         format!(
-            "#!/bin/bash\nexec 3<> '{fifo}'\nread -r -t 20 -u 3 line\n: > '{finished}'\n",
+            "#!/bin/bash\nexec 3<> '{fifo}'\nread -r -t {hang} -u 3 line\n: > '{finished}'\n",
             fifo = fifo.display(),
             finished = finished.display(),
+            hang = crate::cgroup_test_support::STAND_IN_HANG_LIMIT.as_secs(),
         ),
     )
     .expect("write the stand-in");
