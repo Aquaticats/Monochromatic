@@ -13,6 +13,9 @@ use super::*;
 // What:     `use crate::change_set::DirtyPaths;` brings the set of named paths.
 // Why:      The scripted debounce tests build the same `Change::Paths` values the watcher sends.
 use crate::change_set::DirtyPaths;
+// What:     `use monochromatic_waiting_in_tests::A_HANG;` brings the hang limit.
+// Why:      The decision is D184 in `package/music-player/design/decisions.md`.
+use monochromatic_waiting_in_tests::A_HANG;
 
 // What:     `use std::ffi::OsStr;` brings the type of one folder name.
 // Why:      The questions that say which folders are ignored take one.
@@ -347,15 +350,6 @@ fn assert_names_only_plain_writes_to(
         );
     }
 }
-
-/// What:
-/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
-/// Why:
-/// it only ends a test that would wait for ever,
-/// so it is far beyond the sixty seconds that were once too short and says nothing about how fast the watcher is.
-/// A test that checks that nothing comes has a short wait of its own.
-/// The decision is D184 in `package/music-player/design/decisions.md`.
-const A_HANG: Duration = Duration::from_secs(300);
 
 // What:     A file written in place is reported by its own path and as a write, not as everything.
 // Why:      D113: the refresh looks at the named path only, so one replaced file must not name the library.

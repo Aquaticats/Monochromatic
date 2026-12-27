@@ -10,6 +10,11 @@
 import { packageUnitTestTaskOf, } from './ci-push-checks-package-tests-targets.ts';
 import { filePartCommandOf, } from './ci-push-checks-package-test-files-run.ts';
 import {
+  judgedJointTasksOf,
+  judgedRunOf,
+  judgedTestTaskOf,
+} from './ci-push-checks-package-tests-joint-tasks.ts';
+import {
   failingLinesOf,
   partRedReasonOf,
   redReasonOf,
@@ -57,6 +62,14 @@ export type RunTools = {
     readonly task: string;
   },) => Promise<PackageTestRun>;
   /**
+   Runs several of a package's other test, check, verify or lint tasks together in one Pants call.
+   */
+  readonly runTestTasks: (request: {
+    readonly folder: string;
+    readonly tasks: readonly string[];
+    readonly cwd: string;
+  },) => Promise<PackageTestRun>;
+  /**
    Reads the moment, in milliseconds since the epoch.
    */
   readonly now: () => number;
@@ -91,91 +104,6 @@ export type JudgedRun = {
    */
   readonly repeatCommand?: string;
 };
-
-/**
- One run of a package's task with its verdict.
-
- @param run - the task's status and output
-
- @param reason - why the run is red, or an empty string
-
- @param task - the task reference that was run
-
- @param failingLines - the lines that say what failed, defaulting to those read from the run's output
-
- @returns the reason and the failing lines, none for a green run, and the task
-
- @example
- ```ts
- judgedRunOf({ run: { status: 0, output: '' }, reason: '', task: '//package/a/core:test:unit' });
- ```
- */
-function judgedRunOf({
-  run,
-  reason,
-  task,
-  failingLines = failingLinesOf({ output: run.output, },),
-}: {
-  readonly run: PackageTestRun;
-  readonly reason: string;
-  readonly task: string;
-  readonly failingLines?: readonly string[];
-},): JudgedRun {
-  return {
-    reason,
-    failingLines: reason === '' ? [] : failingLines,
-    task,
-  };
-}
-
-/**
- Runs one of a package's other test, check or verify tasks, says how long it took and judges it. The line that says how
- long is what a change of the list of tasks no job runs is decided by.
-
- @param folder - the package
-
- @param task - the task reference
-
- @param tools - what the shard checks with
-
- @returns the run judged, its reason naming the task
-
- @example
- ```ts
- await judgedTestTaskOf({ folder: 'package/a/core', task: '//package/a/core:test:scripts', tools });
- ```
- */
-async function judgedTestTaskOf({
-  folder,
-  task,
-  tools,
-}: {
-  readonly folder: string;
-  readonly task: string;
-  readonly tools: RunTools;
-},): Promise<JudgedRun> {
-  /**
-   When the task started.
-   */
-  const startedAt = tools.now();
-  /**
-   What the task left.
-   */
-  const run = await tools.runTestTask({
-    folder,
-    task,
-  },);
-  tools.print(`task-time ${task} ${String(tools.now() - startedAt,)}`,);
-  /**
-   Why it is red, or an empty string.
-   */
-  const reason = redReasonOf({ run, },);
-  return judgedRunOf({
-    run,
-    reason: reason === '' ? '' : `${task}: ${reason}`,
-    task,
-  },);
-}
 
 /**
  Runs one part of one package's unit test files and judges it, naming its files and the command that runs them again.
@@ -259,6 +187,10 @@ async function judgedPartOf({
 
  @param lintTasks - its other lint tasks
 
+ @param serialTaskReasons - the tasks that run alone, by task reference
+
+ @param taskReachedAddresses - the normalized Pants addresses each task and its same-package dependencies name
+
  @param tools - what the shard checks with
 
  @param unitTestFiles - the part's files when this runs one part of the package's unit test files
@@ -291,6 +223,8 @@ export async function judgedRunsOf({
   windowTestTask,
   testTasks,
   lintTasks,
+  serialTaskReasons = new Map(),
+  taskReachedAddresses = new Map(),
   tools,
   unitTestFiles,
   otherWork = true,
@@ -303,6 +237,8 @@ export async function judgedRunsOf({
   readonly windowTestTask: string;
   readonly testTasks: readonly string[];
   readonly lintTasks?: readonly string[];
+  readonly serialTaskReasons?: ReadonlyMap<string, string>;
+  readonly taskReachedAddresses?: ReadonlyMap<string, readonly string[]>;
   readonly tools: RunTools;
   readonly unitTestFiles?: readonly string[];
   readonly otherWork?: boolean;
@@ -312,6 +248,10 @@ export async function judgedRunsOf({
    */
   const runs: JudgedRun[] = [];
   /**
+   What the package's earlier Pants calls printed, for tasks they ran and Pants cached.
+   */
+  const earlierOutputs: string[] = [];
+  /**
    Runs the type check, when there is one and this part does that work.
    */
   async function checkTypes(): Promise<void> {
@@ -320,6 +260,7 @@ export async function judgedRunsOf({
      What the type check left.
      */
     const run = await tools.runTypeCheck(typeCheckTask,);
+    earlierOutputs.push(run.output,);
     runs.push(judgedRunOf({
       run,
       reason: typeCheckRedReasonOf({
@@ -339,6 +280,7 @@ export async function judgedRunsOf({
         folder,
         cwd: tools.cwd,
       },);
+      earlierOutputs.push(run.output,);
       runs.push(judgedRunOf({
         run,
         reason: redReasonOf({ run, },),
@@ -354,8 +296,64 @@ export async function judgedRunsOf({
     }
   }
   if (testsFirst) await checkTypes();
-  /* oxlint-disable eslint/no-await-in-loop -- the lint tasks share the checkout's build outputs, so they run one after another. */
-  for (const task of otherWork ? (lintTasks ?? []) : []) {
+  /**
+   The lint tasks this run works through.
+   */
+  const workLints = otherWork ? (lintTasks ?? []) : [];
+  /**
+   The other test tasks this run works through.
+   */
+  const workTests = otherWork ? testTasks : [];
+  /**
+   The lint tasks kept out of the joint call.
+   */
+  const serialLintTasks = workLints.filter(function isSerial(task: string,): boolean {
+    return serialTaskReasons.has(task,);
+  },);
+  /**
+   The other test tasks kept out of the joint call.
+   */
+  const serialTestTasks = workTests.filter(function isSerial(task: string,): boolean {
+    return serialTaskReasons.has(task,);
+  },);
+  /**
+   The lint tasks the joint call may run beside each other.
+   */
+  const parallelLintTasks = workLints.filter(function isParallel(task: string,): boolean {
+    return !serialTaskReasons.has(task,);
+  },);
+  /**
+   The other test tasks the joint call may run beside each other.
+   */
+  const parallelTestTasks = workTests.filter(function isParallel(task: string,): boolean {
+    return !serialTaskReasons.has(task,);
+  },);
+  /**
+   The tasks one Pants call runs together, at the lint position when it holds a lint task, or after the window test when
+   only test tasks may share a call.
+   */
+  const jointTasks = [
+    ...parallelLintTasks,
+    ...parallelTestTasks,
+  ];
+  /**
+   Whether the joint call runs at the lint position.
+   */
+  const jointAtLint = (jointTasks.length >= 2) && (parallelLintTasks.length > 0);
+  /**
+   Whether the joint call runs at the test position.
+   */
+  const jointAtTest = (jointTasks.length >= 2) && (parallelLintTasks.length === 0);
+  /**
+   The lint tasks that run one at a time.
+   */
+  const singleLintTasks = jointAtLint ? serialLintTasks : workLints;
+  /**
+   The other test tasks that run one at a time.
+   */
+  const singleTestTasks = (jointAtLint || jointAtTest) ? serialTestTasks : workTests;
+  /* oxlint-disable eslint/no-await-in-loop -- the tasks kept alone share the checkout's build outputs, so they run one after another. */
+  for (const task of singleLintTasks) {
     runs.push(await judgedTestTaskOf({
       folder,
       task,
@@ -363,19 +361,46 @@ export async function judgedRunsOf({
     },),);
   }
   /* oxlint-enable eslint/no-await-in-loop */
+  if (jointAtLint) {
+    /**
+     What the one call of the package's other tasks left.
+     */
+    const jointRuns = await judgedJointTasksOf({
+      folder,
+      tasks: jointTasks,
+      earlierOutputs,
+      taskReachedAddresses,
+      tools,
+    },);
+    runs.push(...jointRuns,);
+  }
   if (otherWork && (windowTestTask !== '')) {
     /**
      What the window test left.
      */
     const run = await tools.runWindowTest(windowTestTask,);
+    earlierOutputs.push(run.output,);
     runs.push(judgedRunOf({
       run,
       reason: windowTestRedReasonOf({ run, },),
       task: windowTestTask,
     },),);
   }
-  /* oxlint-disable eslint/no-await-in-loop -- the tasks share the checkout's build outputs, so they run one after another. */
-  for (const task of otherWork ? testTasks : []) {
+  if (jointAtTest) {
+    /**
+     What the one call of the package's other tasks left.
+     */
+    const jointRuns = await judgedJointTasksOf({
+      folder,
+      tasks: jointTasks,
+      earlierOutputs,
+      taskReachedAddresses,
+      tools,
+    },);
+    runs.push(...jointRuns,);
+  }
+  /* oxlint-disable eslint/no-await-in-loop -- the tasks kept alone share the checkout's build outputs, so they run one after another. */
+  for (const task of singleTestTasks) {
     runs.push(await judgedTestTaskOf({
       folder,
       task,

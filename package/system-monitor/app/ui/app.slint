@@ -8,6 +8,7 @@ import { RightEdge } from "right-edge.slint";
 import { BottomBar, TopBar } from "selecting-bars.slint";
 import { Settings } from "settings.slint";
 import { SettingsPanel } from "settings-panel.slint";
+import { Snackbar } from "snackbar.slint";
 import { Theme } from "theme.slint";
 import { ValuesUnderPointer } from "values-under-pointer.slint";
 
@@ -16,7 +17,7 @@ export { Arranging, Pointer, Readings, Settings, Theme }
 export component App inherits Window {
     in property <[GraphLook]> graphs;
 
-    title: "Monochromatic System Monitor";
+    title: Readings.is-frozen ? "Frozen: Monochromatic System Monitor" : "Monochromatic System Monitor";
     background: Theme.background;
     preferred-width: 1280px;
     preferred-height: 800px;
@@ -127,6 +128,10 @@ export component App inherits Window {
                 Settings.is-open = true;
                 return accept;
             }
+            if event.modifiers.control && !event.modifiers.alt && !event.modifiers.shift && (event.text == "f" || event.text == "F") {
+                Readings.freeze(!Readings.is-frozen);
+                return accept;
+            }
             if event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift) {
                 root.show-place(Arranging.menu-place);
                 menu.x = Arranging.menu-place.x + page.content-x + 12px;
@@ -173,15 +178,15 @@ export component App inherits Window {
                 alignment: start;
                 spacing: Theme.gap;
 
-                // The gaps come out of the shares: ten graphs of a tenth and their nine gaps fill the page exactly.
+                // The gaps come out of the shares: twelve graphs of a twelfth and their eleven gaps fill the page exactly.
                 // A hundredth of a dot less keeps rounding from pushing the last one into the next row.
                 for look in root.graphs: Graph {
                     look: look;
                     min-width: self.preferred-width;
                     max-width: self.preferred-width;
-                    preferred-width: (root.page-width + Theme.gap) * look.width / 10 - Theme.gap - 0.01px;
+                    preferred-width: (root.page-width + Theme.gap) * look.width / Arranging.whole-page - Theme.gap - 0.01px;
                     min-height: self.preferred-height;
-                    preferred-height: (root.page-height + Theme.gap) * look.height / 10 - Theme.gap;
+                    preferred-height: (root.page-height + Theme.gap) * look.height / Arranging.whole-page - Theme.gap;
                     pointer-event(event, x, y) => { root.follow-the-pointer(event, x + graphs.x, y + graphs.y); }
                 }
             }
@@ -242,7 +247,7 @@ export component App inherits Window {
         text: Settings.problem;
         visible: Settings.problem != "";
     }
-    if Settings.missing != "": ProblemBar {
+    if Settings.missing != "": missing := ProblemBar {
         y: root.height - self.height - root.bar-height;
         width: 100%;
         text: Settings.missing;
@@ -268,6 +273,13 @@ export component App inherits Window {
     }
 
     menu := GraphMenu { }
+
+    // Over the bars that can stand at the bottom.
+    if Arranging.message != "": Snackbar {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 16px - root.bar-height - (Settings.missing == "" ? 0px : problem.height);
+        width: min(root.width - 32px, max(self.preferred-width, 260px));
+    }
 
     if Pointer.graph >= 0 && Arranging.doing == Doing.nothing: ValuesUnderPointer {
         // The settings cover the right side.

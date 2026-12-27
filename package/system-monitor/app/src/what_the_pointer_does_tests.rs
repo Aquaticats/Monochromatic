@@ -18,9 +18,10 @@ use super::*;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { orderOf, pageOf } from './lines_for_tests.ts';
+/// import { IN_A_ROW, orderOf, pageOf } from './lines_for_tests.ts';
 /// ```
 use crate::lines_for_tests::{
+    IN_A_ROW,
     order_of,
     page_of,
 };
@@ -59,13 +60,13 @@ fn at(
 
 /// What:
 ///     The middle of a graph of a page with graphs of the first size.
-///     Five of them stand in a row,
+///     `IN_A_ROW` of them stand in a row,
 ///     200 dots apart,
 ///     and rows are 100 dots apart.
 fn middle(number: u32) -> Spot {
     return at(
-        104.0 + (number % 5) as f32 * 200.0,
-        54.0 + (number / 5) as f32 * 100.0,
+        104.0 + (number % IN_A_ROW) as f32 * 200.0,
+        54.0 + (number / IN_A_ROW) as f32 * 100.0,
     );
 }
 
@@ -229,13 +230,14 @@ fn selecting_makes_every_click_add_or_take_away() {
 /// ```
 #[test]
 fn a_box_selects_what_it_touches() {
-    let mut page: Page = page_of(10);
+    let mut page: Page = page_of(2 * IN_A_ROW);
+    let below: i32 = IN_A_ROW as i32;
     click(&mut page, middle(0), NONE);
     // From the gap behind the first graph into the second row.
     let from: Spot = at(204.0, 50.0);
     drag(&mut page, from, at(420.0, 130.0), NONE);
-    assert_eq!(page.selected(), [1, 2, 6, 7]);
-    assert_eq!(page.current(), Some(7));
+    assert_eq!(page.selected(), [1, 2, 1 + below, 2 + below]);
+    assert_eq!(page.current(), Some(2 + below));
     click(&mut page, middle(0), NONE);
     drag(&mut page, from, at(420.0, 60.0), SHIFT);
     assert_eq!(page.selected(), [0, 1, 2]);
@@ -318,7 +320,7 @@ fn a_graph_taken_out_can_still_be_dragged() {
     assert_eq!(order_of(&page), [1, 2, 3, 4, 0]);
 }
 
-/// The corner resizes all selected graphs in tenths.
+/// The corner resizes all selected graphs in twelfths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

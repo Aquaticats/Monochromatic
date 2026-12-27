@@ -67,7 +67,7 @@ const FILE_WAIT: Duration = Duration::from_secs(900);
 
 /// How long a file may be missing while no child of this process is alive before the wait gives up (the time for a child to be
 /// spawned by another thread of the test).
-const NO_HELPER_GRACE: Duration = Duration::from_secs(2);
+const NO_HELPER_GRACE: Duration = crate::cgroup_test_support::STAND_IN_HANG_LIMIT;
 
 /// Whether this process has a child process that is alive (not a zombie that waits to be reaped).
 /// Why:

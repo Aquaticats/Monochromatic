@@ -31,6 +31,10 @@ import {
   gcloudConnectionIdleSeconds,
   gcloudOpenSshCommand,
 } from './config.ts';
+import {
+  IAP_NOT_KNOWN_BOUND_ENV,
+  iapNotKnownBoundMs,
+} from './iap-tunnel-not-known.ts';
 import { isIapNotReadyFailure, } from './iap-not-ready-retry.ts';
 import { ownScopeWords, } from './kept-ssh-connection-scope.ts';
 import {
@@ -97,11 +101,19 @@ function endSession(child: ChildProcess,): void {
 
  @param child - the opener
 
+ @param timeoutMs - longest this attempt may take
+
  @returns its exit status, and whether the bound of one attempt ended it
 
  @throws Error when the opener could not be started
  */
-async function endOfOpener(child: ChildProcess,): Promise<{
+async function endOfOpener({
+  child,
+  timeoutMs = READY_PROBE_TIMEOUT_MS,
+}: {
+  readonly child: ChildProcess;
+  readonly timeoutMs?: number;
+},): Promise<{
   readonly status?: number;
   readonly timedOut: boolean;
 }> {
@@ -132,7 +144,7 @@ async function endOfOpener(child: ChildProcess,): Promise<{
       state.timedOut = true;
       endSession(child,);
     },
-    READY_PROBE_TIMEOUT_MS,
+    timeoutMs,
   );
   /**
    Removes the listeners and the timer, also when the wait failed.
@@ -185,6 +197,8 @@ async function endOfOpener(child: ChildProcess,): Promise<{
 
  @param executable - program it runs
 
+ @param timeoutMs - longest this attempt may take
+
  @returns how the opener ended
 
  @throws {@link ExecutableNotFoundError} when the program cannot be started
@@ -192,12 +206,17 @@ async function endOfOpener(child: ChildProcess,): Promise<{
 async function endOfStartedOpener({
   child,
   executable,
+  timeoutMs,
 }: {
   readonly child: ChildProcess;
   readonly executable: string;
+  readonly timeoutMs: number;
 },): ReturnType<typeof endOfOpener> {
   try {
-    return await endOfOpener(child,);
+    return await endOfOpener({
+      child,
+      timeoutMs,
+    },);
   }
   catch (error: unknown) {
     if (!isMissingExecutable(error,))
@@ -220,6 +239,8 @@ async function endOfStartedOpener({
 
  @param args - words after `ssh`'s own
 
+ @param timeoutMs - longest this attempt may take
+
  @returns the status and what standard error held
 
  @throws {@link ExecutableNotFoundError} when `ssh` cannot be started
@@ -227,9 +248,11 @@ async function endOfStartedOpener({
 async function runConnectionOpener({
   folder,
   args,
+  timeoutMs,
 }: {
   readonly folder: string;
   readonly args: readonly string[];
+  readonly timeoutMs: number;
 },): Promise<GcloudAnswer> {
   /**
    Command mvm runs for `ssh`.
@@ -255,9 +278,18 @@ async function runConnectionOpener({
   );
   await rm(path,);
   /**
-   Environment of the opener.
+   Environment of the opener, giving the tunnel this attempt's remaining bound too.
    */
-  const environment = sshEnvironment();
+  const environment = {
+    ...sshEnvironment(),
+    [IAP_NOT_KNOWN_BOUND_ENV]: String(Math.max(
+      1,
+      Math.min(
+        iapNotKnownBoundMs(),
+        timeoutMs,
+      ),
+    ),),
+  };
   /**
    What starts it: `systemd-run` for a scope of its own where one can be made,
    which then becomes `ssh` in the same process, else `ssh` itself.
@@ -290,6 +322,7 @@ async function runConnectionOpener({
   const ended = await endOfStartedOpener({
     child,
     executable,
+    timeoutMs,
   },);
   /**
    What the file holds now.
@@ -360,10 +393,21 @@ export async function openKeptConnection({
   for (;;) {
     state.attempts += 1;
     /**
+     Milliseconds left of this wait.
+     */
+    const remainingMs = Math.max(
+      1,
+      GCLOUD_SSH_READY_TIMEOUT_MS - (Date.now() - startedAt),
+    );
+    /**
      What one attempt answered.
      */
     // oxlint-disable-next-line no-await-in-loop -- one attempt at a time so a not-ready answer can be waited out
     const answer = await runConnectionOpener({
+      timeoutMs: Math.min(
+        READY_PROBE_TIMEOUT_MS,
+        remainingMs,
+      ),
       args: [
         // With `ControlPersist`, OpenSSH sends what `ProxyCommand` writes on
         // standard error nowhere unless `-v` is given (`ssh_proxy_connect` in

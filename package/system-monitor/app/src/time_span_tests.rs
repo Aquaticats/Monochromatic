@@ -35,8 +35,11 @@ fn a_span_is_written_in_the_units_a_person_says() {
 
 #[test]
 fn the_age_of_the_newest_moment_is_now() {
-    assert_eq!(age_text(0), "Now");
-    assert_eq!(age_text(61), "1 min 1 s ago");
+    assert_eq!(age_text(0, false), "Now");
+    assert_eq!(age_text(61, false), "1 min 1 s ago");
+    // What a frozen view shows is not now, however short ago it was frozen.
+    assert_eq!(age_text(0, true), "When frozen");
+    assert_eq!(age_text(61, true), "1 min 1 s before");
 }
 
 #[test]

@@ -38,7 +38,9 @@ import {
 } from './ci-push-checks-package-tests-targets.ts';
 import {
   runPackageTask,
+  runPackageTasks,
   type PackageTaskRunner,
+  type PackageTasksRunner,
 } from './ci-push-checks-package-tests-other-task.ts';
 import {
   runPackageTestFiles,
@@ -117,6 +119,8 @@ const MILLISECONDS_PER_SECOND = 1_000;
 
  @param runTestTask - runs one of a package's other test tasks
 
+ @param runTestTasks - runs several of a package's other test or lint tasks together in one Pants call
+
  @param print - where the step's lines go
 
  @param printError - where the step's error lines go
@@ -149,6 +153,7 @@ export async function testPackages({
   runTestFiles = runPackageTestFiles,
   runWindowTest = runNeededStep,
   runTestTask = runPackageTask,
+  runTestTasks = runPackageTasks,
   print = say,
   printError = sayOnStandardError,
 }: {
@@ -169,6 +174,7 @@ export async function testPackages({
   readonly runTestFiles?: PackageTestFilesRunner;
   readonly runWindowTest?: NeededStepRunner;
   readonly runTestTask?: PackageTaskRunner;
+  readonly runTestTasks?: PackageTasksRunner;
   readonly print?: (line: string,) => void;
   readonly printError?: (line: string,) => void;
 },): Promise<readonly PackageTestOutcome[]> {
@@ -200,6 +206,7 @@ export async function testPackages({
     runTestFiles,
     runWindowTest,
     runTestTask,
+    runTestTasks,
     print,
   },);
   /**

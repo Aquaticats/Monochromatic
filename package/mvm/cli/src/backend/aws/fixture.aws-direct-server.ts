@@ -33,6 +33,8 @@ import {
 } from '@monochromatic-dev/type-guard-core/ts';
 
 import ec2AnswerShapes from './ec2-answer-shapes.json' with { type: 'json' };
+import iamAnswerShapes from './iam-answer-shapes.json' with { type: 'json' };
+import stsAnswerShapes from './sts-answer-shapes.json' with { type: 'json' };
 import {
   MADE_UP_ACCESS_KEY,
   MADE_UP_SECRET_KEY,
@@ -357,37 +359,53 @@ function xmlEscape(value: string,): string {
 }
 
 /**
- Serializes one CLI-shaped EC2 answer back into EC2 Query XML.
+ XML namespace of each Query service the local server answers.
+ */
+const QUERY_NAMESPACES: Readonly<Record<'ec2' | 'iam' | 'sts', string>> = {
+  ec2: 'http://ec2.amazonaws.com/doc/2016-11-15/',
+  iam: 'https://iam.amazonaws.com/doc/2010-05-08/',
+  sts: 'https://sts.amazonaws.com/doc/2011-06-15/',
+};
+
+/**
+ Serializes one CLI-shaped Query answer back into Query XML.
 
  @param operation - operation name
+
+ @param service - Query service that answers
 
  @param value - CLI-shaped JSON value
 
  @returns XML text
  */
-function ec2XmlOf({
+function queryXmlOf({
   operation,
+  service,
   value,
 }: {
   readonly operation: string;
+  readonly service: 'ec2' | 'iam' | 'sts';
   readonly value: unknown;
 },): string {
   /**
    Model table.
    */
-  const table = ec2AnswerShapes as unknown as {
-    readonly operations: Readonly<Record<string, {
-      readonly root: string;
-      readonly shape: string
-    }>>;
-    readonly shapes: Readonly<Record<string, unknown>>;
-  };
+  const table = (service === 'iam'
+    ? iamAnswerShapes
+    : ((service === 'sts') ? stsAnswerShapes : ec2AnswerShapes)) as unknown as {
+      readonly operations: Readonly<Record<string, {
+        readonly resultWrapper?: string;
+        readonly root: string;
+        readonly shape?: string;
+      }>>;
+      readonly shapes: Readonly<Record<string, unknown>>;
+    };
   /**
    Operation definition.
    */
   const definition = table.operations[operation];
   if (definition === undefined)
-    return `<?xml version="1.0" encoding="UTF-8"?><${operation}Response xmlns="http://ec2.amazonaws.com/doc/2016-11-15/"/>`;
+    return `<?xml version="1.0" encoding="UTF-8"?><${operation}Response xmlns="${QUERY_NAMESPACES[service]}"/>`;
   /**
    Scalars.
    */
@@ -479,10 +497,22 @@ function ec2XmlOf({
     }
     return '';
   }
-  return `<?xml version="1.0" encoding="UTF-8"?><${definition.root} xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">${bodyOf({
-    item: value,
-    shapeName: definition.shape,
-  },)}</${definition.root}>`;
+  /**
+   XML inside the root, wrapped in the result element when the service uses one.
+   */
+  const inner = (definition.shape === undefined)
+    ? ''
+    : bodyOf({
+      item: value,
+      shapeName: definition.shape,
+    },);
+  /**
+   Result-wrapped body of an IAM or STS answer.
+   */
+  const wrapped = (definition.resultWrapper === undefined)
+    ? inner
+    : `<${definition.resultWrapper}>${inner}</${definition.resultWrapper}>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><${definition.root} xmlns="${QUERY_NAMESPACES[service]}">${wrapped}</${definition.root}>`;
 }
 
 /**
@@ -913,6 +943,77 @@ function schedulerArgvOf(request: DirectServerRequest,): string[] {
 }
 
 /**
+ Synthetic `aws` words for the machine stand-in, from one direct IAM or STS
+ request.
+
+ @param form - form body
+
+ @param request - recorded request
+
+ @returns its `aws` arguments
+ */
+function iamStsArgvOf({
+  form,
+  request,
+}: {
+  readonly form: URLSearchParams;
+  readonly request: DirectServerRequest;
+},): string[] {
+  /**
+   Service and operation words.
+   */
+  const head = [
+    request.service,
+    kebabAction(request.action,),
+  ];
+  if (request.action === 'GetCallerIdentity')
+    return head;
+  if ((request.action === 'GetInstanceProfile') || (request.action === 'CreateInstanceProfile'))
+    return [
+      ...head,
+      '--instance-profile-name',
+      form.get('InstanceProfileName',) ?? '',
+    ];
+  if ((request.action === 'GetRole') || (request.action === 'CreateRole'))
+    return [
+      ...head,
+      '--role-name',
+      form.get('RoleName',) ?? '',
+      ...((request.action === 'CreateRole')
+        ? [
+          '--assume-role-policy-document',
+          form.get('AssumeRolePolicyDocument',) ?? '',
+          '--permissions-boundary',
+          form.get('PermissionsBoundary',) ?? '',
+        ]
+        : []),
+    ];
+  if ((request.action === 'GetRolePolicy') || (request.action === 'PutRolePolicy'))
+    return [
+      ...head,
+      '--role-name',
+      form.get('RoleName',) ?? '',
+      '--policy-name',
+      form.get('PolicyName',) ?? '',
+      ...((request.action === 'PutRolePolicy')
+        ? [
+          '--policy-document',
+          form.get('PolicyDocument',) ?? '',
+        ]
+        : []),
+    ];
+  if (request.action === 'AddRoleToInstanceProfile')
+    return [
+      ...head,
+      '--instance-profile-name',
+      form.get('InstanceProfileName',) ?? '',
+      '--role-name',
+      form.get('RoleName',) ?? '',
+    ];
+  return head;
+}
+
+/**
  Client token of one machine request, empty when it carries none.
 
  @param request - recorded request
@@ -1020,13 +1121,28 @@ async function machineAnswer({
   };
   delete machines.loses;
   /**
+   Form body of an EC2, IAM or STS request.
+   */
+  const form = new URLSearchParams(request.body,);
+  /**
+   Whether the request is an IAM or STS Query call.
+   */
+  const query = (request.service === 'iam') || (request.service === 'sts');
+  /**
    What the stand-in answered.
    */
   const answered = await answerMachineCall({
-    argv: scheduler ? schedulerArgvOf(request,) : ec2ArgvOf({
-      form: new URLSearchParams(request.body,),
-      request,
-    }),
+    argv: scheduler
+      ? schedulerArgvOf(request,)
+      : (query
+        ? iamStsArgvOf({
+          form,
+          request,
+        },)
+        : ec2ArgvOf({
+          form,
+          request,
+        },)),
     operation: `${request.service} ${kebabAction(request.action,)}`,
     region: request.region,
     stateDirectory: state,
@@ -1103,7 +1219,9 @@ async function machineAnswer({
         status,
       }
       : {
-        body: `<?xml version="1.0" encoding="UTF-8"?><Response><Errors><Error><Code>${xmlEscape(errorCode,)}</Code><Message>${xmlEscape(message,)}</Message></Error></Errors><RequestID>made-up</RequestID></Response>`,
+        body: query
+          ? `<?xml version="1.0" encoding="UTF-8"?><ErrorResponse xmlns="${QUERY_NAMESPACES[request.service as 'iam' | 'sts']}"><Error><Type>Sender</Type><Code>${xmlEscape(errorCode,)}</Code><Message>${xmlEscape(message,)}</Message></Error><RequestId>made-up</RequestId></ErrorResponse>`
+          : `<?xml version="1.0" encoding="UTF-8"?><Response><Errors><Error><Code>${xmlEscape(errorCode,)}</Code><Message>${xmlEscape(message,)}</Message></Error></Errors><RequestID>made-up</RequestID></Response>`,
         headers: { 'content-type': 'text/xml', },
         status,
       };
@@ -1125,8 +1243,9 @@ async function machineAnswer({
         headers: { 'content-type': 'application/json', },
       }
       : {
-        body: ec2XmlOf({
+        body: queryXmlOf({
           operation: request.action,
+          service: query ? (request.service as 'iam' | 'sts') : 'ec2',
           value: json,
         },),
         headers: { 'content-type': 'text/xml', },
@@ -1196,6 +1315,8 @@ function schedulerActionOf({
  */
 function isMachineRequest(request: DirectServerRequest,): boolean {
   if (request.service === 'scheduler')
+    return true;
+  if ((request.service === 'iam') || (request.service === 'sts'))
     return true;
   if (request.service !== 'ec2')
     return false;

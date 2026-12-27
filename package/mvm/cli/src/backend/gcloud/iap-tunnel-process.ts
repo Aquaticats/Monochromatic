@@ -28,6 +28,7 @@ import {
 } from './config.ts';
 import { createIapTunnel, } from './iap-tunnel.ts';
 import type { IapTunnelProcessRequest, } from './iap-tunnel-process-request.ts';
+import { isIapLookupFailedError, } from './iap-tunnel-types.ts';
 
 export type { IapTunnelProcessRequest, } from './iap-tunnel-process-request.ts';
 
@@ -68,6 +69,11 @@ const COMMAND_NOT_FOUND = 127;
  Exit status for malformed tunnel arguments.
  */
 const USAGE_STATUS = 2;
+
+/**
+ Exit status when the tunnel could not open for a reason that is not a fallback.
+ */
+const TUNNEL_FAILED_STATUS = 1;
 
 /**
  Loopback host names a local test tunnel may use.
@@ -180,6 +186,16 @@ function sayFallback(reason: string,): void {
     .write(`mvm's own IAP tunnel could not connect (${reason}), so gcloud makes it\n`,);
 }
 
+/**
+ Writes one masked line naming why mvm's own tunnel stopped asking again.
+
+ @param reason - why mvm's own tunnel did not open
+ */
+function sayNotKnownForLong(reason: string,): void {
+  process.stderr
+    .write(`mvm's own IAP tunnel could not connect (${reason})\n`,);
+}
+
 //endregion Fallback
 
 //region Running
@@ -280,13 +296,15 @@ export async function runIapTunnelProcess(words: readonly string[],): Promise<nu
     /**
      Refusal's words, masked.
      */
-    /**
-     Refusal's words, masked.
-     */
     const said = maskGcloudText({
       project: request.project,
       text: caughtValueText(error,),
     },);
+    // A lookup failure is waited out inside the tunnel; after its bound gcloud would fail on it at once too.
+    if (isIapLookupFailedError(error,)) {
+      sayNotKnownForLong(tokens.redact(said,),);
+      return TUNNEL_FAILED_STATUS;
+    }
     sayFallback(tokens.redact(said,),);
     return await runGcloudTunnel(request,);
   }

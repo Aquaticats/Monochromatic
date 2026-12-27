@@ -9,6 +9,10 @@
 
 import { pantsTargetAddressOf, } from './pants-task-invocation.ts';
 import type { BuildTarget, } from './ci-push-checks-build-targets.ts';
+import {
+  RUN_SHELL_COMMAND_SERIAL_REASON,
+  SERIAL_TASK_REASONS,
+} from './ci-push-checks-package-tests-serial-tasks.data.ts';
 import { typeCheckTargetOf, } from './ci-push-checks-package-type-checks.ts';
 import { isOnTheList, } from './ci-push-checks-test-tasks-no-job-runs.ts';
 import { lintTaskNamesRunningTools, } from './ci-push-checks-lint-tasks-run-with-their-tools.ts';
@@ -136,6 +140,14 @@ export type PackageTasks = {
    Whether a passing type check prints a line of the compiler.
    */
   readonly typeCheckPrints: boolean;
+  /**
+   The tasks that must run alone rather than in the one Pants call of the package, by task reference, with why.
+   */
+  readonly serialTaskReasons: ReadonlyMap<string, string>;
+  /**
+   The normalized Pants addresses of each task and the targets of the same package it runs after, by task reference.
+   */
+  readonly taskReachedAddresses: ReadonlyMap<string, readonly string[]>;
 };
 
 /**
@@ -327,6 +339,49 @@ export function packageTasksOf({
    The type check's target name among them, or an empty string.
    */
   const typeCheckName = targetNames.includes(declaredTypeCheck,) ? declaredTypeCheck : '';
+  /**
+   The tasks that must run alone, with why.
+   */
+  const serialTaskReasons = new Map<string, string>();
+  /**
+   The normalized Pants addresses each task and its same-package dependencies name.
+   */
+  const taskReachedAddresses = new Map<string, readonly string[]>();
+  for (const target of targetNames) {
+    /**
+     The task reference the target names.
+     */
+    const task = taskReferenceOf({
+      folder,
+      target,
+    },);
+    /**
+     The target's kind, from the package's `BUILD` file.
+     */
+    const targetKind = targets.get(target,)
+      ?.kind;
+    /**
+     Why the task must run alone, from the list or from its target kind.
+     */
+    const reason = SERIAL_TASK_REASONS.get(task,)
+      ?? (targetKind === 'run_shell_command' ? RUN_SHELL_COMMAND_SERIAL_REASON : undefined);
+    if (reason !== undefined) {
+      serialTaskReasons.set(
+        task,
+        reason,
+      );
+    }
+    taskReachedAddresses.set(
+      task,
+      [...ownTargetsRunBy({
+        targets,
+        name: target,
+        folder,
+      },),].map(function addressOfReached(name: string,): string {
+        return `${folder}:${name}`;
+      },),
+    );
+  }
   return {
     unitTestTask: targetNames.includes(UNIT_TEST_TARGET,) ? packageUnitTestTaskOf({ folder, },) : '',
     typeCheckTask: typeCheckName === '' ? '' : taskReferenceOf({
@@ -365,6 +420,8 @@ export function packageTasksOf({
     typeCheckPrints: typeCheck.present
       && typeCheck.value
         .printsWhatItWrote,
+    serialTaskReasons,
+    taskReachedAddresses,
   };
 }
 
