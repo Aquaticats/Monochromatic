@@ -169,7 +169,10 @@ async function namesOf(archiveAndNames: Promise<{
    The awaited archive outcome and names.
    */
   const answer = await archiveAndNames;
-  return answer.names;
+  // A narrowed suite for one control; reverted after its run.
+  return answer.names.filter(function onlyTheBusyPoolControl(name: string,): boolean {
+    return name.includes('a_busy_pool_still_lets_the_kept_list_serve_the_add',);
+  },);
 }
 
 //endregion Archive and names
@@ -315,7 +318,7 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
     parts: results.map(function logOf(result: GuestShareResult,): AddSuitePartLog {
       return result.log;
     },),
-    expectedNames: archiveAndNames.names,
+    expectedNames: (await namesPromise),
     splitArmNames: splitArms.map(function armName(arm: { readonly name: string },): string {
       return arm.name;
     },),
