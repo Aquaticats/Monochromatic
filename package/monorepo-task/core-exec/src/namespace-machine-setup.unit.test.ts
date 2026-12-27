@@ -1520,7 +1520,7 @@ await describe({
           return call.input ?? '';
         },),).toStrictEqual(['1\n', '116\n', '141\n',],);
         const rootControllersAt = calls.findIndex(function isRootControllers(call: CommandCall,): boolean {
-          return (call.program === 'tee') && (call.args[0] === '/sys/fs/cgroup/cgroup.subtree_control',);
+          return (call.program === 'tee') && (call.args[0] === '/sys/fs/cgroup/cgroup.subtree_control');
         },);
         const jobControllersAt = calls.findIndex(function isJobControllers(call: CommandCall,): boolean {
           return (call.program === 'tee') && (call.args[0] === join(jobGroup, 'cgroup.subtree_control',));
@@ -1580,7 +1580,7 @@ await describe({
         expect(run.stderr,).toBe('',);
         const calls = await commandCalls(fixture,);
         const movesOf116 = calls.filter(function isMoveOf116(call: CommandCall,): boolean {
-          return (call.program === 'tee') && (call.args[0] === '/sys/fs/cgroup/github-job/worker/cgroup.procs',) && (call.input === '116\n');
+          return (call.program === 'tee') && (call.args[0] === '/sys/fs/cgroup/github-job/worker/cgroup.procs') && (call.input === '116\n');
         },);
         expect(movesOf116.length,).toBeGreaterThanOrEqual(2,);
         expect((await readCgroupState(fixture,))[ROOT_CGROUP_PROCS],).toBe('',);
