@@ -38,12 +38,11 @@ import {
   type TunnelState,
 } from './iap-tunnel-types.ts';
 import {
-  askUntilKnown,
   iapNotKnownBoundMs,
   iapNotKnownPauseMs,
+  openTunnelSocket,
 } from './iap-tunnel-not-known.ts';
 import {
-  IapWebSocketHandshakeError,
   openIapWebSocket,
   type IapWebSocket,
 } from './iap-tunnel-websocket.ts';
@@ -413,29 +412,18 @@ export function createIapTunnel(options: IapTunnelOptions,): IapTunnel {
         project: options.project,
         zone: options.zone,
       },);
-      try {
-        await askUntilKnown({
-          ask: async () => await openSocket({
-            kind: 'connect',
-            url,
-          },),
-          boundMs: options.notKnownRetryBoundMs ?? iapNotKnownBoundMs(),
-          pauseMs: options.notKnownRetryPauseMs ?? iapNotKnownPauseMs(),
-        },);
-      }
-      catch (error: unknown) {
-        state.closed = true;
-        state.socket
-          ?.close();
-        delete state.socket;
-        if (error instanceof IapWebSocketHandshakeError) {
-          throw new IapTunnelRefusedError(
-            `the tunnel handshake failed (${error.message})`,
-            { cause: error, },
-          );
-        }
-        throw error;
-      }
+      await openTunnelSocket({
+        boundMs: options.notKnownRetryBoundMs ?? iapNotKnownBoundMs(),
+        onFailed() {
+          state.closed = true;
+          state.socket
+            ?.close();
+          delete state.socket;
+        },
+        open: openSocket,
+        pauseMs: options.notKnownRetryPauseMs ?? iapNotKnownPauseMs(),
+        url,
+      },);
     },
     whenFailed(): Promise<unknown> {
       /**

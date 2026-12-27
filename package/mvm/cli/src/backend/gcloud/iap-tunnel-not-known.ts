@@ -7,7 +7,11 @@
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
-import { isIapLookupFailedError, } from './iap-tunnel-types.ts';
+import {
+  IapTunnelRefusedError,
+  isIapLookupFailedError,
+} from './iap-tunnel-types.ts';
+import { IapWebSocketHandshakeError, } from './iap-tunnel-websocket.ts';
 
 //region Constants
 
@@ -146,3 +150,58 @@ export async function askUntilKnown({
 }
 
 //endregion Asking
+
+//region Opening
+
+/**
+ Opens the first connect ask, asking again while IAP does not know the
+ instance yet, and cleans the tunnel up when it gives up.
+
+ @param open - opens one connect socket
+
+ @param onFailed - cleans up the tunnel before a final failure is thrown
+
+ @param url - connect URL
+
+ @param boundMs - longest all asks may last
+
+ @param pauseMs - pause before asking again
+ */
+export async function openTunnelSocket({
+  boundMs,
+  onFailed,
+  open,
+  pauseMs,
+  url,
+}: {
+  readonly boundMs: number;
+  readonly onFailed: () => void;
+  readonly open: (request: { readonly kind: 'connect'; readonly url: string; },) => Promise<void>;
+  readonly pauseMs: number;
+  readonly url: string;
+},): Promise<void> {
+  try {
+    await askUntilKnown({
+      ask: async function ask(): Promise<void> {
+        await open({
+          kind: 'connect',
+          url,
+        },);
+      },
+      boundMs,
+      pauseMs,
+    },);
+  }
+  catch (error: unknown) {
+    onFailed();
+    if (error instanceof IapWebSocketHandshakeError) {
+      throw new IapTunnelRefusedError(
+        `the tunnel handshake failed (${error.message})`,
+        { cause: error, },
+      );
+    }
+    throw error;
+  }
+}
+
+//endregion Opening
