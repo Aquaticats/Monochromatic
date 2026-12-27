@@ -250,6 +250,22 @@
       },
     },
   },
+  // The crate that reads a shell's screen for tests was written with the two layout rules on and needs no allow
+  // list. Its name does not begin with `layout-` for the same reason as the block above.
+  {
+    "name": "folder-and-file-order-of-reading-a-shells-screen",
+    "files": [
+      "package/reading-a-shells-screen/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The waiting-in-tests crate was written with the two layout rules on and needs no allow list.
   // Its name does not begin with `layout-` for the same reason as the block above.
   {
