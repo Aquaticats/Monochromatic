@@ -356,13 +356,10 @@ pub(crate) fn reach_watch_gap(
             Ok(guard) => guard,
             Err(poisoned) => poisoned.into_inner(),
         };
-        let index = slot
+        let found = slot
             .iter()
             .position(|pending| return pending.root == root && pending.step == step);
-        match index {
-            Some(index) => Some(slot.remove(index)),
-            None => None,
-        }
+        found.map(|found_index| return slot.remove(found_index))
     };
     let Some(gap) = armed_gap else {
         return;
