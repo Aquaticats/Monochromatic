@@ -921,14 +921,16 @@
       }
     }
   },
-  // The folders this checkout adds to PATH after cd, in PATH order; chromapm adds its own
-  // .cache/chromapm-bin before them when the plan declares tools.
+  // The folders this checkout adds to PATH after cd, in PATH order. chromapm's own .cache/chromapm-bin is
+  // named here to stand behind the shadow commands and the guard in front of pants: it holds the real
+  // cargo, pnpm and pants, which would win over them from the first place.
   "environment": {
     "folders": [
       ".cache/search-shadow-bin",
       ".cache/pnpm-shadow-bin",
       ".cache/cargo-shadow-bin",
       "package/monorepo-task/core-exec/src/on-search-path-before-the-locked-pants",
+      ".cache/chromapm-bin",
       ".cache/monochromatic-git-policy-cli-bin",
       "node_modules/.bin",
       "package/*/*/node_modules/.bin"
