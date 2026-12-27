@@ -355,7 +355,7 @@ await describe({
           },
         },),
         it({
-          name: 'gives the watched system folder the listed time when its entries and sizes are unchanged, and the present time when one changes',
+          name: 'gives the watched system folder and everything newer below it the listed time when its entries and sizes are unchanged, and the present time when one changes',
           fn: async function watchedSystemFolderGetsListedTime() {
             await using fixture = await prepareFixture();
             /**
@@ -365,6 +365,22 @@ await describe({
             await mkdir(watched, { recursive: true, },);
             await writeFile(join(watched, 'liba.so',), 'aaaa',);
             await writeFile(join(watched, 'libb.so',), 'bb',);
+            /**
+             A cache a package install writes again in a folder below, which Cargo looks at too.
+             */
+            const cacheBelow = join(watched, 'modules', 'loaders.cache',);
+            /**
+             A library below that no install touches, older than any listed time.
+             */
+            const oldBelow = join(watched, 'modules', 'libold.so',);
+            /**
+             The time that library keeps.
+             */
+            const oldTime = 1_500_000_000_000;
+            await mkdir(dirname(cacheBelow,),);
+            await writeFile(cacheBelow, 'cache',);
+            await writeFile(oldBelow, 'old',);
+            await utimes(oldBelow, new Date(oldTime,), new Date(oldTime,),);
             await writeFileTimesList(fixture, {},);
             const extraEnvironment = { [WATCHED_SYSTEM_FOLDER_VARIABLE]: watched, };
             const first = await runInstall({
@@ -384,8 +400,9 @@ await describe({
               fixture,
               { [watched]: { id: installed?.id ?? '', time: listedTime, }, },
             );
-            // The next job's package install changes the folder's time without changing its content.
+            // The next job's package install changes the times of the folder and of the cache below it, and no content.
             await utimes(watched, new Date(), new Date(),);
+            await writeFile(cacheBelow, 'cache',);
             const second = await runInstall({
               fixture,
               mode: 'succeed',
@@ -397,8 +414,11 @@ await describe({
             expect(kept?.id,).toBe(installed?.id,);
             expect(kept?.time,).toBe(listedTime,);
             expect((await stat(watched,)).mtimeMs,).toBeCloseTo(listedTime, 0,);
+            expect((await stat(cacheBelow,)).mtimeMs,).toBeCloseTo(listedTime, 0,);
+            expect((await stat(dirname(cacheBelow,),)).mtimeMs,).toBeCloseTo(listedTime, 0,);
+            expect((await stat(oldBelow,)).mtimeMs,).toBeCloseTo(oldTime, 0,);
             /**
-             Calls to the stand-in `sudo` that ran touch.
+             Calls to the stand-in `sudo` that ran touch on the folder itself.
              */
             const touches = (await recordedCallsOf(fixture, 'sudo-calls',))
               .filter(function isTouch(call: unknown,): boolean {
