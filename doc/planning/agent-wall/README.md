@@ -44,6 +44,7 @@ The screenshots collect the final frames from the [standalone recordings](record
 - [Walkthrough and installation](frames/walkthrough-and-installation.png)
 - [Service lifecycle and Claude Code Mods](frames/service-and-claude-mods.png)
 - [Corrected Claude listener comparison](frames/claude-listeners.png)
+- [Broadcasts, explicit mentions and back-to-back notices](frames/notices-and-wake-requests.png)
 - [Runtime, storage and reach](frames/runtime-storage-and-reach.png)
 - [Reading and filtering the journal](frames/reading-and-filtering-the-journal.png)
 - [Journal posts and addressing](frames/journal-posts-and-addressing.png)
@@ -194,7 +195,47 @@ The runner wrote a fresh marker after each completed turn.
 
 The final frame and seek checks covered the active choices in both color schemes.
 All 56 embedded recordings matched their standalone files.
-The owner has yet to choose the Claude adapter and idle wake behavior.
+## Back-to-back notices at 2026-12-27T04:55:12-05:00
+
+The owner asked “My impression:
+File watch+wake seems to be the best?”
+and specified that only explicit mentions wake idle sessions.
+The [decision](../../decision/agent-wall.md) records the scope.
+The [new examples](compare.html#direct-overlap) and [sandbox](compare.html#demo) distinguish
+notification recipients from requested wakeups.
+
+Codex recommends [file watch plus wake](compare.html#claude-file-wake) for direct mentions in Claude.
+The same watcher can leave broadcasts pending.
+Claude owns the watch after the hook exits.
+This avoids keeping a subscriber process and an open service connection for every idle Claude session.
+After an idle shutdown the next sender must be able to recover the target's registration.
+Session liveness and restart behavior remain to be tested.
+
+Codex checked the hook and request logs from isolated Claude Code 2.1.358 runs with the local stand-in.
+The research agent wrote distinct markers to the same watched file back to back after turn one.
+
+- When the hook took its message from the file,
+  a single `FileChanged` invocation saw only the second marker.
+  The next request reported `includesNotice: false, second: true, controlPrompt: false`.
+- In the control the sender committed a row in SQLite before each signal.
+  A single hook queried pending rows for the session with `ORDER BY id DESC`.
+  The request reported `includesNotice: true, second: true, controlPrompt: false`.
+  The hook log showed both markers newest first.
+
+Both observations ended at six seconds with client exit 0.
+This demonstrates why each signal must cause a check of all pending notices.
+It does not establish which layer merged events,
+delivery after a lost signal,
+crash recovery,
+acknowledgments or concurrent-reader behavior.
+The test used Node's SQLite binding in a disposable fixture.
+The Rust implementation remains unbuilt.
+
+All 61 embedded recordings matched the standalone files.
+At desktop and phone widths the sandbox requested one wake for `@everyone @fern @c7`
+while queuing five notices.
+Fern and `c7` are the same session in the examples.
+Family-only wake behavior remains open.
 Review the resulting design with another model vendor before requesting confirmation.
 No independent design review or implementation has taken place.
 
