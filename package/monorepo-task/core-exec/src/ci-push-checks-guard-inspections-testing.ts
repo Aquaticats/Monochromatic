@@ -1,0 +1,41 @@
+/**
+ Built testing seam for the nightly guard inspections check.
+
+ This sub-entry exists only so package tests exercise bundled code. Every re-exported declaration is internal and carries
+ no compatibility promise: the workflow runs the check's entry from source, and nothing imports this seam but the tests
+ beside it.
+
+ @module
+ */
+
+export {
+  GUARD_INSPECTION_SHARED_RUNNER,
+  GUARD_INSPECTION_TASK_ADDRESSES,
+  GUARD_INSPECTIONS,
+  GUARD_INSPECTIONS_CASES_PER_LEG,
+  GUARD_INSPECTIONS_CHECK_ID,
+  GUARD_INSPECTIONS_SHARED_INPUT_PATTERNS,
+  guardInspectionCaseToken,
+  isGuardInspectionCaseToken,
+  loadGuardInspectionCases,
+  parseGuardInspectionCaseToken,
+  type GuardInspection,
+  type GuardInspectionCase,
+} from './ci-push-checks-guard-inspections-cases.ts';
+export {
+  decideGuardInspectionsCheck,
+  guardInspectionsShardTasksOf,
+  resolveGuardInspectionCases,
+  selectGuardInspectionCases,
+} from './ci-push-checks-guard-inspections.ts';
+export {
+  guardInspectionsShardMatrixOf,
+} from './ci-push-checks-guard-inspections-shards.ts';
+export {
+  GUARD_INSPECTION_SETUP_TASKS,
+  completedGuardCasesIn,
+  guardFailingLinesOf,
+  guardInspectionsSummaryLinesOf,
+  runGuardInspectionsLeg,
+  type GuardCaseOutcome,
+} from './ci-push-checks-guard-inspections-run.ts';

@@ -4538,6 +4538,81 @@ so the night runs `smoke` of that package,
 which ends after ten rounds,
 and leaves `fuzz` to a person.
 
+### The guard inspections check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-27,
+no review by another vendor has read it.
+
+`guard-inspections` runs the eleven guard inspections of the source navigator at night,
+each for the cases whose code or test changed.
+It runs in its own sharded job of `push-checks.yml` on GitHub's own machines,
+and in a manual run that names it,
+never for a push or a request.
+Its cases come from the case lists under `package/ide/app/bin`,
+listed in `src/ci-push-checks-guard-inspections-cases.ts`.
+
+#### What a night selects
+
+The plan reads the case lists of the commit under test,
+and selects a case when:
+
+- its `file` changed;
+- a changed file under `package/ide/app` holds a Rust function its `test` names,
+  taking the last `::` part of the test filter;
+- its own entry in its case list changed,
+  compared by name and whole entry with functions compared by source;
+- it was red at the last run;
+  or
+- the shared runner `package/ide/app/bin/guard-inspection-container.ts`
+  or one of the eleven scripts changed,
+  which runs the first case of every script and not all cases.
+
+A change to a shared input of the check's own programs or container helpers selects every case.
+A night with no change and no red case records a pass at its head and runs nothing.
+
+#### Its legs
+
+`GUARD_INSPECTIONS_CASES_PER_LEG` in `src/ci-push-checks-guard-inspections-cases.ts` is 81:
+6 minutes until the first case,
+builds included,
+plus 81 cases of at most 40 seconds,
+makes one hour.
+The plan cuts the selected cases into legs of that many,
+and at most four legs run at once.
+
+Before its cases a leg runs `//package/ide/app:image`,
+`:fetch`,
+`:runtime` and `:notices`,
+then runs each script's selected cases in one Pants call,
+which builds the package copy once.
+When a case does not hold,
+the leg names that case and the line the script said about it,
+and runs the script again with its later cases.
+A red case is an `::error::` annotation and a line of the leg's summary.
+
+#### The record and a manual run
+
+Each leg's record step carries its red cases by token,
+`//package/ide/app:inspect.<script>#<case>`.
+The daily run reads and writes that state,
+and a record store that cannot be read fails the check without running it.
+The marker is `ci-push-checks-guard-inspections-v1`.
+
+The eleven guard tasks are no longer on the list of tasks no job runs,
+and the task-list check counts them as run by this job through
+`GUARD_INSPECTION_TASK_ADDRESSES`.
+
+A manual run that names the check runs the cases in its `cases` input,
+or every case when it names none:
+
+```sh
+# repository root
+gh workflow run push-checks.yml --ref <branch> --field checks=guard-inspections \
+  --field cases='theme-repaint inspect.language-guards#fence-file'
+```
+
 ### The closure rule check
 
 Status:
@@ -6298,6 +6373,10 @@ and the id in the step's name is what tells their records apart:
   and the state token the record step carries.
 - `ci-push-checks-music-player-desktop-tests-v1`:
   `music-player-desktop-tests`.
+- `ci-push-checks-guard-inspections-v1`:
+  `guard-inspections`,
+  the cases the plan selected,
+  and the state token the record step carries.
 
 ### A change of the root `BUILD`
 
@@ -6569,6 +6648,12 @@ because the ledger it tests reads every tracked file.
   separated by spaces,
   which starts those alone;
   a name the workflow does not have fails the plan.
+  Its `cases` input may name guard inspection cases,
+  separated by spaces,
+  for `guard-inspections`,
+  as a unique case name,
+  `script#case`,
+  or a full `//package/ide/app:inspect.<script>#<case>` token.
   Its `packages` input may name package folders,
   separated by spaces,
   for the named checks that look at packages one by one:

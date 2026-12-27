@@ -464,6 +464,7 @@ export async function decideRun({
     namedChecks: environmentOf('CI_PUSH_CHECKS_ONLY',),
     manifests,
     namedPackages: environmentOf('CI_PUSH_CHECKS_PACKAGES',),
+    namedCases: environmentOf('CI_PUSH_CHECKS_CASES',),
   },);
   /**
    Every check's answer for this run.

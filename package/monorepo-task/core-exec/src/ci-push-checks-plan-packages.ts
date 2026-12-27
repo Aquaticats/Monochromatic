@@ -26,6 +26,11 @@ import {
   namedFuzzTasksDecisionOf,
 } from './ci-push-checks-fuzz-check.ts';
 import { fuzzTasksShardMatrixOf, } from './ci-push-checks-fuzz-shards.ts';
+import {
+  decideGuardInspectionsCheck,
+  GUARD_INSPECTIONS_CHECK_ID,
+} from './ci-push-checks-guard-inspections.ts';
+import { guardInspectionsShardMatrixOf, } from './ci-push-checks-guard-inspections-shards.ts';
 import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
 import { decideOxlintCheck, } from './ci-push-checks-oxlint-check-decision.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
@@ -136,6 +141,8 @@ export function unnamedDecisionOf(check: PushCheck,): CheckDecision {
 
  @param fuzzTasks - what the fuzz check can run
 
+ @param namedCases - the guard case names a manual run gave, or nothing
+
  @param isNamed - whether a manual run names this check
 
  @param headCommit - the commit under test
@@ -167,6 +174,7 @@ export function packagePlannerOf({
   crates,
   containerTasks,
   fuzzTasks,
+  namedCases,
   isNamed,
   headCommit,
   textAt,
@@ -189,6 +197,7 @@ export function packagePlannerOf({
   readonly crates: TestableCrates;
   readonly containerTasks: TestableContainerTasks;
   readonly fuzzTasks: TestableFuzzTasks;
+  readonly namedCases?: readonly string[];
   readonly isNamed: boolean;
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
@@ -358,6 +367,21 @@ export function packagePlannerOf({
           testable: containerTasks,
         },);
       },
+    },);
+  }
+  if (id === GUARD_INSPECTIONS_CHECK_ID) {
+    return present({
+      decision: async function decideGuardCases(): Promise<PackageDecision> {
+        return await decideGuardInspectionsCheck({
+          ...run,
+          isNamed,
+          ...(namedCases === undefined ? {} : { namedCases, }),
+          headCommit,
+          textAt,
+          ...(textsAt === undefined ? {} : { textsAt, }),
+        },);
+      },
+      matrixOf: guardInspectionsShardMatrixOf,
     },);
   }
   if (id === FUZZ_CHECK_ID) {

@@ -165,6 +165,10 @@ export type PlanInput = {
    */
   readonly testablePackages?: TestablePackages;
   /**
+   The guard case names a manual run gave, none when it gave none.
+   */
+  readonly namedCases?: readonly string[];
+  /**
    The packages that hold browser tests, with what each loads; nothing when left out.
    */
   readonly browserSuites?: TestablePackages;
@@ -361,6 +365,7 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
       crates: input.testableCrates ?? noTestableCrates(),
       containerTasks: input.testableContainerTasks ?? noContainerTasks(),
       fuzzTasks: input.testableFuzzTasks ?? { tested: new Map(), },
+      ...(input.namedCases === undefined ? {} : { namedCases: input.namedCases, }),
       isNamed: named.has(check.id,),
       headCommit: input.headCommit,
       textAt: input.textAt ?? nothingToRead,

@@ -1,0 +1,433 @@
+/**
+ Cases for the nightly guard inspections check: which cases a change selects, what a manual run names, how the cases
+ are cut into legs, and how a red case is named while the others still run.
+
+ @module
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  GUARD_INSPECTION_SETUP_TASKS,
+  GUARD_INSPECTIONS_CASES_PER_LEG,
+  GUARD_INSPECTIONS_SHARED_INPUT_PATTERNS,
+  completedGuardCasesIn,
+  decideGuardInspectionsCheck,
+  guardFailingLinesOf,
+  guardInspectionsShardMatrixOf,
+  guardInspectionsShardTasksOf,
+  guardInspectionsSummaryLinesOf,
+  resolveGuardInspectionCases,
+  runGuardInspectionsLeg,
+  selectGuardInspectionCases,
+  type GuardInspectionCase,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
+
+/** The commit the range starts at. */
+const BASE = 'a'.repeat(40,);
+/** The commit under test. */
+const HEAD = 'b'.repeat(40,);
+/** The theme guard case list path. */
+const THEME_CASES_FILE = 'package/ide/app/bin/inspect-theme-guards.cases.data.ts';
+/** The theme guard task address. */
+const THEME_TASK = '//package/ide/app:inspect.theme-guards';
+/** The watch guard task address. */
+const WATCH_TASK = '//package/ide/app:inspect.watch-guards';
+
+function caseOf({
+  task = THEME_TASK,
+  name,
+  file = 'src/native/render.rs',
+  test = 'live_color_scheme_repaints_source_overlays_tree_find_bar_and_divider',
+  canonical = `${name}-entry`,
+}: {
+  readonly task?: string;
+  readonly name: string;
+  readonly file?: string;
+  readonly test?: string;
+  readonly canonical?: string;
+},): GuardInspectionCase {
+  return {
+    task,
+    scriptFile: `package/ide/app/bin/inspect-${task.endsWith('theme-guards') ? 'theme' : 'watch'}-guards.ts`,
+    casesFile: `package/ide/app/bin/inspect-${task.endsWith('theme-guards') ? 'theme' : 'watch'}-guards.cases.data.ts`,
+    name,
+    file,
+    test,
+    token: `${task}#${name}`,
+    canonical,
+  };
+}
+
+/** Three stand-in guard cases over two scripts. */
+const CASES: readonly GuardInspectionCase[] = [
+  caseOf({ name: 'theme-repaint', },),
+  caseOf({ name: 'accent-color', file: 'src/native/render.rs', },),
+  caseOf({ name: 'watch-filter', task: WATCH_TASK, file: 'src/watch/event.rs', test: 'change_watch::events::access_is_ignored', },),
+];
+
+/** A synthetic case list module holding two cases. */
+const THEME_CASE_LIST = [
+  '// Theme cases for the test.',
+  'export type Guard = { readonly name: string; readonly file: string; readonly test: string; };',
+  'export const cases: Guard[] = [',
+  '  {',
+  "    name: 'theme-repaint',",
+  "    file: 'src/native/render.rs',",
+  "    test: 'live_color_scheme_repaints_source_overlays_tree_find_bar_and_divider',",
+  '  },',
+  '  {',
+  "    name: 'accent-color',",
+  "    file: 'src/native/render.rs',",
+  "    test: 'accent_color_change_keeps_the_source_image_current',",
+  '  },',
+  '];',
+  '',
+].join('\n',);
+
+function changedOf(paths: readonly string[], start = BASE,) {
+  return {
+    start,
+    paths: new Set(paths,),
+  };
+}
+
+function textAtWith(files: Readonly<Record<string, string>>,) {
+  return async function textAt({ commit, path, }: { readonly commit: string; readonly path: string; },): Promise<string> {
+    return files[`${commit}:${path}`] ?? '';
+  };
+}
+
+function makeTextAtForLoad(themeText: string,) {
+  return async function textAt({ path, }: { readonly commit: string; readonly path: string; },): Promise<string> {
+    return path === THEME_CASES_FILE ? themeText : '';
+  };
+}
+
+await describe({
+  name: 'the guard inspections check',
+  children: [
+    describe({
+      name: 'the plan’s selection',
+      children: [
+        it({
+          name: 'selects a case when its source file changed',
+          fn: async () => {
+            /**
+             The selection of one changed source file.
+             */
+            const selection = await selectGuardInspectionCases({
+              changed: changedOf(['package/ide/app/src/native/render.rs',],),
+              redCases: [],
+              cases: CASES,
+              headCommit: HEAD,
+              textAt: textAtWith({},),
+            },);
+            expect(selection,).toStrictEqual({
+              all: false,
+              packages: [`${THEME_TASK}#theme-repaint`, `${THEME_TASK}#accent-color`,],
+            },);
+          },
+        },),
+        it({
+          name: 'selects a case when a changed Rust file holds the function its test names',
+          fn: async () => {
+            /**
+             The selection of one changed Rust test file.
+             */
+            const selection = await selectGuardInspectionCases({
+              changed: changedOf(['package/ide/app/src/watch/events_tests.rs',],),
+              redCases: [],
+              cases: CASES,
+              headCommit: HEAD,
+              textAt: textAtWith({
+                [`${HEAD}:package/ide/app/src/watch/events_tests.rs`]: '#[test]\nfn access_is_ignored() {}\n',
+              },),
+            },);
+            expect(selection.packages,).toStrictEqual([`${WATCH_TASK}#watch-filter`,],);
+          },
+        },),
+        it({
+          name: 'selects only the case whose own entry changed, and none for a comment',
+          fn: async () => {
+            /**
+             The list with the second case changed.
+             */
+            const changedEntry = THEME_CASE_LIST.replace('accent_color_change', 'another_test',);
+            /**
+             The selection of the changed entry.
+             */
+            const selection = await selectGuardInspectionCases({
+              changed: changedOf([THEME_CASES_FILE,],),
+              redCases: [],
+              cases: CASES.slice(0, 2,),
+              headCommit: HEAD,
+              textAt: textAtWith({
+                [`${BASE}:${THEME_CASES_FILE}`]: THEME_CASE_LIST,
+                [`${HEAD}:${THEME_CASES_FILE}`]: changedEntry,
+              },),
+            },);
+            expect(selection.packages,).toStrictEqual([`${THEME_TASK}#accent-color`,],);
+            /**
+             The selection of a comment-only change.
+             */
+            const comment = await selectGuardInspectionCases({
+              changed: changedOf([THEME_CASES_FILE,],),
+              redCases: [],
+              cases: CASES.slice(0, 2,),
+              headCommit: HEAD,
+              textAt: textAtWith({
+                [`${BASE}:${THEME_CASES_FILE}`]: THEME_CASE_LIST,
+                [`${HEAD}:${THEME_CASES_FILE}`]: `// only a comment\n${THEME_CASE_LIST}`,
+              },),
+            },);
+            expect(comment.packages,).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'runs one case of each script when a script or the shared runner changed',
+          fn: async () => {
+            /**
+             The selection of a changed shared runner.
+             */
+            const selection = await selectGuardInspectionCases({
+              changed: changedOf(['package/ide/app/bin/guard-inspection-container.ts',],),
+              redCases: [],
+              cases: CASES,
+              headCommit: HEAD,
+              textAt: textAtWith({},),
+            },);
+            expect(selection.packages,).toStrictEqual([`${THEME_TASK}#theme-repaint`, `${WATCH_TASK}#watch-filter`,],);
+          },
+        },),
+        it({
+          name: 'keeps red cases, drops unknown ones, and selects every case for a shared input',
+          fn: async () => {
+            /**
+             The selection of a red case and an unknown one.
+             */
+            const selection = await selectGuardInspectionCases({
+              changed: changedOf([],),
+              redCases: [`${THEME_TASK}#theme-repaint`, '//package/ide/app:inspect.theme-guards#gone',],
+              cases: CASES,
+              headCommit: HEAD,
+              textAt: textAtWith({},),
+            },);
+            expect(selection.packages,).toStrictEqual([`${THEME_TASK}#theme-repaint`,],);
+            expect(GUARD_INSPECTIONS_SHARED_INPUT_PATTERNS,).toContain('pants.toml',);
+            expect(await selectGuardInspectionCases({
+              changed: changedOf(['pants.toml',],),
+              redCases: [],
+              cases: CASES,
+              headCommit: HEAD,
+              textAt: textAtWith({},),
+            },),).toMatchObject({ all: true, },);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'a manual run',
+      children: [
+        it({
+          name: 'names unique cases, script#case and full tokens, and refuses ambiguous or unknown ones',
+          fn: async () => {
+            expect(resolveGuardInspectionCases({
+              names: ['theme-repaint', 'inspect.watch-guards#watch-filter',],
+              cases: CASES,
+            },),).toStrictEqual([`${THEME_TASK}#theme-repaint`, `${WATCH_TASK}#watch-filter`,],);
+            expect(() => resolveGuardInspectionCases({
+              names: ['gone',],
+              cases: CASES,
+            },),).toThrow('names no guard inspection case',);
+            expect(() => resolveGuardInspectionCases({
+              names: [`${THEME_TASK}#gone`,],
+              cases: CASES,
+            },),).toThrow('names no guard inspection case',);
+          },
+        },),
+        it({
+          name: 'runs the named cases on a dispatch and every case when the input is empty',
+          fn: async () => {
+            /**
+             The decision for one named case.
+             */
+            const named = await decideGuardInspectionsCheck({
+              record: { kind: 'absent', },
+              kind: 'dispatch',
+              isNamed: true,
+              namedCases: ['theme-repaint',],
+              requestChanged: changedOf([],),
+              changedPathsFrom: async () => changedOf([],),
+              headCommit: HEAD,
+              textAt: makeTextAtForLoad(THEME_CASE_LIST,),
+            },);
+            expect(named.packages,).toBe(`${THEME_TASK}#theme-repaint`,);
+            expect(named.record,).toBe('never',);
+            /**
+             The decision for a dispatch with no cases input.
+             */
+            const all = await decideGuardInspectionsCheck({
+              record: { kind: 'absent', },
+              kind: 'dispatch',
+              isNamed: true,
+              requestChanged: changedOf([],),
+              changedPathsFrom: async () => changedOf([],),
+              headCommit: HEAD,
+              textAt: makeTextAtForLoad(THEME_CASE_LIST,),
+            },);
+            expect(all.packages.split(' ',),).toStrictEqual([`${THEME_TASK}#theme-repaint`, `${THEME_TASK}#accent-color`,],);
+          },
+        },),
+        it({
+          name: 'starts at night for the changed cases and starts no push or request',
+          fn: async () => {
+            /**
+             The decision of a quiet night with a green record.
+             */
+            const quiet = await decideGuardInspectionsCheck({
+              record: { kind: 'found', commit: BASE, state: 'state=0', },
+              kind: 'schedule',
+              isNamed: false,
+              requestChanged: changedOf([],),
+              changedPathsFrom: async () => changedOf([],),
+              headCommit: HEAD,
+              textAt: makeTextAtForLoad(THEME_CASE_LIST,),
+            },);
+            expect([quiet.run, quiet.record,],).toStrictEqual([false, 'always',],);
+            /**
+             The decision of a night that changed one source file.
+             */
+            const changed = await decideGuardInspectionsCheck({
+              record: { kind: 'found', commit: BASE, state: 'state=0', },
+              kind: 'schedule',
+              isNamed: false,
+              requestChanged: changedOf([],),
+              changedPathsFrom: async () => changedOf(['package/ide/app/src/native/render.rs',],),
+              headCommit: HEAD,
+              textAt: makeTextAtForLoad(THEME_CASE_LIST,),
+            },);
+            expect(changed.run,).toBe(true,);
+            expect(changed.packages.split(' ',),).toStrictEqual([`${THEME_TASK}#theme-repaint`, `${THEME_TASK}#accent-color`,],);
+            expect((await decideGuardInspectionsCheck({
+              record: { kind: 'absent', },
+              kind: 'push-main',
+              isNamed: false,
+              requestChanged: changedOf([],),
+              changedPathsFrom: async () => changedOf([],),
+              headCommit: HEAD,
+              textAt: makeTextAtForLoad(THEME_CASE_LIST,),
+            },)).run,).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the legs',
+      children: [
+        it({
+          name: 'cuts the cases into legs of what fits in an hour',
+          fn: async () => {
+            expect(GUARD_INSPECTIONS_CASES_PER_LEG,).toBe(81,);
+            /**
+             More cases than one leg holds.
+             */
+            const packages = Array.from(
+              { length: GUARD_INSPECTIONS_CASES_PER_LEG + 1, },
+              function tokenAt(_value: unknown, index: number,): string {
+                return `${THEME_TASK}#case-${String(index,)}`;
+              },
+            ).join(' ',);
+            expect(guardInspectionsShardMatrixOf({ packages, },),).toBe('[{"shard":1,"shards":2},{"shard":2,"shards":2}]',);
+            expect(guardInspectionsShardTasksOf({ packages, shard: { index: 1, total: 2, }, },).length,).toBe(81,);
+            expect(guardInspectionsShardTasksOf({ packages, shard: { index: 2, total: 2, }, },),).toStrictEqual([`${THEME_TASK}#case-81`,],);
+          },
+        },),
+        it({
+          name: 'reads what the script said and how many cases completed',
+          fn: async () => {
+            expect(guardFailingLinesOf({
+              output: 'noise\nError: Unexpected removed result for a; inspect /tmp/x\nmore noise\n',
+            },),).toStrictEqual(['Error: Unexpected removed result for a; inspect /tmp/x',],);
+            expect(completedGuardCasesIn([
+              '{"name":"unmodified","phase":"baseline","accepted":true}',
+              '{"name":"a","phase":"restored","accepted":true}',
+              '{"name":"b-removed","accepted":false}',
+              '{"name":"c-restored","accepted":true}',
+            ].join('\n',),),).toBe(2,);
+          },
+        },),
+        it({
+          name: 'names a red case, goes on with later cases, and stops a broken setup for all of them',
+          fn: async () => {
+            /**
+             Every task the stand-in runner was asked for.
+             */
+            const asked: string[] = [];
+            /**
+             What became of the leg.
+             */
+            const outcomes = await runGuardInspectionsLeg({
+              tokens: [`${THEME_TASK}#a`, `${THEME_TASK}#b`, `${THEME_TASK}#c`,],
+              cwd: '/checkout',
+              runTask: async function standIn({ task, only, }) {
+                asked.push(`${task}:${only ?? ''}`,);
+                if (GUARD_INSPECTION_SETUP_TASKS.includes(task,)) return { status: 0, output: '', };
+                if ((only ?? '').includes('b',)) {
+                  return {
+                    status: 1,
+                    output: [
+                      '{"name":"a","phase":"restored","accepted":true}',
+                      'Error: Unexpected removed result for b; inspect /tmp/artifact',
+                    ].join('\n',),
+                  };
+                }
+                return { status: 0, output: '', };
+              },
+              print: function ignore(): void {},
+              printError: function ignore(): void {},
+            },);
+            expect(outcomes.map(function verdictOf(outcome) {
+              return `${outcome.token}:${outcome.verdict}`;
+            },),).toStrictEqual([
+              `${THEME_TASK}#a:passed`,
+              `${THEME_TASK}#b:failed`,
+              `${THEME_TASK}#c:passed`,
+            ],);
+            expect(asked.filter(function isScript(task: string,): boolean {
+              return task.startsWith(THEME_TASK,);
+            },),).toStrictEqual([
+              `${THEME_TASK}:a,b,c`,
+              `${THEME_TASK}:c`,
+            ],);
+            expect(guardInspectionsSummaryLinesOf({ outcomes, },),).toContain(
+              'red //package/ide/app:inspect.theme-guards#b: its script ended with exit status 1',
+            );
+            expect(outcomes[1]?.failingLines,).toContain('Error: Unexpected removed result for b; inspect /tmp/artifact');
+            /**
+             A broken setup task marks every case red with its line.
+             */
+            const broken = await runGuardInspectionsLeg({
+              tokens: [`${THEME_TASK}#a`, `${THEME_TASK}#b`,],
+              cwd: '/checkout',
+              runTask: async function standIn({ task, }) {
+                return task === GUARD_INSPECTION_SETUP_TASKS[0]
+                  ? { status: 1, output: 'Error: image build failed' }
+                  : { status: 0, output: '', };
+              },
+              print: function ignore(): void {},
+              printError: function ignore(): void {},
+            },);
+            expect(broken.every(function failed(outcome) {
+              return outcome.verdict === 'failed' && outcome.failingLines.includes('Error: image build failed');
+            },),).toBe(true,);
+          },
+        },),
+      ],
+    },),
+  ],
+},);
