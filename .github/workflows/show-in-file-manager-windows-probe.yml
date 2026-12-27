@@ -1,0 +1,100 @@
+name: show-in-file-manager windows probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Probe the old explorer command line
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $folder = Join-Path $env:RUNNER_TEMP ("show-in-file-manager-probe-" + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $folder | Out-Null
+          $names = @(
+            'plain.mp3',
+            'with space.mp3',
+            'with,comma.mp3',
+            'with=equals.mp3',
+            '日本語.mp3',
+            'all space,comma=equals 日本語.mp3'
+          )
+          foreach ($name in $names) {
+            Set-Content -LiteralPath (Join-Path $folder $name) -Value ''
+          }
+          function Get-Windows {
+            $shell = New-Object -ComObject Shell.Application
+            $found = @()
+            foreach ($window in $shell.Windows()) {
+              try {
+                $hwnd = [int64]$window.HWND
+                $path = [string]$window.Document.Folder.Self.Path
+                $selected = @()
+                foreach ($item in $window.Document.SelectedItems()) {
+                  $selected += [string]$item.Path
+                }
+                $found += [pscustomobject]@{ Hwnd = $hwnd; Path = $path; Selected = $selected }
+              } catch {
+              }
+            }
+            return $found
+          }
+          function Close-NewWindows([int64[]]$baseline) {
+            $shell = New-Object -ComObject Shell.Application
+            foreach ($window in @($shell.Windows())) {
+              try {
+                $hwnd = [int64]$window.HWND
+                if ($baseline -notcontains $hwnd) {
+                  $window.Quit()
+                }
+              } catch {
+              }
+            }
+          }
+          foreach ($name in $names) {
+            $file = Join-Path $folder $name
+            $before = @(Get-Windows)
+            $beforeIds = @($before | ForEach-Object { $_.Hwnd })
+            $info = New-Object System.Diagnostics.ProcessStartInfo
+            $info.FileName = 'explorer.exe'
+            $info.UseShellExecute = $false
+            $info.ArgumentList.Add("/select,$file")
+            $process = [System.Diagnostics.Process]::Start($info)
+            $deadline = [DateTime]::UtcNow.AddSeconds(8)
+            $new = @()
+            do {
+              Start-Sleep -Milliseconds 250
+              $now = @(Get-Windows)
+              $new = @($now | Where-Object { $beforeIds -notcontains $_.Hwnd })
+            } while ($new.Count -eq 0 -and [DateTime]::UtcNow -lt $deadline)
+            if ($new.Count -gt 0) {
+              Start-Sleep -Seconds 1
+              $now = @(Get-Windows)
+              $new = @($now | Where-Object { $beforeIds -notcontains $_.Hwnd })
+            }
+            $selected = @()
+            $folders = @()
+            foreach ($window in $new) {
+              $folders += $window.Path
+              foreach ($item in $window.Selected) {
+                $selected += $item
+              }
+            }
+            $match = ($selected.Count -eq 1 -and $selected[0] -eq $file)
+            Write-Host "PROBE name=[$name] new_windows=$($new.Count) match=$match selected=[$($selected -join ';')] folders=[$($folders -join ';')]"
+            Close-NewWindows $beforeIds
+            Start-Sleep -Milliseconds 500
+          }
+          Close-NewWindows @()
+          Remove-Item -LiteralPath $folder -Recurse -Force
