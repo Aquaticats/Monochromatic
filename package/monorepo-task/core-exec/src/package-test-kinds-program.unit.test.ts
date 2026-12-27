@@ -22,6 +22,7 @@ import { fileURLToPath, } from 'node:url';
 import {
   describe,
   expect,
+  expectWithinTimesOfControl,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import {
@@ -119,18 +120,26 @@ const INPUT_GROWTH = 4;
 const NOISE_ALLOWANCE = 3;
 
 /**
- The quickest of a few reads, so one pause of the computer does not decide.
+ One timed read of a text, for a comparison that takes turns.
 
- @param read - reads the input once
+ @param read - source reader under test
 
- @returns milliseconds
+ @param text - text it reads
+
+ @returns turn that answers its milliseconds
  */
-function quickest(read: () => void,): number {
-  return Math.min(...[1, 2, 3,].map(function timed(): number {
+function turnOf({
+  read,
+  text,
+}: {
+  readonly read: (input: { readonly sourceText: string; },) => unknown;
+  readonly text: string;
+},): () => Promise<number> {
+  return async function takesOneTurn(): Promise<number> {
     const start = performance.now();
-    read();
+    read({ sourceText: text, },);
     return performance.now() - start;
-  },),);
+  };
 }
 
 await describe({
@@ -224,14 +233,18 @@ await describe({
             name: `reads ${name} in time that grows with its length`,
             fn: async () => {
               const small = line.repeat(5_000,);
-              const large = small.repeat(INPUT_GROWTH,);
-              const smallTime = quickest(() => {
-                read({ sourceText: small, },);
+              await expectWithinTimesOfControl({
+                what: `reading ${name} ${String(INPUT_GROWTH,)} times as long`,
+                subject: turnOf({
+                  read,
+                  text: small.repeat(INPUT_GROWTH,),
+                },),
+                control: turnOf({
+                  read,
+                  text: small,
+                },),
+                mostTimes: INPUT_GROWTH * NOISE_ALLOWANCE,
               },);
-              const largeTime = quickest(() => {
-                read({ sourceText: large, },);
-              },);
-              expect(largeTime,).toBeLessThan(smallTime * INPUT_GROWTH * NOISE_ALLOWANCE,);
             },
           },);
         },),
