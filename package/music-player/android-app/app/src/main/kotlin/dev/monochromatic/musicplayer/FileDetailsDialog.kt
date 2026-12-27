@@ -155,10 +155,20 @@ internal val fileDetailsDialog: @Composable (
             info?.close()
         }
     }
-    /** Finished D188 groups for the current app-known values; recomputed when a level arrives. */
-    val groups: List<FileFactGroup> = remember(info, measure) { fileDetailRows(info, measure) }
-    /** Rows cut at line breaks and packed into cell rows; computed off the layout pass only when facts change. */
-    val splitGroups: List<FileFactGroup> = remember(groups) { splitLongTextRows(groups) }
+    /** Rows cut at line breaks for the current facts, built off main so a huge tag list does not stall a frame. */
+    var splitGroups: List<FileFactGroup> by remember(track) { mutableStateOf(emptyList()) }
+    /** Whether the background group and row preparation for the current facts has finished. */
+    var rowsReady: Boolean by remember(track) { mutableStateOf(false) }
+    // The shared package answers thousands of rows; turning them into app rows and cutting long lines runs on a
+    // background dispatcher so the dialog's first frame and later recompositions stay short.
+    LaunchedEffect(info, measure, answered) {
+        splitGroups = withContext(Dispatchers.Default) {
+            splitLongTextRows(fileDetailRows(info, measure))
+        }
+        if (answered) {
+            rowsReady = true
+        }
+    }
     /** Density used for pixel measurements and dp conversions. */
     val density = LocalDensity.current
     /** One scroll position across a fold change; the state reports the first visible item and its offset. */
@@ -187,11 +197,11 @@ internal val fileDetailsDialog: @Composable (
     }
     // The capture tool waits for these two lines: reading when a slow dialog opens before the read answers,
     // shown when its rows stand. Neither line carries a song name or path.
-    LaunchedEffect(track, openedTall, answered) {
+    LaunchedEffect(track, openedTall, answered, rowsReady) {
         if (openedTall && !answered) {
             Log.i(FILE_DETAILS_LOG_TAG, "file details reading")
         }
-        if (answered) {
+        if (answered && rowsReady) {
             Log.i(FILE_DETAILS_LOG_TAG, "file details shown")
         }
     }
@@ -247,7 +257,7 @@ internal val fileDetailsDialog: @Composable (
                 Box(modifier = padded, contentAlignment = Alignment.Center) {
                     fileDetailsSurface(
                         track = track,
-                        answered = answered,
+                        answered = answered && rowsReady,
                         tall = openedTall,
                         dialogWidthDp = dialogWidthDp,
                         maxDialogHeightDp = maxDialogHeightDp,
