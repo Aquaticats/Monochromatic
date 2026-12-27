@@ -1,3 +1,10 @@
+//! Probe invented WebM and Matroska fixtures with Symphonia 0.6.1 and print each result.
+//!
+//! Usage:
+//! repro <extension|-> <file>...
+//! A hyphen probes with an empty hint;
+//! any other word sets that extension on the hint.
+
 use std::env;
 use std::fs::File;
 
