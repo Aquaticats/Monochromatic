@@ -12,8 +12,10 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotSelected
 import androidx.compose.ui.test.isSelected
@@ -120,7 +122,7 @@ class VolumeSettingWiringTest {
         slider().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
     }
 
-    /** TalkBack gets a slider named Volume with its percentage as its value text. */
+    /** TalkBack stops once, at the slider that takes the focus, and hears its name and percentage there. */
     @Test(timeout = CASE_LIMIT_MS)
     fun theSliderIsSpokenAsVolumeWithItsPercentage() {
         showHost()
@@ -128,6 +130,12 @@ class VolumeSettingWiringTest {
         slider()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(APP_VOLUME_TITLE)))
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appVolumePercentText(100)))
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsActions.RequestFocus))
+        composeTestRule.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo) and
+                (hasTestTag(APP_VOLUME_SLIDER_TAG) or hasAnyAncestor(hasTestTag(APP_VOLUME_SLIDER_TAG))),
+            useUnmergedTree = true,
+        ).assertCountEquals(1)
     }
 
     /** A changed percentage is shown and heard at once, and saved through the shared Rust factor. */
@@ -167,9 +175,29 @@ class VolumeSettingWiringTest {
         assertEquals(40, SessionStore.loadAppVolumePercent(context))
     }
 
-    /** A tap in the first 12 dp of the slider sets zero percent and shows it is silent. */
+    /** A slow drag let go a finger's width before the left end is silence, though the handle stays behind the finger. */
     @Test(timeout = CASE_LIMIT_MS)
-    fun theFirstTwelveDpCountsAsZero() {
+    fun aDragLetGoJustBeforeTheLeftEndIsZero() {
+        showHost()
+        composeTestRule.openSettings()
+        slider().performTouchInput {
+            val start = center
+            val end = 8f * PIXELS_PER_DP
+            down(start)
+            for (step in 1..40) {
+                advanceEventTime(16L)
+                moveTo(Offset(start.x + (end - start.x) * step / 40f, start.y))
+            }
+            up()
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(appVolumePercentText(0)).assertExists()
+        assertEquals(0, SessionStore.loadAppVolumePercent(context))
+    }
+
+    /** A tap at the left end of the slider sets zero percent and shows it is silent. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aTapAtTheLeftEndIsZero() {
         showHost()
         composeTestRule.openSettings()
         val bounds = slider().getUnclippedBoundsInRoot()

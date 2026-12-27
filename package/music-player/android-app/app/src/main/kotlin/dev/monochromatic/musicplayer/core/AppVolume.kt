@@ -49,17 +49,20 @@ const val APP_VOLUME_TITLE: String = "Volume"
 /** Words added after the zero percentage so silence is shown in text. */
 private const val APP_VOLUME_SILENT_SUFFIX: String = ", silent"
 
-// What:     `const val APP_VOLUME_ZERO_ZONE_DP: Float = 12f` is the first quarter of a 48 dp touch target.
+// What:     `const val APP_VOLUME_ZERO_ZONE_DP: Float = 20f` is a quarter of a 48 dp touch target and 8 dp more.
 // Why:
 //     the left end counts as 0% for that width,
 //     and from there to the right end the percentages are even (D194).
+//     Compose counts a touch as a drag only after 8 dp and leaves them out of the way,
+//     so the handle stays that much behind the finger:
+//     without them a finger lifted a quarter target before the end left 1%.
 //
 // In TS you would write (pseudocode):
 // ```ts
-// const APP_VOLUME_ZERO_ZONE_DP = 12;
+// const APP_VOLUME_ZERO_ZONE_DP = 20;
 // ```
-/** Width in dp of the left-end zero zone, a quarter of the 48 dp touch target. */
-internal const val APP_VOLUME_ZERO_ZONE_DP: Float = 12f
+/** Width in dp of the left-end zero zone: a quarter of the 48 dp touch target, and the way a drag starts late. */
+internal const val APP_VOLUME_ZERO_ZONE_DP: Float = 20f
 
 // What:     `fun appVolumePercentText(percent: Int): String` words one whole percentage for the row and screen reader.
 // Why:      the text is "100%" and "40%", with "0%, silent" at the left end (D194).
@@ -78,7 +81,7 @@ fun appVolumePercentText(percent: Int): String {
 }
 
 // What:     `fun appVolumePercentForSlider(rawPercent: Float, trackWidthDp: Float): Int` maps a raw slider
-//           position percentage to a whole percent, with the first 12 dp counting as 0%.
+//           position percentage to a whole percent, with the first 20 dp counting as 0%.
 // Why:
 //     every percentage is then reachable and the last piece before the touch target counts as the left end.
 //
@@ -88,11 +91,11 @@ fun appVolumePercentText(percent: Int): String {
 //   const clamped = Math.min(100, Math.max(0, rawPercent));
 //   if (trackWidthDp <= 0) return Math.round(clamped);
 //   const x = clamped / 100 * trackWidthDp;
-//   if (x <= 12) return 0;
-//   return Math.round((x - 12) / (trackWidthDp - 12) * 100);
+//   if (x <= 20) return 0;
+//   return Math.round((x - 20) / (trackWidthDp - 20) * 100);
 // };
 // ```
-/** Maps [rawPercent] on a track [trackWidthDp] wide to a whole percentage, with the first 12 dp at zero. */
+/** Maps [rawPercent] on a track [trackWidthDp] wide to a whole percentage, with the first 20 dp at zero. */
 fun appVolumePercentForSlider(rawPercent: Float, trackWidthDp: Float): Int {
     // What:     clamp to the slider range; `coerceIn` is Kotlin inclusive clamp.
     // Why:      a pointer at an edge or a bad input never yields a percentage outside the slider.
@@ -107,7 +110,7 @@ fun appVolumePercentForSlider(rawPercent: Float, trackWidthDp: Float): Int {
         return clamped.roundToInt().coerceIn(0, FULL_APP_VOLUME_PERCENT)
     }
     // What:     distance of this slider position from the left edge in dp.
-    // Why:      the first 12 dp of the touch target is the zero end.
+    // Why:      the first 20 dp of the touch target is the zero end.
     //
     // In TS you would write (pseudocode):
     // ```ts
@@ -119,11 +122,11 @@ fun appVolumePercentForSlider(rawPercent: Float, trackWidthDp: Float): Int {
         return 0
     }
     // What:     width left after the zero zone.
-    // Why:      percentages are even from 12 dp to the right end.
+    // Why:      percentages are even from 20 dp to the right end.
     //
     // In TS you would write (pseudocode):
     // ```ts
-    // const usable = trackWidthDp - 12;
+    // const usable = trackWidthDp - 20;
     // ```
     /** Width on which the percentages above 0 lie. */
     val usableDp: Float = trackWidthDp - APP_VOLUME_ZERO_ZONE_DP
@@ -135,7 +138,7 @@ fun appVolumePercentForSlider(rawPercent: Float, trackWidthDp: Float): Int {
     //
     // In TS you would write (pseudocode):
     // ```ts
-    // return Math.round((x - 12) / usable * 100);
+    // return Math.round((x - 20) / usable * 100);
     // ```
     return (((xDp - APP_VOLUME_ZERO_ZONE_DP) / usableDp) * FULL_APP_VOLUME_PERCENT.toFloat())
         .roundToInt().coerceIn(0, FULL_APP_VOLUME_PERCENT)
@@ -151,7 +154,7 @@ fun appVolumePercentForSlider(rawPercent: Float, trackWidthDp: Float): Int {
 // const appVolumeSliderPositionForPercent = (percent: number, width: number): number => {
 //   if (width <= 0) return percent;
 //   if (percent <= 0) return 0;
-//   return (12 + percent / 100 * (width - 12)) / width * 100;
+//   return (20 + percent / 100 * (width - 20)) / width * 100;
 // };
 // ```
 /** Returns the 0..100 slider state position for a whole [percent] on a track [trackWidthDp] wide. */

@@ -6926,6 +6926,8 @@ and the volume keys stay with the system.
 - Whoever drags to the left end gets 0%,
   not 1% or 2%:
   the last piece of the way counts as the end.
+  It is longer on Android,
+  where the handle stays a little behind the finger.
 - It is kept on the device where it was set,
   never in the music folder,
   so the phone does not make the computer quiet.

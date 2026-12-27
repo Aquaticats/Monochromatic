@@ -26,7 +26,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 // ```ts
 // import { Column, Row, Spacer } from "compose/foundation/layout";
 // ```
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -353,7 +352,16 @@ internal fun appVolumeSettingRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(SETTINGS_ROW_TEXT_FOLLOWING_GAP))
-            Box(
+            // What:     `Slider(...)` with a `semantics` block of its own on the same element.
+            // Why:      a screen reader stops at the slider, so the name and the shown percentage belong on it; around it
+            //           they made a second, nameless stop. The outer block wins over what `Slider` says of itself, which
+            //           is the place of the handle and not the percentage.
+            Slider(
+                state = sliderState,
+                onValueChange = { raw ->
+                    onVolumeChange(appVolumePercentForSlider(rawPercent = raw, trackWidthDp = trackWidthDp))
+                },
+                onValueChangeFinished = onVolumeCommit,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(VOLUME_TOUCH_TARGET)
@@ -361,7 +369,7 @@ internal fun appVolumeSettingRow(
                     .onSizeChanged { size ->
                         trackWidthDp = size.width / density
                     }
-                    .semantics(mergeDescendants = true) {
+                    .semantics {
                         contentDescription = APP_VOLUME_TITLE
                         stateDescription = appVolumePercentText(percent)
                         progressBarRangeInfo = ProgressBarRangeInfo(
@@ -377,25 +385,15 @@ internal fun appVolumeSettingRow(
                             true
                         }
                     },
-                contentAlignment = Alignment.Center,
-            ) {
-                Slider(
-                    state = sliderState,
-                    onValueChange = { raw ->
-                        onVolumeChange(appVolumePercentForSlider(rawPercent = raw, trackWidthDp = trackWidthDp))
-                    },
-                    onValueChangeFinished = onVolumeCommit,
-                    modifier = Modifier.fillMaxWidth().height(VOLUME_TOUCH_TARGET),
-                    interactionSource = sliderSource,
-                    thumb = {
-                        SliderDefaults.Thumb(
-                            interactionSource = sliderSource,
-                            enabled = true,
-                            modifier = Modifier.focusRingOf(sliderSource, CircleShape),
-                        )
-                    },
-                )
-            }
+                interactionSource = sliderSource,
+                thumb = {
+                    SliderDefaults.Thumb(
+                        interactionSource = sliderSource,
+                        enabled = true,
+                        modifier = Modifier.focusRingOf(sliderSource, CircleShape),
+                    )
+                },
+            )
         }
     }
 }
