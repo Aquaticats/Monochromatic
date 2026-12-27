@@ -17,9 +17,12 @@ import {
 import { summaryLinesOf, } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import {
   CRATE_TEST_MILLISECONDS,
+  CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST,
   crateFailingLinesOf,
   crateLegNeedsOf,
   crateRedReasonOf,
+  PANTS_LOST_DIGEST_ANSWER,
+  pantsLostADigestBeforeProgramBegan,
   prerequisiteTasksOf,
   startOrderOf,
   testCrates,
@@ -103,6 +106,23 @@ const NOTHING_MATCHED_AND_PASSED = [
  The summary line of `cargo nextest run --color=always` on the passing crate.
  */
 const COLORED_SUMMARY = '\u001B[32;1m     Summary\u001B[0m [   0.021s] \u001B[1m1\u001B[0m test run: \u001B[1m1\u001B[0m \u001B[32;1mpassed\u001B[0m, \u001B[1m0\u001B[0m \u001B[33;1mskipped\u001B[0m';
+
+/**
+ The output of Pants 2.34.0 when a 64 KiB task input was rewritten during its snapshot, captured on 2026-12-27 from
+ the reproduction under `doc/troubleshooting/pants-loses-a-digest-when-a-file-changes-while-a-task-starts.md`.
+ */
+const LOST_DIGEST_OUTPUT = [
+  '12:43:22.68 [INFO] Starting: Running the `adhoc_tool` at //:test',
+  '12:43:22.68 [INFO] Completed: Running the `adhoc_tool` at //:test (0.0s)',
+  '12:43:22.68 [ERROR] 1 Exception encountered:',
+  '',
+  'Engine traceback:',
+  '  in `export-codegen` goal',
+  '',
+  'IntrinsicError: Could not identify a process to backtrack to for: Missing digest: An error occurred when attempting to materialize a working directory at "/tmp/pants-sandbox-nvg6eH": Was not present in the local store: Digest { hash: Fingerprint<911031dff5f913a8d9f20f54b81010c8fb5cc8e59fb580b2f51dc2edb2fb9d70>, size_bytes: 65541 }, with workunit: Workunit { name: "process", level: Debug, span_id: SpanId(3519822964855279031), parent_ids: [SpanId(3436121691985040283)], state: Started { start_time: SystemTime { tv_sec: 1798375402, tv_nsec: 680532804 }, blocked: false }, metadata: Some(WorkunitMetadata { desc: Some("Scheduling: Running the `adhoc_tool` at //:test"), message: None, stdout: None, stderr: None, local_command: None, local_action: None, remote_command: None, remote_action: None, artifacts: [], user_metadata: [] }) }',
+  '',
+  '12:43:22.69 [INFO] Waiting for shutdown of: ["pants_run_2026_12_27_12_43_22_347_bdda16852cf947be90183905be997558", "streaming_workunit_handler_session"]',
+].join('\n',);
 
 /**
  The failing lines of `cargo nextest run` on the crate with its test broken, which ended with status 100.
@@ -203,8 +223,150 @@ await describe({
       ],
     },),
     describe({
+      name: pantsLostADigestBeforeProgramBegan.name,
+      children: [
+        it({
+          name: 'is true for Pants lost-digest answer before any program output, and false once the program printed',
+          fn: async () => {
+            expect(pantsLostADigestBeforeProgramBegan({ run: {
+              status: 1,
+              output: LOST_DIGEST_OUTPUT,
+            }, },),).toBe(true,);
+            expect(pantsLostADigestBeforeProgramBegan({ run: {
+              status: 1,
+              output: `${PASSING}\n${LOST_DIGEST_OUTPUT}`,
+            }, },),).toBe(false,);
+            expect(pantsLostADigestBeforeProgramBegan({ run: {
+              status: 1,
+              output: `${LOST_DIGEST_OUTPUT}\n${PASSING}`,
+            }, },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'is false for another answer, a green run, or a lost-digest answer that does not name the local store',
+          fn: async () => {
+            expect(pantsLostADigestBeforeProgramBegan({ run: {
+              status: 1,
+              output: LOST_DIGEST_OUTPUT.replace(PANTS_LOST_DIGEST_ANSWER, 'Missing digest:',),
+            }, },),).toBe(false,);
+            expect(pantsLostADigestBeforeProgramBegan({ run: {
+              status: 0,
+              output: PASSING,
+            }, },),).toBe(false,);
+            expect(pantsLostADigestBeforeProgramBegan({ run: {
+              status: 1,
+              output: LOST_DIGEST_OUTPUT.replace('Was not present in the local store', 'Stored elsewhere',),
+            }, },),).toBe(false,);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: testCrates.name,
       children: [
+        it({
+          name: 'starts a crate test task once more after Pants lost a digest before its program began, and prints that it did',
+          fn: async () => {
+            /**
+             How many times the stand-in test task ran.
+             */
+            let calls = 0;
+            /**
+             The lines the crate group printed.
+             */
+            const printed: string[] = [];
+            /**
+             What became of the crate.
+             */
+            const outcomes = await testCrates({
+              folders: ['package/a/core-rust',],
+              cwd: '/nowhere',
+              ...ONE_AT_A_TIME,
+              fetch: async function fetch() {
+                return {
+                  status: 0,
+                  stdout: '',
+                  stderr: '',
+                };
+              },
+              runTest: async function runTest() {
+                calls += 1;
+                return calls === 1
+                  ? {
+                    status: 1,
+                    output: LOST_DIGEST_OUTPUT,
+                  }
+                  : {
+                    status: 0,
+                    output: PASSING,
+                  };
+              },
+              print: function record(line: string,): void {
+                printed.push(line,);
+              },
+              printError: function quiet() {},
+            },);
+            expect(calls,).toBe(2,);
+            expect(outcomes[0]?.verdict,).toBe('passed',);
+            expect(printed.filter(function isRestart(line: string,): boolean {
+              return line === CRATE_TEST_RESTARTED_AFTER_LOST_DIGEST;
+            },),).toHaveLength(1,);
+          },
+        },),
+        it({
+          name: 'starts no crate test task again when Pants lost a digest after its program began, for another answer, or when the second start is red too',
+          fn: async () => {
+            /**
+             How many times the stand-in test task ran for each case.
+             */
+            const calls: number[] = [];
+            /**
+             What became of one crate whose task always leaves the given output.
+
+             @param output - the task output
+
+             @returns its verdict, or `missing` for no outcome
+             */
+            async function outcomeOf(output: string,): Promise<string> {
+              const index = calls.length;
+              calls.push(0,);
+              const outcomes = await testCrates({
+                folders: ['package/a/core-rust',],
+                cwd: '/nowhere',
+                ...ONE_AT_A_TIME,
+                fetch: async function fetch() {
+                  return {
+                    status: 0,
+                    stdout: '',
+                    stderr: '',
+                  };
+                },
+                runTest: async function runTest() {
+                  calls[index] = (calls[index] ?? 0) + 1;
+                  return {
+                    status: 1,
+                    output,
+                  };
+                },
+                print: function quiet() {},
+                printError: function quiet() {},
+              },);
+              return outcomes[0]?.verdict ?? 'missing';
+            }
+            expect(await outcomeOf(`${PASSING}\n${LOST_DIGEST_OUTPUT}`,),).toBe('failed',);
+            /**
+             Another answer with the lost-process clause removed.
+             */
+            const otherAnswer = LOST_DIGEST_OUTPUT.replace(PANTS_LOST_DIGEST_ANSWER, 'Missing digest:',);
+            expect(await outcomeOf(otherAnswer,),).toBe('failed',);
+            expect(await outcomeOf(LOST_DIGEST_OUTPUT,),).toBe('failed',);
+            expect(calls,).toEqual([
+              1,
+              1,
+              2,
+            ],);
+          },
+        },),
         it({
           name: 'fetches and tests each crate in order, removes what each built, and leaves a crate whose fetch failed untested',
           fn: async () => {

@@ -41,15 +41,19 @@ and never run a part first when the whole runs anyway.
 
 `.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml`
 have a `tests` job beside their builds.
-The music player's runs on `ubuntu-latest`.
-The IDE's is a two-entry matrix,
-one leg per architecture the release ships.
-Its `x64` leg runs on a 16-processor,
+Each `tests` job is a two-entry matrix,
+one leg per architecture the release ships,
+because both releases ship ARM64 Linux files as well as x86-64 ones.
+The IDE's `x64` leg runs on a 16-processor,
 32 GiB Namespace Ubuntu 24.04 machine,
 prepared by `.github/actions/namespace-machine-setup` with no cache volume and the privileged container feature
 (while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
 it uses `ubuntu-latest` too).
-Its `arm64` leg always runs on GitHub's `ubuntu-24.04-arm`.
+The music player's `x64` leg runs on `ubuntu-latest`,
+which is Ubuntu 26.04 today.
+The IDE's `arm64` leg always runs on GitHub's `ubuntu-24.04-arm`.
+The music player's `arm64` leg runs on GitHub's `ubuntu-26.04-arm`,
+because Ubuntu 24.04 has no KDE Frameworks 6 that the desktop notification tests call.
 Both legs must pass for publication;
 `strategy.fail-fast` is `false`,
 so a dry run still shows both.
@@ -330,7 +334,12 @@ so a release waits for the slower of its builds and its tests.
   ([run 51681402680](https://github.com/Aquaticats/Monochromatic/actions/runs/51681402680),
   2026-12-24).
   A full release's longest build takes longer
-  (61 minutes for Windows x64 in dry run 51723983874).
+  (61 minutes for Windows x64 in dry run 51723983874);
+  the longest build of the player's last real release,
+  0.2.1-alpha.4,
+  took 31 min 54 s on Ubuntu ARM64
+  ([run 52069580652](https://github.com/Aquaticats/Monochromatic/actions/runs/52069580652),
+  2026-12-27).
   `build-android` waits for both,
   which run beside each other,
   the checks in two legs of about 16 minutes,
@@ -356,6 +365,27 @@ before the prerequisite fix failed its arm64 tests leg after 12 min 54 s with
 while the x64 tests leg,
 8 min 9 s,
 passed.
+
+Dry run [52116683819](https://github.com/Aquaticats/Monochromatic/actions/runs/52116683819) of `music-player-release.yml`
+(2026-12-27,
+commit `668f1bb41cb` on the trial branch,
+with platforms narrowed to `macos-arm64`) ran both tests legs and one build:
+tests (x64) 16 min 53 s,
+tests (arm64) 20 min 28 s,
+Desktop (nscloud-macos-sequoia-arm64-6x14) 3 min 42 s.
+The longest build of the last real release took 31 min 54 s (run 52069580652),
+so neither leg makes a release later.
+The x64 leg passed every crate.
+The arm64 leg passed 2,616 of the 2,617 desktop tests and every other crate.
+Red there is `picture_room_tests::a_film_stops_at_its_stretch`,
+"a film is not kept whole".
+The test is at fault,
+as the player's session found:
+a held file starts with its full room,
+and on that machine the whole fixture was read before its header lowered the room to the film's stretch.
+`fix/music-player-the-film-stretch-test-decides-by-state` mends it.
+Until that is on `main` a release that is no alpha ends red before it publishes,
+and an alpha does not run these legs.
 
 ## What the push checks pass, and what nobody runs
 
@@ -393,7 +423,5 @@ so no release has them:
 - The Android app's tests on a device or emulator,
   which are built and not run.
 - Tests marked `#[ignore]`.
-- Anything of the player on ARM64 Linux with glibc,
-  although its release ships such files.
-- Anything of the IDE on ARM64 in the push checks:
-  its release tests it there.
+- Anything of the IDE or the player on ARM64 in the push checks.
+  Their releases' `tests` jobs test both products on ARM64 Linux with glibc.
