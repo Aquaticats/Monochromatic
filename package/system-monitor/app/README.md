@@ -74,15 +74,28 @@ Readings are gone when it closes.
 A minimized window goes on reading and stops drawing.
 
 At the first start every line has a graph:
-totals,
-memory,
-graphics cards and used space first,
-then disks,
-network and temperatures,
+the processor as a whole and the memory first,
+then each graphics card,
+disk and connection with everything about it side by side,
 then each thread of the processor.
 The page scrolls.
 
 - Lines that are parts of one whole stand on top of each other.
+- Lines that can cross differ in their dashes and not only in their colour,
+  and the short piece in front of a name shows them.
+  No peak and no valley ever falls into a gap
+  ([how](../../dash-layout/core-rust/README.md)).
+- Where a reading has a limit,
+  the line at the limit turns red and lights up from 90% of it on.
+  The limit is told by the computer,
+  like the size of the memory or the temperature at which a disk switches off,
+  or by the maker of an AMD processor.
+  It is never guessed:
+  the speed of a disk or of Wi-Fi has none,
+  and its graph stays grey.
+  A reading above its limit makes the scale longer,
+  and the line stays where the limit is.
+- The load is the average of the last minute.
 - A graph that is too small for all of its text drops the scale first,
   then the names of the lines.
   The title and one value always stay.
@@ -100,6 +113,8 @@ The page scrolls.
   it is that of the highest line,
   and where none fits,
   the graph says "up to 16%".
+- The pointer marks the same moment on every graph that shows it,
+  also on one that shows another length of time.
 - The box beside the pointer has the value of every line at that moment.
   The line under the pointer gets thicker and its name bold,
   which tells sixty lines apart where eight colours cannot.
@@ -131,10 +146,10 @@ so those follow this program's own rules.
   A bar shows where it goes.
 - Resize:
   drag the lower right corner.
-  A size is a share of the window in steps of 10%,
+  A size is a number of twelfths of the window,
   and keeps that share when the window changes.
   There is no least size,
-  so at 1280 × 720 a graph can be 117 × 63 dots.
+  so at 1280 × 720 a graph can be 96 × 51 dots.
   A graph becomes as high as the highest one in its row.
 - Merge:
   select graphs and press Ctrl+M.
@@ -181,6 +196,16 @@ so those follow this program's own rules.
   so copies do not pile up among the hidden graphs.
 - Undo and redo:
   Ctrl+Z and Ctrl+Shift+Z.
+  After hiding,
+  merging and resetting,
+  a message at the bottom offers to take just that back.
+  It leaves after ten seconds or with the next change.
+- Freeze:
+  Ctrl+F or the menu stops the whole page at a moment,
+  to look at it in peace.
+  Reading goes on,
+  so nothing is missing afterwards.
+  The title of the window and the menu button say that it stands still.
 
 The menu opens with the right button,
 with the button at the upper right,
@@ -204,27 +229,27 @@ used_space = "percent" # or "amount"
 
 [[graph]]
 lines = ["memory/programs", "memory/zfs-cache", "memory/file-cache", "memory/buffers"]
-width_percent = 40
-height_percent = 20
+width_twelfths = 4
+height_twelfths = 2
 stacked = true
 hidden = false
 span_seconds = 3600
 
 # Two threads that were merged, one line for each.
 [[graph]]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 
 [[graph.merged]]
 lines = ["thread/0/user", "thread/0/system"]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 total = true
 
 [[graph.merged]]
 lines = ["thread/1/user", "thread/1/system"]
-width_percent = 20
-height_percent = 10
+width_twelfths = 2
+height_twelfths = 1
 total = true
 ```
 
@@ -238,6 +263,10 @@ total = true
 - Several graphs can name the same line.
 - A line that no graph names gets its first graph,
   so a new disk always shows up.
+- Sizes are twelfths of the window.
+  A file of version 0.1.0 has them in percent:
+  its graphs are left out,
+  and everything else in it stays.
 
 ## How it is drawn
 

@@ -87,7 +87,7 @@ fn a_change_reaches_the_graphs_it_names() {
     );
 }
 
-/// A graph is never smaller than a tenth of the page and never larger than all of it.
+/// A graph is never smaller than a twelfth of the page and never larger than all of it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

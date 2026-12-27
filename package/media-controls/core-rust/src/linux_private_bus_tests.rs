@@ -1,6 +1,7 @@
 //! The Linux side on a `dbus-daemon` of the test's own:
 //! what a panel reads and can press.
 
+use monochromatic_waiting_in_tests::wait_for;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::sync::mpsc;
@@ -20,7 +21,7 @@ use super::linux_player_in_a_child_process_tests::APP_NAME;
 use super::linux_player_in_a_child_process_tests::DURATION;
 use super::linux_player_in_a_child_process_tests::Player;
 use crate::Request;
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 const PLAYER_PATH: &str = "/org/mpris/MediaPlayer2";
 const ROOT: &str = "org.mpris.MediaPlayer2";
@@ -155,21 +156,6 @@ impl Panel {
             }
         });
         return signals;
-    }
-}
-
-/// Looks until there is an answer.
-fn wait_for<Found>(
-    what: &str,
-    mut look: impl FnMut() -> Option<Found>,
-) -> Found {
-    let start = Instant::now();
-    loop {
-        if let Some(found) = look() {
-            return found;
-        }
-        assert!(start.elapsed() < A_HANG, "not seen in time: {what}");
-        std::thread::sleep(Duration::from_millis(20));
     }
 }
 

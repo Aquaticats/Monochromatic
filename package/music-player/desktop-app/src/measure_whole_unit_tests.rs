@@ -309,7 +309,7 @@ fn a_run_ended_by_sigterm_had_written_the_locks() {
         .env(CHILD_ROOT, &root)
         .spawn()
         .expect("the run starts");
-    let deadline = std::time::Instant::now() + crate::time_limits_for_tests::A_HANG;
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
     while !root.join("written").exists() {
         assert!(
             std::time::Instant::now() < deadline,

@@ -88,7 +88,7 @@ use std::time::Duration;
 /// a call that wrongly waits for the read is still held when the test gives up,
 /// so the drive never lets go just in time for a broken player.
 const LONGEST_HANG: Duration =
-    Duration::from_secs(2 * crate::time_limits_for_tests::A_HANG.as_secs());
+    Duration::from_secs(2 * monochromatic_waiting_in_tests::A_HANG.as_secs());
 
 /// What the test and the reading thread share about a hung file.
 #[derive(Default)]

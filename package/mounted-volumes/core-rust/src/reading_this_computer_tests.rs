@@ -18,7 +18,7 @@
 use super::mounted_volumes;
 
 /// The one hang limit of this package.
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// Some volume holds this package's folder,
 /// whatever the system is.

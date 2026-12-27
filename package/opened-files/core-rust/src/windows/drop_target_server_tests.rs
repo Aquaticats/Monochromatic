@@ -54,9 +54,9 @@ use super::wait_for_registration;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { A_HANG } from '../time_limits_for_tests';
+/// import { A_HANG } from 'monochromatic_waiting_in_tests';
 /// ```
-use crate::time_limits_for_tests::A_HANG;
+use monochromatic_waiting_in_tests::A_HANG;
 
 /// What:
 ///     `a_thread_that_does_not_answer_does_not_hold_the_start` checks that a silent thread

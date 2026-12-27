@@ -9,25 +9,31 @@
 //! export class Processor { read({ folders, sheet }): void }
 //! ```
 
-/// The description of a line and the places of the groups.
+/// The description of a line and the place of its first graph.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type FirstGraph, type Line, type Unit, place } from './a_line.ts';
+/// import { type FirstGraph, FirstPlace, type Line, Part, Shows, type Unit } from './a_line.ts';
 /// ```
 use crate::a_line::{
     FirstGraph,
+    FirstPlace,
     Line,
+    Part,
+    Shows,
     Unit,
-    place,
 };
-/// Where the kernel's files are.
+/// Where the kernel's files are,
+/// and the reader of a number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type KernelFolders } from './folders_of_the_kernel.ts';
+/// import { type KernelFolders, numberIn } from './folders_of_the_kernel.ts';
 /// ```
-use crate::folders_of_the_kernel::KernelFolders;
+use crate::folders_of_the_kernel::{
+    KernelFolders,
+    number_in,
+};
 /// The sheet the readings go to.
 ///
 /// In TS you'd write (pseudocode):
@@ -131,6 +137,10 @@ pub struct Processor {
     before: Option<KernelStats>,
     /// The reader of clock speeds.
     clocks: Option<System>,
+    /// The highest clock speed of each thread,
+    /// or `None` for one whose driver does not tell it.
+    /// Each is read once.
+    fastest: Vec<Option<f64>>,
 }
 
 /// Ticks a kernel may not count,
@@ -221,6 +231,22 @@ fn put_use(
     }
 }
 
+/// What:
+///     The highest clock speed of a thread in megahertz.
+///     The kernel writes it in kilohertz.
+/// Why:
+///     Without it every graph would have a scale of its own,
+///     and two threads could not be compared.
+fn fastest_clock(
+    folders: &KernelFolders,
+    thread: usize,
+) -> Option<f64> {
+    /// How many kilohertz a megahertz has.
+    const KILOHERTZ: f64 = 1_000.0;
+    let file: String = format!("devices/system/cpu/cpu{thread}/cpufreq/cpuinfo_max_freq");
+    return Some(number_in(&folders.sys.join(file))? / KILOHERTZ);
+}
+
 /// The methods of the reader.
 impl Processor {
     /// What:
@@ -234,7 +260,7 @@ impl Processor {
         sheet: &mut Sheet,
     ) {
         self.read_use(folders, sheet);
-        self.read_clocks(sheet);
+        self.read_clocks(folders, sheet);
     }
 
     /// The use of the whole and of each thread.
@@ -260,7 +286,7 @@ impl Processor {
                     key: "processor".to_string(),
                     title: "Processor".to_string(),
                     stacked: true,
-                    place: place::PROCESSOR,
+                    place: FirstPlace::of(Part::Processor, "", Shows::Use),
                 };
                 put_use(sheet, &graph, USE_OF_THE_PROCESSOR, 1, shares);
                 // The kernel's own documentation calls this number unreliable, and most of all that of a single thread:
@@ -278,7 +304,7 @@ impl Processor {
                     key: format!("thread/{number}"),
                     title: format!("Thread {number}"),
                     stacked: true,
-                    place: place::THREAD_USE + number as u32,
+                    place: FirstPlace::of_thread(number, Shows::Use),
                 };
                 put_use(sheet, &graph, USE_OF_THREADS, threads, shares);
             }
@@ -289,6 +315,7 @@ impl Processor {
     /// The clock speed of each thread.
     fn read_clocks(
         &mut self,
+        folders: &KernelFolders,
         sheet: &mut Sheet,
     ) {
         let what: CpuRefreshKind = CpuRefreshKind::nothing().with_frequency();
@@ -303,6 +330,9 @@ impl Processor {
         system.refresh_cpu_specifics(what);
         for (number, thread) in system.cpus().iter().enumerate() {
             let speed: u64 = thread.frequency();
+            if number == self.fastest.len() {
+                self.fastest.push(fastest_clock(folders, number));
+            }
             // A virtual machine often has no clock speed to tell, and says 0.
             if speed == 0 {
                 continue;
@@ -321,12 +351,12 @@ impl Processor {
                         key: format!("thread-clock/{number}"),
                         title: format!("Thread {number} clock"),
                         stacked: false,
-                        place: place::THREAD_CLOCK + number as u32,
+                        place: FirstPlace::of_thread(number, Shows::Clock),
                     },
                 },
                 Reading {
                     value: speed as f64,
-                    top: None,
+                    top: self.fastest[number],
                 },
             );
         }

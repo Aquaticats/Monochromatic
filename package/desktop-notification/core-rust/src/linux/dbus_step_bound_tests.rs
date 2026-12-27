@@ -12,7 +12,7 @@ use std::time::{
 
 use super::*;
 use crate::linux::recording_server::PrivateBus;
-use crate::time_limits_for_tests::hold_to_the_limit;
+use monochromatic_waiting_in_tests::hold_to_the_limit;
 
 /// A short bound for the tests that must see a step end,
 /// so each takes a fraction of a second.
