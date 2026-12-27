@@ -751,7 +751,7 @@ fn a_healthy_pool_open_round_ends_the_wait_at_its_deadline() {
     let folder: ReceiptsFolder = folder("wait-healthy-pool-results");
     let started = std::time::Instant::now();
     let ended = runtime().block_on(async {
-        tokio::time::timeout(
+        return tokio::time::timeout(
             Duration::from_secs(1),
             wait_for_recorded_answer_while_alive(
                 &folder,
@@ -761,7 +761,7 @@ fn a_healthy_pool_open_round_ends_the_wait_at_its_deadline() {
                 &probe,
             ),
         )
-        .await
+        .await;
     });
     let elapsed = started.elapsed();
     let refusal: WaitRefusal = ended
@@ -901,7 +901,7 @@ fn a_quick_commit_after_a_slow_one_ends_the_wait() {
     let folder: ReceiptsFolder = folder("wait-quick-after-slow-results");
     let started = std::time::Instant::now();
     let ended = runtime().block_on(async {
-        tokio::time::timeout(
+        return tokio::time::timeout(
             Duration::from_secs(1),
             wait_for_recorded_answer_while_alive(
                 &folder,
@@ -911,7 +911,7 @@ fn a_quick_commit_after_a_slow_one_ends_the_wait() {
                 &probe,
             ),
         )
-        .await
+        .await;
     });
     let elapsed = started.elapsed();
     let refusal: WaitRefusal = ended
@@ -953,7 +953,7 @@ fn another_pools_slow_write_does_not_keep_the_wait_going() {
     let folder: ReceiptsFolder = folder("wait-other-pool-results");
     let started = std::time::Instant::now();
     let ended = runtime().block_on(async {
-        tokio::time::timeout(
+        return tokio::time::timeout(
             Duration::from_secs(1),
             wait_for_recorded_answer_while_alive(
                 &folder,
@@ -963,7 +963,7 @@ fn another_pools_slow_write_does_not_keep_the_wait_going() {
                 &probe,
             ),
         )
-        .await
+        .await;
     });
     let elapsed = started.elapsed();
     let refusal: WaitRefusal = ended
@@ -1004,7 +1004,7 @@ fn a_never_ending_s_group_ends_at_the_ceiling_with_its_words() {
     let folder: ReceiptsFolder = folder("wait-ceiling-results");
     let started = std::time::Instant::now();
     let ended = runtime().block_on(async {
-        tokio::time::timeout(
+        return tokio::time::timeout(
             Duration::from_secs(3),
             wait_for_recorded_answer_while_alive(
                 &folder,
@@ -1014,7 +1014,7 @@ fn a_never_ending_s_group_ends_at_the_ceiling_with_its_words() {
                 &probe,
             ),
         )
-        .await
+        .await;
     });
     let elapsed = started.elapsed();
     let refusal: WaitRefusal = ended
