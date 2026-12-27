@@ -116,10 +116,6 @@ Being worked on:
   `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
   whose systemd may not make a control group on a Namespace machine
   (`feat/namespace-machine-setup-the-tests-get-a-control-group-of-their-own`);
-  `cargo-shadow`,
-  which takes a process group that vanishes while it is opened for one that lives,
-  seen once
-  (`fix/cargo-shadow-a-group-that-goes-while-it-is-opened-counts-as-gone`);
   the lock check of the Git wrapper,
   which calls a lock stale when a package was never downloaded on that machine
   (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`);
@@ -253,10 +249,7 @@ Found by a review on 2026-12-24 and confirmed at the source.
   Still open:
   nobody runs the IDE's tests that need a graphics card or the `gui` feature,
   or its `bin/` tests,
-  the player's `test.e2e`,
-  `test.release` and Android device tests,
-  or any test on ARM64 Linux with glibc,
-  though both releases ship ARM64 Linux files.
+  or the player's `test.release` and Android device tests.
   No non-alpha release has passed the new tests job yet;
   the next step is to run the remaining tests there and pass one.
 - No single dry run of the music player has passed on every platform at one commit.
