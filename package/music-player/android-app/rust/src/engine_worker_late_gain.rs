@@ -65,6 +65,20 @@ use std::sync::atomic::{
 };
 
 /// What:
+///     `use monochromatic_sound_engine::AppVolumeStage;` brings in the shared app-volume stage.
+///     Its sibling `LateGainChange` moves a track's level slowly;
+///     this one moves the slider quickly.
+/// Why:
+///     the callback applies the app volume itself so the track's level stays the same at every percentage,
+///     and the desktop player uses the same stage.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { AppVolumeStage } from "monochromatic-sound-engine";
+/// ```
+use monochromatic_sound_engine::AppVolumeStage;
+
+/// What:
 ///     `pub(crate) struct TrackGain { ... }` holds the shared normalization gain of the loaded track:
 ///     its target,
 ///     the level its callback last published,
@@ -337,31 +351,34 @@ impl TrackGain {
     }
 
     /// What:
-    ///     `pub(crate) fn callback_for_output(&self, sample_rate: u32, channels: u16) -> CallbackGain`
+    ///     `pub(crate) fn callback_for_output(&self, sample_rate: u32, channels: u16, current_volume: f32) -> CallbackGain`
     ///     seeds a callback's gain state from this track's current level,
-    ///     target and heard flag.
+    ///     target and heard flag,
+    ///     and starts its app-volume stage at `current_volume`.
     ///     `sample_rate` and `channels` describe the new output's frames.
     /// Why:
     ///     A load and a seek both rebuild the output through the same seeding,
-    ///     so a rebuilt callback knows both where the heard level was and whether the track has been heard at all.
+    ///     so a rebuilt callback knows both where the heard level was and whether the track has been heard at all,
+    ///     and its first frame already carries the control block's volume.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// callbackForOutput(sampleRate, channels) {
-    ///   return CallbackGain.forOutput(sampleRate, channels, this.normLevel(), this.normGain(), this.levelHeard());
+    /// callbackForOutput(sampleRate, channels, currentVolume) {
+    ///   return CallbackGain.forOutput(sampleRate, channels, this.normLevel(), this.normGain(), this.levelHeard(), currentVolume);
     /// }
     /// ```
     pub(crate) fn callback_for_output(
         &self,
         sample_rate: u32,
         channels: u16,
+        current_volume: f32,
     ) -> CallbackGain {
         // What:     Return a `CallbackGain` built from the published level, target and heard flag.
-        // Why:      One seeding path keeps the rebuilt callback and the heard state in agreement.
+        // Why:      One seeding path keeps the rebuilt callback, the heard state and the volume in agreement.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return CallbackGain.forOutput(sample_rate, channels, this.normLevel(), this.normGain(), this.levelHeard());
+        // return CallbackGain.forOutput(sample_rate, channels, this.normLevel(), this.normGain(), this.levelHeard(), currentVolume);
         // ```
         return CallbackGain::for_output(
             sample_rate,
@@ -369,6 +386,7 @@ impl TrackGain {
             self.norm_level(),
             self.norm_gain(),
             self.level_heard(),
+            current_volume,
         );
     }
 
@@ -527,19 +545,31 @@ pub(crate) struct CallbackGain {
     /// heard: boolean;
     /// ```
     heard: bool,
+    /// What:
+    ///     `volume_stage: AppVolumeStage` is the shared app-volume stage applied to this output.
+    ///     Its sibling `change` is the slow per-track level and stays independent of it.
+    /// Why:
+    ///     the slider is heard on the next block and never changes a track's measured level.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// volumeStage: AppVolumeStage;
+    /// ```
+    volume_stage: AppVolumeStage,
 }
 
 /// The gain operations the audio callback runs for one output stream.
 impl CallbackGain {
     /// What:
-    ///     `pub(crate) fn for_output(sample_rate: u32, channels: u16, current_level: f32, target_gain: f32, heard: bool) -> CallbackGain`
+    ///     `pub(crate) fn for_output(sample_rate: u32, channels: u16, current_level: f32, target_gain: f32, heard: bool, current_volume: f32) -> CallbackGain`
     ///     builds the state for a fresh output stream:
     ///     a new track's starting gain,
     ///     or a rebuilt output for the same track at its current level and target.
     ///     `sample_rate` and `channels` describe the frames of this stream;
     ///     `current_level` is the linear gain the first frame uses;
     ///     `target_gain` is the gain the level moves toward;
-    ///     `heard` says whether any sample of the track has already played.
+    ///     `heard` says whether any sample of the track has already played;
+    ///     `current_volume` is the app volume the stage starts at.
     ///     `f32` here (siblings `f64` and `u32`) matches the control block's stored gain bits and the sample width.
     /// Why:
     ///     `reconfigure_output` seeds every new callback from the control block's published level,
@@ -550,10 +580,10 @@ impl CallbackGain {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static forOutput(sampleRate, channels, currentLevel, targetGain, heard) {
+    /// static forOutput(sampleRate, channels, currentLevel, targetGain, heard, currentVolume) {
     ///   const change = LateGainChange.new(sampleRate, channels, currentLevel);
     ///   change.setTarget(targetGain);
-    ///   return { change, targetBits: f32ToBits(targetGain), sampleRate, channels, heard };
+    ///   return { change, targetBits: f32ToBits(targetGain), sampleRate, channels, heard, volumeStage: AppVolumeStage.new(sampleRate, currentVolume) };
     /// }
     /// ```
     pub(crate) fn for_output(
@@ -562,6 +592,7 @@ impl CallbackGain {
         current_level: f32,
         target_gain: f32,
         heard: bool,
+        current_volume: f32,
     ) -> CallbackGain {
         // What:     `let mut change = LateGainChange::new(sample_rate, channels, current_level);` builds
         //           the settled state at the given level; `mut` lets the next call redirect its target.
@@ -597,6 +628,7 @@ impl CallbackGain {
             sample_rate,
             channels,
             heard,
+            volume_stage: AppVolumeStage::new(sample_rate, current_volume),
         };
     }
 
@@ -607,9 +639,9 @@ impl CallbackGain {
     ///     otherwise moves the level toward `target_gain` at most one decibel per played second,
     ///     and adopts `target_gain` when it differs from the last one used.
     ///     `samples: &mut [f32]` borrows the callback's output buffer for writing;
-    ///     `volume: f32` is the user's volume,
-    ///     applied at full strength without any rate limit;
-    ///     `target_gain: f32` is the control block's current target value.
+    ///     `volume: f32` is the control block's current app volume,
+    ///     applied through the shared stage after the track's level;
+    ///     `target_gain: f32` is the control block's current track-level target.
     /// Why:
     ///     The audio callback owns one of these and calls this for every played block,
     ///     so a gain that arrived before the first sample is the track's starting level,
@@ -626,7 +658,8 @@ impl CallbackGain {
     ///     this.change.setTarget(targetGain);
     ///     this.targetBits = f32ToBits(targetGain);
     ///   }
-    ///   this.change.process(samples, volume);
+    ///   this.change.process(samples, 1.0);
+    ///   this.volumeStage.apply(samples, this.channels, volume);
     ///   if (this.channels !== 0 && samples.length >= this.channels) this.heard = true;
     /// }
     /// ```
@@ -690,15 +723,17 @@ impl CallbackGain {
             // ```
             self.target_bits = target_gain.to_bits();
         }
-        // What:     `self.change.process(samples, volume);` scales every whole frame by the current
-        //           gain times the volume and advances one frame's decibels toward the target.
-        // Why:      One call applies the settled or moving level and the immediate volume to this block.
+        // What:     Apply only the track's own level, then multiply by the app volume through the shared stage.
+        // Why:      A new volume is heard with the next block, over no more than a hundredth of a second per full
+        //           swing; 100% touches no sample and 0% writes silence while the track's level stays unchanged.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // this.change.process(samples, volume);
+        // this.change.process(samples, 1.0);
+        // this.volumeStage.apply(samples, this.channels, volume);
         // ```
-        self.change.process(samples, volume);
+        self.change.process(samples, 1.0);
+        self.volume_stage.apply(samples, self.channels, volume);
         // What:     `if self.channels != 0 && samples.len() >= usize::from(self.channels)` tests whether the
         //           block held at least one whole frame; `usize::from` widens the channel count for the comparison.
         // Why:      Only a played frame counts as heard; a paused or underrun empty block leaves the track unheard.

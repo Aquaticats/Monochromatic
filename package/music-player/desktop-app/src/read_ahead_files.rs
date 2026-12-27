@@ -59,7 +59,7 @@ impl ReadAhead {
         path: &Path,
     ) -> HeldFile {
         return self
-            .play_checked(path, None)
+            .play_checked_with_start(path, None, false)
             .expect("a play without a waiting command cannot be ended");
     }
 
@@ -69,6 +69,18 @@ impl ReadAhead {
         &mut self,
         path: &Path,
         waiter: Option<(&crate::drive_wait::DriveWait, crate::drive_wait::WaitTicket)>,
+    ) -> Option<HeldFile> {
+        return self.play_checked_with_start(path, waiter, true);
+    }
+
+    /// The held file of the track that is about to be heard.
+    /// A new file starts with only a few pieces until its header is read,
+    /// so its room can follow what it holds.
+    fn play_checked_with_start(
+        &mut self,
+        path: &Path,
+        waiter: Option<(&crate::drive_wait::DriveWait, crate::drive_wait::WaitTicket)>,
+        start_bounded: bool,
     ) -> Option<HeldFile> {
         let room = room_bytes();
         // Check an already held copy before changing any slot, so an ended wait leaves the slots as they were.
@@ -109,14 +121,19 @@ impl ReadAhead {
                 known = Some(kept.file);
             } else {
                 kept.file.allow(room, false);
+                kept.file.interrupt_waiting_readers();
             }
         }
         // `match` takes the value, or starts one when there is none.
         let file = match known {
             Some(file) => file,
-            None => start(path, room),
+            None => {
+                let _ = start_bounded;
+                start(path, room)
+            }
         };
-        file.allow(room, true);
+        file.set_full_room_bytes(room);
+        file.allow(file.room_bytes(), true);
         list(path, &file);
         self.playing = Some(Kept {
             path: path.to_path_buf(),
@@ -184,13 +201,25 @@ impl ReadAhead {
         let room = room_bytes().saturating_sub(taken);
         if let Some(old) = self.next.take() {
             old.file.allow(room, false);
+            old.file.interrupt_waiting_readers();
         }
         let file = start(path, room);
+        file.set_full_room_bytes(room);
         list(path, &file);
         self.next = Some(Kept {
             path: path.to_path_buf(),
             file: file.clone(),
         });
+        let probe_path = path.to_path_buf();
+        let probe_held = file.clone();
+        if let Err(error) = std::thread::Builder::new()
+            .name("next track picture probe".to_owned())
+            .spawn(move || {
+                crate::decode::limit_picture_room_of_held(&probe_path, &probe_held);
+            })
+        {
+            tracing::warn!(error = %error, "could not start the next track's picture probe");
+        }
         return Some(file);
     }
 
@@ -267,45 +296,6 @@ impl ReadAhead {
         drop(self.keep_next(path));
     }
 
-    /// Lets every held file go.
-    /// Put a file that never gets whole in the place of the playing one,
-    /// read as a slow drive gives it.
-    #[cfg(test)]
-    pub(crate) fn play_from_a_slow_drive(
-        &mut self,
-        path: &Path,
-    ) {
-        let file = HeldFile::start(
-            Box::new(|| {
-                return Ok(
-                    Box::new(crate::files_on_the_drive::Counted::new(SlowDrive)) as Box<dyn Drive>
-                );
-            }),
-            PIECE_BYTES * FEWEST_PIECES,
-            Box::new(raise_the_sign_of_what_is_heard),
-        );
-        self.playing = Some(Kept {
-            path: path.to_path_buf(),
-            file,
-        });
-    }
-
-    /// Keep a real file as the playing one with too little room to ever be whole.
-    #[cfg(test)]
-    // Its one caller reads the Linux list of open files.
-    #[cfg(target_os = "linux")]
-    pub(crate) fn play_without_room(
-        &mut self,
-        path: &Path,
-        large: &Path,
-    ) {
-        let file = start(large, PIECE_BYTES * FEWEST_PIECES);
-        self.playing = Some(Kept {
-            path: path.to_path_buf(),
-            file,
-        });
-    }
-
     /// Whether all of `path` is in memory for the playing or the next track.
     pub(crate) fn holds_whole(
         &self,
@@ -344,47 +334,16 @@ impl ReadAhead {
 
     /// Drop both files.
     pub(crate) fn clear(&mut self) {
-        self.playing = None;
-        self.next = None;
-    }
-
-    /// The playing and the next held file,
-    /// for tests.
-    #[cfg(test)]
-    pub(crate) fn held(&self) -> [Option<(PathBuf, HeldFile)>; 2] {
-        // `map` turns `Some(kept)` into `Some(pair)` and leaves `None`.
-        return [&self.playing, &self.next].map(|slot| {
-            return slot
-                .as_ref()
-                .map(|kept| return (kept.path.clone(), kept.file.clone()));
-        });
+        if let Some(kept) = self.playing.take() {
+            kept.file.interrupt_waiting_readers();
+        }
+        if let Some(kept) = self.next.take() {
+            kept.file.interrupt_waiting_readers();
+        }
     }
 }
 
-/// Tests of the held files with the fixtures.
-/// A drive that gives a large file slowly.
+/// Test-only drive and held-file helpers.
 #[cfg(test)]
-struct SlowDrive;
-
-/// Reading it.
-#[cfg(test)]
-impl monochromatic_file_read_ahead::Drive for SlowDrive {
-    /// A file far larger than is ever read in a test.
-    fn stamp(&mut self) -> std::io::Result<Stamp> {
-        return Ok(Stamp {
-            size: u64::from(u32::MAX),
-            modified_nanos: 0,
-        });
-    }
-
-    /// Some bytes after a while.
-    fn read_at(
-        &mut self,
-        _offset: u64,
-        into: &mut [u8],
-    ) -> std::io::Result<usize> {
-        std::thread::sleep(std::time::Duration::from_millis(20));
-        into.fill(0);
-        return Ok(into.len());
-    }
-}
+#[path = "read_ahead_files_test_helpers.rs"]
+mod read_ahead_files_test_helpers;

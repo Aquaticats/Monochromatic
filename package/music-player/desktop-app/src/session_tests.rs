@@ -35,6 +35,7 @@ fn current_json_round_trip_preserves_fields() {
             .with(TextElement::TrackTitle, 18)
             .with(TextElement::PaneTitle, 26),
         memory_limit_mb: Some(64),
+        app_volume_percent: 40,
     };
     let json = serde_json::to_string(&original).expect("current session should serialize");
     let restored = Session::from_json(&json).expect("serialized session should parse");
@@ -77,6 +78,7 @@ fn a_session_saved_by_main_reads_back_whole() {
             .with(TextElement::TrackTitle, 18)
             .with(TextElement::PaneTitle, 26),
         memory_limit_mb: Some(64),
+        app_volume_percent: 40,
     };
     original
         .save_at(&path)
@@ -726,6 +728,101 @@ fn out_of_range_stored_memory_limits_mean_automatic() {
         let loaded = Session::from_json(&text).expect("the session parses");
         assert_eq!(loaded.memory_limit_mb, None, "{value}");
     }
+}
+
+/// The app volume defaults to 100% and an old file without the field loads as 100% without a warning.
+#[test]
+fn the_app_volume_defaults_to_full_and_an_old_file_keeps_it() {
+    assert_eq!(Session::default().app_volume_percent, 100);
+    let old = r#"{"source_root":"/music","playback_mode":"repeat"}"#;
+    let (loaded, log) = logged_by(|| return Session::from_json(old).expect("an old file parses"));
+    assert_eq!(loaded.app_volume_percent, 100);
+    assert_eq!(loaded.source_root, Some(PathBuf::from("/music")));
+    assert!(!log.contains("WARN"), "an old file logs no warning: {log}");
+}
+
+/// An unreadable stored app volume counts as 100%,
+/// is logged with its key,
+/// and costs other fields nothing.
+#[test]
+fn a_corrupt_app_volume_counts_as_full_and_is_logged() {
+    let text =
+        r#"{"playback_mode":"repeat","app_volume_percent":"loud","auto_play_on_select":false}"#;
+    let (loaded, log) = logged_by(|| {
+        return Session::from_json(text).expect("a corrupt app volume never fails the whole file");
+    });
+    assert_eq!(loaded.app_volume_percent, 100);
+    assert_eq!(loaded.playback_mode, PlaybackMode::Repeat);
+    assert!(!loaded.auto_play_on_select);
+    assert!(
+        log.contains("app_volume_percent"),
+        "the key is named: {log}"
+    );
+    assert!(log.contains("WARN"), "a warning is logged: {log}");
+}
+
+/// Whole values above 100 count as 100,
+/// and negative,
+/// fractional,
+/// boolean and string values count as 100.
+#[test]
+fn stored_app_volume_outside_whole_percentages_counts_as_full() {
+    for value in ["150", "255", "65535"] {
+        let text = format!(r#"{{"app_volume_percent":{value}}}"#);
+        let loaded = Session::from_json(&text).expect("the session parses");
+        assert_eq!(loaded.app_volume_percent, 100, "{value}");
+    }
+    for value in ["-1", "12.5", "true", "\"40\""] {
+        let text = format!(r#"{{"app_volume_percent":{value}}}"#);
+        let loaded = Session::from_json(&text).expect("the session parses");
+        assert_eq!(loaded.app_volume_percent, 100, "{value}");
+    }
+}
+
+/// The app volume saves to a file and loads back while other settings stay as they were.
+#[test]
+fn the_app_volume_round_trips_through_a_file_and_other_saves_keep_it() {
+    let path = scratch_file("app_volume_round_trip");
+    assert_eq!(Session::load_at(&path).app_volume_percent, 100);
+    Session {
+        position_secs: 6.0,
+        ..Session::default()
+    }
+    .save_at(&path)
+    .expect("the base session writes");
+    Session::update_at(&path, (), |session, ()| session.app_volume_percent = 40)
+        .expect("the app volume saves");
+    let after = Session::load_at(&path);
+    assert_eq!(after.app_volume_percent, 40);
+    assert!((after.position_secs - 6.0).abs() < f64::EPSILON);
+    Session::update_at(&path, (), |session, ()| {
+        session.memory_limit_mb = Some(64);
+    })
+    .expect("another setting saves");
+    assert_eq!(Session::load_at(&path).app_volume_percent, 40);
+    assert_eq!(Session::load_at(&path).memory_limit_mb, Some(64));
+}
+
+/// The real entry points read and write the app volume of the config home.
+#[test]
+fn the_real_entry_points_read_and_write_the_app_volume() {
+    let path = disposable_session_path();
+    Session::save_app_volume_percent(100).expect("full volume saves");
+    all_saved();
+    assert_eq!(Session::load_app_volume_percent(), 100);
+    Session {
+        position_secs: 3.0,
+        app_volume_percent: 40,
+        ..Session::default()
+    }
+    .save()
+    .expect("the session writes");
+    assert_eq!(Session::load_app_volume_percent(), 40);
+    Session::save_app_volume_percent(0).expect("silence saves");
+    all_saved();
+    assert_eq!(Session::load_app_volume_percent(), 0);
+    assert!((Session::load().position_secs - 3.0).abs() < f64::EPSILON);
+    assert_eq!(Session::load_at(&path).app_volume_percent, 0);
 }
 
 /// The real entry points read and write the memory limit of the config home.
