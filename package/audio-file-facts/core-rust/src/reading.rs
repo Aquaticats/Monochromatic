@@ -21,10 +21,10 @@ use crate::tags::{
     TagRecord,
     collect_tags,
 };
-/// Import the header recording wrapper.
-use crate::wave_info::RecordingSource;
-/// Import the WAV header capture parser.
-use crate::wave_info::collect_captured_wave_info;
+/// Import the WAV chunk walker.
+use crate::wave_info::TAG_BYTES_LIMIT;
+/// Import the WAV chunk walker.
+use crate::wave_info::collect_wave_tags;
 /// Import the format and codec name helpers.
 use crate::words::{
     codec_bit_depth_kind,
@@ -58,10 +58,6 @@ use symphonia::core::units::Duration;
 /// Import the time base type for header lengths.
 use symphonia::core::units::TimeBase;
 
-/// Largest decoded tag the reader keeps:
-/// 256 KiB of text;
-/// longer tags are skipped by symphonia.
-const TAG_BYTES_LIMIT: usize = 256 * 1024;
 /// Largest picture the reader accepts while counting its bytes:
 /// 16 MiB;
 /// larger pictures are skipped by symphonia.
@@ -73,18 +69,19 @@ const VISUAL_BYTES_LIMIT: usize = 16 * 1024 * 1024;
 /// and the chapters.
 /// Never decodes sound.
 pub fn read_facts(
-    source: Box<dyn MediaSource>,
+    mut source: Box<dyn MediaSource>,
     extension: Option<&str>,
 ) -> Option<AudioFileFacts> {
     let mut hint: Hint = Hint::new();
     if let Some(ext) = extension {
         hint.with_extension(ext);
     }
-    let (recording, captured) = RecordingSource::new(source);
+    let mut wave_records: Vec<TagRecord> = Vec::new();
+    collect_wave_tags(source.as_mut(), &mut wave_records);
     let metadata_options: MetadataOptions = MetadataOptions::default()
         .limit_tag_bytes(Limit::Maximum(TAG_BYTES_LIMIT))
         .limit_visual_bytes(Limit::Maximum(VISUAL_BYTES_LIMIT));
-    let stream = MediaSourceStream::new(Box::new(recording), Default::default());
+    let stream = MediaSourceStream::new(source, Default::default());
     let mut format = symphonia::default::get_probe()
         .probe(&hint, stream, FormatOptions::default(), metadata_options)
         .ok()?;
@@ -168,7 +165,7 @@ pub fn read_facts(
         }
         metadata.pop();
     }
-    collect_captured_wave_info(&captured, &mut tag_records);
+    tag_records.extend(wave_records);
 
     let mut chapter_facts = Vec::new();
     if let Some(group) = chapters.as_ref() {
