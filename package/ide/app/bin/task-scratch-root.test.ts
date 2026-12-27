@@ -142,7 +142,7 @@ void test('the layout and search accessibility tasks create the agent scratch ro
     const script = targetScript(text, target);
     const mkdirAt = script.indexOf('mkdirSync(scratchRoot, { recursive: true, mode: 0o700 })');
     const mkdtempAt = script.indexOf('mkdtempSync(join(homedir(), \'temp\', \'agent\'');
-    assert.ok(mkdirAt >= 0, `${target} does not create the agent scratch root`);
+    assert.ok(mkdirAt !== -1, `${target} does not create the agent scratch root`);
     assert.ok(script.includes('chmodSync(scratchRoot, 0o700)'), `${target} does not make the agent scratch root private`);
     assert.ok(mkdirAt < mkdtempAt, `${target} creates the agent scratch root only after using it`);
   }
