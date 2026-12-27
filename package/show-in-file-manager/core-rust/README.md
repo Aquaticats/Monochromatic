@@ -116,6 +116,18 @@ The worker call returns before a held file manager answers,
 which is checked by ordering,
 not a clock.
 
+Measured on a rented Google Cloud `c3-standard-8` (8 vCPUs,
+32 GiB) on 2026-12-27,
+in one run:
+how many times as long the larger input took for four times the input:
+
+- the file address writer:
+  4.09 times
+
+At four thousand escapes the writer took 343.64 to 372.696 µs;
+at sixteen thousand escapes,
+1.431957 to 1.483297 ms.
+
 ## Licence
 
 LGPL-3.0-or-later.
