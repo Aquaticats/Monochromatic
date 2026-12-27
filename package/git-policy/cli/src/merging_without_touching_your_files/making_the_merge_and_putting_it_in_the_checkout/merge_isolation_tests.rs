@@ -3,7 +3,10 @@
 //! in `binary_merge_isolation_tests.rs`.
 
 use super::*;
-use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish::parse_maybe_bool;
+use crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::merge_second_pass_finish::{
+    editor_would_open,
+    parse_maybe_bool,
+};
 
 /// Git's boolean spellings,
 /// in any letter case;
