@@ -339,10 +339,13 @@ fn queue_the_try_again(
             tries: 0,
             transport: false,
         };
-    return crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue(
+    return match crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue(
         crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common_dir).as_path(),
         &item,
-    );
+    ) {
+        Ok(_enqueued) => Ok(()),
+        Err(reason) => Err(reason),
+    };
 }
 
 /// What:
