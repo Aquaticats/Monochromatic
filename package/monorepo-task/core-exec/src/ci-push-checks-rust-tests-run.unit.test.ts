@@ -1009,12 +1009,12 @@ await describe({
              */
             const needs = crateLegNeedsOf({
               folders: [
-                'package/file-manager/app',
-                'package/terminal/app',
+                'package/ide/app',
+                'package/music-player/desktop-app',
               ],
               needs: [
                 {
-                  folder: 'package/terminal/app',
+                  folder: 'package/ide/app',
                   needs: [
                     'tool:zig',
                     'apt:libwayland-dev',
@@ -1028,7 +1028,7 @@ await describe({
               'nextest',
               'zig',
             ],);
-            expect(needs.libraries,).toContain('libgtk-4-dev',);
+            expect(needs.libraries,).toContain('libpipewire-0.3-dev',);
             expect(needs.libraries,).toContain('libfontconfig-dev',);
             expect(needs.libraries,).toContain('libwayland-dev',);
             expect(needs.userManager,).toBe(false,);

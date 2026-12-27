@@ -1,9 +1,11 @@
 //! What:
 //!     Where each graph stands on the page.
 //! Why:
-//!     The window lays the graphs out itself,
-//!     as a row that wraps,
-//!     and the program has to know the same places to tell what a pointer touches.
+//!     The program has to know the places to tell what a pointer touches,
+//!     so it tells them to the window too.
+//!     A layout in the window would work out the same once more,
+//!     and did so again for each graph while the window was made,
+//!     which took half of the time of a launch.
 //!     Sizes are twelfths of the page,
 //!     so whole numbers are enough:
 //!     a row is full at twelve.

@@ -67,13 +67,15 @@ type Fixture = {
 };
 
 /**
- Package folders under test, each copied into the fixture checkout.
+ Package folders of the fixture checkout and the prerequisite manifest each holds: one that asks for the IDE's
+ artifacts, one that asks for Zig and the Ghostty inputs, and one that needs nothing prepared. The first copies the
+ manifest of this repository, and the folder names of the others are only names here.
  */
-const FIXTURE_FOLDERS = [
-  'package/ide/app',
-  'package/terminal/app',
-  'package/file-manager/app',
-] as const;
+const FIXTURE_MANIFESTS = {
+  'package/ide/app': await readFile(join(repositoryRoot, 'package/ide/app/monochromatic-lint.prerequisites.jsonc',), 'utf8',),
+  'package/terminal/app': '{ "executables": ["zig"], "libghostty-offline-inputs": true }\n',
+  'package/file-manager/app': '{ "pkg-config": ["gtk4"] }\n',
+} as const;
 
 /**
  Builds a disposable checkout holding the lock and the package prerequisite manifests.
@@ -106,7 +108,7 @@ async function buildFixture(root: string,): Promise<Fixture> {
     lockText,
     'utf8',
   );
-  for (const folder of FIXTURE_FOLDERS) {
+  for (const [folder, manifest,] of Object.entries(FIXTURE_MANIFESTS,)) {
     /**
      Fixture package folder.
      */
@@ -119,17 +121,14 @@ async function buildFixture(root: string,): Promise<Fixture> {
       destination,
       { recursive: true, },
     );
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each package folder needs its own manifest copied before the test starts
-    await copyFile(
-      join(
-        repositoryRoot,
-        folder,
-        'monochromatic-lint.prerequisites.jsonc',
-      ),
+    // oxlint-disable-next-line eslint/no-await-in-loop -- each package folder needs its own manifest written before the test starts
+    await writeFile(
       join(
         destination,
         'monochromatic-lint.prerequisites.jsonc',
       ),
+      manifest,
+      'utf8',
     );
   }
   /**

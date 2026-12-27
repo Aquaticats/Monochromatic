@@ -632,7 +632,7 @@ const ELECTRON_VERSION = '45.8.2';
 /**
  Where the workspace member that depends on `electron` sees the package, inside the checkout.
  */
-const ELECTRON_PACKAGE_FOLDER = 'package/electron-infra/core/node_modules/electron';
+const ELECTRON_PACKAGE_FOLDER = 'package/nested-wayland-session/cli/node_modules/electron';
 
 /**
  Writes a stand-in for the `electron` package the workspace's install holds: `install.js` leaves a marker beside itself,

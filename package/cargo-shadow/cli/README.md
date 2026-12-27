@@ -4544,7 +4544,7 @@ The shadow is on PATH only where the toolchain plan's links are,
 in the checkout's environment on a development machine.
 Containers do not have it:
 the podman builds of `package/ide/app`,
-`package/music-player/desktop-app` (and its Alpine and Windows GNU variants) and `package/terminal/app` run the image's own cargo,
+`package/music-player/desktop-app` (and its Alpine and Windows GNU variants) and `package-paused/terminal/app` run the image's own cargo,
 so a lockfile is not checked there and a stale one would be rewritten by cargo.
 Run a cargo command on the host first,
 or `cargo-shadow install`,

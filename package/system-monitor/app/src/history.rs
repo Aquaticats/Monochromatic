@@ -121,6 +121,26 @@ impl History {
         }
     }
 
+    /// What:
+    ///     Writes the readings of the newest moment once more,
+    ///     in place of those it has.
+    ///     Without any moment it is the first one.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// replaceTheNewest(values: Iterable<number | undefined>): void
+    /// ```
+    pub fn replace_the_newest(
+        &mut self,
+        values: impl IntoIterator<Item = Option<f64>>,
+    ) {
+        for readings in &mut self.lines {
+            readings.pop_back();
+        }
+        self.moments = self.moments.saturating_sub(1);
+        self.push(values);
+    }
+
     /// Adds one reading and lets the oldest go when there are too many.
     fn add(
         readings: &mut VecDeque<f32>,

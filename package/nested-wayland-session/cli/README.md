@@ -2626,7 +2626,7 @@ and Qt 6 apps:
   so `Tab` moves Slint's focus and the focused button is exposed to Orca.
 - `qml6` runs `tests/fixtures/qt_browser_picker.qml`,
   a Qt Quick Controls window with two buttons,
-  built from the minimal QML shape of `package/file-manager/variant-qt/qml/main.qml`.
+  built from the minimal QML shape of `package-deprecated/file-manager/variant-qt/qml/main.qml`.
   It needs `qml6` from `qt6-declarative` and the Wayland platform plugin from `qt6-wayland`.
   Its buttons take no startup focus,
   so the first `Tab` focuses the first button;

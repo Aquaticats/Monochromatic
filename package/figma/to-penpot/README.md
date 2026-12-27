@@ -1,5 +1,11 @@
 # @monochromatic-dev/figma-to-penpot
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 Figma export file to Penpot file format converter.
 
 Converts decoded Figma Kiwi documents (from `@monochromatic-dev/figma-kiwi`) into Penpot binfile-v3 format:

@@ -14,8 +14,8 @@ and manual approval.
 Parse a complete `codemode` body without creating inner approval units.
 The shared-batch design and prototypes in this document are historical,
 not current implementation requirements.
-The [active rebuild plan](../../package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md)
-and [question inventory](../../package/pi-plugin/auto-mode/doc/planning/rebuild-question-inventory.md)
+The [active rebuild plan](../../package-paused/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md)
+and [question inventory](../../package-paused/pi-plugin/auto-mode/doc/planning/rebuild-question-inventory.md)
 own the replacement design.
 
 ## Current constraint and graceful fallback
@@ -49,7 +49,7 @@ or disabled auto-mode.
 Keep ordinary Pi usable and explain material limitations without claiming guarantees the fallback lacks.
 Do not deadlock Pi while waiting for an event its scheduler cannot yet deliver.
 
-The [active rebuild plan](../../package/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md) owns current grouping,
+The [active rebuild plan](../../package-paused/pi-plugin/auto-mode/doc/planning/ground-up-rebuild.md) owns current grouping,
 review budgets,
 and implementation work.
 The private prototypes recorded here are withdrawn historical experiments,

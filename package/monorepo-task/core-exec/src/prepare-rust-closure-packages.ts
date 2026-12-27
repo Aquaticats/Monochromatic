@@ -10,7 +10,7 @@
 
  @example
  ```bash
- node package/monorepo-task/core-exec/src/prepare-rust-closure-packages.ts package/ide/app package/terminal/app
+ node package/monorepo-task/core-exec/src/prepare-rust-closure-packages.ts package/ide/app package/system-monitor/app
  ```
  */
 
