@@ -68,8 +68,7 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
    when the checked-in file is not what the generator renders.
    Never edit it by hand.
 - `src/build-image.ts`:
-   builds the local registry image with the bounded podman arguments from
-   `src/container-arguments.ts`.
+   builds the local registry image with the bounded podman arguments from `src/container-arguments.ts`.
    The Pants `build.image` target starts this script:
    `pants --no-pantsd export-codegen //package/config/pnpr:build.image`.
 - `src/start-image.ts`:
