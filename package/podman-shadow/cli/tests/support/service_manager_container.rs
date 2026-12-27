@@ -179,12 +179,7 @@ fn start_container(name: &str) -> Container {
     };
     let mut state: String = String::new();
     for _ in 0..300 {
-        let output: Output = podman(&[
-            "exec",
-            name,
-            "systemctl",
-            "is-system-running",
-        ]);
+        let output: Output = podman(&["exec", name, "systemctl", "is-system-running"]);
         state = String::from_utf8_lossy(&output.stdout).trim().to_string();
         if state == "running" || state == "degraded" {
             return container;
@@ -219,10 +214,19 @@ pub fn run_the_scenarios_in_a_container() {
         .duration_since(UNIX_EPOCH)
         .map(|since| return since.as_nanos())
         .unwrap_or(0);
-    let name: String = format!("podman-shadow-cleaning-tests-{}-{nanos}", std::process::id());
+    let name: String = format!(
+        "podman-shadow-cleaning-tests-{}-{nanos}",
+        std::process::id()
+    );
     let container: Container = start_container(name.as_str());
     let setup: String = setup_script();
-    podman_ok(&["exec", container.name.as_str(), "bash", "-c", setup.as_str()]);
+    podman_ok(&[
+        "exec",
+        container.name.as_str(),
+        "bash",
+        "-c",
+        setup.as_str(),
+    ]);
     let fake_path: &str = "/usr/bin/podman";
     write_in_container(&container, fake_path, FAKE_PODMAN);
     podman_ok(&["exec", container.name.as_str(), "chmod", "755", fake_path]);

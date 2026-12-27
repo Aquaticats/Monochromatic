@@ -112,8 +112,7 @@ pub fn remember_call_and_say_storage_with(
     let mut remembered: bool = false;
     if own_storage
         && !touched
-        && let (Some(record_file), Some(checkout_folder)) =
-            (record.as_ref(), checkout.as_ref())
+        && let (Some(record_file), Some(checkout_folder)) = (record.as_ref(), checkout.as_ref())
     {
         write_record(record_file, checkout_folder)?;
         remembered = true;

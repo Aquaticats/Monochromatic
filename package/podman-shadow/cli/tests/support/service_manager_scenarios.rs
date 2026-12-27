@@ -15,10 +15,6 @@ use std::time::{
     SystemTime,
 };
 
-/// Import the state functions of the automatic cleaning.
-use podman_shadow::lean::automatic_cleaning::service_state::last_use_age;
-/// Import the call-side step under test.
-use podman_shadow::lean::automatic_cleaning::start_of_the_service::after_a_call_that_leaves_things;
 /// Import the shared fixture of the contained scenarios.
 use crate::fixture::{
     age_last_use,
@@ -33,6 +29,10 @@ use crate::fixture::{
     wait_until,
     write_old_clock,
 };
+/// Import the state functions of the automatic cleaning.
+use podman_shadow::lean::automatic_cleaning::service_state::last_use_age;
+/// Import the call-side step under test.
+use podman_shadow::lean::automatic_cleaning::start_of_the_service::after_a_call_that_leaves_things;
 
 /// What:
 /// `run_all_scenarios` runs the start,
@@ -84,7 +84,13 @@ pub fn run_all_scenarios() {
         unit.as_str(),
     ]);
     let properties: String = String::from_utf8_lossy(&shown.stdout).to_string();
-    for wanted in ["KillMode=process", "MemoryMax=2147483648", "TasksMax=512", "IOWeight=5", "Nice=15"] {
+    for wanted in [
+        "KillMode=process",
+        "MemoryMax=2147483648",
+        "TasksMax=512",
+        "IOWeight=5",
+        "Nice=15",
+    ] {
         assert!(properties.contains(wanted), "{wanted}: {properties}");
     }
     let before: Vec<String> = crate::fixture::active_services();

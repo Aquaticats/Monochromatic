@@ -20,14 +20,19 @@ use crate::lean::service_units::{
 
 #[test]
 fn every_limit_leaves_room_above_the_measured_peak() {
-    assert!(MEMORY_MAXIMUM_BYTES > 4 * MEASURED_PEAK_MEMORY_BYTES);
-    assert!(TASKS_MAXIMUM > 4 * MEASURED_PEAK_TASKS);
-    assert!(PROCESSOR_QUOTA_PERCENT >= 100);
+    let memory: u64 = std::hint::black_box(MEMORY_MAXIMUM_BYTES);
+    let peak_memory: u64 = std::hint::black_box(MEASURED_PEAK_MEMORY_BYTES);
+    let tasks: u64 = std::hint::black_box(TASKS_MAXIMUM);
+    let peak_tasks: u64 = std::hint::black_box(MEASURED_PEAK_TASKS);
+    let quota: u64 = std::hint::black_box(PROCESSOR_QUOTA_PERCENT);
+    assert!(memory > 4 * peak_memory);
+    assert!(tasks > 4 * peak_tasks);
+    assert!(quota >= 100);
 }
 
 #[test]
 fn the_service_keeps_the_old_unit_s_limits_and_its_pause_process_on_a_stop() {
-    assert_eq!(KILL_MODE, "process");
-    assert_eq!(DISK_WEIGHT, 5);
-    assert_eq!(NICE_LEVEL, 15);
+    assert_eq!(std::hint::black_box(KILL_MODE), "process");
+    assert_eq!(std::hint::black_box(DISK_WEIGHT), 5);
+    assert_eq!(std::hint::black_box(NICE_LEVEL), 15);
 }

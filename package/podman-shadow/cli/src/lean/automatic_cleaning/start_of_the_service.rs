@@ -20,10 +20,10 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import the child standard-stream targets.
-use std::process::Stdio;
 /// Import the builder of a child process.
 use std::process::Command;
+/// Import the child standard-stream targets.
+use std::process::Stdio;
 /// Import the wall clock that names one transient unit.
 use std::time::{
     SystemTime,
@@ -145,9 +145,7 @@ pub fn systemd_run_arguments(
         OsString::from(format!("--property=KillMode={KILL_MODE}")),
         OsString::from(format!("--property=MemoryMax={MEMORY_MAXIMUM_BYTES}")),
         OsString::from(format!("--property=TasksMax={TASKS_MAXIMUM}")),
-        OsString::from(format!(
-            "--property=CPUQuota={PROCESSOR_QUOTA_PERCENT}%"
-        )),
+        OsString::from(format!("--property=CPUQuota={PROCESSOR_QUOTA_PERCENT}%")),
         OsString::from(format!("--property=IOWeight={DISK_WEIGHT}")),
         OsString::from(format!("--property=Nice={NICE_LEVEL}")),
         OsString::from("--property=IOSchedulingClass=idle"),

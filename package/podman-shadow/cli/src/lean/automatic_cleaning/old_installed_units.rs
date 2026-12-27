@@ -106,9 +106,7 @@ fn disable_the_old_timer(run: RunProgram) -> Option<String> {
     return match systemctl(run, &["disable", "--no-reload", OLD_TIMER_NAME]) {
         Ok(_) => None,
         Err(reason) if absent_unit(&reason) => None,
-        Err(reason) => Some(format!(
-            "could not disable {OLD_TIMER_NAME}: {reason}"
-        )),
+        Err(reason) => Some(format!("could not disable {OLD_TIMER_NAME}: {reason}")),
     };
 }
 

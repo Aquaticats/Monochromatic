@@ -21,17 +21,17 @@
 //! // ...one line per module...
 //! ```
 
+/// The one-time removal of the units an older installed program wrote.
+pub mod old_installed_units;
+/// The loop of the service,
+/// its hourly pass and its end after three hours without use.
+pub mod service_loop;
 /// The state files,
 /// the lock of the service and the protocol that keeps one service and starts a new one at its end.
 pub mod service_state;
 /// The transient unit the account's manager starts,
 /// with the limits measured for the old installed unit.
 pub mod start_of_the_service;
-/// The loop of the service,
-/// its hourly pass and its end after three hours without use.
-pub mod service_loop;
-/// The one-time removal of the units an older installed program wrote.
-pub mod old_installed_units;
 
 /// The tests of the starting protocol and of the end protocol.
 #[cfg(test)]

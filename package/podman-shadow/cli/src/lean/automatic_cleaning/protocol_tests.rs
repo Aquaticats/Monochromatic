@@ -9,15 +9,11 @@
 
 /// Import the file operations that backdate a marker or a last use.
 use std::fs;
-/// Import the modification-time type of a fixture file.
-use std::time::SystemTime;
 /// Import the spanned durations of the idle bar and of an old timestamp.
 use std::time::Duration;
+/// Import the modification-time type of a fixture file.
+use std::time::SystemTime;
 
-/// Import the disposable folder of one test.
-use crate::lean::test_support::scratch;
-/// Import the end bar of the service.
-use crate::lean::age_bars::IDLE_END_SECONDS;
 /// Import the protocol under test.
 use super::service_state::{
     ClaimOutcome,
@@ -29,10 +25,14 @@ use super::service_state::{
     note_a_use_and_claim_the_start,
     starting_is_recent,
     step,
+    touch_last_use,
     try_to_end_the_service,
     try_to_hold_the_service_lifetime,
-    touch_last_use,
 };
+/// Import the end bar of the service.
+use crate::lean::age_bars::IDLE_END_SECONDS;
+/// Import the disposable folder of one test.
+use crate::lean::test_support::scratch;
 
 /// A folder holding one test's state files.
 fn state_folder() -> tempfile::TempDir {
@@ -64,8 +64,7 @@ fn a_first_call_touches_the_last_use_and_claims_the_start() {
     let folder: tempfile::TempDir = state_folder();
     let state = folder.path();
     let now: SystemTime = moment(1_000_000);
-    let claimed = note_a_use_and_claim_the_start(state, now, &mut |_| return false)
-        .expect("claim");
+    let claimed = note_a_use_and_claim_the_start(state, now, &mut |_| return false).expect("claim");
     assert_eq!(claimed, ClaimOutcome::Start);
     assert_eq!(last_use_age(state, now), Some(Duration::ZERO));
     assert!(starting_is_recent(state, now));
@@ -81,12 +80,8 @@ fn a_second_call_while_the_first_marker_is_fresh_starts_nothing() {
         ClaimOutcome::Start
     );
     assert_eq!(
-        note_a_use_and_claim_the_start(
-            state,
-            now + Duration::from_secs(1),
-            &mut |_| return false
-        )
-        .expect("second"),
+        note_a_use_and_claim_the_start(state, now + Duration::from_secs(1), &mut |_| return false)
+            .expect("second"),
         ClaimOutcome::Running
     );
 }
@@ -123,7 +118,7 @@ fn a_call_while_a_service_holds_the_lifetime_lock_starts_nothing() {
     drop(alive);
     assert_eq!(
         note_a_use_and_claim_the_start(state, now + Duration::from_secs(20), &mut |_| {
-            return false
+            return false;
         })
         .expect("after end"),
         ClaimOutcome::Start

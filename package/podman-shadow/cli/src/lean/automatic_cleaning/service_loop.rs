@@ -20,6 +20,17 @@ use std::time::{
     SystemTime,
 };
 
+/// Import the old installed units removal of the first start.
+use super::old_installed_units::take_away_the_old_units;
+/// Import the state functions of the service protocol.
+use super::service_state::{
+    EndOutcome,
+    clear_the_start_marker_of_a_service,
+    try_to_end_the_service,
+    try_to_hold_the_service_lifetime,
+};
+/// Import the real Podman program of a pass.
+use super::start_of_the_service::REAL_PODMAN_PROGRAM;
 /// Import the boot clock and the pass bar.
 use crate::lean::age_bars::{
     IDLE_END_SECONDS,
@@ -36,21 +47,10 @@ use crate::lean::pass::{
 };
 /// Import the real process table of the pause-process step.
 use crate::lean::pause_processes::PauseEnvironment;
-/// Import the real Podman program of a pass.
-use super::start_of_the_service::REAL_PODMAN_PROGRAM;
 /// Import the lines the service writes to its journal.
 use crate::lean::report_lines::{
     log_line,
     summary_line,
-};
-/// Import the old installed units removal of the first start.
-use super::old_installed_units::take_away_the_old_units;
-/// Import the state functions of the service protocol.
-use super::service_state::{
-    EndOutcome,
-    clear_the_start_marker_of_a_service,
-    try_to_end_the_service,
-    try_to_hold_the_service_lifetime,
 };
 
 /// How long one check waits before it reads the state again.
@@ -77,9 +77,7 @@ pub fn pass_is_due(
     local_elapsed: Option<Duration>,
 ) -> bool {
     let clock_due: bool = match last_pass_uptime {
-        Some(previous) if uptime_now >= previous => {
-            uptime_now - previous >= PASS_INTERVAL_SECONDS
-        }
+        Some(previous) if uptime_now >= previous => uptime_now - previous >= PASS_INTERVAL_SECONDS,
         _ => true,
     };
     let local_due: bool = match local_elapsed {
@@ -144,7 +142,9 @@ pub fn run_the_service() -> i32 {
         }
     };
     if let Err(reason) = clear_the_start_marker_of_a_service(&state) {
-        log_line(&format!("the service could not clear the start marker: {reason}"));
+        log_line(&format!(
+            "the service could not clear the start marker: {reason}"
+        ));
     }
     for line in take_away_the_old_units() {
         log_line(&line);
@@ -164,8 +164,8 @@ pub fn run_the_service() -> i32 {
             }
         }
         let last_pass: Option<i64> = uptime_of_the_last_pass(Some(&state));
-        let uptime_now: i64 = monochromatic_old_leftover_removal::clock::uptime_seconds()
-            .unwrap_or(0);
+        let uptime_now: i64 =
+            monochromatic_old_leftover_removal::clock::uptime_seconds().unwrap_or(0);
         let elapsed: Option<Duration> = local_attempt.map(|began| return began.elapsed());
         if pass_is_due(last_pass, uptime_now, elapsed) {
             run_one_pass(&state);

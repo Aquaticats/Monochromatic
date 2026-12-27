@@ -933,9 +933,31 @@ the agent refusal,
 the line about a mounted folder in a private mount namespace,
 and the pause note guard with the real Podman and a private runtime folder,
 which lives in `tests/pause_note_from_a_foreign_user_namespace.rs`.
-The `lean` subcommand's pass,
-pause process step and timer install have their tests in `src/lean`,
-`tests/program.rs` and `tests/service_install.rs`.
+The `lean` subcommand's pass and pause process step have their tests in `src/lean` and `tests/program.rs`.
+The automatic cleaning's start and end protocol,
+the one service and the steps stopped at every point,
+is tested in `src/lean/automatic_cleaning/protocol_tests.rs`;
+its pass schedule and the transient unit's arguments with the measured limits and `KillMode=process`
+in `src/lean/automatic_cleaning/service_loop_tests.rs`;
+the removal of the old installed units in `src/lean/automatic_cleaning/old_installed_units_tests.rs`;
+and the measured limits in `src/lean/service_units_tests.rs`.
+The cleaning against a real service manager is tested in `tests/automatic_cleaning_in_a_real_manager.rs`:
+the test starts one bounded rootless container whose systemd user manager is its own,
+never this computer's manager,
+and runs inside it the call-side step that starts a transient unit,
+its first pass,
+missed hours making one pass,
+a pass not counting as a use,
+the service ending after three idle hours,
+a call in the moment of the end leaving one service,
+the old installed units taken away without cutting a running old pass,
+two passes at once,
+and a stop of the service mid first podman call leaving its pause process alive.
+That last scenario uses a stand-in podman whose first call starts a sleeping child in the service's control group,
+not real Podman;
+the unit's `KillMode=process` is what the scenario checks.
+A call from a throwaway home starting no service and writing no state is tested in `tests/remembered_checkouts.rs`.
+The server of that test's fake `systemd-run` is a stand-in written for the test.
 The storage question is tested for each way of another storage in `src/storage_of_the_person_tests.rs`,
 for the files `CONTAINERS_CONF` and `CONTAINERS_CONF_OVERRIDE` name in
 `src/storage_of_the_person_containers_conf_tests.rs` and
@@ -952,6 +974,22 @@ Reading a source file with non-text bytes and passing over one that vanished is 
 `src/lean/container_references_tests.rs`,
 the pass over remembered checkouts in `src/lean/pass_tests.rs`,
 and a call from a test's own home leaving no trace in `tests/remembered_checkouts.rs`.
+
+The call-side state step is compared in turns of thread processor time against recording the last use alone,
+which every qualifying call writes anyway,
+in `tests/how_much_the_running_service_costs.rs`.
+Measured on 2026-12-27 on this machine:
+with a service holding its lifetime lock `service.lock`,
+ratios `2.436`,
+`2.447` and `2.422`,
+allowed `3.68`;
+with no service running,
+ratios `2.689`,
+`2.628` and `2.624`,
+allowed `4.04`.
+Each turn ran the step fifty times;
+the near-fastest turns were `0.84` to `0.86` ms against `0.34` to `0.35` ms.
+The real-manager scenario also checks that a call while a service runs asks for no second unit.
 
 The speed test compares `podman --version` and one `podman run` that can leave a container behind
 through the shadow with the same fake podman without it,

@@ -74,3 +74,8 @@ pub const OLD_TIMER_NAME: &str = "podman-lean.timer";
 const _: () = assert!(MEMORY_MAXIMUM_BYTES > 4 * MEASURED_PEAK_MEMORY_BYTES);
 /// The same for the tasks.
 const _: () = assert!(TASKS_MAXIMUM > 4 * MEASURED_PEAK_TASKS);
+
+/// The tests of the measured limits.
+#[cfg(test)]
+#[path = "service_units_tests.rs"]
+mod service_units_tests;

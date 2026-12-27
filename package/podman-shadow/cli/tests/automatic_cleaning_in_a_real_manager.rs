@@ -19,10 +19,10 @@
 mod container;
 #[path = "support/service_manager_fixture.rs"]
 mod fixture;
-#[path = "support/service_manager_scenarios.rs"]
-mod scenarios;
 #[path = "support/service_manager_more_scenarios.rs"]
 mod more_scenarios;
+#[path = "support/service_manager_scenarios.rs"]
+mod scenarios;
 
 /// What:
 /// `automatic_cleaning_in_a_real_manager` starts the container on this computer and runs the scenarios inside it.

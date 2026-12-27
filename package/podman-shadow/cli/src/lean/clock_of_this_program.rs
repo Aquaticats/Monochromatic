@@ -118,8 +118,7 @@ pub(crate) fn judge_the_clock(
 /// ```
 pub(crate) fn uptime_of_the_last_pass(state: Option<&Path>) -> Option<i64> {
     let directory: &Path = state?;
-    let reading =
-        monochromatic_old_leftover_removal::clock_record::read_record(directory, &NAMES);
+    let reading = monochromatic_old_leftover_removal::clock_record::read_record(directory, &NAMES);
     return match reading {
         monochromatic_old_leftover_removal::clock_record::ClockReading::Record(record) => {
             Some(record.uptime)

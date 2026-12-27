@@ -177,11 +177,7 @@ pub fn age_last_use(
     state: &Path,
     seconds: u64,
 ) {
-    touch_last_use(
-        state,
-        SystemTime::now() - Duration::from_secs(seconds),
-    )
-    .expect("the last use");
+    touch_last_use(state, SystemTime::now() - Duration::from_secs(seconds)).expect("the last use");
 }
 
 /// Writes a clock record whose last pass was `seconds` ago.

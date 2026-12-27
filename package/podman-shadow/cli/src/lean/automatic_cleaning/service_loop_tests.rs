@@ -42,7 +42,11 @@ fn words(arguments: &[std::ffi::OsString]) -> Vec<String> {
 #[test]
 fn a_pass_is_due_when_no_record_or_the_last_pass_is_an_hour_old() {
     assert!(pass_is_due(None, 10_000, None));
-    assert!(pass_is_due(Some(10_000 - PASS_INTERVAL_SECONDS), 10_000, None));
+    assert!(pass_is_due(
+        Some(10_000 - PASS_INTERVAL_SECONDS),
+        10_000,
+        None
+    ));
     assert!(pass_is_due(
         Some(10_000 - 4 * PASS_INTERVAL_SECONDS),
         10_000,
@@ -56,11 +60,7 @@ fn a_pass_is_due_when_no_record_or_the_last_pass_is_an_hour_old() {
 fn a_failed_pass_waits_one_hour_before_the_next_attempt() {
     let just_now: Duration = Duration::from_secs(10);
     assert!(!pass_is_due(None, 10_000, Some(just_now)));
-    assert!(pass_is_due(
-        None,
-        10_000,
-        Some(Duration::from_secs(3_600))
-    ));
+    assert!(pass_is_due(None, 10_000, Some(Duration::from_secs(3_600))));
 }
 
 #[test]

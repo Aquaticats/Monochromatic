@@ -14,12 +14,17 @@
 
 /// Import the file and metadata calls of the state folder.
 use std::fs;
-/// Import the file-times type used to set the last-use moment.
-use std::fs::FileTimes;
 /// Import the file type whose lock the service holds for its lifetime.
 use std::fs::File;
+/// Import the file-times type used to set the last-use moment.
+use std::fs::FileTimes;
 /// Import the lock-failure kinds and the error wrapper of the lock calls.
 use std::fs::TryLockError;
+/// Import the borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the slice of the clock used by the bounded lock wait.
 use std::thread;
 /// Import the bounded wait of the change lock.
@@ -28,11 +33,6 @@ use std::time::Duration;
 use std::time::{
     Instant,
     SystemTime,
-};
-/// Import the borrowed and owned path types.
-use std::path::{
-    Path,
-    PathBuf,
 };
 
 /// The file whose modification time is the moment of the last call of podman that can leave something behind.

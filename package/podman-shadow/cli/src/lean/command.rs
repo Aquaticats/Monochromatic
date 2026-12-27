@@ -100,7 +100,6 @@ use crate::lean::pause_processes::{
     end_dead_pause_processes,
 };
 
-
 /// What:
 /// `use crate::lean::report_lines::summary_line;` imports the writer of a summary line.
 /// Why:
@@ -111,7 +110,6 @@ use crate::lean::pause_processes::{
 /// import { summaryLine } from './report_lines.ts';
 /// ```
 use crate::lean::report_lines::summary_line;
-
 
 /// What:
 ///     `LeanArguments` is the command line of the `lean` subcommand as a type.

@@ -14,13 +14,6 @@ use std::process::Command;
 /// Import the wall clock of the pauses.
 use std::time::SystemTime;
 
-/// Import the call-side step under test.
-use podman_shadow::lean::automatic_cleaning::start_of_the_service::after_a_call_that_leaves_things;
-/// Import the old unit files and their first lines.
-use podman_shadow::lean::service_units::{
-    OLD_SERVICE_NAME,
-    OLD_TIMER_NAME,
-};
 /// Import the shared fixture of the contained scenarios.
 use crate::fixture::{
     age_last_use,
@@ -36,6 +29,13 @@ use crate::fixture::{
     systemctl,
     unit_is_active,
     wait_until,
+};
+/// Import the call-side step under test.
+use podman_shadow::lean::automatic_cleaning::start_of_the_service::after_a_call_that_leaves_things;
+/// Import the old unit files and their first lines.
+use podman_shadow::lean::service_units::{
+    OLD_SERVICE_NAME,
+    OLD_TIMER_NAME,
 };
 
 /// The first line the old installed service file carried.
@@ -78,9 +78,13 @@ fn a_start_takes_the_old_installed_units_away() {
     fs::create_dir_all(&units).expect("the unit folder");
     let service = units.join(OLD_SERVICE_NAME);
     let timer = units.join(OLD_TIMER_NAME);
-    fs::write(&timer, format!("{OLD_TIMER_FIRST_LINE}[Unit]\nDescription=old timer\n"))
-        .expect("the old timer file");
-    let old_service_script: &str = "[Service]\nType=oneshot\nExecStart=/bin/sh -c 'sleep 1; touch /tmp/old-pass-finished'\n";
+    fs::write(
+        &timer,
+        format!("{OLD_TIMER_FIRST_LINE}[Unit]\nDescription=old timer\n"),
+    )
+    .expect("the old timer file");
+    let old_service_script: &str =
+        "[Service]\nType=oneshot\nExecStart=/bin/sh -c 'sleep 1; touch /tmp/old-pass-finished'\n";
     fs::write(
         &service,
         format!("{OLD_SERVICE_FIRST_LINE}[Unit]\nDescription=old service\n{old_service_script}"),
@@ -135,10 +139,7 @@ fn two_passes_at_once_leave_the_work_to_the_first() {
         .arg(home().join("repo"))
         .env("HOME", "/home/tester")
         .env("XDG_RUNTIME_DIR", "/run/user/1000")
-        .env(
-            "DBUS_SESSION_BUS_ADDRESS",
-            "unix:path=/run/user/1000/bus",
-        )
+        .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/run/user/1000/bus")
         .env("PATH", "/usr/local/bin:/usr/bin:/bin")
         .output()
         .expect("start the manual pass");

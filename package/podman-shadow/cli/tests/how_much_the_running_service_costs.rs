@@ -32,7 +32,7 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
 
 /// Import the state steps under test.
 use podman_shadow::lean::automatic_cleaning::service_state::{
-    last_use_age,
+    SERVICE_CHANGE_LOCK_FILE_NAME,
     note_a_use_and_claim_the_start,
     starting_is_recent,
     touch_last_use,
@@ -194,12 +194,17 @@ fn hold_the_service_lock_while_the_subject_runs(fixture: StateCost) {
             most_control_spread: MOST_SPREAD_OF_CONTROL,
         },
     )
-    .expect_within("speed: the call-side state step with a service running against recording last use");
-    let age: Duration = last_use_age(comparison.fixture.folder.path(), SystemTime::now())
-        .expect("a last use");
+    .expect_within(
+        "speed: the call-side state step with a service running against recording last use",
+    );
     assert!(
-        age < Duration::from_secs(60),
-        "the turns did not record a use: {age:?}"
+        comparison
+            .fixture
+            .folder
+            .path()
+            .join(SERVICE_CHANGE_LOCK_FILE_NAME)
+            .exists(),
+        "the turns did not take the change lock"
     );
     drop(alive);
 }
