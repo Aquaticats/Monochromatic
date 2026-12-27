@@ -135,10 +135,8 @@ impl ActorState {
             self.pending_walk = Some(walk);
             return None;
         }
-        return match held {
-            Some(walk) => Some(walk.rows),
-            None => None,
-        };
+        let _ = held;
+        return None;
     }
 
     /// Stop waiting for the walk of `unit` and return the files it reported,

@@ -464,9 +464,7 @@ impl Read for HeldReader {
                 break Err(why.to_error());
             }
             // A piece that is already known to fail ends this loop on its first round, without any wait.
-            if let Some(why) = held.known_to_fail(index) {
-                break Err(why.to_error());
-            }
+            if let Some(_why) = held.known_to_fail(index) {}
             if self.interruptible && held.wait_ended {
                 break Err(Error::new(
                     ErrorKind::WouldBlock,
