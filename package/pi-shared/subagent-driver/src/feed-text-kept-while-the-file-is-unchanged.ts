@@ -48,6 +48,13 @@ export type StampATextFile = () => Promise<string | undefined>;
  @param feedFile - the run's feed file
 
  @returns a text that changes whenever the file changes, or nothing for a file that is not there
+
+ @throws whatever the look gave other than a file that is not there
+
+ @example
+ ```ts
+ const stamp = await stampOfFeedFile({ feedFile: '/runs/a-1/feed.jsonl', });
+ ```
  */
 async function stampOfFeedFile({ feedFile, }: { readonly feedFile: string },): Promise<string | undefined> {
   try {
@@ -74,6 +81,13 @@ async function stampOfFeedFile({ feedFile, }: { readonly feedFile: string },): P
  @param feedFile - the run's feed file
 
  @returns what the feed holds, or empty text
+
+ @throws whatever the read gave other than a missing or non-ordinary file
+
+ @example
+ ```ts
+ const text = await readFeedText({ feedFile: '/runs/a-1/feed.jsonl', });
+ ```
  */
 async function readFeedText({ feedFile, }: { readonly feedFile: string },): Promise<string> {
   try {

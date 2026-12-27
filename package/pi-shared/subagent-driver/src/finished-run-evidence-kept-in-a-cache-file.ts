@@ -54,6 +54,19 @@ const MISSING_PATH_CODE = 'ENOENT';
 
 /**
  The stamp of one finished run's summary that says whether the evidence may have changed.
+
+ @param runsFolder - folder the driver writes one run folder per run into
+
+ @param entry - the finished run's folder name
+
+ @returns the summary's stamp, or nothing when the run has no summary
+
+ @throws whatever the look gave other than a missing summary
+
+ @example
+ ```ts
+ const stamp = await summaryStampIn({ runsFolder: '/runs', entry: 'a-1', });
+ ```
  */
 async function summaryStampIn({
   runsFolder,
@@ -92,7 +105,9 @@ async function summaryStampIn({
 
  @param runsFolder - folder the driver writes one run folder per run into
 
- @returns the key, a hash of every finished run's summary stamp, or nothing when the folder could not be read
+ @returns the key, a hash of every finished run's summary stamp
+
+ @throws whatever listing the runs folder or reading a summary stamp gave other than a missing path
 
  @example
  ```ts
@@ -199,6 +214,11 @@ function cachedEvidenceOf({ value, }: { readonly value: unknown },): FinishedRun
  @param runsFolder - folder the driver writes one run folder per run into
 
  @returns the cache file's path in the runs folder's parent
+
+ @example
+ ```ts
+ const file = evidenceCacheFileOf({ runsFolder: '/runs', });
+ ```
  */
 function evidenceCacheFileOf({ runsFolder, }: { readonly runsFolder: string },): string {
   /**
@@ -219,6 +239,8 @@ function evidenceCacheFileOf({ runsFolder, }: { readonly runsFolder: string },):
  @param compute - how the evidence is read when the cache does not answer, which a test replaces
 
  @returns what the finished runs in the folder say
+
+ @throws whatever the key's stat or the computation gave
 
  @example
  ```ts
