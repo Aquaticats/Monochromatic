@@ -33,6 +33,7 @@ import {
   isMacosNote,
   MACOS_BASE_BUNDLE_ENV,
   MACOS_LEASES_PATH_ENV,
+  MACOS_SCREENSHOT_WAIT_ENV,
   macosBaseBundle,
   macosHelperBinary,
   macosHelperFolder,
@@ -155,6 +156,7 @@ async function withWorld<T>(
     [MACOS_LEASES_PATH_ENV]: join(world.state, 'dhcpd_leases',),
     MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
     MVM_UTM_MACOS_SHUTDOWN_WAIT_MS: '200',
+    [MACOS_SCREENSHOT_WAIT_ENV]: '300',
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
   };
   const prior = new Map<string, string>();
@@ -398,7 +400,7 @@ await describe({
       },
     },),
     it({
-      name: 'does not take a picture of a macOS machine, naming what the framework offers',
+      name: 'saves a macOS machine screen as PNG and removes the request files',
       fn: async () => {
         const world = await makeWorld();
         await withWorld(world, async () => {
@@ -410,17 +412,129 @@ await describe({
             vcpus: 2,
           },);
           const out = join(world.state, 'mac-shot.png',);
-          let shot: unknown;
+          expect(await utmScreenshot({ file: out, name: 'mac-shot', },),).toBe(out,);
+          const bytes = await readFile(out,);
+          expect([...bytes.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
+          expect([...bytes.subarray(- 8,),],).toEqual([73, 69, 78, 68, 174, 66, 96, 130,],);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const folder = notes[0]?.folder ?? '';
+          for (const leftover of ['screenshot.request', 'screenshot.done', 'screenshot.failed', 'screen.png',]) {
+            expect(await pathStands(join(folder, leftover,),),).toBe(false,);
+          }
+          await utmBackend.destroy({ by: 'name', word: 'mac-shot', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a macOS screen the helper could not capture and quotes its words',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await utmBackend.create({
+            host: world.alias,
+            image: 'macos',
+            memoryGiB: 2,
+            name: 'mac-fail',
+            vcpus: 2,
+          },);
+          await writeFile(join(world.state, 'mac-screenshot-mode',), 'failed\n',);
+          const out = join(world.state, 'mac-fail.png',);
+          let failed: unknown;
           try {
-            await utmScreenshot({ file: out, name: 'mac-shot', },);
+            await utmScreenshot({ file: out, name: 'mac-fail', },);
           }
           catch (error: unknown) {
-            shot = error;
+            failed = error;
           }
-          expect(String(shot,),).toContain('does not take a picture of macOS machine',);
-          expect(String(shot,),).toContain('VZVirtualMachineView',);
+          expect(String(failed,),).toContain('could not capture its screen',);
+          expect(String(failed,),).toContain('view capture failed',);
           expect(await pathStands(out,),).toBe(false,);
-          await utmBackend.destroy({ by: 'name', word: 'mac-shot', },);
+          await utmBackend.destroy({ by: 'name', word: 'mac-fail', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a cut-off macOS PNG without writing a file',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await utmBackend.create({
+            host: world.alias,
+            image: 'macos',
+            memoryGiB: 2,
+            name: 'mac-cut-png',
+            vcpus: 2,
+          },);
+          await writeFile(join(world.state, 'mac-screenshot-mode',), 'badpng\n',);
+          const out = join(world.state, 'mac-cut-png.png',);
+          let cut: unknown;
+          try {
+            await utmScreenshot({ file: out, name: 'mac-cut-png', },);
+          }
+          catch (error: unknown) {
+            cut = error;
+          }
+          expect(String(cut,),).toContain('is not a whole PNG',);
+          expect(String(cut,),).toContain('so no file was written',);
+          expect(await pathStands(out,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'mac-cut-png', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a macOS picture the helper did not answer and names the wait',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await utmBackend.create({
+            host: world.alias,
+            image: 'macos',
+            memoryGiB: 2,
+            name: 'mac-silent',
+            vcpus: 2,
+          },);
+          await writeFile(join(world.state, 'mac-screenshot-mode',), 'silent\n',);
+          const out = join(world.state, 'mac-silent.png',);
+          let silent: unknown;
+          try {
+            await utmScreenshot({ file: out, name: 'mac-silent', },);
+          }
+          catch (error: unknown) {
+            silent = error;
+          }
+          expect(String(silent,),).toContain('did not answer a picture request within 300 ms',);
+          expect(await pathStands(out,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'mac-silent', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a macOS picture when the helper process is gone',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await utmBackend.create({
+            host: world.alias,
+            image: 'macos',
+            memoryGiB: 2,
+            name: 'mac-dead',
+            vcpus: 2,
+          },);
+          const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
+          const folder = notes[0]?.folder ?? '';
+          await writeFile(macosHelperProcessPath(folder,), '999999\tUNKNOWN\n',);
+          const out = join(world.state, 'mac-dead.png',);
+          let dead: unknown;
+          try {
+            await utmScreenshot({ file: out, name: 'mac-dead', },);
+          }
+          catch (error: unknown) {
+            dead = error;
+          }
+          expect(String(dead,),).toContain('is not running',);
+          expect(String(dead,),).toContain('helper process 999999 is gone',);
+          expect(await pathStands(out,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'mac-dead', },);
         },);
       },
     },),

@@ -63,6 +63,14 @@ const SSH_STAND_IN = join(
   'fixture.utm-ssh-stand-in.ts',
 );
 
+/**
+ Stand-in ssh program for a Linux guest's screenshot command.
+ */
+const GUEST_SSH_STAND_IN = join(
+  import.meta.dirname,
+  'fixture.macos-guest-ssh-stand-in.ts',
+);
+
 await mkdir(
   join(homedir(), 'temp', 'agent',),
   { recursive: true, },
@@ -1502,7 +1510,7 @@ await describe({
       },
     },),
     it({
-      name: 'refuses a screenshot of a Linux machine, naming the sources',
+      name: 'saves a Linux machine screen as PNG from its guest framebuffer',
       fn: async () => {
         const world = await makeWorld();
         await withWorld(world, async () => {
@@ -1524,17 +1532,129 @@ await describe({
             state: world.state,
           },);
           const out = join(world.state, 'linux-shot.png',);
-          let shot: unknown;
+          expect(await utmScreenshot({ file: out, name: 'linux-shot', },),).toBe(out,);
+          const bytes = await readFile(out,);
+          expect([...bytes.subarray(0, 8,),],).toEqual([137, 80, 78, 71, 13, 10, 26, 10,],);
+          expect([...bytes.subarray(- 8,),],).toEqual([73, 69, 78, 68, 174, 66, 96, 130,],);
+        }, ANSWERING_MAC_WAIT_MS, {
+          MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a Linux screen with no display, naming mvm exec on its serial console',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          const folder = join(world.root, 'linux-nofb-1',);
+          await mkdir(folder, { recursive: true, },);
+          await writeNote({
+            note: {
+              attempt: 'linux-nofb-attempt',
+              backend: 'utm',
+              computer: 'test',
+              createdAt: '2026-12-26T20:00:00.000Z',
+              folder,
+              machineId: 'UUID-LINUX-NOFB',
+              name: 'linux-nofb',
+              pid: 1,
+              state: 'ready',
+            },
+            root: world.root,
+            state: world.state,
+          },);
+          await writeFile(join(world.state, 'guest-screenshot-mode',), 'nofb\n',);
+          const out = join(world.state, 'linux-nofb.png',);
+          let refused: unknown;
           try {
-            await utmScreenshot({ file: out, name: 'linux-shot', },);
+            await utmScreenshot({ file: out, name: 'linux-nofb', },);
           }
           catch (error: unknown) {
-            shot = error;
+            refused = error;
           }
-          expect(String(shot,),).toContain('does not take a picture of Linux machine',);
-          expect(String(shot,),).toContain('Display array is empty',);
-          expect(String(shot,),).toContain('utmctl has no screenshot subcommand',);
+          expect(String(refused,),).toContain('has no display to picture',);
+          expect(String(refused,),).toContain('mvm exec linux-nofb -- <command>',);
           expect(await pathStands(out,),).toBe(false,);
+        }, ANSWERING_MAC_WAIT_MS, {
+          MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a Linux screen whose guest command fails and quotes its words',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          const folder = join(world.root, 'linux-fail-1',);
+          await mkdir(folder, { recursive: true, },);
+          await writeNote({
+            note: {
+              attempt: 'linux-fail-attempt',
+              backend: 'utm',
+              computer: 'test',
+              createdAt: '2026-12-26T20:00:00.000Z',
+              folder,
+              machineId: 'UUID-LINUX-FAIL',
+              name: 'linux-fail',
+              pid: 1,
+              state: 'ready',
+            },
+            root: world.root,
+            state: world.state,
+          },);
+          await writeFile(join(world.state, 'guest-screenshot-mode',), 'failed\n',);
+          const out = join(world.state, 'linux-fail.png',);
+          let failed: unknown;
+          try {
+            await utmScreenshot({ file: out, name: 'linux-fail', },);
+          }
+          catch (error: unknown) {
+            failed = error;
+          }
+          expect(String(failed,),).toContain('failed with status 1',);
+          expect(String(failed,),).toContain('python3: no such file',);
+          expect(await pathStands(out,),).toBe(false,);
+        }, ANSWERING_MAC_WAIT_MS, {
+          MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a cut-off Linux PNG without writing a file',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          const folder = join(world.root, 'linux-cut-1',);
+          await mkdir(folder, { recursive: true, },);
+          await writeNote({
+            note: {
+              attempt: 'linux-cut-attempt',
+              backend: 'utm',
+              computer: 'test',
+              createdAt: '2026-12-26T20:00:00.000Z',
+              folder,
+              machineId: 'UUID-LINUX-CUT',
+              name: 'linux-cut',
+              pid: 1,
+              state: 'ready',
+            },
+            root: world.root,
+            state: world.state,
+          },);
+          await writeFile(join(world.state, 'guest-screenshot-mode',), 'badpng\n',);
+          const out = join(world.state, 'linux-cut.png',);
+          let cut: unknown;
+          try {
+            await utmScreenshot({ file: out, name: 'linux-cut', },);
+          }
+          catch (error: unknown) {
+            cut = error;
+          }
+          expect(String(cut,),).toContain('is not a whole PNG',);
+          expect(String(cut,),).toContain('so no file was written',);
+          expect(await pathStands(out,),).toBe(false,);
+        }, ANSWERING_MAC_WAIT_MS, {
+          MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, GUEST_SSH_STAND_IN,],),
         },);
       },
     },),

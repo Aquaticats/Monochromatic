@@ -10,10 +10,32 @@
 
 import {
   appendFile,
+  readFile,
+  unlink,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import { dirname, join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
+
+/**
+ Smallest whole PNG: one pixel, with an end chunk.
+ */
+const TINY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+/**
+ Whether a path stands.
+ */
+async function stands(path: string,): Promise<boolean> {
+  try {
+    await readFile(path,);
+    return true;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return false;
+  }
+}
 
 /**
  State directory the stand-in reads its world from.
@@ -87,17 +109,63 @@ if (args[0] === 'reid') {
     .write(`UUID ${uuid}\n`,);
 }
 else if (args[0] === 'run') {
+  /**
+   Attempt folder the run's bundle lies in.
+   */
+  const folder = dirname(args[1] ?? '',);
   process.stdout
     .write('STARTED\n',);
+  /**
+   Polls for a screenshot request as the real helper's timer does.
+   */
+  const poll = setInterval(function answerRequest() {
+    void (async function handle(): Promise<void> {
+      /**
+       Request file the helper watches for.
+       */
+      const request = join(folder, 'screenshot.request',);
+      if (!await stands(request,))
+        return;
+      await unlink(request,);
+      /**
+       Mode naming what the picture request answers.
+       */
+      let mode = 'ok';
+      try {
+        mode = (await readFile(join(state, 'mac-screenshot-mode',), 'utf8')).trim();
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+      if (mode === 'silent')
+        return;
+      if (mode === 'failed') {
+        await writeFile(join(folder, 'screenshot.failed',), 'view capture failed\n',);
+        return;
+      }
+      /**
+       Whole PNG bytes or a cut tail.
+       */
+      const whole = Buffer.from(TINY_PNG_BASE64, 'base64',);
+      await writeFile(
+        join(folder, 'screen.png',),
+        mode === 'badpng' ? whole.subarray(0, 20,) : whole,
+      );
+      await writeFile(join(folder, 'screenshot.done',), String(whole.length,),);
+    })();
+  }, 20,);
   process.once(
     'SIGTERM',
     function stop() {
+      clearInterval(poll,);
       process.stdout
         .write('STOPPED\n',);
       process.exit(0);
     },
   );
   await delay(20_000,);
+  clearInterval(poll,);
   process.exitCode = 0;
 }
 else {

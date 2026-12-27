@@ -12,12 +12,15 @@
 /**
  Swift source of the macOS guest helper: `reid` rewrites a copied bundle with a
  fresh UTM UUID, name, hardware address and macOS machine identifier, and `run`
- starts the bundle, requests a stop on SIGTERM, and forces the stop after thirty
- seconds without a stop.
+ starts the bundle in a window, answers a screenshot request by capturing its
+ own virtual machine view to a PNG without host screen recording permission,
+ requests a stop on SIGTERM, and forces the stop after thirty seconds without a
+ stop.
 
  It is built and signed ad hoc with the virtualization entitlement on the Mac.
  */
-export const MACOS_GUEST_HELPER_SWIFT_SOURCE = `import Foundation
+export const MACOS_GUEST_HELPER_SWIFT_SOURCE = `import AppKit
+import Foundation
 import Virtualization
 
 func fail(_ message: String) -> Never {
@@ -35,6 +38,32 @@ func readConfig(_ bundle: URL) throws -> [String: Any] {
 func writeConfig(_ bundle: URL, _ plist: [String: Any]) throws {
     let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
     try data.write(to: bundle.appendingPathComponent("config.plist"))
+}
+
+func pngData(from image: CGImage) -> Data? {
+    let rep = NSBitmapImageRep(cgImage: image)
+    return rep.representation(using: .png, properties: [:])
+}
+
+func captureLayer(_ view: NSView) -> Data? {
+    guard let layer = view.layer else { return nil }
+    let scale = view.window?.backingScaleFactor ?? 1.0
+    let width = Int((view.bounds.width * scale).rounded())
+    let height = Int((view.bounds.height * scale).rounded())
+    guard width > 0 && height > 0 else { return nil }
+    guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+    ctx.scaleBy(x: scale, y: scale)
+    layer.render(in: ctx)
+    guard let image = ctx.makeImage() else { return nil }
+    return pngData(from: image)
+}
+
+func captureCache(_ view: NSView) -> Data? {
+    view.layoutSubtreeIfNeeded()
+    view.displayIfNeeded()
+    guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+    view.cacheDisplay(in: view.bounds, to: rep)
+    return rep.representation(using: .png, properties: [:])
 }
 
 func configurationForBundle(_ bundle: URL) throws -> VZVirtualMachineConfiguration {
@@ -117,6 +146,47 @@ func runBundle(bundle: URL, deadlineEpoch: Double?) {
     do {
         let config = try configurationForBundle(bundle)
         let vm = VZVirtualMachine(configuration: config)
+        let app = NSApplication.shared
+        app.setActivationPolicy(.accessory)
+        let window = NSWindow(
+            contentRect: NSRect(x: 80, y: 80, width: 960, height: 600),
+            styleMask: [.titled, .closable, .miniaturizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "mvm"
+        let view = VZVirtualMachineView(frame: NSRect(x: 0, y: 0, width: 960, height: 600))
+        view.virtualMachine = vm
+        window.contentView = view
+        window.orderFrontRegardless()
+        let folder = bundle.deletingLastPathComponent()
+        let screenTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { timer in
+            let request = folder.appendingPathComponent("screenshot.request")
+            if !FileManager.default.fileExists(atPath: request.path) { return }
+            try? FileManager.default.removeItem(at: request)
+            var data: Data? = captureCache(view)
+            if data == nil {
+                data = captureLayer(view)
+            }
+            if let data = data {
+                do {
+                    try data.write(to: folder.appendingPathComponent("screen.png"), options: [.atomic])
+                    let summary = String(data.count)
+                    try? summary.write(to: folder.appendingPathComponent("screenshot.done"), atomically: true, encoding: .utf8)
+                    print("SCREENSHOT_SAVED " + summary)
+                } catch {
+                    let message = "writing the picture failed: " + String(describing: error) + "\\n"
+                    try? message.write(to: folder.appendingPathComponent("screenshot.failed"), atomically: true, encoding: .utf8)
+                    print("SCREENSHOT_FAILED " + String(describing: error))
+                }
+            } else {
+                let message = "capturing the virtual machine view failed\\n"
+                try? message.write(to: folder.appendingPathComponent("screenshot.failed"), atomically: true, encoding: .utf8)
+                print("SCREENSHOT_FAILED view")
+            }
+            fflush(stdout)
+        }
+        RunLoop.main.add(screenTimer, forMode: .common)
         var stopping = false
         let stateWatcher = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { timer in
             if stopping { return }

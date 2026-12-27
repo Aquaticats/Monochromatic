@@ -571,6 +571,11 @@ UTM takes commands over SSH
   the program opens a window of its own when somebody is signed in.
   That is also the way to a picture of a macOS screen,
   which does not exist without a window.
+- **Picture of the screen:**
+  a macOS machine's helper captures its own `VZVirtualMachineView` window into a PNG without any host screen recording permission;
+  a Linux machine's bundle carries one display device and its guest reads `/dev/fb0` into a PNG over SSH,
+  while a machine without a framebuffer is refused in one clear sentence naming its serial console (`mvm exec`) instead of writing an empty picture;
+  a Windows for Arm machine's screen comes from QEMU's monitor socket.
 - **Linux:**
   a cloud image and SSH.
   A machine answers nine seconds after its start,

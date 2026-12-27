@@ -363,6 +363,13 @@ Every machine gets a keypair of its own under `~/.local/share/mvm/utm/keys/<uuid
 `destroy --all`,
 `leftovers` and `--delete-after` work for it.
 
+`mvm --backend utm screenshot <name> <file>` gives a PNG of a Linux machine's screen:
+the machine's bundle carries one display device,
+its guest turns `/dev/fb0` into a PNG over SSH (32-bit BGRA,
+24-bit BGR or 16-bit RGB565 framebuffer),
+and mvm checks the PNG's signature and end chunk and writes it locally.
+A Linux machine whose guest has no framebuffer is refused with one sentence naming the serial console (`mvm exec <name> -- <command>`) instead of writing an empty picture.
+
 `mvm --backend utm --host <alias> run-commit -- <command>` runs one command line
 in a checkout of the worktree's pushed commit on a fresh Linux machine made for that run,
 with `--vcpus` and `--memory` passed to `create` (which refuses a machine over half the Mac's available memory),
@@ -414,10 +421,14 @@ the helper gives the machine Apple's Virtualization framework network device,
 and `VZVirtualMachineConfiguration` offers a virtio socket device (`VZVirtioSocketDevice`) that something running in the guest would have to answer,
 which no helper does in macOS,
 so with the network device removed nothing here runs a command or copies a file inside it yet.
-`mvm --backend utm screenshot` does not take pictures of macOS machines yet:
-mvm's helper opens no window,
-and Apple's framework shows a screen in a `VZVirtualMachineView` (`Virtualization.framework` header `VZVirtualMachineView.h`),
-with no call that reads pixels a view did not show.
+`mvm --backend utm screenshot <name> <file>` gives a PNG of a macOS machine's screen:
+its helper keeps the machine in a window of its own and captures that window's `VZVirtualMachineView` (`cacheDisplay`) when mvm leaves `screenshot.request` in the attempt folder,
+so no host Screen Recording permission or dialog is needed;
+mvm checks the PNG's signature and end chunk and removes the request files from the Mac afterwards.
+A helper that is not running,
+does not answer in time,
+reports a capture failure,
+or leaves a cut-off PNG writes no file and the refusal quotes what was said.
 Not built yet for macOS machines:
 `--image` other than `macos`,
 `windows` or `ubuntu`,

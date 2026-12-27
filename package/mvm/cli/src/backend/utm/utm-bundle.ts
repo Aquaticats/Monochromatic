@@ -146,7 +146,8 @@ function xmlEscape(text: string,): string {
 
 /**
  Builds the `config.plist` of an Apple Linux machine with one raw drive, a
- read-only seed drive, shared networking, a PTY serial port and no display.
+ read-only seed drive, shared networking, a PTY serial port and one display
+ device so `mvm screenshot` can read the guest framebuffer.
  The keys are those of the plist the trial of 2026-12-25 on `m1` opened with
  `open -g -a` (the summary kept at
  `/home/user/temp/agent/utm-two-permission-probe-m1-2026-12-25/config.plist`
@@ -217,7 +218,15 @@ export function utmConfigPlist({
 <dict>
   <key>Backend</key><string>Apple</string>
   <key>ConfigurationVersion</key><integer>4</integer>
-  <key>Display</key><array/>
+  <key>Display</key>
+  <array>
+    <dict>
+      <key>DynamicResolution</key><true/>
+      <key>HeightPixels</key><integer>1200</integer>
+      <key>PixelsPerInch</key><integer>80</integer>
+      <key>WidthPixels</key><integer>1920</integer>
+    </dict>
+  </array>
   <key>Drive</key>
   <array>
     <dict>
