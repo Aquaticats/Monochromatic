@@ -92,7 +92,7 @@ use std::os::unix::net::UnixStream;
 use std::time::Instant;
 /// What one written request's wait remembers between two messages,
 /// and what the wait came to.
-pub(crate) use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wait_for_the_answer_state_and_end::{
+use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wait_for_the_answer_state_and_end::{
     TheEndOfTheWait,
     TheWaitForTheAnswer,
 };
