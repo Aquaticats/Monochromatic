@@ -48,19 +48,20 @@ measurements and `state-so-far.md` lie in `${HOME}/temp/agent/<name>-scratch/kee
 and its run in `${HOME}/temp/agent/pi-runs/<name>-1/`.
 An agent that a restart cut off goes on from the session file its run folder names.
 
-- `fix/git-policy-cli-a-plan-is-read-from-the-file-that-was-checked`
-  (`git-policy-plan-read-layout`):
-  what that reading asks for;
-  it is being fitted to the crate's layout rules.
-- `ci/push-checks-no-lint-finding-of-the-git-wrapper-is-exempt`
-  (`lint-exemption-removed`):
-  the lint check of a push still exempts two rules in `package/git-policy/cli`,
+- `fix/git-policy-cli-the-root-modes-read-what-they-checked`
+  (`git-policy-root-reads`):
+  the root modes of the Git wrapper read what they checked.
+- `ci/push-checks-no-lint-finding-of-the-git-wrapper-is-exempt`:
+  ready,
+  and waits for the owner's answer in
+  [questions for the owner](questions-for-the-owner.md).
+  The lint check of a push exempts two rules in `package/git-policy/cli`,
   which has no such finding on `main` any more,
   so the exemption only hides new ones.
 - `test/git-policy-cli-the-wrapper-adds-no-work-that-grows-with-the-repository`
-  (`git-policy-speed`):
-  the automatic speed test of the Git wrapper,
-  which counts what it adds to a command.
+  (`git-policy-speed-proved`):
+  the automatic speed test of the Git wrapper.
+  It is written and has not run yet.
 
 Landings go through user units named `ci-landing-queue-<number>`;
 one that a restart cut off is started again.
