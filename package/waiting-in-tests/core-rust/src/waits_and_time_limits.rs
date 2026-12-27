@@ -1,14 +1,12 @@
 //! What:
 //!  Holds the hang limit every test waits under,
-//!  the waits that give up at it,
-//!  and the one place that holds a measured time to a limit.
+//!  and the waits that give up at it.
 //! Why:
 //!  A test that waits for something another thread does gives up only after `A_HANG`:
 //!  on two processors with eight tests at once,
 //!  waits of five and of sixty seconds ended before the work they waited for did.
-//!  A test that checks that nothing comes has a short wait of its own.
-//!  A measured time prints in the ordinary suite and fails only in an optimized build,
-//!  where speed is what the test is for (D184 in `package/music-player/design/decisions.md`).
+//!  A test that checks that nothing comes has a short wait of its own
+//!  (D184 in `package/music-player/design/decisions.md`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,7 +15,6 @@
 //! export function waitFor<T>(what: string, look: () => T | undefined): T;
 //! export function returnsWithinAHang<T>(what: string, action: () => T): T;
 //! export function returnsWhileHeld<T>(what: string, release: () => void, action: () => T): T;
-//! export function holdToTheLimit(took: number, limit: number, what: string): void;
 //! ```
 
 /// The clock,
@@ -303,54 +300,4 @@ pub(crate) fn returns_while_held_within<T>(
     guard.join().expect("the guard thread finishes");
     assert!(!timed_out.load(Ordering::SeqCst), "{what}");
     return answer;
-}
-
-/// What:
-/// `hold_to_the_limit` prints the time and,
-/// in an optimized build,
-/// fails the test when `took` reaches `limit`.
-/// `cfg!(debug_assertions)` is true in the build of the ordinary suite and false in an optimized build.
-/// Why:
-/// one place decides where a time counts,
-/// so no test needs a second,
-/// guessed limit for unoptimized code.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function holdToTheLimit(took: Duration, limit: Duration, what: string): void
-/// ```
-pub fn hold_to_the_limit(
-    took: Duration,
-    limit: Duration,
-    what: &str,
-) {
-    hold_to_the_limit_when(!cfg!(debug_assertions), took, limit, what);
-    return;
-}
-
-/// What:
-/// `hold_to_the_limit_when` is `hold_to_the_limit` with whether the build is optimized given,
-/// so both its failing and its passing side are tested in an ordinary build.
-/// Why:
-/// the failing side belongs only to an optimized build,
-/// and a test of it runs in the ordinary suite.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function holdToTheLimitWhen(optimized: boolean, took: Duration, limit: Duration, what: string): void
-/// ```
-pub(crate) fn hold_to_the_limit_when(
-    optimized: bool,
-    took: Duration,
-    limit: Duration,
-    what: &str,
-) {
-    println!("TIME {what}: {took:?}, limit {limit:?} in a release build");
-    if !optimized {
-        return;
-    }
-    assert!(
-        took < limit,
-        "{what} took {took:?}, over its limit of {limit:?}"
-    );
 }

@@ -14,19 +14,20 @@
 //! each using only files listed before it:
 //!
 //! - `waits_and_time_limits.rs`:
-//!   the hang limit,
-//!   the waits under it,
-//!   and the limit a measured time is held to.
+//!   the hang limit and the waits under it.
+//! - `measured_time_limits.rs`:
+//!   the place that holds a measured time to a limit.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export * from './waits_and_time_limits.ts';
+//! export * from './measured_time_limits.ts';
 //! ```
 
-/// The hang limit,
-/// the waits under it,
-/// and the limit a measured time is held to.
+/// The hang limit and the waits under it.
 mod waits_and_time_limits;
+/// The place that holds a measured time to a limit.
+mod measured_time_limits;
 
 /// Hands out the hang limit.
 ///
@@ -35,27 +36,13 @@ mod waits_and_time_limits;
 /// export { A_HANG } from './waits_and_time_limits.ts';
 /// ```
 pub use crate::waits_and_time_limits::A_HANG;
-/// Hands out the wait until a state holds.
+/// Hands out the place that holds a measured time to a limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { waitUntil } from './waits_and_time_limits.ts';
+/// export { holdToTheLimit } from './measured_time_limits.ts';
 /// ```
-pub use crate::waits_and_time_limits::wait_until;
-/// Hands out the wait until a look finds an answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { waitFor } from './waits_and_time_limits.ts';
-/// ```
-pub use crate::waits_and_time_limits::wait_for;
-/// Hands out the check that an action returns while another thread stays silent.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { returnsWithinAHang } from './waits_and_time_limits.ts';
-/// ```
-pub use crate::waits_and_time_limits::returns_within_a_hang;
+pub use crate::measured_time_limits::hold_to_the_limit;
 /// Hands out the check that an action returns while a stand-in is held.
 ///
 /// In TS you'd write (pseudocode):
@@ -63,22 +50,31 @@ pub use crate::waits_and_time_limits::returns_within_a_hang;
 /// export { returnsWhileHeld } from './waits_and_time_limits.ts';
 /// ```
 pub use crate::waits_and_time_limits::returns_while_held;
-/// Hands out the place that holds a measured time to a limit.
+/// Hands out the check that an action returns while another thread stays silent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { holdToTheLimit } from './waits_and_time_limits.ts';
+/// export { returnsWithinAHang } from './waits_and_time_limits.ts';
 /// ```
-pub use crate::waits_and_time_limits::hold_to_the_limit;
+pub use crate::waits_and_time_limits::returns_within_a_hang;
+/// Hands out the wait until a look finds an answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { waitFor } from './waits_and_time_limits.ts';
+/// ```
+pub use crate::waits_and_time_limits::wait_for;
+/// Hands out the wait until a state holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { waitUntil } from './waits_and_time_limits.ts';
+/// ```
+pub use crate::waits_and_time_limits::wait_until;
 
 /// Sidecar tests for the hang limit,
 /// its waits,
 /// and the measured-time limit.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // *.unit.test.ts sits beside the source and ships in no build.
-/// ```
 #[cfg(test)]
 #[path = "waits_and_time_limits_tests.rs"]
-mod waits_and_time_limits_tests;
+mod tests;

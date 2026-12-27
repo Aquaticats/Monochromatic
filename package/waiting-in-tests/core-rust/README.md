@@ -53,7 +53,7 @@ Add it as a dev-dependency,
 never as an ordinary dependency:
 
 ```toml
-// package/<name>/<crate>/Cargo.toml
+# package/<name>/<crate>/Cargo.toml
 [dev-dependencies]
 monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
 ```

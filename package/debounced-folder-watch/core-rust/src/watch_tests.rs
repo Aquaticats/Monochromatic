@@ -10,12 +10,12 @@
 // Why:      The test constructs a `FolderWatcher` and uses `Duration`.
 use super::*;
 
-// What:     `use crate::change_set::DirtyPaths;
-/// How long a test waits for something that has to come,
-/// and the reason that stands beside it (D184 in `package/music-player/design/decisions.md`).
-use monochromatic_waiting_in_tests::A_HANG;` brings the set of named paths.
+// What:     `use crate::change_set::DirtyPaths;` brings the set of named paths.
 // Why:      The scripted debounce tests build the same `Change::Paths` values the watcher sends.
 use crate::change_set::DirtyPaths;
+// What:     `use monochromatic_waiting_in_tests::A_HANG;` brings the hang limit.
+// Why:      The decision is D184 in `package/music-player/design/decisions.md`.
+use monochromatic_waiting_in_tests::A_HANG;
 
 // What:     `use std::ffi::OsStr;` brings the type of one folder name.
 // Why:      The questions that say which folders are ignored take one.

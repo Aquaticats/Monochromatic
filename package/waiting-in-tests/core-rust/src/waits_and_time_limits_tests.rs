@@ -14,10 +14,11 @@ use super::{
     wait_for,
     wait_until,
 };
+/// Import the crate-internal limit form that takes whether the build is optimized.
+use super::measured_time_limits::hold_to_the_limit_when;
 /// Import the crate-internal forms that take a limit,
 /// which the failing sides hand a short one to.
 use super::waits_and_time_limits::{
-    hold_to_the_limit_when,
     returns_while_held_within,
     returns_within_a_hang_within,
     wait_for_within,
