@@ -13,6 +13,7 @@ import type { GithubReleaseSettings, } from './crate-publish-settings.ts';
 import type { CrateRegistry, } from './crate-registry.ts';
 import type { PublishStateDetection, } from './detect-publish-state.ts';
 import type { Lookup, } from './lookup.ts';
+import type { RepositoryReleaseFiles, } from './repository-release-files.ts';
 import { releaseRunsCargoCheck, } from './release-steps.ts';
 import {
   type BuildLeg,
@@ -209,13 +210,15 @@ function heldCrates({
 
  @param tagExists - whether a release tag exists already, or why that could not be told
 
+ @param repositoryFiles - repository snapshot whose pin files name each dependency
+
  @returns the jobs the run does, with the reason for each thing it holds back
 
  @throws CrateReleaseError when no upload order exists or a chain is longer than the workflow's publish jobs
 
  @example
  ```ts
- await planPublish({ registry, detection, dryRun: true, tagExists });
+ await planPublish({ registry, detection, dryRun: true, tagExists, repositoryFiles });
  ```
  */
 export async function planPublish({
@@ -223,16 +226,21 @@ export async function planPublish({
   detection,
   dryRun,
   tagExists,
+  repositoryFiles,
 }: {
   readonly registry: CrateRegistry;
   readonly detection: PublishStateDetection;
   readonly dryRun: boolean;
   readonly tagExists: (tag: string) => Promise<Lookup<boolean>>;
+  readonly repositoryFiles: RepositoryReleaseFiles;
 }): Promise<PublishPlan> {
   /**
    What each crate builds on.
    */
-  const dependencies = crateDependencies(registry);
+  const dependencies = crateDependencies({
+    registry,
+    repositoryFiles
+  });
   /**
    The crates this run publishes or releases.
    */

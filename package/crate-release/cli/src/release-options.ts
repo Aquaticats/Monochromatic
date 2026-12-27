@@ -4,10 +4,8 @@ import { buildCommitMessage } from './commit-message.ts';
 import {
   defaultCpuQuota,
   defaultMemoryMax,
-  defaultReleaseHost,
   defaultTasksMax,
   defaultUnitSuffix,
-  releaseHosts,
 } from './constants.ts';
 import {
   type CrateEntry,
@@ -15,6 +13,10 @@ import {
   findCrate,
 } from './crate-registry.ts';
 import { CrateReleaseError } from './error.ts';
+import {
+  parseReleaseHost,
+  type ReleaseHost,
+} from './release-host.ts';
 import {
   optionValue,
   type RawArguments,
@@ -32,12 +34,13 @@ import {
   parseSystemdValue,
   parseUnitName,
 } from './validate.ts';
+import {
+  type CrateReleaseFiles,
+  readRepositoryReleaseFiles,
+} from './repository-release-files.ts';
 import { assertReleaseVersion } from './version.ts';
 
-/**
- Where a release runs; see `releaseHosts`.
- */
-export type ReleaseHost = (typeof releaseHosts)[number];
+export type { ReleaseHost } from './release-host.ts';
 
 /**
  Everything a release needs, validated.
@@ -150,7 +153,7 @@ const crateSpellingOptions: readonly string[] = [
 /**
  The crate's arguments, either spelled out on the command line or read from the registry by `--crate`.
  */
-type CrateArguments = CrateEntry & { readonly crateName: string };
+type CrateArguments = CrateEntry & CrateReleaseFiles & { readonly crateName: string };
 
 /**
  Read the arguments of the crate from the registry, refusing a command line that also spells them out.
@@ -161,24 +164,28 @@ type CrateArguments = CrateEntry & { readonly crateName: string };
 
  @param registry - the registry, read only when `--crate` is given
 
+ @param root - absolute repository root whose files pin the crate
+
  @returns the crate's name and arguments
 
  @throws CrateReleaseError when a spelled-out option is given beside `--crate`, or the crate is not in the registry
 
  @example
  ```ts
- registryArguments({ raw, crate: 'forbidden-strings', registry });
+ await registryArguments({ raw, crate: 'forbidden-strings', registry, root: '/repo' });
  ```
  */
-function registryArguments({
+async function registryArguments({
   raw,
   crate,
   registry,
+  root,
 }: {
   readonly raw: RawArguments;
   readonly crate: string;
   readonly registry: () => CrateRegistry;
-}): CrateArguments {
+  readonly root: string;
+}): Promise<CrateArguments> {
   /**
    Spelled-out options that were given beside `--crate`.
    */
@@ -211,12 +218,24 @@ function registryArguments({
     registry: registry(),
     name: crate
   });
+  /**
+   Name of the crate, checked as a package name.
+   */
+  const crateName = parseCrateName({
+    option: '--crate',
+    value: crate
+  });
+  /**
+   The repository snapshot whose pin files and lock directories the crate's release raises.
+   */
+  const repositoryFiles = await readRepositoryReleaseFiles({ root });
   return {
-    crateName: parseCrateName({
-      option: '--crate',
-      value: crate
-    }),
+    crateName,
     ...commandFacts,
+    ...repositoryFiles.filesOf({
+      crateName,
+      crateDirectory: commandFacts.crateDirectory
+    }),
   };
 }
 
@@ -291,40 +310,6 @@ function spelledArguments(raw: RawArguments): CrateArguments {
 }
 
 /**
- Read the release host.
-
- @param raw - split command line
-
- @returns the host named by `--host`, or the default
-
- @throws CrateReleaseError listing the hosts when the value is none of them
-
- @example
- ```ts
- parseReleaseHost(raw);
- ```
- */
-function parseReleaseHost(raw: RawArguments): ReleaseHost {
-  /**
-   The value as given, or the default.
-   */
-  const value = valueOr({
-    raw,
-    name: 'host',
-    fallback: defaultReleaseHost
-  });
-  /**
-   The host the value names, when it names one.
-   */
-  const host = releaseHosts.find(function isNamed(candidate) {
-    return candidate === value;
-  });
-  if (host === undefined)
-    throw new CrateReleaseError(`--host must be one of ${releaseHosts.join(', ')}, got ${JSON.stringify(value)}.`);
-  return host;
-}
-
-/**
  Read and validate the command line of the release command.
 
  @param argv - arguments after the script path: options, then `<from> <to> <note>`
@@ -342,7 +327,7 @@ function parseReleaseHost(raw: RawArguments): ReleaseHost {
  parseReleaseArguments({ argv: ['--crate', 'forbidden-strings', '0.1.0', '0.1.1', 'n'], root: '/r', registry });
  ```
  */
-export function parseReleaseArguments({
+export async function parseReleaseArguments({
   argv,
   root,
   registry,
@@ -350,7 +335,7 @@ export function parseReleaseArguments({
   readonly argv: readonly string[];
   readonly root: string | (() => string);
   readonly registry: () => CrateRegistry;
-}): ReleaseOptions {
+}): Promise<ReleaseOptions> {
   /**
    Options and positionals, split but not yet validated.
    */
@@ -387,13 +372,21 @@ export function parseReleaseArguments({
     name: 'crate'
   });
   /**
+   Absolute path of the repository root, from which the crate's files and directories are named.
+   */
+  const rootPath = resolve(rootOf({
+    raw,
+    root
+  }));
+  /**
    The crate's name and arguments, from the registry or spelled out.
    */
   const crateArguments = crate.found
-    ? registryArguments({
+    ? await registryArguments({
       raw,
       crate: crate.value,
-      registry
+      registry,
+      root: rootPath
     })
     : spelledArguments(raw);
   // Building the subject here refuses a bad note before any file changes.
@@ -403,10 +396,7 @@ export function parseReleaseArguments({
     note
   });
   return {
-    root: resolve(rootOf({
-      raw,
-      root
-    })),
+    root: rootPath,
     ...crateArguments,
     from,
     to,
