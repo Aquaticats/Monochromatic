@@ -230,6 +230,10 @@ impl Monitor {
             return;
         }
         self.kept.clear();
+        if moment.is_the_last_once_more {
+            // The dashes have the old numbers of this moment already.
+            self.dashes.clear();
+        }
         let has_new_tops: bool = self.read.write_down(&moment);
         let has_new_lines: bool = !moment.new_lines.is_empty();
         if has_new_lines {

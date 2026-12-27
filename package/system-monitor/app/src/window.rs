@@ -13,21 +13,20 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { App, Readings, Settings as WindowSettings, Theme } from './generated/app.ts';
+/// import { App, Readings, Settings as WindowSettings } from './generated/app.ts';
 /// ```
 use crate::generated::{
     App,
     Readings,
     Settings as WindowSettings,
-    Theme,
 };
-/// The font of the numbers beside a graph.
+/// Letters the program's own font lacks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { monospaceFont } from './scale_font.ts';
+/// import { OtherLetters } from './letters_of_other_scripts.ts';
 /// ```
-use crate::scale_font::monospace_font;
+use crate::letters_of_other_scripts::OtherLetters;
 /// The settings file.
 ///
 /// In TS you'd write (pseudocode):
@@ -66,6 +65,13 @@ use crate::window_arranging::listen;
 /// import { showPage } from './window_page.ts';
 /// ```
 use crate::window_page::show_page;
+/// The size of the window and where it was.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { WindowPlace } from './window_place.ts';
+/// ```
+use crate::window_place::WindowPlace;
 /// The settings.
 ///
 /// In TS you'd write (pseudocode):
@@ -88,20 +94,20 @@ use crate::window_state::{
     State,
 };
 /// What:
-///     `ComponentHandle` is the trait with the methods of every window,
+///     `CloseRequestResponse` is the answer to a person who closes the window,
+///     `ComponentHandle` the trait with the methods of every window,
 ///     `ModelRc` a list the window follows,
-///     `PlatformError` says why no window can be opened,
-///     and `shared_collection` hands out the fonts that Slint found.
+///     and `PlatformError` says why no window can be opened.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ArrayModel, sharedCollection } from 'slint';
+/// import { ArrayModel } from 'slint';
 /// ```
 use slint::{
+    CloseRequestResponse,
     ComponentHandle,
     ModelRc,
     PlatformError,
-    fontique_012::shared_collection,
 };
 /// What:
 ///     `RefCell` checks while the program runs that nobody reads what another one is changing.
@@ -152,12 +158,14 @@ pub fn open_window(
     moments: Receiver<Moment>,
     file: SettingsFile,
 ) -> Result<(App, Shared), PlatformError> {
+    let began: std::time::Instant = std::time::Instant::now();
     let app: App = App::new()?;
+    tracing::debug!(took = ?began.elapsed(), "the tree of the window");
     let shared: Shared = Rc::new(RefCell::new(State::with_file(file)));
+    let mut letters: OtherLetters = OtherLetters::default();
+    letters.make_readable(&shared.borrow().file.shown_path());
     // `ModelRc::from` hands the window the list itself, so it sees every row that changes.
     app.set_graphs(ModelRc::from(Rc::clone(&shared.borrow().rows)));
-    let font: String = monospace_font(&mut shared_collection());
-    app.global::<Theme>().set_scale_font(font.into());
     let readings: Readings = app.global::<Readings>();
     answer_for_drawing(&readings, &shared);
     answer_for_the_pointer(&readings, &shared);
@@ -176,6 +184,16 @@ pub fn open_window(
         show_page(&window, &state_to_freeze);
         draw_anew(&window);
     });
+    let place: Rc<RefCell<WindowPlace>> = Rc::new(RefCell::new(WindowPlace::of_this_person()));
+    place.borrow().apply(app.window());
+    let place_at_the_end: Rc<RefCell<WindowPlace>> = Rc::clone(&place);
+    let window_at_the_end = app.as_weak();
+    app.window().on_close_requested(move || {
+        if let Some(window) = window_at_the_end.upgrade() {
+            place_at_the_end.borrow_mut().look(window.window());
+        }
+        return CloseRequestResponse::HideWindow;
+    });
     let last: Shared = Rc::clone(&shared);
     // A weak handle does not keep the window alive, so closing it really ends it.
     let weak = app.as_weak();
@@ -188,6 +206,12 @@ pub fn open_window(
         let before: u32 = shared.borrow().monitor.page().version();
         // `try_recv` answers at once, with an error when nothing is waiting.
         while let Ok(moment) = moments.try_recv() {
+            // The fonts have to be there before a name is shown.
+            for line in &moment.new_lines {
+                for text in [&line.name, &line.about, &line.first_graph.title] {
+                    letters.make_readable(text);
+                }
+            }
             if let Some(reason) = &moment.missing {
                 window.global::<WindowSettings>().set_missing(reason.into());
             }
@@ -198,6 +222,7 @@ pub fn open_window(
             show_page(&window, &shared);
         }
         keep_settings(&window, &shared);
+        place.borrow_mut().look(window.window());
         let (is_frozen, redraws): (bool, u32) = {
             let state = shared.borrow();
             (state.monitor.is_frozen(), state.monitor.redraws())

@@ -57,9 +57,9 @@ fn item(
 /// ```
 #[test]
 fn text_hashing_is_stable_and_distinct() {
-    let first: [u8; 32] = hash_of_text("the same passage");
-    let second: [u8; 32] = hash_of_text("the same passage");
-    let other: [u8; 32] = hash_of_text("another passage");
+    let first: [u8; 32] = hash_of_text("the same place");
+    let second: [u8; 32] = hash_of_text("the same place");
+    let other: [u8; 32] = hash_of_text("another place");
     assert_eq!(first, second);
     assert_ne!(first, other);
 }

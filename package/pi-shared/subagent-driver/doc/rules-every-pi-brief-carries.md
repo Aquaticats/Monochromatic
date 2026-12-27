@@ -127,6 +127,14 @@ owner quotes and incidents behind these rules:
   Never run a bare `virsh`,
   never stop `mvm-libvirt-session.service`,
   and never run anything inside a guest the run did not create.
+- A version with a guard,
+  a check or a condition taken out or turned round,
+  such as one that shows a control red,
+  is made only inside a rented machine or a container.
+  Never save it in a worktree whose program anything runs for real:
+  on 2026-12-26 such a version of `mvm` ended at least seven machines of other live runs in ten minutes.
+  Send the change along as a patch step of the rented command,
+  before its tests start.
 - Never make a machine on OVH.
   A rented machine is Beam's (`mvm --backend beam`,
   or `beam`),
@@ -370,6 +378,14 @@ owner quotes and incidents behind these rules:
   some tracked pages hold one twenty-million-character line.
   Use `rg`,
   or `git grep --fixed-strings` when reading a revision.
+- Wait for a run on GitHub with
+  `node package/pi-shared/subagent-driver/src/wait-for-a-github-run.ts --run=<id> --deadline-seconds=<n>`,
+  started in the main checkout:
+  it reads the one list a single program keeps for everybody and asks GitHub nothing.
+  It ends `0` when the run succeeded and `1` when it did not.
+  Never `gh run watch`,
+  and never a loop that asks GitHub:
+  every session and agent shares the account's calls of an hour.
 - The driver keeps the run while it can see work the agent left running,
   and sends the agent back to read the result when it ends.
   The default idle window is `0`:

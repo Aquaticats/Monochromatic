@@ -291,8 +291,7 @@ pub use crate::voyage_prices::{
 /// Import the refusal and retry helpers from their own file.
 /// What:
 ///     `is_too_large_refusal`,
-///     `provider_message` and `retry_wait_after`
-///     classify refusals and compute busy-provider waits.
+///     `provider_message` and `retry_wait_after` classify refusals and compute busy-provider waits.
 /// Why:
 ///     The transport calls them and the tests read the same rules.
 ///
@@ -308,7 +307,7 @@ use crate::voyage_refusals::{
 };
 
 /// What:
-///     Estimates the Voyage tokens of one passage text.
+///     Estimates the Voyage tokens of one place text.
 /// Why:
 ///     The estimate prints before the first paid request and sizes each batch under the token limit;
 ///     the answer's `usage.total_tokens` still supplies the real count for the cost row.

@@ -25,7 +25,10 @@ import {
 import {
   CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
   CLOSURE_MEASURED_PACKAGE_MILLISECONDS_BY_FOLDER,
+  CLOSURE_MEASURED_SETUP_MILLISECONDS,
   CLOSURE_SHARD_TARGET_MILLISECONDS,
+  CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE,
+  CLOSURE_SHORT_SHARD_TARGET_MILLISECONDS,
   closureChangedPackages,
   closureFamiliesOf,
   closureFamilyOf,
@@ -372,6 +375,32 @@ await describe({
           },
         },),
         it({
+          name: 'takes the machines that are free for a selection one machine would check for long, and no more',
+          fn: async () => {
+            /**
+             So many unmeasured packages that they need more shards than are free to end in the shorter time, while one
+             shard would do for the longer.
+             */
+            const count = Math.floor(
+              (CLOSURE_SHARD_TARGET_MILLISECONDS - CLOSURE_MEASURED_SETUP_MILLISECONDS) / CLOSURE_MEASURED_PACKAGE_MILLISECONDS,
+            );
+            /**
+             The selection, each package a family of its own.
+             */
+            const packages = Array.from({ length: count, }, function folderOf(_, at) {
+              return `package/p-${String(at,)}/core`;
+            },)
+              .join(' ',);
+            /**
+             The work one shard ends in the shorter time, beside its setup.
+             */
+            const workOfAShortShard = CLOSURE_SHORT_SHARD_TARGET_MILLISECONDS - CLOSURE_MEASURED_SETUP_MILLISECONDS;
+            expect(count * CLOSURE_MEASURED_PACKAGE_MILLISECONDS,)
+              .toBeGreaterThan(CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE * workOfAShortShard,);
+            expect(closureShardCountOf({ packages, },),).toBe(CLOSURE_SHARDS_WHILE_MACHINES_ARE_FREE,);
+          },
+        },),
+        it({
           name: 'puts the family with the longest listed time first and keeps the order of its packages',
           fn: async () => {
             /**
@@ -551,9 +580,9 @@ await describe({
               'package/codex-plugin/bash-limit',
               'package/dependency-catalog/core-native',
               'package/file-enforcer/cli',
-              'package/file-manager/variant-gtk-sticky',
-              'package/file-manager/variant-qt',
+              'package/forbidden-strings/cli',
               'package/fy/cli-rust',
+              'package/git-policy/cli',
               'package/git-policy/cli.e2e',
               'package/ide/app',
               'package/linter/monochromatic-lint',
@@ -1421,14 +1450,23 @@ await describe({
           fn: async () => {
             const packages = Object.keys(RUST_UBUNTU_PACKAGES,).join(' ',);
             const total = 3;
-            const legs = Array.from({ length: total, }, function legAt(_value: unknown, at: number,) {
-              return systemLibrariesFor({
-                packages: closureShardFoldersOf({ packages, shard: { index: at + 1, total, }, },),
-              },);
+            // How many packages a leg gets follows the measured times, so the test asks what each library is there for.
+            const legFolders = Array.from({ length: total, }, function foldersAt(_value: unknown, at: number,) {
+              return closureShardFoldersOf({ packages, shard: { index: at + 1, total, }, },);
+            },);
+            const legs = legFolders.map(function librariesOf(folders,) {
+              return systemLibrariesFor({ packages: folders, },);
             },);
             const everything = systemLibrariesFor({ packages: Object.keys(RUST_UBUNTU_PACKAGES,), },);
             expect([...new Set(legs.flat(),),].toSorted(),).toStrictEqual([...everything,].toSorted(),);
-            for (const leg of legs) expect(leg.length,).toBeLessThan(everything.length,);
+            for (const [at, leg,] of legs.entries()) {
+              const needed = new Set((legFolders[at] ?? []).flatMap(function needsOf(folder: string,) {
+                return RUST_UBUNTU_PACKAGES[folder] ?? [];
+              },),);
+              expect(leg.filter(function isNotNeeded(library: string,) {
+                return !needed.has(library,);
+              },),).toStrictEqual([],);
+            }
           },
         },),
         it({

@@ -1,5 +1,11 @@
 # Done
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 AI-powered task aggregator that surfaces what to do next based on location and focus context.
 
 ## How it runs
@@ -112,16 +118,15 @@ which keeps query text readable and scannable without introducing a second abstr
 
 Done's UI is built with h-css (typed TypeScript composition;
 see `PHILOSOPHY.css.md`).
-Sibling packages re-implement the same product against alternative CSS frameworks so the
-approaches can be diffed side by side at the same scale of UI.
+One package re-implements the same product against another CSS framework,
+so the approaches can be diffed side by side at the same scale of UI:
 
-- `../variant-postcss/`:
-   PostCSS `@mixin` + `@apply` (via `@monochromatic-dev/css-cli`)
+- [`package-paused/done/variant-postcss`](../../../package-paused/done/variant-postcss/):
+  PostCSS `@mixin` + `@apply` (via `@monochromatic-dev/css-cli`)
 
-These comparison packages exist purely as reference.
-They inherit product changes from this package;
-they are not intended to be shipped,
-and may be deleted once their comparison value is exhausted.
+It is paused,
+so it no longer takes over the changes of this package,
+and it is not intended to be shipped.
 See each variant's README for the per-file differences.
 
 ## Further reading

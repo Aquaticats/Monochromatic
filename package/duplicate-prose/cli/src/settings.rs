@@ -78,7 +78,7 @@ use std::collections::BTreeSet;
 ///     and `read_to_string` reads one whole UTF-8 text file.
 ///     Its sibling `read` returns bytes for binary files.
 /// Why:
-///     The settings file is small UTF-8 JSONC text read once before any passage.
+///     The settings file is small UTF-8 JSONC text read once before any place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -177,7 +177,7 @@ impl PathPatterns {
     /// What:
     ///     Compiles pattern strings in authored order into one matcher.
     /// Why:
-    ///     An invalid pattern must stop the run and name the settings file before any passage prints.
+    ///     An invalid pattern must stop the run and name the settings file before any place prints.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -29,7 +29,7 @@ use ide_app::language::{
 fn definition_targets_are_validated_and_converted() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::definition_targets_are_validated_and_converted",
+            "requests::reply_validation::definition_targets_are_validated_and_converted",
             support::standard,
         );
         return;
@@ -100,7 +100,7 @@ fn definition_targets_are_validated_and_converted() {
 fn failed_request_carries_the_servers_error_code() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::failed_request_carries_the_servers_error_code",
+            "requests::reply_validation::failed_request_carries_the_servers_error_code",
             support::standard,
         );
         return;
@@ -128,7 +128,7 @@ fn failed_request_carries_the_servers_error_code() {
 fn hover_position_and_range_use_the_negotiated_column_unit() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::hover_position_and_range_use_the_negotiated_column_unit",
+            "requests::reply_validation::hover_position_and_range_use_the_negotiated_column_unit",
             support::standard,
         );
         return;
@@ -169,7 +169,7 @@ fn hover_position_and_range_use_the_negotiated_column_unit() {
 fn hover_on_a_blank_line_is_an_empty_result() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::hover_on_a_blank_line_is_an_empty_result",
+            "requests::reply_validation::hover_on_a_blank_line_is_an_empty_result",
             support::standard,
         );
         return;
@@ -195,7 +195,7 @@ fn hover_on_a_blank_line_is_an_empty_result() {
 fn missing_capabilities_are_reported_per_request() {
     let Some(root) = support::child_root() else {
         support::run_child(
-            "requests::missing_capabilities_are_reported_per_request",
+            "requests::reply_validation::missing_capabilities_are_reported_per_request",
             support::standard,
         );
         return;

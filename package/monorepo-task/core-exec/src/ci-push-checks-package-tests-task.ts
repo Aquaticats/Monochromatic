@@ -88,7 +88,7 @@ export const PART_LIMIT_MILLISECONDS = 1_200_000;
 
 /**
  How many characters of one line are printed to the job log. The longest line of the legs that ran to their end in runs
- 51682254846 and 51688631828 had 21,814 characters; a line of 1,000,087 characters, which `package/electron-infra/core`
+ 51682254846 and 51688631828 had 21,814 characters; a line of 1,000,087 characters, which `package-paused/electron-infra/core`
  printed for a failed test, held its leg for minutes.
  */
 const LOG_LINE_LIMIT = 32_000;
@@ -305,7 +305,7 @@ export async function runStreamed({
 
  @example
  ```ts
- await runNeededStep({ step: { kind: 'task', target: '//package/forbidden-strings/cli:build' }, cwd: process.cwd() });
+ await runNeededStep({ step: { kind: 'task', target: '//package/logger/core:build' }, cwd: process.cwd() });
  ```
  */
 export async function runNeededStep({

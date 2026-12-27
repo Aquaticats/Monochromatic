@@ -39,7 +39,7 @@ its source contains an explicit path preserving rows from that region.
 Keeping the existing working OdyTTY session is an operational fallback,
 not a new claim that it passed the user's community-policy requirements or a full reliability evaluation.
 
-Monochromatic's [TODO file](../../package/terminal/app/TODO.md)
+Monochromatic's [TODO file](../../package-paused/terminal/app/TODO.md)
 records severe typing stutter and a Ghostty resize panic:
 `PageList integrity check failed: error.ViewportPinInsufficientRows`.
 These are historical reports requiring fresh reproduction,
@@ -47,36 +47,36 @@ not failures re-established on the current build.
 
 ## Current implementation
 
-- [The manifest](../../package/terminal/app/Cargo.toml) and [package README](../../package/terminal/app/README.md)
+- [The manifest](../../package-paused/terminal/app/Cargo.toml) and [package README](../../package-paused/terminal/app/README.md)
   describe a Slint frontend using `libghostty-vt` and `portable-pty`.
   Retain this existing architecture for the first diagnostic milestone.
   No new parser,
   renderer,
   or PTY dependency is proposed.
-- [The UI](../../package/terminal/app/ui/app.slint)
+- [The UI](../../package-paused/terminal/app/ui/app.slint)
   renders cells through Slint `Text` and uses a `Flickable` for pixel scrolling.
   Its `terminal-key` callback carries key text,
   Control,
   and Alt,
   but no Shift field.
-  The [encoder](../../package/terminal/app/src/input.rs) has no terminal-mode parameter.
+  The [encoder](../../package-paused/terminal/app/src/input.rs) has no terminal-mode parameter.
   Cursor drawing,
   selection,
   clipboard handling,
   bracketed-paste handling,
   and mouse reporting are absent from the inspected frontend paths.
-- [The engine's `feed`](../../package/terminal/app/src/engine.rs)
+- [The engine's `feed`](../../package-paused/terminal/app/src/engine.rs)
   explicitly scrolls the viewport to the bottom after accepting output.
-  [The UI output handler](../../package/terminal/app/src/main.rs) also sets the pixel scroll offset to the bottom.
+  [The UI output handler](../../package-paused/terminal/app/src/main.rs) also sets the pixel scroll offset to the bottom.
   This is a source-level finding;
   the resulting user-visible behavior was not measured during this assessment.
 - The output handler drains an unbounded channel on the UI thread,
   and `apply_snapshot` replaces the cell model.
   These are profiling targets for the recorded stutter,
   not an established cause.
-- [Engine tests](../../package/terminal/app/src/engine_tests.rs)
+- [Engine tests](../../package-paused/terminal/app/src/engine_tests.rs)
   cover text/style extraction and a basic scroll-to-top case.
-  [Input tests](../../package/terminal/app/src/input_tests.rs) cover basic printable,
+  [Input tests](../../package-paused/terminal/app/src/input_tests.rs) cover basic printable,
   control,
   Alt,
   named-key,

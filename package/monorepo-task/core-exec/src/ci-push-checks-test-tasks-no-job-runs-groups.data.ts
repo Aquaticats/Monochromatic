@@ -43,7 +43,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/linter/monochromatic-lint:lint.rust-style',
       '//package/music-player/desktop-app:lint.clippy.container',
       '//package/nested-wayland-session/cli:lint.clippy.container',
-      '//package/terminal/app:lint.clippy.container',
     ],
   },
   {
@@ -52,10 +51,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/git-policy/cli:test.service-manager',
       '//package/git-policy/cli:test.service-manager.install',
     ],
-  },
-  {
-    reason: 'needs sudo for its container, which a hosted runner\'s job does not give',
-    tasks: ['//package/vm-builder/cli:image.check',],
   },
   {
     reason: 'needs a KWin that can draw, which takes a graphics render node or /dev/udmabuf; the link timing target also holds the owner budget and needs KWin 6, while the desktop app\'s relative link speed test runs as a step of its test.wayland target',
@@ -142,7 +137,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/codex-plugin/bash-limit:test.host',
       '//package/ide/app:{test.annotations-native,test.native,test.native.stress}',
       '//package/music-player/desktop-app:test.e2e',
-      '//package/vmsync/cli:test.e2e',
       '//package/zfs/request-to-openzfs-kernel-device:{e2e,test.guest-ownership}',
     ],
   },
@@ -179,9 +173,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/advisor/pi-plugin:verify.source-lint',
       '//package/cargo-shadow/cli:{test.archive,test.prepare-archive,test.replay}',
       '//package/config/tofu:test',
-      // Each runs its package's test.unit and test.wayland, which the package tests job runs.
-      '//package/electron-infra/app-counter:test',
-      '//package/file-manager/variant-electron:test',
       '//package/intellij-plugin/islands-black:test',
       '//package/monorepo-task/core-exec:test',
       '//package/music-player/android-app:{test.file-details,test.heading}',
@@ -194,7 +185,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/linter/monochromatic-lint:lint.rustfmt',
       '//package/pi-plugin/openference:lint.types.check',
       '//package/pi-plugin/qwen-token-plan-individual:lint.types.check',
-      '//package/pi-plugin/vercel-token-pass:lint.types.check',
     ],
   },
   {

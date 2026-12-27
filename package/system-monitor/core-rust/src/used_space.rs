@@ -102,12 +102,27 @@ use rustix::fs::{
 /// // Built in: `new Set<string>()`.
 /// ```
 use std::collections::HashSet;
+/// What:
+///     A thread whose answer can be waited for,
+///     like the `Promise` of a worker.
+/// Why:
+///     The check of the ZFS module takes about a tenth of a second,
+///     and no other reading has to wait for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Promise<ZfsDevice>`.
+/// ```
+use std::thread::JoinHandle;
 
 /// The start of the source of a volume that is on a disk of this computer.
 const ON_A_DEVICE: &str = "/dev/";
 
 /// The name the mount table gives ZFS.
 const ZFS: &str = "zfs";
+
+/// What a person reads about a pool.
+const A_POOL: &str = "ZFS pool, with its snapshots";
 
 /// What adding up used space gives.
 const SPACE_IN_USE: &str = "space in use";
@@ -122,7 +137,8 @@ const SPACE_IN_USE: &str = "space in use";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Zfs = { kind: 'notAsked' } | { kind: 'open'; device: ZfsDevice } | { kind: 'refused' };
+/// type Zfs = { kind: 'notAsked' } | { kind: 'asking'; answer: Promise<ZfsDevice> }
+///   | { kind: 'open'; device: ZfsDevice } | { kind: 'refused' };
 /// ```
 #[derive(Default)]
 enum Zfs {
@@ -130,6 +146,12 @@ enum Zfs {
     /// `#[default]` marks the value a new one starts with.
     #[default]
     NotAsked,
+    /// The check goes on,
+    /// on a thread of its own.
+    Asking(
+        /// The answer to come.
+        JoinHandle<Result<ZfsDevice, String>>,
+    ),
     /// The module is the one the crate knows,
     /// and its device is open.
     Open(
@@ -151,6 +173,30 @@ pub struct UsedSpace {
     missing: Option<String>,
 }
 
+/// The line of one volume.
+fn line(
+    name: &str,
+    about: &str,
+) -> Line {
+    return Line {
+        key: format!("space/{name}"),
+        name: name.to_string(),
+        about: about.to_string(),
+        unit: Unit::Bytes,
+        adds_up_to: Some(SPACE_IN_USE),
+        shares_of_the_whole: 1,
+        is_used_space: true,
+        is_headline: false,
+        first_graph: FirstGraph {
+            key: "space".to_string(),
+            title: "Used space".to_string(),
+            stacked: false,
+            starts_hidden: false,
+            place: FirstPlace::of(Part::UsedSpace, "", Shows::Amount),
+        },
+    };
+}
+
 /// What:
 ///     Writes one volume.
 /// Why:
@@ -167,22 +213,7 @@ fn put(
         return;
     }
     sheet.put(
-        Line {
-            key: format!("space/{name}"),
-            name: name.to_string(),
-            about: about.to_string(),
-            unit: Unit::Bytes,
-            adds_up_to: Some(SPACE_IN_USE),
-            shares_of_the_whole: 1,
-            is_used_space: true,
-            is_headline: false,
-            first_graph: FirstGraph {
-                key: "space".to_string(),
-                title: "Used space".to_string(),
-                stacked: false,
-                place: FirstPlace::of(Part::UsedSpace, "", Shows::Amount),
-            },
-        },
+        line(name, about),
         Reading {
             value: used,
             top: Some(size),
@@ -244,7 +275,9 @@ impl UsedSpace {
                 continue;
             }
             let Some(device) = self.device(folders) else {
-                return;
+                // The pool is there, and its numbers come when ZFS was checked.
+                sheet.put_when_known(line(&pool, A_POOL), None);
+                continue;
             };
             let properties = match device.objset_stats(&pool) {
                 Ok(identity) => identity.properties,
@@ -259,19 +292,14 @@ impl UsedSpace {
             ) else {
                 continue;
             };
-            put(
-                sheet,
-                &pool,
-                "ZFS pool, with its snapshots",
-                used,
-                used + available,
-            );
+            put(sheet, &pool, A_POOL, used, used + available);
         }
     }
 
     /// What:
     ///     The open device,
-    ///     or `None` when this ZFS cannot be asked.
+    ///     or `None` while the check goes on and when this ZFS cannot be asked.
+    ///     It never waits.
     /// Why:
     ///     A module of another release can expect another layout of the question,
     ///     and would read it as something else.
@@ -279,21 +307,43 @@ impl UsedSpace {
         &mut self,
         folders: &KernelFolders,
     ) -> Option<&ZfsDevice> {
-        // `matches!` tells whether a value is of one kind.
-        if matches!(self.zfs, Zfs::NotAsked) {
-            self.zfs = match open_zfs(folders) {
-                Ok(device) => Zfs::Open(device),
-                Err(reason) => {
-                    tracing::warn!(reason);
-                    self.missing = Some(reason);
-                    Zfs::Refused
+        // `take` moves the state out and leaves `NotAsked`; each arm says what comes in its place.
+        self.zfs = match std::mem::take(&mut self.zfs) {
+            Zfs::NotAsked => {
+                // The thread needs folders of its own.
+                let own_folders: KernelFolders = folders.clone();
+                let started = std::thread::Builder::new()
+                    .name("check-zfs".to_string())
+                    .spawn(move || return open_zfs(&own_folders));
+                match started {
+                    Ok(thread) => Zfs::Asking(thread),
+                    Err(error) => {
+                        tracing::debug!(%error, "ZFS could not be checked, because no thread could be started");
+                        // The next look tries again.
+                        Zfs::NotAsked
+                    }
                 }
-            };
-        }
+            }
+            Zfs::Asking(thread) if thread.is_finished() => {
+                match thread.join() {
+                    Ok(Ok(device)) => Zfs::Open(device),
+                    Ok(Err(reason)) => {
+                        tracing::warn!(reason);
+                        self.missing = Some(reason);
+                        Zfs::Refused
+                    }
+                    Err(_broken_down) => {
+                        self.missing = Some("ZFS pools have no used space here, because the check of ZFS broke down.".to_string());
+                        Zfs::Refused
+                    }
+                }
+            }
+            same => same,
+        };
         // `&self.zfs` lends the value, so the device stays where it is.
         return match &self.zfs {
             Zfs::Open(device) => Some(device),
-            Zfs::NotAsked | Zfs::Refused => None,
+            Zfs::NotAsked | Zfs::Asking(_) | Zfs::Refused => None,
         };
     }
 }

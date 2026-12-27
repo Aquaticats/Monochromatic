@@ -1,7 +1,7 @@
 #![cfg(unix)]
 
 //! What:
-//!     Binary-boundary tests for `duplicate-prose passages`.
+//!     Binary-boundary tests for `duplicate-prose places`.
 //! Why:
 //!     Git tracking,
 //!     the settings file,
@@ -250,14 +250,14 @@ impl Fixture {
     }
 
     /// What:
-    ///     Runs the built `duplicate-prose passages` command inside the fixture repository.
+    ///     Runs the built `duplicate-prose places` command inside the fixture repository.
     /// Why:
     ///     The test inspects the same stdout,
     ///     stderr and exit status a user receives.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// run(path: string): Output { return spawnSync(BIN, ['passages'], { cwd: repo, env: { PATH: path, HOME: repo } }); }
+    /// run(path: string): Output { return spawnSync(BIN, ['places'], { cwd: repo, env: { PATH: path, HOME: repo } }); }
     /// ```
     fn run(
         &self,
@@ -267,14 +267,14 @@ impl Fixture {
     }
 
     /// What:
-    ///     Runs the built `duplicate-prose passages` command from a chosen folder inside the fixture repository.
+    ///     Runs the built `duplicate-prose places` command from a chosen folder inside the fixture repository.
     /// Why:
     ///     The nested-folder test starts the command below the repository root
     ///     and still expects root-relative output and root settings.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// runIn(path: string, cwd: string): Output { return spawnSync(BIN, ['passages'], { cwd, env: { PATH: path, HOME: repo } }); }
+    /// runIn(path: string, cwd: string): Output { return spawnSync(BIN, ['places'], { cwd, env: { PATH: path, HOME: repo } }); }
     /// ```
     fn run_in(
         &self,
@@ -282,7 +282,7 @@ impl Fixture {
         cwd: &Path,
     ) -> Output {
         return Command::new(env!("CARGO_BIN_EXE_duplicate-prose"))
-            .arg("passages")
+            .arg("places")
             .current_dir(cwd)
             .env_clear()
             .env("PATH", path)
@@ -293,7 +293,7 @@ impl Fixture {
 }
 
 /// What:
-///     Builds a passage of enough distinct words for a test file.
+///     Builds a place of enough distinct words for a test file.
 /// Why:
 ///     Tests must pass the word minimum through the public setting rather than a guessed count.
 ///
@@ -302,7 +302,7 @@ impl Fixture {
 /// function enoughWords(label: string): string { ... }
 /// ```
 fn enough_words(label: &str) -> String {
-    // The words carry the label and their position so passages are easy to identify in failures.
+    // The words carry the label and their position so places are easy to identify in failures.
     return (0..monochromatic_duplicate_prose::MINIMUM_PASSAGE_WORDS)
         .map(|index| return format!("{label}{index}"))
         .collect::<Vec<String>>()
@@ -411,10 +411,10 @@ const SUCCESS_CONFIG: &str = "{\n  // Archived fixture files repeat old prose.\n
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('the command prints passages and leaves out excluded generated and untracked files', () => { ... });
+/// test('the command prints places and leaves out excluded generated and untracked files', () => { ... });
 /// ```
 #[test]
-fn the_command_prints_passages_and_leaves_out_excluded_generated_and_untracked_files() {
+fn the_command_prints_places_and_leaves_out_excluded_generated_and_untracked_files() {
     let fixture: Fixture = Fixture::new("success");
     fixture.write("duplicate-prose.config.jsonc", SUCCESS_CONFIG);
     fixture.write(
@@ -489,35 +489,57 @@ fn the_command_prints_passages_and_leaves_out_excluded_generated_and_untracked_f
             "doc/philosophy/agents.md",
             "half-generated.md",
             "notes.md",
-            "notes.md",
-            "notes.md",
         ]
     );
     let notes_records: Vec<&Value> = records
         .iter()
         .filter(|record| return record["path"] == "notes.md")
         .collect::<Vec<&Value>>();
-    assert_eq!(notes_records.len(), 3);
+    assert_eq!(notes_records.len(), 1);
     assert_eq!(
         notes_records[0]["text"],
-        format!("{paragraph_first} {paragraph_second}")
+        format!("{paragraph_first} {paragraph_second}\n{item_text}\n{nested_text}")
     );
-    assert_eq!(notes_records[1]["text"], item_text);
-    assert_eq!(notes_records[2]["text"], nested_text);
+    assert_eq!(
+        notes_records[0]["headingLine"], 4,
+        "the place is under the heading on line 4"
+    );
+    assert_eq!(notes_records[0]["titles"], enough_words("heading"));
+    assert_eq!(notes_records[0]["number"], 0);
+    assert_eq!(
+        notes_records[0]["words"],
+        (4 * monochromatic_duplicate_prose::MINIMUM_PASSAGE_WORDS) as u64
+    );
+    let expected_paragraph_lines: Value =
+        serde_json::from_str("[10, 13, 14]").expect("the expected line list is JSON");
+    assert_eq!(
+        notes_records[0]["paragraphFirstLines"],
+        expected_paragraph_lines
+    );
     for record in records.iter() {
-        let start_line: u64 = record["startLine"]
-            .as_u64()
-            .expect("record has a numeric startLine");
-        let end_line: u64 = record["endLine"]
-            .as_u64()
-            .expect("record has a numeric endLine");
-        assert!(start_line >= 1);
-        assert!(end_line >= start_line);
         assert!(
-            record["text"]
-                .as_str()
-                .is_some_and(|text| return !text.contains('\n'))
+            record["headingLine"].is_u64(),
+            "record has a numeric headingLine"
         );
+        let number: u64 = record["number"]
+            .as_u64()
+            .expect("record has a numeric number");
+        let words: u64 = record["words"]
+            .as_u64()
+            .expect("record has a numeric words");
+        assert!(number == 0);
+        assert!(words >= monochromatic_duplicate_prose::MINIMUM_PASSAGE_WORDS as u64);
+        assert!(
+            record["titles"]
+                .as_str()
+                .is_some_and(|text| return !text.is_empty())
+        );
+        assert!(
+            record["paragraphFirstLines"]
+                .as_array()
+                .is_some_and(|lines| return !lines.is_empty())
+        );
+        assert!(record["text"].as_str().is_some());
     }
     assert!(
         records
@@ -567,7 +589,7 @@ fn a_pattern_that_matches_nothing_leaves_the_other_files_in_the_scan() {
 }
 
 /// What:
-///     Checks that a broken settings file fails before printing any passage and names the file and fix.
+///     Checks that a broken settings file fails before printing any place and names the file and fix.
 /// Why:
 ///     The brief asks every error to name the file and say what to do.
 ///
@@ -680,7 +702,7 @@ fn a_malformed_file_enforcer_outputs_line_stops_the_run_with_an_error() {
 /// What:
 ///     Checks that only Git-tracked Markdown files are read.
 /// Why:
-///     An untracked draft in the same folder must not become a passage.
+///     An untracked draft in the same folder must not become a place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -957,7 +979,7 @@ fn an_unreadable_tracked_markdown_file_stops_the_run() {
 /// What:
 ///     Checks that a tracked symbolic link is left out instead of read as a second copy.
 /// Why:
-///     A link to a tracked Markdown file would otherwise repeat every passage of its target.
+///     A link to a tracked Markdown file would otherwise repeat every place of its target.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

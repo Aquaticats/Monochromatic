@@ -191,6 +191,12 @@ pub const LOOK_EVERY: Duration = Duration::from_millis(20);
 ///  so this constant is `pub` and not `pub(crate)`.
 pub const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
 
+/// The line libtest prints when it starts one test.
+/// Why:
+/// a name that matches no test prints `running 0 tests` and ends successfully,
+/// so this line proves the child started the test it was asked for.
+const ONE_TEST_STARTED: &str = "running 1 test";
+
 /// What:
 ///  A program that runs the test binary as its own argument,
 ///  with the arguments that come before it:
@@ -408,6 +414,8 @@ pub fn started(request: ChildTest<'_>) -> Child {
 ///  wait until it ends or `request.deadline` passes,
 ///  and answer what it wrote and how it ended,
 ///  or nothing when the deadline passed and the child was killed.
+///  A child that ran no test fails this call instead of answering its output,
+///  because a name that matches no test ends successfully and runs nothing.
 /// Why:
 ///  A wait without a bound holds the whole run when the child never ends,
 /// and a control that answers nothing at the deadline is a failed control that names the child.
@@ -424,6 +432,7 @@ pub fn started(request: ChildTest<'_>) -> Child {
 /// }
 /// ```
 pub fn finished(request: ChildTest<'_>) -> Option<Output> {
+    let name: &str = request.exact_test;
     let deadline: Duration = request.deadline;
     let mut child: Child = started(request);
     let begun: Instant = Instant::now();
@@ -451,11 +460,18 @@ pub fn finished(request: ChildTest<'_>) -> Option<Output> {
     };
     let stdout: Vec<u8> = what_the_pipe_holds(child.stdout.take());
     let stderr: Vec<u8> = what_the_pipe_holds(child.stderr.take());
-    return Some(Output {
+    let output: Output = Output {
         status,
         stdout,
         stderr,
-    });
+    };
+    let said: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    let heard: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        said.contains(ONE_TEST_STARTED),
+        "the child test {name} ran no test (a name that matches no test ends successfully and runs nothing):\n{said}\n{heard}"
+    );
+    return Some(output);
 }
 
 /// What:

@@ -2855,6 +2855,61 @@ and a
 machine with no record are never ended,
 and a refusal keeps the record for the next command.
 
+### A created machine that ends with a process
+
+`mvm create <name> --end-with-process <pid>` makes the machine end with a
+process running on this computer,
+such as the process of a test suite that made it.
+The machine's record names that process's number,
+its start time and this computer,
+as a `run-commit` record does,
+and the record stands before the first request to the provider goes out,
+so a create killed in the middle leaves a machine the sweep can find.
+A create that failed leaves its record too,
+and the next create of that name for the same process goes on from it.
+While that process runs,
+later commands keep the machine.
+Once it is gone,
+the next `mvm` command on that provider ends the machine and its disk and leaves
+one line on standard error for the command after that,
+the same line a `run-commit` sweep leaves:
+`ended mvm-<name> on the <provider> backend, which a run that ended left behind`.
+A process number reused by another process has another start time and counts
+as the named process having ended.
+It works with every rented backend,
+and with `auto` whichever provider the machine lands on,
+including the local places and host computers,
+since their record sweep exists too.
+On a local backend without that sweep,
+such as `windows-sandbox`,
+the option is refused before anything is made and names the reason.
+A process number that does not exist,
+or is not a whole positive number,
+is refused before anything is made,
+and so is the option beside `--from`.
+The option may stand beside `--delete-after`:
+whichever comes first ends the machine,
+Google Cloud or Amazon's own deadline or the sweep after the process.
+`mvm destroy` still ends the machine and removes its record at once.
+A machine whose owner cannot be proved gone is left to its provider's own end:
+the sweep treats a read of the owner's `/proc/<pid>/stat` that failed for any
+reason other than `ENOENT` or `ESRCH` as alive,
+an owner in another process namespace as alive,
+and a namespace link this process cannot read as alive for a record that carries one,
+and a record without a namespace as alive when this process is not in the
+computer's first PID namespace;
+the provider then ends the machine by its own rule,
+such as Google Cloud's
+run duration,
+Beam's idle pause and lifetime,
+or the lifetime of a Beam
+container.
+The option belongs to the command line only:
+the MCP `create_vm` tool has no rule for whose process a tool argument's
+number names,
+so adding it there would need one,
+and the tool keeps its present arguments.
+
 Before local is tried,
 the request must be one a local guest can run
 (Linux,
@@ -3169,7 +3224,7 @@ and a clone that quietly reached the network would be the hole the switch closes
 
 ### Guest names and existing machines
 
-Local names use the [same rules](../guest-name/README.md) as [vmsync](../../vmsync/cli/README.md).
+Local names use the [same rules](../guest-name/README.md) as [vmsync](../../../package-paused/vmsync/cli/README.md).
 Start with an ASCII letter or digit.
 Subsequent characters may also be underscores or hyphens.
 For example,
@@ -5616,6 +5671,34 @@ the command does not start.
 Git and OpenSSH are built from source in the pinned releases,
 and the full set of Ubuntu packages is installed on Ubuntu,
 or of pacman packages on CachyOS.
+
+On the Mac the UTM base carries the same recipe for Arm (`devToolsRecipeOf` with `architecture: 'arm64'`):
+Node,
+pnpm,
+Pants,
+the linter,
+`cargo-shadow`,
+`cargo-nextest`,
+static Podman,
+git-lfs,
+rustup and the Rust toolchain use their `linux-arm64` or `aarch64` artifacts,
+with the same Ubuntu package list.
+The base records the recipe digest and the moment it was made.
+A base older than a day of an unchanged recipe is used at once while a fresh one is baked beside it in the background unit `mvm-utm-dev-tools-base-bake.service`,
+with output under a name of its own under `/Volumes/MacData/mvm/base-<moment>-<digest>`;
+the old base leaves once the fresh one is ready and no machine note stands on it.
+Removal takes only bases past a day and older bases of the same recipe,
+so a younger base of another checkout's recipe stays until its day ends and two checkouts never evict each other's fresh bases.
+Removal and a machine's final base look happen under the Mac's hold,
+a machine whose chosen base left before the copy chooses a standing base again,
+and a call with nothing to remove takes no extra wait.
+A call starting while a base bake holds the Mac's hold waits up to four minutes and prints a line naming the base bake and its about four minutes.
+Only a missing,
+damaged or other-recipe base makes a call wait,
+with a line saying why and that making a base takes about four minutes.
+The Mac holds the maker's base and a run's machine together,
+and the fixed unit name and the host hold let only one base be made at a time.
+`mvm --backend utm run-commit` prepares its guest with the Arm recipe so it skips the install when the base's manifest matches.
 
 The recipe's Git stands at `/usr/local/bin/git` and at `/usr/bin/git`.
 On Ubuntu the recipe diverts `/usr/bin/git` locally with `dpkg-divert` to `/usr/bin/git.distrib`,

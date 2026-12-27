@@ -242,7 +242,7 @@ function namedBy({
 
  @example
  ```ts
- setupNeedsOfTasks({ addresses: ['//package/terminal/app:test.container'], needs: CONTAINER_TEST_NEEDS });
+ setupNeedsOfTasks({ addresses: ['//package/ide/app:test.container'], needs: CONTAINER_TEST_NEEDS });
  ```
  */
 export function setupNeedsOfTasks({
