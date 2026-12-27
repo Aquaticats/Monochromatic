@@ -101,20 +101,6 @@ use crate::lean::pause_processes::{
 };
 
 /// What:
-/// `use crate::lean::podman_real::{repository_of, run_program};` imports the question for the main checkout and the bounded run of a program.
-/// Why:
-/// `service-install` names the checkout in the unit and asks the user manager.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { repositoryOf, runProgram } from './podman_real.ts';
-/// ```
-use crate::lean::podman_real::{
-    repository_of,
-    run_program,
-};
-
-/// What:
 /// `use crate::lean::report_lines::summary_line;` imports the writer of a summary line.
 /// Why:
 /// The one-folder command prints what it did.
@@ -124,20 +110,6 @@ use crate::lean::podman_real::{
 /// import { summaryLine } from './report_lines.ts';
 /// ```
 use crate::lean::report_lines::summary_line;
-
-/// What:
-/// `use crate::lean::service_units::{Install, install};` imports what the install is asked to do and the install itself.
-/// Why:
-/// `service-install` becomes one of these.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { install, type Install } from './service_units.ts';
-/// ```
-use crate::lean::service_units::{
-    Install,
-    install,
-};
 
 /// What:
 ///     `LeanArguments` is the command line of the `lean` subcommand as a type.
@@ -175,13 +147,13 @@ pub struct LeanArguments {
 ///     each with its fields.
 /// Why:
 ///     A program that made a runtime folder ends that folder's pause process before deleting it,
-///     and a person installs the hourly timer once.
+///     and the transient service unit runs the hidden loop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type LeanSubcommand =
 ///   | { kind: 'end-pause-process'; runtimeFolder: string; dryRun: boolean }
-///   | { kind: 'service-install'; noEnable: boolean; unitDirectory?: string };
+///   | { kind: 'service-run' };
 /// ```
 #[derive(Subcommand, Debug)]
 enum LeanSubcommand {
@@ -196,84 +168,9 @@ enum LeanSubcommand {
         #[arg(long)]
         dry_run: bool,
     },
-    /// Write podman-lean.service and podman-lean.timer into the user's systemd folder and enable the timer,
-    /// without reloading the user manager:
-    /// one pass each hour.
-    /// Give --repository before it,
-    /// or start it in the repository.
-    ServiceInstall {
-        /// Write the units and enable and start nothing.
-        #[arg(long)]
-        no_enable: bool,
-        /// Write the units here instead of ~/.config/systemd/user.
-        #[arg(long)]
-        unit_directory: Option<PathBuf>,
-    },
-}
-
-/// What:
-///     `install_the_timer` finds the main checkout,
-///     the installed program and the unit folder,
-///     runs the install and prints what it did.
-///     `Option<PathBuf>` is a path or nothing.
-/// Why:
-///     The unit names all three whole.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function installTheTimer(repository: string, noEnable: boolean, unitDirectory?: string): number
-/// ```
-fn install_the_timer(
-    folder: &std::path::Path,
-    no_enable: bool,
-    unit_directory: Option<PathBuf>,
-) -> i32 {
-    // What: `match` takes the `Result` apart; `eprintln!` writes to standard error.
-    // Why: without a checkout there is nothing to name in the unit.
-    let repository: PathBuf = match repository_of(folder) {
-        Ok(found) => found,
-        Err(reason) => {
-            eprintln!(
-                "podman-lean: service-install: no repository was found at {}, so no unit was written; give --repository a folder of the repository whose sources name the images and volumes to keep ({reason})",
-                folder.display()
-            );
-            return 1;
-        }
-    };
-    let units: PathBuf = match unit_directory {
-        Some(chosen) => chosen,
-        None => match std::env::var_os("HOME") {
-            Some(home) => PathBuf::from(home).join(".config/systemd/user"),
-            None => {
-                eprintln!(
-                    "podman-lean: service-install: HOME is not set, so give --unit-directory"
-                );
-                return 1;
-            }
-        },
-    };
-    let program: PathBuf = repository.join(".cache/chromapm-bin/podman-shadow");
-    let wanted: Install<'_> = Install {
-        program: &program,
-        repository: &repository,
-        unit_directory: &units,
-        enable: !no_enable,
-    };
-    match install(&wanted, run_program) {
-        Ok(outcome) => {
-            for line in outcome.lines {
-                summary_line(&line);
-            }
-            if outcome.complete {
-                return 0;
-            }
-            return 1;
-        }
-        Err(reason) => {
-            eprintln!("podman-lean: service-install: {reason}");
-            return 1;
-        }
-    }
+    /// The hidden loop the transient service unit runs.
+    #[command(hide = true)]
+    ServiceRun,
 }
 
 /// What:
@@ -287,27 +184,8 @@ fn install_the_timer(
 /// function runLean(arguments: LeanArguments): number
 /// ```
 pub fn run_lean(arguments: LeanArguments) -> i32 {
-    // What: `matches!` asks whether the value is of one kind, whatever its fields.
-    // Why: an install that was asked to change nothing must not install.
-    if matches!(
-        arguments.command,
-        Some(LeanSubcommand::ServiceInstall { .. })
-    ) && (arguments.dry_run || arguments.deadline_minutes.is_some())
-    {
-        eprintln!(
-            "podman-lean: service-install takes neither --dry-run nor --deadline-minutes; --no-enable writes the units and starts nothing"
-        );
-        return 2;
-    }
-    if let Some(LeanSubcommand::ServiceInstall {
-        no_enable,
-        unit_directory,
-    }) = arguments.command
-    {
-        let folder: PathBuf = arguments
-            .repository
-            .unwrap_or_else(|| return PathBuf::from("."));
-        return install_the_timer(&folder, no_enable, unit_directory);
+    if matches!(arguments.command, Some(LeanSubcommand::ServiceRun)) {
+        return crate::lean::automatic_cleaning::service_loop::run_the_service();
     }
     if let Some(LeanSubcommand::EndPauseProcess {
         runtime_folder,
@@ -341,8 +219,31 @@ pub fn run_lean(arguments: LeanArguments) -> i32 {
     };
     return i32::from(run_pass(
         &pass,
-        std::path::Path::new("podman"),
+        real_podman_for_a_pass().as_path(),
         &PauseEnvironment::real(),
         &mut summary_line,
     ));
+}
+
+/// What:
+/// `real_podman_for_a_pass` finds the first `podman` on PATH that is not this shadow or another shadow.
+/// Why:
+/// A pass must call the real program and never wake the shadow in front,
+/// while a control puts its stand-in first on PATH.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const realPodmanForAPass = (): string => findInPath('podman', process.env.PATH, ownRealPath(), []) ?? 'podman';
+/// ```
+fn real_podman_for_a_pass() -> PathBuf {
+    let own: PathBuf = match std::env::current_exe() {
+        Ok(executable) => std::fs::canonicalize(&executable).unwrap_or(executable),
+        Err(_) => PathBuf::new(),
+    };
+    if let Some(path_value) = std::env::var_os("PATH")
+        && let Some(found) = crate::lookup::find_in_path("podman", path_value, &own, &[])
+    {
+        return found;
+    }
+    return PathBuf::from("podman");
 }

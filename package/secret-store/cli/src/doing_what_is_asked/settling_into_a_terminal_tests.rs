@@ -97,6 +97,7 @@ fn the_script_is_whole() {
         assert!(!script.contains("'service'"), "{shell:?}");
     }
     assert!(script_for(Shell::Bash, &commands).ends_with("__secret_commands='set'\n"));
+    assert!(script_for(Shell::Pwsh, &commands).ends_with("$global:__secret_commands=\"set\"\n"));
     let script: String = script_for(Shell::Fish, &commands);
     assert!(script.contains(r"--arguments 'set' --description 'Add one, without \'it\''"));
 }
@@ -115,6 +116,18 @@ fn stand_ins_bring_their_settings() {
             .iter()
             .any(|line| return line.contains("SSH_AUTH_SOCK"))
     );
+    let pwsh_lines =
+        lines_for(Shell::Pwsh, answer(&["A"], None, &[], false)).expect("is for a shell");
+    assert!(pwsh_lines.contains(&String::from("__secret_put \"A\" \"standin-A\"")));
+    assert!(pwsh_lines.contains(&String::from(
+        "__secret_put \"HTTPS_PROXY\" \"http://127.0.0.1:1\""
+    )));
+    assert!(pwsh_lines.contains(&String::from("__secret_put \"SECRET_SHELL\" \"1\"")));
+    assert!(
+        !pwsh_lines
+            .iter()
+            .any(|line| return line.contains("SSH_AUTH_SOCK"))
+    );
 }
 
 /// A key for SSH needs the settings as well.
@@ -123,6 +136,9 @@ fn a_key_for_ssh_brings_its_place() {
     let lines =
         lines_for(Shell::Fish, answer(&[], Some("/run/x"), &[], false)).expect("is for a shell");
     assert!(lines.contains(&String::from("__secret_put 'SSH_AUTH_SOCK' '/run/x'")));
+    let pwsh_lines =
+        lines_for(Shell::Pwsh, answer(&[], Some("/run/x"), &[], false)).expect("is for a shell");
+    assert!(pwsh_lines.contains(&String::from("__secret_put \"SSH_AUTH_SOCK\" \"/run/x\"")));
 }
 
 /// Where no rule gives a stand-in,
@@ -134,17 +150,31 @@ fn nothing_changes_without_a_stand_in() {
         lines_for(Shell::Fish, answer(&[], None, &[], false)),
         Ok(vec![])
     );
-    for (shell, by_folder) in [
-        (Shell::Fish, "set --global __secret_by_folder 1"),
-        (Shell::Bash, "__secret_by_folder=1"),
-        (Shell::Zsh, "__secret_by_folder=1"),
+    for (shell, by_folder, program) in [
+        (
+            Shell::Fish,
+            "set --global __secret_by_folder 1",
+            "__secret_program '/usr/bin/restic'",
+        ),
+        (
+            Shell::Bash,
+            "__secret_by_folder=1",
+            "__secret_program '/usr/bin/restic'",
+        ),
+        (
+            Shell::Zsh,
+            "__secret_by_folder=1",
+            "__secret_program '/usr/bin/restic'",
+        ),
+        (
+            Shell::Pwsh,
+            "$global:__secret_by_folder = 1",
+            "__secret_program \"/usr/bin/restic\"",
+        ),
     ] {
         assert_eq!(
             lines_for(shell, answer(&[], None, &["/usr/bin/restic"], true)),
-            Ok(vec![
-                String::from("__secret_program '/usr/bin/restic'"),
-                String::from(by_folder),
-            ])
+            Ok(vec![String::from(program), String::from(by_folder)])
         );
     }
 }
@@ -165,6 +195,23 @@ fn nothing_in_a_text_is_a_command() {
     for shell in [Shell::Bash, Shell::Zsh] {
         assert_eq!(quoted(shell, r"a\b $c"), r"'a\b $c'");
         assert_eq!(quoted(shell, "it's; x"), r"'it'\''s; x'");
+    }
+    for (text, expected) in [
+        ("plain", "\"plain\""),
+        ("", "\"\""),
+        ("it's", "\"it's\""),
+        (r"back\slash", r#""back\slash""#),
+        (r"\'; rm x #", r#""\'; rm x #""#),
+        ("$HOME (id)\n*", "\"`$HOME (id)`n*\""),
+        ("a `b", "\"a ``b\""),
+        ("a \"b\"", "\"a `\"b`\"\""),
+        ("one\r\ntwo\t\u{e9}", "\"one`r`ntwo\t\u{e9}\""),
+        (
+            "\u{201c}a\u{201d}; b \u{201e}",
+            "\"`\u{201c}a`\u{201d}; b `\u{201e}\"",
+        ),
+    ] {
+        assert_eq!(quoted(Shell::Pwsh, text), expected, "{text}");
     }
 }
 
@@ -207,6 +254,7 @@ fn the_name_of_the_command_stays_free() {
             String::from_utf8_lossy(&output.stderr)
         );
     }
+    super::pwsh_tests::the_name_of_the_command_is_free(&script_for(Shell::Pwsh, &commands));
 }
 
 /// The functions of each script set a variable,
@@ -241,4 +289,5 @@ fn a_shell_gives_everything_back() {
             String::from_utf8_lossy(&output.stderr)
         );
     }
+    super::pwsh_tests::a_shell_gives_everything_back(&script_for(Shell::Pwsh, &commands));
 }
