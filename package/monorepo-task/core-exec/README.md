@@ -4344,6 +4344,10 @@ The one entry this check writes is the nested compositor's release binary,
 restored only when the `hashFiles` key matches,
 saved only by a run of `main` after a fresh build,
 and pruned under the `nested-compositor-v1` family.
+The key carries the runner's operating system and architecture,
+so a leg never restores a binary built for the other
+architecture,
+and the cache pruning groups each operating system and architecture under a family of its own.
 
 #### The record
 
@@ -6704,12 +6708,15 @@ and `.github/actions/release-rust-tests/action.yml` runs the steps of the push c
 in the same order,
 saving no cache and writing no record step.
 
-- The IDE release's `tests` job and both legs of its `build` job run on Namespace machines of 16 processors and 32 GiB,
+- Each release's `tests` job is a two-entry matrix:
+  `x64` and `arm64` on GitHub's `ubuntu-24.04-arm`.
+  The IDE release's `x64` tests leg and both legs of its `build` job run on Namespace machines of 16 processors and
+  32 GiB,
   Ubuntu 24.04 with the privileged container feature and no cache volume or cache label,
   and every run stays on GitHub's runner while the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`.
   `.github/actions/namespace-machine-setup` prepares each machine with `caches: 'false'` and `containers: 'true'`.
   The container bound follows the machine through `package/ide/app/bin/container-bounds-for-ci-runner.ts`.
-  The music player's `tests` job stays on `ubuntu-latest`.
+  The music player's `x64` tests leg stays on `ubuntu-latest`.
 - The IDE release tests `package/ide/app` and every crate it reaches;
   the music player release tests `package/music-player/desktop-app`,
   `package/music-player/android-app` and every crate they reach.
