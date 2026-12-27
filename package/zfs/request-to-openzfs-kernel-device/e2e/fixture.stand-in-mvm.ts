@@ -436,7 +436,8 @@ async function listingsAsked(): Promise<number> {
   return calls.split('\n',)
     .filter(function isListing(call: string,): boolean {
       return call.endsWith(' list',);
-    },).length;
+    },)
+    .length;
 }
 
 //endregion The machine store
@@ -505,6 +506,7 @@ if (verb === 'run-commit') {
    When this run-commit stops waiting for a suite that never looks.
    */
   const listingsDeadline = Date.now() + LISTINGS_BOUND_MS;
+  // oxlint-disable-next-line no-await-in-loop -- one look at the call log per pause, within the deadline
   while (((await listingsAsked()) < recordAfterListings) && (Date.now() < listingsDeadline)) {
     // oxlint-disable-next-line no-await-in-loop -- one pause between two looks at the call log
     await wait(LISTINGS_LOOK_MS,);
