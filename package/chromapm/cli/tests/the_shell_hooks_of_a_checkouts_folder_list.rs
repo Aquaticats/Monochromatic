@@ -1,9 +1,10 @@
 //! What:
 //! The controls of `chromapm hook bash`,
-//! `chromapm hook zsh` and `chromapm hook fish`,
-//! typed into those three real shells through their start files.
+//! `chromapm hook zsh`,
+//! `chromapm hook fish` and `chromapm hook pwsh`,
+//! typed into those four real shells through their start files.
 //! Why:
-//! A hook text is a program in three shell languages,
+//! A hook text is a program in four shell languages,
 //! and only the real shell proves that `cd project && command` works,
 //! that leaving takes exactly the added folders away,
 //! that an unallowed list warns once and a change on disk counts at the next command,
@@ -12,7 +13,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-shell-hooks-of-a-checkouts-folder-list.test.ts
-//! for (const shell of ['bash', 'zsh', 'fish']) expect(runShell(fixture, shell, env, prelude, commands)).toContain(marker);
+//! for (const shell of ['bash', 'zsh', 'fish', 'pwsh']) expect(runShell(fixture, shell, env, prelude, commands)).toContain(marker);
 //! ```
 
 /// What:
@@ -69,16 +70,16 @@ use std::path::PathBuf;
 use std::process::Command;
 
 /// What:
-/// the three shell names in the order every control runs them.
+/// the four shell names in the order every control runs them.
 /// Why:
-/// all three shells must behave alike,
+/// all four shells must behave alike,
 /// and one list keeps a run from skipping one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SHELLS = ['bash', 'zsh', 'fish'];
+/// const SHELLS = ['bash', 'zsh', 'fish', 'pwsh'];
 /// ```
-const SHELLS: [&str; 3] = ["bash", "zsh", "fish"];
+const SHELLS: [&str; 4] = ["bash", "zsh", "fish", "pwsh"];
 
 /// What:
 /// One shell's line that prints the exported folder record or `unset` with a named marker.
@@ -94,6 +95,11 @@ fn print_record(
     shell: &str,
     label: &str,
 ) -> String {
+    if shell == "pwsh" {
+        return format!(
+            "if ($null -eq [System.Environment]::GetEnvironmentVariable('CHROMAPM_FOLDERS_ON_PATH')) {{ Write-Output (\"@@\" + \"RECORD_{label}:unset\") }} else {{ Write-Output (\"@@\" + \"RECORD_{label}:\" + [System.Environment]::GetEnvironmentVariable('CHROMAPM_FOLDERS_ON_PATH')) }}"
+        );
+    }
     if shell == "fish" {
         return format!(
             "set --query CHROMAPM_FOLDERS_ON_PATH; and echo \"@@\"RECORD_{label}:(string join : -- $CHROMAPM_FOLDERS_ON_PATH); or echo \"@@\"RECORD_{label}:unset"
@@ -147,10 +153,28 @@ fn each_shell_checker_accepts_the_printed_hook_text() {
         let extension: &str = match shell {
             "bash" => "bash",
             "zsh" => "zsh",
+            "pwsh" => "ps1",
             _ => "fish",
         };
         let file: PathBuf = directory.path().join(format!("hook.{extension}"));
         fs::write(&file, &text).expect("write the printed text");
+        if shell == "pwsh" {
+            let parser_program: &str = "$t=$null;$e=$null;[void][System.Management.Automation.Language.Parser]::ParseFile($env:PWSH_CHECK_FILE,[ref]$t,[ref]$e); if ($e.Count -gt 0) { foreach ($x in $e) { [Console]::Error.WriteLine($x.Message) }; exit 1 }";
+            let answer = Command::new(shell_hooks::pwsh_binary())
+                .env_clear()
+                .env("HOME", directory.path())
+                .env("XDG_STATE_HOME", directory.path())
+                .env("PWSH_CHECK_FILE", &file)
+                .args(["-NoProfile", "-Command", parser_program])
+                .output()
+                .expect("run the PowerShell parser");
+            assert!(
+                answer.status.success(),
+                "{shell} rejected its hook text: {}",
+                String::from_utf8_lossy(&answer.stderr)
+            );
+            continue;
+        }
         let (checker, flag): (&str, &str) = match shell {
             "bash" => ("bash", "-n"),
             "zsh" => ("zsh", "-n"),
@@ -172,7 +196,7 @@ fn each_shell_checker_accepts_the_printed_hook_text() {
 /// What:
 /// Inside an allowed checkout,
 /// `cd project && command`,
-/// `pushd` and `popd` work in all three shells,
+/// `pushd` and `popd` work in all four shells,
 /// folders stand behind the person's own,
 /// and leaving takes exactly the added folders away.
 /// Why:
@@ -187,7 +211,7 @@ fn each_shell_checker_accepts_the_printed_hook_text() {
 /// }
 /// ```
 #[test]
-fn folders_follow_cd_pushd_and_popd_in_all_three_shells() {
+fn folders_follow_cd_pushd_and_popd_in_all_four_shells() {
     let tab_folder: &str = "folder with\ta tab";
     let list: String = format!("# a comment line\nscripts\n{tab_folder}\n");
     let fixture = shell_hooks::fixture(&list, true);
@@ -200,8 +224,9 @@ fn folders_follow_cd_pushd_and_popd_in_all_three_shells() {
         let in_line: String = shell_hooks::print_path(shell, "in");
         let out_line: String = shell_hooks::print_path(shell, "out");
         let pop_line: String = shell_hooks::print_path(shell, "pop");
+        let absent: String = shell_hooks::absent_command(shell, "project-tool");
         let commands: String = format!(
-            "cd {project} && project-tool && both-tool && tab-tool\n{in_line}\ncd {outside}\ncommand -v project-tool || echo \"@@\"GONE\n{out_line}\npushd {project} > /dev/null && project-tool\npopd > /dev/null\ncommand -v project-tool || echo \"@@\"GONE\n{pop_line}\n"
+            "cd {project} && project-tool && both-tool && tab-tool\n{in_line}\ncd {outside}\n{absent}\n{out_line}\npushd {project} > /dev/null && project-tool\npopd > /dev/null\n{absent}\n{pop_line}\n"
         );
         let output: String = shell_hooks::run_shell(&fixture, shell, &[], "", &commands);
         assert!(
@@ -338,7 +363,9 @@ fn an_unallowed_list_adds_nothing_and_warns_once() {
     for shell in SHELLS {
         shell_hooks::remove_allowed_copy(&fixture.state, &fixture.project);
         let before_line: String = shell_hooks::print_path(shell, "before");
-        let commands: String = format!("cd {project}\ntrue\ntrue\ntrue\n{before_line}\ntrue\n");
+        let noop: &str = shell_hooks::noop_line(shell);
+        let commands: String =
+            format!("cd {project}\n{noop}\n{noop}\n{noop}\n{before_line}\n{noop}\n");
         let output: String = shell_hooks::run_shell(&fixture, shell, &[], "", &commands);
         assert_eq!(
             output.matches("chromapm allow").count(),
@@ -373,15 +400,16 @@ fn an_unallowed_list_warns_on_every_entering_and_not_inside() {
     std::fs::create_dir_all(fixture.project.join("inside")).expect("make a folder of the project");
     for shell in SHELLS {
         shell_hooks::remove_allowed_copy(&fixture.state, &fixture.project);
+        let noop: &str = shell_hooks::noop_line(shell);
         let inside: String =
-            format!("cd {project}\ncd inside\ncd ..\ncd inside\ncd {project}\ntrue\n");
+            format!("cd {project}\ncd inside\ncd ..\ncd inside\ncd {project}\n{noop}\n");
         let moving: String = shell_hooks::run_shell(&fixture, shell, &[], "", &inside);
         assert_eq!(
             moving.matches("chromapm allow").count(),
             1,
             "{shell}: moving around inside of the project repeated the hint:\n{moving}"
         );
-        let again: String = format!("cd {project}\ncd /\ncd {project}\ntrue\n");
+        let again: String = format!("cd {project}\ncd /\ncd {project}\n{noop}\n");
         let returning: String = shell_hooks::run_shell(&fixture, shell, &[], "", &again);
         assert_eq!(
             returning.matches("chromapm allow").count(),
@@ -389,7 +417,7 @@ fn an_unallowed_list_warns_on_every_entering_and_not_inside() {
             "{shell}: coming back into the project did not bring the hint again:\n{returning}"
         );
         let changing: String = format!(
-            "cd {project}\ntrue\necho more-{shell} >> .chromapm/environment.list\ntrue\ntrue\n"
+            "cd {project}\n{noop}\necho more-{shell} >> .chromapm/environment.list\n{noop}\n{noop}\n"
         );
         let changed: String = shell_hooks::run_shell(&fixture, shell, &[], "", &changing);
         assert_eq!(
@@ -421,8 +449,10 @@ fn an_allow_or_forbid_in_the_terminal_counts_at_the_next_command() {
     for shell in SHELLS {
         shell_hooks::remove_allowed_copy(&fixture.state, &fixture.project);
         let after_line: String = shell_hooks::print_path(shell, "after");
+        let chromapm: String = shell_hooks::chromapm_invocation(shell);
+        let absent: String = shell_hooks::absent_command(shell, "project-tool");
         let commands: String = format!(
-            "cd {project}\n\"$CHROMAPM\" allow --yes\nproject-tool\n{after_line}\n\"$CHROMAPM\" forbid\ncommand -v project-tool || echo \"@@\"GONE\n"
+            "cd {project}\n{chromapm} allow --yes\nproject-tool\n{after_line}\n{chromapm} forbid\n{absent}\n"
         );
         let output: String =
             shell_hooks::run_shell(&fixture, shell, &[("CHROMAPM", binary)], "", &commands);
@@ -498,6 +528,10 @@ fn a_folder_the_person_had_or_changed_stays_as_they_left_it() {
                 parts.clear();
                 command
             }
+            "pwsh" => format!(
+                "$env:PATH = '{}:/usr/bin:/bin:/extra/bin'",
+                fixture.person_bin.display()
+            ),
             _ => format!(
                 "PATH='{}:/usr/bin:/bin:/extra/bin'",
                 fixture.person_bin.display()
@@ -574,6 +608,7 @@ fn an_agent_shell_gets_the_shadow_folders_first() {
         let agent_variable: &str = match shell {
             "bash" => "CLAUDECODE",
             "zsh" => "PI_CODING_AGENT",
+            "pwsh" => "CLAUDE_CODE_ENTRYPOINT",
             _ => "CODEX_THREAD_ID",
         };
         let agent_line: String = shell_hooks::print_path(shell, "agent");
@@ -624,7 +659,7 @@ fn an_agent_shell_gets_the_shadow_folders_first() {
 }
 
 /// What:
-/// Every one of the five agent variables marks the shell as an agent in bash.
+/// Every one of the five agent variables marks the shell as an agent in every shell.
 /// Why:
 /// `.cache/path.bash` names five variables,
 /// and any one of them alone must turn the order around.
@@ -651,22 +686,25 @@ fn each_of_the_five_agent_variables_counts() {
         .join(".cache/search-shadow-bin")
         .display()
         .to_string();
-    for name in [
-        "CLAUDECODE",
-        "CLAUDE_CODE_ENTRYPOINT",
-        "MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING",
-        "PI_CODING_AGENT",
-        "CODEX_THREAD_ID",
-    ] {
-        let path_line: String = shell_hooks::print_path("bash", "agentvar");
-        let commands: String = format!("cd {project}\n{path_line}\n");
-        let output: String = shell_hooks::run_shell(&fixture, "bash", &[(name, "")], "", &commands);
-        let path: Vec<String> = shell_hooks::printed_path(&output, "agentvar");
-        assert_eq!(
-            path.first().map(String::as_str),
-            Some(search_bin.as_str()),
-            "{name} did not mark an agent shell:\n{output}"
-        );
+    for shell in SHELLS {
+        for name in [
+            "CLAUDECODE",
+            "CLAUDE_CODE_ENTRYPOINT",
+            "MONOCHROMATIC_PI_SUBAGENT_DRIVER_RUNNING",
+            "PI_CODING_AGENT",
+            "CODEX_THREAD_ID",
+        ] {
+            let path_line: String = shell_hooks::print_path(shell, "agentvar");
+            let commands: String = format!("cd {project}\n{path_line}\n");
+            let output: String =
+                shell_hooks::run_shell(&fixture, shell, &[(name, "")], "", &commands);
+            let path: Vec<String> = shell_hooks::printed_path(&output, "agentvar");
+            assert_eq!(
+                path.first().map(String::as_str),
+                Some(search_bin.as_str()),
+                "{shell}: {name} did not mark an agent shell:\n{output}"
+            );
+        }
     }
 }
 
@@ -882,8 +920,9 @@ fn an_ordinary_prompt_and_cd_start_no_program() {
     let outside = fixture.outside.display().to_string();
     for shell in SHELLS {
         let in_line: String = shell_hooks::print_path(shell, "trapin");
+        let noop: &str = shell_hooks::noop_line(shell);
         let commands: String =
-            format!("cd {project}\n{in_line}\ncd {outside}\n:\ncd {project}\n:\n");
+            format!("cd {project}\n{in_line}\ncd {outside}\n{noop}\ncd {project}\n{noop}\n");
         let output: String =
             shell_hooks::run_shell(&fixture, shell, &[("PATH", &trap_path)], "", &commands);
         assert!(
@@ -935,8 +974,9 @@ fn a_tabbed_checkout_path_and_a_long_folder_chain_work() {
         let tab_line: String = shell_hooks::print_path(shell, "tabbed");
         let deep_line: String = shell_hooks::print_path(shell, "deep");
         let tabbed = fixture.project.display().to_string();
+        let tabbed_reference: String = shell_hooks::env_reference(shell, "TABBED_PROJECT");
         let commands: String = format!(
-            "cd \"$TABBED_PROJECT\" && project-tool\n{tab_line}\ncd '{deep_display}' && deep-tool\n{deep_line}\n"
+            "cd {tabbed_reference} && project-tool\n{tab_line}\ncd '{deep_display}' && deep-tool\n{deep_line}\n"
         );
         let output: String = shell_hooks::run_shell(
             &fixture,
@@ -1366,6 +1406,7 @@ fn agent_shadow_folders_already_on_path_still_stand_first() {
         let agent_variable: &str = match shell {
             "bash" => "CLAUDECODE",
             "zsh" => "PI_CODING_AGENT",
+            "pwsh" => "CLAUDE_CODE_ENTRYPOINT",
             _ => "CODEX_THREAD_ID",
         };
         let in_path: String = shell_hooks::print_path(shell, "IN");
@@ -1755,4 +1796,550 @@ fn a_list_with_a_nul_byte_adds_nothing() {
             "{shell}: {path:?}"
         );
     }
+}
+
+/// What:
+/// The PowerShell prompt function sees a list that changed on disk,
+/// and the person's own prompt function keeps working beside it.
+/// Why:
+/// PowerShell has no pre-command hook,
+/// so a change made in the terminal counts at the next prompt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prompts = output.split('@@OWNPROMPT_PATH:');
+/// expect(prompts[1]).not.toContain('new-scripts');
+/// expect(prompts.at(-1)).toContain('new-scripts');
+/// ```
+#[test]
+fn pwsh_prompt_function_sees_a_changed_list_and_keeps_the_persons_prompt() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let new_folder = fixture.project.join("new-scripts");
+    fs::create_dir_all(&new_folder).expect("make the new folder");
+    shell_hooks::write_executable(&new_folder.join("new-tool"), "@@TOOL:new");
+    let changed_list: PathBuf = fixture.directory.path().join("changed-list");
+    fs::write(&changed_list, "scripts\nnew-scripts\n").expect("write the changed list");
+    let changed_allowed: PathBuf = fixture.directory.path().join("changed-allowed");
+    fs::write(&changed_allowed, "scripts\nnew-scripts\n").expect("write the changed allowed copy");
+    let allowed: PathBuf = shell_hooks::allowed_file(&fixture.state, &fixture.project);
+    let prelude: String = "function prompt { return (\"@@\" + \"OWNPROMPT_PATH:\" + $env:PATH + \"`n@@OWNPROMPT> \") }".to_string();
+    let project: String = fixture.project.display().to_string();
+    let commands: String = format!(
+        "cd {project}\ncp '{}' '.chromapm/environment.list'\ncp '{}' '{}'\n$null = $true\nproject-tool\nnew-tool\n",
+        changed_list.display(),
+        changed_allowed.display(),
+        allowed.display()
+    );
+    let output: String = shell_hooks::run_shell(&fixture, "pwsh", &[], &prelude, &commands);
+    let marker: &str = "@@OWNPROMPT_PATH:";
+    let mut paths: Vec<String> = Vec::new();
+    for part in output.split(marker).skip(1) {
+        let stop: usize = part.find(['\r', '\n']).unwrap_or(part.len());
+        paths.push(part[..stop].to_string());
+    }
+    assert!(
+        paths.len() >= 2,
+        "the person's prompt did not run:\n{output}"
+    );
+    let scripts: String = fixture.project.join("scripts").display().to_string();
+    let new_scripts: String = new_folder.display().to_string();
+    assert!(
+        paths[1].contains(&scripts),
+        "the first prompt after entering did not see the list:\n{output}"
+    );
+    assert!(
+        !paths[1].contains(&new_scripts),
+        "a prompt saw the changed folder before the list changed:\n{output}"
+    );
+    let last: &String = paths.last().expect("a last prompt path");
+    assert!(
+        last.contains(&new_scripts),
+        "the prompt function did not see the changed list:\n{output}"
+    );
+    assert!(
+        output.contains("@@OWNPROMPT>"),
+        "the person's own prompt text did not appear:\n{output}"
+    );
+    assert!(
+        output.contains("@@TOOL:new"),
+        "the changed folder did not reach the next command:\n{output}"
+    );
+}
+
+/// What:
+/// A person's own PowerShell prompt function keeps working,
+/// and still sees the last command's status,
+/// whether the hook loads before it or after it.
+/// Why:
+/// The hook must wrap a prompt already loaded and must not break one loaded after it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const order of ['before', 'after']) {
+///   expect(output).toContain('@@PERSON_PROMPT');
+///   expect(output).toContain('@@TOOL:project');
+///   expect(output).toContain('ok=False');
+/// }
+/// ```
+#[test]
+fn pwsh_persons_prompt_works_with_the_hook_loaded_before_and_after() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let hook_file: PathBuf = fixture.directory.path().join("hook.ps1");
+    fs::write(&hook_file, shell_hooks::hook_text("pwsh")).expect("write the pwsh hook file");
+    let hook_path: String = shell_hooks::pwsh_terminal::quote_pwsh_path(&hook_file);
+    let project: String = fixture.project.display().to_string();
+    let person_prompt: &str = "function prompt { return (\"@@PERSON_PROMPT ok=$? > \") }";
+    let commands: String = format!(
+        "cd {project} && project-tool\n/bin/sh -c 'exit 7'\nWrite-Output (\"@@\" + \"AFTER\")\n"
+    );
+    let before_output: String =
+        shell_hooks::run_shell(&fixture, "pwsh", &[], person_prompt, &commands);
+    for marker in ["@@PERSON_PROMPT", "@@TOOL:project", "@@AFTER", "ok=False"] {
+        assert!(
+            before_output.contains(marker),
+            "the person's prompt loaded before the hook lost {marker}:\n{before_output}"
+        );
+    }
+    let after_prelude: String = format!(". {hook_path}\n{person_prompt}");
+    let after_output: String =
+        shell_hooks::run_shell_arm(&fixture, "pwsh", &[], &after_prelude, &commands, false);
+    for marker in ["@@PERSON_PROMPT", "@@TOOL:project", "@@AFTER", "ok=False"] {
+        assert!(
+            after_output.contains(marker),
+            "the person's prompt loaded after the hook lost {marker}:\n{after_output}"
+        );
+    }
+}
+
+/// What:
+/// A second PowerShell hook that wraps the location handler and the prompt
+/// works whether it loads before or after the chromapm hook.
+/// Why:
+/// PowerShell holds one LocationChangedAction and one prompt function,
+/// and each hook must chain the one already there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const order of ['before', 'after']) {
+///   expect(output).toContain('@@SECOND_PROMPT@@');
+///   expect(output).toContain('@@TOOL:project');
+///   expect(log).toContain('LOC');
+/// }
+/// ```
+#[test]
+fn pwsh_second_hook_works_before_and_after_the_chromapm_hook() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let hook_file: PathBuf = fixture.directory.path().join("hook.ps1");
+    fs::write(&hook_file, shell_hooks::hook_text("pwsh")).expect("write the pwsh hook file");
+    let hook_path: String = shell_hooks::pwsh_terminal::quote_pwsh_path(&hook_file);
+    let second_file: PathBuf = fixture.directory.path().join("second-hook.ps1");
+    let second_text: &str = r#"$global:__second_previous_location = $ExecutionContext.SessionState.InvokeCommand.LocationChangedAction
+$ExecutionContext.SessionState.InvokeCommand.LocationChangedAction = {
+  param($sender, $eventArgs)
+  $previous = $global:__second_previous_location
+  if ($null -ne $previous) {
+    foreach ($handler in $previous.GetInvocationList()) {
+      try { $null = $handler.DynamicInvoke($sender, $eventArgs) } catch { }
+    }
+  }
+  [System.IO.File]::AppendAllText($env:SECOND_LOG, "LOC`n")
+}
+$global:__second_previous_prompt = (Get-Command prompt -CommandType Function -ErrorAction SilentlyContinue).ScriptBlock
+function global:prompt {
+  $previous = $global:__second_previous_prompt
+  $out = ''
+  if ($null -ne $previous) { try { $out = & $previous } catch { } }
+  [System.IO.File]::AppendAllText($env:SECOND_LOG, "PROMPT`n")
+  return ([string]$out + "`n@@SECOND_PROMPT@@`n")
+}
+"#;
+    fs::write(&second_file, second_text).expect("write the second hook file");
+    let second_path: String = shell_hooks::pwsh_terminal::quote_pwsh_path(&second_file);
+    let project: String = fixture.project.display().to_string();
+    let outside: String = fixture.outside.display().to_string();
+    let absent: String = shell_hooks::absent_command("pwsh", "project-tool");
+    let commands: String = format!(
+        "cd {project} && project-tool\nWrite-Output (\"@@\" + \"ORDER_OK\")\ncd {outside}\n{absent}\n"
+    );
+    for order in ["before", "after"] {
+        let log: PathBuf = fixture.directory.path().join(format!("second-log-{order}"));
+        let log_text: String = log.display().to_string();
+        let (prelude, with_hook): (String, bool) = if order == "before" {
+            (format!(". {second_path}"), true)
+        } else {
+            (format!(". {hook_path}\n. {second_path}"), false)
+        };
+        let output: String = shell_hooks::run_shell_arm(
+            &fixture,
+            "pwsh",
+            &[("SECOND_LOG", &log_text)],
+            &prelude,
+            &commands,
+            with_hook,
+        );
+        for marker in [
+            "@@TOOL:project",
+            "@@ORDER_OK",
+            "@@SECOND_PROMPT@@",
+            "@@GONE",
+        ] {
+            assert!(
+                output.contains(marker),
+                "order {order}: the second hook lost {marker}:\n{output}"
+            );
+        }
+        let recorded: String = fs::read_to_string(&log).unwrap_or_default();
+        assert!(
+            recorded.matches("LOC").count() >= 2,
+            "order {order}: the second location handler did not run:\n{recorded}"
+        );
+        assert!(
+            recorded.contains("PROMPT"),
+            "order {order}: the second prompt function did not run:\n{recorded}"
+        );
+    }
+}
+
+/// What:
+/// A person's own PSReadLine key binding keeps working
+/// whether the hook loads before it or after it.
+/// Why:
+/// The hook must not replace the shell's line editor or its key handlers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const order of ['before', 'after']) {
+///   session.send('\x07');
+///   expect(session.collected()).toContain('@@KEY@@');
+/// }
+/// ```
+#[test]
+fn pwsh_key_bindings_go_on_working_with_the_hook_loaded_before_and_after() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let hook_file: PathBuf = fixture.directory.path().join("hook.ps1");
+    fs::write(&hook_file, shell_hooks::hook_text("pwsh")).expect("write the pwsh hook file");
+    let hook_path: String = shell_hooks::pwsh_terminal::quote_pwsh_path(&hook_file);
+    let handler: &str = "Set-PSReadLineKeyHandler -Key Ctrl+g -ScriptBlock { param($key, $arg) [System.IO.File]::AppendAllText($env:KEY_LOG, 'KEY') }";
+    for order in ["before", "after"] {
+        let (prelude, with_hook): (String, bool) = if order == "before" {
+            (handler.to_string(), true)
+        } else {
+            (format!(". {hook_path}\n{handler}"), false)
+        };
+        let log: PathBuf = fixture.directory.path().join(format!("key-log-{order}"));
+        let log_text: String = log.display().to_string();
+        let mut session = shell_hooks::start_pwsh_session(
+            &fixture,
+            &fixture.outside,
+            &[("KEY_LOG", &log_text)],
+            &prelude,
+            with_hook,
+        );
+        let project: String = fixture.project.display().to_string();
+        let mark: usize = session.collected_len();
+        session.send_line(&format!("cd {project} && project-tool"));
+        session.wait_for_bytes_after(
+            "the hook works beside the key binding",
+            mark,
+            b"@@TOOL:project",
+            shell_hooks::pwsh_terminal::MOST_WAIT,
+        );
+        let prompt_end: usize = session.wait_for_bytes_after(
+            "the prompt after the hook command",
+            mark,
+            b"@@PWSH_READY@@",
+            shell_hooks::pwsh_terminal::MOST_WAIT,
+        );
+        session.wait_for_query_after_position(prompt_end, shell_hooks::pwsh_terminal::MOST_WAIT);
+        session.send("\u{7}");
+        let deadline = std::time::Instant::now() + shell_hooks::pwsh_terminal::MOST_WAIT;
+        while !log.exists() {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "order {order}: the person's key binding did not run:\n{}",
+                String::from_utf8_lossy(session.collected())
+            );
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert_eq!(
+            fs::read_to_string(&log).unwrap_or_default(),
+            "KEY",
+            "order {order}: the key handler wrote another text"
+        );
+        let cancel_mark: usize = session.collected_len();
+        session.send("\u{3}");
+        let cancel_end: usize = session.wait_for_bytes_after(
+            "the prompt after Ctrl+C",
+            cancel_mark,
+            b"@@PWSH_READY@@",
+            shell_hooks::pwsh_terminal::MOST_WAIT,
+        );
+        session.wait_for_query_after_position(cancel_end, shell_hooks::pwsh_terminal::MOST_WAIT);
+        let _output: Vec<u8> = session.finish();
+    }
+}
+
+/// What:
+/// Paths and list lines holding quotes,
+/// a backtick,
+/// a dollar sign,
+/// a line break and characters outside ASCII stay plain text in PowerShell.
+/// Why:
+/// A value that reached PowerShell as code could run a command or lose a folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(path).toContain(`${project}/$(Set-Content -Path PWNED -Value x)`);
+/// expect(existsSync(marker)).toBe(false);
+/// ```
+#[test]
+fn pwsh_quotes_the_backtick_the_dollar_sign_and_other_characters_as_text() {
+    let names: [&str; 8] = [
+        "folder with space",
+        "folder'single",
+        "folder\"double",
+        "folder`backtick",
+        "folder$dollar",
+        "folder-é-中文",
+        "$(Set-Content -Path PWNED -Value x)",
+        "`Set-Content -Path PWNED2 -Value x`",
+    ];
+    let mut list: String = String::from("scripts\n");
+    for name in names {
+        list.push_str(name);
+        list.push('\n');
+    }
+    let fixture = shell_hooks::fixture_named(&list, true, "checkout'\"`$dollar-é");
+    for name in names {
+        fs::create_dir_all(fixture.project.join(name)).expect("make a folder with a hard name");
+    }
+    let project: String = fixture.project.display().to_string();
+    let outside: String = fixture.outside.display().to_string();
+    let absent: String = shell_hooks::absent_command("pwsh", "project-tool");
+    let commands: String = format!(
+        "Set-Location -LiteralPath $env:CHROMAPM_TEST_PROJECT\nproject-tool\n{}\nSet-Location -LiteralPath $env:CHROMAPM_TEST_OUTSIDE\n{absent}\n",
+        shell_hooks::print_path("pwsh", "quoted")
+    );
+    let output: String = shell_hooks::run_shell(
+        &fixture,
+        "pwsh",
+        &[
+            ("CHROMAPM_TEST_PROJECT", &project),
+            ("CHROMAPM_TEST_OUTSIDE", &outside),
+        ],
+        "",
+        &commands,
+    );
+    assert!(
+        output.contains("@@TOOL:project"),
+        "a checkout with hard characters in its path did not work:\n{output}"
+    );
+    assert!(
+        output.contains("@@GONE"),
+        "leaving did not take the folder away:\n{output}"
+    );
+    let path: Vec<String> = shell_hooks::printed_path(&output, "quoted");
+    for name in names {
+        let expected: String = format!("{project}/{name}");
+        assert!(
+            path.contains(&expected),
+            "the literal folder {expected:?} was not on PATH: {path:?}\n{output}"
+        );
+    }
+    for marker in ["PWNED", "PWNED2"] {
+        for folder in [
+            &fixture.project,
+            &fixture.outside,
+            &fixture.directory.path().to_path_buf(),
+        ] {
+            assert!(
+                !folder.join(marker).exists(),
+                "a list line ran as PowerShell code and made {marker} in {}",
+                folder.display()
+            );
+        }
+    }
+    let newline_fixture = shell_hooks::fixture_named("scripts\n", true, "line\nbreak'\"`$é");
+    let newline_project: String = newline_fixture.project.display().to_string();
+    let newline_outside: String = newline_fixture.outside.display().to_string();
+    let newline_commands: String = format!(
+        "Set-Location -LiteralPath $env:CHROMAPM_TEST_PROJECT\nproject-tool\nSet-Location -LiteralPath $env:CHROMAPM_TEST_OUTSIDE\n{absent}\n"
+    );
+    let newline_output: String = shell_hooks::run_shell(
+        &newline_fixture,
+        "pwsh",
+        &[
+            ("CHROMAPM_TEST_PROJECT", &newline_project),
+            ("CHROMAPM_TEST_OUTSIDE", &newline_outside),
+        ],
+        "",
+        &newline_commands,
+    );
+    assert!(
+        newline_output.contains("@@TOOL:project"),
+        "a checkout path holding a line break did not work:\n{newline_output}"
+    );
+    assert!(
+        newline_output.contains("@@GONE"),
+        "leaving a checkout path holding a line break did not restore PATH:\n{newline_output}"
+    );
+}
+
+/// What:
+/// A mistake inside the hook never stops the person's PowerShell command or prompt.
+/// Why:
+/// A hook that throws on every folder change or prompt would make the shell unusable.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(output).toContain('@@ALIVE');
+/// expect(output).toContain('@@STILL_ALIVE');
+/// ```
+#[test]
+fn pwsh_a_mistake_inside_the_hook_never_stops_a_command_or_prompt() {
+    let fixture = shell_hooks::fixture("scripts\n", true);
+    let project: String = fixture.project.display().to_string();
+    let outside: String = fixture.outside.display().to_string();
+    let commands: String = format!(
+        "cd {project} && project-tool\nfunction global:__chromapm_refresh {{ throw 'planted mistake' }}\ncd {outside}\ncd {project} && Write-Output (\"@@\" + \"ALIVE\")\n$null = $true\nWrite-Output (\"@@\" + \"STILL_ALIVE\")\n"
+    );
+    let output: String = shell_hooks::run_shell(&fixture, "pwsh", &[], "", &commands);
+    assert!(
+        output.contains("@@TOOL:project"),
+        "the hook was not active before the planted mistake:\n{output}"
+    );
+    assert!(
+        output.contains("@@ALIVE"),
+        "a thrown hook stopped the person's command:\n{output}"
+    );
+    assert!(
+        output.contains("@@STILL_ALIVE"),
+        "a thrown hook stopped the next prompt or command:\n{output}"
+    );
+}
+
+/// What:
+/// A pwsh shell inside a checkout starts an agent bash that follows the shared record,
+/// uses the checkout's shadow tools,
+/// and leaves the record unset while pwsh keeps its own folders.
+/// Why:
+/// The exported record must be shared with shells of other kinds started inside.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(printedRecord(output, 'PWSH_IN')).toBe(outerRecord);
+/// expect(output).toContain('@@TOOL:shadow-cargo');
+/// ```
+#[test]
+fn a_pwsh_shell_starts_an_agent_bash_that_follows_the_shared_record() {
+    let list: &str = "scripts\n.cache/chromapm-bin\n.cache/search-shadow-bin\n.cache/pnpm-shadow-bin\n.cache/cargo-shadow-bin\n";
+    let fixture = shell_hooks::fixture(list, true);
+    for relative in [
+        ".cache/search-shadow-bin",
+        ".cache/pnpm-shadow-bin",
+        ".cache/cargo-shadow-bin",
+        ".cache/chromapm-bin",
+    ] {
+        fs::create_dir_all(fixture.project.join(relative)).expect("make a tool folder");
+    }
+    shell_hooks::write_executable(
+        &fixture.project.join(".cache/search-shadow-bin/rg"),
+        "@@TOOL:shadow-rg",
+    );
+    shell_hooks::write_executable(
+        &fixture.project.join(".cache/pnpm-shadow-bin/pnpm"),
+        "@@TOOL:shadow-pnpm",
+    );
+    shell_hooks::write_executable(
+        &fixture.project.join(".cache/cargo-shadow-bin/cargo"),
+        "@@TOOL:shadow-cargo",
+    );
+    shell_hooks::write_executable(
+        &fixture.project.join(".cache/chromapm-bin/cargo"),
+        "@@TOOL:real-cargo",
+    );
+    let hook_file: PathBuf = fixture.directory.path().join("hook.bash");
+    fs::write(&hook_file, shell_hooks::hook_text("bash")).expect("write the bash hook file");
+    let hook_path: String = hook_file.display().to_string();
+    let outer_display: String = fixture.project.display().to_string();
+    let outside_display: String = fixture.outside.display().to_string();
+    let inner_bash_script: String = format!(
+        "echo \"@@\"BASH_OUTER:$(cargo) $(pnpm) $(rg)\necho \"@@\"RECORD_BASH_OUTER:$CHROMAPM_FOLDERS_ON_PATH\ncd {outside_display} && (command -v project-tool || echo \"@@\"BASH_GONE)\necho \"@@\"RECORD_BASH_OUT:${{CHROMAPM_FOLDERS_ON_PATH-unset}}"
+    );
+    let pwsh_in_record: String = print_record("pwsh", "PWSH_IN");
+    let pwsh_out_record: String = print_record("pwsh", "PWSH_OUT");
+    let absent: String = shell_hooks::absent_command("pwsh", "project-tool");
+    let commands: String = format!(
+        "cd {outer_display}\n{pwsh_in_record}\nbash -c $env:INNER_BASH_SCRIPT\ncargo\ncd {outside_display}\n{pwsh_out_record}\n{absent}\n"
+    );
+    let output: String = shell_hooks::run_shell(
+        &fixture,
+        "pwsh",
+        &[
+            ("CLAUDECODE", "1"),
+            ("BASH_ENV", &hook_path),
+            ("INNER_BASH_SCRIPT", &inner_bash_script),
+        ],
+        "",
+        &commands,
+    );
+    let search_bin: String = fixture
+        .project
+        .join(".cache/search-shadow-bin")
+        .display()
+        .to_string();
+    let pnpm_bin: String = fixture
+        .project
+        .join(".cache/pnpm-shadow-bin")
+        .display()
+        .to_string();
+    let cargo_bin: String = fixture
+        .project
+        .join(".cache/cargo-shadow-bin")
+        .display()
+        .to_string();
+    let scripts: String = fixture.project.join("scripts").display().to_string();
+    let chromapm_bin: String = fixture
+        .project
+        .join(".cache/chromapm-bin")
+        .display()
+        .to_string();
+    let outer_record: String =
+        format!("{search_bin}:{pnpm_bin}:{cargo_bin}:{scripts}:{chromapm_bin}");
+    assert_eq!(
+        printed_record(&output, "PWSH_IN"),
+        outer_record,
+        "pwsh did not export the folders it added:\n{output}"
+    );
+    assert!(
+        output.contains("@@BASH_OUTER:@@TOOL:shadow-cargo @@TOOL:shadow-pnpm @@TOOL:shadow-rg"),
+        "the child agent bash did not put the shadow tools first:\n{output}"
+    );
+    assert_eq!(
+        printed_record(&output, "BASH_OUTER"),
+        outer_record,
+        "the child bash did not adopt and rebuild the outer record:\n{output}"
+    );
+    assert!(
+        output.contains("@@BASH_GONE"),
+        "the child bash left a checkout folder on PATH after leaving:\n{output}"
+    );
+    assert_eq!(
+        printed_record(&output, "BASH_OUT"),
+        "unset",
+        "the child bash kept the record after leaving:\n{output}"
+    );
+    assert!(
+        output.contains("@@TOOL:shadow-cargo"),
+        "pwsh lost its own shadow cargo after the child bash ran:\n{output}"
+    );
+    assert_eq!(
+        printed_record(&output, "PWSH_OUT"),
+        "unset",
+        "pwsh kept the record after leaving:\n{output}"
+    );
+    assert!(
+        output.contains("@@GONE"),
+        "pwsh left a checkout folder on PATH:\n{output}"
+    );
 }

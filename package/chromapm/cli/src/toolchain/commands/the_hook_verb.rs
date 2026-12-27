@@ -1,6 +1,7 @@
 //! What:
 //! `chromapm hook bash`,
-//! `chromapm hook zsh` and `chromapm hook fish`:
+//! `chromapm hook zsh`,
+//! `chromapm hook fish` and `chromapm hook pwsh`:
 //! print the shell text a start file loads to put a checkout's folders on `PATH` after `cd`.
 //! Why:
 //! A person writes `eval "$(chromapm hook bash)"` in a start file,
@@ -62,7 +63,7 @@ pub(super) fn hook_verb(matches: &ArgMatches) -> i32 {
         Some(found) => found,
         None => {
             return report(&ToolchainError::config(format!(
-                "chromapm hook: no hook is written for the shell {shell:?}; choose bash, fish or zsh"
+                "chromapm hook: no hook is written for the shell {shell:?}; choose bash, fish, pwsh or zsh"
             )));
         }
     };
