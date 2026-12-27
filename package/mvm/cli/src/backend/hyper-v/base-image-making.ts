@@ -344,6 +344,10 @@ export async function clearHalfMade({
 
  @param fresh - file name of the base that just stood
 
+ @param freshIsPlain - whether that base holds no dev tools, so no older plain base is needed for the next bake
+
+ @param keepingDigest - recipe digest of this checkout; a young base of another recipe stays
+
  @param older - whole bases that stood before it
 
  @param root - mvm's folder on the host
@@ -355,6 +359,7 @@ export async function clearHalfMade({
  await removeOldBases({
    alias: 'x13-win',
    fresh: 'ubuntu-24.04-amd64-20260102T030405Z.vhdx',
+   freshIsPlain: true,
    older: [],
    onLine: function say(line) { console.log(line); },
    root: 'C:\\ProgramData\\mvm',
@@ -364,6 +369,7 @@ export async function clearHalfMade({
 export async function removeOldBases({
   alias,
   fresh,
+  freshIsPlain,
   older,
   keepingDigest,
   onLine,
@@ -371,6 +377,7 @@ export async function removeOldBases({
 }: {
   readonly alias: string;
   readonly fresh: string;
+  readonly freshIsPlain: boolean;
   readonly keepingDigest?: string;
   readonly older: readonly FoundBase[];
   readonly onLine: (line: string,) => void;
@@ -379,13 +386,13 @@ export async function removeOldBases({
   if (older.length === 0)
     return;
   /**
-   Newest plain base among the older bases, spared for the next bake.
+   Newest plain base among the older bases, spared for the next bake; none when the fresh base is the plain one.
    */
   const newestPlain = older
     .filter(function plainOnly(old,) {
-      return old.record
+      return (!freshIsPlain) && (old.record
         ?.digest
-        === undefined;
+        === undefined);
     },)
     .toSorted(function newestFirst(
       left,

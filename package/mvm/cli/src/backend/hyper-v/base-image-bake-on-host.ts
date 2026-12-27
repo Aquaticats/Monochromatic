@@ -37,14 +37,16 @@ import {
   ignoreLine,
   oneHyperVHost,
   removeHostText,
-  removeOldBasesForBake,
   waitBakeMachineOff,
 } from './base-image-bake-on-host-helpers.ts';
 import {
   cloudImageUrl,
   currentUbuntuCloudDigest,
 } from './base-image-conversion.ts';
-import { makeBase, } from './base-image-making.ts';
+import {
+  makeBase,
+  removeOldBases,
+} from './base-image-making.ts';
 import {
   clearFailedBake,
   finishBakedBase,
@@ -400,9 +402,10 @@ export async function bakeHyperVDevToolsBase({
       .filter(function otherBase(candidate,) {
         return isWholeBase(candidate,) && (candidate.fileName !== fileName);
       },);
-    await removeOldBasesForBake({
+    await removeOldBases({
       alias,
       fresh: fileName,
+      freshIsPlain: false,
       keepingDigest: chosen.digest,
       older: olderNow,
       onLine,
