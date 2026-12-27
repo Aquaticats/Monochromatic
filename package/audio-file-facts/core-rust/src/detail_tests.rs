@@ -271,3 +271,33 @@ fn itunes_comments_and_subfields_are_placed() {
         Some("hello")
     );
 }
+
+/// Vorbis names for tempo and key stand under Release,
+/// not Other tags.
+#[test]
+fn tempo_and_key_raw_names_stand_under_release() {
+    let mut facts = empty_facts();
+    facts.format_name = "FLAC".to_string();
+    facts.tag_records.push(record("TEMPO", "92", None));
+    facts.tag_records.push(record("KEY", "D minor", None));
+    let mut tags: Vec<symphonia::core::meta::Tag> = Vec::new();
+    for tag in facts.tag_records.iter().cloned() {
+        tags.push(symphonia::core::meta::Tag::new(
+            symphonia::core::meta::RawTag::new(tag.raw_key, tag.raw_text),
+        ));
+    }
+    facts.tag_records.clear();
+    crate::tags::collect_tags(&tags, false, &mut facts.tag_records);
+    finalize_facts(&mut facts);
+    let groups = ordered_groups(Some(&facts), &app());
+    assert_eq!(
+        find_row(&groups, "Release", "Tempo").map(row_text),
+        Some("92 BPM")
+    );
+    assert_eq!(
+        find_row(&groups, "Release", "Key").map(row_text),
+        Some("D minor")
+    );
+    assert_eq!(find_row(&groups, "Other tags", "TEMPO").map(row_text), None);
+    assert_eq!(find_row(&groups, "Other tags", "KEY").map(row_text), None);
+}

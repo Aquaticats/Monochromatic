@@ -223,7 +223,7 @@ fn picture_rows(pictures: &[PictureFacts]) -> Vec<FactRow> {
     let mut rows: Vec<FactRow> = Vec::new();
     for picture in pictures.iter() {
         let mut parts: Vec<String> = Vec::new();
-        if !picture.kind.is_empty() && picture.kind != "Picture" {
+        if !picture.kind.is_empty() && picture.kind != "Picture" && picture.kind != "Other" {
             parts.push(picture.kind.clone());
         }
         parts.push(picture.format.clone());
