@@ -72,7 +72,16 @@ and after leaving it is what it was before.
   by its real path,
   so a link into an allowed folder does not help a project elsewhere.
   Whoever wants a value everywhere writes `.*`.
-- What no pair allows is not set.
+- **A name can have several entries,**
+  each with values and folders of its own.
+  The owner's example is a program that may be `prod` or `abTesting` in some folders
+  and only `abTesting` or `staging` in others.
+  One entry that fits is enough,
+  so entries add up and none takes away what another allows.
+  Where the folders of two entries overlap,
+  the values of both count there,
+  and `folder-variables check` says which entry allowed a value.
+- What no entry allows is not set.
   The terminal says so once and shows the line that would allow exactly this name and this value.
   The program never writes that line itself.
 - Without the file of the person nothing is ever set.
