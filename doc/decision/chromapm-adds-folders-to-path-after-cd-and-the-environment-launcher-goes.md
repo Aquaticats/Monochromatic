@@ -66,16 +66,23 @@ and the ones that the launcher had to do with fall into these groups:
     `secret`,
     or the program reads them itself.
     The launcher never had them.
-2.  **The account**:
+2.  **The account**,
+    in `~/.config/environment.d`:
     `JAVA_HOME`,
-    `ANDROID_HOME` and `ANDROID_SDK_ROOT` go into `~/.config/environment.d`.
+    `ANDROID_HOME` and `ANDROID_SDK_ROOT`.
     They name a link that chromapm keeps on the installed version,
     so the settings of the account do not change with each version.
+    `SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES` as well.
+    Claude had put these two into the third group,
+    and the owner wrote:
+    "probably should also be account global?"
+    The tasks that need them ask for them by name already,
+    a task for a release does not and stays without them,
+    and an editor that starts `slint-lsp` has them too.
     `RUSTUP_TOOLCHAIN` is not needed:
     the default of `rustup` is set for the account already.
 3.  **Some tasks**:
-    `SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES` stand with their value in the `BUILD` file of the tasks that need them.
-    For the second one that was so in 88 places already.
+    what is only for a test or a single task stands in its `BUILD` file.
 
 So nothing of ours fills in variables for Pants.
 The first plan of that day,
@@ -93,8 +100,6 @@ It got nothing from `.pants.bootstrap` and nothing from `[subprocess-environment
   which reads `~/.config/environment.d`.
 - `cargo-shadow`,
   the `gradlew` files and the writer of library checksums find the values by themselves.
-- `slint-lsp` wants the two values of Slint when an editor starts it.
-  They go into the settings of the editor.
 - GitHub's machines and rented machines set their own.
 
 ## Two more answers of the owner
