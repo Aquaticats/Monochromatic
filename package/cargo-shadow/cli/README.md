@@ -16,20 +16,13 @@ Design and decisions:
 
 ## The C library the Linux archive needs
 
-The two GNU Linux archives of this tool (`linux-x64` and `linux-arm64`)
-are built on the Ubuntu 24.04 runners of its release job,
-so they are linked against glibc 2.39 and start on a host with glibc 2.39 or newer
-(`doc/decision/container-base-distro.md`,
-section "Shipped release binaries keep their glibc floor",
-which records `ldd --version` in `docker.io/library/ubuntu:24.04` printing glibc 2.39).
+The common text,
+including the glibc floor and why the GNU archives need it,
+is in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-c-library-the-linux-archive-needs).
 
-On Alpine and other musl systems,
-use the static `musl` archives for `linux-x64-musl` and `linux-arm64-musl`.
 The first release with both static archives is `0.1.5-alpha.48`.
-Older versions ship GNU archives only.
-If your lock selects one of those versions,
+If your lock selects an older version,
 run `chromapm update cargo:monochromatic-cargo-shadow` before installing.
-See [the published versions and checks](../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md).
 
 ## Why it exists
 
@@ -70,59 +63,10 @@ which finds the binary.
 
 ## The name the started program shows
 
-The program this crate starts is started the way every shadow of this family starts one:
-through a symbolic link whose own name is the tool's name,
-in a folder made for that one start,
-pointing at the open descriptor of the file that was checked.
-The kernel names a process after the last segment of the path as written,
-so the process is called `cargo` there (`/proc/<pid>/comm`),
-`pgrep cargo`,
-`pkill cargo` and `killall cargo` find it,
-and a process list shows its name;
-the link still opens the checked file,
-so the program that runs is the one that was checked.
-`argv[0]` is the name the caller used,
-so the program's own messages name it the way a person typed it (issue 6779).
-
-A machine that gives the start no folder this account may write in falls back to the descriptor path itself,
-which runs the same file and shows the descriptor's number as the name;
-the process is then found by its command line
-(`pgrep --full --exact "cargo <the arguments>"`).
-Only a folder this account owns is used:
-a folder that another account owns,
-with mode `0700` or any other,
-is passed over as the next candidate is tried,
-because that folder's owner could replace the start folder and the link inside it.
-A start that runs the tool as a child removes its folder when the real tool has finished;
-a start that replaces the shadow's own process cannot,
-and the next start removes a folder older than a minute.
-A name in that folder that is a symbolic link is left alone,
-and nothing in the folder it leads to is removed:
-the sweep removes only a real folder this account owns and names like a start folder.
-It reads a name's own record before it opens anything,
-and it never opens a name whose own record is not a folder,
-so a named pipe there is left alone rather than waited on.
-A name that is a folder when its record is read and is swapped for a pipe before the open is still waited on:
-only a process of this same account can make that swap,
-and the doc of `open_start_folder` in `src/shadow_identity/start_name_directory.rs` says why the open does not refuse it.
-
-What the route gives up against the release before it:
-the link is a name in a folder this account owns,
-so a process running as the same account could replace it in the instant between its creation and the start.
-That instant was measured at 191 to 299 microseconds for a start that replaces the shadow's own process and
-324 to 491 microseconds for one that starts the tool as a child,
-ten rounds for each under a tracer,
-which stops the traced process at every call and so makes each reading longer than it is
-(`package/search-shadow/cli/doc/start-names/start-folder-life-arms.txt`).
-That release started the tool through `/proc/self/fd/<n>` itself,
-which no name can change.
-Against another account the route gives up nothing:
-a folder that is not this account's own is never used.
-The lanes,
-the kernels and the cost are measured in `package/search-shadow/cli/doc/start-names/` and explained in
-`doc/troubleshooting/a-process-is-named-after-the-last-segment-of-the-path-its-start-was-given.md`;
-the code is `src/shadow_identity/start_name_directory.rs`,
-one of the nine files this crate carries byte for byte with the other two shadows.
+The name a started program shows,
+the route and what it gives up,
+and the source files that make it
+are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-name-a-started-program-shows).
 
 ## What the shadow does before cargo
 
@@ -1130,59 +1074,20 @@ so from another folder such a record led nowhere and the launcher started by its
 A shadow of any other version (or of another crate:
 `pnpm-shadow`,
 `search-shadow`) is skipped the same way,
-by what the file is and not by its path:
-A shadow never starts a shadow of any version as its real tool,
-whatever the path or the version of the candidate
-(owner,
-2026-11-07:
-"We should never invoke ourselves recursively.
-That's bad design.").
-Every shadow program (`cargo-shadow`,
-`pnpm-shadow` and `search-shadow`) carries the same identity text in the ELF section `.monochromatic_shadow_identity`
-(`src/shadow_identity.rs` and its parts under `src/shadow_identity/`,
-byte-identical copies in each crate,
-and `tests/shadow_identity_copies.rs` is one of the copies;
-each crate's copy of that test reads its own `src/shadow_identity/`
-and the same folder in each other crate,
-so a part added to one crate alone,
-a part renamed there,
-and a part whose bytes differ each fail,
-and a change to any crate's copy fails all three suites).
-The lookup skips a candidate that carries it,
-or a launcher whose record leads to one,
-without starting it,
-and the start checks the open file again.
-A shadow that finds `MONOCHROMATIC_SHADOW_STARTED_BY` left for its own process or its direct parent
-was started by a shadow,
-and the marker says which tool that start looked up and how many shadow starts its chain has made.
-It stops before doing anything,
-with one line and exit status 2,
-in four states:
-the marker names the tool this shadow runs as
-(`cargo`),
-so looking that tool up again would reach this program once more;
-the chain has made eight shadow starts
-(`MAX_ARRIVAL_HOPS` in `src/shadow_identity/arrival_marker.rs`),
-which is what ends a chain that changes its name at every start;
-the marker names no tool,
-which is the shape every release from `0.1.5-alpha.3` to `0.1.5-alpha.27` wrote;
-and the count of a marker handed on through a program in between has reached eight,
-which stops this start whoever the marker was written for
-(the reason `TooManyHopsThroughAnotherProcess`,
-and the sentence about a marker left for another process below says what it ends).
-A marker that names another tool and counts fewer than eight starts
-is a script of the family that handed this shadow another name,
-as GNU's `/usr/bin/egrep` ends in `exec grep -E "$@"`,
-and this shadow then runs the real cargo of the name it runs as,
-writing the next count of the same chain.
+by what the file is and not by its path.
+The shared rule,
+the identity text,
+the marker and its stops,
+the stop line and the copies
+are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#never-starts-a-shadow).
+
 Every release from `0.1.5-alpha.28` on writes a marker that ends with two keyed fields,
 ` hop=<n> tool=<name>`,
 and the marker grows by one named field at a time:
 a later release may add one after these two,
 and this release still reads both by name
 (`a_field_a_later_release_appends_after_the_tool_name_still_names_this_tool`).
-The full description,
-the measurement and the cost are in `package/search-shadow/cli/README.md`,
+The measurement and the cost are in `package/search-shadow/cli/README.md`,
 section "Never starts a shadow",
 and the incident in `doc/troubleshooting/search-shadow-copies-start-each-other-without-end.md`.
 
@@ -1190,22 +1095,8 @@ A marker that names no tool is the one stop this release cannot classify.
 Every cargo-shadow from `0.1.5-alpha.3` to `0.1.5-alpha.27` wrote that shape for every start
 (`0.1.5-alpha.1` and `0.1.5-alpha.2` wrote no marker at all),
 so it may be a loop under this shadow's own name or a chain from an older shadow of another tool.
-The line names the shadow that started this one,
-and the repair for the second source is to update that shadow:
-a release that names the tool it looked up lets this chain run.
-The repair for the first source is the one the line's PATH advice gives.
+The line and the repair are in [the shared text](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-marker-and-its-stops).
 
-A marker left for another process is not an arrival:
-a real tool's own children inherit the one this shadow wrote,
-and they run.
-The count that marker holds survives that hand-off,
-and every start reads it whoever the marker was written for,
-so a chain that has made as many starts as one chain may stops even where the name never repeats.
-That is what ends a hand-off that runs this shadow as a child of its own:
-the marker names the process the start began,
-the shadow the program after it starts is a process past that one,
-the name the marker holds is not that shadow's to stop on,
-and the count is.
 Measured 2026-11-30T21:12:58-05:00 against the built shadow,
 in a scope with a process limit so a ring the rule does not end is cut short:
 a `cargo` script on `PATH` that ran this shadow as its child made the shadow start itself 62 times,
@@ -1222,16 +1113,6 @@ because a program in between handed it the marker written by monochromatic-cargo
 a shadow never starts a shadow,
 and this chain of starts has made as many shadow starts as one chain of starts may,
 and a program between its shadows handed the marker on."
-The count a real tool's own children inherit bounds them the same way:
-a chain of programs that keep handing the call on,
-whether by an `exec` or by a child start,
-reaches no ninth shadow,
-because every start writes the next number into the marker the next start reads
-(`mark_start` in `src/shadow_identity/arrival_marker.rs`,
-which counts the marker it inherited and writes that count plus one).
-A program between the shadows that clears the environment hands on no marker,
-and the shadow it starts begins a count of its own,
-so a chain that loses the marker that way is bounded again from that start.
 The quote is what `0.1.5-alpha.28` printed;
 the line has changed since,
 and a stop at the cap now names the tool the marker was written for as well as the name this shadow runs as,
@@ -1241,18 +1122,10 @@ that the count rides in `MONOCHROMATIC_SHADOW_STARTED_BY`,
 and what a chain a person meant to run does about it
 (`package/pnpm-shadow/cli/doc/the-stop-at-the-cap-names-the-tool-the-count-and-the-way-out.md`).
 
-The vetting of the chosen program (`vet` in `src/shadow_identity/vetted_program.rs`)
-is the one check every shadow crate of this repository makes,
-and its three copies are held byte for byte equal (`tests/shadow_identity_copies.rs`).
-It refuses a program that is a shadow while the file is open,
-and the shim's own start goes through that open file:
-a link named after the tool in a folder of that start,
-or the descriptor's own path where this machine gives no such folder
-("The name the started program shows").
-The running image is no case of its own:
-every program of this crate carries the shadow identity in its own file
-(`src/shadow_identity/identity_text.rs`),
-so a path a swap made name this program itself is refused as a shadow like any other.
+The vetting of the chosen program,
+the start through the open file
+and the running image
+are in [the shared text](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-start).
 The install step is this crate's own exception:
 its contained runner (`src/cargo_run.rs`) starts the real cargo by the path it was chosen under
 (`Vetted::spelled`),
@@ -1299,29 +1172,10 @@ and an HTTP 429 is retried after its `Retry-After`.
 
 ### A candidate whose identity cannot be read
 
-The identity check answers with a shadow's identity,
-or with nothing,
-and "nothing" covers two different files:
-one that carries no identity text,
-and one the check could not open.
-The second is no verdict on the file at all (issue 6767).
-`shadow_behind` opens the candidate to read the section that carries the identity
-(`src/shadow_identity/launcher_chain.rs`),
-a file of mode `0100` can be run and cannot be read,
-so that open fails and the check answers what it answers for a real tool.
-Its own TSDoc names that answer "cannot tell",
-and says the arrival marker is the backstop for what this check cannot see.
+The shared rules,
+including the unreadable-file sentence and the decision behind it,
+are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-candidate-whose-identity-cannot-be-read).
 
-The lookup skips a candidate only when the check names a shadow,
-so a candidate that came back "cannot tell" is not skipped:
-being the first of that name on `PATH`,
-it is chosen as the real cargo and started
-(`src/real_binary.rs`).
-The start reaches the same answer for the same reason:
-the file is opened `O_PATH`,
-a read of an `O_PATH` descriptor fails,
-and a program that cannot be read is started by the path it was found under
-(`src/shadow_identity/vetted_program.rs`).
 That program is a `cargo` again,
 and it is stopped by whichever of this crate's two messages the start it inherited asks for.
 A start by a `cargo-shadow`'s own lookup carries `CARGO_SHADOW_GUARD`,
@@ -1333,13 +1187,6 @@ Every other start,
 such as one by another crate's shadow or by a wrapper script that narrows `PATH`,
 carries only the shared marker,
 and the copy prints the one line every shadow of the family prints.
-That line says,
-in a sentence of its own,
-that the program's own file cannot be read by the account that ran it,
-that a search meeting a file it cannot read cannot see what that file is,
-and that this is one way to reach the stop,
-and it never says a search chose the copy,
-because a wrapper script reaches the same stop with no search having chosen anything (issue 6766).
 The stop is the backstop,
 never a verdict the lookup reached.
 
@@ -1373,23 +1220,13 @@ A person has four ways out of that stop:
   naming the real `cargo`,
   which is the long message's second fix and makes the lookup follow the record instead of reading the file.
 
-The pick here is the coordinating session's,
-with the owner's veto open:
-the decision record of 2026-12-01 says what a lookup chooses does not change in any of the four shadow tools
-(`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-the section "A lookup candidate whose identity cannot be read"),
-and the one way the owner may still choose instead,
-passing such a candidate over only when a readable real tool stands later,
-is in `doc/handover/questions-for-the-owner.md`.
-
 ## The list the shadow searches, and the entry that is not text
 
-The shadow reads `PATH` as operating-system text and splits it with the platform's own splitter
-(`std::env::split_paths`),
-so an entry whose bytes are not valid UTF-8 is an entry like any other:
-the value is never decoded,
-an entry that names no folder is passed over,
-and the rest of the list is still searched.
+The shared rules for `PATH` as operating-system text,
+the variable unset,
+and an empty entry
+are in [what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-list-the-search-reads).
+
 Measured 2026-12-01T09:01:30-05:00 against the build of this branch,
 started under its shadowed name by its full path,
 with a `PATH` whose first entry ends in byte `0xFF` and a stand-in real `cargo` in the entry behind it:
@@ -1408,26 +1245,18 @@ which is not the behaviour the shadow copies (measured the same minute,
 bash 5.3.20,
 coreutils 9.12).
 
-With `PATH` not set at all there is no list to search:
-the shadow prints one line saying so,
+With `PATH` not set at all the shadow prints one line saying so,
 names the variable,
 is explicit that it keeps no default path of its own,
 and ends `127`,
 the status `bash` and `env` give a program they cannot find
 (measured 2026-12-01T08:10:08-05:00:
 both answered `127` about a program no machine here has).
-A shell does not behave that way:
 `bash` and `env` fall back to a list of their own that still finds `/usr/bin/cargo`
 (measured 2026-12-01T08:10:08-05:00 with `env --ignore-environment --unset=PATH`).
 The catalog CLI and the install step say the same thing in their own sentences,
 which name what needed the real cargo.
 
-An entry that is empty is skipped on purpose,
-which is a deliberate difference from a shell.
-A shell and `execvp` read an empty entry as the folder the command stands in,
-so a plain file named `cargo` there would become the program that runs the cargo command;
-the shadow does not let the folder a command was pointed at choose that program either.
-The one case this loses is a real `cargo` reachable only through the empty entry.
 Measured 2026-12-01T08:10:08-05:00 in a folder holding an executable file named `cargo`,
 with `PATH=:/usr/bin`:
 `env` ran the file in the folder and ended with its status `7`,
@@ -1438,9 +1267,6 @@ which answered rustup's own line about a missing default toolchain
 
 When the list was read and holds no real `cargo`,
 the shadow prints `cargo-shadow: no real cargo found on PATH` and ends `127`.
-That sentence is true of every list the shadow can read,
-including one whose entries are not text,
-because such an entry is searched like any other (issue 6802).
 
 ## A start that did not happen
 
@@ -1458,19 +1284,14 @@ a folder on the way to it,
 a `noexec` mount,
 or a file another process holds open for writing.
 
-A start that did not happen prints three parts on standard error,
-each on its own line,
-in that order:
+A start that did not happen prints them on standard error
+(see [the shared text](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#a-refused-start)):
 
 - `cargo-shadow: <what the check found>`,
   `cargo-shadow: the check could not open <the program it was given>: <what the system answered>`,
-  or `cargo-shadow: could not start <the program the lookup chose>: <what the kernel found>`,
-  which names the program and what refused it;
-- `cargo-shadow: what to do: <the repair>`,
-  which names the way out of the state the first part describes;
-- `cargo-shadow: exit status: <what the number means>`,
-  which says that the command reports `126` rather than an exit status of cargo's own,
-  and that nothing of cargo ran.
+  or `cargo-shadow: could not start <the program the lookup chose>: <what the kernel found>`;
+- `cargo-shadow: what to do: <the repair>`;
+- `cargo-shadow: exit status: <what the number means>`.
 
 This page says what `cargo-shadow` prints,
 and nothing of what another shadow of this repository prints.
@@ -1478,8 +1299,6 @@ Each of the other two says its own parts in its own README:
 `package/pnpm-shadow/cli/README.md` and `package/search-shadow/cli/README.md`.
 A sentence about a sibling's output has no check behind it in this crate,
 so none is kept here.
-Where the kernel's words cannot say which file is missing,
-this crate keeps the kernel's cause and names the file in the repair.
 `126` is the shell's convention for a program that was found and could not be started,
 and every site of the shadow mode that reports a refused start returns it and prints that part,
 so a script that keys on a status reads a start that did not happen as one
@@ -1547,11 +1366,8 @@ and the arms are these:
   the first part is the system's own words,
   and freeing or repairing what they name is the way out.
 
-The kernel answers `No such file or directory` for a program that went,
-a script whose interpreter is not there and a program whose loader is not there,
-so the first part names the program file in all three and only the repair part says which of them it is
-(`src/refused_start.rs`,
-`the_what_to_do_when_the_kernel_found_nothing`).
+The repair arm for that answer,
+`the_what_to_do_when_the_kernel_found_nothing` in `src/refused_start.rs`.
 The check's answer is a value rather than a sentence
 (`src/shadow_identity/vetted_program.rs`,
 `VetRefusal`),
@@ -4570,10 +4386,8 @@ Words after `--` do not reach these two tasks.
 As of 7a3f027ca7 the crate's Rust was laid out by the formatter:
 that commit holds the formatter's output for 118 files and 646 hunks.
 The check exited 0 on it.
-The reformat was issue 6877's round,
-which changed no line by hand.
-What the check printed before it is kept,
-at `doc/planning/the-format-task-in-each-shadow-crate-and-what-its-check-prints.md`.
+The shared text describes the check and the reformat
+([what every shadow tool does the same way](../../../doc/misc/what-every-shadow-tool-does-the-same-way.md#the-rust-format-check)).
 
 Unit tests sit beside the modules as `*_tests.rs`,
 declared by the module they test:
