@@ -321,6 +321,7 @@ type AliasWorld = {
   readonly windowsNeverAnswers?: boolean;
   readonly windowsStartFails?: string;
   readonly windowsCorruptTransfer?: boolean;
+  readonly windowsRunCommitSetupFails?: boolean;
   readonly buildFailAt?: string;
   readonly bakeFailLines?: readonly string[];
   readonly toolsBakeFailAt?: string;
