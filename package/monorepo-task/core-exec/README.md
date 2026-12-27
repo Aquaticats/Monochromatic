@@ -3413,7 +3413,9 @@ a tool of `chromapm.lock.json` that the repository-tools action installs,
 a component of the locked Rust toolchain,
 an Ubuntu package,
 a Pants task run first,
-a container image pulled first a variable in the environment of the package's own tests
+the released forbidden-strings scanner installed,
+a container image pulled first,
+a variable in the environment of the package's own tests
 or Git LFS files fetched first.
 `ci-push-checks-package-tests-prepare-runner.ts` gives the leg what its packages need,
 and the test loop runs the tasks,
@@ -3425,6 +3427,13 @@ and a variable one package states reaches no other.
 The checkout holds a Git LFS file only as its pointer,
 so a package whose tests read one names the pattern that fetches it,
 or makes what it reads itself.
+A leg whose packages name the scanner need gets the release installed before its tests start,
+through `forbidden-strings-cli-install.ts` with `GH_TOKEN` on that step alone,
+and the scan tests then take the installed scanner from `PATH`.
+A leg without such a package installs nothing.
+When the release cannot be downloaded,
+the install step fails and names the download,
+so the leg ends red before any test starts.
 
 A package whose tests fail without what they need is given it,
 and no variable that says an absence is known is set for what a hosted runner can have.
