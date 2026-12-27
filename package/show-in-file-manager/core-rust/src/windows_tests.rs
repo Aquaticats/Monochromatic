@@ -261,9 +261,7 @@ fn location_folder_path(browser: &IWebBrowser2) -> Option<String> {
         Err(_) => return None,
     };
     let text: String = url.display().to_string();
-    let Some(rest): Option<&str> = text.strip_prefix("file:///") else {
-        return None;
-    };
+    let rest: &str = text.strip_prefix("file:///")?;
     return Some(rest.replace('/', "\\"));
 }
 
@@ -364,9 +362,9 @@ fn close_fixture_windows(
     for folder in folders {
         expected.push(folder.display().to_string());
     }
-    let windows: Vec<ExplorerWindow> = explorer_windows(shell);
+    let fixture_windows: Vec<ExplorerWindow> = explorer_windows(shell);
     let mut handles: Vec<isize> = Vec::new();
-    for window in &windows {
+    for window in &fixture_windows {
         let Some(window_folder): Option<&str> = window.folder.as_deref() else {
             continue;
         };
@@ -410,8 +408,8 @@ fn close_fixture_windows(
     }
     let what: String = "Explorer to close the fixture windows".to_string();
     let _closed: () = wait_for(&what, || {
-        let windows: Vec<ExplorerWindow> = explorer_windows(shell);
-        for window in &windows {
+        let listed_windows: Vec<ExplorerWindow> = explorer_windows(shell);
+        for window in &listed_windows {
             let Some(window_folder): Option<&str> = window.folder.as_deref() else {
                 continue;
             };
@@ -441,8 +439,8 @@ fn wait_for_selected_window(
     let file_text: String = file.display().to_string();
     let what: String = format!("Explorer to select {file_text}");
     let selected: Vec<String> = wait_for(&what, || {
-        let windows: Vec<ExplorerWindow> = explorer_windows(shell);
-        for window in &windows {
+        let listed_windows: Vec<ExplorerWindow> = explorer_windows(shell);
+        for window in &listed_windows {
             let Some(window_folder): Option<&str> = window.folder.as_deref() else {
                 continue;
             };
@@ -471,8 +469,8 @@ fn wait_for_folder_window(
     let folder_text: String = folder.display().to_string();
     let what: String = format!("Explorer to show {folder_text}");
     let _shown: () = wait_for(&what, || {
-        let windows: Vec<ExplorerWindow> = explorer_windows(shell);
-        for window in &windows {
+        let listed_windows: Vec<ExplorerWindow> = explorer_windows(shell);
+        for window in &listed_windows {
             let Some(window_folder): Option<&str> = window.folder.as_deref() else {
                 continue;
             };
@@ -492,7 +490,7 @@ fn wait_for_folder_window(
 fn show_and_wait_selected(
     shell: &IShellWindows,
     file: &Path,
-) -> Answer {
+) {
     let (sender, receiver) = mpsc::channel::<Answer>();
     show_in_file_manager(file, None, move |answer: Answer| {
         let _ = sender.send(answer);
@@ -502,7 +500,7 @@ fn show_and_wait_selected(
     assert_eq!(answer, Ok(Shown::Selected), "answer for {}", file.display());
     let parent: &Path = file.parent().expect("a fixture file has a parent folder");
     wait_for_selected_window(shell, parent, file);
-    return answer;
+    return;
 }
 
 /// What:
@@ -571,11 +569,11 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
     }
     for name in &chosen {
         let file: PathBuf = folder.join(name);
-        let _answer: Answer = show_and_wait_selected(&shell, &file);
+        show_and_wait_selected(&shell, &file);
         close_fixture_windows(&shell, &folders);
     }
     let middle_file: PathBuf = folder.join(&names[MIDDLE_FILE_INDEX]);
-    let _answer: Answer = show_and_wait_selected(&shell, &middle_file);
+    show_and_wait_selected(&shell, &middle_file);
     take_screenshot("without-another-folder.png");
     close_fixture_windows(&shell, &folders);
     let missing: PathBuf = folder.join("missing file, = 日本語.mp3");
@@ -593,13 +591,13 @@ fn selects_the_chosen_files_and_opens_the_folder_where_the_shell_refuses() {
         "fallback answer for a missing file"
     );
     for name in &chosen {
-        let _other_answer: Answer = show_and_wait_selected(&shell, &other_file);
+        show_and_wait_selected(&shell, &other_file);
         let file: PathBuf = folder.join(name);
-        let _answer: Answer = show_and_wait_selected(&shell, &file);
+        show_and_wait_selected(&shell, &file);
         close_fixture_windows(&shell, &folders);
     }
-    let _other_answer: Answer = show_and_wait_selected(&shell, &other_file);
-    let _answer: Answer = show_and_wait_selected(&shell, &middle_file);
+    show_and_wait_selected(&shell, &other_file);
+    show_and_wait_selected(&shell, &middle_file);
     take_screenshot("with-another-folder.png");
     close_fixture_windows(&shell, &folders);
     drop(com);
