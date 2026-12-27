@@ -230,7 +230,6 @@ export async function readRepositoryReleaseFiles({
        */
       const lockDirectories = [...lockfiles.entries()]
         .filter(function isOtherDirectory(entry: ReleaseFileTextEntry) {
-          return false;
           return (posix.dirname(entry[0]) !== crateDirectory)
             && lockNamesCrateAsPath({
               text: entry[1],
