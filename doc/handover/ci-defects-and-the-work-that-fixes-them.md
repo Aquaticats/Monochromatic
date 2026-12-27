@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-26T18:37:51-05:00.
+as of 2026-12-26T22:47:10-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -100,6 +100,22 @@ Being worked on:
     Since 2026-12-26T14:03:12-05:00 the closure rule checks six package families at once:
     10 minutes over all packages where it took 14
     (runs 51983480556 and 51970761269).
+  - The plan expected too little from Clippy in a part run,
+    so it stayed on GitHub in the two longest runs of the evening of 2026-12-26:
+    1,487 and 1,669 seconds for 26 and 22 crates
+    (runs 52046965297 and 52038703240).
+    The listed times come from runs over every crate,
+    where an earlier crate has compiled what a later one shares.
+    Since that evening the plan counts them twice,
+    and the same 26 crates took 288 seconds on Namespace
+    (run 52050844474).
+    The closure rule built its library again for every family of packages,
+    about 33 seconds each,
+    also where a machine checks one family at a time;
+    there all families share one folder now,
+    and the same crates took 848 seconds where they had taken 1,447.
+    A new package has no listed time until a night has run,
+    and `package/system-monitor/app` alone took 333 seconds where the plan expected 20.
   - The Rust tests take one machine there too since 2026-12-26T14:03:12-05:00,
     six crates at once,
     the longest first.
@@ -133,9 +149,14 @@ Being worked on:
     the Android crate and eleven packages
     (a84bb32c485),
     so such a red there is a finding from now on;
-    `cargo-shadow/cli` is under way with the Git tool's session,
+    in `cargo-shadow/cli` the Git tool's session did the same
+    (7a3a5676c97)
+    and still looks for the cause of a red of its test with a namespaced Cargo
+    (run 52042551878),
     and `starting-and-watching-programs` waits for a run that meets it
     (issue 7329).
+    The tests of `before-enter/cli` wait for the shell's own mark since 2026-12-26T22:18-05:00,
+    where a quarter second of silence had counted as done.
     Mended before that:
     a speed comparison that one misread turn decided
     (run 51993448963 has the mended one),
@@ -245,11 +266,15 @@ Being worked on:
     Since 2026-12-26 the guard inspections start again on every computer,
     with a graphics card or without,
     and `inspect.theme-guards` ran whole;
-    but 64 of their cases name a line the source no longer has,
-    so those safeguards are watched by nobody.
-    `test/ide-app-each-guard-case-still-finds-its-line-and-its-test` checks that on every push,
-    `fix/ide-app-the-annotation-guard-cases-find-their-safeguards-again` mends the first 23,
-    and those of the source view (28) and of the language server (11) come after.
+    but 64 of their cases named a line the source no longer had,
+    so those safeguards were watched by nobody.
+    The 23 of the annotations are mended on `main`,
+    and every one of those safeguards was still there.
+    `test/ide-app-each-guard-case-still-finds-its-line-and-its-test` keeps the list of the others on every push,
+    and three branches mend them:
+    `fix/ide-app-the-view-guard-cases-find-their-safeguards-again`,
+    `fix/ide-app-the-tile-guard-cases-find-their-safeguards-again`
+    and `fix/ide-app-the-language-guard-cases-find-their-safeguards-again`.
 - **A whole run over every package took 36 minutes**
   (run 51981811494),
   up to 13 of them waiting for one of GitHub's 20 machines.
@@ -274,12 +299,19 @@ Being worked on:
   which changed nothing by itself:
   the longest leg took 636 seconds where it had taken 640
   (runs 52035899599 and 52022474361),
-  because core-exec alone takes 547,
-  214 of them compiling two Rust programs
-  (`perf/monorepo-task-core-exec-its-own-tests-compile-no-rust-program`),
+  because core-exec alone took 547,
+  214 of them compiling two Rust programs,
   and `music-player/design` 197 for 95 seconds of work,
-  because Pants starts once for each small task
-  (`perf/monorepo-task-core-exec-a-packages-small-tasks-run-in-one-pants-call`).
+  because Pants started once for each small task.
+  Since 2026-12-26T22:15-05:00 a package's small tasks share one start of Pants:
+  the design package takes 96 seconds
+  (run 52047707721).
+  Since 2026-12-26T22:43-05:00 the tests of core-exec compile the notification library no more;
+  the scanner goes with
+  `perf/monorepo-task-core-exec-the-scans-tests-use-the-released-scanner`,
+  whose tests then run the released one as the check does.
+  A run with neither took 232 seconds for the package
+  (run 52047406210).
   In a run over everything come after the Android checks the TypeScript tests,
   whose legs took 9 to 12 minutes in run 52014726012 with the times renewed that day,
   where they had taken 7 to 14 in run 52008228071.
