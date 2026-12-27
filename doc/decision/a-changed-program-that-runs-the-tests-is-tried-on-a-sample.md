@@ -75,6 +75,6 @@ So what a check goes over is decided by it and is no question for the owner:
   affects everything it judges,
   so the check goes over all of that.
 
-**Written by Claude**:
+Written by Claude:
 the second point is what the owner's answer on the TypeScript tests says of the other checks once the rule decides,
 and the third is its limit.

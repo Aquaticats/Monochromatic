@@ -10,8 +10,7 @@ Until that day this page was `doc/decision/a-product-release-takes-a-commit-the-
 That a release publishes only after its suites passed is the owner's:
 
 - For the music player,
-  "The required checks must stop publication in that run"
-  ([the player's release decision](music-player-releases.md)).
+  "The required checks must stop publication in that run" ([the player's release decision](music-player-releases.md)).
 - For the IDE,
   the answer of 2026-12-25 at about 04:12
   ([tests before publishing](ide-releases.md#tests-before-publishing)).
@@ -62,8 +61,7 @@ and the upload of `target/window-test-evidence/` when a test failed.
 The action saves no cache and writes no record step.
 The caller checks the repository out.
 
-`package/monorepo-task/core-exec/src/product-release-products.data.ts`
-names each product's crate folders,
+`package/monorepo-task/core-exec/src/product-release-products.data.ts` names each product's crate folders,
 and `src/product-release-tested-crates.ts` holds the selection and its refusals:
 a crate whose tests another check has refuses the release,
 and so does a product for which the Rust tests check tests no crate.
@@ -180,16 +178,16 @@ So it would have refused most releases of the player for no fault of theirs.
 
 The design options weighed then were:
 
-- **A.**
+- A.
   A push that raises a product's version gets a concurrency group of its own.
   Its run is never replaced.
   It goes against the owner's answer of 2026-12-18 that `main` has one whole run at a time and one waiting
   ([push runs on main finish](../planning/push-runs-on-main-finish.md)).
-- **B.**
+- B.
   The release runs the suites itself in jobs of its own.
   Push checks stay as they are,
   and each release workflow carries copies of the runner setup of two checks.
-- **C.**
+- C.
   A release takes the newest commit a push run passed.
   Cheapest in machine time,
   and it can ship what the changelog of the version does not name,
@@ -231,8 +229,7 @@ as history:
   took 20 minutes of tests and released 8 minutes later than its builds alone would have allowed;
   music player
   ([run 51800341627](https://github.com/Aquaticats/Monochromatic/actions/runs/51800341627),
-  with planted failures in a Rust crate and the Android app)
-  refused after 21 minutes,
+  with planted failures in a Rust crate and the Android app) refused after 21 minutes,
   naming the crate and its test.
 
 A second Claude,
@@ -281,8 +278,7 @@ so a release waits for the slower of its builds and its tests.
   The old proof job took 29 minutes at worst,
   5 minutes longer than its builds alone.
   With all three on Namespace machines,
-  in dry run
-  [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646) (2026-12-26),
+  in dry run [52005098646](https://github.com/Aquaticats/Monochromatic/actions/runs/52005098646) (2026-12-26),
   the `tests` job took 11 min 23 s,
   the x64 build 7 min 44 s and the arm64 build 19 min 40 s;
   the whole run took 21 min 42 s against 38 min 34 s in trial run 51938422124,

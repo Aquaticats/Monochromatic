@@ -16,7 +16,7 @@ moved verbatim on 2026-11-23:
 The machine:
 
 - OpenSnitch's reject rules for freshly built programs:
-  **"You remove the piled-up rules and you add regex allow rules so we'd never have to worry about it again."**
+  "You remove the piled-up rules and you add regex allow rules so we'd never have to worry about it again."
   The session reads the rule files first and asks the scope of the allow rules before changing the firewall.
 
 Rounds twelve to fourteen,
@@ -28,26 +28,26 @@ written here at 2026-11-15T19:56:30-05:00:
 - The IDE and a blank at the end of a wrapped row:
   **"Adopt the CSS rule (Recommended)"**.
 - Container images held only by exited containers:
-  **"Yes,
-  after 24h."**
+  "Yes,
+  after 24h."
   (the option offered a week).
 - The order of work:
   **"Pass 55 now,
   then the remaining questions (Recommended)"**.
 - The firewall's allow rules,
   asked by folder:
-  **"No no no. It should be regex allow rules matching specific programs.
+  "No no no. It should be regex allow rules matching specific programs.
   Allowlisting a whole worktree is never good.
-  Like for example how I allowlisted codex."**
+  Like for example how I allowlisted codex."
   Asked again by program,
   ticked:
   **"This repository's five tools as built"**,
   **"Tool managers in agents' throwaway homes"**,
   and typed:
-  **"You're still proposing allowlist too much on the launchers.
+  "You're still proposing allowlist too much on the launchers.
   What happened to "allowlist per program"?
   For example,
-  tokei doesn't need network."**
+  tokei doesn't need network."
   So:
   one regex per program,
   the program's name at the end of the pattern,
@@ -79,9 +79,9 @@ moved verbatim on 2026-11-23:
   **"The two tokio choices stand"**;
   and for the linter,
   typed:
-  **"No,
+  "No,
   we need to follow oxlint's --fix.
-  Oxlint isn't whitespace-only by default."**
+  Oxlint isn't whitespace-only by default."
   So `monochromatic-lint --fix` follows oxlint's `--fix` and the whitespace-only default is reversed.
   That option also carried the blockquote continuation,
   which the answer does not speak to;
@@ -119,7 +119,7 @@ From lines 45973 to 45973 of the old handover
 moved verbatim on 2026-11-23:
 
 - `hall-monitor/daemon` and its lint rule:
-  **"Move hall-monitor to package-paused altogether."**
+  "Move hall-monitor to package-paused altogether."
 ## Carried from the questions file on 2026-11-30: the line breaks of `doc/research`, `doc/handover` and `doc/runbook`
 
 The heading `The `doc/research`, `doc/handover` and `doc/runbook` records' line breaks, cleared form only`

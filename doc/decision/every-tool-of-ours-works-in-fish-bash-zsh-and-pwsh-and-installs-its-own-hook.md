@@ -18,8 +18,7 @@ in this order:
   pwsh.
   If some can't,
   make them."
-- "By pwsh I mean only powershell 7+"
-  and "By others I mean only current stable+"
+- "By pwsh I mean only powershell 7+" and "By others I mean only current stable+"
 - "Sorry,
   "current stable" tracks the latest day as "current"."
 

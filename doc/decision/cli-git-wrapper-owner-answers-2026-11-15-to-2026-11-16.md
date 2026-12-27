@@ -18,7 +18,7 @@ moved verbatim on 2026-11-23:
 Two questions,
 each with its author's measurements beside it.
 
-- **The add whose relink request no commit service took**:
+- The add whose relink request no commit service took:
   "Relink in the add (Recommended)".
   The add runs the relink itself before it returns,
   as the wake branch builds it at `a2f64e8f36`,
@@ -140,9 +140,9 @@ The wrapper:
   **"Test failures may quote the service"**,
   **"FETCH_HEAD protects a worktree"**.
 - Compilers:
-  **"Everything nightly.
+  "Everything nightly.
   This doesn't break "pacman for everything it has" if you're implying pacman doesn't have nightly.
-  And the lock's nightly is always the latest nightly anyway."**
+  And the lock's nightly is always the latest nightly anyway."
   Host tasks,
   the container gate and the release workflow all build with the lock's nightly.
 - A binary test's fixture root:
@@ -204,9 +204,9 @@ From lines 46291 to 46291 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **Adopted by a rule,
+- Adopted by a rule,
   open to the owner's veto:
-  on a stalled look at the runtime directory the answer is "not proven".**
+  on a stalled look at the runtime directory the answer is "not proven".
   The review measured the pair issue 6293's author had put as a question:
   "not proven" writes four small files into the account's state directory and loses nothing (the retry plan survived a logout and was retried);
   "another session" loses the retry plan at logout and the next command still says the service will retry.
@@ -257,7 +257,7 @@ a stop only where going on beside the record could lose or mix a person's work,
 since commits should never fail.
 A `git status` that exits 2 over a record it only reads is the case the author is told to look at first;
 a case it cannot settle keeps the stop and is named as open.
-**That reading is this session's and is open to the owner's veto.**
+That reading is this session's and is open to the owner's veto.
 
 From lines 46430 to 46430 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
@@ -285,10 +285,10 @@ From lines 46492 to 46492 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-**The copy-owner author's fourth run,
+The copy-owner author's fourth run,
 whole at `eaacf58e50` (branch `fix/git-policy-cli-copy-owner-and-transaction-owner-spelled-another-way-are-never-taken-for-gone`;
 changed modules 1,609 of 1,609,
-binary controls 48 of 48):**
+binary controls 48 of 48):
 by the owner's "Per command",
 a young record no longer stops `worktree add` (both adds exit 0,
 where the younger exited 2);
@@ -304,10 +304,10 @@ From lines 46509 to 46509 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **A record whose holder can be shown neither alive nor gone:
+- A record whose holder can be shown neither alive nor gone:
   "A:
   stays,
-  command says how (Recommended)".**
+  command says how (Recommended)".
   The record stays;
   within the patience nothing is said;
   past it the command stops or prints words naming the record,
@@ -320,9 +320,9 @@ From lines 46510 to 46510 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **A finished worktree the automatic removal kept:
+- A finished worktree the automatic removal kept:
   "Record it,
-  retry later (Recommended)".**
+  retry later (Recommended)".
   A kept worktree is written to a record,
   each later sweep tries it again with the same checks,
   and it is named again each time it is kept.
@@ -332,9 +332,9 @@ From lines 46511 to 46511 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The commit a run made into `main` by mistake (`293de6dae5`):
+- The commit a run made into `main` by mistake (`293de6dae5`):
   "Leave it,
-  review it (Recommended)".**
+  review it (Recommended)".
   `main` is not rewound and the commit is not reverted;
   its two files get a Sonnet review as they stand.
 
@@ -342,8 +342,8 @@ From lines 46512 to 46513 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **A merge on a branch with no upstream:
-  "Push it to origin".**
+- A merge on a branch with no upstream:
+  "Push it to origin".
   Chosen against this session's recommendation (decline and say so).
   The recorded condition of 2026-11-02 is amended:
   such a merge,
@@ -405,7 +405,7 @@ From lines 46611 to 46621 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **The folder of copies that earlier releases saved aside from a forced clean**
+- The folder of copies that earlier releases saved aside from a forced clean
   (`<common git dir>/monochromatic-git-policy-cli/discarded/`):
   "Sweep on another trigger".
   The sweep that removes copies past their retention keeps running,
@@ -428,7 +428,7 @@ Three more questions through the question tool,
 answered between 10:57:32 and 10:59.
 Two of them reverse what the coordinating session had adopted meanwhile and what the landed removal's branch builds at `5ca2149aea`.
 
-- **A shell alias and the guard on a worktree's removal**:
+- A shell alias and the guard on a worktree's removal:
   "Forward them unguarded".
   Every `!` alias is passed to real Git as it is;
   all aliases keep working with no opt-out;
@@ -440,7 +440,7 @@ From lines 46674 to 46683 of the old handover
 (`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
 moved verbatim on 2026-11-23:
 
-- **An ignored folder that is itself a repository with commits of its own**:
+- An ignored folder that is itself a repository with commits of its own:
   "Delete as ignored".
   The decision of 2026-11-12
   ("Delete ignored,
@@ -465,7 +465,7 @@ about the guard on discarding commands
 `restore`),
 whose author had ended at 11:00:13 with `2f3e2785ed`.
 
-- **A shell alias in the discarding guard**:
+- A shell alias in the discarding guard:
   "Same answer:
   forward (Recommended)".
   This guard also passes every `!` alias to real Git as it is,
@@ -476,7 +476,7 @@ whose author had ended at 11:00:13 with `2f3e2785ed`.
   and this answer stands for every other shell alias
   (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
   section "A plain `!git` alias stays judged").
-- **A forced `git clean` that would delete a nested repository**:
+- A forced `git clean` that would delete a nested repository:
   "Delete and log (Recommended)".
   The clean deletes it as real Git does and the wrapper logs the command and what went;
   no saved copy.

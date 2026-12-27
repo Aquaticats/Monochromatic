@@ -80,8 +80,7 @@ whose section "Open questions" the owner answered that day:
   (live listings,
   the DNS cache,
   generated provider facts,
-  font build timestamps)
-  are compared with the changing fields masked.
+  font build timestamps) are compared with the changing fields masked.
   The owner chose "Compare with fields masked",
   against the recommendation to pin them with fixtures and a fixed date;
   what it gives up is that a real difference inside a masked field goes unseen.
@@ -92,8 +91,7 @@ whose section "Open questions" the owner answered that day:
   (decision records,
   audits,
   dated handovers,
-  troubleshooting pages)
-  and the paused package that names `task-run` keep their wording;
+  troubleshooting pages) and the paused package that names `task-run` keep their wording;
   the check that `task-run` is gone reads only live files.
   The owner chose "Keep history as written".
 
@@ -263,8 +261,7 @@ adopted by the coordinating session from the repository's own practice,
 with the owner's veto open.
 The pilot's generator writes 258 `BUILD` files
 (12.7 MB of text,
-336 KiB packed in Git)
-in about 0.7 seconds
+336 KiB packed in Git) in about 0.7 seconds
 ([pilot](../planning/task-slice-pants-pilot.md),
 "The generator package").
 The repository already commits the files it generates,
