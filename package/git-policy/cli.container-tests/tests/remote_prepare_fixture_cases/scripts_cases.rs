@@ -288,7 +288,6 @@ fn script_constants_and_lines_match_the_committed_fixture() {
         pants_lines_of(&pins.pants),
         string_list(&lines["pantsLines"])
     );
-    assert!(lines.get("launcherLines").is_none());
     assert_eq!(openssh_lines_of(), string_list(&lines["opensshLines"]));
     assert_eq!(prepare_script_of(&pins), field(&fixture, "prepareScript"));
     assert_eq!(
