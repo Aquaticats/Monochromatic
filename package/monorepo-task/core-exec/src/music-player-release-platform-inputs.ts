@@ -9,6 +9,7 @@
  The Rust path dependencies shared by every player binary.
  */
 const PLAYER_LIBRARIES = [
+  'package/audio-file-facts/core-rust/',
   'package/file-read-ahead/core-rust/',
   'package/music-player/paired-text/',
   'package/music-player/search-core/',

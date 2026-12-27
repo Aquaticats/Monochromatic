@@ -12,6 +12,12 @@
 package dev.monochromatic.musicplayer.core
 
 import dev.monochromatic.musicplayer.LoadFailure
+import dev.monochromatic.musicplayer.facts.AudioFileFactsHandle
+import dev.monochromatic.musicplayer.facts.FactGroup
+import dev.monochromatic.musicplayer.facts.KnownByTheApp
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // What:     `internal const val TRASH_ERROR_ID: String` is the id of the single error message of the track actions.
@@ -289,83 +295,268 @@ fun trackLoadFailureMessage(
     actionLabel = null,
 )
 
-// What:     `private const val BYTES_PER_UNIT: Double = 1024.0` is the step between the sizes the dialog names.
-// Why:      The desktop's File details uses the same step, so both apps print one size the same way.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const BYTES_PER_UNIT = 1024;
-// ```
-/** Bytes in a kilobyte, megabyte or gigabyte of the printed size. */
-private const val BYTES_PER_UNIT: Double = 1024.0
+/**
+ * What: One finished row of File details, as the shared audio-file-facts package orders it.
+ * Why: The dialog draws labels, values and long texts according to this shape without knowing tag names.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type FileFactRow = { label: string; value: string; standsBelowItsLabel: boolean };
+ * ```
+ */
+internal data class FileFactRow(
+    /** Label of the cell, or above the value when the value is a long text. */
+    val label: String,
+    /** What the file or the app says for this label. */
+    val value: String,
+    /** Whether the value stands below its label over the whole width, as comments and lyrics do. */
+    val standsBelowItsLabel: Boolean,
+)
 
-// What:     `fun humanFileSize(bytes: Long): String` writes a byte count as `1.5 MB`.
-// Why:      File details names the size in the unit a person reads at a glance; the format (one decimal, KB, MB or GB)
-//           is the desktop's `human_size`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function humanFileSize(bytes: number): string {
-//   if (bytes >= 1024 ** 3) return (bytes / 1024 ** 3).toFixed(1) + " GB";
-//   if (bytes >= 1024 ** 2) return (bytes / 1024 ** 2).toFixed(1) + " MB";
-//   return (bytes / 1024).toFixed(1) + " KB";
-// }
-// ```
-/** Returns the size as one decimal and the largest unit of KB, MB or GB that keeps it at one or more. */
-fun humanFileSize(bytes: Long): String {
-    /** The size as a fraction so the division below keeps its decimals. */
-    val value: Double = bytes.toDouble()
-    return when {
-        value >= BYTES_PER_UNIT * BYTES_PER_UNIT * BYTES_PER_UNIT ->
-            String.format(Locale.ROOT, "%.1f GB", value / (BYTES_PER_UNIT * BYTES_PER_UNIT * BYTES_PER_UNIT))
-        value >= BYTES_PER_UNIT * BYTES_PER_UNIT ->
-            String.format(Locale.ROOT, "%.1f MB", value / (BYTES_PER_UNIT * BYTES_PER_UNIT))
-        else -> String.format(Locale.ROOT, "%.1f KB", value / BYTES_PER_UNIT)
+/**
+ * What: One group of File details rows with its quiet heading; an empty heading is the recording's own rows.
+ * Why: The dialog shows the group heading only when the file or the app has one.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type FileFactGroup = { heading: string; rows: FileFactRow[] };
+ * ```
+ */
+internal data class FileFactGroup(
+    /** Heading of the group, empty for the rows directly under the file name. */
+    val heading: String,
+    /** Rows of the group in the order the shared package gives them. */
+    val rows: List<FileFactRow>,
+)
+
+/**
+ * What: App-known facts read for one open File details dialog, holding the UniFFI facts object until closed.
+ * Why: The file is read once by the shared reader; the dialog asks again for rows when a level arrives, and closes
+ * the object in every case.
+ */
+internal class TrackFileInfo(
+    facts: AudioFileFactsHandle? = null,
+    /** File size in bytes the app knows, or null when the provider gave none. */
+    val sizeBytes: Long? = null,
+    /** Modification time in milliseconds the app knows, or null when unknown. */
+    val modifiedMillis: Long? = null,
+) {
+    /** The facts object this object owns; null before a read and after [close]. */
+    private var facts: AudioFileFactsHandle? = facts
+
+    /** Whether this object still owns a facts handle. */
+    @Synchronized
+    fun hasFacts(): Boolean = facts != null
+
+    /**
+     * What: Returns the finished groups from the owned handle, or null when the dialog has no handle or closed it.
+     * Why: Only this object touches the handle, so a call after close returns no rows instead of reading freed memory.
+     */
+    @Synchronized
+    fun orderedGroups(known: KnownByTheApp): List<FactGroup>? {
+        /** The handle while this object still owns it, or null after [close]. */
+        val handle: AudioFileFactsHandle = facts ?: return null
+        return handle.orderedGroups(known)
+    }
+
+    /**
+     * What: Takes the handle out and releases it once; a second close does nothing.
+     * Why: The handle is never used after release, and calls are synchronized so a row read cannot overlap a close.
+     */
+    @Synchronized
+    fun close() {
+        /** The handle owned at this moment, taken out before it is closed. */
+        val handle: AudioFileFactsHandle? = facts
+        facts = null
+        handle?.close()
     }
 }
 
 /**
- * What: File facts returned by a single request, with each unavailable value left null.
- * Why: A provider can return a byte count even when Android cannot read the audio header.
+ * What: The exact words File details shows while a true peak was never measured.
+ * Why: The Sound rows use finished words; the track menu keeps its own lower-case wording.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * type TrackFileInfo = { sizeBytes?: number, durationSec?: number, sampleRate?: number, channels?: number };
+ * const FILE_DETAILS_NOT_MEASURED_TEXT = "Not measured yet";
  * ```
  */
-internal data class TrackFileInfo(
-    /** Use Long so large files keep their full byte count. */
-    val sizeBytes: Long?,
-    /** Header duration in the same fractional seconds as TrackMeasure. */
-    val durationSec: Double? = null,
-    /** Samples per channel per second, in Hz. */
-    val sampleRate: Int? = null,
-    /** Original channel count before playback mixing. */
-    val channels: Int? = null,
-)
+internal const val FILE_DETAILS_NOT_MEASURED_TEXT: String = "Not measured yet"
+
+/** True peak row text for File details: the measured peak with its estimate marker, or "Not measured yet". */
+internal fun fileDetailsTruePeakText(measure: TrackMeasure?): String {
+    if (measure?.peakDbtp == null) {
+        return FILE_DETAILS_NOT_MEASURED_TEXT
+    }
+    return measureDetailsValue(measure)
+}
 
 /**
- * What: Build the popup's label and value pairs in reading order.
- * Why: A pending request looks different from a completed read with unavailable fields.
+ * What: Formats one instant in the person's own time zone as `17 Mar 2024, 14:05` in English.
+ * Why: Dates in File details are local and unambiguous, and the month stays in English like every other word.
  *
  * In TS you'd write (pseudocode):
  * ```ts
- * const facts = (info, measure) => [["File size", formatSize(info)], ["Duration", formatTime(measure, info)], ...];
+ * function fileDateText(millis: number, zone: string): string { /* d MMM yyyy, HH:mm, Locale.ENGLISH */ }
  * ```
  */
-internal fun fileDetailRows(info: TrackFileInfo?, measure: TrackMeasure?): List<Pair<String, String>> {
-    /** Placeholder for facts that are pending or absent from a completed result. */
-    val missing: String = if (info == null) "Reading…" else "Unknown"
-    /** Measured length, falling back to the container duration while analysis runs. */
-    val duration: Double? = measure?.durationSec ?: info?.durationSec
-    // Keep the established file units and distinguish sampled peaks from exact measurements.
-    return listOf(
-        "File size" to (info?.sizeBytes?.let(::humanFileSize) ?: missing),
-        "Duration" to (duration?.let(::durationText) ?: missing),
-        "Sample rate" to (info?.sampleRate?.let { rate -> "$rate Hz" } ?: missing),
-        "Channels" to (info?.channels?.toString() ?: missing),
-        "True peak" to measureDetailsValue(measure),
+internal fun fileDateText(
+    epochMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault(),
+): String {
+    /** Formatter with a day-first date, the English abbreviated month and a 24-hour clock. */
+    val formatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Locale.ENGLISH)
+    return formatter.format(Instant.ofEpochMilli(epochMillis).atZone(zone))
+}
+
+/**
+ * What: Ask the shared audio-file-facts UniFFI object for the finished D188 groups of one inspected file.
+ * Why: The package orders every tag and sound fact; the app adds size, dates, duration, true peak and playback level.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const rows = (info: TrackFileInfo | null, measure: TrackMeasure | null): FileFactGroup[] =>
+ *   info?.facts?.orderedGroups(knownByTheApp(info, measure)).map(toGroup) ?? [];
+ * ```
+ */
+internal fun fileDetailRows(
+    info: TrackFileInfo?,
+    measure: TrackMeasure?,
+    zone: ZoneId = ZoneId.systemDefault(),
+): List<FileFactGroup> {
+    if (info == null) {
+        return emptyList()
+    }
+    /** Modification date formatted in the person's zone. */
+    val modifiedText: String? = info.modifiedMillis?.let { millis -> fileDateText(millis, zone) }
+    /** Values Android knows for the ordered rows; Created stays absent where Android does not know it. */
+    val known = KnownByTheApp(
+        sizeBytes = info.sizeBytes?.toULong(),
+        modified = modifiedText,
+        created = null,
+        durationSecs = measure?.durationSec,
+        truePeak = fileDetailsTruePeakText(measure),
+        playbackLevel = playbackLevelText(measure),
     )
+    /** Groups from the owned handle, or empty when the dialog already closed its handle. */
+    val sharedGroups: List<FactGroup> = info.orderedGroups(known) ?: return emptyList()
+    /** Groups converted one by one into the app's own row shape. */
+    val groups: MutableList<FileFactGroup> = mutableListOf()
+    for (group in sharedGroups) {
+        /** Rows of this group converted into the app's row shape. */
+        val rows: MutableList<FileFactRow> = mutableListOf()
+        for (row in group.rows) {
+            rows.add(
+                FileFactRow(
+                    label = row.label,
+                    value = row.value,
+                    standsBelowItsLabel = row.standsBelowItsLabel,
+                ),
+            )
+        }
+        groups.add(FileFactGroup(heading = group.heading, rows = rows))
+    }
+    return groups
+}
+
+/** Longest line one visible row lays out before the next chunk is its own row. */
+internal const val LONG_TEXT_ROW_CHARS: Int = 2_000
+
+/**
+ * What: Cuts one long text at every line break into rows, and a longer line at the last space before
+ * [LONG_TEXT_ROW_CHARS], or inside a word only when that piece has no space.
+ * Why: One Text of 256 KiB lays out in one go on the main thread; each visible row stays one short line or a bounded
+ * piece, an ordinary paragraph never reaches 2,000 characters, and words break only when unavoidable.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * function longTextChunks(text: string, maxChars = 2000): string[] { /* one row per line and per 2000-char piece */ }
+ * ```
+ */
+internal fun longTextChunks(
+    text: String,
+    maxChars: Int = LONG_TEXT_ROW_CHARS,
+): List<String> {
+    require(maxChars > 0) { "Chunk size must be positive, was $maxChars." }
+    if (text.isEmpty()) {
+        return listOf(text)
+    }
+    /** Pieces cut from the text in order, one per line and per bounded piece of a longer line. */
+    val chunks: MutableList<String> = mutableListOf()
+    /** Start of the line being cut. */
+    var lineStart: Int = 0
+    while (lineStart < text.length) {
+        /** Next line break at or after the line start, or -1 for the last line. */
+        val newline: Int = text.indexOf('\n', lineStart)
+        /** End of this line, before its line break. */
+        val lineEnd: Int = if (newline < 0) text.length else newline
+        if (lineEnd == lineStart) {
+            chunks.add("")
+        } else {
+            /** Start of the piece of this line being cut. */
+            var chunkStart: Int = lineStart
+            while (chunkStart < lineEnd) {
+                /** Furthest character this piece may reach. */
+                val maxEnd: Int = minOf(lineEnd, chunkStart + maxChars)
+                if (maxEnd == lineEnd) {
+                    chunks.add(text.substring(chunkStart, maxEnd))
+                    chunkStart = lineEnd
+                } else {
+                    /** Last space before the limit, or -1 when this piece has none. */
+                    val space: Int = text.lastIndexOf(' ', maxEnd - 1)
+                    if (space > chunkStart) {
+                        chunks.add(text.substring(chunkStart, space))
+                        chunkStart = space + 1
+                    } else {
+                        chunks.add(text.substring(chunkStart, maxEnd))
+                        chunkStart = maxEnd
+                    }
+                }
+            }
+        }
+        if (newline < 0) {
+            break
+        }
+        lineStart = newline + 1
+    }
+    if (chunks.isEmpty()) {
+        chunks.add("")
+    }
+    return chunks
+}
+
+/**
+ * What: Turns every long text row into one row per chunk, keeping the label on the first chunk only.
+ * Why: The LazyColumn then builds and lays out only the visible chunks instead of one huge text in one row.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const splitLong = (groups) => groups.map(g => ({ ...g, rows: g.rows.flatMap(splitRow) }));
+ * ```
+ */
+internal fun splitLongTextRows(groups: List<FileFactGroup>): List<FileFactGroup> {
+    return groups.map { group ->
+        /** Rows of this group, with long texts cut into one row per chunk. */
+        val rows: MutableList<FileFactRow> = mutableListOf()
+        for (row in group.rows) {
+            if (!row.standsBelowItsLabel) {
+                rows.add(row)
+                continue
+            }
+            /** Pieces this long text is cut into. */
+            val chunks: List<String> = longTextChunks(row.value)
+            for ((index, chunk) in chunks.withIndex()) {
+                rows.add(
+                    FileFactRow(
+                        label = if (index == 0) row.label else "",
+                        value = chunk,
+                        standsBelowItsLabel = true,
+                    ),
+                )
+            }
+        }
+        FileFactGroup(heading = group.heading, rows = rows)
+    }
 }
 
 /**
