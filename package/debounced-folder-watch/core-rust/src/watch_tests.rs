@@ -748,7 +748,7 @@ fn a_refused_root_with_a_thousand_folders_asks_the_watcher_once() {
     };
     use std::sync::{
         Arc,
-        OnceLock,
+        Mutex,
         atomic::{
             AtomicUsize,
             Ordering,
@@ -775,7 +775,7 @@ fn a_refused_root_with_a_thousand_folders_asks_the_watcher_once() {
     let known = KnownFolders {
         requests,
         opening: 1,
-        root_watched: Arc::new(OnceLock::new()),
+        root_watched: Arc::new(Mutex::new(None)),
         refused: Arc::default(),
     };
     for index in 0..1000 {

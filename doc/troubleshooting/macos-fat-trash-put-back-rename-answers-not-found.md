@@ -7,17 +7,18 @@ On a FAT volume made with `hdiutil create -fs MS-DOS`,
 under the decomposed name `Track u\u0308.flac`.
 
 The file is in the trash and `lstat` on that path succeeds,
-but putting it back under the precomposed name the person sees fails:
+but putting it back with the raw path bytes fails:
 
 - `renamex_np(..., RENAME_EXCL)` answers `-1`,
   `errno 2` (`ENOENT`,
   Rust `ErrorKind::NotFound`);
-- the plain `rename(2)` answers the same `-1`,
+- the plain `rename(2)` with the same raw pair answers the same `-1`,
   `errno 2`;
 - the file stays in `.Trashes/501` and the old folder exists.
 
-It was seen on the Namespace `nscloud-macos-sequoia-arm64-6x14` machine in workflow run `52041179051` (2026-12-27),
-and reproduced with diagnostics in run `52047068982`.
+It was first seen on the Namespace `nscloud-macos-sequoia-arm64-6x14` machine in workflow run `52041179051` (2026-12-27),
+reproduced with diagnostics in runs `52047068982` and `52052803193`,
+and confirmed again in run `52053322806`.
 
 ## Root cause
 
@@ -56,10 +57,18 @@ Things that were ruled out in that workflow:
 All those succeeded when source and destination names had the same Unicode form,
 and in a direct C probe whose `NSString fileSystemRepresentation` normalized both sides.
 Rust passes the source path from the trash as `u` plus `U+0308` and the old path as `U+00FC`,
-and the FAT driver answers `NotFound` for the rename with that pair.
+and the FAT driver answers `NotFound` for the rename with that raw pair.
 None of the other macOS tests adopted for the player failed this way:
 APFS,
 HFS+ and exFAT put back the same file.
+
+The FAT driver's `read_dir` returns the decomposed form `Track u\u{308}.flac` even for a file written under the
+composed name `Track ü.flac` (printed in run `52053322806`,
+bytes `54 72 61 63 6b 20 75 cc 88 ...`).
+The player takes its paths from `read_dir`,
+so a person playing songs from the player met the decomposed form everywhere and did not trigger this
+composed-to-decomposed mismatch;
+it showed in tests and callers that keep a composed path.
 
 ## Verification
 
@@ -67,7 +76,7 @@ Version under test:
 macOS 15.8.5,
 Build 24H350,
 Namespace `nscloud-macos-sequoia-arm64-6x14`.
-The probe workflow is in branch `probe/fat-trash-put-back-2026-12-27` (removed after the probe).
+The probe workflow was on branch `probe/fat-trash-normalized-2026-12-27` (removed after the probe).
 Its Objective-C program creates a 40m `MS-DOS` image with `hdiutil`,
 calls
 `trashItemAtURL:resultingItemURL:error:`,
@@ -81,9 +90,10 @@ The failing catalog:
 - NFC input name,
   landed NFD in trash,
   destination NFC:
-  `renamex_np` `ENOENT` and plain `rename` `ENOENT`.
+  `renamex_np` `ENOENT` and plain `rename` `ENOENT` for the raw byte paths.
 - `create_new` of the old NFC name succeeds,
   then renaming the NFD trash path onto it answers `ENOENT`.
+- `NSFileManager::fileSystemRepresentationWithPath` of the NSString leaves the two different forms unchanged.
 
 The working catalog,
 same volume:
@@ -91,37 +101,38 @@ same volume:
 - ASCII name to ASCII name;
 - source and destination both NFD;
 - `lstat`,
-  `open` and reading the trashed NFD path;
-- copying the trashed bytes to the claimed NFC path,
-  checking them byte for byte,
-  syncing,
-  then removing the trashed file.
+  `open` and reading the trashed NFD path.
+
+The package test runs found that the normalized retry does not work from the trashed `.Trashes/501` source into
+the recreated `music` folder:
+`NSString fileSystemRepresentation` gave the same decomposed bytes `u cc 88` on both sides,
+yet `renamex_np(RENAME_EXCL)`,
+plain `rename` over a freshly claimed empty file,
+and Foundation's
+`moveItemAtURL:toURL:error:` all answered "no such file or directory" (runs `52053322806`,
+`52053691346`,
+`52054130628` and `52054716247`).
 
 The repository test is `system::tests::fat_there_and_back` in
 `package/trash-and-put-back/core-rust/src/mac_tests.rs`.
-It failed in runs `52041179051` and `52043806267` without the copy path and passes with it.
+It failed without a copy path in runs `52041179051` and `52043806267`,
+and fails with the normalized rename in runs `52052803193` and later probe runs.
 
-## Verified workarounds
+## Verified workaround
 
-`package/trash-and-put-back/core-rust/src/mac.rs` now treats a `NotFound` from `renamex_np` while the trashed file
-still exists like the `ENOTSUP` case,
-then in `move_onto_a_claimed_name` treats a `NotFound` from the plain rename
-the same way and calls `copy_onto_claimed_name`.
-That creates the empty claimed name with `create_new`,
-copies into it,
-checks length and bytes by reading both files back,
-syncs the copy,
-and only then removes the trashed file.
-If any step fails the incomplete destination is removed and the trashed file stays where it was.
-The tradeoff is that this path is a copy rather than a rename,
-so it takes twice the I/O on a FAT volume and does not preserve extended attributes.
+`package/trash-and-put-back/core-rust/src/mac.rs` now tries the exclusive rename,
+then the same exclusive rename with both paths rewritten through `NSString fileSystemRepresentation`,
+then the claimed empty name and plain rename with the rewritten paths.
+The copy fallback was removed.
+On this volume all three still answer `NotFound`,
+so `fat_there_and_back` fails and the rename-only way back is unfinished.
 
 ## What does not work
 
-- Asking `renamex_np` with `RENAME_EXCL` for the NFD to NFC pair:
+- Asking `renamex_np` with `RENAME_EXCL` for the raw NFD to NFC pair:
   `ENOENT`,
   even with the destination absent.
-- Following with plain `rename`:
+- Following with plain `rename` on the raw pair:
   the same `ENOENT`.
 - Retrying after a second:
   the same `ENOENT`.

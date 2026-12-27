@@ -85,17 +85,23 @@ Linux and Windows refuse through the crate,
 macOS through `renamex_np` with `RENAME_EXCL`.
 When the exclusive rename cannot do it (`ENOTSUP`,
 or on FAT a `NotFound` while the file is still in the trash),
-macOS first makes an empty file under the old name,
+macOS asks again with both paths written through `NSString`'s `fileSystemRepresentation`,
+and if the driver still refuses the exclusive rename,
+makes an empty file under the old name,
 which fails when the name is taken,
 and renames the trashed file over that empty file of its own.
 On macOS 15.8.5 a FAT volume answers `NotFound` when `NSFileManager` put the file in the trash under the decomposed
 name and the old path is the precomposed one (or the reverse),
-and the plain rename answers `NotFound` too ([why](../../../doc/troubleshooting/macos-fat-trash-put-back-rename-answers-not-found.md)).
-Then the empty file is filled by copying,
-the copy is read back byte for byte and synced to the drive,
-and only then is the trashed file removed;
-a failed step removes the incomplete copy and leaves the trashed file.
+and the plain rename with those raw forms answers `NotFound` too.
+Rewriting both names through `NSString`'s `fileSystemRepresentation` gives the same decomposed bytes and the
+rename still answers `NotFound` in the package test
+([why](../../../doc/troubleshooting/macos-fat-trash-put-back-rename-answers-not-found.md)).
+The test `system::tests::fat_there_and_back` therefore fails on that volume;
+the way back is a rename only and still open.
 The old folder is made again when it is gone.
+On that FAT volume `read_dir` gives the decomposed name even for a file written with the composed name,
+and the player takes its paths from `read_dir`,
+so a person using the player did not meet this always-failing case.
 
 Should macOS move a file and not say where to,
 the move still counts:

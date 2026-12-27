@@ -345,16 +345,6 @@ fn rename_keeping_others(
 }
 
 /// What:
-///     `fn put_back_failure(error) -> PutBackFailure` names why the rename failed.
-///     `std::io::Error` is the standard library's system error.
-/// Why:
-///     The caller words each case itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function putBackFailure(error: NodeJS.ErrnoException): PutBackFailure
-/// ```
-/// What:
 ///     `fn system_path_of(path) -> PathBuf` writes the path the way the system writes it.
 /// Why:
 ///     On FAT,
@@ -377,6 +367,16 @@ fn system_path_of(path: &Path) -> PathBuf {
     return PathBuf::from(OsString::from_vec(bytes.to_vec()));
 }
 
+/// What:
+///     `fn put_back_failure(error) -> PutBackFailure` names why the rename failed.
+///     `std::io::Error` is the standard library's system error.
+/// Why:
+///     The caller words each case itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function putBackFailure(error: NodeJS.ErrnoException): PutBackFailure
+/// ```
 fn put_back_failure(error: &std::io::Error) -> PutBackFailure {
     // `kind()` is the portable name of the system's number.
     return match error.kind() {
@@ -425,13 +425,19 @@ pub(crate) fn put_back(trashed: &Trashed) -> Result<(), PutBackFailure> {
     // ```ts
     // if (error.code === 'ENOENT' && existsSync(place)) return renameKeepingOthers(systemPathOf(place), systemPathOf(original));
     // ```
+    let mut still_in_trash = false;
     if error.kind() == std::io::ErrorKind::NotFound && std::fs::symlink_metadata(place).is_ok() {
+        still_in_trash = true;
         match rename_keeping_others(&normalized_from, &normalized_to) {
             Ok(()) => return Ok(()),
             Err(second) => error = second,
         }
     }
-    if error.raw_os_error() != Some(libc::ENOTSUP) {
+    let not_supported = error.raw_os_error() == Some(libc::ENOTSUP);
+    let refused_but_there = still_in_trash
+        && error.kind() == std::io::ErrorKind::NotFound
+        && std::fs::symlink_metadata(&normalized_from).is_ok();
+    if !not_supported && !refused_but_there {
         return Err(put_back_failure(&error));
     }
     return move_onto_a_claimed_name(&normalized_from, &normalized_to);
