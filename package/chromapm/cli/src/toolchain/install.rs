@@ -32,12 +32,6 @@ use super::install_managers::{
     install_pnpm,
     install_uv,
 };
-/// Imports the settlement of the link beside the versions of a tool whose variable names its folder.
-use super::the_current_link_beside_versions::{
-    CurrentLinkOutcome,
-    foreign_entry_warning,
-    settle_after_install,
-};
 /// Imports what this module uses from `super::install_rust_android`.
 use super::install_rust_android::{
     install_android_sdk,
@@ -48,6 +42,12 @@ use super::install_rust_android::{
 use super::model::{
     LockedTool,
     Route,
+};
+/// Imports the settlement of the link beside the versions of a tool whose variable names its folder.
+use super::the_current_link_beside_versions::{
+    CurrentLinkOutcome,
+    foreign_entry_warning,
+    settle_after_install,
 };
 
 /// What:

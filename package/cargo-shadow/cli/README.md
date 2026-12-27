@@ -2491,8 +2491,9 @@ in `doc/whether-a-refusal-from-a-start-with-no-mark-is-remembered-2026-12-02.md`
   so everything it deletes was written a day or more before it read the sizes.
   What a fresh entry can do is understate one directory's total,
   which makes a cap reachable one pass later than it would be otherwise
-  (the service runs a pass a minute,
-  `PAUSE_BETWEEN_PASSES_SECONDS`).
+  (the service waits between passes,
+  `PAUSE_BETWEEN_PASSES_SECONDS` at least and longer after a costly pass;
+  see the service section and the memory filter below).
   It changes no decision about what to remove:
   every decision is taken from an entry's own age against one of those windows.
 - The step needs the network only for the policy checks of newly locked versions and for a frozen install's verification of a lockfile it has not seen;
@@ -2814,6 +2815,45 @@ The mechanisms
   a real pass logged 48 lines of `left alone ... unknown layout` where 24 folders were meant,
   and two notes are the same only when the whole line is,
   so a distinct reason for one folder still appears.
+  The units step remembers each profile directory in `lean-units-memory` under the state directory
+  (`src/lean_units_memory.rs`),
+  with a cheap key of the times and inodes of the profile directory and its `.fingerprint`,
+  `deps`,
+  `build` and `incremental` directories,
+  and the first second at which a unit's grace or age can make the answer differ.
+  A pass reads a profile directory only when its key changed,
+  that due second has passed,
+  the digest of the pinned toolchain names changed,
+  free room is below the drive's bound,
+  or the record is missing or damaged;
+  it also reads every profile directory after `FULL_PASS_INTERVAL_SECONDS` (six hours) as a fallback for a key that
+  cannot see an in-place rewrite.
+  The memory is written through the same staged rename as the other records,
+  a dry run writes none,
+  and a lost or damaged record only means reading every profile directory again.
+  The older-compiler sweep line names how many of the judged profile directories were read and how many were unchanged in memory.
+  Measured on 2026-12-27 on a Beam rented machine with 8 vCPUs and 16 GiB of memory,
+  over a made-up world of 5,000 profile directories each holding one old-layout unit,
+  with first and second passes taken in turns and counted under `strace -f`:
+  on `main`,
+  the first pass had 110,024 opens,
+  190,018 directory reads,
+  175,110 stats,
+  210,242 bytes read and took 5.49 s,
+  and its second pass had 110,024 opens,
+  190,014 directory reads,
+  175,113 stats,
+  211,093 bytes read and took 5.475 s;
+  with this change,
+  the first pass had 105,026 opens,
+  180,020 directory reads,
+  220,111 stats,
+  210,250 bytes read and took 5.842 s,
+  and its second pass had 5,027 opens,
+  10,016 directory reads,
+  30,115 stats,
+  1,681,215 bytes read (the memory record itself) and took 0.521 s,
+  with no open inside any profile directory on the second pass.
 - C,
   whole host build-folder removal by last build and free room,
   in `src/lean_build_folders.rs` and `src/lean_run_folders.rs`.
@@ -3235,8 +3275,22 @@ The mechanisms
   and ends one
   (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
   The old timer is disabled with `--no-reload` as well.
-  Each pass of `lean run` ends on its own deadline while the next starts a minute after it,
+  Each pass of `lean run` ends on its own deadline while the next starts after a pause that follows what the pass cost,
   for as long as the user's manager runs.
+  The unit sets `CARGO_SHADOW_LEAN_SERVICE_PAUSE=1`,
+  under which `lean run` sleeps after the pass for `pause_after_pass_seconds` less the unit's `RestartSec`
+  (`src/lean_policy.rs`):
+  while free room is ample that is nine times the pass's own duration,
+  at least sixty seconds and at most fifteen minutes (`MAX_PAUSE_BETWEEN_PASSES_SECONDS`),
+  so the cleanup works at most a tenth of the time and a quarter-hour pass over unchanged folders costs under three percent
+  (a pass over unchanged folders took 21 s for its useful part on 2026-12-27),
+  and an ended build waits no longer than that;
+  while room is short the pause stays the sixty seconds so a step short of room is never put off.
+  A manual `lean run` without that variable sleeps nothing.
+  Measured on the owner's computer on 2026-12-26 and 27
+  (journal of `cargo-shadow-lean.service`):
+  a pass took 10 to 44 minutes,
+  and the units pass read 4,806 unchanged profile directories while removing nothing in most passes.
   It replaces the once-a-day timer of the first install:
   the install stops and disables `cargo-shadow-lean.timer`,
   removes its unit file and writes no timer again,
@@ -3256,18 +3310,16 @@ The mechanisms
   two threads of CPU,
   4 GiB of memory and 512 tasks,
   and shows nothing on the desktop.
-  The minute between passes is sized from a measurement of a pass that finds nothing
+  The shortest pause is sized from a measurement of a pass that finds nothing
   (`PAUSE_BETWEEN_PASSES_SECONDS` in `src/lean_policy.rs`):
   measured 2026-11-11,
   such a pass over a world with nothing to clean cost 0.052 s at best and 0.054 s at the median of five runs,
   and over 500 in-tree profile directories it kept,
   0.177 s,
-  so a minute keeps the loop at work under a thousandth of the time there,
-  where systemd's default 100 ms restart delay would put it at work about a third of the time.
-  On this machine an idle pass costs at least 27 minutes
-  (398 s for the run records on 2026-11-08,
-  334 s for the Podman step it then had and 880 s to list 68,755 profile directories on 2026-11-10),
-  so the pause is a twenty-seventh of the shortest one.
+  where systemd's default 100 ms restart delay would put that loop at work about a third of the time.
+  The measurement of 10 to 44 minutes per pass on the owner's computer is what moved the pause from a fixed minute
+  to one that follows the pass cost while room is ample;
+  the units memory filter means an unchanged world is no longer read again in the next pass.
 
 Beyond the build folders,
 `lean run` also retires dated nightly toolchains that nothing pins
@@ -4059,8 +4111,10 @@ measured 2026-11-10 on this machine:
   and 193 s,
   6 s and 1,944 s in the one before it.
 
-A pass over the profile directories is therefore about ten hours today,
-so no bound a person would accept makes one run cover it.
+A pass over the profile directories is therefore about ten hours today when every one is read,
+so no bound a person would accept makes one run cover it;
+the memory filter of the units step skips every profile directory whose key and due time say its answer cannot differ,
+and reads all of them again after `FULL_PASS_INTERVAL_SECONDS` (six hours) or when room is short or the pins changed.
 
 
 `RUN_DEADLINE_SECONDS` is 5 h (`src/lean_policy.rs`),
@@ -4425,6 +4479,18 @@ A test file that belongs to no single module (a round's suite,
 the fixtures several test files share) is declared in `src/lib.rs`.
 `tests/shim.rs` starts the built binary as `cargo` against a fake cargo.
 One install case runs the real cargo against a path-only workspace and skips with a message when no cargo is on PATH.
+
+A control that starts this test binary again for one named test reads the child's own output through
+`monochromatic-disposable-test-folders`' `child_test_process`.
+`finished` requires `running 1 test`,
+and `passed` requires `1 passed` too,
+because a name that matches no test makes libtest print `running 0 tests` and exit 0.
+`src/refusal_journal_next_runs_tests.rs` starts its next-run helper through `finished`,
+which also proves the child started before a helper body replaces itself with cargo,
+and `run_the_time_namespace_fixture_child` in `src/round_fourteen_tests.rs` uses `passed`.
+A control whose child leaves a marker file,
+a result file,
+a strace log or a printed line of its own already fails when the child runs nothing and keeps its own check.
 
 Four guards read this crate's own sources:
 the ban on a lean tool starting cargo or itself (`src/lean_no_recursion_tests.rs`),

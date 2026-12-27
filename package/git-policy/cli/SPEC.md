@@ -4074,12 +4074,9 @@ with the same force:
   for a process whose working folder the kernel refuses to show,
   a path its readable command line names there.
   A process that hides its working folder keeps nothing by itself,
-  whoever it is,
-  and no program's name or kind decides the rule or appears in its reason;
-  the kernel still answers its command line,
-  and a path in the worktree there keeps it,
-  unless the program led to this removal or the removal's own process started it
-  (see "A process that hides its working folder keeps nothing by itself")
+  and only a readable path in the worktree on its command line keeps it;
+  [the rule for a hidden process](#a-process-that-hides-its-working-folder-keeps-nothing-by-itself)
+  states what a command line counts for and which parents and children it leaves out
   (`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
 - The worktree is clean by the proof of `worktree_clean.rs`,
   unless Git counts a force from the command's words.
@@ -4729,18 +4726,8 @@ because a batch can meet a reference lock in the whole window and not only befor
 The registration the record names must still be the one standing beside that path,
 which is what the next paragraph says the record carries.
 A process that hides its working folder keeps nothing by itself,
-whoever it is:
-the kernel still answers its command line,
-and a path there in the worktree is readable evidence that keeps it,
-unless the program led to this removal or was started by the process doing it;
-no program's name or kind decides the rule or appears in its reason.
-A readable working folder,
-root or program in the worktree,
-an open file in it,
-and,
-for a process whose working folder the kernel refuses,
-a path in the worktree on the command line are the evidence the reading asks for
-(`process_working_inside` in `src/extra_working_folders_for_one_project/filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there/worktree_process_inside.rs`).
+and [the rule for a hidden process](#a-process-that-hides-its-working-folder-keeps-nothing-by-itself)
+states the readable evidence the reading asks for and which parent and child command lines it leaves out.
 A process table that cannot be listed,
 or whose listing breaks off partway,
 is no reading and keeps the worktree;
@@ -9485,7 +9472,9 @@ The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a
   that says the act may be running,
   that the child's receipt and its lines are the record of what it ended and destroyed,
   and that no `cancel-worktree-removal` is to be run until the child has ended,
-  and it does not say that nothing was ended.
+  and it does not say that nothing was ended
+  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_childs_act.rs`,
+  `the_line_naming_a_child_that_may_be_running`).
   The child's own line that says a call stopped it before it acted is the one answer no act follows,
   and it keeps the sentence that says nothing was ended.
   In that state the command leaves the slot's claim as it stands,
@@ -9498,13 +9487,14 @@ The act is `src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a
   read afresh and never the copy the command made before it forked
   (`src/converting_the_main_checkout/single_owner_claim_liveness.rs`,
   `own_record_of_a_forced_acts_child`),
-  and a removal or a cancel of the slot is refused with the child's process,
+  and a removal or a cancel of the slot is refused with the child's process and the words `a forced act is in flight`,
   a child that has not taken it yet takes it only while the command's own file is still the newest generation,
   and stops without acting when another command took the slot
   (`src/converting_the_main_checkout/single_owner_claim.rs`,
   `take_claim_over`),
   and a child that never comes leaves a claim that names the command,
   which the next command takes over once that command has ended
+  under the claim's own rule that an owner gone with its birth identity holds nothing
   (`src/converting_the_main_checkout/single_owner_claim_liveness.rs`,
   `live_owner`).
 - The fresh scan before each destroy still refuses a holder it sees after the act ran,
@@ -10657,6 +10647,13 @@ the call is in `repair_created` of `src/running_the_real_git_program/what_one_ig
 A copy,
 a clone and a snapshot keep links and build state exactly as the source had them,
 which is wrong for tools that record the place they were installed or built at.
+pnpm's links climb out of the tree by a fixed number of levels to reach the shared store,
+so in a worktree at another depth they are dead,
+and Node then resolves the name through a parent `node_modules` to the source's packages without any error.
+Cargo bakes the source's paths into what it built (`CARGO_MANIFEST_DIR`,
+build script output).
+The toolchain launchers copied into `.cache/chromapm-launchers` name the lock the source holds
+(`chromapm.lock.json`).
 After every rung has filled a new worktree and the ignored files are in place,
 the wrapper starts each such tool's own offline repair in the new worktree,
 or writes the record that has the commit service run it there after this command returns,
@@ -11000,13 +10997,10 @@ of which the two that rewrite link layouts in place are the service's work whene
   so a worktree removed and added again at the same path never takes an earlier record's answer,
   whether that record settled or failed there.
 
-A relink record that failed for missing offline metadata before this online retry names its worktree in the failed record;
-for each such worktree that still exists,
-one online install with the frozen lockfile,
-`pnpm --dir <worktree> install --frozen-lockfile`,
-gives it its links.
-The failed records of 2026-12-20 are under `<git-common-dir>/monochromatic-git-policy-cli/work/failed/relink-*`,
-and their `parent` field and repository name the worktrees.
+A relink record that failed for missing offline metadata before this online retry is recovered by the step in the
+[README](README.md#repairing-package-manager-state-in-a-new-worktree),
+which names the one online install that gives such a worktree its links,
+and where the failed records of 2026-12-20 stand and which fields name their worktrees.
 
 A relink whose tool fails is tried again rather than given up on after one try:
 two installers can meet in one worktree's `node_modules`,

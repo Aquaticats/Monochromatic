@@ -20,10 +20,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import {
-  kindOf,
-  type ValueKind,
-} from './model.ts';
+import { kindOf, type ValueKind, } from './model-value-kind.ts';
 import { isObjectPrototype, } from './realm.ts';
 import {
   NO_MISMATCH,

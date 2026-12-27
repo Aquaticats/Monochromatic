@@ -408,6 +408,7 @@ adhoc_tool(
         "README.md",
         "src/**",
         "tests/**",
+        "../../../duplicate-prose.config.jsonc",
         "../../../.gitignore",
         "../../../oxlint.config.ts",
         "../../../unit_test_exempt_packages.json",

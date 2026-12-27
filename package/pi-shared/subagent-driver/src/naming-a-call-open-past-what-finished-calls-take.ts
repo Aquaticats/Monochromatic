@@ -39,10 +39,8 @@ import {
   OPEN_CALL_PERCENTILE,
 } from './overdue-constants.ts';
 import { percentTextOf, } from './overdue-line-text.ts';
-import {
-  type FinishedRunEvidence,
-  evidenceFromRunsFolder,
-} from './overdue-limits.ts';
+import type { FinishedRunEvidence, } from './overdue-limits.ts';
+import { evidenceKeptOfFinishedRuns, } from './finished-run-evidence-kept-in-a-cache-file.ts';
 import type { OpenToolCall, } from './tool-call-times-of-a-feed.ts';
 
 /**
@@ -251,7 +249,7 @@ export function startNamingOverdueCalls({
   elapsedMilliseconds,
   now = Date.now,
   noteProblem,
-  readEvidence = evidenceFromRunsFolder,
+  readEvidence = evidenceKeptOfFinishedRuns,
   sayNamed = sayTheCallPastTheLimit,
   notifyOfNamedCall = startNotificationOfNamedCall,
   reportRefusal = reportNotificationFailureOnStandardError,
