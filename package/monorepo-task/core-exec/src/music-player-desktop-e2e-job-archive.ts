@@ -316,6 +316,9 @@ export async function compositorPathOf({ folder, }: { readonly folder: string; }
   const topFolder = archiveName.endsWith(COMPOSITOR_ARCHIVE_SUFFIX,)
     ? archiveName.slice(0, archiveName.length - COMPOSITOR_ARCHIVE_SUFFIX.length,)
     : archiveName;
+  /**
+   The compositor program inside the unpacked tree.
+   */
   const program = join(
     extracted,
     topFolder,
