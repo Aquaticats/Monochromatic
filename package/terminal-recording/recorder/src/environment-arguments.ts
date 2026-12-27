@@ -18,6 +18,10 @@ import {
   type ContainerRequirements,
 } from './container-requirements.ts';
 import {
+  SYSTEMD_CONTAINER_PODMAN_ARGUMENTS,
+  SYSTEMD_CONTAINER_START_COMMAND,
+} from './container-service-manager-commands.ts';
+import {
   INVENTED_IDENTITY,
   INVENTED_RUNTIME_DIRECTORY,
 } from './invented-recording-identity.ts';
@@ -246,17 +250,10 @@ export function buildPodmanRunArguments({
    Writable output mount path inside the container.
    */
   const outputMount = `${outputDirectory}:/recording/output:rw`;
-  return [
-    'run',
-    '--rm',
-    '--name',
-    recordingContainerName(stagingDirectory,),
-    '--network=none',
-    '--read-only',
-    ...containerRequirementArguments(container,),
-    userNamespace,
-    '--user',
-    containerUser,
+  /**
+   Options shared by both container modes after the user choice.
+   */
+  const sharedOptions: readonly string[] = [
     '--hostname',
     INVENTED_IDENTITY.hostname,
     ...containerLimitArguments(limits,),
@@ -288,6 +285,40 @@ export function buildPodmanRunArguments({
     outputMount,
     '--workdir',
     INVENTED_IDENTITY.home,
+  ];
+  if (container?.serviceManager === 'systemd') {
+    return [
+      'run',
+      '--detach',
+      '--rm',
+      '--name',
+      recordingContainerName(stagingDirectory,),
+      '--network=none',
+      ...SYSTEMD_CONTAINER_PODMAN_ARGUMENTS,
+      ...containerRequirementArguments(container,),
+      userNamespace,
+      '--user',
+      '0:0',
+      ...sharedOptions,
+      '--entrypoint',
+      '/bin/sh',
+      image,
+      '-c',
+      SYSTEMD_CONTAINER_START_COMMAND,
+    ];
+  }
+  return [
+    'run',
+    '--rm',
+    '--name',
+    recordingContainerName(stagingDirectory,),
+    '--network=none',
+    '--read-only',
+    ...containerRequirementArguments(container,),
+    userNamespace,
+    '--user',
+    containerUser,
+    ...sharedOptions,
     image,
     '/usr/local/bin/node',
     '/recording/input/recorder.mjs',
