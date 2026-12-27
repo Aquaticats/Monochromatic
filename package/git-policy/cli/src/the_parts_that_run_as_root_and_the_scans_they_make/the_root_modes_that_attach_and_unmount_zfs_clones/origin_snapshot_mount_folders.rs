@@ -102,7 +102,7 @@ pub(super) fn grant_account_access(
 
 /// Make and prove the folders and return the base folder's descriptor.
 /// `account` gets access to the record folder through its own ACL entry when named.
-pub(super) fn prepare_base(
+pub(crate) fn prepare_base(
     places: &OriginSnapshotMountPlaces,
     account: Option<u32>,
 ) -> Result<File, String> {
