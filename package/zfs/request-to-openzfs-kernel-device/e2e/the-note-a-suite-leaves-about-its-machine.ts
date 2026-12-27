@@ -423,9 +423,9 @@ async function readNoteOf(name: string,): Promise<ProviderRecord | undefined> {
       recordPathOf(name,),
       'utf8',
     ),);
-    if (((typeof parsed) !== 'object') || (parsed === null))
+    if (!isReadableNote(parsed))
       return undefined;
-    return parsed as ProviderRecord;
+    return parsed;
   }
   catch {
     return undefined;
@@ -481,6 +481,28 @@ export async function removeRunOwnedNote({ name, }: { readonly name: string },):
       return;
     throw error;
   }
+}
+
+/**
+ Whether a parsed value is a record this module can read back as a note.
+
+ @param value - the parsed JSON value
+
+ @returns whether it holds the fields the note reader uses
+ */
+function isReadableNote(value: unknown,): value is ProviderRecord {
+  return ((typeof value) === 'object') && (value !== null)
+    && ('attempt' in value) && ((typeof value.attempt) === 'string')
+    && ('createdAt' in value) && ((typeof value.createdAt) === 'string')
+    && ('name' in value) && ((typeof value.name) === 'string')
+    && ('owner' in value) && (value.owner === 'run')
+    && ('pid' in value) && ((typeof value.pid) === 'number')
+    && ('processStart' in value) && ((typeof value.processStart) === 'string')
+    && ('provider' in value) && ((typeof value.provider) === 'string')
+    && ('providerName' in value) && ((typeof value.providerName) === 'string')
+    && ('state' in value) && ((value.state === 'creating') || (value.state === 'ready'))
+    && ('version' in value) && ((typeof value.version) === 'number')
+    && ('computer' in value) && ((typeof value.computer) === 'string');
 }
 
 //endregion Reading and writing a note

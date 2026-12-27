@@ -101,7 +101,10 @@ export function backendForShareOf({
    One-based position this share's name carries, or one when it carries none.
    */
   const partNumber = Number(/-part-(\d+)$/.exec(options.name,)?.[1] ?? '1',);
-  return usable[(partNumber - 1) % usable.length] as GuestBackend;
+  const chosen = usable[(partNumber - 1) % usable.length];
+  if (chosen === undefined)
+    throw new Error(`no backend among the run\'s named backends can take share '${options.name}'`,);
+  return chosen;
 }
 
 /**

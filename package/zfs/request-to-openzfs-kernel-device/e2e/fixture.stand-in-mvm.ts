@@ -24,8 +24,10 @@
 import {
   appendFile,
   mkdir,
+  readdir,
   readFile,
   rm,
+  unlink,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -362,7 +364,7 @@ await record({ callArgs: args, },);
 /**
  The machines the scenario starts this call from.
  */
-const machines = await readStore();
+let machines = await readStore();
 
 /**
  The machine this call is about, or nothing when the store holds none of that name.
@@ -377,6 +379,53 @@ if ((verb === 'push') || (verb === 'pull')) {
 }
 
 if (verb === 'list') {
+  // Models the sweep a real mvm runs on every non-destroy command of this provider
+  // (package/mvm/cli/src/backend/run-owned-machines.ts, workOnEndedRunMachines): a run-owned record whose owner
+  // process has ended has its machine destroyed and its record removed.
+  const recordsDir = process.env.MVM_PROVIDER_RECORDS_DIR
+    || join(homedir(), '.local', 'share', 'mvm', 'provider-records');
+  let entries: readonly string[] = [];
+  try {
+    entries = await readdir(recordsDir);
+  }
+  catch {
+    entries = [];
+  }
+  for (const entry of entries) {
+    if (!entry.endsWith('.json'))
+      continue;
+    const recordPath = join(recordsDir, entry);
+    try {
+      const record: unknown = JSON.parse(await readFile(recordPath, 'utf8'));
+      if ((typeof record !== 'object') || (record === null)
+        || !('owner' in record) || (record.owner !== 'run')
+        || !('pid' in record) || (typeof record.pid !== 'number')
+        || !('provider' in record) || (typeof record.provider !== 'string'))
+        continue;
+      if ((backendWord !== 'auto') && (record.provider !== backendWord))
+        continue;
+      let alive = false;
+      try {
+        process.kill(record.pid, 0);
+        alive = true;
+      }
+      catch (error: unknown) {
+        alive = Error.isError(error) && ('code' in error) && (error.code === 'EPERM');
+      }
+      if (alive)
+        continue;
+      const recordName = ('name' in record && typeof record.name === 'string') ? record.name : '';
+      if (recordName !== '') {
+        machines = machines.filter((machine) => machine.name !== recordName);
+        await writeStore({ machines });
+        console.error(`[info] ended ${recordName} on the ${record.provider} backend, which a run that ended left behind`);
+      }
+      await unlink(recordPath);
+    }
+    catch {
+      // An unreadable record is left for the next look, as a real sweep leaves it.
+    }
+  }
   /**
    A failed listing before a run can claim a guest.
    */
