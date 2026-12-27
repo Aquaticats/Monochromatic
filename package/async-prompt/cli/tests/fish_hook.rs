@@ -63,6 +63,18 @@ use std::path::{
 /// ```
 use std::time::Duration;
 
+/// Import the way to start the built program for the start-file test.
+/// What:
+/// `Command` describes a program and collects its answer.
+/// Why:
+/// The test runs `async-prompt init --every-shell` in a home of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::Command;
+
 /// Import the fixture and observation helpers.
 /// What:
 /// `FishHookScratch` makes disposable folders and a real fish pty session;
@@ -84,6 +96,7 @@ use crate::fish_hook_fixtures::{
     InteractiveFish,
     LATE_CONFIGURATION,
     WORK_FOLDER_NAME,
+    async_prompt_binary,
     before_enter_binary,
     group_is_alive,
     hook_pipe_paths,
@@ -1207,4 +1220,43 @@ fn fish_trusts_neither_a_reused_number_nor_a_missing_pipe() {
             || return runtime_is_empty(scratch.runtime()),
         );
     }
+}
+
+/// The line `async-prompt init --every-shell` writes into `config.fish` loads in real fish.
+/// Why:
+/// A start file line only proves itself when the shell that reads the file runs the hook.
+#[test]
+fn the_line_init_every_shell_writes_loads_in_real_fish() {
+    let scratch: FishHookScratch = FishHookScratch::new("init-every-shell-line");
+    let added = Command::new(async_prompt_binary())
+        .args(["init", "--every-shell"])
+        .env_clear()
+        .envs(scratch.environment())
+        .output()
+        .expect("run async-prompt init --every-shell");
+    assert!(
+        added.status.success(),
+        "{}",
+        String::from_utf8_lossy(&added.stderr)
+    );
+    let config_file: PathBuf = scratch
+        .root()
+        .join("config-home")
+        .join("fish")
+        .join("config.fish");
+    let written: String =
+        fs::read_to_string(&config_file).expect("read the config.fish init wrote");
+    assert!(written.contains("async-prompt init fish"), "{written}");
+    let mut fish: InteractiveFish = scratch.start_fish(240);
+    fish.wait_for_bytes(
+        "hook prompt from the start file",
+        WORK_FOLDER_NAME.as_bytes(),
+        Duration::from_secs(5),
+    );
+    let _output: Vec<u8> = fish.finish();
+    wait_until(
+        "runtime folder empty after shell exit",
+        Duration::from_secs(5),
+        || return runtime_is_empty(scratch.runtime()),
+    );
 }

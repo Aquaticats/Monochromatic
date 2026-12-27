@@ -30,6 +30,45 @@ Entries that left this file are kept whole:
 [moved out on 2026-12-25](questions-for-the-owner-moved-out-2026-12-25/README.md),
 [sorted on 2026-12-15](questions-for-the-owner-sorted-2026-12-15/README.md).
 
+## Should async-prompt replace the prompts of fish and zsh
+
+Written down on 2026-12-27T11:34:00-05:00,
+not asked with the question tool yet.
+Nothing waits for it.
+
+`async-prompt` can put itself into every shell now.
+The owner said on 2026-12-27 that tools with a hook go "across every shell",
+and this one would take the place of a prompt somebody has set up:
+fish shows Pure with a clock of the owner's own on the first line
+(`_pure_print_prompt_rows`),
+and zsh shows Powerlevel10k.
+bash has `async-prompt` already,
+and PowerShell has no prompt of its own,
+so it gets it without a question.
+
+- Leave fish and zsh as they are (what Claude would do until the owner has looked at it there).
+  For it:
+  the clock and what `~/.p10k.zsh` sets stay.
+  Against it:
+  two shells keep a prompt that is not ours.
+- Try it in one new terminal first:
+  `async-prompt init fish | source` in fish,
+  `eval "$(async-prompt init zsh)"` in zsh.
+  It lasts until that terminal is closed and changes no file.
+  For it:
+  the owner sees it before deciding.
+  Against it:
+  a line to type.
+- Put it into both.
+  For it:
+  one prompt in all four shells.
+  Against it:
+  Pure and Powerlevel10k no longer show,
+  and the clock is gone unless `async-prompt` is set up to draw one.
+
+The first is before the second because nothing is lost by waiting,
+and the second before the third because it shows the result before anything changes.
+
 ## May copies of fresh files stop waiting for the disk
 
 Asked with the question tool on 2026-12-27T08:02:49-05:00 and not answered.

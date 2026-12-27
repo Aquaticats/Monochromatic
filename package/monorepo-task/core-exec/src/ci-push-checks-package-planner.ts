@@ -20,6 +20,8 @@ export type PackagePlanner = {
   readonly matrixOf: (request: {
     readonly packages: string;
     readonly runnerName: string;
+    readonly machines: string;
+    readonly lintedFolders?: Iterable<string>;
   },) => string | Promise<string>;
   /**
    Makes the decision of a manual run that names packages, for a check whose list holds something else than the named

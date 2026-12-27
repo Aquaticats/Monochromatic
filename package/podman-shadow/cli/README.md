@@ -75,9 +75,9 @@ the cleaning starts with the first call that can leave something behind,
 and takes the units of an older install away.
 
 Pants asks each `podman` on `PATH` for its version without handing it a `PATH`.
-This program cannot find the real one then,
-says so and ends with status `127`,
-and Pants takes the installed `podman`.
+This program looks in `/usr/local/bin`,
+`/usr/bin` and `/bin` then,
+and answers as the installed `podman` does.
 
 ## How it hands over
 

@@ -81,7 +81,7 @@ Point the extension at `dprint` by name in `.vscode/settings.json`:
 }
 ```
 
-Or run `./node_modules/.bin/launcher exec -- sh -c 'command -v dprint'`
+Or run `sh -c 'command -v dprint'`
 and paste the absolute path,
 which follows the checkout's installation wherever it lives.
 Reload the VSCode window after editing.
