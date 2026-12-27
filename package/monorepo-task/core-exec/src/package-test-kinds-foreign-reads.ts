@@ -91,6 +91,11 @@ export const FOREIGN_READ_EXEMPTIONS: readonly ForeignReadExemption[] = [
   },
   {
     folder: 'package/git-policy/cli.container-tests',
+    pattern: 'package/pi-shared/subagent-driver/src',
+    reason: 'a test writes a stand-in for the landing command into a made-up checkout and never reads it from this checkout',
+  },
+  {
+    folder: 'package/git-policy/cli.container-tests',
     pattern: 'package/test-harness/core-matrix/src/bin',
     reason: 'a test materializes a made-up repository layout with this folder and never reads it from this checkout',
   },

@@ -190,7 +190,6 @@ adhoc_tool(
         "../../git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service/catalog.json",
         "../../git-policy/cli.fuzz/**",
         "../../mvm/cli/src/backend/gcloud/find-machine.ts",
-        "../../pi-shared/subagent-driver/src/**",
     ],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     log_output=True,
