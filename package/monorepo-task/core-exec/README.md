@@ -6931,7 +6931,9 @@ because the ledger it tests reads every tracked file.
   `browser-tests`,
   `oxlint-packages`,
   `closure-rust`,
-  `rust-tests` and `rust-lint`.
+  `rust-tests`,
+  `rust-lint`,
+  `windows-firewall-tests` and `windows-crate-tests`.
   Each looks only at the named folders it can check,
   so a mend can be proven without checking every package:
   `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='package/or-throw/core'`.

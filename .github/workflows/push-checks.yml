@@ -37,9 +37,9 @@ on:
         description: >-
           Package folders, separated by spaces, that the checks named in "checks" look at instead of every package. At
           least one of those checks must be package-tests, browser-tests, oxlint-packages, closure-rust, rust-tests,
-          rust-lint, container-tests or fuzz, the last two of which also take a task's address, as
-          //package/a/b:test.container or //package/a/b.fuzz:fuzz; a named check that cannot be narrowed to packages
-          runs whole.
+          rust-lint, container-tests, fuzz, windows-firewall-tests or windows-crate-tests, the container and fuzz
+          checks also taking a task's address, as //package/a/b:test.container or //package/a/b.fuzz:fuzz; a named
+          check that cannot be narrowed to packages runs whole.
         required: false
         type: string
         default: ''

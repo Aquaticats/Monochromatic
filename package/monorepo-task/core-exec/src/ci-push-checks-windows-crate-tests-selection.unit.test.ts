@@ -40,6 +40,10 @@ import {
   type RecordState,
   type WindowsCrateTestGroup,
 } from '../dist/final/node/ci-push-checks-windows-crate-tests-testing.mjs';
+import {
+  CHECK_CATALOGUE,
+  planOf,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
 
 /**
  The repository root, which a test file does not run from.
@@ -818,6 +822,46 @@ await describe({
               record: { kind: 'absent', },
               group: CRATE_GROUP,
             },)).run,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'lets a manual run name both new crates and starts only this check with them',
+          fn: async () => {
+            /**
+             The plan's answers for a manual run naming this check and its two crates.
+             */
+            const decisions = await planOf({
+              kind: 'dispatch',
+              headCommit: HEAD,
+              baseCommit: '',
+              dayStart: '',
+              checks: CHECK_CATALOGUE,
+              graph: {
+                folderOfName: new Map(),
+                declares: new Map(),
+              },
+              cargoFolders: new Set<string>(),
+              recordOf: function absent() {
+                return { kind: 'absent', } as const;
+              },
+              changedPathsFrom: async function wholeTree(start: string,): Promise<ChangedPaths> {
+                return {
+                  start,
+                  paths: new Set<string>(),
+                };
+              },
+              namedChecks: [WINDOWS_CRATE_TESTS_CHECK_ID,],
+              namedPackages: OTHER_CRATES,
+            },);
+            expect(decisions.filter(function runs(decision,): boolean {
+              return decision.run;
+            },)
+              .map(function named(decision,): readonly [string, string] {
+                return [decision.id, decision.packages,];
+              },),).toStrictEqual([[
+              WINDOWS_CRATE_TESTS_CHECK_ID,
+              OTHER_CRATES.join(' ',),
+            ],],);
           },
         },),
         it({
