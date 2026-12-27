@@ -376,6 +376,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     // The pnpr image tasks call the two scripts above and name podman only in their descriptions.
     'package/config/pnpr/BUILD',
     'package/linter/monochromatic-lint/bin/base-image.ts',
+    // The plan of the push checks names `podman` as what a package's tests need of a machine; these three start nothing.
+    'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-runner-needs.ts',
+    'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts',
+    'package/monorepo-task/core-exec/src/ci-push-checks-where-the-typescript-jobs-run.ts',
     'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-task.ts',
     'package/monorepo-task/core-exec/src/depends.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',

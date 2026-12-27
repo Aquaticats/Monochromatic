@@ -31,7 +31,8 @@ The first alpha of a plain version whose tag does not exist yet may be lower tha
 Once it is published,
 it goes on the owner's phone and computer
 (the last step of "Cut a release").
-An alpha runs no `tests` and no `android-checks` job,
+An alpha runs no `tests`,
+no `android-checks` and no `desktop-e2e` job,
 no speed check,
 no test or smoke test step,
 no Flatpak repository publish and no public release check;
@@ -70,6 +71,7 @@ The workflow supplies the signing material.
     The job that creates the pre-release must use the artifacts of this run.
     A failed build,
     test,
+    desktop end-to-end check,
     license check,
     signing check or incomplete asset set must stop publication.
 
@@ -92,6 +94,11 @@ Its last lines say in plain words what is wrong and what to do;
 the release cannot be taken back,
 so a bad release entry is corrected by releasing the next patch version,
 as the section "A published entry with missing or wrong files" says.
+Every plain release ran the desktop end-to-end suite against the packed Linux x64 file before anything was signed,
+attested,
+tagged or published;
+`desktop-e2e` keeps its summary and pictures as the workflow artifact `music-player-desktop-e2e-failure` when a check is red.
+An alpha leaves that job out.
 What is still done by hand after that job is the phone:
 install the Android APK on a physical phone and use it,
 and use the desktop build on a real desktop when a change needs that check.
@@ -355,10 +362,26 @@ and fails loudly on:
     The `android-checks` job runs the Android host checks (`music-player-android-app`) in two legs,
     and `build-android` and the checksums job need it too,
     so no APK is signed with the release key before both passed.
+    The `build-linux-x64` job builds the glibc Linux x64 release file of its own,
+    out of the desktop matrix,
+    and the `desktop-e2e` job unpacks that packed file and runs the whole
+    `package/music-player/desktop-e2e` suite against the unpacked program;
+    `build-android`,
+    the checksums job and the release job need `desktop-e2e` too,
+    and so does every job that needs `tests`.
+    An alpha leaves it out as it leaves out `tests`.
+    The `desktop-e2e` job keeps the suite's summary and pictures as the artifact
+    `music-player-desktop-e2e-failure` when it is red.
+    Its setup and run are one tested program,
+    `package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts`,
+    and the decision with the measured minutes is
+    [the desktop end-to-end decision](../decision/music-player-release-runs-the-desktop-app-through-its-checks.md).
     The release starts no other run and waits for none.
     Nothing is attested,
-    tagged or published before the `tests` and `android-checks` jobs succeeded;
-    a red test fails its job and its log names the test.
+    tagged or published before the `tests`,
+    `android-checks` and `desktop-e2e` jobs succeeded;
+    a red test fails its job and its log names the test,
+    and a red desktop end-to-end check ends its job with its `FAILED` lines.
     Check the platform plan in the `detect` summary and confirm the release job actually ran.
     In the layout after 0.1.16 the same job prepares the desktop notices once.
     Five desktop runners cover both Linux and Windows architectures and Apple silicon.

@@ -572,7 +572,10 @@ Both players are built with Symphonia 0.6.1 and enable its `mkv` format feature
 (`package/music-player/desktop-app/Cargo.toml:110`,
 `package/music-player/android-app/rust/Cargo.toml:78`),
 but no scan enqueues `.webm` or `.mkv` files today,
-so nobody meets these two refusals through the music player yet.
+so nobody met these two refusals through the music player on 2026-12-26.
+Both players play WebM and Matroska files since 2026-12-27,
+and [decision D190](../../package/music-player/design/decisions.md#d190-a-file-symphonia-refuses-without-good-reason-goes-to-ffmpeg-2026-12-26t222648-0500)
+says what the desktop player does with a file Symphonia refuses.
 **Written by Claude**:
 whoever adds `webm` or `mkv` to those allowlists has to deal with this reader behavior first,
 for example by requiring an upstream fix,

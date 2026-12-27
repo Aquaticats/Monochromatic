@@ -10,7 +10,10 @@ import {
   chordKeys,
   tapKey,
 } from './actions.ts';
-import { isMenuClosed, } from './conditions.ts';
+import {
+  isMenuClosed,
+  menuHasFirstRow,
+} from './conditions.ts';
 import {
   expect,
 } from './errors.ts';
@@ -28,23 +31,6 @@ import {
   EFFECT_SETTLE_MS,
   STATE_TIMEOUT_MS,
 } from './timing.ts';
-import type { UiState, } from './ui-state.ts';
-
-/**
- Condition: the track menu is open with its first row highlighted.
-
- @param state - a state of the app
-
- @returns whether the menu is open and its ring is on the first row
-
- @example
- ```ts
- menuHasFirstRow(state,);
- ```
- */
-function menuHasFirstRow(state: UiState,): boolean {
-  return state.menu_open && (state.menu_ring === 0);
-}
 
 /**
  Opens the track menu with its first row highlighted.

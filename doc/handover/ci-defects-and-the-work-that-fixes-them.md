@@ -83,18 +83,22 @@ Being worked on:
     open to the owner's veto:
     a run of somebody else's fork stays on GitHub's machines,
     and a release reads no cache a branch can write.
-- **The first night with the container and fuzz checks has yet to show the mends**,
-  and no night has run the fuzz check yet;
-  the next schedule run shows it.
-  The wrapper's session is checking the other test of `git-policy/cli:native.test.container`
-  that failed by itself.
-- **Lint and inspection tasks that no job runs** (issue 1023):
+- The container and fuzz checks ran a whole night on 2026-12-27 (run 52099269565):
+  42 of the 44 container tasks passed,
+  `git-policy/cli:native.test.container` among them,
+  and one fuzz task was red.
+  Two of the red ones failed at a Podman call mended at 07:25 that day.
+  The third is open:
+  `//package/music-player/desktop-app:test.alpine`,
+  where one test of 2,580 finds no named time zone;
+  the player's session has it.
+- Lint and inspection tasks that no job runs (issue 1023):
   21 inspections of `ide/app` use a container or a window,
   and none could go into a job as it was
   ([what each did, and what to try next][inspections-that-can-run-in-the-push-checks]).
   Eleven of them are the guard inspections,
   which a nightly check runs now.
-- **The Android job's longest leg** is the app's own unit tests
+- The Android job's longest leg is the app's own unit tests
   ([where the time goes](../planning/where-the-android-unit-tests-leg-spends-its-time.md)).
   Since 2026-12-27 the job neither builds nor checks the app's Rust part again while nothing in it changed,
   so the times its three legs are cut by are to be taken again from the first run of `main` that kept it.
@@ -104,39 +108,32 @@ Being worked on:
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **`main` passed every push check again at 04:27 on 2026-12-27** (run 52086901771).
-  One test is known to turn it red now and then:
-  `watch_does_not_copy_conflict_markers_and_names_the_source` of `file-enforcer/core-rust`,
-  because the watch really copies a source that is still being written;
-  `fix/file-enforcer-core-rust-a-source-is-read-once-its-writer-has-closed-it` mends the watch.
-- The Rust tests and Clippy take two Namespace machines above ten expected minutes
-  on `perf/monorepo-task-core-exec-two-namespace-machines-for-a-long-rust-job`:
-  1,215 seconds became 813 and 974 became 408 (run 52087038391).
-  Before it lands,
-  each machine has to answer for itself,
-  so that both keep their caches when a crate is red.
-- Both product releases ship ARM64 Linux files that no test ran on.
-  `feat/a-product-release-runs-its-tests-on-arm64-linux-too` gives their tests a second machine;
-  it lands only after a green dry run of both,
-  because the player's next alpha starts by itself.
-- **`main` passed every push check last at 04:27 on 2026-12-27** (run 52086901771).
+- `main` passed every push check last at 04:27 on 2026-12-27 (run 52086901771).
   Run 52116756598 (13:37 UTC) took 17.5 minutes,
   run 52107348207 before it 57.
-  Red after the mends of that day,
-  each with a session that has it:
+  Red in run 52135117913 (16:07 UTC of that day),
+  each with someone who has it:
   the Hyper-V tests of `mvm`,
-  which take several times as long since the merges between 05:18 and 06:41 of that day
-  (`perf/mvm-cli-the-hyper-v-commands-are-as-quick-as-before`),
+  where the program that stands in for `ssh` loaded the whole built program at each start
+  (`perf/mvm-cli-the-hyper-v-commands-are-as-quick-as-before`);
   `automatic_cleaning_in_a_real_manager` of `podman-shadow`,
-  the speed test of `putting-a-hook-into-every-shell/core-rust`,
-  and the owner's new lint rules.
-- **The Rust tests and Clippy take two Namespace machines above ten expected minutes** since 2026-12-27T08:26-05:00.
+  whose systemd may not make a control group on a Namespace machine
+  (`feat/namespace-machine-setup-the-tests-get-a-control-group-of-their-own`);
+  `cargo-shadow`,
+  which takes a process group that vanishes while it is opened for one that lives,
+  seen once
+  (`fix/cargo-shadow-a-group-that-goes-while-it-is-opened-counts-as-gone`);
+  the lock check of the Git wrapper,
+  which calls a lock stale when a package was never downloaded on that machine
+  (`fix/git-policy-the-lock-check-tells-a-missing-download-from-a-stale-lock`);
+  the format and the placement list of the Git wrapper's newly split files,
+  with the session that split them;
+  the speed test of `agent-wall/cli`;
+  and the owner's new lint rule on the website's pages.
+- The Rust tests and Clippy take two Namespace machines above ten expected minutes since 2026-12-27T08:26-05:00.
   What is open:
   the time of the first long run of `main` against the 813 and 408 seconds measured in run 52087038391.
-- **Both product releases test on ARM64 Linux too** since 2026-12-27T09:09-05:00.
-  What is open:
-  the first ARM64 run with the mended film test of the player (f58f99bf0e2).
-- **The guard inspections of the source navigator run at night** since 2026-12-27T05:47-05:00,
+- The guard inspections of the source navigator run at night since 2026-12-27T05:47-05:00,
   for the cases whose code or test changed.
   The first nightly run (52099269565) went over all 580 cases in 40 to 72 minutes a leg and found 53 red.
   Their mends are on `main` since 2026-12-27T09:41-05:00:
@@ -147,7 +144,7 @@ Being worked on:
   What is open:
   the nightly run of 2026-12-28 has to pass them,
   then issue 1023 gets its answer.
-- **The nightly run holds at most 12 of GitHub's 20 machines** since 2026-12-27T09:31-05:00;
+- The nightly run holds at most 12 of GitHub's 20 machines since 2026-12-27T09:31-05:00;
   before that it held 19 while branch checks and releases waited.
   What is open:
   the peak and the length of its first run,
@@ -171,7 +168,7 @@ Being worked on:
   (`ci-push-checks-container-tests-times.data.ts`).
   The crate's own tests no longer build that image,
   which took about seven minutes.
-- **The package store of this computer holds 104,643 dead entries**,
+- The package store of this computer holds 104,643 dead entries,
   of 113,193 counted on 2026-12-27
   ([which, and why](../troubleshooting/pnpm-global-virtual-store-keeps-an-entry-for-every-checkout-behind-a-link-override.md)).
   No build step reads them since 2026-12-25T06:59-05:00.
@@ -202,7 +199,7 @@ First counted on 2026-12-24:
 263 packages needed tests and 13 had every kind.
 On 2026-12-27 the package test kinds check judged 285 packages and found none missing.
 
-- **Four packages still need a speed test** (rule `HFM` in `AGENTS.md`),
+- Four packages still need a speed test (rule `HFM` in `AGENTS.md`),
   counted on 2026-12-27:
   `chromapm/cli`,
   `git-policy/cli`,
@@ -218,22 +215,11 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
   and nobody has followed each through a run.
   Written one package at a time.
 - `no-arrow-function` reads a file again for arrow functions inside each other.
-  Three rules like it were mended since 2026-12-25;
-  this one is known and held by its test,
-  and is to be rewritten to one pass.
-- **Nested phrases of `i18n-compose/core` take the square of their depth**,
-  because the joined text is copied whole at each level to read its last character.
-  Its test of 2026-12-25 measures a depth no page reaches
-  and holds the known behavior,
-  so it says when that changes;
-  the next step is to join each level without copying the text below it.
-- `music-player/desktop-e2e` loads every session's code at each start
-- `no-arrow-function` reads a file again for arrow functions inside each other.
   Its test holds the known behavior.
   Decided by Claude on 2026-12-27:
   not rewritten,
   because no file here nests them deep enough to cost time.
-- **Nested phrases of `i18n-compose/core` take the square of their depth**,
+- Nested phrases of `i18n-compose/core` take the square of their depth,
   because the joined text is copied whole at each level to read its last character.
   Its test measures a depth no page reaches and says when that changes.
   Decided by Claude on 2026-12-27:
@@ -249,7 +235,7 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
 
 ## Security
 
-- **CodeQL reads no `package/git-policy`**,
+- CodeQL reads no `package/git-policy`,
   the largest crate.
   Its extractor fills the machine's memory and GitHub shuts the machine down,
   with the crate's test files left out too
@@ -292,8 +278,8 @@ Found by a review on 2026-12-24 and confirmed at the source.
   and the other platforms passed the day before at an earlier commit (run 51723983874).
   A release proves it at one commit,
   and the owner wants no rehearsal of everything as a routine.
-- **On Windows,
-  Node is checked against a list from the server it came from**,
+- On Windows,
+  Node is checked against a list from the server it came from,
   because the lock file records no Windows archive.
   chromapm cannot record one yet:
   its list of platforms has Linux and macOS only
@@ -330,7 +316,7 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   `ownership-marker/foreign-borrowed` and `pnpm-override/stub-throwing` fail it as they are built.
   Open.
 
-- **Two commands of `package/pi-shared/subagent-driver` answer bad input badly**,
+- Two commands of `package/pi-shared/subagent-driver` answer bad input badly,
   found by their new tests on 2026-12-25.
   `check-a-start-after-a-merge-to-the-drivers-source` ends with a `NotAnOrdinaryFileError` stack
   and no "no round started" lines when the driver dies before it writes anything
@@ -349,8 +335,8 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   and a fresh checkout as in CI does not meet this.
   Open.
 
-- **235 of 1,432 test,
-  lint and inspection tasks run in no workflow**,
+- 235 of 1,432 test,
+  lint and inspection tasks run in no workflow,
   each with its reason in `ci-push-checks-test-tasks-no-job-runs.data.ts`
   (2026-12-27;
   the check counted 1,197 that jobs run and 235 listed;
@@ -362,7 +348,7 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   the benchmarks and the mutation campaigns have no schedule yet.
   Two short fuzz runs are push checks (`logger-fuzz` and `toml-edit-fuzz`);
   `git-policy-cli-fuzz` only type-checks its package.
-- **Every start of a built command reads its own sources again**,
+- Every start of a built command reads its own sources again,
   to notice that it is stale:
   23 files before `terminal-exec` opens a terminal,
   counted on 2026-12-25.

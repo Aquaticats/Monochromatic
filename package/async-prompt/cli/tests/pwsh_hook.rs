@@ -64,6 +64,18 @@ use std::path::{
 /// ```
 use std::time::Duration;
 
+/// Import the way to start the built program for the start-file test.
+/// What:
+/// `Command` describes a program and collects its answer.
+/// Why:
+/// The test runs `async-prompt init --every-shell` in a home of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::Command;
+
 /// Import the fixture and observation helpers.
 /// What:
 /// `PwshHookScratch` makes disposable folders and a real pwsh pty session;
@@ -85,6 +97,7 @@ use crate::pwsh_hook_fixtures::{
     PwshHookScratch,
     SLOW_RESULT_TEXT,
     WORK_FOLDER_NAME,
+    async_prompt_binary,
     before_enter_binary,
     find_bytes,
     group_is_alive,
@@ -1041,4 +1054,57 @@ fn both_hooks_work_in_either_loading_order() {
             },
         );
     }
+}
+
+/// The line `async-prompt init --every-shell` writes into the PowerShell profile loads in real pwsh.
+/// Why:
+/// A start file line only proves itself when the shell that reads the file runs the hook.
+#[test]
+fn the_line_init_every_shell_writes_loads_in_real_pwsh() {
+    let scratch: PwshHookScratch = PwshHookScratch::new("init-every-shell-line");
+    fs::write(scratch.profile_file(), "").expect("clears the fixture profile");
+    let pwsh_program: PathBuf = pwsh_binary();
+    let mut environment = scratch.environment().clone();
+    let mut folders: Vec<PathBuf> = vec![
+        pwsh_program
+            .parent()
+            .expect("pwsh lies in a folder")
+            .to_path_buf(),
+    ];
+    if let Some(path_value) = environment.get(&std::ffi::OsString::from("PATH")) {
+        folders.extend(std::env::split_paths(path_value));
+    }
+    environment.insert(
+        std::ffi::OsString::from("PATH"),
+        std::env::join_paths(folders).expect("joins the fixture PATH"),
+    );
+    let added = Command::new(async_prompt_binary())
+        .args(["init", "--every-shell"])
+        .env_clear()
+        .envs(&environment)
+        .output()
+        .expect("run async-prompt init --every-shell");
+    assert!(
+        added.status.success(),
+        "{}",
+        String::from_utf8_lossy(&added.stderr)
+    );
+    let written: String =
+        fs::read_to_string(scratch.profile_file()).expect("read the profile init wrote");
+    assert!(written.contains("async-prompt init pwsh"), "{written}");
+    let mut pwsh: InteractivePwsh = scratch.start_pwsh(120);
+    pwsh.wait_for_bytes(
+        "hook prompt character from the start file",
+        "❯".as_bytes(),
+        Duration::from_secs(10),
+    );
+    let _output: Vec<u8> = pwsh.finish();
+    wait_until(
+        "runtime state gone after shell exit",
+        Duration::from_secs(10),
+        || {
+            return results_folders(scratch.runtime()).is_empty()
+                && liveness_paths(scratch.runtime()).is_empty();
+        },
+    );
 }
