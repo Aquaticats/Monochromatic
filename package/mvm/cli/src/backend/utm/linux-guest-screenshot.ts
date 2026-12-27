@@ -192,7 +192,9 @@ export async function saveLinuxGuestScreenshot({
     /**
      What the guest printed as its reason, or its absence named.
      */
-    const reason = stderr || stdout || 'no output';
+    const reason = stderr
+      || stdout
+      || 'no output';
     throw new Error(`reading the screen of Linux machine ${name} (UTM ${identifier}) on host ${alias} failed with status ${String(result.exitCode,)}: ${reason}`,);
   }
   if (kind === 'NOFB') {
