@@ -610,7 +610,6 @@ export async function foreignReadFindingsOf({
       },)}`,);
     }
     for (const readFolder of foreignFolders) {
-      if ((testExemptionIndex !== (-1)) || (wideTest !== undefined)) continue;
       /**
        Whether any tracked file under the folder is declared.
        */
