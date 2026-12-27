@@ -1,8 +1,8 @@
 // Holding the claims that a suite spreads its shares over the backends it named and ends its machines when stopped.
 //
-// What:  checks which backends each share tries, runs a child program that waits with a suite machine, ends it with
-//        SIGTERM and with SIGINT, and reads the stand-in `mvm`'s calls and machine store; checks that `mvm create`
-//        carries `--end-with-process` and that a machine whose asking process is gone is ended by the next command.
+// What:  checks which backends each share tries, that the delegated account share never takes Beam, that a quota or
+//        room refusal is recognised, that every `mvm create` carries `--end-with-process`, and that a machine whose
+//        asking process is gone is ended by the next command of its provider.
 // Why a stand-in: a real rented machine bills and takes minutes; the stand-in models `--end-with-process` and the
 //        sweep a real `mvm` runs on every non-destroy command, cited where it models them in `fixture.stand-in-mvm.ts`.
 
@@ -13,7 +13,6 @@ import { once, } from 'node:events';
 import {
   mkdir,
   readFile,
-  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -31,27 +30,25 @@ import {
 import {
   runTheCreateStep,
 } from './running-the-create-step.ts';
+import {
+  quotaOrRoomFull,
+} from './create-the-machine-step.ts';
 import type {
   Options,
 } from './the-options-a-guest-run-names.ts';
 import {
-  quotaOrRoomFull,
-} from './create-the-machine-step.ts';
+  holdTheAddSuiteStopSignalClaims,
+} from './holding-the-add-suite-stop-signal-claims.ts';
 
 //region Constants
 
 /**
- The stand-in `mvm` the child program reaches.
+ The stand-in `mvm` the end-with-process world reaches.
  */
 const STAND_IN = join(
   import.meta.dirname,
   'fixture.stand-in-mvm.ts',
 );
-
-/**
- Milliseconds a probe waits for a child or command to end.
- */
-const PROBE_WAIT_MS = 10_000;
 
 //endregion Constants
 
@@ -92,82 +89,78 @@ function optionsForShare({
 
 //endregion Backend per share
 
-//region Waiting child
+//region End-with-process
 
 /**
- Write a child program that adds one machine to a suite's list and waits for a signal.
+ Run the stand-in `mvm` with one environment and one call, waiting for it to end.
 
- @param scriptPath - where the script is written
+ @param env - environment for the stand-in
+
+ @param args - words after the program name
  */
-async function writeWaitingSuiteChild(scriptPath: string,): Promise<void> {
-  await writeFile(
-    scriptPath,
+async function runStandIn({
+  env,
+  args,
+}: {
+  readonly env: Readonly<Record<string, string>>;
+  readonly args: readonly string[];
+},): Promise<void> {
+  /**
+   The stand-in process.
+   */
+  const child = spawn(
+    process.execPath,
     [
-      `import { suiteMachines, keepTheSuiteEndingItsMachines } from ${JSON.stringify(join(import.meta.dirname, 'the-suite-ends-its-machines-when-stopped.ts'),)};`,
-      'const machines = suiteMachines();',
-      'machines.add({ name: process.argv[2], backendKind: "gcloud" });',
-      'using _stopping = keepTheSuiteEndingItsMachines({ machines, logDir: process.argv[3] });',
-      'console.log("READY");',
-      'setInterval(function () {}, 1000);',
-    ].join('\n',),
-    'utf8',
+      STAND_IN,
+      ...args,
+    ],
+    {
+      env,
+      stdio: 'ignore',
+    },
+  );
+  await once(
+    child,
+    'close',
   );
 }
 
 /**
- Run one child waiting with a machine, end it with a signal, and read the stand-in's calls and machines.
+ Hold the claim that a machine whose asking process is gone is ended by the next command of its provider.
 
- @param input - world folder, machine name and signal
+ @param folder - the check's own home folder
 
- @returns the stand-in calls and the machines left
+ @returns nothing
  */
-async function runStoppedChild({
-  world,
-  machineName,
-  signal,
+async function holdEndWithProcessSweepClaims({
+  folder,
 }: {
-  readonly world: string;
-  readonly machineName: string;
-  readonly signal: NodeJS.Signals;
-},): Promise<{
-  readonly calls: readonly string[];
-  readonly machines: readonly string[];
-}> {
+  readonly folder: string;
+},): Promise<void> {
   /**
-   The stand-in's state folder.
+   The stand-in world of the killed owner's machine.
+   */
+  const world = join(
+    folder,
+    'end-with-process-sweep',
+  );
+  /**
+   The stand-in state folder.
    */
   const state = join(
     world,
     'state',
   );
-  /**
-   The folder the child writes its stop logs into.
-   */
-  const logs = join(
-    world,
-    'logs',
-  );
   await mkdir(
     state,
     { recursive: true, },
-  );
-  await mkdir(
-    logs,
-    { recursive: true, },
-  );
-  await symlink(
-    STAND_IN,
-    join(
-      world,
-      'mvm',
-    ),
   );
   await writeFile(
     join(
       state,
       'machines.txt',
     ),
-    `${machineName} active 2 8\n`,
+    '',
   );
   await writeFile(
     join(
@@ -176,110 +169,58 @@ async function runStoppedChild({
     ),
     '',
   );
-  /**
-   The child program file.
-   */
-  const scriptPath = join(
-    world,
-    'waiting-child.ts',
-  );
-  await writeWaitingSuiteChild(scriptPath,);
-  /**
-   The environment with the stand-in first on the path.
-   */
-  const childEnv: Record<string, string> = {
-    ...Object.fromEntries(Object.entries(process.env,)
-      .filter(function hasValue(entry: readonly [string, string | undefined]): entry is [string, string] {
-        return entry[1] !== undefined;
-      },)),
-    MVM_STAND_IN_ROOT: state,
-    PATH: `${world}:${process.env.PATH ?? ''}`,
-  };
-  delete childEnv.MVM_BACKEND;
-  /**
-   The waiting child.
-   */
-  const child = spawn(
-    process.execPath,
-    [
-      scriptPath,
-      machineName,
-      logs,
-    ],
-    {
-      env: childEnv,
-      stdio: [
-        'ignore',
-        'pipe',
-        'inherit',
-      ],
-    },
-  );
-  /**
-   The child's standard output so far.
-   */
-  let stdout = '';
-  await new Promise<void>(function waitReady(resolve, reject) {
-    const timer = setTimeout(
-      function timedOut() {
-        reject(new Error(`the waiting child did not print READY: ${stdout}`,),);
-      },
-      PROBE_WAIT_MS,
-    );
-    child.stdout
-      .on(
-        'data',
-        function chunk(bytes: Buffer,) {
-          stdout += bytes.toString('utf8',);
-          if (stdout.includes('READY',)) {
-            clearTimeout(timer,);
-            resolve();
-          }
-        },
-      );
-    child.once(
-      'close',
-      function ended(code,) {
-        clearTimeout(timer,);
-        if (!stdout.includes('READY',))
-          reject(new Error(`the waiting child ended ${String(code,)} before READY`,),);
-      },
-    );
-  },);
-  child.kill(signal,);
-  await Promise.race([
-    once(
-      child,
-      'close',
-    ),
-    new Promise<void>(function giveUp(resolve) {
-      setTimeout(
-        function late() {
-          child.kill('SIGKILL',);
-          resolve();
-        },
-        PROBE_WAIT_MS,
-      );
-    },),
-  ],);
-  /**
-   Every call the stand-in answered.
-   */
-  const calls = (await readFile(
+  await writeFile(
     join(
       state,
-      'calls.txt',
+      'create-records-machine',
     ),
-    'utf8',
-  ))
-    .split('\n',)
-    .filter(function hasText(line: string,): boolean {
-      return line.length > 0;
-    },);
+    'yes',
+  );
   /**
-   Every machine name the stand-in still holds.
+   An owner process that has already ended.
    */
-  const machines = (await readFile(
+  const owner = spawn(
+    process.execPath,
+    ['-e', '',],
+  );
+  await once(
+    owner,
+    'close',
+  );
+  /**
+   The ended process number its machine now names.
+   */
+  const deadPid = String(owner.pid ?? 0,);
+  /**
+   The environment the stand-in runs with.
+   */
+  const env = {
+    ...process.env,
+    MVM_STAND_IN_ROOT: state,
+  };
+  await runStandIn({
+    env,
+    args: [
+      '--backend',
+      'gcloud',
+      'create',
+      '--end-with-process',
+      deadPid,
+      'killed-owner-machine',
+    ],
+  },);
+  await runStandIn({
+    env,
+    args: [
+      '--backend',
+      'gcloud',
+      'list',
+    ],
+  },);
+  /**
+   Every machine left after the next command of the provider.
+   */
+  const left = (await readFile(
     join(
       state,
       'machines.txt',
@@ -289,22 +230,19 @@ async function runStoppedChild({
     .split('\n',)
     .filter(function hasText(line: string,): boolean {
       return line.length > 0;
-    },)
-    .map(function nameOf(line: string,): string {
-      return line.split(' ',)[0] ?? '';
     },);
-  return {
-    calls,
-    machines,
-  };
+  hold({
+    claim: 'the next command of the provider ends a machine whose --end-with-process owner is gone',
+    holds: left.length === 0,
+  },);
 }
 
-//endregion Waiting child
+//endregion End-with-process
 
 //region Always called
 
 /**
- Hold the per-share backend claims, the quota-refusal claims and the stop-signal claims.
+ Hold the per-share backend claims, the quota-refusal claim, the stop-signal claims and the end-with-process claims.
 
  @param folder - the check's own home folder, under which the stand-in worlds work
 
@@ -372,24 +310,28 @@ export async function holdTheAddSuiteStopAndBackendClaims({
   /**
    Every backend the delegated account share of that list may try.
    */
-  const listAccountBackends = endOfASuiteGuest({
+  const listAccountOptions = endOfASuiteGuest({
     options: optionsForShare({
       kinds: ['beam', 'gcloud',],
       name: 'suite-account',
     },),
-  },).backends?.map(function kindOf(each: { readonly kind: string },): string {
+  },);
+  /**
+   Backend kind words the account share of that list may try.
+   */
+  const listAccountKinds = (listAccountOptions.backends ?? []).map(function kindOf(each: { readonly kind: string },): string {
     return each.kind;
   },);
   hold({
     claim: 'a list of backends spreads the shares in order and gives the delegated account share every listed backend without Beam',
     holds: (partTwo.kind === 'gcloud')
       && (listAccount.kind === 'gcloud')
-      && ((listAccountBackends ?? []).join(',',) === 'gcloud'),
+      && (listAccountKinds.join(',',) === 'gcloud'),
   },);
   /**
    Refusal of a suite naming Beam alone, which the delegated account share cannot run on.
    */
-  let beamOnlyRefusal = '';
+  const refusal = { text: '', };
   try {
     backendForShareOf({
       options: optionsForShare({
@@ -399,11 +341,11 @@ export async function holdTheAddSuiteStopAndBackendClaims({
     },);
   }
   catch (caught) {
-    beamOnlyRefusal = String(caught,);
+    refusal.text = String(caught,);
   }
   hold({
     claim: 'naming Beam alone is refused for the delegated account share, naming the kernel reason',
-    holds: beamOnlyRefusal.includes('/sys/kernel/btf/zfs',) && beamOnlyRefusal.includes('Beam',),
+    holds: refusal.text.includes('/sys/kernel/btf/zfs',) && refusal.text.includes('Beam',),
   },);
   hold({
     claim: 'a quota or room refusal is told from another create failure',
@@ -436,186 +378,8 @@ export async function holdTheAddSuiteStopAndBackendClaims({
       return call.includes('--end-with-process ',);
     },),
   },);
-  for (const signal of ['SIGTERM', 'SIGINT',] as const) {
-    /**
-     The stand-in world of this signal's run.
-     */
-    const world = join(
-      folder,
-      `stop-${signal.toLowerCase()}`,
-    );
-    await mkdir(
-      world,
-      { recursive: true, },
-    );
-    /**
-     The machine name this signal's run remembers.
-     */
-    const machineName = `stop-${signal.toLowerCase()}`;
-    // oxlint-disable-next-line no-await-in-loop -- one signal's world at a time
-    const answer = await runStoppedChild({
-      world,
-      machineName,
-      signal,
-    },);
-    hold({
-      claim: `${signal} ends the suite's machine before it goes`,
-      holds: answer.calls.includes(`--backend gcloud destroy ${machineName}`,)
-        && (!answer.machines.includes(machineName,)),
-    },);
-  }
+  await holdTheAddSuiteStopSignalClaims({ folder, },);
   await holdEndWithProcessSweepClaims({ folder, },);
-}
-
-/**
- Hold the claims that a machine whose asking process is gone is ended by the next command.
-
- @param folder - the check's own home folder
-
- @returns nothing
- */
-async function holdEndWithProcessSweepClaims({
-  folder,
-}: {
-  readonly folder: string;
-},): Promise<void> {
-  /**
-   The stand-in world of the killed owner's machine.
-   */
-  const world = join(
-    folder,
-    'end-with-process-sweep',
-  );
-  /**
-   The stand-in state folder.
-   */
-  const state = join(
-    world,
-    'state',
-  );
-  await mkdir(
-    state,
-    { recursive: true, },
-  );
-  await writeFile(
-    join(
-      state,
-      'machines.txt',
-    ),
-    '',
-  );
-  await writeFile(
-    join(
-      state,
-      'calls.txt',
-    ),
-    '',
-  );
-  await Promise.all(
-    ['create-exit', 'create-message', 'create-records-machine', 'create-sleep-ms', 'create-state', 'destroy-attempted',
-      'destroy-refusal', 'disappear-after-listings', 'exec-exit', 'exec-message', 'exec-stdout', 'list-exit',
-      'list-exit-after-destroy', 'listings-seen',]
-      .map(async function controlFile(name: string,): Promise<void> {
-        await writeFile(
-          join(
-            state,
-            name,
-          ),
-          (name === 'create-records-machine') ? 'yes' : '',
-        );
-      },),
-  );
-  /**
-   An owner process that has already ended.
-   */
-  const owner = spawn(
-    process.execPath,
-    ['-e', '',],
-  );
-  await once(
-    owner,
-    'close',
-  );
-  /**
-   The ended process number its machine now names.
-   */
-  const deadPid = String(owner.pid ?? 0,);
-  /**
-   The environment the stand-in runs with.
-   */
-  const env = {
-    ...process.env,
-    MVM_STAND_IN_ROOT: state,
-  };
-  await runStandIn({
-    env,
-    args: [
-      '--backend',
-      'gcloud',
-      'create',
-      '--end-with-process',
-      deadPid,
-      'killed-owner-machine',
-    ],
-  },);
-  await runStandIn({
-    env,
-    args: [
-      '--backend',
-      'gcloud',
-      'list',
-    ],
-  },);
-  /**
-   Every machine left after the next command of the provider.
-   */
-  const left = (await readFile(
-    join(
-      state,
-      'machines.txt',
-    ),
-    'utf8',
-  ))
-    .split('\n',)
-    .filter(function hasText(line: string,): boolean {
-      return line.length > 0;
-    },);
-  hold({
-    claim: 'the next command of the provider ends a machine whose --end-with-process owner is gone',
-    holds: left.length === 0,
-  },);
-}
-
-/**
- Run the stand-in `mvm` with one environment and one call, waiting for it to end.
-
- @param input - environment and words after the program name
- */
-async function runStandIn({
-  env,
-  args,
-}: {
-  readonly env: Readonly<Record<string, string>>;
-  readonly args: readonly string[];
-},): Promise<void> {
-  /**
-   The stand-in process.
-   */
-  const child = spawn(
-    process.execPath,
-    [
-      STAND_IN,
-      ...args,
-    ],
-    {
-      env,
-      stdio: 'ignore',
-    },
-  );
-  await once(
-    child,
-    'close',
-  );
 }
 
 //endregion Always called

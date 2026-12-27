@@ -24,10 +24,8 @@
 import {
   appendFile,
   mkdir,
-  readdir,
   readFile,
   rm,
-  unlink,
   writeFile,
 } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -128,10 +126,28 @@ function backendWordIn({ words, }: { readonly words: readonly string[] },): stri
 
  @returns the process number, or undefined
  */
+function ownerIsStillAlive(pid: number,): boolean {
+  if (pid === 0)
+    return true;
+  try {
+    process.kill(pid, 0);
+    return true;
+  }
+  catch (error: unknown) {
+    return Error.isError(error,) && ('code' in error) && (error.code === 'EPERM');
+  }
+}
+
 function endWithProcessOf(words: readonly string[],): number {
+  /**
+   Where the option stands among the words, or -1 when it stands nowhere.
+   */
   const at = words.indexOf('--end-with-process',);
   if (at === (-1))
     return 0;
+  /**
+   The process number word after the option.
+   */
   const value = Number(words[at + 1] ?? '',);
   return (Number.isInteger(value,) && (value > 0)) ? value : 0;
 }
@@ -208,10 +224,17 @@ async function control({ controlName, }: { readonly controlName: string },): Pro
     root,
     controlName,
   );
-  return (await readFile(
-    at,
-    'utf8',
-  )).trim();
+  try {
+    return (await readFile(
+      at,
+      'utf8',
+    )).trim();
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error) && (error.code === 'ENOENT'))
+      return '';
+    throw error;
+  }
 }
 
 /**
@@ -387,12 +410,12 @@ await record({ callArgs: args, },);
 /**
  The machines the scenario starts this call from.
  */
-let machines = await readStore();
+const storeState = { machines: await readStore(), };
 
 /**
  The machine this call is about, or nothing when the store holds none of that name.
  */
-const held = machines.find(function sameName(machine: Machine,): boolean {
+const held = storeState.machines.find(function sameName(machine: Machine,): boolean {
   return machine.name === name;
 },);
 
@@ -402,77 +425,18 @@ if ((verb === 'push') || (verb === 'pull')) {
 }
 
 if (verb === 'list') {
-  // Models the sweep a real mvm runs on every non-destroy command of this provider
-  // (package/mvm/cli/src/backend/run-owned-machines.ts, workOnEndedRunMachines): a run-owned record whose owner
-  // process has ended has its machine destroyed and its record removed.
-  const recordsDir = process.env.MVM_PROVIDER_RECORDS_DIR
-    || join(homedir(), '.local', 'share', 'mvm', 'provider-records');
-  let entries: readonly string[] = [];
-  try {
-    entries = await readdir(recordsDir);
-  }
-  catch {
-    entries = [];
-  }
-  for (const entry of entries) {
-    if (!entry.endsWith('.json'))
-      continue;
-    const recordPath = join(recordsDir, entry);
-    try {
-      const record: unknown = JSON.parse(await readFile(recordPath, 'utf8'));
-      if ((typeof record !== 'object') || (record === null)
-        || !('owner' in record) || (record.owner !== 'run')
-        || !('pid' in record) || (typeof record.pid !== 'number')
-        || !('provider' in record) || (typeof record.provider !== 'string'))
-        continue;
-      if ((backendWord !== 'auto') && (record.provider !== backendWord))
-        continue;
-      let alive = false;
-      try {
-        process.kill(record.pid, 0);
-        alive = true;
-      }
-      catch (error: unknown) {
-        alive = Error.isError(error) && ('code' in error) && (error.code === 'EPERM');
-      }
-      if (alive)
-        continue;
-      const recordName = ('name' in record && typeof record.name === 'string') ? record.name : '';
-      if (recordName !== '') {
-        machines = machines.filter((machine) => machine.name !== recordName);
-        await writeStore({ machines });
-        console.error(`[info] ended ${recordName} on the ${record.provider} backend, which a run that ended left behind`);
-      }
-      await unlink(recordPath);
-    }
-    catch {
-      // An unreadable record is left for the next look, as a real sweep leaves it.
-    }
-  }
   // Models the option the other author adds to mvm create, --end-with-process <pid>: a machine whose asking process
   // is gone is ended by the next command of its provider, here on list.
   const keptAfterSweep: Machine[] = [];
-  for (const machine of machines) {
-    let alive = machine.endWithProcess === 0;
-    if (!alive) {
-      try {
-        process.kill(machine.endWithProcess, 0);
-        alive = true;
-      }
-      catch (error: unknown) {
-        alive = Error.isError(error) && ('code' in error) && (error.code === 'EPERM');
-      }
-    }
-    if (alive) {
+  for (const machine of storeState.machines) {
+    if (ownerIsStillAlive(machine.endWithProcess,))
       keptAfterSweep.push(machine);
-    }
-    else {
+    else
       console.error(`[info] ended ${machine.name} on the ${backendWord} backend, whose asking process is gone`);
-    }
   }
-  if (keptAfterSweep.length !== machines.length) {
-    machines = keptAfterSweep;
-    await writeStore({ machines },);
+  if (keptAfterSweep.length !== storeState.machines.length) {
+    storeState.machines = keptAfterSweep;
+    await writeStore({ machines: storeState.machines },);
   }
   /**
    A failed listing before a run can claim a guest.
@@ -506,7 +470,7 @@ if (verb === 'list') {
   /**
    The machines this listing reports, which are none once the scenario's count is reached.
    */
-  let listed = machines;
+  let listed = storeState.machines;
   if (survives > 0) {
     /**
      How many listings this stand-in has answered so far, this one included.
@@ -562,7 +526,7 @@ if (verb === 'create') {
    */
   const building: readonly Machine[] = (records)
     ? [
-      ...machines.filter(function anotherName(machine: Machine,): boolean {
+      ...storeState.machines.filter(function anotherName(machine: Machine,): boolean {
         return machine.name !== name;
       },),
       {
@@ -573,7 +537,7 @@ if (verb === 'create') {
         endWithProcess: endWithProcessOf(args,),
       },
     ]
-    : machines;
+    : storeState.machines;
   if (records)
     await writeStore({ machines: building, },);
   // The two folders a real `mvm create` makes for a local machine (`package/mvm/cli/src/create.ts`, `mkdir(vmDir)` and
@@ -666,7 +630,7 @@ if (verb === 'destroy') {
     process.exit(1,);
   }
   await writeStore({
-    machines: machines.filter(function anotherName(machine: Machine,): boolean {
+    machines: storeState.machines.filter(function anotherName(machine: Machine,): boolean {
       return machine.name !== name;
     },),
   },);

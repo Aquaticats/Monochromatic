@@ -232,11 +232,11 @@ export function keepTheSuiteEndingItsMachines({
    */
   const stopping = { started: false, };
   /**
-   Handles one signal: the first starts the ending, later ones only say it is still going.
+   Ends every remembered machine because `signal` arrived, then ends this process by that signal.
 
    @param signal - the signal that arrived
    */
-  function onSignal(signal: NodeJS.Signals,): void {
+  function stopNow(signal: NodeJS.Signals,): void {
     if (stopping.started) {
       console.error(`zfs add suite: ${signal}: still ending the suite's machines`,);
       return;
@@ -256,28 +256,34 @@ export function keepTheSuiteEndingItsMachines({
       },);
     },);
     for (const each of ENDING_SIGNALS)
-      process.removeListener(
-        each,
-        onSignal,
-      );
+      process.removeAllListeners(each,);
     process.kill(
       process.pid,
       signal,
     );
   }
+  /**
+   Listens for one ending signal, remembering which signal it was.
+
+   @param signal - signal to listen for
+
+   @returns the listener installed for that signal
+   */
+  function onSignal(signal: NodeJS.Signals,): void {
+    stopNow(signal,);
+  }
   for (const signal of ENDING_SIGNALS) {
     process.on(
       signal,
-      onSignal,
+      function listener() {
+        onSignal(signal,);
+      },
     );
   }
   return {
     [Symbol.dispose](): void {
       for (const signal of ENDING_SIGNALS) {
-        process.removeListener(
-          signal,
-          onSignal,
-        );
+        process.removeAllListeners(signal,);
       }
     },
   };

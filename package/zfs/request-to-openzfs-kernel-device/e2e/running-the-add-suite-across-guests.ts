@@ -23,12 +23,8 @@ import {
   ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
 } from './building-the-add-tests-on-a-rented-machine.ts';
 import {
-  hostCapture,
-  machinesListedIn,
-} from './host-commands.ts';
-import type {
-  GuestBackend,
-} from './guest-backend.ts';
+  waitForArchiveMachine,
+} from './waiting-for-the-archive-machine.ts';
 import {
   asAccount,
   asRoot,
@@ -191,117 +187,6 @@ async function namesOf(archiveAndNames: Promise<{
 
 //endregion Archive and names
 
-//region Waiting for the archive machine
-
-/**
- Milliseconds between two reads of the listing while the archive machine is being made.
- */
-const ARCHIVE_MACHINE_POLL_MS = 3_000;
-
-/**
- Milliseconds a read of the listing waits for its answer.
- */
-const ARCHIVE_MACHINE_READ_MS = 60_000;
-
-/**
- Whether one listing row names the archive machine.
-
- @param listed - name a listing row gives
-
- @param machineName - name the archive machine was asked for
-
- @returns whether the row is this machine
- */
-function isArchiveMachineName({
-  listed,
-  machineName,
-}: {
-  readonly listed: string;
-  readonly machineName: string;
-},): boolean {
-  return (listed === machineName) || (listed === `mvm-${machineName}`) || listed.endsWith(`-${machineName}`,);
-}
-
-/**
- Wait until the archive machine stands, or until the archive build ended, before any guest is made.
-
- Reads the listing of the backend the archive was asked on, bounded by the archive's own build bound; a listing that
- cannot be read yet is read again until the bound passes.
-
- @param options - the run's options
-
- @param machineName - the name the archive machine was asked for
-
- @param archivePromise - the archive build, which ends the wait when it finishes or fails
-
- @example
- ```ts
- await waitForArchiveMachine({ options, machineName: 'suite-archive', archivePromise });
- ```
- */
-async function waitForArchiveMachine({
-  options,
-  machineName,
-  archivePromise,
-}: {
-  readonly options: Options;
-  readonly machineName: string;
-  readonly archivePromise: Promise<ArchiveOutcome>;
-},): Promise<void> {
-  /**
-   The backend the archive build was asked on.
-   */
-  const backend: GuestBackend = options.backend;
-  /**
-   When the wait stops, whatever the listing showed.
-   */
-  const deadline = Date.now() + ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS;
-  /**
-   Whether the archive build already ended, which ends the wait at once.
-   */
-  const ended = { yes: false, };
-  void archivePromise.then(function archiveEnded() {
-    ended.yes = true;
-  },);
-  while ((!ended.yes) && (Date.now() < deadline)) {
-    try {
-      /**
-       The listing this read answered.
-       */
-      const listed = machinesListedIn(
-        hostCapture({
-          options,
-          command: 'mvm',
-          args: [
-            ...backend.mvmArgumentWords,
-            'list',
-          ],
-          log: 'zfs-suite-archive-machine.log',
-          timeoutMs: ARCHIVE_MACHINE_READ_MS,
-        },),
-      );
-      if (listed.some(function isIt(row: { readonly name: string },): boolean {
-        return isArchiveMachineName({
-          listed: row.name,
-          machineName,
-        },);
-      },))
-        return;
-    }
-    catch (error: unknown) {
-      console.error(`zfs add suite: could not read the listing while waiting for the archive machine: ${String(error,)}`,);
-    }
-    await new Promise<void>(function pause(resolve) {
-      setTimeout(
-        resolve,
-        ARCHIVE_MACHINE_POLL_MS,
-      );
-    },);
-  }
-}
-
-//endregion Waiting for the archive machine
-
 //region The whole suite
 
 /**
@@ -411,6 +296,9 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
    suite is gone even after a SIGKILL.
    */
   process.env[SUITE_OWNER_PID_ENV] = String(process.pid,);
+  /**
+   The signal listening that ends every remembered machine before this suite goes.
+   */
   using stopping = keepTheSuiteEndingItsMachines({
     logDir: options.logDir,
     machines,
@@ -425,7 +313,8 @@ export async function runAddSuiteAcrossGuests(options: Options,): Promise<void> 
   await waitForArchiveMachine({
     options,
     machineName: `${options.name}-archive`,
-    archivePromise,
+    archiveBuild: archivePromise,
+    buildBoundMs: ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS,
   },);
   /**
    Every guest's share started once the archive's machine stands, so their prepare overlaps its build.

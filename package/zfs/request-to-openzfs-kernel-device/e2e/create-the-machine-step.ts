@@ -324,7 +324,13 @@ export function createTheMachine(machine: MachineToCreate,): void {
    */
   const fullRefusals: string[] = [];
   for (const candidate of candidates) {
-    const attempt = attemptTheCreate(machine, candidate,);
+    /**
+     What this backend's create answered.
+     */
+    const attempt = attemptTheCreate({
+      backend: candidate,
+      machine,
+    },);
     if (attempt.answer === 'made')
       return;
     /**
@@ -394,7 +400,13 @@ export function quotaOrRoomFull(text: string,): boolean {
 
  @returns the machine this create made, or the failure that stopped it
  */
-function attemptTheCreate(machine: MachineToCreate, backend: GuestBackend,): CreateAttempt {
+function attemptTheCreate({
+  backend,
+  machine,
+}: {
+  readonly backend: GuestBackend;
+  readonly machine: MachineToCreate;
+},): CreateAttempt {
   /**
    The run's log directory, the name it asks for, the image word and the bounds.
    */
@@ -414,13 +426,13 @@ function attemptTheCreate(machine: MachineToCreate, backend: GuestBackend,): Cre
         ...backend.mvmArgumentWords,
         'create',
         ...backend.createMachineKindWords,
+        '--end-with-process',
+        String(suiteOwnerPid(),),
         ...((imageWord === undefined) ? [] : [
           '--image',
           imageWord,
         ]),
         ...(sizeWords ?? []),
-        '--end-with-process',
-        String(suiteOwnerPid(),),
         name,
       ],
       log: CREATE_LOG,
