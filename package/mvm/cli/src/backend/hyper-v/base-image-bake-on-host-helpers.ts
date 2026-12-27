@@ -16,8 +16,14 @@ import {
 import { bakeMachineStateScript, } from './base-image-dev-tools-scripts.ts';
 import { powerShellSingleQuoted, } from './maker-identity.ts';
 
-/** Hours a base bake may run. */
+/**
+ Hours a base bake may run.
+ */
 export const BASE_BAKE_TIMEOUT_HOURS = 1;
+
+/**
+ Milliseconds between two looks at a bake machine state.
+ */
 const STATE_POLL_MILLISECONDS = 5_000;
 
 //region Helpers

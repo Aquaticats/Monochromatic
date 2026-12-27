@@ -7,7 +7,6 @@
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type {
   Backend,
@@ -36,20 +35,13 @@ import {
   hostBackend,
 } from '../hosts/host-backend.ts';
 import { hyperVBaseOf, } from './base-image.ts';
-import {
-  bakeHyperVDevToolsBase,
-} from './base-image-bake-on-host.ts';
-import {
-  HYPER_V_BASE_BAKE_HOST_ENV,
-} from './base-image-bake-on-host-start.ts';
+import { bakeHyperVDevToolsBaseFromEnvironment, } from './base-image-bake-command.ts';
 import {
   cutOffCreateCleared,
   cutOffCreateCleanUpScript,
   parseCutOffCreateOutcome,
 } from './cut-off-create.ts';
 import { powerShellSingleQuoted, } from './maker-identity.ts';
-
-const l = tagged({ tag: 'mvm', },);
 
 //region Constants
 
@@ -616,22 +608,7 @@ export const hyperVBackend: Backend = (function assembled(): Backend {
   },);
   return {
     ...shared,
-    bakeDevToolsTemplate: async function bakeBase(): Promise<void> {
-      /**
-       Host alias the starting command named, when any.
-       */
-      const host = (process.env[HYPER_V_BASE_BAKE_HOST_ENV] ?? '').trim();
-      await bakeHyperVDevToolsBase({
-        ...((host === '') ? {} : { alias: host, }),
-        onLine: function say(line,) {
-          tagged({
-            l,
-            tag: 'bakeHyperVDevToolsBase',
-          },)
-            .info(line,);
-        },
-      },);
-    },
+    bakeDevToolsTemplate: bakeHyperVDevToolsBaseFromEnvironment,
     create: createBackendMachine,
     destroy: destroyBackendMachine,
     destroyAll: destroyAllBackendMachines,

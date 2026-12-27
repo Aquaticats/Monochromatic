@@ -179,36 +179,39 @@ export async function writeHostBytes({
     'hyper-v-uploads',
     'upload-',
   ),);
-  try {
-    /**
-     Local file holding the bytes.
-     */
-    const localPath = join(
-      folder,
-      'file.bin',
-    );
-    await writeFile(
-      localPath,
-      bytes,
-    );
-    await uploadBaseFile({
-      alias,
-      localPath,
-      remotePath: path.replaceAll(
-        '\\',
-        '/',
-      ),
-    },);
-  }
-  finally {
-    await rm(
-      folder,
-      {
-        force: true,
-        recursive: true,
-      },
-    );
-  }
+  /**
+   Cleanup removing the scratch folder when this function ends.
+   */
+  await using cleanup = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        folder,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+    },
+  };
+  /**
+   Local file holding the bytes.
+   */
+  const localPath = join(
+    folder,
+    'file.bin',
+  );
+  await writeFile(
+    localPath,
+    bytes,
+  );
+  await uploadBaseFile({
+    alias,
+    localPath,
+    remotePath: path.replaceAll(
+      '\',
+      '/',
+    ),
+  },);
 }
 
 //endregion Copying the converted image to the host
