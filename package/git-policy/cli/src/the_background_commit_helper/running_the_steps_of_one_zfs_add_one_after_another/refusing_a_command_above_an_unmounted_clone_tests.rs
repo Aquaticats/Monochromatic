@@ -321,7 +321,7 @@ fn a_mount_that_does_not_come_back_is_refused_in_one_line() {
 /// A plan that cannot be taken out of effect refuses the mount back without asking for it.
 #[test]
 fn a_plan_that_records_a_loss_refuses_the_mount_back() {
-    let (common, slot, root, record) = a_case(plan - loss);
+    let (common, slot, root, record) = a_case("plan-loss");
     let requested = Rc::new(RefCell::new(false));
     let entered = Rc::new(RefCell::new(None));
     let seams: StandIn = StandIn {
