@@ -24,7 +24,7 @@ import {
 } from './machine-settings.ts';
 import { isRefusedWith, } from './aws-call-refusals.ts';
 import { readAws, } from './read-aws.ts';
-import { runAws, } from './runner.ts';
+import { writeAws, } from './write-aws.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -98,7 +98,7 @@ async function ensureDefaultNetwork(region: string,): Promise<string> {
       'Vpc',
       'VpcId',
     ],
-    value: await runAws({
+    value: await writeAws({
       args: [
         'ec2',
         'create-default-vpc',
@@ -137,7 +137,7 @@ export async function ensureAwsSecurityGroup(region: string,): Promise<string> {
   try {
     return requiredText({
       path: ['GroupId',],
-      value: await runAws({
+      value: await writeAws({
         args: [
           'ec2',
           'create-security-group',

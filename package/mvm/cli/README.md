@@ -1831,7 +1831,7 @@ and each is refused with a sentence saying so.
 The tests answer every call with a stand-in `aws`
 (`src/backend/aws/fixture.aws-cli-stand-in.ts`)
 and stand-ins for `ssh` and `scp`;
-the direct HTTPS reads' tests answer from a local server in place of Amazon
+the direct HTTPS reads' and changes' tests answer from a local server in place of Amazon
 (`src/backend/aws/fixture.aws-direct-server.ts`).
 
 ### A machine
@@ -1983,8 +1983,9 @@ as a JSON array.
 With `MVM_AWS_COMMAND` set,
 every read and write goes through that command,
 as before:
-how a read goes is decided in one place (`src/backend/aws/read-aws.ts`),
-and a named command is the only thing that can answer it.
+how a read and a change go is decided in one place
+(`src/backend/aws/read-aws.ts` and `src/backend/aws/write-aws.ts`),
+and a named command is the only thing that can answer them.
 Without it,
 every read the backend makes of the account,
 the regions,
@@ -1992,6 +1993,11 @@ the instance types,
 the quotas,
 the spot and on-demand prices,
 the machines,
+the security groups,
+the default networks,
+the images,
+the launch templates,
+the schedules,
 and the reads of the inventory below,
 goes over HTTPS to Amazon's API,
 signed with Signature Version 4:
@@ -2016,10 +2022,34 @@ signed with Signature Version 4:
   is the answer itself:
   it is thrown as before and never asked again through `aws`.
 
-Writes,
+The machine's changes also go over HTTPS:
+launch template create and delete,
+the default network and security group,
+`CreateFleet`,
+terminate,
+the stored image's create and delete,
+the scheduler's create and delete,
+and the wait for a machine to end asks its state over HTTPS instead of
+`aws ec2 wait instance-terminated`.
+A change that carries a client token keeps one token across every attempt:
+`CreateLaunchTemplate`,
+`CreateFleet`,
+and scheduler schedule create and delete.
+A change without one repeats only when its target makes a repeat harmless
+(terminate by id,
+deregister an image,
+delete a snapshot,
+delete a launch template,
+a security group's unique name),
+and otherwise looks in Amazon what stands after an uncertain answer.
+A timeout,
+cut connection or unreadable answer is never sent to `aws`:
+only a request that provably never left falls back.
+
 IAM,
 STS,
-waits and `aws ssm start-session` stay on the `aws` program.
+the background bake's own IAM calls
+and `aws ssm start-session` stay on the `aws` program.
 The direct reads go at most 24 at once,
 derived from the trial of 2026-12-26 that read all 23 enabled regions at once
 in one process at 259,412 KiB peak,
