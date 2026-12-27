@@ -252,9 +252,13 @@ if ($__secret_interactive) {
   }
   # The service may have to start. It does so while the first command is being typed.
   try {
-    Start-Process -FilePath /usr/local/bin/secret -ArgumentList 'status' -NoNewWindow `
-      -RedirectStandardInput /dev/null -RedirectStandardOutput /dev/null -RedirectStandardError /dev/null `
-      -ErrorAction Stop | Out-Null
+    $__secret_start = [System.Diagnostics.ProcessStartInfo]::new()
+    $__secret_start.FileName = '/bin/sh'
+    $__secret_start.ArgumentList.Add('-c')
+    $__secret_start.ArgumentList.Add('/usr/local/bin/secret status </dev/null >/dev/null 2>&1 &')
+    $__secret_start.UseShellExecute = $false
+    $__secret_start.CreateNoWindow = $true
+    [System.Diagnostics.Process]::Start($__secret_start) | Out-Null
   } catch {
   }
 }
