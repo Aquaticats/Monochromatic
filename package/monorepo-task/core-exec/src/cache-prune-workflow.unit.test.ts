@@ -70,23 +70,27 @@ await describe({
   name: 'cache-prune workflow families',
   children: [
     it({
-      name: 'groups nested-compositor-v1 digests under one family for each runner operating system',
+      name: 'groups nested-compositor-v1 digests under one family for each runner operating system and architecture',
       fn: async () => {
-        for (const os of [
-          'Linux',
-          'Windows',
+        for (const runner of [
+          { os: 'Linux', arch: 'X64', },
+          { os: 'Linux', arch: 'ARM64', },
         ]) {
           /**
            One key of the nested compositor's cache family.
            */
-          const current = `nested-compositor-v1-${os}-${lockHash('current source digest',)}`;
+          const current = `nested-compositor-v1-${runner.os}-${runner.arch}-${lockHash('current source digest',)}`;
           /**
            Another key of the same family.
            */
-          const superseded = `nested-compositor-v1-${os}-${lockHash('previous source digest',)}`;
+          const superseded = `nested-compositor-v1-${runner.os}-${runner.arch}-${lockHash('previous source digest',)}`;
+          /**
+           The family the prune keeps one entry of.
+           */
+          const expected = `nested-compositor-v1-${runner.os}-${runner.arch}`;
           expect(current,).not.toBe(superseded,);
-          expect(familyOfKey(current,),).toBe(`nested-compositor-v1-${os}`,);
-          expect(familyOfKey(superseded,),).toBe(`nested-compositor-v1-${os}`,);
+          expect(familyOfKey(current,),).toBe(expected,);
+          expect(familyOfKey(superseded,),).toBe(expected,);
         }
       },
     },),

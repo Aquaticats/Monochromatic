@@ -34,6 +34,7 @@ import {
   type PublishPlan,
   publishStagesOf,
 } from './publish-plan.ts';
+import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 import { findRepositoryRoot } from './repository-root.ts';
 
 //region Fixtures
@@ -63,6 +64,11 @@ const registry: CrateRegistry = await loadCrateRegistry({
     );
   },
 });
+
+/**
+ The repository snapshot whose pin files name the crates each crate builds on.
+ */
+const shippedFiles = await readRepositoryReleaseFiles({ root });
 
 /**
  A detection in which the named crates publish at the given versions and every other crate is idle.
@@ -145,6 +151,7 @@ async function planOf({
 }): Promise<PublishPlan> {
   return await planPublish({
     registry,
+    repositoryFiles: shippedFiles,
     detection: detectionOf({ publishing }),
     dryRun,
     tagExists: absentTag,
@@ -292,6 +299,7 @@ await describe({
           fn: async () => {
             const plan = await planPublish({
               registry,
+              repositoryFiles: shippedFiles,
               detection: detectionOf({
                 publishing: {
                   'monochromatic-file-enforcer-cli': '0.2.0',
@@ -321,6 +329,7 @@ await describe({
             const asked: string[] = [];
             const request = {
               registry,
+              repositoryFiles: shippedFiles,
               detection: detectionOf({ publishing: { 'monochromatic-cargo-shadow': '0.1.6' } }),
               tagExists: async function taken(tag: string) {
                 asked.push(tag);
@@ -349,6 +358,7 @@ await describe({
             const asked: string[] = [];
             const plan = await planPublish({
               registry,
+              repositoryFiles: shippedFiles,
               detection: detectionOf({ publishing: { 'forbidden-strings': '0.7.1' } }),
               dryRun: false,
               tagExists: async function taken(tag: string) {
@@ -365,6 +375,7 @@ await describe({
           fn: async () => {
             const plan = await planPublish({
               registry,
+              repositoryFiles: shippedFiles,
               detection: detectionOf({ publishing: { 'monochromatic-before-enter': '0.2.0' } }),
               dryRun: true,
               tagExists: async function failing() {
@@ -634,6 +645,7 @@ await describe({
             }));
             const plan = await planPublish({
               registry: two,
+              repositoryFiles: shippedFiles,
               detection: {
                 crates: new Map([[
                   'a',
@@ -697,7 +709,10 @@ await describe({
         it({
           name: 'reads through the pin files what each crate builds on, directly or through another',
           fn: async () => {
-            expect([...crateDependencies(registry).get('monochromatic-file-enforcer-cli') ?? []].toSorted()).toEqual([
+            expect([...crateDependencies({
+              registry,
+              repositoryFiles: shippedFiles,
+            }).get('monochromatic-file-enforcer-cli') ?? []].toSorted()).toEqual([
               'monochromatic-browserslist',
               'monochromatic-dependency-catalog',
               'monochromatic-desktop-notification',
@@ -714,17 +729,27 @@ await describe({
               a: {
                 crateDir: 'package/a',
                 scope: 'a',
-                pinFiles: ['package/b/Cargo.toml'],
               },
               b: {
                 crateDir: 'package/b',
                 scope: 'b',
-                pinFiles: ['package/a/Cargo.toml'],
               },
             }));
+            const repositoryFiles = {
+              filesOf: function filesOf({ crateName }: { readonly crateName: string }) {
+                const pinFiles = crateName === 'a' ? ['package/b/Cargo.toml'] : ['package/a/Cargo.toml'];
+                return {
+                  pinFiles,
+                  lockDirectories: [],
+                };
+              },
+            };
             let caught: unknown;
             try {
-              crateDependencies(circular);
+              crateDependencies({
+                registry: circular,
+                repositoryFiles,
+              });
             }
             catch (error) {
               caught = error;

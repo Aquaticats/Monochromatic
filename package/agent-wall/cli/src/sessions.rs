@@ -14,7 +14,11 @@
 /// ```ts
 /// type Result<T> = { ok: true; value: T } | { ok: false; error: Error };
 /// ```
-use anyhow::{Context, Result, ensure};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
 /// SQLite access for the sessions and names tables.
 /// What:
 ///     `rusqlite` is the Rust binding to SQLite,
@@ -31,7 +35,10 @@ use anyhow::{Context, Result, ensure};
 /// import Database from 'better-sqlite3';
 /// db.prepare('INSERT INTO sessions(...) VALUES(?, ...) RETURNING run').get(r.id);
 /// ```
-use rusqlite::{Connection, params};
+use rusqlite::{
+    Connection,
+    params,
+};
 /// JSON traits for the request caller and the session list.
 /// What:
 ///     `serde` is Rust's serialization framework.
@@ -45,7 +52,10 @@ use rusqlite::{Connection, params};
 /// ```ts
 /// // Built in: JSON.stringify(sessions) and JSON.parse(request) then type the result.
 /// ```
-use serde::{Deserialize, Serialize};
+use serde::{
+    Deserialize,
+    Serialize,
+};
 /// The standard library pieces the identity checks read.
 /// What:
 ///     `env` reads the host's own session variables and `AW_CODEX_SOCKET`.
@@ -61,7 +71,11 @@ use serde::{Deserialize, Serialize};
 /// import { readFileSync, unlinkSync } from 'node:fs';
 /// // process.env for variables; paths are plain strings.
 /// ```
-use std::{env, fs, path::Path};
+use std::{
+    env,
+    fs,
+    path::Path,
+};
 
 /// What:
 ///     The agent families the wall knows how to address:
@@ -372,7 +386,10 @@ fn process(pid: u32) -> Option<(u32, String, String)> {
 ///   return proc !== null && proc.stamp === birth;
 /// }
 /// ```
-pub fn alive(pid: u32, birth: &str) -> bool {
+pub fn alive(
+    pid: u32,
+    birth: &str,
+) -> bool {
     return process(pid).is_some_and(|(_, stamp, _)| return stamp == birth);
 }
 
@@ -467,7 +484,10 @@ pub fn parent(pid: u32) -> Result<u32> {
 ///   return name === host || name.startsWith(`${host}-`) || (host === 'agy' && name.startsWith('antigravity'));
 /// }
 /// ```
-fn is_host(name: &str, host: &str) -> bool {
+fn is_host(
+    name: &str,
+    host: &str,
+) -> bool {
     return name == host
         || name.starts_with(&format!("{host}-"))
         || (host == "agy" && name.starts_with("antigravity"));
@@ -497,7 +517,10 @@ fn is_host(name: &str, host: &str) -> bool {
 ///   return fallback;
 /// }
 /// ```
-pub fn hook_owner(pid: u32, host: &str) -> Result<u32> {
+pub fn hook_owner(
+    pid: u32,
+    host: &str,
+) -> Result<u32> {
     let mut current = parent(pid)?;
     let mut fallback = current;
     for (above, name) in ancestry(current) {
@@ -581,7 +604,10 @@ pub enum Sender {
 ///   return caller.inside_agent ? { kind: 'unknown' } : { kind: 'shell' };
 /// }
 /// ```
-pub fn identify(caller: &Caller, roster: &[Session]) -> Sender {
+pub fn identify(
+    caller: &Caller,
+    roster: &[Session],
+) -> Sender {
     let mut current = caller.pid;
     for (above, comm) in ancestry(caller.pid) {
         let mut candidates = roster
@@ -636,7 +662,10 @@ pub fn identify(caller: &Caller, roster: &[Session]) -> Sender {
 ///   return db.prepare('INSERT INTO sessions(...) VALUES(...) ON CONFLICT(agent,id) DO UPDATE SET ... RETURNING run').get(...).run;
 /// }
 /// ```
-pub fn register(db: &Connection, r: Registration<'_>) -> Result<i64> {
+pub fn register(
+    db: &Connection,
+    r: Registration<'_>,
+) -> Result<i64> {
     ensure!(FAMILIES.contains(&r.agent), "Unknown agent {}", r.agent);
     ensure!(
         !r.id.is_empty() && !r.id.chars().any(char::is_control),
@@ -710,7 +739,10 @@ pub fn roster(db: &Connection) -> Result<Vec<Session>> {
 ///   return path.join(runtime, `session-${run}.signal`);
 /// }
 /// ```
-pub fn signal_path(runtime: &Path, run: i64) -> std::path::PathBuf {
+pub fn signal_path(
+    runtime: &Path,
+    run: i64,
+) -> std::path::PathBuf {
     return runtime.join(format!("session-{run}.signal"));
 }
 
@@ -730,7 +762,11 @@ pub fn signal_path(runtime: &Path, run: i64) -> std::path::PathBuf {
 ///   try { unlinkSync(signalPath(runtime, run)); } catch (e) { if (e.code !== 'ENOENT') throw e; }
 /// }
 /// ```
-pub fn retire(db: &Connection, runtime: &Path, run: i64) -> Result<()> {
+pub fn retire(
+    db: &Connection,
+    runtime: &Path,
+    run: i64,
+) -> Result<()> {
     db.execute("DELETE FROM sessions WHERE run=?", [run])?;
     let file = signal_path(runtime, run);
     if let Err(error) = fs::remove_file(file)
@@ -742,7 +778,10 @@ pub fn retire(db: &Connection, runtime: &Path, run: i64) -> Result<()> {
 }
 
 /// Remove stale registrations and report whether any clients are still connected.
-pub fn prune(db: &Connection, runtime: &Path) -> Result<bool> {
+pub fn prune(
+    db: &Connection,
+    runtime: &Path,
+) -> Result<bool> {
     let mut connected = false;
     for s in roster(db)? {
         if alive(s.pid, &s.birth) {

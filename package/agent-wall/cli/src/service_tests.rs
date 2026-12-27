@@ -22,7 +22,11 @@
 /// ```ts
 /// import { IDLE, TICK, idleExit } from './service.ts';
 /// ```
-use super::{IDLE, TICK, idle_exit};
+use super::{
+    IDLE,
+    TICK,
+    idle_exit,
+};
 /// The database schema and the session records used to build the fixture.
 /// What:
 ///     `store::init` creates the wall tables in the in-memory database,
@@ -37,7 +41,10 @@ use super::{IDLE, TICK, idle_exit};
 /// import { init } from './store.ts';
 /// import * as sessions from './sessions.ts';
 /// ```
-use crate::{sessions, store};
+use crate::{
+    sessions,
+    store,
+};
 /// The error result of this test.
 /// What:
 ///     `Result<T>` is `anyhow::Result`.

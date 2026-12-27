@@ -41,7 +41,11 @@ use super::Paths;
 /// ```ts
 /// import type { Action, Request, Response } from './command.ts';
 /// ```
-use crate::command::{Action, Request, Response};
+use crate::command::{
+    Action,
+    Request,
+    Response,
+};
 /// The modules each kind of request is routed to.
 /// What:
 ///     `delivery` claims,
@@ -65,7 +69,14 @@ use crate::command::{Action, Request, Response};
 /// import * as sessions from './sessions.ts';
 /// import * as store from './store.ts';
 /// ```
-use crate::{delivery, history, hooks, journal, sessions, store};
+use crate::{
+    delivery,
+    history,
+    hooks,
+    journal,
+    sessions,
+    store,
+};
 /// The error type and validation helpers a request checks with.
 /// What:
 ///     `Result<T>` is `anyhow::Result`,
@@ -80,7 +91,11 @@ use crate::{delivery, history, hooks, journal, sessions, store};
 /// ```ts
 /// type Result<T> = { ok: true; value: T } | { ok: false; error: Error };
 /// ```
-use anyhow::{Result, bail, ensure};
+use anyhow::{
+    Result,
+    bail,
+    ensure,
+};
 /// SQLite access for the requests that run statements directly.
 /// What:
 ///     `rusqlite` is the Rust binding to SQLite,
@@ -95,7 +110,10 @@ use anyhow::{Result, bail, ensure};
 /// import Database from 'better-sqlite3';
 /// db.prepare('INSERT INTO names(run, alias) VALUES(?, ?) ...').run(session.run, name);
 /// ```
-use rusqlite::{Connection, params};
+use rusqlite::{
+    Connection,
+    params,
+};
 
 /// What:
 ///     Executes one decoded request against `db` under the service paths.
@@ -114,21 +132,39 @@ use rusqlite::{Connection, params};
 ///   }
 /// }
 /// ```
-pub(super) fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> Result<Response> {
-    let Request { caller, action, .. } = request;
+pub(super) fn dispatch(
+    paths: &Paths,
+    db: &mut Connection,
+    request: Request,
+) -> Result<Response> {
+    let Request {
+        caller,
+        action,
+        ..
+    } = request;
     let identify = |conn: &Connection| -> Result<sessions::Sender> {
         return Ok(sessions::identify(&caller, &sessions::roster(conn)?));
     };
     let out = match action {
-        Action::Send { targets, words } => {
+        Action::Send {
+            targets,
+            words,
+        } => {
             let sender = identify(db)?;
             return store::send(db, sender, &targets, Some(&words.join(" ")), None);
         }
-        Action::Notify { id, targets } => {
+        Action::Notify {
+            id,
+            targets,
+        } => {
             let sender = identify(db)?;
             return store::send(db, sender, &targets, None, Some(id));
         }
-        Action::Name { agent, id, name } => {
+        Action::Name {
+            agent,
+            id,
+            name,
+        } => {
             let session = delivery::lookup(db, &agent, &id)?;
             ensure!(
                 !name.is_empty()
@@ -151,13 +187,17 @@ pub(super) fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> 
             limit,
             json,
         } => history::read(db, id, before, limit, json)?,
-        Action::Status { id } => history::status(db, id)?,
+        Action::Status {
+            id,
+        } => history::status(db, id)?,
         Action::Clear {
             before,
             preview,
             confirm,
         } => history::clear(db, before, preview, confirm)?,
-        Action::Who { json } => {
+        Action::Who {
+            json,
+        } => {
             let sessions = sessions::roster(db)?;
             if json {
                 serde_json::to_string(&sessions)?
@@ -191,7 +231,10 @@ pub(super) fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> 
                 .display()
                 .to_string()
         }
-        Action::Unregister { agent, id } => {
+        Action::Unregister {
+            agent,
+            id,
+        } => {
             for s in sessions::roster(db)? {
                 if s.agent == agent && s.id == id {
                     sessions::retire(db, &paths.runtime, s.run)?;
@@ -199,7 +242,11 @@ pub(super) fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> 
             }
             String::new()
         }
-        Action::Pending { agent, id, json } => {
+        Action::Pending {
+            agent,
+            id,
+            json,
+        } => {
             let run = delivery::lookup(db, &agent, &id)?.run;
             let notices = delivery::claim(db, run, sessions::parent(caller.pid)?, false)?;
             if json {
@@ -212,7 +259,11 @@ pub(super) fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> 
                     .join("\n")
             }
         }
-        Action::Ack { agent, id, posts } => {
+        Action::Ack {
+            agent,
+            id,
+            posts,
+        } => {
             delivery::ack(db, delivery::lookup(db, &agent, &id)?.run, &posts)?;
             String::new()
         }
@@ -221,7 +272,9 @@ pub(super) fn dispatch(paths: &Paths, db: &mut Connection, request: Request) -> 
             event,
             payload,
         } => return hooks::handle(db, &paths.runtime, &caller, &agent, &event, &payload),
-        Action::Journal { args } => journal::command(db, &args)?,
+        Action::Journal {
+            args,
+        } => journal::command(db, &args)?,
         Action::Shutdown => String::from("Stopped. Inbox retained."),
         Action::Serve => bail!("The server is already running"),
     };

@@ -46,6 +46,7 @@ const PROGRAM_FOLDER = 'package/monorepo-task/core-exec/src/';
 const JOB_PROGRAMS: readonly string[] = [
   'ci-push-checks-android-app-checks.ts',
   'ci-push-checks-android-app-gradle-build-cache.ts',
+  'ci-push-checks-android-app-rust-key.ts',
   'ci-push-checks-android-app-toolchain.ts',
   'repo-tools-setup.ts',
   'root-unit-test-discovery.ts',
@@ -205,6 +206,7 @@ await describe({
               '.github/workflows/cargo-publish.yml',
               `${PROGRAM_FOLDER}ci-push-checks-oxlint-packages.ts`,
               `${PROGRAM_FOLDER}ci-push-checks-catalogue.data.ts`,
+              `${PROGRAM_FOLDER}package-test-kinds-tasks.ts`,
               'oxlint.config.ts',
               'pnpm-lock.yaml',
               'README.md',

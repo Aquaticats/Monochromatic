@@ -19,7 +19,10 @@
 /// import * as sessions from './sessions.ts';
 /// import type { Session } from './sessions.ts';
 /// ```
-use crate::sessions::{self, Session};
+use crate::sessions::{
+    self,
+    Session,
+};
 /// The error type and helpers every fallible step of this program uses.
 /// What:
 ///     `Result<T>` is `anyhow::Result`,
@@ -37,7 +40,11 @@ use crate::sessions::{self, Session};
 /// type Result<T> = { ok: true; value: T } | { ok: false; error: Error };
 /// // Context is `throw new Error(message, { cause: error })`.
 /// ```
-use anyhow::{Context, Result, ensure};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
 /// SQLite access for the pending deliveries.
 /// What:
 ///     `rusqlite` binds Rust to the SQLite library.
@@ -53,7 +60,10 @@ use anyhow::{Context, Result, ensure};
 /// const statement = db.prepare('UPDATE deliveries SET state = ? WHERE run = ?');
 /// statement.run('claimed', run);
 /// ```
-use rusqlite::{Connection, params};
+use rusqlite::{
+    Connection,
+    params,
+};
 /// JSON serialization for the notice list.
 /// What:
 ///     `serde` is the standard serialization framework of Rust;
@@ -90,10 +100,23 @@ use serde::Serialize;
 /// ```
 use std::{
     env,
-    fs::{self, OpenOptions},
-    path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
-    time::{Duration, Instant},
+    fs::{
+        self,
+        OpenOptions,
+    },
+    path::{
+        Path,
+        PathBuf,
+    },
+    process::{
+        Child,
+        Command,
+        Stdio,
+    },
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// What:
@@ -157,7 +180,10 @@ pub fn reference(id: i64) -> String {
 ///   return path;
 /// }
 /// ```
-pub fn prepare_file(runtime: &Path, run: i64) -> Result<PathBuf> {
+pub fn prepare_file(
+    runtime: &Path,
+    run: i64,
+) -> Result<PathBuf> {
     let path = sessions::signal_path(runtime, run);
     OpenOptions::new().create(true).append(true).open(&path)?;
     return Ok(path);
@@ -180,7 +206,11 @@ pub fn prepare_file(runtime: &Path, run: i64) -> Result<PathBuf> {
 ///   return session;
 /// }
 /// ```
-pub fn lookup(db: &Connection, agent: &str, id: &str) -> Result<Session> {
+pub fn lookup(
+    db: &Connection,
+    agent: &str,
+    id: &str,
+) -> Result<Session> {
     return sessions::roster(db)?
         .into_iter()
         .find(|s| return s.agent == agent && s.id == id)
@@ -191,7 +221,12 @@ pub fn lookup(db: &Connection, agent: &str, id: &str) -> Result<Session> {
 /// even if both a tool hook and a file
 /// hook see the same signal.
 /// A passive group notice cannot make a FileChanged event wake Claude.
-pub fn claim(db: &Connection, run: i64, pid: u32, direct_only: bool) -> Result<Vec<Notice>> {
+pub fn claim(
+    db: &Connection,
+    run: i64,
+    pid: u32,
+    direct_only: bool,
+) -> Result<Vec<Notice>> {
     let birth = sessions::birth(pid)?;
     let mut query = db.prepare(
         "UPDATE deliveries SET state='claimed',claimant=?1,birth=?2,attempts=attempts+1
@@ -226,7 +261,11 @@ pub fn claim(db: &Connection, run: i64, pid: u32, direct_only: bool) -> Result<V
 ///   }
 /// }
 /// ```
-pub fn ack(db: &Connection, run: i64, ids: &[i64]) -> Result<()> {
+pub fn ack(
+    db: &Connection,
+    run: i64,
+    ids: &[i64],
+) -> Result<()> {
     for id in ids {
         db.execute(
             "UPDATE deliveries SET state='handed off' WHERE run=? AND post=? AND state='claimed'",
@@ -393,7 +432,10 @@ impl Signals {
     ///   }
     /// }
     /// ```
-    fn finish(&mut self, db: &Connection) -> Result<()> {
+    fn finish(
+        &mut self,
+        db: &Connection,
+    ) -> Result<()> {
         let mut index = 0;
         while index < self.active.len() {
             let job = &mut self.active[index];
@@ -443,7 +485,11 @@ impl Signals {
     ///   for (const session of roster(db)) wakeQueuedNotice(self, db, runtime, session);
     /// }
     /// ```
-    pub fn tick(&mut self, db: &Connection, runtime: &Path) -> Result<()> {
+    pub fn tick(
+        &mut self,
+        db: &Connection,
+        runtime: &Path,
+    ) -> Result<()> {
         self.finish(db)?;
         let mut query =
             db.prepare("SELECT run,post,claimant,birth FROM deliveries WHERE state='claimed'")?;

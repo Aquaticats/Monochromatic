@@ -31,7 +31,14 @@
 /// ```ts
 /// import { HOOK_WINDOW, IDLE, TICK, dispatch, idleExit, reply, type Paths } from './service.ts';
 /// ```
-use super::{HOOK_WINDOW, Paths, TICK, dispatch::dispatch, idle_exit, reply};
+use super::{
+    HOOK_WINDOW,
+    Paths,
+    TICK,
+    dispatch::dispatch,
+    idle_exit,
+    reply,
+};
 /// The command records a request and its reply travel in.
 /// What:
 ///     `Action` is the parsed subcommand,
@@ -45,7 +52,11 @@ use super::{HOOK_WINDOW, Paths, TICK, dispatch::dispatch, idle_exit, reply};
 /// ```ts
 /// import type { Action, Request, Response } from './command.ts';
 /// ```
-use crate::command::{Action, Request, Response};
+use crate::command::{
+    Action,
+    Request,
+    Response,
+};
 /// The tracker that wakes hosts with queued notices.
 /// What:
 ///     `delivery::Signals` keeps Codex wake helpers in flight
@@ -144,10 +155,19 @@ use rusqlite::Connection;
 /// // Node handles the event loop and timers without a channel or threads.
 /// ```
 use std::{
-    fs::{self, OpenOptions},
-    io::{BufRead, BufReader},
+    fs::{
+        self,
+        OpenOptions,
+    },
+    io::{
+        BufRead,
+        BufReader,
+    },
     os::unix::net::UnixListener,
-    sync::mpsc::{self, RecvTimeoutError},
+    sync::mpsc::{
+        self,
+        RecvTimeoutError,
+    },
     thread,
     time::Instant,
 };
@@ -260,12 +280,17 @@ pub fn serve(paths: &Paths) -> Result<()> {
                     );
                     return Ok(());
                 }
-                if let Action::Journal { args: query } = &message.action
+                if let Action::Journal {
+                    args: query,
+                } = &message.action
                     && matches!(query.first().map(String::as_str), Some("preview" | "show"))
                 {
                     let file = paths.database();
                     thread::spawn(move || {
-                        let Action::Journal { args } = message.action else {
+                        let Action::Journal {
+                            args,
+                        } = message.action
+                        else {
                             unreachable!()
                         };
                         let result = Connection::open(file)

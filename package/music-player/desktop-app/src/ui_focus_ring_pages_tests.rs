@@ -159,6 +159,20 @@ fn the_settings_back_ring_is_a_circle_and_a_row_ring_follows_the_group_corners_i
 }
 
 #[test]
+fn the_keyboard_ring_hugs_the_volume_row_with_the_groups_bottom_corners() {
+    let rendered = Rendered::new(443, 900);
+    open_settings(&rendered);
+    tap(&rendered.app, "Down");
+    tap(&rendered.app, "Down");
+    tap(&rendered.app, "Down");
+    let row = Case {
+        radii: [2.0, 2.0, 14.0, 14.0],
+        ..case("settings-list", "SettingsPage::volume-row", (0.0, 0.0), 0.0)
+    };
+    check_focused(&rendered, &row);
+}
+
+#[test]
 fn the_selected_settings_row_ring_follows_the_21_px_pill_in_the_two_pane_form() {
     let rendered = Rendered::new(1200, 900);
     open_settings(&rendered);

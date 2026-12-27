@@ -22,7 +22,11 @@
 /// ```
 use crate::{
     command::Response,
-    sessions::{self, Sender, Session},
+    sessions::{
+        self,
+        Sender,
+        Session,
+    },
 };
 /// The error type and checks that guard posts and retries.
 /// What:
@@ -37,7 +41,11 @@ use crate::{
 /// ```ts
 /// type Result<T> = { ok: true; value: T } | { ok: false; error: Error };
 /// ```
-use anyhow::{Context, Result, ensure};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
 /// SQLite access for one post's transaction.
 /// What:
 ///     `rusqlite` is the Rust binding to SQLite.
@@ -54,7 +62,12 @@ use anyhow::{Context, Result, ensure};
 /// import Database from 'better-sqlite3';
 /// const tx = db.transaction(() => { ... });
 /// ```
-use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use rusqlite::{
+    Connection,
+    OptionalExtension,
+    Transaction,
+    params,
+};
 /// The two ordered collections that sort and deduplicate routing inputs.
 /// What:
 ///     `BTreeMap` is a map keyed by comparable values kept in key order,
@@ -73,7 +86,10 @@ use rusqlite::{Connection, OptionalExtension, Transaction, params};
 /// const targets = new Set(tokens);
 /// const resolved = new Map<number, boolean>(); // then sorted by key
 /// ```
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{
+    BTreeMap,
+    BTreeSet,
+};
 
 /// What:
 ///     Creates the wall's SQLite tables and index if they are not there yet,
@@ -182,7 +198,10 @@ struct Outcome {
 ///   return s.id === target || (s.name !== '' && s.name === target);
 /// }
 /// ```
-fn direct_match(s: &Session, target: &str) -> bool {
+fn direct_match(
+    s: &Session,
+    target: &str,
+) -> bool {
     return s.id == target || (!s.name.is_empty() && s.name == target);
 }
 

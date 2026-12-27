@@ -260,6 +260,14 @@ pub(crate) fn project_pages(window: &AppWindow) {
     // uiMemory.projectLimit(window);
     // ```
     crate::ui_memory::project_limit(window);
+    // What:     Write the effective app volume percentage into the window.
+    // Why:      The Settings row and its text show the kept volume.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // uiAppVolume.projectVolume(window);
+    // ```
+    crate::ui_app_volume::project_volume(window);
     let auto_play_on_select = read_screen().auto_play_on_select;
     window.set_auto_play_on_select(auto_play_on_select);
     window.set_auto_play_on_select_text(

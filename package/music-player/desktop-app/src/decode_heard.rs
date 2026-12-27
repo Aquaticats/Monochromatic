@@ -81,6 +81,7 @@ fn open_heard_with_reader(
     let inner = open_from(
         path,
         super::recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(reader))),
+        Some(&held),
     )?;
     // `Box::new(...)` puts the record on the heap; `Ok(...)` is the success variant.
     return Ok(Box::new(HeardSource {

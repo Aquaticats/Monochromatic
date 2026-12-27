@@ -39,6 +39,17 @@ use serde::{
 
 /// Current four-state playback model.
 use crate::command::PlaybackMode;
+/// Import the full percentage the app-volume setting starts at.
+/// What:
+///     `FULL_APP_VOLUME` is the percentage at the right end of the slider.
+/// Why:
+///     A first-run session and a file without the field both mean full volume.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { FULL_APP_VOLUME } from "truepeak-core";
+/// ```
+use truepeak_core::app_volume::FULL_APP_VOLUME;
 
 /// The four text sizes the Settings page changes.
 use crate::text_size::TextSizes;
@@ -132,6 +143,18 @@ pub struct Session {
     /// ```
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_limit_mb: Option<usize>,
+    /// What:
+    /// `app_volume_percent: u8` is the app's own volume in whole percent (D194).
+    /// Why:
+    /// the desktop keeps it on this device beside the memory limit,
+    /// so the first sound after a start already has the kept volume.
+    /// `u8` (siblings `u16` and `u32`) holds every percentage from 0 to 100.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// appVolumePercent: number;
+    /// ```
+    pub app_volume_percent: u8,
 }
 
 /// Private permissive input shape.
@@ -178,6 +201,11 @@ pub(super) struct StoredSession {
     /// Kept out of serde so one corrupt value becomes Automatic without failing the whole file.
     #[serde(skip)]
     pub(super) memory_limit: Option<serde_json::Value>,
+    /// Stored app volume percentage as raw JSON,
+    /// `None` where the key is absent.
+    /// Kept out of serde so one corrupt value becomes full volume without failing the whole file.
+    #[serde(skip)]
+    pub(super) app_volume: Option<serde_json::Value>,
 }
 
 /// Supplies defaults for missing fields in the permissive input shape.
@@ -198,6 +226,7 @@ impl Default for StoredSession {
             invert_theme: false,
             text_sizes: [None, None, None, None],
             memory_limit: None,
+            app_volume: None,
         };
     }
 }
@@ -220,6 +249,7 @@ impl Default for Session {
             invert_theme: false,
             text_sizes: TextSizes::default(),
             memory_limit_mb: None,
+            app_volume_percent: FULL_APP_VOLUME,
         };
     }
 }

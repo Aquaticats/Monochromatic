@@ -35,6 +35,7 @@ import type {
   JobResults,
 } from './release-job-results.ts';
 import { mergeRelease } from './release-merge.ts';
+import { readRepositoryReleaseFiles } from './repository-release-files.ts';
 import {
   answered,
   mergingRules,
@@ -58,6 +59,13 @@ const versions = [
  */
 const bump = 'b'.repeat(40);
 const mainHead = 'c'.repeat(40);
+
+/**
+ The repository snapshot whose pin files name the crates each crate builds on.
+ */
+const repositoryFiles = await readRepositoryReleaseFiles({
+  root: resolve(import.meta.dirname, '..', '..', '..', '..'),
+});
 
 /**
  The registry this package ships, so a crate added to it is tried without a change here.
@@ -136,6 +144,7 @@ async function needsOfPassedRun({
     registry,
     detection,
     dryRun: false,
+    repositoryFiles,
     tagExists: async function tagExists() {
       return foundValue(false);
     },

@@ -33,6 +33,7 @@ fn a_packet_after_the_place_is_kept_whole() {
 // A reader that writes down the frames it is asked for and answers as told.
 struct AskedReader {
     asked: Vec<i64>,
+    retries: usize,
     // Added to the frame asked for; nothing means the reader refuses.
     lands_after: Option<i64>,
     // A frame it answers whatever was asked.
@@ -56,6 +57,11 @@ impl SeeksByFrame for AskedReader {
             None => Err(()),
         };
     }
+
+    fn prepare_retry(&mut self) -> Result<(), ()> {
+        self.retries += 1;
+        return Ok(());
+    }
 }
 
 // Records the frames a reader was asked for, at 1000 Hz, where the pre-roll is 80 frames.
@@ -67,6 +73,7 @@ fn asked_frames(
 ) -> (Vec<i64>, Result<(), ()>) {
     let mut reader = AskedReader {
         asked: Vec::new(),
+        retries: 0,
         lands_after,
         always_at,
     };
@@ -88,6 +95,14 @@ fn a_reader_that_lands_after_the_place_is_asked_again_from_further_back() {
     let (asked, result) = asked_frames(500, None, Some(200), None);
     assert_eq!(asked, vec![420, 260]);
     assert_eq!(result, Ok(()));
+    let mut once = AskedReader {
+        asked: Vec::new(),
+        retries: 0,
+        lands_after: Some(200),
+        always_at: None,
+    };
+    seek_to_before_the_place(500, 1000, 0, None, &mut once).expect("the second try lands");
+    assert_eq!(once.retries, 1);
 }
 
 // A reader that always overshoots ends at its first frame, and one that always refuses gives its error.

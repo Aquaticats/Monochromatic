@@ -189,7 +189,7 @@ impl Drive for StandInDrive {
 }
 
 /// A `ReadAt` over the shared slow storage,
-/// read by the fallback whole-file probe.
+/// read by the fallback prefix probe.
 struct SlowReadAt {
     /// The file the descriptor would read.
     file: File,
@@ -374,7 +374,7 @@ fn a_held_estimate_reads_no_second_copy_and_agrees_with_the_whole_file() {
         "an Opus file has no bones either way"
     );
 
-    // The control: with no held file, the whole descriptor is read again.
+    // The control: with no held file, the descriptor is read only for its short prefix.
     let reader = SlowReadAt {
         file: second,
         slow: Arc::clone(&slow),
@@ -384,8 +384,8 @@ fn a_held_estimate_reads_no_second_copy_and_agrees_with_the_whole_file() {
     assert_eq!(from_descriptor.0, whole_provenance);
     assert_eq!(
         slow.bytes.load(Ordering::SeqCst),
-        bytes_before + length,
-        "the fallback reads every byte through the descriptor",
+        bytes_before + 10,
+        "the fallback reads only the ten-byte prefix through the descriptor",
     );
 }
 
@@ -609,9 +609,9 @@ fn tap_song(use_held: bool) -> TapRun {
 }
 
 /// On the crate's imitated slow drive,
-/// a tapped song without a level asks the drive for its bytes once,
-/// not twice,
-/// and its estimate answers before the whole file,
+/// a tapped song without a level asks the drive for each of its bytes once,
+/// its estimate asks for none of its own,
+/// and the estimate answers before the whole file is there,
 /// three runs of each arm.
 #[test]
 fn a_tapped_song_asks_its_slow_drive_once_and_estimates_before_it_is_whole() {
@@ -628,14 +628,13 @@ fn a_tapped_song_asks_its_slow_drive_once_and_estimates_before_it_is_whole() {
             after.bytes_asked,
             after.bytes_at_estimate,
         );
-        assert_eq!(
-            before.bytes_asked,
-            before.length * 2,
-            "the old path reads the file twice"
+        assert!(
+            before.bytes_asked > before.length,
+            "without the held file the estimate asks the drive for bytes of its own"
         );
         assert_eq!(
             after.bytes_asked, after.length,
-            "the held path reads the file once"
+            "with it the drive gives every byte once and none for the estimate"
         );
         assert!(
             after.bytes_at_estimate < after.length,

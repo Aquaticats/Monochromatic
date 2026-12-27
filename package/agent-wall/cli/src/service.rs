@@ -20,7 +20,12 @@
 /// import * as sessions from './sessions.ts';
 /// ```
 use crate::{
-    command::{Action, Caller, Request, Response},
+    command::{
+        Action,
+        Caller,
+        Request,
+        Response,
+    },
     sessions,
 };
 /// The error type and helpers the client transport uses.
@@ -37,7 +42,11 @@ use crate::{
 /// ```ts
 /// type Result<T> = { ok: true; value: T } | { ok: false; error: Error };
 /// ```
-use anyhow::{Context, Result, ensure};
+use anyhow::{
+    Context,
+    Result,
+    ensure,
+};
 /// The database connection type the idle check takes.
 /// What:
 ///     `rusqlite::Connection` is one open SQLite database handle.
@@ -81,17 +90,37 @@ use rusqlite::Connection;
 /// ```
 use std::{
     env,
-    fs::{self, DirBuilder, OpenOptions},
-    io::{BufRead, BufReader, Write},
+    fs::{
+        self,
+        DirBuilder,
+        OpenOptions,
+    },
+    io::{
+        BufRead,
+        BufReader,
+        Write,
+    },
     os::unix::{
-        fs::{DirBuilderExt, MetadataExt},
+        fs::{
+            DirBuilderExt,
+            MetadataExt,
+        },
         net::UnixStream,
         process::CommandExt,
     },
-    path::{Path, PathBuf},
-    process::{Command, Stdio},
+    path::{
+        Path,
+        PathBuf,
+    },
+    process::{
+        Command,
+        Stdio,
+    },
     thread,
-    time::{Duration, Instant},
+    time::{
+        Duration,
+        Instant,
+    },
 };
 
 /// What:
@@ -454,7 +483,10 @@ fn connect(paths: &Paths) -> Result<UnixStream> {
 ///   return replacement;
 /// }
 /// ```
-pub fn request(paths: &Paths, action: Action) -> Result<Response> {
+pub fn request(
+    paths: &Paths,
+    action: Action,
+) -> Result<Response> {
     let request = Request {
         version: env!("CARGO_PKG_VERSION").into(),
         caller: Caller::current(),
@@ -494,7 +526,10 @@ pub fn request(paths: &Paths, action: Action) -> Result<Response> {
 ///   return JSON.parse(line);
 /// }
 /// ```
-fn exchange(paths: &Paths, request: &Request) -> Result<Response> {
+fn exchange(
+    paths: &Paths,
+    request: &Request,
+) -> Result<Response> {
     let mut socket = if matches!(request.action, Action::Shutdown) {
         match UnixStream::connect(&paths.socket) {
             Ok(s) => s,
@@ -540,7 +575,10 @@ fn exchange(paths: &Paths, request: &Request) -> Result<Response> {
 ///   try { stream.write(JSON.stringify(value)); } catch (error) { console.error(`aw: sending response: ${error}`); }
 /// }
 /// ```
-fn reply(mut stream: UnixStream, result: Result<Response>) {
+fn reply(
+    mut stream: UnixStream,
+    result: Result<Response>,
+) {
     let value = result.unwrap_or_else(|error| {
         return Response {
             warning: format!("aw: {error:#}"),
