@@ -6710,9 +6710,9 @@ a request that got no response,
 and an answer that is not the array of instances.
 A refusal such as a 401 or a 403 ends the destroy at once,
 with OVHcloud's own message,
-and no second read:
-a missing right never improves by waiting,
-and neither does a signature OVHcloud will not accept.
+and no second read;
+the [troubleshooting record](../../../doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md#what-the-command-does-now)
+says why a missing right is never worth waiting on.
 An error from the fifteen minutes therefore says which machine still stands,
 with the status the last answering read gave it,
 which machine no read of it answered for,
@@ -6819,14 +6819,9 @@ nothing it follows changes on its own,
 so a read OVHcloud does not answer is sent again,
 by the same statuses [Usage](#usage) lists for the destroy's wait,
 three reads at most and three seconds apart.
-That bound is the provider's own,
-not this package's:
-its client allows one request three attempts,
-the first one included,
-and never waits less than three seconds between two of them
-(`src/ovhcloud/_core/_retry.py` of `ovh/sdk-python`,
-`MAX_RETRY_ATTEMPTS` and `MIN_RETRY_DELAY`),
-so a command that resolves a machine asks the listing no more often than OVHcloud's own client would ask any request.
+That bound is the provider's own client's:
+[the troubleshooting record's section on the resolving read](../../../doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md#the-single-read-a-command-resolves-its-machine-by-repeats-too-three-reads-at-most)
+names its source and constants.
 
 Only that read is ever sent again.
 It is a `GET` that changes nothing,
