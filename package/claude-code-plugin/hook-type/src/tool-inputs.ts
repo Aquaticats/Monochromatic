@@ -44,6 +44,42 @@ export type BashToolInput = {
 };
 
 /**
+ Input shape for the `PowerShell` tool.
+ 
+ Claude Code documents the same fields as the `Bash` tool,
+ with the PowerShell command text in `command`
+ (https://code.claude.com/docs/en/hooks#pretooluse).
+ 
+ @example
+ ```ts
+ if (event.tool_name === 'PowerShell') {
+   const { command } = event.tool_input as PowerShellToolInput;
+ }
+ ```
+ */
+export type PowerShellToolInput = {
+  /**
+   PowerShell command to execute.
+   */
+  command: string;
+
+  /**
+   Description of what the command does.
+   */
+  description?: string;
+
+  /**
+   Timeout in milliseconds.
+   */
+  timeout?: number;
+
+  /**
+   Whether to run the command in the background.
+   */
+  run_in_background?: boolean;
+};
+
+/**
  Input shape for the `Write` tool.
  */
 export type WriteToolInput = {

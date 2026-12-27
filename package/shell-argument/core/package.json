@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/shell-argument-core",
-  "description": "Neutral helpers for safe command-line arguments: POSIX shell word quoting and linear character-set checks that tools use to validate values before they reach a command line.",
+  "description": "Neutral helpers for safe command-line arguments: shell word quoting for bash, zsh, fish and PowerShell 7 and linear character-set checks that tools use to validate values before they reach a command line.",
   "type": "module",
   "private": true,
   "exports": {

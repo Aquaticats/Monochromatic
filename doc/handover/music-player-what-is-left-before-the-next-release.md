@@ -1,6 +1,6 @@
 # Music player: release 0.2.0 and what is left after it
 
-State of 2026-12-27 08:56 (UTC-05:00).
+State of 2026-12-27 09:35 (UTC-05:00).
 Written by the coordinating session,
 which keeps it current;
 an item that lands is deleted here.
@@ -22,11 +22,11 @@ The Flatpak installs from our own repository and starts;
 
 The published file was tried on the owner's phone on 2026-12-26 at 17:58.
 
-## Four alphas are out
+## Five alphas are out
 
-[0.2.1-alpha.4](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.4),
-published on 2026-12-27 at 02:10,
-follows those of 2026-12-26 at 10:24,
+[0.2.1-alpha.5](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.2.1-alpha.5),
+published on 2026-12-27 at 09:26,
+follows that of the same day at 02:10 and those of 2026-12-26 at 10:24,
 15:49 and 19:12;
 [the records](../runbook/release-the-music-player.md) say what was checked.
 What they changed since 0.2.0 also belongs into the changelog of the next plain version:
@@ -43,6 +43,9 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 - File details,
   "Show in file manager" and the trash on a FAT drive of a Mac,
   as [`changelog/0.2.1-alpha.4.md`](../../package/music-player/changelog/0.2.1-alpha.4.md) tells them.
+- The volume slider,
+  WebM and Matroska,
+  FFmpeg and what else [`changelog/0.2.1-alpha.5.md`](../../package/music-player/changelog/0.2.1-alpha.5.md) tells.
 
 ## Before a change lands
 
@@ -57,6 +60,20 @@ Each night the same tests run on `main` when something they read changed since t
 as the check `music-player-desktop-tests` of `push-checks`.
 That finds what landed without a run by hand;
 it does not replace the run before landing.
+
+## Rented machines
+
+A run on a rented machine takes one of the names `mp-android-1`,
+`mp-android-2`,
+`mp-apk`,
+`mp-engine` and `mp-desktop-1` to `mp-desktop-5`,
+never a new one:
+the name is the prepared disk.
+A new name starts without one
+(on 2026-12-27 thirteen tests of the app took 16.5 minutes and an app build 10,
+against 3 to 4 with a prepared disk),
+and because all sessions share one disk quota,
+it pushes out the oldest prepared disk of another.
 
 ## The open issues at GitHub
 
@@ -91,47 +108,18 @@ and 4 lost their mend in a later change.
 - The helpers those tests wait with are one package for tests,
   `package/waiting-in-tests/core-rust`
   (`8c1b140453a`).
-- The next alpha,
-  0.2.1-alpha.5,
-  landed on `main` on 2026-12-27 at 08:30 (`a713cd033ab`);
-  its first release run was stopped before it built anything,
-  because on Android the arrow keys could not leave 0% or 100% of the volume slider.
-  With that mended (`6f1ffbdd69c`) it was dispatched once from `main` at 08:54:
-  [52118643123](https://github.com/Aquaticats/Monochromatic/actions/runs/52118643123).
-  - It holds WebM and Matroska in both apps and the installed FFmpeg for files Symphonia refuses
-    ([D190](../../package/music-player/design/decisions.md)),
-    the song after a hard stop (D192),
-    how films are offered and told (D193),
-    the volume slider in Settings of both apps (D194),
-    a mended patch for the Flatpak
-    ([zbus 6.9.0](../troubleshooting/zbus-6-inside-a-flatpak-with-xdg-dbus-proxy-before-0-1-6.md))
-    and shell lines in the READMEs that work in fish,
-    bash,
-    zsh and pwsh.
-  - Checked on it:
-    a dry run of the whole release with every platform
-    ([52103159657](https://github.com/Aquaticats/Monochromatic/actions/runs/52103159657)),
-    Windows and the Mac
-    ([52103162550](https://github.com/Aquaticats/Monochromatic/actions/runs/52103162550)),
-    and the checks of the running desktop app.
-  - Also checked before it landed:
-    Linux and Android in full on its last code,
-    the slider of both apps used by hand
-    (the emulator found three faults at the ends of the Android slider and one for screen readers;
-    all are mended;
-    the steps a screen reader makes were not tried there,
-    only in the unit tests),
-    and [the sound of the desktop slider](../audit/music-player-the-sound-of-the-desktop-volume-slider.md).
-    Its pictures were shown to the owner at 08:14.
-  - Then:
-    install the release on the computer and the phone,
-    and write its record into the release runbook.
-- After that alpha,
-  each on a branch of its own:
+- 0.2.1-alpha.5 is not on the owner's phone yet:
+  a unit of the coordinating session waits until it is plugged in
+  and installs it with its volume read as 0.
+  Then the record in the release runbook gets its last sentence.
+- For the next alpha,
+  each on a branch of its own.
+  What is finished is brought together on `feat/music-player-what-follows-0.2.1-alpha.5`,
+  so that one check of each system serves all:
   - File details for a file only FFmpeg reads,
     `fix/music-player-desktop-app-file-details-name-what-ffmpeg-plays`;
-    read and found good,
-    the trial with an `ffprobe` that never answers is being made.
+    read and found good and brought together;
+    an `ffprobe` that never answers becomes a scenario of `package/music-player/desktop-e2e`.
   - The divider lines of Settings in tabletop posture,
     which cut through the text,
     `fix/music-player-android-app-divider-lines-move-with-the-text-in-tabletop`.
@@ -180,7 +168,7 @@ and 4 lost their mend in a later change.
   Whether somebody else has reported the same meanwhile is looked up again on the day of posting.
   [Issue 7330](https://github.com/Aquaticats/Monochromatic/issues/7330) reminds the owner to post;
   the 32-bit FLAC report is added there when its cause is proven.
-- On `main` since 2026-12-27 and for the next alpha:
+- In 0.2.1-alpha.5:
   UniFFI comes from its makers and no longer from a copy of our own,
   and the daily update follows their `main`
   ([D191](../../package/music-player/design/decisions.md)).

@@ -39,7 +39,7 @@ A user id with no app slice and a lifecycle command run without root each print 
 </picture>
 </a>
 
-**Known issues**:
+Known issues:
 when the user id has no systemd user manager app slice,
 `list-targets` prints only `error: No such file or directory (os error 2)`,
 naming neither the path nor the user id
@@ -130,9 +130,7 @@ wg-quicker-exempt watch-stop <key>
 Example:
 
 ```sh
-wg-quicker-exempt attach 100 \
-  /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-com.mitchellh.ghostty@id.service \
-  /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-ghostty-surface-transient-123.scope
+wg-quicker-exempt attach 100 /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-com.mitchellh.ghostty@id.service /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/app-ghostty-surface-transient-123.scope
 ```
 
 Root or equivalent BPF,

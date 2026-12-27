@@ -18,7 +18,10 @@ Why it exists:
 terminals with stand-ins of `secret-store` need builds to start each step with its stand-in runtime,
 and Podman 6.2.1 has faults that stop containers or copy an address that answers nowhere.
 The design is in `doc/planning/a-podman-of-ours-in-front.md`.
-It is not linked anywhere yet.
+It belongs into the tools of the whole account,
+as `podman` in `~/.local/bin`,
+because the folders of a checkout stand behind `/usr/bin` in a person's terminal
+(see "Install").
 
 ## Modes
 
@@ -33,6 +36,48 @@ It is not linked anywhere yet.
   or answers `--help` and `--version`.
   The artifact is deliberately not named `podman`,
   so a build output or a folder on `PATH` never shadows podman by accident.
+
+## Install
+
+It has to stand in front of the installed `podman` on `PATH`,
+in every terminal and every folder.
+`chromapm` puts it there:
+this entry goes into the tools of the account,
+`~/.config/monochromatic-dev/toolchain/chromapm.plan.jsonc`:
+
+```json
+"cargo:monochromatic-podman-shadow": {
+  "request": "github:Aquaticats/Monochromatic@latest",
+  "route": "archive",
+  "bins": ["podman-shadow"],
+  "os": ["linux"],
+  "options": {
+    "tagPrefix": "monochromatic-podman-shadow-v",
+    "postinstall": {
+      "when": "always",
+      "link": { "sourceBin": "podman-shadow", "linkName": "podman" }
+    }
+  }
+}
+```
+
+Then these two commands fetch it and link it as `podman` in `~/.local/bin`:
+
+```sh
+# in any folder, in fish, bash, zsh or PowerShell
+chromapm update --global cargo:monochromatic-podman-shadow
+chromapm install --global
+```
+
+`~/.local/bin` has to stand before `/usr/bin` on `PATH`.
+Nothing else is installed:
+the cleaning starts with the first call that can leave something behind,
+and takes the units of an older install away.
+
+Pants asks each `podman` on `PATH` for its version without handing it a `PATH`.
+This program cannot find the real one then,
+says so and ends with status `127`,
+and Pants takes the installed `podman`.
 
 ## How it hands over
 

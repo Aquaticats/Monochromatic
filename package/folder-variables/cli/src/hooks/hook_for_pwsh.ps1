@@ -1,4 +1,4 @@
-# What `folder-variables hook pwsh` prints, and PowerShell 7 loads from its profile.
+# What `folder-variables init pwsh` prints, and PowerShell 7 loads from its profile.
 # Everything that begins with __folder_variables_ is only for this file.
 # The hook compares the project's file and the text of both files with PowerShell and .NET calls alone,
 # and starts the program only when one of them changed.

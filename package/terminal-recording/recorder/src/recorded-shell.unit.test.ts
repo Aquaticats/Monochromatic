@@ -53,10 +53,30 @@ await describe({
           },
         },),
         it({
+          name: 'gives zsh its own executable, command, ZDOTDIR and start file',
+          fn: async () => {
+            const entry = recordedShellOf('zsh',);
+            expect(entry.name,).toBe('zsh',);
+            expect(entry.executable,).toBe('/usr/bin/zsh',);
+            expect(entry.command.startsWith('ZDOTDIR=/recording/input/recording-zsh /usr/bin/zsh ',),)
+              .toBe(true,);
+            expect(entry.command,).toContain('--no-globalrcs',);
+            expect(entry.command,).toContain('--interactive',);
+            const [startup,] = entry.startupFiles;
+            expect(startup?.relativePath,).toBe('recording-zsh/.zshrc',);
+            expect(startup?.content,).toContain("PROMPT='recorder@recording:%~$ '");
+            expect(startup?.content,).toContain('unsetopt PROMPT_SP',);
+            expect(startup?.content,).toContain('HISTFILE=',);
+            expect(startup?.content,).toContain('unset ZDOTDIR',);
+            expect(startup?.content,).toContain('source "$HOME/.zshrc"',);
+          },
+        },),
+        it({
           name: 'lists every supported shell with one or more start files of its own',
           fn: async () => {
             expect(RECORDED_SHELL_NAMES,).toContain('bash',);
             expect(RECORDED_SHELL_NAMES,).toContain('fish',);
+            expect(RECORDED_SHELL_NAMES,).toContain('zsh',);
             for (const name of RECORDED_SHELL_NAMES) {
               const entry = recordedShellOf(name,);
               expect(entry.startupFiles.length,).toBeGreaterThan(0,);

@@ -30,6 +30,9 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   asks,
   and records that this computer allows the list,
   while `forbid` takes that allowance back.
+- `init` puts the hook that follows a checkout's folders on `PATH` into the shells' start files,
+  or prints it for one shell,
+  and `doctor` reports a shell without that line or a start-file line that loads an old `.cache/path` file.
 - `setup` writes the two user units that start one store's cleanup pass.
 
 Every command that reads a plan,
@@ -270,32 +273,30 @@ which can change the list or the allowed copy itself.
 
 ## Hooks in fish, bash, zsh and PowerShell
 
-`chromapm hook bash`,
-`chromapm hook zsh`,
-`chromapm hook fish` and `chromapm hook pwsh` print the shell text that
+`chromapm init` shows the shells of this computer in a list,
+and the shells you tick get one comment and one line in the file they read at start.
+`chromapm init --every-shell` does that for all of them without a question,
+and `chromapm init --no-shell` takes every line out again.
+A line that you wrote by hand,
+such as `eval "$(chromapm init bash)"`,
+counts as there,
+and a line with the old `chromapm hook` command is replaced by the new line.
+`chromapm init bash`,
+`chromapm init zsh`,
+`chromapm init fish` and `chromapm init pwsh` print the shell text that
 puts a checkout's folders on `PATH` while the shell is inside that checkout.
 PowerShell means version 7 or newer.
-Load it in the shell's start file:
+When no shell has the line yet,
+`chromapm doctor` offers the list once to a person at a terminal,
+and an agent or script gets one sentence with `chromapm init --every-shell` in it.
+Other commands stay quiet,
+including `chromapm allow`,
+`chromapm forbid` and `chromapm install`.
 
-```bash
-# ~/.bashrc
-eval "$(chromapm hook bash)"
-```
-
-```zsh
-# ~/.zshrc
-eval "$(chromapm hook zsh)"
-```
-
-```fish
-# ~/.config/fish/config.fish
-chromapm hook fish | source
-```
-
-```powershell
-# the file PowerShell calls $PROFILE
-. (chromapm hook pwsh | Out-String)
-```
+`chromapm doctor` also names a start-file line that loads `.cache/path.bash`
+or `.cache/path.fish`,
+the files `file-enforcer` no longer writes,
+and says that the line is no longer needed.
 
 The hook walks up from the current folder to the nearest folder that holds
 `.chromapm/environment.list`,
@@ -349,15 +350,14 @@ In an agent shell the folders `.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
 in that order,
 instead of behind the person's folders.
-For a bash that is not interactive,
+The hook counts in shells without a prompt too.
+fish reads `~/.config/fish/config.fish` in a shell that is not interactive.
+A bash that is not interactive,
 such as an agent's `bash -c 'cd project && command'`,
-put `eval "$(chromapm hook bash)"` in the file `BASH_ENV` names,
-or pass its functions with `export -f` from a shell that loaded the hook.
-For a zsh that is not interactive,
-load the hook from `~/.zshenv` instead of `~/.zshrc`.
-fish reads `~/.config/fish/config.fish` in a shell that is not interactive too.
+reads the start file only when `BASH_ENV` names it or a program reads it itself,
+and a zsh that is not interactive reads `~/.zshrc` only when it is sourced.
 A PowerShell that is not interactive loads no profile;
-a script that needs the hook loads the text with `. (chromapm hook pwsh | Out-String)`.
+a script that needs the hook runs the text with `. (chromapm init pwsh | Out-String)`.
 
 The hook runs no program on an ordinary prompt or `cd`,
 and the package's speed test compares a shell with the hook against one without it in alternating turns.
@@ -1157,7 +1157,7 @@ for example `cargo:cargo-fuzz@0.13.2`).
 and every `options` field except `cargoGit` (replaced by `git:<url>@<revision>`)
 and `assetPattern` (renamed `asset`) carry over unchanged.
 
-**The `{version}` placeholder is required.**
+The `{version}` placeholder is required.
 Where a field must equal the resolved version,
 the converter must write `{version}`,
 never today's literal:
@@ -2258,7 +2258,7 @@ The entry the command writes carries the three fields a request and its route se
   and the file's own order.
   A comment beside the last entry stays with that entry:
   the comma goes in front of it and the new entry after it.
-- **It lands without the comment that says why the tool is there.**
+- It lands without the comment that says why the tool is there.
   Only a person knows that,
   so the command prints
   `chromapm install: no comment says why <id> is there; write one beside its entry in <plan file>`;
@@ -2306,7 +2306,7 @@ No other row moves,
 exactly as with `chromapm update <those ids>`,
 and the report prints `chromapm install: locked <id> <version> ...` for each.
 
-- **Frozen:**
+- Frozen:
   with `--frozen-lockfile`,
   or when a CI environment is detected,
   `install` resolves nothing into an existing lock:
@@ -2328,7 +2328,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   `CONTINUOUS_INTEGRATION`,
   `RUN_ID`,
   or a CI vendor's own variable (for example `GITHUB_ACTIONS`) means CI.
-- **`--no-frozen-lockfile`:**
+- `--no-frozen-lockfile`:
   resolves even in CI,
   like pnpm's `--no-frozen-lockfile`.
   The two switches cannot be combined.
@@ -2350,7 +2350,7 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   so a lock written without one would install everything except the entry that started the run
   (a plain `update` holds instead,
   see "A tool whose lookup fails is held").
-- **Offline-fixable edits:**
+- Offline-fixable edits:
   a plan that differs from the lock only in what `install --lockfile-only --offline` fixes
   (`bins`,
   `env`,
@@ -3872,8 +3872,8 @@ and what it removes.
 Three records decide it,
 and they are not one rule:
 
-- **Any tool keeps its two newest finished versions and every version a known lock pins,
-  and at most those wherever the pass can place every name it holds.**
+- Any tool keeps its two newest finished versions and every version a known lock pins,
+  and at most those wherever the pass can place every name it holds.
   That is the owner's answer of 2026-11-15,
   a limit:
   "Only keep the newest 2 of any tool",
@@ -3882,14 +3882,14 @@ and they are not one rule:
   "Newest two plus pinned",
   at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
   lines 25 to 29.
-- **A crate this repository publishes,
+- A crate this repository publishes,
   while a known lock names it,
   keeps every version that is not older than its newest finished copy,
   an unfinished one among them,
   and every older one goes,
   pinned or not;
   it keeps every version when none of them finished,
-  and none when no known lock names it.**
+  and none when no known lock names it.
   "stale versions are deleted immediately after a new version is provisioned",
   at `doc/decision/chromapm-adoption.md`,
   lines 366 to 370;
@@ -3935,8 +3935,8 @@ which landed as commit `ca42afc97e` on 2026-12-04T10:00:21-05:00.
 So a copy no known lock names and outside the tool's two newest finished versions goes,
 and a copy whose install did not finish takes no place among the two and is judged as it was before.
 
-**A name the version order cannot place is ordered by the number it ends with,
-and one it still cannot place is kept and named in one line.**
+A name the version order cannot place is ordered by the number it ends with,
+and one it still cannot place is kept and named in one line.
 A name is compared as a version first (`compare_versions`),
 and that order answers Equal for many names that are not dotted numbers:
 `b1391` and `b1399` are one version to it,
@@ -3980,7 +3980,7 @@ it carries the `current` link that names the version that runs,
 so its own release archives keep the newest finished version alone,
 which is the stricter record the bullet above states.
 
-**A version stays only on readable evidence that a process uses it.**
+A version stays only on readable evidence that a process uses it.
 The owner decided on 2026-12-23 that the store cleanup follows evidence rather than program identity:
 no program list,
 name,
@@ -4036,7 +4036,7 @@ and a hidden process that uses a copy without leaving readable evidence may see 
 The store keeps the `current` link and the run instructions that name the newest version,
 so a program started from `current` after the pass uses the copy that stays.
 
-**A downloaded archive stays only while a readable process record names it.**
+A downloaded archive stays only while a readable process record names it.
 The owner decided on 2026-12-23 that an archive that was downloaded and unpacked is no copy a program can be using,
 so every version's download directory under `<toolchain root>/downloads/<tool>/<version>/`
 and every flat file directly inside `<toolchain root>/downloads` is removed or listed by `store prune`
@@ -4055,7 +4055,7 @@ and `a_version_download_directory_a_process_names_stays` shows a version's downl
 process record names its archive.
 The unpacked version directory is what programs run and map.
 
-**A pass that deleted nothing says how much room the versions it kept take.**
+A pass that deleted nothing says how much room the versions it kept take.
 When the report's empty sentence is printed and a version no known lock names stays because readable evidence shows a
 running process uses it,
 the sentence names the total bytes those versions take,
@@ -4063,8 +4063,8 @@ so a person learns why the store still holds copies the keep rule would otherwis
 The room is measured before the deletions from the copies the process check keeps,
 and the count appears for a dry run and a real pass alike.
 
-**The known locks are read again immediately before each deletion,
-and a version a lock names by then stays.**
+The known locks are read again immediately before each deletion,
+and a version a lock names by then stays.
 That is the owner's answer of 2026-11-15,
 "Read again before each deletion (Recommended)",
 at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,

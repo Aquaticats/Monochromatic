@@ -772,39 +772,6 @@
         }
       }
     },
-    "cargo:monochromatic-podman-lean": {
-      "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.1.0-alpha.2",
-      "route": "archive",
-      "bins": [
-        "podman-lean"
-      ],
-      "os": [
-        "linux"
-      ],
-      "env": {},
-      "options": {
-        "tagPrefix": "monochromatic-podman-lean-v"
-      },
-      "artifacts": {
-        "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-podman-lean-v0.1.0-alpha.2/monochromatic-podman-lean-0.1.0-alpha.2-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "561b5b682c3e5d904d8d22d10f64e76ec7811655c9881d4b5a5622ee83e96ad9"
-        },
-        "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-podman-lean-v0.1.0-alpha.2/monochromatic-podman-lean-0.1.0-alpha.2-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "8de2ac2125e1fe799d7de3673445b91dd9526ea9a3d466b205a9ce7ab030f889"
-        },
-        "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-podman-lean-v0.1.0-alpha.2/monochromatic-podman-lean-0.1.0-alpha.2-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "075ade6454c1cd170386d462bea100f9b29262255edd80dc8806061be05bdf91"
-        },
-        "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-podman-lean-v0.1.0-alpha.2/monochromatic-podman-lean-0.1.0-alpha.2-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "92bcbc7ef4ae432ceaf7ccb773e8add55eee207d591a3dd049bea63a99fd2f85"
-        }
-      }
-    },
     "cargo:monochromatic-duplicate-prose": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "version": "0.1.0-alpha.2",
@@ -1843,5 +1810,5 @@
       }
     }
   },
-  "digest": "sha256:92edc0012aefa1f60e0d021a6fbb7555ae9eb6ed7ca5bc4a5c476af4f9eac345"
+  "digest": "sha256:8210b4d741ed484c9834a6a3d3a98ebe5fc4ba6fdf3437f158637a6a04f2cb11"
 }
