@@ -45,10 +45,11 @@ use super::{
     Trash,
     ask_to_move,
     ask_to_put_back,
+    close_the_line,
     deliver,
     finish_within,
-    finish_within_when_waiting,
     replace_trash,
+    wait_for_the_line_to_end,
 };
 /// Imports the window.
 use crate::AppWindow;
@@ -310,17 +311,17 @@ fn the_end_waits_for_a_move_that_answers_late() {
         ["move 01 Waterloo.mp3 starts"],
         "the move is still under way when the end begins"
     );
+    let ended = close_the_line();
     let (go_tx, go_rx) = std::sync::mpsc::channel::<()>();
     let late = std::thread::spawn(move || {
         go_rx.recv().expect("the end started waiting");
         answer.send(Played::Works).expect("the trash waits");
     });
+    go_tx
+        .send(())
+        .expect("the answering thread waits for the end");
     assert!(
-        finish_within_when_waiting(crate::time_limits_for_tests::A_HANG, || {
-            go_tx
-                .send(())
-                .expect("the answering thread waits for the end");
-        }),
+        wait_for_the_line_to_end(ended, crate::time_limits_for_tests::A_HANG),
         "the move was finished"
     );
     assert_eq!(
