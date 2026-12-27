@@ -17493,6 +17493,9 @@ on the commit path:
   and its line names that held commit.
   The question which held commit of the branch waits is asked at the start of every round of that merge,
   because another command can land the held commit between two rounds.
+  Recovery asks that same question after the command has settled the held commits:
+  a held commit whose lock still stands holds the merge whole,
+  while a conflict or a record whose lock is gone waits for no lock and holds nothing back.
   A merge saved behind another program's held index lock is made again from the commit that was typed,
   the second parent of the saved merge,
   also when the typed branch has moved,
@@ -29260,10 +29263,14 @@ not by which step refused,
 so a foreign file or a staged entry met after the install began stops the command too.
 While nothing of the merge is installed and a held commit of the worktree names its target or a lock that can refuse that target's write stands,
 recovery leaves the merge waiting whole and the command goes on.
-A branch write that a reference lock refuses after the install puts the merge's index entries and files back
-to the branch's old entries and files,
+A branch write that a reference lock refuses after the install puts back only the index entries and files
+still holding the merge's content,
+judging the index and the file of each path on its own,
+leaves every other path as it is and names it,
 restores the person's captured work,
 and answers a wait rather than a partly-installed stop.
+The record's install marker stands before the first write of that putting back and goes after the last,
+so a kill in the middle is finished by the next command.
 What Git's own update left at each path the merge writes is read once,
 after the checkout moved and before the carry,
 and written beside the record as `<transaction id>.landed`,

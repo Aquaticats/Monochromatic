@@ -1081,7 +1081,7 @@ fn a_file_saved_before_the_refused_branch_write_keeps_its_bytes_when_the_install
     );
     assert_eq!(
         std::fs::read(world.repo.join("gone.txt")).expect("gone.txt"),
-        b"gone base\n",
+        b"gone.txt base\n",
         "the deleted path is put back to the branch: {text}"
     );
     assert!(

@@ -4180,6 +4180,9 @@ fn a_saved_merge_lands_beside_a_kept_conflicting_held_commit() {
         "the commit is held: {}",
         String::from_utf8_lossy(held.stderr.as_slice())
     );
+    if let Ok(mut service) = fixture.service.lock() {
+        drop(service.take());
+    }
     std::fs::remove_file(lock.as_path()).expect("the lock goes");
     let base: String = git_text(
         &fixture,

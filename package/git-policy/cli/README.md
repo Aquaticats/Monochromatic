@@ -8112,7 +8112,12 @@ the word-level second pass,
 the version rises and the checks of the paths it writes.
 A merge saved behind an earlier held commit of its branch waits whole and the command goes on
 while nothing of the merge is installed and that held commit or a lock that can refuse the branch write stands;
-a branch write a lock refuses puts the install back and waits.
+a held commit whose lock still stands holds the merge whole,
+while one that conflicts or whose lock is gone waits for no lock and holds nothing back.
+A branch write a lock refuses puts back only paths still holding the merge's content,
+leaves and names any newer save,
+restores the person's captured work and waits;
+its install marker lets the next command finish a kill in the middle.
 Which held commit waits is asked again at the start of every round of the merge.
 A merge saved behind another program's held index lock is made again from the commit that was typed,
 the second parent of the saved merge,
