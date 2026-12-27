@@ -429,8 +429,8 @@ jobs:
     needs: [detect, build-linux-x64]
     if: ${{ needs.detect.outputs.should_build == 'true' && needs.detect.outputs.alpha != 'true' && needs.detect.outputs.build_linux_x64 == 'true' }}
     runs-on: ubuntu-24.04
-    # The suite took 420.5 s on a rented 8-processor machine; packages, the locked compositor, the user session and the
-    # run are measured in doc/decision/music-player-release-runs-the-desktop-app-through-its-checks.md.
+    # The suite took 298 s on a rented machine; packages, the locked compositor, the user session and the run are
+    # measured in doc/decision/music-player-release-runs-the-desktop-app-through-its-checks.md.
     timeout-minutes: 45
     permissions:
       contents: read
@@ -545,9 +545,11 @@ jobs:
 
   build-android:
     # Its APKs are signed with the release key, and anybody can fetch a public repository's workflow artifacts, so it starts
-    # once the tests and the Android checks passed. That makes a release no later: they take 19 and about 16 minutes
-    # beside each other, and this job 22 at most, beside a Windows build of 61 (runs 51766965007 and 51723983874,
-    # 2026-12-24 and 25). An alpha waits for no tests, so for an alpha alone their skipped jobs do not stop this one.
+    # once the tests, the Android checks and the desktop end-to-end checks passed. That makes a release no later: they take
+    # 19 and about 16 minutes beside each other, the desktop end-to-end job about 9 minutes after its runner starts and its
+    # suite 298 s, and this job 22 at most, beside a Windows build of 61 (runs 51766965007 and 51723983874, 2026-12-24
+    # and 25; run 52100211780 for the 9 min 22 s build-linux-x64 job). An alpha waits for no tests, so for an alpha alone
+    # their skipped jobs do not stop this one.
     needs: [detect, tests, android-checks, desktop-e2e]
     if: >-
       ${{ !cancelled() && !failure() && needs.detect.outputs.should_build == 'true' && needs.detect.outputs.build_android == 'true' &&

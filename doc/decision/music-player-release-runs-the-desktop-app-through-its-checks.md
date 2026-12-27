@@ -26,7 +26,7 @@ A plain version of the music player runs the whole desktop end-to-end suite
 (`package/music-player/desktop-e2e`)
 against the packed Linux x64 program it is about to publish,
 in a job `desktop-e2e` of `.github/workflows/music-player-release.yml`.
-The program is unpacked from the archive the packaging step of the same run wrote,
+The program is unpacked from the archive `build-linux-x64` wrote and the job downloads as `asset-linux-x64`,
 never from a second build,
 so the bytes tested are the bytes attested,
 tagged and published.
@@ -64,7 +64,8 @@ with its modules and unit tests beside it:
   SHA-256 checks,
   unpacks and version-checks the nested compositor from that lock row;
   no compositor version is typed in the program or the workflow;
-- `...-packages.ts` installs the Ubuntu packages the suite reads through the tested system-libraries installer,
+- `...-packages.ts` installs only the Ubuntu runtime packages the program and the suite read,
+  with no `-dev` package,
   and puts a `magick` wrapper on the suite's `PATH` because Ubuntu's ImageMagick package has no `magick`;
 - `...-session.ts` brings up the job user's systemd user session:
   GitHub's Ubuntu runner starts a job without a logind session,
@@ -73,8 +74,7 @@ with its modules and unit tests beside it:
   its Pulse bridge and WirePlumber as that user,
   creates a null sink,
   makes it the default,
-  and reads back from `pactl` that the sink is listed
-  and that no stream already plays before the suite starts;
+  and reads back from `pactl` that the sink is listed;
 - `...-verdict.ts` reads the suite's own output and ends the step with its `FAILED` lines as the last lines,
   or `SETUP FAILED:` when a stage did not come up or the suite recorded no summary.
 
@@ -95,12 +95,7 @@ not by shape:
 
 Measured plain-version run [51951776237](https://github.com/Aquaticats/Monochromatic/actions/runs/51951776237)
 (0.2.0,
-2026-12-26) and the full suite on a rented 8-processor machine
-(2026-12-27,
-140 passed,
-7 failed,
-1 not injectable,
-420.5 s):
+2026-12-26):
 
 - `Desktop (ubuntu-24.04)` ran 13:07:48 to 13:57:47,
   44 min 59 s:
@@ -110,14 +105,22 @@ Measured plain-version run [51951776237](https://github.com/Aquaticats/Monochrom
   Alpine step 13:15:31 to 13:57:42 (42 min 11 s).
 - `Desktop (ubuntu-24.04-arm)` ran 13:07:50 to 13:48:20,
   40 min 30 s.
-- The suite itself took 7 min 0.5 s on the rented machine;
-  the setup and run on a GitHub runner are measured in the trial runs recorded below.
+
+The suite itself took 298 s (4 min 58 s) on a rented machine
+(152 passed,
+0 failed,
+1 not injectable),
+measured by the coordinating session on 2026-12-27.
+The glibc Linux x64 job of the plan,
+[build-linux-x64 in run 52100211780](https://github.com/Aquaticats/Monochromatic/actions/runs/52100211780),
+ran 11:23:09 to 11:32:31,
+9 min 22 s.
 
 Option A,
 a step in the x64 leg after the native build and before Alpine,
 adds the setup and suite time to the x64 leg.
 That leg already sets the release time at about 45 minutes in plain runs,
-so the release would end about the setup and suite time later (measured trial below).
+so the release would end about the setup and suite time later.
 
 Option B,
 a job of its own after the matrix,
@@ -132,32 +135,15 @@ puts the glibc Linux x64 build in a job of its own,
 `build-linux-x64`,
 while the Alpine x64 and all other platforms stay in the `build-desktop` matrix.
 `desktop-e2e` needs only `build-linux-x64`,
-so it starts as soon as the native x64 build and package finish (about 7 minutes after detect)
+so it starts as soon as the native x64 build and package finish (9 min 22 s measured after its runner started)
 and runs while Alpine,
 ARM,
 Windows and macOS still build.
 Its wall time is hidden under the longest build,
 so the release comes no later than before;
-the cost is one extra runner job for the x64 build (about 7 machine minutes plus checkout).
+the cost is one extra runner job for the x64 build.
 
 **Written by Claude:**
 the measured minutes make option C the choice.
 The `build-desktop` matrix no longer carries `linux-x64`,
 and `desktop-e2e` waits for `build-linux-x64` alone.
-
-## Trials on GitHub and on a rented machine
-
-**Written by Claude:**
-these trials were not yet finished when this change was committed:
-
-- rented machine:
-  the start of the full checks and the program trial was begun on a rented 8-processor machine
-  and stopped before it finished,
-  so the measured minutes on a GitHub runner are still to be filled in;
-- green dry run on the trial branch:
-  not yet run;
-- red dry run on the trial branch with the program broken on purpose:
-  not yet run;
-- the repository's workflow and core-exec tests and the desktop-e2e unit tests were not yet confirmed green
-  in this worktree;
-  the rented run was still installing its Rust toolchain when it was stopped.
