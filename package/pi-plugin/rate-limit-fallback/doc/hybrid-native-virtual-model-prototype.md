@@ -1,8 +1,8 @@
 # Hybrid native virtual model prototype: findings
 
-**Status:
+Status:
 unapproved,
-non-final.**
+non-final.
 Written by an agent on 2026-11-19,
 in the worktree `.claude/worktrees/pi-rate-limit-fallback-hybrid-prototype`,
 branch `feat/pi-plugin-rate-limit-fallback-hybrid-prototype-native-virtual-model-routes-to-the-pool`.
@@ -154,8 +154,8 @@ where item 3's admission shift is visible.
 Capture:
 `cli-item1-hybrid-real-writer-opencode-only/`.
 
-**Verdict:
-passed.**
+Verdict:
+passed.
 
 ## Item 2: a forced overflow recovers under the hybrid, and the direct selection does not
 
@@ -254,9 +254,9 @@ not a difference between the arms;
 `item2-control-direct-pool/` holds only its own three-turn run.
 Three turns with a mid-transcript cut point avoid it.
 
-**Verdict:
+Verdict:
 passed,
-both arms as required.**
+both arms as required.
 The probe tells them apart:
 under the hybrid Pi compacts
 and retries and the turn completes;
@@ -304,8 +304,8 @@ but as admission rather than refusal:
 the two NeuralWatt lanes were absent from the catalog and the pool moved to the third member
 before any request went out.
 
-**Verdict:
-passed on a stand-in member carrying a captured refusal.**
+Verdict:
+passed on a stand-in member carrying a captured refusal.
 Not shown with a real member's refusal:
 provoking one needs either a burst past NeuralWatt's concurrent budget or an exhausted subscription window,
 and this run kept real requests to the four sessions item 1 and the cost section name.
@@ -345,8 +345,8 @@ Capture:
 `probe-settings/records.jsonl` (an RPC `get_state`,
 which reports the declared pair for the selection).
 
-**Verdict:
-passed.**
+Verdict:
+passed.
 A rebuild should declare limits that make sense as a floor,
 not as a promise:
 Pi uses the answering member's window from the next request on,
@@ -397,11 +397,11 @@ the package's move needs the member to be the `openai` provider,
 and no pool member is,
 which the owner's point 5 decision keeps.
 
-**Verdict:
+Verdict:
 passed for quota exhaustion,
 failed for Cloudflare 52x under the current code (as expected:
 the decided change is not built),
-policy stop not shown.**
+policy stop not shown.
 
 ## Fixture provenance
 
