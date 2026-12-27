@@ -23,20 +23,33 @@ import { processFile, } from './process-file.ts';
 const l = tagged({ tag: 'sudo-request-notice', },);
 
 /**
- Programs that only start others, so naming one says nothing about who asks.
+ A shell that can have started sudo, whose quoting the notice follows.
  */
-const STARTERS: ReadonlySet<string> = new Set([
+export type Shell = 'bash' | 'dash' | 'fish' | 'powershell' | 'pwsh' | 'sh' | 'zsh';
+
+/**
+ Names of the shells in {@link Shell}, as `/proc/<pid>/comm` writes them.
+ */
+const SHELL_NAMES: ReadonlySet<string> = new Set<Shell>([
   'bash',
   'dash',
-  'env',
   'fish',
+  'powershell',
+  'pwsh',
+  'sh',
+  'zsh',
+],);
+
+/**
+ Programs that only start others besides shells, so naming one says nothing about who asks.
+ */
+const OTHER_STARTERS: ReadonlySet<string> = new Set([
+  'env',
   'nohup',
   'setsid',
-  'sh',
   'sudo',
   'timeout',
   'xargs',
-  'zsh',
 ],);
 
 /**
@@ -73,7 +86,38 @@ export type SudoRequest = {
    Folder the request comes from; none when the program has ended already.
    */
   readonly folder?: string;
+
+  /**
+   Shell that started sudo, whose quoting the notice follows; none when no shell stood in the chain.
+   */
+  readonly shell?: Shell;
 };
+
+/**
+ Who asks, and the shell that started sudo when one stood in the chain.
+ */
+type Asker = {
+  /**
+   Program behind the shells and other starters.
+   */
+  readonly program: Found<string>;
+
+  /**
+   Shell that started sudo; none when no shell stood in the chain.
+   */
+  readonly shell?: Shell;
+};
+
+/**
+ Says whether a process name is a shell whose quoting the notice follows.
+
+ @param name - name from `/proc/<pid>/comm`
+
+ @returns whether it is one of the shells in {@link Shell}
+ */
+function isShell(name: string,): name is Shell {
+  return SHELL_NAMES.has(name,);
+}
 
 /**
  Reads which process started another.
@@ -128,8 +172,7 @@ async function parentOf({
 
  @param first - number of the process that started sudo
 
- @returns its name; the name of the process that started sudo when there is nothing but starters; absent when that
- process has ended already
+ @returns its name, or the name of the first starter when there is nothing else; and the shell that started sudo
  */
 async function askingProgram({
   procFolder,
@@ -137,18 +180,20 @@ async function askingProgram({
 }: {
   readonly procFolder: string;
   readonly first: number;
-},): Promise<Found<string>> {
+},): Promise<Asker> {
   /**
-   Where the walk stands, how far it came, and the name it began at.
+   Where the walk stands, how far it came, the name it began at and the nearest shell it passed.
    */
   const walk: {
     process: Found<number>;
     steps: number;
     nearest: Found<string>;
+    shell: Found<Shell>;
   } = {
     process: found(first,),
     steps: 0,
     nearest: ABSENT,
+    shell: ABSENT,
   };
   while (walk.process
     .found
@@ -176,8 +221,29 @@ async function askingProgram({
      The name alone.
      */
     const name = line.trimEnd();
-    if (!STARTERS.has(name,))
-      return found(name,);
+    /**
+     Whether a shell was already found in the chain before this process.
+     */
+    const {
+      found: shellAlreadyFound,
+    } = walk.shell;
+    if (isShell(name,)) {
+      if (!shellAlreadyFound) {
+        walk.shell = found(
+          name,
+        );
+      }
+    }
+    else if (!OTHER_STARTERS.has(name,)) {
+      /**
+       The shell found so far, if any.
+       */
+      const shell: Found<Shell> = walk.shell;
+      return {
+        program: found(name,),
+        ...(shell.found ? { shell: shell.value, } : {}),
+      };
+    }
     if (walk.steps === 0)
       walk.nearest = found(name,);
     walk.steps += 1;
@@ -187,7 +253,14 @@ async function askingProgram({
       process,
     },);
   }
-  return walk.nearest;
+  /**
+   The shell found so far, if any.
+   */
+  const shell: Found<Shell> = walk.shell;
+  return {
+    program: walk.nearest,
+    ...(shell.found ? { shell: shell.value, } : {}),
+  };
 }
 
 /**
@@ -279,10 +352,10 @@ export async function readSudoRequest({
   if (!starter.found)
     return found({ words, },);
   /**
-   Who asks, and from where.
+   Who asks, which shell started sudo, and from where.
    */
   const [
-    program,
+    asking,
     folder,
   ] = await Promise.all([
     askingProgram({
@@ -294,9 +367,17 @@ export async function readSudoRequest({
       process: starter.value,
     },),
   ],);
+  /**
+   The program behind the shells, and the shell that started sudo when one stood in the chain.
+   */
+  const {
+    program,
+    shell,
+  } = asking;
   return found({
     words,
     ...(program.found ? { program: program.value, } : {}),
+    ...(shell === undefined ? {} : { shell, }),
     ...(folder.found ? { folder: folder.value, } : {}),
   },);
 }
