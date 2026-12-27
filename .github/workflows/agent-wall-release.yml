@@ -41,13 +41,33 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
-          sparse-checkout: package/agent-wall/cli
+          sparse-checkout: |
+            package/agent-wall/cli
+            rustfmt.toml
+            chromapm.lock.json
       - name: Install fresh clients and locked dependencies
         working-directory: package/agent-wall/cli
         run: |
           # Use the baseline x86_64 image for the distributed executable.
           cp .containerignore .dockerignore
-          docker build --pull --file Containerfile --tag agent-wall-release \
+          # The sources are formatted with the repository root rustfmt.toml, whose vertical imports need the pinned nightly rustfmt;
+          # the image's stable rustfmt formats imports compact and fails the check. Copy the config and the nightly rustfmt into a
+          # derived Containerfile built from this checkout, leaving the committed Containerfile unchanged.
+          cp ../../../rustfmt.toml rustfmt.toml
+          printf '\n!rustfmt.toml\n' >> .dockerignore
+          RUST_TOOLCHAIN=$(python3 -c 'import json; print(json.load(open("../../../chromapm.lock.json"))["tools"]["rust"]["version"])')
+          {
+            head --lines=-1 Containerfile
+            printf '\nCOPY rustfmt.toml /work/rustfmt.toml\n'
+            printf 'USER root\n'
+            printf 'RUN pacman --sync --noconfirm --needed rustup \\\n'
+            printf '    && RUSTUP_HOME=/opt/rustup rustup toolchain install %s --profile minimal --component rustfmt \\\n' "$RUST_TOOLCHAIN"
+            printf '    && ln --symbolic "$(RUSTUP_HOME=/opt/rustup rustup which --toolchain %s rustfmt)" /usr/local/bin/rustfmt-nightly\n' "$RUST_TOOLCHAIN"
+            printf 'ENV RUSTFMT=/usr/local/bin/rustfmt-nightly\n'
+            printf 'USER nobody\n'
+            tail --lines=1 Containerfile
+          } > "$RUNNER_TEMP/Containerfile"
+          docker build --pull --file "$RUNNER_TEMP/Containerfile" --tag agent-wall-release \
             --memory="$BUILD_MEMORY" --cpu-period=100000 --cpu-quota="$BUILD_CPU_QUOTA" .
       - name: Test the release and extracted adapters with loopback providers
         # Allow the four two-minute client deadlines and the build and Rust suite
