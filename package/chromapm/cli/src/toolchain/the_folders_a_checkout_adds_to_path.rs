@@ -7,7 +7,7 @@
 //! Why:
 //! The shell hooks of another run read this file line by line without `jq`,
 //! a regular expression or a program,
-//! and they read the allowed records this module's sibling keeps in the person's state folder.
+//! and they compare its bytes with the allowed copy this module's sibling keeps in the person's state folder.
 //! A list must never hold a folder outside the checkout,
 //! a line break or a colon,
 //! so one module builds and checks every line.
@@ -20,6 +20,7 @@
 //! export function foldersForPlan(scope: Scope, plan: Plan): string[]
 //! export function writeListIfChanged(scope: Scope, folders: string[]): ListWrite
 //! export function readList(scope: Scope): CheckoutFolderList
+//! export function findCheckoutHoldingAList(start: string): string
 //! ```
 
 /// Imports the file-system module the list is read and written through.
@@ -33,14 +34,12 @@ use std::path::{
 /// Imports `ToolchainError` from `super::error`,
 /// the one failure type every toolchain command answers with.
 use super::error::ToolchainError;
-/// Imports `sha256_hex` from `super::hash`,
-/// which hashes the list bytes the allowed record names.
-use super::hash::sha256_hex;
 /// Imports `Plan` from `super::plan`,
 /// whose `folders` patterns this module expands.
 use super::plan::Plan;
 /// Imports what this module uses from `super::scope`.
 use super::scope::{
+    PLAN_FILE_NAME,
     Scope,
     ScopeKind,
 };
@@ -106,22 +105,21 @@ pub const OWN_COMMAND_FOLDER_RELATIVE: &str = ".cache/chromapm-bin";
 /// What:
 /// What one write of the list did:
 /// the file's path,
-/// the SHA-256 of the list's exact bytes,
+/// the exact bytes the list holds,
 /// and whether the bytes were new.
 /// Why:
-/// `install` allows the list by its hash and reports whether it wrote the file or found it already equal.
+/// `install` copies the list bytes to the checkout's allowed copy and reports whether it wrote the file or found it already equal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ListWrite = { file: string; hash: string; changed: boolean }
+/// type ListWrite = { file: string; bytes: Uint8Array; changed: boolean }
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ListWrite {
     /// The list file's path under the checkout.
     pub file: PathBuf,
-    /// The SHA-256 of the list bytes,
-    /// as 64 lowercase hex characters.
-    pub hash: String,
+    /// The exact bytes written to the list.
+    pub bytes: Vec<u8>,
     /// Whether this call replaced the file's bytes.
     pub changed: bool,
 }
@@ -130,15 +128,14 @@ pub struct ListWrite {
 /// What one checked read of the list answered:
 /// the file's path,
 /// its folders in written order,
-/// its exact bytes,
-/// and the SHA-256 of those bytes.
+/// and its exact bytes.
 /// Why:
-/// `chromapm allow` needs the folder lines to show and the exact bytes and hash to record,
-/// and a record must name the bytes a person saw.
+/// `chromapm allow` needs the folder lines to show and the exact bytes to copy,
+/// and the allowed copy must hold the bytes a person saw.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type CheckoutFolderList = { file: string; folders: string[]; bytes: Uint8Array; hash: string }
+/// type CheckoutFolderList = { file: string; folders: string[]; bytes: Uint8Array }
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CheckoutFolderList {
@@ -146,11 +143,8 @@ pub struct CheckoutFolderList {
     pub file: PathBuf,
     /// The folder lines in the order the file writes them.
     pub folders: Vec<String>,
-    /// The exact bytes read,
-    /// which is what the hash covers.
+    /// The exact bytes read.
     pub bytes: Vec<u8>,
-    /// The SHA-256 of `bytes`.
-    pub hash: String,
 }
 
 /// What:
@@ -443,11 +437,11 @@ pub fn render_folder_list(folders: &[String]) -> String {
 ///   const file = listFile(scope)
 ///   const text = renderFolderList(folders)
 ///   const bytes = Buffer.from(text)
-///   try { if (readFileSync(file).equals(bytes)) return { file, hash: sha256Hex(bytes), changed: false } }
+///   try { if (readFileSync(file).equals(bytes)) return { file, bytes, changed: false } }
 ///   catch (error) { if (error.code !== 'ENOENT') throw error }
 ///   mkdirSync(dirname(file), { recursive: true })
 ///   writeAtomically(file, bytes)
-///   return { file, hash: sha256Hex(bytes), changed: true }
+///   return { file, bytes, changed: true }
 /// }
 /// ```
 pub fn write_list_if_changed(
@@ -457,12 +451,11 @@ pub fn write_list_if_changed(
     let file: PathBuf = list_file(scope);
     let text: String = render_folder_list(folders);
     let bytes: &[u8] = text.as_bytes();
-    let hash: String = sha256_hex(bytes);
     match fs::read(&file) {
-        Ok(existing) if existing == bytes => {
+        Ok(existing) if existing.as_slice() == bytes => {
             return Ok(ListWrite {
                 file,
-                hash,
+                bytes: bytes.to_vec(),
                 changed: false,
             });
         }
@@ -486,7 +479,7 @@ pub fn write_list_if_changed(
     write_atomically(&file, bytes)?;
     return Ok(ListWrite {
         file,
-        hash,
+        bytes: bytes.to_vec(),
         changed: true,
     });
 }
@@ -507,7 +500,7 @@ pub fn write_list_if_changed(
 ///   const lines = text === '' ? [] : text.replace(/\n$/, '').split('\n')
 ///   const folders: string[] = []
 ///   for (const line of lines) { checkListFolder(file, line); folders.push(line) }
-///   return { file, folders, bytes, hash: sha256Hex(bytes) }
+///   return { file, folders, bytes }
 /// }
 /// ```
 pub fn read_list(scope: &Scope) -> Result<CheckoutFolderList, ToolchainError> {
@@ -585,7 +578,59 @@ pub fn read_list(scope: &Scope) -> Result<CheckoutFolderList, ToolchainError> {
     return Ok(CheckoutFolderList {
         file,
         folders,
-        bytes: bytes.clone(),
-        hash: sha256_hex(&bytes),
+        bytes,
     });
+}
+
+/// What:
+/// Finds the checkout whose folders list a shell hook reads,
+/// moving from `start` to each parent until a folder holds `.chromapm/environment.list`,
+/// and falling back to the nearest folder holding `chromapm.plan.jsonc` when no folder holds a list.
+/// Why:
+/// `chromapm allow` and `chromapm forbid` work in a downloaded project that carries only
+/// `.chromapm/environment.list` and no plan,
+/// and the hook finds the list from the current folder upwards the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function findCheckoutHoldingAList(start: string): string {
+///   const listRelative = '.chromapm/environment.list'
+///   for (const directory of ancestors(start)) if (isFile(join(directory, listRelative))) return directory
+///   for (const directory of ancestors(start)) if (isFile(join(directory, PLAN_FILE_NAME))) return directory
+///   throw new Error(`no ${listRelative} or ${PLAN_FILE_NAME} in ${start} or any parent directory`)
+/// }
+/// ```
+pub fn find_checkout_holding_a_list(start: &Path) -> Result<PathBuf, ToolchainError> {
+    let list_relative: PathBuf =
+        Path::new(CHECKOUT_LIST_DIRECTORY_NAME).join(CHECKOUT_LIST_FILE_NAME);
+    // What: walks the starting folder and each parent looking for a folders list.
+    // Why: a downloaded project may bring only `.chromapm/environment.list`,
+    //  and the hook finds its checkout the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const directory of ancestors(start)) if (isFile(join(directory, listRelative))) return directory
+    // ```
+    for directory in start.ancestors() {
+        if directory.join(&list_relative).is_file() {
+            return Ok(directory.to_path_buf());
+        }
+    }
+    // What: when no folder holds a list, walks upward again for a plan.
+    // Why: a checkout with a plan but no list is then still found,
+    //  so `allow` can name the missing list and the install that writes it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const directory of ancestors(start)) if (isFile(join(directory, PLAN_FILE_NAME))) return directory
+    // ```
+    for directory in start.ancestors() {
+        if directory.join(PLAN_FILE_NAME).is_file() {
+            return Ok(directory.to_path_buf());
+        }
+    }
+    return Err(ToolchainError::config(format!(
+        "no {CHECKOUT_LIST_RELATIVE_PATH} or {PLAN_FILE_NAME} in {} or any parent directory; run chromapm inside a checkout, or use --global",
+        shown_in_a_sentence(start)
+    )));
 }

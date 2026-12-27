@@ -1,29 +1,30 @@
 //! What:
-//! The record of the folder lists a person allowed on this computer:
-//! the file under the person's state folder,
-//! one line per allowed list carrying the list's SHA-256 hash and the checkout's physical path,
-//! and the reads and writes `chromapm install`,
-//! `chromapm allow` and `chromapm forbid` use.
+//! The copies of the folder lists a person allowed on this computer:
+//! one copy of the allowed list bytes for each checkout under the person's state folder,
+//! and the writes `chromapm install`,
+//! `chromapm allow` and `chromapm forbid` make.
 //! Why:
-//! The shell hooks of another run read this file together with the list under a checkout:
-//! a list is applied only when its hash and its checkout's place are recorded here.
-//! A list that came with a downloaded project is never recorded by itself,
-//! because only a person's command writes this file.
+//! The shell hooks of another run compare a checkout's list with its allowed copy byte for byte,
+//! with no hash,
+//! no program and no shared record file,
+//! so two installs in different checkouts write different files and no allowance is lost.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-lists-a-person-allowed.ts
 //! export const ALLOWED_LISTS_RELATIVE_PATH = 'monochromatic-dev/allowed-lists'
-//! export function allowedListsFile(env: EnvMap, home: string): string
-//! export function allowList(env: EnvMap, home: string, checkout: string, hash: string): AllowWrite
+//! export function allowedListsRoot(env: EnvMap, home: string): string
+//! export function allowedListFile(env: EnvMap, home: string, checkout: string): string
+//! export function allowList(env: EnvMap, home: string, checkout: string, listBytes: Uint8Array): AllowWrite
 //! export function forbidList(env: EnvMap, home: string, checkout: string): ForbidWrite
-//! export function isListAllowed(env: EnvMap, home: string, checkout: string, hash: string): boolean
+//! export function isListAllowed(env: EnvMap, home: string, checkout: string, listBytes: Uint8Array): boolean
 //! ```
 
-/// Imports the file-system module the state file is read and written through.
+/// Imports the file-system module the allowed copies are read and written through.
 use std::fs;
-/// Imports the borrowed and owned path types.
+/// Imports the path components and the borrowed and owned path types.
 use std::path::{
+    Component,
     Path,
     PathBuf,
 };
@@ -35,7 +36,7 @@ use super::error::ToolchainError;
 /// which names the person's state folder.
 use super::scope::EnvMap;
 /// Imports `write_atomically_with_mode` from `super::util`,
-/// the temporary-beside-and-rename write that makes the record private and changes it in one step.
+/// the temporary-beside-and-rename write that makes the copy private and changes it in one step.
 use super::util::write_atomically_with_mode;
 
 /// Imports the rule a path inside a printed sentence obeys,
@@ -43,7 +44,7 @@ use super::util::write_atomically_with_mode;
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
-/// The record file's path relative to the person's state folder.
+/// The folder of allowed copies relative to the person's state folder.
 /// Why:
 /// The hooks and the README read one spelling,
 /// and `${XDG_STATE_HOME:-$HOME/.local/state}` is the state folder the owner's tools use.
@@ -55,11 +56,23 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 pub const ALLOWED_LISTS_RELATIVE_PATH: &str = "monochromatic-dev/allowed-lists";
 
 /// What:
-/// The mode the record file gets from its creation:
+/// The file name of one checkout's allowed copy inside the folder that mirrors its physical path.
+/// Why:
+/// A hook builds `<allowed-lists>/<physical path>/list`,
+/// so the last part needs one spelling in the code and in the README.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ALLOWED_LIST_FILE_NAME = 'list'
+/// ```
+pub const ALLOWED_LIST_FILE_NAME: &str = "list";
+
+/// What:
+/// The mode the allowed copy gets from its creation:
 /// readable and writable by the person alone.
 /// Why:
-/// The record lists checkouts of one account,
-/// and no other account needs to read where they are or what their hashes are.
+/// The copy lists checkouts of one account,
+/// and no other account needs to read where they are or what their folders are.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -68,23 +81,24 @@ pub const ALLOWED_LISTS_RELATIVE_PATH: &str = "monochromatic-dev/allowed-lists";
 const PRIVATE_FILE_MODE: u32 = 0o600;
 
 /// What:
-/// The character between a record's hash and its checkout path on one line.
+/// The mode of every folder from `allowed-lists` down to a checkout's copy:
+/// usable by the person alone.
 /// Why:
-/// A hash has no tab and a checkout path is refused when it holds one,
-/// so the tab separates the two fields without a parser.
+/// A folder another account can enter would let it read the paths and bytes of the allowed copies.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const FIELD_SEPARATOR = '\t'
+/// const PRIVATE_DIRECTORY_MODE = 0o700
 /// ```
-const FIELD_SEPARATOR: char = '\t';
+#[cfg(unix)]
+const PRIVATE_DIRECTORY_MODE: u32 = 0o700;
 
 /// What:
-/// What one `chromapm allow` write did:
-/// the record file's path and whether the file changed.
+/// What one `chromapm allow` write or one `chromapm install` copy did:
+/// the allowed copy's path and whether the copy changed.
 /// Why:
-/// A command reports that the list is allowed,
-/// and tests and callers can tell a new record from one already there.
+/// A command reports whether it wrote the copy or found it already equal,
+/// and tests and callers can tell a new copy from one already there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,29 +106,29 @@ const FIELD_SEPARATOR: char = '\t';
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AllowWrite {
-    /// The record file's path.
+    /// The allowed copy's path.
     pub file: PathBuf,
-    /// Whether this call changed the record file.
+    /// Whether this call changed the allowed copy.
     pub changed: bool,
 }
 
 /// What:
-/// What one `chromapm forbid` write did:
-/// the record file's path and how many records this checkout lost.
+/// What one `chromapm forbid` removal did:
+/// the allowed copy's path and whether a copy was removed.
 /// Why:
-/// `forbid` takes back every record of this checkout,
-/// and a checkout with none is told so rather than silently rewritten.
+/// `forbid` takes back the checkout's allowance,
+/// and a checkout with none is told so rather than silently treated as changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ForbidWrite = { file: string; removed: number }
+/// type ForbidWrite = { file: string; removed: boolean }
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ForbidWrite {
-    /// The record file's path.
+    /// The allowed copy's path.
     pub file: PathBuf,
-    /// How many records naming this checkout were removed.
-    pub removed: usize,
+    /// Whether a copy was there and was removed.
+    pub removed: bool,
 }
 
 /// What:
@@ -140,242 +154,253 @@ fn state_home(
 }
 
 /// What:
-/// Answers the allowed-list record file's path under the person's state folder.
+/// Answers the folder that holds one subfolder per checkout's allowed copy.
 /// Why:
-/// `install`,
-/// `allow`,
-/// `forbid` and the hooks all read one file,
-/// computed from the injected environment so a test never writes this account's own state.
+/// The copy's path hangs off one folder,
+/// and the hooks and the writer name it the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function allowedListsFile(env: EnvMap, home: string): string {
+/// export function allowedListsRoot(env: EnvMap, home: string): string {
 ///   return join(stateHome(env, home), ALLOWED_LISTS_RELATIVE_PATH)
 /// }
 /// ```
-pub fn allowed_lists_file(
+pub fn allowed_lists_root(
     env: &EnvMap,
     home: &Path,
 ) -> PathBuf {
-    return state_home(env, home)
-        .join("monochromatic-dev")
-        .join("allowed-lists");
+    return state_home(env, home).join(ALLOWED_LISTS_RELATIVE_PATH);
 }
 
 /// What:
-/// One record's two fields,
-/// the list hash and the checkout path as written.
+/// Answers the file that holds one checkout's allowed copy:
+/// `<allowed-lists>/<the checkout's physical path>/list`,
+/// with the checkout's leading `/` left out so its segments become folders below `allowed-lists`.
 /// Why:
-/// Parsing once keeps every read and rewrite of the file using the same line shape.
+/// Every checkout owns one file,
+/// so no tab or length limit applies to the path and two checkouts never share a file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AllowedRecord = { hash: string; checkout: string }
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-struct AllowedRecord {
-    /// The SHA-256 of the list bytes.
-    hash: String,
-    /// The checkout's physical path.
-    checkout: String,
-}
-
-/// What:
-/// Reads and checks the record file's lines.
-/// Why:
-/// A missing file allows nothing,
-/// and a line that holds no tab is a state this tool cannot rewrite without losing what it said,
-/// so it is refused by name instead of being dropped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readRecords(file: string): AllowedRecord[] {
-///   let text = ''
-///   try { text = readFileSync(file, 'utf8') } catch (error) { if (error.code === 'ENOENT') return []; throw error }
-///   return text.split('\n').filter(Boolean).map((line) => {
-///     const [hash, checkout] = line.split('\t')
-///     if (!hash || !checkout) throw new Error(...)
-///     return { hash, checkout }
-///   })
-/// }
-/// ```
-fn read_records(file: &Path) -> Result<Vec<AllowedRecord>, ToolchainError> {
-    let text: String = match fs::read_to_string(file) {
-        Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => {
-            return Err(ToolchainError::failure(format!(
-                "cannot read the allowed-lists record {}: {error}",
-                shown_in_a_sentence(file)
-            )));
-        }
-    };
-    let mut records: Vec<AllowedRecord> = Vec::new();
-    for line in text.lines() {
-        if line.is_empty() {
-            continue;
-        }
-        let Some((hash, checkout)) = line.split_once(FIELD_SEPARATOR) else {
-            return Err(ToolchainError::failure(format!(
-                "the allowed-lists record {} holds a line with no tab between its hash and its checkout: {line:?}",
-                shown_in_a_sentence(file)
-            )));
-        };
-        if hash.is_empty() || checkout.is_empty() {
-            return Err(ToolchainError::failure(format!(
-                "the allowed-lists record {} holds a line with an empty hash or checkout: {line:?}",
-                shown_in_a_sentence(file)
-            )));
-        }
-        records.push(AllowedRecord {
-            hash: hash.to_string(),
-            checkout: checkout.to_string(),
-        });
-    }
-    return Ok(records);
-}
-
-/// What:
-/// Turns records back into the file's exact text,
-/// one record per line.
-/// Why:
-/// The write and the read must use the same line shape so a rewritten file keeps working with the hooks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function renderRecords(records: AllowedRecord[]): string {
-///   return records.map((record) => `${record.hash}\t${record.checkout}\n`).join('')
-/// }
-/// ```
-fn render_records(records: &[AllowedRecord]) -> String {
-    let mut text: String = String::new();
-    for record in records {
-        text.push_str(&record.hash);
-        text.push(FIELD_SEPARATOR);
-        text.push_str(&record.checkout);
-        text.push('\n');
-    }
-    return text;
-}
-
-/// What:
-/// Answers a checkout's physical path as text the record file can hold.
-/// Why:
-/// The place of the checkout is the second key of a record,
-/// and a path that cannot be written on one line or hold no tab cannot be recorded.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function checkoutText(checkout: string): string {
+/// export function allowedListFile(env: EnvMap, home: string, checkout: string): string {
 ///   const canonical = realpathSync(checkout)
-///   if (!canonical) throw new Error(...)
-///   if (/[\t\r\n]/.test(canonical)) throw new Error(...)
-///   return canonical
+///   return join(allowedListsRoot(env, home), canonical.replace(/^\//, ''), ALLOWED_LIST_FILE_NAME)
 /// }
 /// ```
-fn checkout_text(checkout: &Path) -> Result<String, ToolchainError> {
+pub fn allowed_list_file(
+    env: &EnvMap,
+    home: &Path,
+    checkout: &Path,
+) -> Result<PathBuf, ToolchainError> {
     let canonical: PathBuf = match fs::canonicalize(checkout) {
         Ok(path) => path,
         Err(error) => {
             return Err(ToolchainError::failure(format!(
-                "cannot resolve the checkout {} to record its allowed list: {error}",
+                "cannot resolve the checkout {} to find its allowed list: {error}",
                 shown_in_a_sentence(checkout)
             )));
         }
     };
-    let Some(text) = canonical.to_str() else {
-        return Err(ToolchainError::failure(format!(
-            "the checkout {} is not valid text, so its allowed list cannot be recorded",
-            shown_in_a_sentence(&canonical)
-        )));
-    };
-    if text.contains('\t') || text.contains('\n') || text.contains('\r') {
-        return Err(ToolchainError::failure(format!(
-            "the checkout {} holds a tab or a line break, so its allowed list cannot be recorded on one line",
-            shown_in_a_sentence(&canonical)
-        )));
+    let mut file: PathBuf = allowed_lists_root(env, home);
+    for component in canonical.components() {
+        match component {
+            Component::RootDir => continue,
+            Component::CurDir => continue,
+            Component::Normal(part) => file.push(part),
+            Component::ParentDir => {
+                return Err(ToolchainError::failure(format!(
+                    "the checkout {} resolves to a path that climbs with .., so its allowed list has no place",
+                    shown_in_a_sentence(&canonical)
+                )));
+            }
+            Component::Prefix(_) => {
+                return Err(ToolchainError::failure(format!(
+                    "the checkout {} starts with a path prefix this computer cannot lay out as folders",
+                    shown_in_a_sentence(&canonical)
+                )));
+            }
+        }
     }
-    return Ok(text.to_string());
+    file.push(ALLOWED_LIST_FILE_NAME);
+    return Ok(file);
 }
 
 /// What:
-/// Writes the record file through its private temporary and rename,
-/// making the state folder if it does not exist yet.
+/// Creates one folder with the owner-only mode,
+/// or checks that a folder already there is a folder and gives it that mode.
 /// Why:
-/// One step keeps a hook reading the file from seeing half of a rewritten record,
-/// and the private mode keeps the record to this account.
+/// The folders below `allowed-lists` must be `0700` whatever the account's file creation mask is.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeRecords(file: string, records: AllowedRecord[]): void {
-///   mkdirSync(dirname(file), { recursive: true })
-///   writeAtomicallyWithMode(file, renderRecords(records), 0o600)
+/// function makePrivateDirectory(path: string): void {
+///   try { mkdirSync(path) } catch (error) { if (error.code !== 'EEXIST' || !statSync(path).isDirectory()) throw error }
+///   chmodSync(path, 0o700)
 /// }
 /// ```
-fn write_records(
-    file: &Path,
-    records: &[AllowedRecord],
-) -> Result<(), ToolchainError> {
-    if let Some(parent) = file.parent()
-        && let Err(error) = fs::create_dir_all(parent)
-    {
-        return Err(ToolchainError::failure(format!(
-            "cannot make the state folder {} for the allowed-lists record: {error}",
-            shown_in_a_sentence(parent)
-        )));
+fn make_private_directory(path: &Path) -> Result<(), ToolchainError> {
+    // What: `fs::create_dir` makes one folder and fails when the path is already there.
+    // Why: each folder in the chain is made in turn so the private mode is put on the folder this write made.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { mkdirSync(path) } catch (error) { ... }
+    // ```
+    match fs::create_dir(path) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            match fs::metadata(path) {
+                Ok(metadata) if metadata.is_dir() => {}
+                Ok(_) => {
+                    return Err(ToolchainError::failure(format!(
+                        "cannot make the private folder {} because a file is there",
+                        shown_in_a_sentence(path)
+                    )));
+                }
+                Err(metadata_error) => {
+                    return Err(ToolchainError::failure(format!(
+                        "cannot read the folder {} to give it its private mode: {metadata_error}",
+                        shown_in_a_sentence(path)
+                    )));
+                }
+            }
+        }
+        Err(error) => {
+            return Err(ToolchainError::failure(format!(
+                "cannot make the private folder {}: {error}",
+                shown_in_a_sentence(path)
+            )));
+        }
     }
-    let text: String = render_records(records);
-    return write_atomically_with_mode(file, text.as_bytes(), Some(PRIVATE_FILE_MODE));
+    // What: on Unix, `fs::Permissions::from_mode(0o700)` puts the owner-only bits on the folder.
+    // Why: the mode `create_dir` asks for is cut by the account's mask, and the rule says the folders are `0700`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // onUnix(() => chmodSync(path, 0o700))
+    // ```
+    #[cfg(unix)]
+    {
+        /// Imports `PermissionsExt` from `std::os::unix::fs`,
+        /// which carries the mode bits of a file or folder.
+        use std::os::unix::fs::PermissionsExt;
+        if let Err(error) =
+            fs::set_permissions(path, fs::Permissions::from_mode(PRIVATE_DIRECTORY_MODE))
+        {
+            return Err(ToolchainError::failure(format!(
+                "cannot give the folder {} its private mode: {error}",
+                shown_in_a_sentence(path)
+            )));
+        }
+    }
+    return Ok(());
 }
 
 /// What:
-/// Whether the record file holds this checkout with exactly this list hash.
+/// Makes the base folder and every folder from `directory` down to the copy,
+/// with the owner-only mode on `base` and each folder below it.
 /// Why:
-/// The shell hooks ask the same question of the same file,
+/// The copy needs its whole path laid out before the one-step write,
+/// and `create_dir_all` would leave the folders with the account's mask instead of `0700`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makePrivateFolders(base: string, directory: string): void {
+///   mkdirSync(dirname(base), { recursive: true })
+///   makePrivateDirectory(base)
+///   let current = base
+///   for (const part of relative(base, directory).split('/')) {
+///     current = join(current, part)
+///     makePrivateDirectory(current)
+///   }
+/// }
+/// ```
+fn make_private_folders(
+    base: &Path,
+    directory: &Path,
+) -> Result<(), ToolchainError> {
+    // What: `fs::create_dir_all` makes the state folder above `base` when it is missing.
+    // Why: the folder `monochromatic-dev` and the folders below it are then made one by one with `0700`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(dirname(base), { recursive: true })
+    // makePrivateDirectory(base)
+    // ```
+    if let Some(parent) = base.parent()
+        && let Err(error) = fs::create_dir_all(parent)
+    {
+        return Err(ToolchainError::failure(format!(
+            "cannot make the state folder {} for the allowed list: {error}",
+            shown_in_a_sentence(parent)
+        )));
+    }
+    make_private_directory(base)?;
+    let relative: &Path = match directory.strip_prefix(base) {
+        Ok(relative) => relative,
+        Err(_) => {
+            return Err(ToolchainError::failure(format!(
+                "cannot lay out the allowed list folder {} below {}",
+                shown_in_a_sentence(directory),
+                shown_in_a_sentence(base)
+            )));
+        }
+    };
+    let mut current: PathBuf = base.to_path_buf();
+    for component in relative.components() {
+        current.push(component.as_os_str());
+        make_private_directory(&current)?;
+    }
+    return Ok(());
+}
+
+/// What:
+/// Whether the checkout's allowed copy holds exactly `list_bytes`.
+/// Why:
+/// The hooks ask the same question by comparing the two files,
 /// and a test asks it here before and after `allow` and `forbid`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function isListAllowed(env: EnvMap, home: string, checkout: string, hash: string): boolean {
-///   const file = allowedListsFile(env, home)
-///   const place = checkoutText(checkout)
-///   return readRecords(file).some((record) => record.hash === hash && record.checkout === place)
+/// export function isListAllowed(env: EnvMap, home: string, checkout: string, listBytes: Uint8Array): boolean {
+///   const file = allowedListFile(env, home, checkout)
+///   try { return readFileSync(file).equals(listBytes) } catch (error) { if (error.code === 'ENOENT') return false; throw error }
 /// }
 /// ```
 pub fn is_list_allowed(
     env: &EnvMap,
     home: &Path,
     checkout: &Path,
-    hash: &str,
+    list_bytes: &[u8],
 ) -> Result<bool, ToolchainError> {
-    let file: PathBuf = allowed_lists_file(env, home);
-    let place: String = checkout_text(checkout)?;
-    for record in read_records(&file)? {
-        if record.hash == hash && record.checkout == place {
-            return Ok(true);
-        }
-    }
-    return Ok(false);
+    let file: PathBuf = allowed_list_file(env, home, checkout)?;
+    return match fs::read(&file) {
+        Ok(allowed) => Ok(allowed.as_slice() == list_bytes),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(ToolchainError::failure(format!(
+            "cannot read the allowed list {}: {error}",
+            shown_in_a_sentence(&file)
+        ))),
+    };
 }
 
 /// What:
-/// Records that a person allows this list at this checkout,
-/// replacing any earlier record for the same checkout.
+/// Copies `list_bytes` to the checkout's allowed copy,
+/// making its private folders and writing it in one step,
+/// and leaves the copy alone when its bytes are already equal.
 /// Why:
-/// The allowed list is keyed by the hash of the list together with the place of the checkout,
-/// so a changed list is asked about again and an install that wrote its own list records that new hash.
+/// A person allows a list by its exact bytes,
+/// and a later install that writes the same list keeps the file's inode and timestamp.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function allowList(env: EnvMap, home: string, checkout: string, hash: string): AllowWrite {
-///   const file = allowedListsFile(env, home)
-///   const place = checkoutText(checkout)
-///   const records = readRecords(file)
-///   const kept = records.filter((record) => record.checkout !== place)
-///   const alreadyExactly = kept.length === records.length && records.some((record) => record.hash === hash)
-///   if (alreadyExactly && records.filter((record) => record.checkout === place).length === 1) return { file, changed: false }
-///   kept.push({ hash, checkout: place })
-///   writeRecords(file, kept)
+/// export function allowList(env: EnvMap, home: string, checkout: string, listBytes: Uint8Array): AllowWrite {
+///   const file = allowedListFile(env, home, checkout)
+///   try { if (readFileSync(file).equals(listBytes)) return { file, changed: false } }
+///   catch (error) { if (error.code !== 'ENOENT') throw error }
+///   const root = allowedListsRoot(env, home)
+///   makePrivateFolders(dirname(root), dirname(file))
+///   writeAtomicallyWithMode(file, listBytes, 0o600)
 ///   return { file, changed: true }
 /// }
 /// ```
@@ -383,32 +408,47 @@ pub fn allow_list(
     env: &EnvMap,
     home: &Path,
     checkout: &Path,
-    hash: &str,
+    list_bytes: &[u8],
 ) -> Result<AllowWrite, ToolchainError> {
-    let file: PathBuf = allowed_lists_file(env, home);
-    let place: String = checkout_text(checkout)?;
-    let records: Vec<AllowedRecord> = read_records(&file)?;
-    let already_exactly: bool = records.len() == 1
-        && records[0].hash == hash
-        && records[0].checkout == place;
-    if already_exactly {
-        return Ok(AllowWrite {
-            file,
-            changed: false,
-        });
-    }
-    let mut kept: Vec<AllowedRecord> = Vec::new();
-    for record in records {
-        if record.checkout == place {
-            continue;
+    let file: PathBuf = allowed_list_file(env, home, checkout)?;
+    // What: compares the existing copy's bytes with the list bytes the person allowed.
+    // Why: an equal copy is left untouched so its inode and timestamp stay as they were.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { if (readFileSync(file).equals(listBytes)) return { file, changed: false } } catch ...
+    // ```
+    match fs::read(&file) {
+        Ok(existing) if existing.as_slice() == list_bytes => {
+            return Ok(AllowWrite {
+                file,
+                changed: false,
+            });
         }
-        kept.push(record);
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => {
+            return Err(ToolchainError::failure(format!(
+                "cannot read the allowed list {}: {error}",
+                shown_in_a_sentence(&file)
+            )));
+        }
     }
-    kept.push(AllowedRecord {
-        hash: hash.to_string(),
-        checkout: place,
-    });
-    write_records(&file, &kept)?;
+    let Some(parent) = file.parent() else {
+        return Err(ToolchainError::failure(format!(
+            "the allowed list path {} has no folder to write it in",
+            shown_in_a_sentence(&file)
+        )));
+    };
+    let root: PathBuf = allowed_lists_root(env, home);
+    let Some(base) = root.parent() else {
+        return Err(ToolchainError::failure(format!(
+            "the allowed lists folder {} has no folder above it to make",
+            shown_in_a_sentence(&root)
+        )));
+    };
+    make_private_folders(base, parent)?;
+    write_atomically_with_mode(&file, list_bytes, Some(PRIVATE_FILE_MODE))?;
     return Ok(AllowWrite {
         file,
         changed: true,
@@ -416,20 +456,23 @@ pub fn allow_list(
 }
 
 /// What:
-/// Removes every allowed record of this checkout.
+/// Removes the checkout's allowed copy,
+/// then removes each folder from its parent upward that is empty,
+/// stopping at the folder above `allowed-lists`.
 /// Why:
-/// `chromapm forbid` takes the allowance back whatever hash the checkout's list had when it was recorded.
+/// `chromapm forbid` takes the allowance back whatever bytes the checkout's list holds now,
+/// and leaves no empty folders of its own behind while another checkout's copy keeps shared folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function forbidList(env: EnvMap, home: string, checkout: string): ForbidWrite {
-///   const file = allowedListsFile(env, home)
-///   const place = checkoutText(checkout)
-///   const records = readRecords(file)
-///   const kept = records.filter((record) => record.checkout !== place)
-///   const removed = records.length - kept.length
-///   if (removed > 0) writeRecords(file, kept)
-///   return { file, removed }
+///   const file = allowedListFile(env, home, checkout)
+///   try { unlinkSync(file) } catch (error) { if (error.code === 'ENOENT') return { file, removed: false }; throw error }
+///   const stop = dirname(allowedListsRoot(env, home))
+///   for (let folder = dirname(file); folder !== stop; folder = dirname(folder)) {
+///     try { rmdirSync(folder) } catch (error) { if (error.code === 'ENOTEMPTY') break; if (error.code !== 'ENOENT') throw error }
+///   }
+///   return { file, removed: true }
 /// }
 /// ```
 pub fn forbid_list(
@@ -437,23 +480,52 @@ pub fn forbid_list(
     home: &Path,
     checkout: &Path,
 ) -> Result<ForbidWrite, ToolchainError> {
-    let file: PathBuf = allowed_lists_file(env, home);
-    let place: String = checkout_text(checkout)?;
-    let records: Vec<AllowedRecord> = read_records(&file)?;
-    let mut kept: Vec<AllowedRecord> = Vec::new();
-    let mut removed: usize = 0;
-    for record in records {
-        if record.checkout == place {
-            removed += 1;
-            continue;
+    let file: PathBuf = allowed_list_file(env, home, checkout)?;
+    let removed: bool = match fs::remove_file(&file) {
+        Ok(()) => true,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+        Err(error) => {
+            return Err(ToolchainError::failure(format!(
+                "cannot remove the allowed list {}: {error}",
+                shown_in_a_sentence(&file)
+            )));
         }
-        kept.push(record);
+    };
+    if !removed {
+        return Ok(ForbidWrite {
+            file,
+            removed: false,
+        });
     }
-    if removed > 0 {
-        write_records(&file, &kept)?;
+    let root: PathBuf = allowed_lists_root(env, home);
+    let stop: Option<&Path> = root.parent();
+    let mut directory: Option<&Path> = file.parent();
+    // What: removes empty folders one step at a time, beginning beside the removed copy.
+    // Why: a folder another checkout's copy still fills is not empty, and then no folder above it is either.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // while (directory !== stop) { try { rmdirSync(directory) } catch ...; directory = dirname(directory) }
+    // ```
+    while let Some(current) = directory {
+        if Some(current) == stop {
+            break;
+        }
+        match fs::remove_dir(current) {
+            Ok(()) => {}
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) if error.kind() == std::io::ErrorKind::DirectoryNotEmpty => break,
+            Err(error) => {
+                return Err(ToolchainError::failure(format!(
+                    "cannot remove the empty folder {}: {error}",
+                    shown_in_a_sentence(current)
+                )));
+            }
+        }
+        directory = current.parent();
     }
     return Ok(ForbidWrite {
         file,
-        removed,
+        removed: true,
     });
 }
