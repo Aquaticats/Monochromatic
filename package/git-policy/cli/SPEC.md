@@ -30860,9 +30860,6 @@ stops the command with an `engine-failure` event with code `content-unavailable`
 whose message names the real Git and the remedy (point the wrapper at a working Git,
 then run the command again).
 Read-only commands are never checked.
-The constant moves with the test image's Git:
-when the gate image's `git` package moves to a newer release,
-the constant is raised to it with the first gate run on that release.
 Code written while the minimum was 2.55.0 assumed no feature introduced after 2.55.0,
 and no test now runs on an older Git,
 so behavior on one is untested.

@@ -3210,18 +3210,11 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
    the wrapper prints one warning that names the Git it found,
    the release it reported and the oldest release it draws no warning for,
    says that the command continues,
-   and runs the command as usual
-   (owner decision,
-  2026-11-04:
-  "Raise minimum,
-  drop the test,
-  merely print a warning on older git and not refuse.").
+   and runs the command as usual.
   Only a Git whose release cannot be read stops the command.
-  The constant does not follow the test image,
-   which installs the distribution's current `git` package:
-   it moves when the computers that use the wrapper have the newer Git,
-   since an older one draws a warning at every command
-   (issue 7252).
+  [Compatibility and degradation](SPEC.md#compatibility-and-degradation) in `SPEC.md`
+  gives the exact check,
+  the owner decision of 2026-11-04 and what the constant follows.
   The wrapper finds the real Git by walking `PATH`,
    skipping itself and anything that leads back to it:
    a link or a copy of the wrapper,
