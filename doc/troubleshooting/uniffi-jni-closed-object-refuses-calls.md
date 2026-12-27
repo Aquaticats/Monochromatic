@@ -26,8 +26,7 @@ and no `IllegalStateException` names the class.
 
 ### The receiver and borrowed arguments read `uniffiHandle` without checking `wasDestroyed`
 
-`uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Class.kt:17-20`
-at the revision read on 2026-12-27:
+`uniffi-bindgen-kotlin-jni/src/bindings/templates/ffi/Class.kt:17-20` at the revision read on 2026-12-27:
 
 ```kotlin
 @JvmName("{{ lower_object_ref }}")
@@ -117,8 +116,7 @@ that by-reference lowering was first uncovered and later fenced;
 fences still do not cover `close()`.
 In [PR #3083][pr-3083],
 bendk prefers option 2 from issue #3034
-(wire Kotlin `close()` to a Rust `close(&self)` and release handles by reference count)
-as the long-term design,
+(wire Kotlin `close()` to a Rust `close(&self)` and release handles by reference count) as the long-term design,
 and notes that atomic counters cost more than `@Synchronized`.
 The patch extends the existing Kotlin `close()` semantics to JNI without changing Rust APIs.
 

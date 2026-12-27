@@ -680,8 +680,7 @@ The [workspace configuration suggestion][workspace-note] was a side note.
 This revision introduces no new configuration format.
 
 Codex checked the rendered manual and changelog,
-`cargo fmt --all --check` and
-`cargo clippy --locked --package uniffi-bindgen-kotlin-jni --all-targets -- -D warnings`.
+`cargo fmt --all --check` and `cargo clippy --locked --package uniffi-bindgen-kotlin-jni --all-targets -- -D warnings`.
 The music player still pins the first fork commit.
 The owner chose "A.
 Post the reply (Recommended)."
