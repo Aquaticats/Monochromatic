@@ -17,6 +17,18 @@
 //! // search-speed.unit.test.ts
 //! ```
 
+/// Import the deterministic generated-library builder the crate's other scale tests use.
+/// What:
+///     `build_library` makes the relative names of a synthetic library with real artist,
+/// album and title shapes.
+/// Why:
+///     this test must use the crate's one generator and must not invent a second one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { build_library } from './scale_library_tests';
+/// ```
+use crate::scale_library_tests;
 /// Import the test-only work counters and the record they fill.
 /// What:
 ///     `Counts` holds the three counts of one operation,
@@ -33,18 +45,6 @@ use crate::search_counted_work::{
     counts,
     reset,
 };
-/// Import the deterministic generated-library builder the crate's other scale tests use.
-/// What:
-///     `build_library` makes the relative names of a synthetic library with real artist,
-/// album and title shapes.
-/// Why:
-///     this test must use the crate's one generator and must not invent a second one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { build_library } from './scale_library_tests';
-/// ```
-use crate::scale_library_tests;
 /// Import the whole index whose first one-character search nobody has answered yet.
 /// What:
 ///     `SearchIndex` is the append-only index with a per-character answer cache.
@@ -359,9 +359,7 @@ fn print_counts(
     // Print every count of this operation at this library size.
     println!(
         "speed-count operation={operation} tracks={tracks} track_titles_tested={} postings_recorded={} text_entries_copied={}",
-        reported.track_titles_tested,
-        reported.postings_recorded,
-        reported.text_entries_copied,
+        reported.track_titles_tested, reported.postings_recorded, reported.text_entries_copied,
     );
 }
 
@@ -435,14 +433,28 @@ fn keystrokes_count_work_that_grows_with_the_library() {
     reset();
     let small_broad: SearchState = small_whole.search(BROAD_QUERY);
     let small_broad_counts: Counts = counts();
-    print_counts("broad_fresh_whole", small_whole.track_count(), &small_broad_counts);
+    print_counts(
+        "broad_fresh_whole",
+        small_whole.track_count(),
+        &small_broad_counts,
+    );
     reset();
     let large_broad: SearchState = large_whole.search(BROAD_QUERY);
     let large_broad_counts: Counts = counts();
-    print_counts("broad_fresh_whole", large_whole.track_count(), &large_broad_counts);
+    print_counts(
+        "broad_fresh_whole",
+        large_whole.track_count(),
+        &large_broad_counts,
+    );
     // The broad query must return rows at both sizes, or it tested almost no title.
-    assert!(result_rows(&small_broad) > 0, "the broad query matches at the smaller library");
-    assert!(result_rows(&large_broad) > 0, "the broad query matches at the larger library");
+    assert!(
+        result_rows(&small_broad) > 0,
+        "the broad query matches at the smaller library"
+    );
+    assert!(
+        result_rows(&large_broad) > 0,
+        "the broad query matches at the larger library"
+    );
     assert_count_grows_linearly(
         "a broad keystroke on a fresh whole index",
         small_broad_counts.track_titles_tested,
@@ -463,18 +475,32 @@ fn keystrokes_count_work_that_grows_with_the_library() {
         repeated_large_counts.track_titles_tested, 0,
         "the kept broad answer ranks no track on the larger whole index"
     );
-    assert_eq!(repeated_small, small_broad, "the kept smaller answer matches the first answer");
-    assert_eq!(repeated_large, large_broad, "the kept larger answer matches the first answer");
+    assert_eq!(
+        repeated_small, small_broad,
+        "the kept smaller answer matches the first answer"
+    );
+    assert_eq!(
+        repeated_large, large_broad,
+        "the kept larger answer matches the first answer"
+    );
 
     // A broad one-letter search on the parts index reads its held answer and ranks no track either.
     reset();
     let parts_broad_small: SearchState = small_parts.search(BROAD_QUERY);
     let parts_broad_small_counts: Counts = counts();
-    print_counts("broad_held_parts", small_parts.track_count(), &parts_broad_small_counts);
+    print_counts(
+        "broad_held_parts",
+        small_parts.track_count(),
+        &parts_broad_small_counts,
+    );
     reset();
     let parts_broad_large: SearchState = large_parts.search(BROAD_QUERY);
     let parts_broad_large_counts: Counts = counts();
-    print_counts("broad_held_parts", large_parts.track_count(), &parts_broad_large_counts);
+    print_counts(
+        "broad_held_parts",
+        large_parts.track_count(),
+        &parts_broad_large_counts,
+    );
     assert_eq!(
         parts_broad_small_counts.track_titles_tested, 0,
         "the held broad parts answer ranks no track at the smaller library"
@@ -483,18 +509,29 @@ fn keystrokes_count_work_that_grows_with_the_library() {
         parts_broad_large_counts.track_titles_tested, 0,
         "the held broad parts answer ranks no track at the larger library"
     );
-    assert_eq!(result_rows(&parts_broad_small), result_rows(&parts_broad_large));
+    assert_eq!(
+        result_rows(&parts_broad_small),
+        result_rows(&parts_broad_large)
+    );
 
     // Take one narrow query from the shared first artist's title and run it at both library sizes.
     let narrow_query: String = narrow_query_of(&small_library.names);
     reset();
     let narrow_small: SearchState = small_parts.search(&narrow_query);
     let narrow_small_counts: Counts = counts();
-    print_counts("narrow_parts", small_parts.track_count(), &narrow_small_counts);
+    print_counts(
+        "narrow_parts",
+        small_parts.track_count(),
+        &narrow_small_counts,
+    );
     reset();
     let narrow_large: SearchState = large_parts.search(&narrow_query);
     let narrow_large_counts: Counts = counts();
-    print_counts("narrow_parts", large_parts.track_count(), &narrow_large_counts);
+    print_counts(
+        "narrow_parts",
+        large_parts.track_count(),
+        &narrow_large_counts,
+    );
     // A narrow query that matches nothing would not test the search work.
     assert!(
         result_rows(&narrow_small) > 0,
