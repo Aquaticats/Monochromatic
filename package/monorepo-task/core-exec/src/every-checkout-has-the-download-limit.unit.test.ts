@@ -1,6 +1,8 @@
 /**
  Holds every workflow of this repository that checks out to the crawling-download limit of `push-checks.yml`, and every
- job whose checkout asks for its files late to a zero with its reason beside it.
+ job whose checkout asks for its files late to a zero with its reason beside it. A workflow that publishes a Scorecard sets
+ the limit on its checkout step alone, because the Scorecard API refuses results of a workflow with `env` at its top
+ level or on that job (https://github.com/ossf/scorecard-action#workflow-restrictions).
 
  The rule, its measurements and the way out for a connection that is always slow stand in `.github/workflows/push-checks.yml`.
  This suite names each workflow and job that breaks the rule.
@@ -60,6 +62,7 @@ const LOW_SPEED_TIME = '60';
  */
 type CheckoutStep = {
   readonly uses?: unknown;
+  readonly env?: Readonly<Record<string, unknown>>;
   readonly with?: Readonly<Record<string, unknown>>;
 };
 
@@ -240,6 +243,79 @@ function hasReasonBeside(jobLines: readonly string[],): boolean {
 }
 
 /**
+ Whether a workflow runs the Scorecard action.
+
+ @param workflow - Workflow to read
+
+ @returns true when a step of any job uses it
+
+ @example
+ ```ts
+ publishesAScorecard(workflow);
+ ```
+ */
+function publishesAScorecard(workflow: Workflow,): boolean {
+  return Object.values(workflow.jobs ?? {},)
+    .some(function runsScorecard(job: Job,): boolean {
+      return (job.steps ?? [])
+        .some(function isScorecard(step: CheckoutStep,): boolean {
+          return ((typeof step.uses) === 'string') && step.uses.startsWith('ossf/scorecard-action@',);
+        },);
+    },);
+}
+
+/**
+ Every rule problem of a workflow that runs the Scorecard action.
+
+ @param source - Workflow path and parsed body
+
+ @returns one line per problem, naming the workflow and job
+
+ @example
+ ```ts
+ scorecardProblemsOf({ path, workflow });
+ ```
+ */
+function scorecardProblemsOf({
+  path,
+  workflow,
+}: Pick<WorkflowSource, 'path' | 'workflow'>,): readonly string[] {
+  /**
+   What the Scorecard API refuses at the top level.
+   */
+  const topLevel = workflow.env === undefined
+    ? []
+    : [`${path} runs the Scorecard action and sets a top-level env, so the Scorecard API refuses its results`,];
+  return [
+    ...topLevel,
+    ...Object.entries(workflow.jobs ?? {},)
+      .flatMap(function problemsOfJob([jobId, job,],): readonly string[] {
+        /**
+         What the Scorecard API refuses on the job.
+         */
+        const onJob = job.env === undefined
+          ? []
+          : [`${path} job ${jobId} runs beside the Scorecard action and sets an env, which the Scorecard API refuses`,];
+        /**
+         The checkouts without the limit of their own.
+         */
+        const unlimited = checkoutsOf(job,)
+          .filter(function hasNoLimit(checkout: CheckoutStep,): boolean {
+            return (checkout.env?.GIT_HTTP_LOW_SPEED_LIMIT !== expectedLimitOf(path,))
+              || (checkout.env?.GIT_HTTP_LOW_SPEED_TIME !== LOW_SPEED_TIME);
+          },)
+          .map(function problemOf(): string {
+            return `${path} job ${jobId} has a checkout step without GIT_HTTP_LOW_SPEED_LIMIT and GIT_HTTP_LOW_SPEED_TIME`;
+          },);
+        return [
+          ...onJob,
+          ...unlimited,
+        ];
+      },),
+  ];
+}
+
+/**
  Every rule problem of one workflow.
 
  @param source - Workflow path, text and parsed body
@@ -268,6 +344,11 @@ function limitProblemsOf({
   },);
   if (checkoutJobs.length === 0)
     return [];
+  if (publishesAScorecard(workflow,))
+    return scorecardProblemsOf({
+      path,
+      workflow,
+    },);
   /**
    Each broken rule of this workflow.
    */
@@ -387,6 +468,22 @@ function reportedFor(text: string,): readonly string[] {
  */
 const CLEAN_HEADER = `env:\n  # Why a crawling download starts over, and the way out for a slow connection: .github/workflows/push-checks.yml.\n  GIT_HTTP_LOW_SPEED_LIMIT: ${LIMIT_WITHOUT_INPUT}\n  GIT_HTTP_LOW_SPEED_TIME: '60'\n`;
 
+/**
+ The jobs of a synthetic workflow that runs the Scorecard action after a checkout with the given step lines.
+
+ @param checkoutLines - Lines of the checkout step after its `uses`
+
+ @returns the text from `jobs:` on
+
+ @example
+ ```ts
+ scorecardJobs('');
+ ```
+ */
+function scorecardJobs(checkoutLines: string,): string {
+  return `jobs:\n  analysis:\n    steps:\n      - uses: actions/checkout@abc\n${checkoutLines}      - uses: ossf/scorecard-action@abc\n`;
+}
+
 const sources = await readSources();
 
 await describe({
@@ -416,6 +513,20 @@ await describe({
       name: 'gives every workflow the two lines beside their reason, and every late checkout a zero with a reason',
       fn: async () => {
         expect(sources.flatMap(limitProblemsOf,),).toStrictEqual([],);
+      },
+    },),
+    it({
+      name: 'wants the limit of a Scorecard workflow on its checkout step, and no env at its top level',
+      fn: async () => {
+        expect(reportedFor(`${CLEAN_HEADER}${scorecardJobs('',)}`,),).toStrictEqual([
+          '.github/workflows/a.yml runs the Scorecard action and sets a top-level env, so the Scorecard API refuses its results',
+          '.github/workflows/a.yml job analysis has a checkout step without GIT_HTTP_LOW_SPEED_LIMIT and GIT_HTTP_LOW_SPEED_TIME',
+        ],);
+        /**
+         The two lines on the checkout step.
+         */
+        const onTheStep = `        env:\n          GIT_HTTP_LOW_SPEED_LIMIT: ${LIMIT_WITHOUT_INPUT}\n          GIT_HTTP_LOW_SPEED_TIME: '60'\n`;
+        expect(reportedFor(scorecardJobs(onTheStep,),),).toStrictEqual([],);
       },
     },),
     it({

@@ -2279,6 +2279,9 @@ no reviewer from another vendor has read it.
   Every workflow that checks out sets the two values at its top level,
   with a short comment pointing to the reason in `push-checks.yml`;
   the hand-start input `no-enforce-download-speed` stays in `push-checks.yml` alone.
+  `scorecard.yml` sets them on its checkout step,
+  because the Scorecard API refuses the results of a workflow that sets `env` at its top level or on that job
+  ([its restrictions](https://github.com/ossf/scorecard-action#workflow-restrictions)).
   On a connection that is always slow all three tries end with "Operation too slow" and the job is red.
   Let it take as long as it needs with
   `gh workflow run push-checks.yml --ref <branch> --field no-enforce-download-speed=true`,
