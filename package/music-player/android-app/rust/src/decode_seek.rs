@@ -14,59 +14,21 @@
 /// ```
 use crate::error::PlayerError;
 /// What:
-///     `Seek` is the standard library's interface for moving to a byte position,
-///     and `SeekFrom` says from where.
-/// Why:
-///     The stream of a reader that is opened again starts from its first byte.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: stream.seek(0)
-/// ```
-use std::io::{
-    Seek,
-    SeekFrom,
-};
-/// What:
-///     `Hint` tells the prober what to expect.
-/// Why:
-///     An empty one is enough:
-///     the contents tell the format.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Hint } from "symphonia/formats/probe";
-/// ```
-use symphonia::core::formats::probe::Hint;
-/// What:
 ///     The demuxer types:
-///     its options,
 ///     its interface,
 ///     how exactly to seek and where to.
 /// Why:
-///     These are what a seek and a reopen call.
+///     These are what a seek calls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FormatOptions, FormatReader, SeekMode, SeekTo } from "symphonia/formats";
+/// import { FormatReader, SeekMode, SeekTo } from "symphonia/formats";
 /// ```
 use symphonia::core::formats::{
-    FormatOptions,
     FormatReader,
     SeekMode,
     SeekTo,
 };
-/// What:
-///     The options for reading tags.
-/// Why:
-///     Opening a reader asks for them;
-///     the defaults do.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { MetadataOptions } from "symphonia/meta";
-/// ```
-use symphonia::core::meta::MetadataOptions;
 /// What:
 ///     `Duration` is a span of frames and `Timestamp` a frame number,
 ///     each a wrapper around a plain number.
@@ -82,6 +44,11 @@ use symphonia::core::units::{
     TimeBase,
     Timestamp,
 };
+/// Import the shared Matroska tick conversion helpers.
+use truepeak_core::held_container::{
+    frames_from_ticks,
+    ticks_from_frames,
+};
 /// What:
 ///     Import the step that asks a reader for a frame before the place,
 ///     and the interface it asks through.
@@ -92,12 +59,6 @@ use symphonia::core::units::{
 /// ```ts
 /// import { SeeksByFrame, seekToBeforeThePlace } from "truepeak-core/seek-to-the-place";
 /// ```
-/// Import the shared Matroska tick conversion helpers.
-use truepeak_core::held_container::{
-    frames_from_ticks,
-    ticks_from_frames,
-};
-/// Import the shared seek-by-frame helpers.
 use truepeak_core::seek_to_the_place::{
     SeeksByFrame,
     seek_to_before_the_place,
@@ -261,21 +222,6 @@ impl SeeksByFrame for ByFrame<'_> {
 /// What:
 ///     `seek_format` moves a demuxer to a little before `place`,
 ///     a frame number on the reader's time line.
-///     `&mut dyn FormatReader` is a changeable loan of any demuxer (sibling `Box<dyn FormatReader>` would take it over).
-/// Why:
-///     A demuxer lands where a packet begins,
-///     before the place.
-///     The caller drops the frames before the place,
-///     so the first sound is the one at the place.
-///     Both decode paths use it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function seekFormat(format: FormatReader, trackId: number, place: number): void
-/// ```
-/// What:
-///     `seek_format` moves a demuxer to a little before `place`,
-///     a frame number on the reader's time line.
 /// Why:
 ///     A demuxer lands where a packet begins,
 ///     before the place.
@@ -345,26 +291,12 @@ pub(crate) fn seek_format(
 pub(crate) fn reopen_after_the_end(
     holder: &mut Option<Box<dyn FormatReader>>
 ) -> Result<(), PlayerError> {
-    // Other containers can seek after their end.
-    let short = format_of(holder)?.format_info().short_name;
-    if !matches!(short, "isomp4" | "mp4" | "matroska") {
-        return Ok(());
-    }
+    // The helper both apps share opens the reader again and says whether this container needed it.
+    let reopened = truepeak_core::held_container::reopen_after_the_end(holder)?;
+    tracing::debug!(reopened, "a seek after the end of the file");
     #[cfg(test)]
-    REOPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    // `take()` moves the reader out and leaves nothing behind.
-    let Some(old) = holder.take() else {
-        return Ok(());
-    };
-    // `into_inner()` ends the reader and gives back the byte stream it read, which is rewound.
-    let mut stream = old.into_inner();
-    stream.seek(SeekFrom::Start(0))?;
-    // The same call that first opened the file. `Some(...)` puts the new reader in place.
-    *holder = Some(symphonia::default::get_probe().probe(
-        &Hint::new(),
-        stream,
-        FormatOptions::default(),
-        MetadataOptions::default(),
-    )?);
+    if reopened {
+        REOPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
     return Ok(());
 }

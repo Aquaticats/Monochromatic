@@ -52,7 +52,6 @@ use symphonia::core::formats::{
     FormatReader,
     Track,
 };
-/// Import the packet type for the Matroska seek hand-off.
 /// Import the time base type for packet timestamps.
 use symphonia::core::units::TimeBase;
 
