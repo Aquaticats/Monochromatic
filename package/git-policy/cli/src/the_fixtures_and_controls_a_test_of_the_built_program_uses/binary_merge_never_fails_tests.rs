@@ -1067,7 +1067,7 @@ fn a_saved_merge_that_carries_an_edit_leaves_no_ref_and_no_record_behind() {
 /// ```
 #[test]
 fn a_merge_lands_after_an_earlier_held_commit_of_its_branch() {
-    for round in 0..10 {
+    for round in 0..20 {
         a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round);
     }
 }
@@ -1128,6 +1128,16 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round: usize) {
     if let Ok(mut service) = fixture.service.lock() {
         drop(service.take());
     }
+    let _ended: Vec<i32> =
+        crate::support_fixture_ends_started_services::end_the_programs_running_from(
+            fixture.root.as_path(),
+        );
+    // No competing fixture service runs beside the commands that check the held commit and saved merge.
+    *fixture.service_launch.lock().expect("the service launch") =
+        crate::support_resource_limits::ServiceLaunch {
+            the_command_starts_it: true,
+            ..crate::support_resource_limits::ServiceLaunch::default()
+        };
     let markers: PathBuf = fixture.root.join("markers");
     std::fs::create_dir(&markers).expect("marker directory");
     let mut command: Command = wrapped_commit(
