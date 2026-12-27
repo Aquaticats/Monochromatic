@@ -43,7 +43,7 @@ An entry leaves this page when its fix is on `main` and a run there shows it.
 
 Open branches,
 each with its own worktree under `.claude/worktrees/ci-*`,
-as of 2026-12-27T01:25:59-05:00.
+as of 2026-12-27T02:20:03-05:00.
 Runs on GitHub and landings go through user units,
 `ci-gate-<name>` and `ci-landing-queue-<number>`,
 which outlive the session that started them;
@@ -120,7 +120,16 @@ Being worked on:
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
+- **`main` is red since run 52071599303 until `deepmerge-ts` 9 is followed**:
+  the daily update of 2026-12-27 moved that library over a major version,
+  and `package/upstream-fork/deepmerge-ts.fuzz` still describes version 8;
+  `fix/upstream-fork-deepmerge-ts-fuzz-follows-version-9` follows it.
 - **A few tests turn `main` red now and then**:
+  - the tests of `rss/app` and `done/app` find a free port,
+    let it go and start their server on it,
+    and a test beside them can take it in between;
+    the server then logs `listening on undefined` (run 52071599303);
+    `fix/test-servers-listen-on-a-port-the-system-chooses` lets the system choose the port;
   - the speed test of one very long line in `forbidden-strings/cli` (`scanning_one_very_long_line_is_linear`)
     measured 9.7 and 8.4 times the time for four times the input in run 52061703067,
     above its limit of 8,
