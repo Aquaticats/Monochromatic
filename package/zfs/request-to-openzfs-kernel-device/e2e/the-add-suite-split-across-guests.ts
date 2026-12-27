@@ -431,33 +431,6 @@ export function logHasPass({
 }
 
 /**
- Narrow the add-suite test names to those whose full name holds `only`, refusing a word that matches no test.
-
- @param allNames - every test name the archive listed
-
- @param only - the word `--suite-only` named, or `undefined` for every test
-
- @returns the selected names
-
- @throws Error when the word is empty or matches no test
- */
-export function narrowAddSuiteTests(
-  allNames: readonly string[],
-  only: string | undefined,
-): readonly string[] {
-  if (only === undefined)
-    return [...allNames];
-  if (only === '')
-    throw new Error('--suite-only must name a word of a test, and it was empty',);
-  const selected = allNames.filter(function named(name: string,): boolean {
-    return name.includes(only,);
-  },);
-  if (selected.length === 0)
-    throw new Error(`--suite-only '${only}' matches no zfs_add_guest test`,);
-  return selected;
-}
-
-/**
  Join every guest's log into one log and append one summary line in nextest's own words.
 
  Missing tests of a lost guest become `FAIL` rows; tests a cut-off share never ran are named as never ran and are not
@@ -654,6 +627,9 @@ export function mergeAddSuiteLogs({
    The elapsed seconds formatted for nextest's summary.
    */
   const elapsedText = elapsedSeconds.toFixed(ELAPSED_DECIMAL_PLACES,);
+  /**
+   The words a narrowed run adds so it cannot read like a whole one.
+   */
   const narrowedWords = ((wholeTestCount !== undefined) && (wholeTestCount > expectedNames.length))
     ? `, only ${expectedNames.length} of ${wholeTestCount} tests ran`
     : '';

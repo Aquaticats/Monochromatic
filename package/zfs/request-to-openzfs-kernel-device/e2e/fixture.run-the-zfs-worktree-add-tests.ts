@@ -8,6 +8,7 @@
  ```
  */
 
+// oxlint-disable-next-line test-import/require-eventual-artifact -- why: this recipe module is source run by the recipe itself, not an artifact test; config: the e2e recipe's test-import rule only exempts check files, and the AppArmor profile helper is shared recipe source
 import {
   refuseZedDenialsLines,
 } from './apparmor-zed-profile.ts';
@@ -297,7 +298,10 @@ function everyTestIsNamedAndRan({
   /**
    Each test another step runs, with the step that runs it.
    */
-  const allowedWords = allowed.map(function word({ name, step, },): string {
+  const allowedWords = allowed.map(function word({
+    name,
+    step,
+  },): string {
     return `${name}=${step}`;
   },)
     .join(' ',);

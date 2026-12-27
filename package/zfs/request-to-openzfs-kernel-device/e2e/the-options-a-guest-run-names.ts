@@ -142,6 +142,9 @@ export function parseSuiteGuestCount(value: string,): number {
  ```
  */
 export function parseSuiteRepeatCount(value: string,): number {
+  /**
+   The number the option's text parses to, which is NaN for a word that is no number.
+   */
   const count = Number(value,);
   if ((!Number.isInteger(count,)) || (count < 1))
     throw new Error(`--suite-repeat must be a positive whole number, and '${value}' was named`,);
