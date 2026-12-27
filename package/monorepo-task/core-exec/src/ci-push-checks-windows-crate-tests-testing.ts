@@ -38,6 +38,7 @@ export {
   jobToolsOf,
   WINDOWS_CRATE_TESTS_JOB_INPUT_PATTERNS,
 } from './ci-push-checks-windows-crate-tests-job-inputs.ts';
+export { CRATE_TEST_EXTRA_READS, } from './ci-push-checks-rust-tests-extra-reads.data.ts';
 export {
   cargoClosureOf,
   decideWindowsCrateTestsCheck,

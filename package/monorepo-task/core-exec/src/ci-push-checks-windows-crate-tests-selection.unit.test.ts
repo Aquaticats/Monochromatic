@@ -23,6 +23,7 @@ import {
 
 import {
   cargoClosureOf,
+  CRATE_TEST_EXTRA_READS,
   decideWindowsCrateTestsCheck,
   isCrateTestInputPath,
   jobBlockOf,
@@ -706,6 +707,11 @@ await describe({
               crates: OTHER_CRATES,
               checkId: WINDOWS_CRATE_TESTS_CHECK_ID,
             },),).toStrictEqual(['package/async-prompt/cli',],);
+            expect(await selectedBy({
+              paths: ['forbidden-strings.append.txt',],
+              crates: OTHER_CRATES,
+              checkId: WINDOWS_CRATE_TESTS_CHECK_ID,
+            },),).toStrictEqual(['package/forbidden-strings/cli',],);
           },
         },),
         it({
@@ -985,22 +991,36 @@ await describe({
           },
         },),
         it({
-          name: 'checks out every folder each job\'s crates are built from',
+          name: 'checks out every folder each job\'s crates are built from and every outside file their tests read',
           fn: async () => {
             /**
-             The folders each job's sparse checkout leaves out of the folders its crates are built from.
+             The folders and outside files each job's sparse checkout leaves out.
              */
             const missing = await Promise.all(GROUPS.map(async function missingOf(group,) {
               /**
-               The lines of the job's sparse checkout, which are folders from the root.
+               The job's lines.
                */
-              const patterns = jobOfGroup(group,)
+              const lines = jobOfGroup(group,)
                 .split('\n',)
                 .map(function trimmed(line: string,): string {
                   return line.trim();
-                },)
-                .filter(function isFolder(line: string,): boolean {
-                  return line.endsWith('/') && (!line.includes(' ',));
+                },);
+              /**
+               Where the job's sparse checkout lines start.
+               */
+              const start = lines.indexOf('sparse-checkout: |',);
+              if (start === (-1)) throw new Error(`the job ${group.id} has no sparse checkout`,);
+              /**
+               Where the job's sparse checkout lines end.
+               */
+              const end = lines.indexOf('sparse-checkout-cone-mode: false',);
+              if (end === (-1)) throw new Error(`the job ${group.id} has no sparse checkout end`,);
+              /**
+               The job's sparse checkout patterns.
+               */
+              const patterns = lines.slice(start + 1, end,)
+                .filter(function isPattern(line: string,): boolean {
+                  return line !== '';
                 },);
               /**
                Every folder any of the group's crates is built from.
@@ -1012,12 +1032,22 @@ await describe({
                   textAt: readerWith(),
                 },);
               },),)).flat();
-              return folders.filter(function isMissing(folder: string,): boolean {
-                return !isUnderOne({
-                  path: `${folder}/Cargo.toml`,
-                  patterns,
-                },);
-              },);
+              return [
+                ...folders.filter(function isMissing(folder: string,): boolean {
+                  return !isUnderOne({
+                    path: `${folder}/Cargo.toml`,
+                    patterns,
+                  },);
+                },),
+                ...group.crates.flatMap(function extraReadsOf(folder: string,): readonly string[] {
+                  return (CRATE_TEST_EXTRA_READS[folder] ?? []).filter(function isMissingExtra(pattern: string,): boolean {
+                    return !isUnderOne({
+                      path: pattern,
+                      patterns,
+                    },);
+                  },);
+                },),
+              ];
             },),);
             expect(missing.flat(),).toStrictEqual([],);
           },

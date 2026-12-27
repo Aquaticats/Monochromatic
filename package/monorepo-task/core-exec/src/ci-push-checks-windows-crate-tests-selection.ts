@@ -26,6 +26,8 @@ import {
 import { jobChangeOf, } from './ci-push-checks-windows-crate-tests-job-inputs.ts';
 import type { WindowsCrateTestGroup, } from './ci-push-checks-windows-crate-tests-groups.data.ts';
 import { ignoredPathsOfRange, } from './ci-push-checks-ignored-range-changes.ts';
+import { anyPathMatches, } from './ci-push-checks-paths.ts';
+import { CRATE_TEST_EXTRA_READS, } from './ci-push-checks-rust-tests-extra-reads.data.ts';
 import {
   PUSH_CHECKS_WORKFLOW_PATH,
   workflowJobChangeOfRange,
@@ -75,13 +77,14 @@ const FOLDERS_OF_ITS_OWN_TESTS: readonly string[] = [
 //region The crates and what each reads
 
 /**
- Whether one changed path is a file of a folder that a test of a crate built from it can read.
+ Whether one changed path is a file that a test of a crate built from a folder reads.
 
  @param path - repository-relative changed path
 
  @param folder - the folder
 
- @returns whether the path is under the folder and is no document and no file of another tool
+ @returns whether the path is under the folder or one of the extra files its tests read, and is no document and no
+   file of another tool
 
  @example
  ```ts
@@ -96,6 +99,10 @@ export function isCrateTestInputPath({
   readonly path: string;
   readonly folder: string;
 },): boolean {
+  if (anyPathMatches({
+    path,
+    patterns: CRATE_TEST_EXTRA_READS[folder] ?? [],
+  },)) return true;
   if (!path.startsWith(`${folder}/`,)) return false;
   /**
    The path from the folder.

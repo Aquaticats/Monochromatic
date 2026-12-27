@@ -4,7 +4,7 @@
  Two checks run crates on `windows-latest`: the firewall crates, whose step switches the runner's firewall on and lets
  the tests add and remove its rules, and the other crates whose tests need a Windows machine alone. They share one
  selection and one test step, and this list decides which crates each job tests and whether that step touches the
- runner's firewall. A third crate is one line in one list.
+ runner's firewall. Another crate is one line in one list.
 
  @module
  */

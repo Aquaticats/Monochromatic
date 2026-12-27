@@ -2516,11 +2516,12 @@ jobs:
     name: Windows crate tests
     needs: plan
 # The tests of package/putting-a-hook-into-every-shell/core-rust, package/async-prompt/cli and
-# package/forbidden-strings/cli, whose Windows tests run nowhere else. The plan selects the crates a push can have changed and the red ones, so this Windows job starts on the
-# push and never on the daily run. Unlike the firewall job, its step leaves the runner's firewall as it is.
+# package/forbidden-strings/cli, whose Windows tests run nowhere else. The plan selects the crates a push can have changed
+# and the red ones, so this Windows job starts on the push and never on the daily run. Unlike the firewall job, its step
+# leaves the runner's firewall as it is.
     if: ${{ !cancelled() && needs.plan.outputs.check-windows-crate-tests-runs == 'true' }}
     runs-on: windows-latest
-# The job took 2 minutes 56 seconds, 2 minutes 16 of them in the test step for both crates built cold, in run
+# The job took 2 minutes 56 seconds, 2 minutes 16 of them in the test step for the crates built cold, in run
 # 52144856549 on 2026-12-27.
     timeout-minutes: 15
 # This checkout asks for the files only after its fetch, and the action tries no such request again.
@@ -2544,6 +2545,7 @@ jobs:
             .cargo/
             .github/actions/
             chromapm.lock.json
+            forbidden-strings.append.txt
             package/async-prompt/cli/
             package/download-retry/core/
             package/forbidden-strings/cli/
@@ -2551,6 +2553,7 @@ jobs:
             package/jsonc-edit/core-rust/
             package/monorepo-task/core-exec/src/
             package/putting-a-hook-into-every-shell/core-rust/
+            package/reading-a-shells-screen/core-rust/
             package/rewrite-template/core-rust/
             package/speed-comparison-in-turns/core-rust/
             package/time-growth-with-input-size/core-rust/
