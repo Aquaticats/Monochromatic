@@ -252,7 +252,7 @@ await describe({
           },
         },),
         it({
-          name: 'takes a crate nobody has measured for dearer than the Git wrapper, in each of the three samples',
+          name: 'takes a crate nobody has measured for dearer than the source navigator, in each of the three samples',
           fn: async () => {
             for (const profile of [
               closureSampleOf({ folders: [], },),
@@ -260,7 +260,7 @@ await describe({
               rustTestsSampleOf({ tested: new Map(), },),
             ]) {
               expect(profile.costOf('package/demo/not-measured-yet',),)
-                .toBeGreaterThan(profile.costOf('package/git-policy/cli',),);
+                .toBeGreaterThan(profile.costOf('package/ide/app',),);
             }
           },
         },),
