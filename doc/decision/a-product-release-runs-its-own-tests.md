@@ -334,7 +334,12 @@ so a release waits for the slower of its builds and its tests.
   ([run 51681402680](https://github.com/Aquaticats/Monochromatic/actions/runs/51681402680),
   2026-12-24).
   A full release's longest build takes longer
-  (61 minutes for Windows x64 in dry run 51723983874).
+  (61 minutes for Windows x64 in dry run 51723983874);
+  the longest build of the player's last real release,
+  0.2.1-alpha.4,
+  took 31 min 54 s on Ubuntu ARM64
+  ([run 52069580652](https://github.com/Aquaticats/Monochromatic/actions/runs/52069580652),
+  2026-12-27).
   `build-android` waits for both,
   which run beside each other,
   the checks in two legs of about 16 minutes,
@@ -360,6 +365,23 @@ before the prerequisite fix failed its arm64 tests leg after 12 min 54 s with
 while the x64 tests leg,
 8 min 9 s,
 passed.
+
+Dry run [52112274204](https://github.com/Aquaticats/Monochromatic/actions/runs/52112274204) of `music-player-release.yml`
+(2026-12-27,
+commit `68b5322a7dc` on the trial branch,
+with platforms narrowed to `macos-arm64`) ran both tests legs and one build:
+tests (arm64) 17 min 32 s,
+tests (x64) 21 min 34 s,
+Desktop (nscloud-macos-sequoia-arm64-6x14) 3 min 40 s.
+Both tests legs passed 26 of the 27 crates,
+including all 2573 desktop-app tests,
+and both failed at `package/nested-wayland-session/starting-a-program-in-a-test-rust`:
+the nested compositor build could not start because Pants refused its `//:podman` dependency with
+`Error: command required for rootless mode with multiple IDs: exec: "newuidmap": executable file not found in $PATH`
+(the log is `keep/dry-run-52112274204-failed.log` in the run's scratch folder).
+That is unfinished:
+the release's ARM64 and x64 tests legs both end red until the nested compositor builds on these runners
+or the window test is left out of the release leg by the repository mechanism.
 
 ## What the push checks pass, and what nobody runs
 
