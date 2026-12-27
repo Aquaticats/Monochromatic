@@ -448,22 +448,22 @@ fn move_onto_a_claimed_name(
     from: &Path,
     to: &Path,
 ) -> Result<(), PutBackFailure> {
-    let from = system_path_of(from);
-    let to = system_path_of(to);
+    let normalized_from = system_path_of(from);
+    let normalized_to = system_path_of(to);
     // `create_new` is the "fail when it exists" flag; `?`-free so the failure gets its kind.
     if let Err(error) = std::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
-        .open(&to)
+        .open(&normalized_to)
     {
         return Err(put_back_failure(&error));
     }
-    let Err(error) = std::fs::rename(&from, &to) else {
+    let Err(error) = std::fs::rename(&normalized_from, &normalized_to) else {
         return Ok(());
     };
     // The empty file is this function's own; a failure to remove it is only logged.
-    if let Err(left) = std::fs::remove_file(&to) {
-        tracing::warn!(path = %to.display(), %left, "an empty file could not be removed");
+    if let Err(left) = std::fs::remove_file(&normalized_to) {
+        tracing::warn!(path = %normalized_to.display(), %left, "an empty file could not be removed");
     }
     return Err(put_back_failure(&error));
 }
