@@ -557,7 +557,7 @@ await describe({
             return args.includes('UUID-OWNER',);
           },),).toBe(false,);
           expect(calls.some(function deleted(args,) {
-            return args[0] === 'delete' && args[1] === 'UUID-BESIDE';
+            return (args[0] === 'delete') && (args[1] === 'UUID-BESIDE');
           },),).toBe(true,);
         },);
       },
