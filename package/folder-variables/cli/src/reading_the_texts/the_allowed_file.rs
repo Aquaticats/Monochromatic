@@ -363,7 +363,7 @@ fn read_patterns(
         };
         if warn_broad && pattern.allows_any_text() {
             checked.warnings.push(format!(
-                "allowed entry {index} line {line}: value pattern \"{text}\" fits every text"
+                "allowed entry {index} line {line}: value pattern \"{text}\" fits any text"
             ));
         }
         if field != "in" && pattern.has_a_bare_dot() {

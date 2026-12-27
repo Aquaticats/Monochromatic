@@ -153,7 +153,7 @@ fn doctor_names_mistakes_with_the_line_and_pattern_warnings() {
         text.contains("line 3") && text.contains("\"value\" must be a list of regexes"),
         "{text}"
     );
-    assert!(text.contains("fits every text"), "{text}");
+    assert!(text.contains("fits any text"), "{text}");
     assert!(text.contains("write [.] for a dot"), "{text}");
     assert_eq!(output_4.status.code(), Some(1), "{text}");
 }
@@ -276,7 +276,11 @@ fn a_literal_sensitive_name_counts_and_a_prepend_is_refused_with_a_way_out() {
 
 #[test]
 fn config_dir_is_the_folder_and_a_misspelling_is_told_the_right_one() {
-    let world: World = world(Some(ALLOWED));
+    let world: World = world(Some(r#"{
+      "allowed": [
+        { "name": ["KUBECONFIG"], "value": [".*/home/.*/kube[.]yaml"], "in": ["~/work/.*"] }
+      ]
+    }"#));
     let project: PathBuf = folder(&world, "work/proj");
     write_project(
         &project,
@@ -284,12 +288,8 @@ fn config_dir_is_the_folder_and_a_misspelling_is_told_the_right_one() {
     );
     let output_10 = run_doctor(&world, &project, true, &[("configDir", "/wrong")]);
     let text: String = String::from_utf8_lossy(&output_10.stdout).into_owned();
-    let real: String = fs::canonicalize(&project)
-        .expect("real")
-        .display()
-        .to_string();
     assert!(
-        text.contains(&format!("{real}/kube.yaml")) || text.contains("KUBECONFIG"),
+        text.contains("KUBECONFIG: is set to \"${configDir}/kube.yaml\" by entry 1"),
         "{text}"
     );
     assert!(text.contains("${configDir}"), "{text}");

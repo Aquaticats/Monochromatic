@@ -188,7 +188,7 @@ fn missing_inserted_variable_names_it_and_sets_nothing() {
         let mut session: Session = Session::start(shell, &world, &[], &[]);
         let answer_9 = session.type_line(&format!("cd {}", project.display()));
         assert!(
-            answer_9.text.contains("MISSING_ONE"),
+            answer_9.text.contains("it inserts MISSING_ONE"),
             "{shell:?}: {}",
             answer_9.text
         );

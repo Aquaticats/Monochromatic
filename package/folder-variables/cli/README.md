@@ -100,7 +100,7 @@ package registries and indexes,
 Git configuration,
 cloud endpoints,
 container and Kubernetes configuration.
-`folder-variables doctor` names a value pattern that fits every text,
+`folder-variables doctor` names a value pattern that fits any text,
 and a dot in a name or value pattern that is not written `[.]`;
 the pair still counts.
 
