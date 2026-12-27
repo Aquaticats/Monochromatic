@@ -50,7 +50,8 @@ use forbidden_strings::CacheAccess;
 ///     the structured findings
 ///     and how many bytes were inspected.
 /// Why:
-///     The timed closure names this type on its result and checks that both made-up rules matched.
+///     The repeated scan helper names this type on each result
+///     and checks that both made-up rules matched.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -269,7 +270,8 @@ const FIRST_LONG_LINE_PIECES: usize = 4_000;
 ///     a cache step that made four times the input look close to twice that.
 ///     Scanning each input sixteen times makes the picked size sixteen times smaller,
 ///     so both compared sizes stay in cache;
-///     a scan that grew with the square of its input still grows sixteenfold for four times the input.
+///     a scan that grew with the square of its input still grows sixteenfold
+///     for four times the input.
 ///     Sixteen is the square of the pair's size factor,
 ///     so no bare number stands here.
 ///
@@ -426,7 +428,8 @@ fn one_long_line(pieces: usize) -> String {
 ///     checks that both made-up rules matched every turn,
 ///     and hides each report from the optimiser.
 /// Why:
-///     One timed call does this many scans so the shared measurement picks an input small enough for both compared sizes to stay in cache,
+///     One timed call does this many scans so the shared measurement picks an input small enough
+///     for both compared sizes to stay in cache,
 ///     while a scan that grows too fast still shows its growth.
 ///
 /// In TS you'd write (pseudocode):
@@ -459,8 +462,9 @@ fn scan_made_up_rules_repeatedly(scanner: &Scanner, text: &str) {
 /// Why:
 ///     Many short lines can hide work done once per line over the whole text,
 ///     and this fails when that work grows much faster than the line count.
-///     On a rented 4-vCPU machine on 2026-12-25,
-///     three runs of this test measured growth of 3.99 to 4.04 times for four times the lines,
+///     On a rented 8-vCPU e2-standard-8 on 2026-12-27,
+///     three runs on one processor and three on all eight
+///     measured growth of 3.90 to 3.94 times for four times the lines,
 ///     below the shared limit of eight.
 ///
 /// In TS you'd write (pseudocode):
@@ -503,8 +507,9 @@ fn scanning_many_short_lines_is_linear() {
 /// Why:
 ///     One very long line can hide work done once per byte over the whole line,
 ///     and this fails when that work grows much faster than the line length.
-///     On a rented 4-vCPU machine on 2026-12-25,
-///     three runs of this test measured growth of 3.86 to 6.37 times for four times the length,
+///     On a rented 8-vCPU e2-standard-8 on 2026-12-27,
+///     three runs on one processor and three on all eight
+///     measured growth of 4.23 to 4.59 times for four times the length,
 ///     below the shared limit of eight.
 ///
 /// In TS you'd write (pseudocode):
