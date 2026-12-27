@@ -196,8 +196,8 @@ pub fn check() -> Result<i32, String> {
         findings.push(IT_NEVER_ASKS.to_owned());
     }
     // The administrator has a PATH of their own and may write everywhere.
-    // In a terminal that `secret init` prepared this command is started by its full path,
-    // so PATH has no say in which one it is.
+    // PATH has no say when somebody types the full path,
+    // so nothing is said about it then.
     let started_as = std::env::args_os().next().unwrap_or_default();
     if !is_the_administrator() && started_as != COMMAND {
         let search_path = std::env::var_os("PATH").unwrap_or_default();
