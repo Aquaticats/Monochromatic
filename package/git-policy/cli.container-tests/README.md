@@ -4,6 +4,11 @@ Uses the same process supervisor as the Git wrapper to run verification commands
 This private workspace is part of the [Git wrapper port](../../../doc/planning/git-wrapper-rust-port-current-work.md).
 It adds no executable to the wrapper's release archive.
 
+The preparation of a rented machine installs no environment launcher.
+Each check runs `pants` directly with the repository's `node_modules/.bin` first on its search path,
+where the package commands stand;
+no other variable is added there.
+
 When a rented gate's build of its base image or test image fails,
 the gate log gives the stage,
 the status and the lines around the first error,
