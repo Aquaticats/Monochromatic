@@ -14,8 +14,7 @@ The boundary covers these sources:
 - `package/mutation-test/cli-cargo-mutants/src/systemd-run-arguments.ts`.
 - `package/mutation-test/cli-cargo-mutants/src/task-arguments.ts`.
 - The relevant values of `package/mutation-test/cli-cargo-mutants/src/constants.ts`.
-- The shared limits that `container-limits.ts` re-exports and calls in
-  `package/container-limit/core/src/index.ts`.
+- The shared limits that `container-limits.ts` re-exports and calls in `package/container-limit/core/src/index.ts`.
 - The disk-weight option and cgroup probe modules of `package/container-limit/core/src`.
 
 ## Fixture groups
@@ -53,8 +52,7 @@ The boundary covers these sources:
 - Wrapper calls that cannot inject cgroup options
   (`runLimitArguments`,
   zero-argument `diskWeightArguments`,
-  and `containerLimitArguments` without options)
-  ran with `CONTAINER_LIMIT_DISK_WEIGHT=off`.
+  and `containerLimitArguments` without options) ran with `CONTAINER_LIMIT_DISK_WEIGHT=off`.
 - Explicit cgroup cases pass an environment map and a control group root.
 - A `null` cgroup fixture names a missing root directory.
 - Cgroup trees are recorded as relative path to content maps.

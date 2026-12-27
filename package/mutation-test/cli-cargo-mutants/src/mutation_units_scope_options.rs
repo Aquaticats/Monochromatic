@@ -299,8 +299,7 @@ pub fn take_mutant_regex(
 /// What:
 ///  `CoverageSummary` counts an unscoped listing beside every scope listing
 ///  and names the differences.
-///  `per_scope` keeps an ordered list of option and count pairs because the evidence
-///  JSON preserves scope order,
+///  `per_scope` keeps an ordered list of option and count pairs because the evidence JSON preserves scope order,
 ///  while `Vec<String>` keeps name order in `outside` and `unknown`.
 /// Why:
 ///  Any missing,

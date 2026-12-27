@@ -2,8 +2,7 @@
 //!  Host-side mutant listing and the proof that a product's scopes hold every mutant.
 //! Why:
 //!  `cargo mutants --list` names every mutant once,
-//!  and each scope's listing plus the unscoped listing are kept as evidence under one
-//!  disposable coverage directory.
+//!  and each scope's listing plus the unscoped listing are kept as evidence under one disposable coverage directory.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

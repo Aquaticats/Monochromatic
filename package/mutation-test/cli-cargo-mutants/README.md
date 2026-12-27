@@ -42,7 +42,7 @@ The launcher makes the two unit image tags from the gate image,
 starts one unit per listed file and returns once `systemd-run` accepted both;
 the units keep running.
 
-**Known issue**:
+Known issue:
 the command in the `wait with:` line does not wait;
 it says at once whether one of the units still runs
 ([issue 7246](https://github.com/Aquaticats/Monochromatic/issues/7246)).
@@ -869,8 +869,7 @@ limits,
 baseline run and skip,
 proof,
 failures,
-one-pass and two-pass
-runs,
+one-pass and two-pass runs,
 scope listing and coverage,
 image build bounds,
 and task command and inline-source runs.
@@ -935,7 +934,6 @@ for example `native:mutation:parallel` in the git-policy package.
 
 The [Git wrapper port](../../../doc/decision/git-wrapper-typescript-port-and-current-scope.md)
 adds an independent Rust crate here.
-Run its Rust tests with
-`pants --no-pantsd export-codegen //package/mutation-test/cli-cargo-mutants:rust.test`.
+Run its Rust tests with `pants --no-pantsd export-codegen //package/mutation-test/cli-cargo-mutants:rust.test`.
 These tests do not start a campaign.
 Existing TypeScript consumers remain on their current implementation.

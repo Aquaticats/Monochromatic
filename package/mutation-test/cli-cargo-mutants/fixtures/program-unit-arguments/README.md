@@ -5,8 +5,7 @@ unit-environment,
 image-tag,
 scope-listing,
 shell-body,
-Podman and launcher-main logic in
-`package/mutation-test/cli-cargo-mutants/src` before the Rust port.
+Podman and launcher-main logic in `package/mutation-test/cli-cargo-mutants/src` before the Rust port.
 
 Unapproved and non-final:
 the capture ran twice with byte-equal output,
@@ -16,14 +15,10 @@ and the named TypeScript sources remain in place.
 
 ## Source commit
 
-The capture ran at
-`392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`
+The capture ran at `392d0f685a746ea3fcd5407dd1d0f78d623cc1c1`
 (`2026-12-21T23:30:33-05:00`).
-The named sources were last changed at
-`8906198493c7ff4e8c2ecda3bd74a058db38c129`
-by the later-unchanged files.
-The captured modules are
-`launch-units.ts`,
+The named sources were last changed at `8906198493c7ff4e8c2ecda3bd74a058db38c129` by the later-unchanged files.
+The captured modules are `launch-units.ts`,
 `start-units.ts`,
 `unit-environment.ts`,
 `unit-images.ts`,
@@ -38,8 +33,7 @@ The captured modules are
 `excluded-mutants.ts`,
 `constants.ts`,
 `validate.ts`,
-`names.ts` and
-`campaign-files.ts`.
+`names.ts` and `campaign-files.ts`.
 
 ## Files
 
@@ -53,8 +47,7 @@ A rejected call records `{"ok":false,"error":{"name":...,"message":...}}`.
   `formatStartLine` and `formatWaitHint`.
 - `unit-environment.json`:
   `buildUnitEnvironment`,
-  `inspectionEnvironment` and
-  `imageReferenceOf`.
+  `inspectionEnvironment` and `imageReferenceOf`.
 - `start-units.json`:
   `startUnit` with a stand-in runner,
   its call record and outcome.
@@ -68,8 +61,7 @@ A rejected call records `{"ok":false,"error":{"name":...,"message":...}}`.
 - `scope-tools.json`:
   `takeShard`,
   `takeMutantRegex`,
-  `coverageSummary` and
-  `checkScopeCoverage`.
+  `coverageSummary` and `checkScopeCoverage`.
 - `launcher-main.json`:
   `runLauncherMain` success,
   tooling error and unexpected error paths.
@@ -123,8 +115,7 @@ cargo and shell executions used inert stand-ins in the disposable capture folder
   Rust carries a typed error with its name and message instead of a JavaScript object identity or stack trace.
 - `optionsInput` rows carry a fixed working directory of `/`,
   home `/h`,
-  package directory `/repo/package/mutation-test/cli-cargo-mutants` and
-  fixture paths such as `/fixture/fake`.
+  package directory `/repo/package/mutation-test/cli-cargo-mutants` and fixture paths such as `/fixture/fake`.
 - Attempt counts in `shell-body.json` are JSON numbers.
   The Rust request type uses an unsigned 64-bit count,
   so the CLI option validation rejects negative and fractional values before this builder;
