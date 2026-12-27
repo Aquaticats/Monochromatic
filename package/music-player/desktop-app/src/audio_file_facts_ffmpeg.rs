@@ -19,9 +19,7 @@ pub(crate) fn read_facts(
     path: &Path,
     extension: Option<&str>,
 ) -> Option<AudioFileFacts> {
-    let Some(program) = crate::decode::installed_ffprobe() else {
-        return None;
-    };
+    let program = crate::decode::installed_ffprobe()?;
     return read_facts_with_program(&program, path, extension);
 }
 

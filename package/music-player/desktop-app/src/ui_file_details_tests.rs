@@ -1541,5 +1541,5 @@ fn invented_matroska_file_details_reads_cells_from_ffprobe() {
             "{label} is {value}: {facts:?}"
         );
     }
-    let _ = std::fs::remove_dir_all(path.parent().expect("the scratch folder").to_path_buf());
+    let _ = std::fs::remove_dir_all(path.parent().expect("the scratch folder"));
 }

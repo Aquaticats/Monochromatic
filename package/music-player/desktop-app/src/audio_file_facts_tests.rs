@@ -125,7 +125,7 @@ fn refused_invented_files_read_their_facts_from_ffprobe() {
             );
         }
     }
-    let _ = std::fs::remove_dir_all(matroska.parent().expect("the scratch folder").to_path_buf());
+    let _ = std::fs::remove_dir_all(matroska.parent().expect("the scratch folder"));
 }
 
 /// A stand-in ffprobe that prints nonsense gives no facts.
