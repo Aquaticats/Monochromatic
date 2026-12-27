@@ -35,17 +35,10 @@ impl MusicFolderStart {
         if taken.is_empty() {
             return;
         }
-        let Some(root) = self.root.clone() else {
-            return;
-        };
-        let Some(library) = self.library.as_ref() else {
-            return;
-        };
+        let root = self.root.clone();
         let mut files: Vec<(ObservedFile, Decision)> = Vec::with_capacity(taken.len());
         for (path, stamp, decision) in taken {
-            let Some(relative) = path_below_root(&root, &path) else {
-                continue;
-            };
+            // The facts take every decision first, so the known gain is current before any reader asks.
             if let Ok(mut facts) = self.known_facts.lock() {
                 facts.insert(
                     &path,
@@ -59,6 +52,15 @@ impl MusicFolderStart {
                     },
                 );
             }
+            let Some(root_path) = root.as_deref() else {
+                continue;
+            };
+            let Some(relative) = path_below_root(root_path, &path) else {
+                continue;
+            };
+            if self.library.is_none() {
+                continue;
+            }
             files.push((
                 ObservedFile {
                     path: relative,
@@ -69,6 +71,7 @@ impl MusicFolderStart {
             ));
         }
         if !files.is_empty()
+            && let Some(library) = self.library.as_ref()
             && let Err(error) = library.record_measurements(files)
         {
             tracing::warn!(

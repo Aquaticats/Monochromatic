@@ -1,5 +1,11 @@
 # rgffplay
 
+> **Quiet** since 2026-12-26.
+> It works and stays in the workspace,
+> but nobody starts work on it unasked.
+> What a shared change breaks in it is repaired.
+> [What quiet means](../../../doc/decision/when-a-package-is-active-quiet-paused-or-deprecated.md#quiet).
+
 Music player that finds files by case-insensitive name via ripgrep and plays them with ffplay.
 
 ## What it does

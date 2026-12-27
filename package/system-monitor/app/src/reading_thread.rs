@@ -56,7 +56,9 @@ const SECOND: Duration = Duration::from_secs(1);
 ///     The time between the first two looks.
 /// Why:
 ///     A speed needs two looks,
-///     and without it half of the graphs would appear a second after the others and push them around.
+///     and nobody should wait a whole second for the first one.
+///     The kernel counts a processor's time in hundredths of a second,
+///     so in much less time a share would be a guess.
 const FIRST_WAIT: Duration = Duration::from_millis(200);
 
 /// The time since the computer started,
@@ -74,6 +76,7 @@ fn look(
     everything: &mut Everything,
     lines_told: &mut usize,
     skipped: u64,
+    is_the_last_once_more: bool,
 ) -> Moment {
     let sheet = everything.read();
     let new_lines = sheet.lines()[*lines_told..].to_vec();
@@ -84,6 +87,7 @@ fn look(
         readings,
         missing: everything.take_missing(),
         skipped,
+        is_the_last_once_more,
     };
 }
 
@@ -107,8 +111,10 @@ pub struct EachSecond {
     /// How many lines were told already.
     lines_told: usize,
     /// When the last reading was due,
-    /// or `None` before the first one.
+    /// or `None` before the second look.
     due: Option<Duration>,
+    /// Whether the first look is over.
+    has_looked: bool,
 }
 
 /// What:
@@ -121,11 +127,16 @@ impl Iterator for EachSecond {
     /// Waits for the next second and reads.
     /// It never ends by itself.
     fn next(&mut self) -> Option<Moment> {
+        if !self.has_looked {
+            // Whatever has a number already is shown at once, and everything else takes its place.
+            self.has_looked = true;
+            return Some(look(&mut self.everything, &mut self.lines_told, 0, false));
+        }
+        let is_the_second_look: bool = self.due.is_none();
         let mut skipped: u64 = 0;
         let mut due: Duration;
         match self.due {
             None => {
-                self.everything.read();
                 std::thread::sleep(FIRST_WAIT);
                 due = now();
             }
@@ -139,6 +150,11 @@ impl Iterator for EachSecond {
             }
         }
         self.due = Some(due);
-        return Some(look(&mut self.everything, &mut self.lines_told, skipped));
+        return Some(look(
+            &mut self.everything,
+            &mut self.lines_told,
+            skipped,
+            is_the_second_look,
+        ));
     }
 }

@@ -778,7 +778,7 @@ All three independent design reviews select the same substantive seam:
 review a complete group between Pi's real `prepareToolCall` and `executePreparedToolCall` phases,
 then reuse `finalizeExecutedToolCall`.
 One private group record replaces separate automatic/manual execution ownership and evidence-handle round trips.
-The [package-local design](../../package/pi-plugin/auto-mode/doc/compact-review-design.md) records retained semantics,
+The [package-local design](../../package-paused/pi-plugin/auto-mode/doc/compact-review-design.md) records retained semantics,
 specific deletion targets,
 and the migration's verification order.
 The original source-attribution and serialized-primary-request contribution requirements remain in scope.
@@ -3982,7 +3982,7 @@ byte bounds,
 and selected-path rejection.
 Commit `0df033dd92` replaces its `finally` with a lexical descriptor owner.
 The exact synchronous filesystem calls retain scoped exceptions documented in
-[the file-observation contract](../../package/pi-plugin/auto-mode/native/file-observation.md).
+[the file-observation contract](../../package-paused/pi-plugin/auto-mode/native/file-observation.md).
 The rule has no per-call configuration allow-list;
 changing the observer alone to return asynchronously would change the synchronous policy-selection
 and dependency-finalization consumer contracts.

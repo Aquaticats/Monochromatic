@@ -6,6 +6,26 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+GBN:
+Name branches `<type>/<scope>-<subject>`,
+like `feat/git-policy-cli-btrfs-worktree-add`,
+and integration branches for what they bundle.
+Never use a bare counter or review-round suffix.
+
+GCB:
+Multi-package commit bodies have one section per package,
+in package order:
+`<type>(<package>): <what>`,
+a blank line,
+then `<why>`.
+
+GCA:
+A commit message proves inaccurate:
+never amend it.
+Say so,
+ask the user to push if auto-push is off,
+and post a corrective commit comment unasked.
+
 KDT:
 Never set `GIT_AUTHOR_DATE`,
 `GIT_COMMITTER_DATE` or `--date`;

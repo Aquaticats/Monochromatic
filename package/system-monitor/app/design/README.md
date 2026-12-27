@@ -48,6 +48,40 @@ Quoted from the chat:
   the load of one minute,
   tighter scales and a message that takes a change back.
 
+- Later the same day,
+  through the question tool and in the chat:
+  - The graph of a graphics card's memory clock:
+    "Start hidden (Recommended)",
+    after "Is dedicated GPU mem clock even a useful metric,
+    ever?"
+  - How busy the memory of a card is:
+    "In the "RX 7600 use" graph (Recommended)".
+  - ""Reset layout" should show a confirmation dialog."
+  - The launch:
+    "takes 2s now.
+    Unacceptable.
+    Target 100ms".
+    "Definitely do everything that can be async async."
+    "And try to make the font wait 0.
+    You may embed in this",
+    with Roboto Flex and Roboto Mono.
+  - The window:
+    "it should remember window size/position whenever it can",
+    and for desktops on Wayland,
+    where that needs a changed copy of winit:
+    "Only size and maximized".
+
+- On 2026-12-27,
+  in the chat:
+  - Clicking:
+    "make clicking anywhere in a graph no longer select it unless there are already selected graphs.
+    Clicking on the checkmark still does."
+  - After 0.2.0 had opened without a title bar:
+    "There's no title bar now?"
+    The program had noted full screen for the window,
+    beyond "Only size and maximized",
+    and no longer does.
+
 Everything below is **Written by Claude** and open to the owner's veto.
 
 ## The red line
@@ -305,6 +339,116 @@ The line under the pointer still gets thicker.
   `Page::steps` could not tell whether that is still the newest one,
   because a changed settings file is no step and can be taken back too.
 
+## The launch
+
+Two seconds were what the owner saw on 2026-12-26,
+and 100 ms are the target.
+Measured on that day and the next on the owner's computer,
+in a hidden session of KWin and in `package/nested-wayland-session/cli`,
+always in turns and always while other work went on.
+All times are from the start of the program.
+
+The program of that evening was newer than the published 0.1.0 and still called itself that.
+In the last comparison,
+15 starts each,
+all graphs were there after 460 ms in the middle with the published 0.1.0,
+455 ms with the program of that evening
+and 105 ms with 0.3.0-alpha.1.
+
+Before,
+the steps came one after the other:
+the graphics card for 26 ms,
+the list of the computer's fonts for 27 ms,
+the window for about 45 ms,
+a question to the kernel about ZFS for 90 ms,
+a pause of 200 ms between two looks
+and a first picture with graphs for about 80 ms.
+Its lines began after about 1.4 s.
+
+What changed,
+with what it brought:
+
+- The first look starts first and beside everything else,
+  and names every line even without a number.
+  So the graphs do not wait for the pause and are in the first picture.
+- ZFS is asked on a thread of its own.
+- Roboto Flex and Roboto Mono are inside the program,
+  so nothing waits for a list of fonts.
+- The program tells the window where each graph stands.
+  Before,
+  a layout in the window worked out all places again for each graph that was made.
+  Without that and with a list of lines that is looked up instead of searched,
+  the window comes after about 37 ms instead of 80 ms.
+- The window waits for the first look,
+  one second at most.
+  A test had found a launch in which the graphics card was faster,
+  and the first picture was empty.
+
+One launch of 120 ms,
+with every call to the graphics card written to a log,
+which slows it down:
+16 ms until Vulkan is loaded,
+15 ms for opening the card,
+6 ms in which Slint asks for the cards twice more,
+8 ms for the window and its graphs,
+10 ms for the desktop's answer,
+7 ms for reading the shaders,
+16 ms for text and shapes,
+14 ms for the first 11 pipelines
+and the rest for filling the buffers.
+
+What was tried or looked at and brings nothing:
+
+- Pipelines on another thread:
+  the time goes into wgpu's translation of the shader,
+  which it does again for each pipeline and does not keep.
+- Reading the program and the driver ahead,
+  in nine launches each with their files dropped from memory:
+  130 ms in the middle with it and 146 ms without,
+  while single launches differed by more than 100 ms.
+- Switching off the extra Vulkan layers of Steam,
+  MangoHud and others:
+  91 to 98 ms at best with and without them.
+- A thread for the list of cards:
+  `sysinfo::Gpus` cannot move between threads.
+
+GitHub's build is as fast as one made on the owner's computer.
+In turns,
+15 starts each,
+while far more other work was going on:
+231 ms in the middle and 110 ms at best for the published program,
+216 ms and 98 ms for the other.
+So 100 ms are reached when the computer has room,
+and not while it is this busy.
+
+A test holds the time of the program's own work below that of the driver,
+because a number of milliseconds would only tell how busy the test computer is.
+
+## The memory clock of a graphics card
+
+The owner's RX 7600 has four monitors and holds its memory at 1,124 MHz,
+the highest of its four steps:
+in each of 40 seconds,
+while the card was mostly idle.
+In the same seconds the kernel's `mem_busy_percent` went from 3% to 37%.
+So the clock says which step the driver chose and the load says what the memory does,
+and the page shows the load.
+The clock is still read,
+because it explains why an idle card draws much power or why one is slow.
+
+## The place of the window on Wayland
+
+KWin 6.8 offers `xdg_session_manager_v1` and keeps the position,
+the size and whether a window was maximized
+(`XdgToplevelSessionData` in its `src/xdgshellwindow.cpp`).
+A program has to ask for them before the first message of its window.
+winit 0.30.13 sends that message inside `Window::new` and leaves no way in.
+The owner decided against a changed copy of winit,
+so the position comes back on X11 only.
+A winit that offers this,
+or a hook before that message,
+is what to wait for.
+
 ## Page to look at
 
 [Dashes and the glowing limit](2026-12-26-dashes-and-the-glowing-limit.html) plays the real readings with both kinds of dashes,
@@ -315,7 +459,12 @@ not the program's renderer.
 
 ## Pictures
 
-Drawn by a prototype with the program's own renderer,
+Those of the README show the program itself after five minutes on the owner's computer,
+in `package/nested-wayland-session/cli` with `--scale 2`.
+The graphs of a VPN are hidden there,
+because the name of its connection is nobody's business.
+
+These were drawn by a prototype with the program's own renderer,
 in `package/nested-wayland-session/cli`.
 The levels of the red line are real readings multiplied to reach them,
 apart from the graph above the limit,

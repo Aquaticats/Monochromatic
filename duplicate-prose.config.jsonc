@@ -59,6 +59,31 @@
     [
       "package/ssg/aquati.cat/src/content/en/",
       "package/ssg/aquati.cat/src/content/zh/"
+    ],
+    // A text drafted for another project's tracker must be whole for its reader there, so it repeats our note on purpose.
+    [
+      "doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md",
+      "doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-issue.md"
+    ],
+    [
+      "doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md",
+      "doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-pull-request.md"
+    ],
+    [
+      "doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-issue.md",
+      "doc/troubleshooting/opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-pull-request.md"
+    ],
+    [
+      "doc/troubleshooting/ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.md",
+      "doc/troubleshooting/ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-issue.md"
+    ],
+    [
+      "doc/troubleshooting/ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.md",
+      "doc/troubleshooting/ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-pull-request.md"
+    ],
+    [
+      "doc/troubleshooting/ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-issue.md",
+      "doc/troubleshooting/ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-pull-request.md"
     ]
   ]
 }

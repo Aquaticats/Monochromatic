@@ -6714,9 +6714,14 @@ the words and how it is built.
   Android's own reader (`MediaExtractor`) goes from this dialog:
   what the player can play,
   the package can read.
-- The dialog opens at once when the file answers quickly,
-  with everything in it.
-  When a drive is slow it opens as tall as the window allows and says that it is reading,
+- The click starts the read on its own thread and the window keeps running.
+  The dialog opens when the facts arrive or after 120 ms,
+  whichever is first
+  (the 120 ms are **Written by Claude**:
+  of the 4,428 files in the owner's library 99.8 of 100 were read within 66 ms,
+  measured 2026-12-26).
+  When the facts arrive first the dialog opens with everything in it.
+  When the wait ends first it opens as tall as the window allows and says that it is reading,
   so nothing moves when the rows come.
 ### D189. Show in file manager selects the song (2026-12-26T20:53:03-05:00)
 
@@ -6766,8 +6771,9 @@ What this means in the player (**Written by Claude**):
   No answer gives such a file away,
   so its entry on the list names what the file says of itself.
   The first is FLAC with 32 bits per sample:
-  Symphonia 0.6.1 loses the top bit where it puts two channels together,
-  and loud samples come out wrong by full scale
+  Symphonia 0.6.1 has one bit too few where it puts two channels together,
+  and loud samples come out wrong by up to full scale
+  ([the proof](../../../doc/troubleshooting/symphonia-flac-refuses-768khz-and-decodes-32-bit-wrongly.md))
   (added 2026-12-26,
   **Written by Claude**).
 - Each entry has a test with an invented file that Symphonia must refuse.
@@ -6792,3 +6798,24 @@ Not covered by the owner's words:
 Android,
 where an app finds no installed FFmpeg.
 There such a file stays refused.
+
+### D191. UniFFI comes from its makers' newest commit (2026-12-26T23:54:56-05:00)
+
+The owner:
+"Fix our fault and try to track latest UniFFI."
+Earlier the same day:
+"We don't need our own copy of uniffi since upstream merged our pr,
+right?"
+
+- The Android app takes UniFFI from `mozilla/uniffi-rs`,
+  newest `main`,
+  and no longer from the fork `Aquaticat/uniffi-rs`.
+- "Our fault":
+  the loader of the unit tests made a new copy of the host library at every call.
+  It makes one for each class loader
+  (Java refuses to load one file into two of them).
+- "Track":
+  the daily update moves UniFFI like every other dependency,
+  and a commit that breaks the app's tests stops there
+  (how that is built is **Written by Claude**).
+- It goes back to released versions once a release has the setting `loader_function`.

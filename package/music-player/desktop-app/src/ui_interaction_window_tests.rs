@@ -37,6 +37,11 @@ use slint::{
     Model,
 };
 
+use std::time::{
+    Duration,
+    Instant,
+};
+
 use crate::AppWindow;
 use crate::Focus;
 use crate::ui_screen::{
@@ -48,6 +53,7 @@ use crate::ui_test_support::{
     RecordingHost,
     advance,
     chord,
+    file_details_value,
     focus_label,
     fresh_window_at,
     load_library,
@@ -74,6 +80,21 @@ use crate::ui_test_shortcuts::{
 // import { ShortcutAction } from "./keymap";
 // ```
 use music_player::keymap::ShortcutAction;
+
+/// Longer than any step of these tests takes on a loaded host.
+const PATIENCE: Duration = monochromatic_waiting_in_tests::A_HANG;
+
+/// Waits for the dialog's facts after its click,
+/// letting the event loop's deliver step run as a person's window would.
+fn wait_for_details(app: &AppWindow) {
+    let end = Instant::now() + PATIENCE;
+    while !app.get_details_open() || app.get_file_details().reading {
+        assert!(Instant::now() < end, "the file details never arrived");
+        crate::ui_file_details::deliver(app);
+        std::thread::yield_now();
+    }
+    settle();
+}
 
 /// What:
 /// `library_window` builds a window of the given size with the library loaded.
@@ -998,6 +1019,8 @@ fn the_menu_card_fades_in_when_the_menu_opens() {
 struct FakeEffects {
     /// Whether both effects fail.
     fail: bool,
+    /// Whether the file manager reports only its folder opened.
+    folder_only: bool,
     /// The texts written to the clipboard.
     copied: std::cell::RefCell<Vec<String>>,
     /// How many times the file manager was asked for.
@@ -1023,24 +1046,53 @@ impl crate::ui_menu::FileEffects for FakeEffects {
     }
 
     /// What:
-    /// `show_in_file_manager` counts the request,
-    /// or fails.
+    /// `show_in_file_manager` counts the request and answers at once,
+    /// or answers a failure.
     fn show_in_file_manager(
         &self,
         _path: &std::path::Path,
+        _activation_token: Option<&str>,
+        answer: Box<dyn FnOnce(monochromatic_show_in_file_manager::Answer) + Send + 'static>,
     ) -> Result<(), crate::ui_files::FileActionError> {
         if self.fail {
-            return Err(crate::ui_files::FileActionError::Spawn(
-                "no file manager here".to_string(),
+            answer(Err(
+                monochromatic_show_in_file_manager::ShowError::CouldNotStart(
+                    "no file manager here".to_string(),
+                ),
             ));
+            return Ok(());
         }
         self.shown.set(self.shown.get() + 1);
+        answer(Ok(if self.folder_only {
+            monochromatic_show_in_file_manager::Shown::FolderOpened
+        } else {
+            monochromatic_show_in_file_manager::Shown::Selected
+        }));
         return Ok(());
     }
 }
 
 /// What:
 /// `toast_texts` lists the texts of the toasts on screen.
+/// What:
+/// `package_duration` returns the package's Duration word for an app duration.
+fn package_duration(secs: Option<f64>) -> String {
+    let known = monochromatic_audio_file_facts::KnownByTheApp {
+        size_bytes: None,
+        modified: None,
+        created: None,
+        duration_secs: secs,
+        true_peak: String::new(),
+        playback_level: String::new(),
+    };
+    return monochromatic_audio_file_facts::ordered_groups(None, &known)
+        .into_iter()
+        .flat_map(|group| return group.rows)
+        .find(|row| return row.label == "Duration")
+        .map(|row| return row.value)
+        .unwrap_or_default();
+}
+
 fn toast_texts(app: &AppWindow) -> Vec<String> {
     return app
         .get_feedback_items()
@@ -1055,12 +1107,23 @@ fn run_menu_action(
     fail: bool,
     action: music_player::track_menu::TrackMenuAction,
 ) -> (AppWindow, std::rc::Rc<RecordingHost>, FakeEffects) {
+    return run_menu_action_with_outcome(fail, false, action);
+}
+
+/// What:
+/// `run_menu_action_with_outcome` is `run_menu_action` with a folder-only file manager answer too.
+fn run_menu_action_with_outcome(
+    fail: bool,
+    folder_only: bool,
+    action: music_player::track_menu::TrackMenuAction,
+) -> (AppWindow, std::rc::Rc<RecordingHost>, FakeEffects) {
     let (app, host) = library_window(1200.0, 800.0);
     let (_x, y) = row_point(&app, true);
     click(&app, 700.0, y, PointerEventButton::Right);
     advance(32);
     let effects = FakeEffects {
         fail,
+        folder_only,
         copied: std::cell::RefCell::new(Vec::new()),
         shown: std::cell::Cell::new(0),
     };
@@ -1095,9 +1158,23 @@ fn copy_filename_says_what_it_copied() {
 }
 
 #[test]
-fn show_in_file_manager_says_it_opened_the_folder() {
+fn show_in_file_manager_says_it_showed_the_song() {
     let (app, _host, effects) = run_menu_action(
         false,
+        music_player::track_menu::TrackMenuAction::ShowInFileManager,
+    );
+    assert_eq!(effects.shown.get(), 1);
+    assert_eq!(
+        toast_texts(&app),
+        ["Shown 01 Waterloo.mp3 in your file manager"]
+    );
+}
+
+#[test]
+fn show_in_file_manager_says_the_folder_opened_when_only_the_folder_did() {
+    let (app, _host, effects) = run_menu_action_with_outcome(
+        false,
+        true,
         music_player::track_menu::TrackMenuAction::ShowInFileManager,
     );
     assert_eq!(effects.shown.get(), 1);
@@ -1133,16 +1210,14 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
         run_menu_action(false, music_player::track_menu::TrackMenuAction::Details);
     // The window closes the context menu after dispatching its action.
     app.invoke_close_menu();
-    advance(20_000);
+    wait_for_details(&app);
     assert!(app.get_details_open());
     assert!(toast_texts(&app).is_empty());
     // A centered header would draw over the duration row instead of preceding the file name.
     let header = elements(&app, "FileDetailsDialog::header")
         .pop()
         .expect("heading");
-    let name = elements(&app, "FileDetailsDialog::file-name")
-        .pop()
-        .expect("name");
+    let name = elements(&app, "FactLine::file-name").pop().expect("name");
     let (_, top, _, height) = box_of(&header);
     let (_, name_top, _, _) = box_of(&name);
     assert!(
@@ -1157,8 +1232,14 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
         details.folder,
         path.parent().expect("a folder").display().to_string()
     );
-    assert_eq!(details.duration, "Unknown");
-    assert_eq!(details.peak, "Not measured yet");
+    assert_eq!(
+        file_details_value(&app, "Duration").as_deref(),
+        Some(package_duration(None).as_str())
+    );
+    assert_eq!(
+        file_details_value(&app, "True peak").as_deref(),
+        Some("Not measured yet")
+    );
     // Feed the same updates as the background analysis, first estimated and then exact.
     for exact in [false, true] {
         let measure = music_player::track_measure::TrackMeasure {
@@ -1170,10 +1251,15 @@ fn file_details_stay_open_on_the_requested_row_and_follow_its_measurements() {
             &app,
             &music_player::command::Update::Measures(vec![(path.clone(), measure)]),
         );
-        let updated = app.get_file_details();
-        assert_eq!(updated.duration, "2:05");
+        assert_eq!(
+            file_details_value(&app, "Duration").as_deref(),
+            Some(package_duration(Some(125.0)).as_str())
+        );
         let suffix = if exact { "" } else { " (sampled)" };
-        assert_eq!(updated.peak, format!("−1.5 dBTP{suffix}"));
+        assert_eq!(
+            file_details_value(&app, "True peak").as_deref(),
+            Some(format!("−1.5 dBTP{suffix}").as_str())
+        );
     }
     // Keyboard dismissal is confined to the dialog.
     tap(&app, "Escape");
@@ -1280,7 +1366,7 @@ fn file_details_close_button_and_backdrop_dismiss_without_playing_a_track() {
         let (app, host, _effects) =
             run_menu_action(false, music_player::track_menu::TrackMenuAction::Details);
         app.invoke_close_menu();
-        settle();
+        wait_for_details(&app);
         // A click within the card must leave it open.
         left_click(&app, 600.0, 400.0);
         assert!(app.get_details_open());
@@ -1295,7 +1381,15 @@ fn file_details_close_button_and_backdrop_dismiss_without_playing_a_track() {
             left_click(&app, x + width / 2.0, y + height / 2.0);
         }
         assert!(!app.get_details_open());
-        assert!(host.sent_texts().is_empty());
+        let path = read_state(|state| return state.paths[0].clone());
+        assert_eq!(
+            host.sent_texts(),
+            [
+                format!("watch-details {}", path.display()),
+                "watch-details none".to_owned()
+            ],
+            "the dialog watches its file and stops when it closes"
+        );
     }
 }
 

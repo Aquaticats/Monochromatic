@@ -1,206 +1,383 @@
-//! The file details dialog:
-//! shows a track's name,
-//! folder and placeholders at once,
-//! fills in its size and audio header once a worker has read them,
-//! and keeps later measured peaks current.
+//! The File details dialog:
+//! shows every tag and header fact in D188's order,
+//! opens when the facts arrive or after a short wait,
+//! keeps the card still on a slow drive,
+//! and keeps later measured peaks and playback levels current.
 
-/// Import the borrowed path type that names the track.
-/// What:
-///     `Path` is a borrowed file path,
-///     the sibling of the owned `PathBuf`.
-/// Why:
-///     the details target is borrowed from the screen state and compared by address.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Path = string;
-/// ```
+/// Imports the facts package's stored facts and group types.
+use monochromatic_audio_file_facts::{
+    AudioFileFacts,
+    FactGroup,
+    ordered_groups,
+};
+/// Imports the command that tells the engine which file details is open.
+use music_player::command::Command;
+/// Imports the Slint window handle traits and its timer.
+use slint::{
+    ComponentHandle,
+    Timer,
+    TimerMode,
+};
+/// Imports the cell that holds this thread's dialog state.
+use std::cell::RefCell;
+/// Imports the borrowed path type that names the inspected file.
 use std::path::Path;
+/// Imports the shared ownership type that identifies the reader.
+use std::sync::Arc;
+/// Imports the channel's receiving end and maker for a late answer.
+use std::sync::mpsc::{
+    Receiver,
+    channel,
+};
+/// Imports the span the opening waits for a quick drive.
+use std::time::Duration;
 
-/// Import the window whose file-details fields are written.
-/// What:
-///     `AppWindow` is the window Slint generates.
-/// Why:
-///     the dialog is a set of fields and a flag on that window.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { AppWindow } from "./app_window";
-/// ```
-use crate::AppWindow;
-
-/// Import the size formatter the details row shows.
-/// What:
-///     `human_size` turns a byte count into text with a unit.
-/// Why:
-///     the size row shows the same format as the library rows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { humanSize } from "./ui_menu_model";
-/// ```
-use crate::ui_menu_model::human_size;
-
-/// Import the screen state accessors.
-/// What:
-///     `read_screen` borrows the state to read;
-///     `write_screen` borrows it to change it.
-/// Why:
-///     the dialog remembers its target and reads the measured peak from that state.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readScreen, writeScreen } from "./ui_screen";
-/// ```
+/// Imports the host that carries the watch command to the engine.
+use crate::ui_host::Host;
+/// Imports the screen state accessors.
 use crate::ui_screen::{
+    model_of,
     read_screen,
     write_screen,
 };
+/// Imports the window and the generated row details.
+use crate::{
+    AppWindow,
+    FileDetails,
+};
 
-/// Import the Slint component-handle trait.
-/// What:
-///     `ComponentHandle` gives `as_weak`,
-///     `get_*` and `set_*` methods on the window.
-/// Why:
-///     the header read moves to a worker that checks the window is still alive before posting back.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a reference to the window object.
-/// ```
-use slint::ComponentHandle;
+/// The row-of-cells layout (`src/ui_file_details_cells.rs`).
+#[path = "ui_file_details_cells.rs"]
+mod cells;
+/// The Slint font-context measure (`src/ui_file_details_measure.rs`).
+#[path = "ui_file_details_measure.rs"]
+mod measure;
+/// The long-text row splitting (`src/ui_file_details_split.rs`).
+#[path = "ui_file_details_split.rs"]
+mod split;
+/// The pure text and app-known values (`src/ui_file_details_text.rs`).
+#[path = "ui_file_details_text.rs"]
+mod text;
+/// The row value updates (`src/ui_file_details_updates.rs`).
+#[path = "ui_file_details_updates.rs"]
+mod updates;
+/// Imports what the dialog asks of those modules.
+use self::text::{
+    format_local_time,
+    known_for,
+};
+/// Re-exports the updates of the open dialog and its close.
+pub(crate) use self::updates::{
+    apply_playback_level_update,
+    dialog_closed,
+    layout_changed,
+    refresh_details,
+};
 
-/// What:
-/// Fill in the measure of the inspected track,
-/// including later analysis results.
+/// How long an opening waits for facts before the reading dialog opens.
+/// The owner chose 120 ms:
+/// over the owner's real library 99.8 of 100 files are read within 66 ms.
+const DETAILS_WAIT: Duration = Duration::from_millis(120);
+
+/// What one worker read:
+/// the file facts and what metadata the drive gave.
 /// Why:
-/// Measurements arrive by path even when playback or the queue moves elsewhere.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function refreshDetails(window: Window) { window.details.update(measures.get(detailsTarget.path)); }
-/// ```
-pub(crate) fn refresh_details(window: &AppWindow) {
-    if !window.get_details_open() {
-        return;
-    }
-    let state = read_screen();
-    // Borrow the path the menu captured without copying the library or the file name.
-    let Some(path) = state.details_target.as_deref() else {
-        return;
+/// they arrive together and the dialog keeps them so later measurements only change their own rows.
+#[derive(Clone)]
+struct Loaded {
+    /// Everything the shared package read,
+    /// or `None` for an unreadable file.
+    facts: Option<AudioFileFacts>,
+    /// File length in bytes,
+    /// or `None` when metadata could not be read.
+    size_bytes: Option<u64>,
+    /// Local modification date words,
+    /// or `None`.
+    modified: Option<String>,
+    /// Local creation date words,
+    /// or `None`.
+    created: Option<String>,
+}
+
+/// A reader of one file's facts and metadata;
+/// the drive in the app,
+/// a held one in tests.
+type FactsReader = Arc<dyn Fn(&Path) -> Loaded + Send + Sync>;
+
+/// One opening whose facts are still being read.
+struct Pending {
+    /// The dialog's file name when the wait opens it first.
+    name: String,
+    /// The dialog's folder when the wait opens it first.
+    folder: String,
+    /// The receiver the worker answers on,
+    /// so an earlier opening's answer cannot reach this one.
+    answers: Receiver<Loaded>,
+}
+
+/// The window thread's File details state.
+struct State {
+    /// How facts are read:
+    /// the drive in the app,
+    /// a held one in tests.
+    reader: FactsReader,
+    /// How long an opening waits for a quick drive.
+    wait: Duration,
+    /// The opening still waiting for its facts,
+    /// whether the dialog has not opened yet or shows its reading row.
+    pending: Option<Pending>,
+    /// What the open dialog already received,
+    /// for later measure updates.
+    loaded: Option<Loaded>,
+}
+
+// Declares the window thread's dialog state and its single-shot wait timer.
+thread_local! {
+    /// This thread's state;
+    /// only the window thread opens dialogs,
+    /// so no lock is needed.
+    static STATE: &'static RefCell<State> = Box::leak(Box::new(RefCell::new(State {
+        reader: Arc::new(read_everything),
+        wait: DETAILS_WAIT,
+        pending: None,
+        loaded: None,
+    })));
+    /// The one-shot timer that opens the reading dialog after the wait.
+    static WAIT_TIMER: &'static Timer = Box::leak(Box::new(Timer::default()));
+}
+
+/// Counts measure refreshes made for the open dialog in tests.
+#[cfg(test)]
+pub(crate) static DETAILS_REFRESHES: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
+/// Counts playback-level cell updates made for the open dialog in tests.
+#[cfg(test)]
+pub(crate) static DETAILS_LEVEL_UPDATES: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(0);
+
+/// This thread's state cell.
+fn state_cell() -> &'static RefCell<State> {
+    return STATE.with(Clone::clone);
+}
+
+/// This thread's opening wait timer.
+fn wait_timer() -> &'static Timer {
+    return WAIT_TIMER.with(Clone::clone);
+}
+
+/// Drops a read still waiting for its facts and stops the opening wait.
+pub(crate) fn cancel_pending() {
+    wait_timer().stop();
+    let mut state = state_cell().borrow_mut();
+    state.pending = None;
+}
+
+/// Builds the package groups of the current facts with the app's latest values.
+pub(super) fn current_groups() -> Option<Vec<FactGroup>> {
+    let state = state_cell().borrow();
+    let loaded = state.loaded.as_ref()?;
+    let screen = read_screen();
+    let known = known_for(
+        &screen,
+        loaded.size_bytes,
+        &loaded.modified,
+        &loaded.created,
+    );
+    return Some(ordered_groups(loaded.facts.as_ref(), &known));
+}
+
+/// Rebuilds the list model at the window's current width.
+pub(super) fn build_model(
+    window: &AppWindow,
+    reading: bool,
+) {
+    let details = window.get_file_details();
+    let groups = if reading {
+        Vec::new()
+    } else {
+        current_groups().unwrap_or_default()
     };
-    // Leave any length read from the header in place until a measured one arrives.
-    let Some(measure) = state.measures.get(path) else {
-        return;
+    let (columns, cell_width, rows) = measure::rows_for_window(
+        window,
+        details.name.as_str(),
+        details.folder.as_str(),
+        reading,
+        groups,
+    );
+    window.set_file_fact_columns(i32::try_from(columns).unwrap_or(1));
+    window.set_file_fact_cell_width(cell_width);
+    window.set_file_facts(model_of(rows));
+}
+
+/// Local modification date words of `meta`,
+/// or `None` when the system does not give one.
+fn modified_words(meta: &std::fs::Metadata) -> Option<String> {
+    return meta.modified().ok().and_then(format_local_time);
+}
+
+/// Local creation date words of `meta`,
+/// or `None` when the system does not give one.
+fn created_words(meta: &std::fs::Metadata) -> Option<String> {
+    return meta.created().ok().and_then(format_local_time);
+}
+
+/// Reads the metadata and every fact of one file on the worker thread.
+fn read_everything(path: &Path) -> Loaded {
+    let metadata = music_player::peakcache::metadata_while_the_drive_stays(path);
+    let size_bytes = metadata.as_ref().map(std::fs::Metadata::len);
+    let modified = metadata.as_ref().and_then(modified_words);
+    let created = metadata.as_ref().and_then(created_words);
+    let facts = music_player::audio_file_facts::read_from_file(path);
+    return Loaded {
+        facts,
+        size_bytes,
+        modified,
+        created,
     };
-    let mut details = window.get_file_details();
-    // Render the duration with the same clock as playback.
-    if let Some(seconds) = measure.duration_secs {
-        details.duration = crate::format_time(seconds).into();
-    }
-    // Keep the distinction between sampled estimates and exact true peaks.
-    if let Some(peak) = measure.peak_dbtp {
-        let value = music_player::track_measure::format_peak_dbtp(peak);
-        details.peak = if measure.peak_exact {
-            value.into()
-        } else {
-            format!("{value} (sampled)").into()
+}
+
+/// `deliver` for a window handed over by the event loop.
+fn deliver_to(window: AppWindow) {
+    deliver(&window);
+}
+
+/// Writes an answer into the dialog that asked for it,
+/// opening it when the facts arrive before the wait ends.
+pub(crate) fn deliver(window: &AppWindow) {
+    let (name, folder, loaded) = {
+        let mut state = state_cell().borrow_mut();
+        let received = match state.pending.as_ref() {
+            Some(pending) => match pending.answers.try_recv() {
+                Ok(loaded) => Some(loaded),
+                Err(_) => None,
+            },
+            None => None,
         };
-    }
-    window.set_file_details(details);
+        let Some(loaded) = received else {
+            return;
+        };
+        let Some(pending) = state.pending.take() else {
+            return;
+        };
+        (pending.name, pending.folder, loaded)
+    };
+    wait_timer().stop();
+    state_cell().borrow_mut().loaded = Some(loaded);
+    let tall = window.get_details_open() && window.get_file_details().tall;
+    window.set_file_details(FileDetails {
+        name: name.as_str().into(),
+        folder: folder.as_str().into(),
+        reading: false,
+        tall,
+    });
+    build_model(window, false);
+    window.set_details_open(true);
+    tracing::info!("file details shown");
+}
+
+/// Opens the reading dialog when the facts have not arrived by the wait.
+fn open_reading(window: &AppWindow) {
+    let (name, folder) = {
+        let state = state_cell().borrow();
+        let Some(pending) = state.pending.as_ref() else {
+            return;
+        };
+        (pending.name.clone(), pending.folder.clone())
+    };
+    window.set_file_details(FileDetails {
+        name: name.as_str().into(),
+        folder: folder.as_str().into(),
+        reading: true,
+        tall: true,
+    });
+    build_model(window, true);
+    window.set_details_open(true);
+    tracing::info!("file details reading");
 }
 
 /// What:
-/// Open on the requested row immediately and read its header away from the window thread.
+/// Open on the requested row and read its facts away from the window thread.
 /// Why:
-/// A slow file must leave Close responsive and a late reply must never replace another file's facts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const target = { path }; showDetails(name, target);
-/// const header = await readHeader(path);
-/// if (isOpen && currentTarget === target) fillIn(header);
-/// ```
+/// The window keeps running while the read and its wait do their work off its thread;
+/// facts open the dialog at once,
+/// and the wait opens it tall with reading text and fills without moving the card.
 pub(super) fn show_details(
     window: &AppWindow,
+    host: &dyn Host,
     name: &str,
     path: &Path,
 ) {
-    // The shared path is the identity of this opening, independent of the row's position.
-    let target = std::sync::Arc::<Path>::from(path);
-    // Keep one reference on the screen and move the other to the reader.
-    write_screen().details_target = Some(std::sync::Arc::clone(&target));
-    // Keep every folder, including the filesystem root.
+    let target = Arc::<Path>::from(path);
+    write_screen().details_target = Some(Arc::clone(&target));
+    write_screen().details_playback_level = None;
+    host.send(Command::WatchFileDetails(Some(path.to_path_buf())));
     let folder = path.parent().unwrap_or(path).display().to_string();
-    // Named placeholders keep the rows stable while a read or the peak analysis is pending.
-    window.set_file_details(crate::FileDetails {
-        name: crate::ui_menu::file_name_of(name).into(),
-        folder: folder.into(),
-        size: "Reading…".into(),
-        duration: "Unknown".into(),
-        sample_rate: "Reading…".into(),
-        channels: "Reading…".into(),
-        peak: "Not measured yet".into(),
-    });
-    window.set_details_open(true);
-    refresh_details(window);
-    tracing::info!("file details shown");
-
-    // A weak reference lets the window close before the read finishes.
-    let weak = window.as_weak();
-    // What: Move the target and window reference to a worker, returning only plain data.
-    // Why: Even asking for the size can block on a remote folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // worker.read(target).then(result => window?.show(result));
-    // ```
-    std::thread::spawn(move || {
-        // A missing file still has a location the user may need.
-        let size = match music_player::peakcache::metadata_while_the_drive_stays(&target) {
-            Some(meta) => human_size(meta.len()),
-            None => {
-                tracing::debug!("file details size unavailable");
-                "Unknown".to_owned()
-            }
-        };
-        // An unreadable header leaves each field independently unknown.
-        let header = music_player::duration_probe::probe_audio_header(&target).unwrap_or_default();
-        // Post back to the window thread where it is safe to change Slint properties.
-        let posted = weak.upgrade_in_event_loop(move |app| {
-            // Compare the opening itself, so even reopening a replaced file rejects its previous read.
-            let current = read_screen().details_target.clone();
-            // Closed details have no target, so nothing waits for this read any more.
-            let is_the_same_opening = match &current {
-                Some(active) => std::sync::Arc::ptr_eq(active, &target),
-                None => false,
-            };
-            if !app.get_details_open() || !is_the_same_opening {
+    let file_name = crate::ui_menu::file_name_of(name);
+    wait_timer().stop();
+    let (reader, wait) = {
+        let mut state = state_cell().borrow_mut();
+        state.pending = None;
+        state.loaded = None;
+        (Arc::clone(&state.reader), state.wait)
+    };
+    let (answering, answers) = channel::<Loaded>();
+    let owned = path.to_path_buf();
+    let worker_weak = window.as_weak();
+    let spawned = std::thread::Builder::new()
+        .name("file-details".to_owned())
+        .spawn(move || {
+            let loaded = reader(&owned);
+            if answering.send(loaded).is_err() {
                 return;
             }
-            let mut details = app.get_file_details();
-            details.size = size.into();
-            // Measured lengths take precedence over a container estimate.
-            if let Some(seconds) = header.duration_secs {
-                details.duration = crate::format_time(seconds).into();
+            if let Err(error) = worker_weak.upgrade_in_event_loop(deliver_to) {
+                tracing::debug!(%error, "file details window closed before facts arrived");
             }
-            // Give the rate its unit only when the header reported one.
-            details.sample_rate = match header.sample_rate {
-                Some(rate) => format!("{rate} Hz").into(),
-                None => "Unknown".into(),
-            };
-            // Report the original count, including multichannel files.
-            details.channels = match header.channels {
-                Some(count) => count.to_string().into(),
-                None => "Unknown".into(),
-            };
-            app.set_file_details(details);
-            refresh_details(&app);
-            tracing::debug!("file details header read");
         });
-        // The window can have closed during the read.
-        if let Err(error) = posted {
-            tracing::debug!(%error, "file details window closed before the header arrived");
+    if let Err(error) = spawned {
+        tracing::warn!(%error, "no thread could be started to read file details");
+        window.set_file_details(FileDetails {
+            name: file_name.as_str().into(),
+            folder: folder.as_str().into(),
+            reading: true,
+            tall: true,
+        });
+        build_model(window, true);
+        window.set_details_open(true);
+        tracing::info!("file details reading");
+        return;
+    }
+    state_cell().borrow_mut().pending = Some(Pending {
+        name: file_name,
+        folder,
+        answers,
+    });
+    let timer_weak = window.as_weak();
+    wait_timer().start(TimerMode::SingleShot, wait, move || {
+        if let Some(timer_window) = timer_weak.upgrade() {
+            open_reading(&timer_window);
         }
     });
 }
+
+/// Replace how facts are read and how long an opening waits,
+/// for this test thread.
+#[cfg(test)]
+fn replace_reader(
+    reader: FactsReader,
+    wait: Duration,
+) {
+    wait_timer().stop();
+    let mut state = state_cell().borrow_mut();
+    state.reader = reader;
+    state.wait = wait;
+    state.pending = None;
+    state.loaded = None;
+}
+
+/// Window tests of the File details dialog,
+/// in the sidecar file `ui_file_details_tests.rs`.
+#[cfg(test)]
+#[path = "ui_file_details_tests.rs"]
+mod tests;

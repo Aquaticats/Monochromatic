@@ -13,7 +13,7 @@
 
  @example
  ```bash
- PACKAGES='package/terminal/app' node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts
+ PACKAGES='package/ide/app' node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts
  ```
  */
 

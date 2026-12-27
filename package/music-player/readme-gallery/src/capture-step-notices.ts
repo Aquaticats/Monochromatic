@@ -21,6 +21,7 @@ import {
   FILE_DETAILS_MARKER,
 } from './capture-plan.ts';
 import {
+  DETAILS_SCROLL_SETTLE_MS,
   NOTICE_SETTLE_MS,
   REVEAL_PLAYING_CHORD,
   TRACK_LIST_CHORD,
@@ -49,7 +50,11 @@ export const DETAILS_ACCESS_LETTER = 'd';
 
 
 /**
- Shows the copy confirmation, waits for it to expire, then opens and closes the File details dialog.
+ Shows the copy confirmation, waits for it to expire, then opens the File details dialog, shoots it, scrolls it down,
+ shoots the scrolled state and closes it.
+
+ The step waits for `FILE_DETAILS_MARKER` only, so a slow drive's reading state never becomes a picture. PageDown
+ moves the dialog's focused list down to its later groups before the second picture.
 
  The row has to have the keyboard ring for the copy chord and the trash key, and opening a track from Search leaves
  the list with no ring at all, so Ctrl+G (the jump-to-the-playing-track key of D102) puts it back before Alt+2 focuses
@@ -117,6 +122,18 @@ export function trackMessageSteps(): readonly CaptureStep[] {
     {
       does: 'shot',
       view: 'details',
+    },
+    {
+      does: 'tap',
+      key: 'pagedown',
+    },
+    {
+      does: 'wait',
+      ms: DETAILS_SCROLL_SETTLE_MS,
+    },
+    {
+      does: 'shot',
+      view: 'details-scrolled',
     },
     {
       does: 'tap',

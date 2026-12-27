@@ -35,13 +35,16 @@ import {
 import { isoWithOffset, } from './iso-with-offset.ts';
 import {
   createProviderRecordStore,
-  isProviderName,
+  isChainPlaceName,
   NO_PROVIDER_RECORD,
-  PROVIDER_RECORD_VERSION,
   type ProviderRecord,
   type ProviderRecordStore,
   type RecordProviderName,
 } from './provider-records.ts';
+import {
+  providerRecordOf,
+  readyProviderRecordOf,
+} from './provider-record-construction.ts';
 import type { RunCommitPort, } from './run-commit/port.ts';
 
 /**
@@ -103,20 +106,17 @@ export function ownedRunRecordPort({
       /**
        Record of this run's machine, written before the provider is asked.
        */
-      const creating: ProviderRecord = {
+      const creating = providerRecordOf({
         attempt: randomUUID(),
-        ...(identity.computer === undefined ? {} : { computer: identity.computer, }),
-        ...((request.worktree === undefined) ? {} : { worktree: request.worktree, }),
         createdAt: isoWithOffset(new Date(),),
+        identity,
         name: request.name,
         owner: 'run',
-        pid: identity.pid,
-        processStart: identity.processStart,
         provider,
         providerName: port.fullNameOf(request.name,),
         state: 'creating',
-        version: PROVIDER_RECORD_VERSION,
-      };
+        ...((request.worktree === undefined) ? {} : { worktree: request.worktree, }),
+      },);
       await records.writeCreating(creating,);
       // A failed create may have left a machine behind, so the record stays for
       // the sweep of a later command this provider.
@@ -127,13 +127,12 @@ export function ownedRunRecordPort({
       /**
        The record marked ready with the provider's own name when it gave one.
        */
-      const ready: ProviderRecord = {
-        ...creating,
+      const ready = readyProviderRecordOf({
+        creating,
         ...(created.providerName === undefined ? {} : { providerName: created.providerName, }),
         ...(created.project === undefined ? {} : { project: created.project, }),
-        state: 'ready',
         ...(created.zone === undefined ? {} : { zone: created.zone, }),
-      };
+      },);
       await records.writeReplacing(ready,);
       return created;
     },
@@ -203,7 +202,7 @@ async function runOwnedRecordsHere({
     if ((record.owner !== 'run') || ((record.computer ?? '') !== computer))
       return false;
     if (kind === 'auto')
-      return isProviderName(record.provider,);
+      return isChainPlaceName(record.provider,);
     return record.provider === kind;
   },);
 }

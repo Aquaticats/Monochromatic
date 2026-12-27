@@ -4,7 +4,7 @@
 
  - `package/ide/app`: writes the placeholder runtime and crate-license artifacts its `build.rs` embeds for `cargo check`
    on a GitHub Actions runner only.
- - `package/terminal/app`: checks the locked Zig is on `PATH`, fetches the package's Cargo dependencies, then runs the
+ - `package-paused/terminal/app`: checks the locked Zig is on `PATH`, fetches the package's Cargo dependencies, then runs the
    package's Ghostty offline-input fetch task. The fetch reads `cargo metadata --locked --offline`, which fails with
    status 101 on an empty Cargo cache, so the fetch runs after `cargo fetch --locked`.
 
@@ -275,7 +275,7 @@ async function preparationNeedsOf({
 
  @example
  ```ts
- const results = await prepareRustClosurePackages({ folders: ['package/terminal/app', 'package/other/cli',], });
+ const results = await prepareRustClosurePackages({ folders: ['package-paused/terminal/app', 'package/other/cli',], });
  ```
  */
 export async function prepareRustClosurePackages({

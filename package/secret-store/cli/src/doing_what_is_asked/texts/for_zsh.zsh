@@ -1,10 +1,7 @@
 # "secret init zsh" prints this, and zsh reads it when a terminal opens.
 # Everything that begins with __secret_ is only for this file.
-
-# The right command, whatever PATH says.
-secret() {
-  /usr/local/bin/secret "$@"
-}
+# The lines here start the installed command by its full path.
+# Which one starts when you type "secret" is up to your PATH.
 
 # Sets a variable in this terminal and keeps what it was before.
 __secret_put() {

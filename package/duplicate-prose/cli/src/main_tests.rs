@@ -1,7 +1,7 @@
 //! What:
 //!     Unit controls for the binary's command-line shape.
 //! Why:
-//!     The binary needs `passages` and `embed` as subcommands and must refuse an unknown one through clap's error.
+//!     The binary needs `places` and `embed` as subcommands and must refuse an unknown one through clap's error.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -22,18 +22,19 @@
 use super::*;
 
 /// What:
-///     Checks that `passages` parses to the one subcommand.
+///     Checks that `places` parses to the one subcommand.
 /// Why:
 ///     This is the command step 1 ships.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('the command parses its passages subcommand', () => { ... });
+/// test('the command parses its places subcommand', () => { ... });
 /// ```
 #[test]
-fn the_command_parses_its_passages_subcommand() {
-    let cli: command_line::Cli = command_line::Cli::parse_from(["duplicate-prose", "passages"]);
-    assert!(matches!(cli.command, command_line::Command::Passages));
+fn the_command_parses_its_places_subcommand() {
+    let cli: command_line::Cli = command_line::Cli::parse_from(["duplicate-prose", "places"]);
+    assert!(matches!(cli.command, command_line::Command::Places));
+    assert!(command_line::Cli::try_parse_from(["duplicate-prose", "passages"]).is_err());
 }
 
 /// What:
@@ -166,7 +167,7 @@ fn the_command_parses_its_report_subcommand_and_options() {
         plain.command,
         command_line::Command::Report {
             json: false,
-            from: monochromatic_duplicate_prose::REPORT_THRESHOLD,
+            from: monochromatic_duplicate_prose::DEFAULT_REPORT_FROM,
             all: false,
             limit: None,
             ref paths,

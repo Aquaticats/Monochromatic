@@ -69,8 +69,11 @@ pub(crate) fn run(
         | ShortcutAction::ModeShuffleFolder
         | ShortcutAction::ModeShuffleAll
         | ShortcutAction::Restart
-        | ShortcutAction::OpenFolderDialog
-        | ShortcutAction::Quit => run_playback_action(host, action),
+        | ShortcutAction::OpenFolderDialog => run_playback_action(host, action),
+        ShortcutAction::Quit => {
+            crate::ui_file_details::cancel_pending();
+            run_playback_action(host, action)
+        }
         ShortcutAction::Search
         | ShortcutAction::Picker
         | ShortcutAction::Settings

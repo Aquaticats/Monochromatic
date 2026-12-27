@@ -56,6 +56,11 @@ const CHILD_MODE: &str = "MONOCHROMATIC_LINT_PANIC_HOOK_CHILD";
 ///  as libtest selects it with `--exact`.
 const CHILD_TEST: &str = "run_process::tests::panic_hook_child";
 
+/// The libtest line that proves the child ran its one requested test.
+/// Why:
+/// a name that matches no test ends successfully and runs nothing.
+const ONE_TEST_PASSED: &str = "test result: ok. 1 passed; 0 failed";
+
 /// What the program writes on standard error for the planted panic,
 ///  after any hook output.
 const INTERNAL_ERROR: &str = "monochromatic-lint: internal error: planted runner panic. No result was produced; rerun with --debug for the panic location.\n";
@@ -278,10 +283,11 @@ fn panic_hook_child() {
 }
 
 /// Run this test binary again with only `panic_hook_child` selected,
-///  in one mode.
+///  in one mode,
+///  and fail here unless that child ran its one test and passed it.
 fn panic_hook_child_run(mode: &str) -> Output {
     let binary: PathBuf = std::env::current_exe().expect("locate the running test binary");
-    return Command::new(binary)
+    let output: Output = Command::new(binary)
         .args([
             "--exact",
             CHILD_TEST,
@@ -294,6 +300,18 @@ fn panic_hook_child_run(mode: &str) -> Output {
         .stdin(Stdio::null())
         .output()
         .expect("run the panic-hook child");
+    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success(),
+        "the panic-hook child failed in mode {mode} with {}:\n{stdout}\n{stderr}",
+        output.status
+    );
+    assert!(
+        stdout.contains(ONE_TEST_PASSED),
+        "the panic-hook child ran no test in mode {mode} (a name that matches no test ends successfully and runs nothing):\n{stdout}\n{stderr}"
+    );
+    return output;
 }
 
 /// An invocation installs the silent hook unless `--debug` is given:

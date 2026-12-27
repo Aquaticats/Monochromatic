@@ -161,3 +161,13 @@ export {
   parseHyperVScreenAnswer,
   type HyperVScreenAnswer,
 } from './screen-thumbnail.ts';
+export { windowsNativeArgumentText, } from './windows-machine-scripts.ts';
+export { windowsMachineStopScript, } from './windows-machine-guest-scripts.ts';
+export {
+  WINDOWS_MACHINE_EXEC_RETRY_DELAY_ENV,
+  WINDOWS_MACHINE_EXEC_START_TIMEOUT_ENV,
+  windowsMachineExecRetryDelayMs,
+  windowsMachineExecStartTimeoutMs,
+} from './windows-machine-exec-bounds.ts';
+export { WindowsMachineCommandLostError, } from './windows-machine-exec.ts';
+export { runWindowsMachineHostScriptLines, } from './windows-machine-host-script.ts';

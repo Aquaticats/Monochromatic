@@ -1,0 +1,98 @@
+import { Button } from "std-widgets.slint";
+import { Arranging } from "arranging.slint";
+import { Pointer } from "readings.slint";
+import { Theme } from "theme.slint";
+
+// Asks before the layout is reset, because one click would undo an evening of arranging. It lies over the whole window,
+// and nothing behind it answers until a person has decided.
+export component ResetDialog inherits FocusScope {
+    callback closed();
+    // The size every target of a finger or a pointer has at least.
+    property <length> target: 48px;
+    property <string> question: "Reset the layout?";
+    property <string> what-happens: "Every graph goes back to its first place, size and time span. Merged graphs are taken apart, copies are removed, and graphs you hid come back.\n\nYou can undo this until you close the window.";
+
+    // Enter and Space press the button the keyboard is at, and at first that is the one that changes nothing.
+    init => {
+        Pointer.graph = -1;
+        cancel.focus();
+    }
+    // The keyboard stays between the two buttons.
+    capture-key-pressed(event) => {
+        if event.text == Key.Escape {
+            root.closed();
+            return accept;
+        }
+        if event.text == Key.Tab || event.text == Key.Backtab || event.text == Key.LeftArrow || event.text == Key.RightArrow {
+            if cancel.has-focus {
+                reset.focus();
+            } else {
+                cancel.focus();
+            }
+            return accept;
+        }
+        return reject;
+    }
+    key-pressed(event) => { return accept; }
+
+    Rectangle {
+        background: Theme.veil;
+        // A click beside the question means no.
+        TouchArea {
+            clicked => { root.closed(); }
+            scroll-event(event) => { accept }
+        }
+        Rectangle {
+            width: min(parent.width - 32px, 420px);
+            height: content.preferred-height;
+            background: Theme.raised;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Theme.border;
+            accessible-role: groupbox;
+            accessible-label: root.question;
+            accessible-description: root.what-happens;
+
+            // Keeps a click on the question from closing it.
+            TouchArea { }
+            content := VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+                Text {
+                    text: root.question;
+                    color: Theme.text;
+                    font-size: 16px;
+                    font-weight: 600;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: root.what-happens;
+                    color: Theme.quiet-text;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    padding-top: 4px;
+                    cancel := Button {
+                        text: "Cancel";
+                        min-height: root.target;
+                        min-width: 88px;
+                        clicked => { root.closed(); }
+                    }
+                    reset := Button {
+                        text: "Reset";
+                        primary: true;
+                        min-height: root.target;
+                        min-width: 88px;
+                        clicked => {
+                            Arranging.start-over();
+                            root.closed();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

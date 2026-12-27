@@ -62,7 +62,11 @@ fn after(
     let mut sheet: Sheet = Sheet::default();
     kernel.write("proc/stat", before);
     processor.read_use(&kernel.folders, &mut sheet);
-    assert!(sheet.lines().is_empty(), "one look tells no use");
+    assert!(!sheet.lines().is_empty(), "every line takes its place");
+    assert!(
+        sheet.readings().iter().all(Option::is_none),
+        "one look tells no use"
+    );
     kernel.write("proc/stat", now);
     processor.read_use(&kernel.folders, &mut sheet);
     return sheet;
