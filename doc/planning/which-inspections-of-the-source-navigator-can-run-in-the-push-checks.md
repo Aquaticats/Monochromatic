@@ -787,7 +787,8 @@ with the images prepared by `pants --no-pantsd export-codegen`,
 and with `target/debug/runtime` and `target/crate-licenses.json`.
 The guard scripts share `bin/guard-inspection-container.ts`,
 which mounts the crate path dependencies with `pathDependencyVolumeArguments`,
-chooses the hardware GPU arguments only when `/dev/dri` exists,
+chooses the hardware GPU arguments only when the `/dev/dri/renderD128` render node exists
+and the `MONOCHROMATIC_GUARD_RENDER_MODE` environment variable does not force `cpu-vulkan-for-tests`,
 and otherwise builds `cpu-vulkan-for-tests` with
 `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json`.
 Each script prints `GUARD_RENDER_MODE=...`;
@@ -1023,7 +1024,7 @@ the task and its `BUILD` target can be removed.
   `inspect.source-guards`,
   `inspect.theme-guards`
   and `inspect.watch-guards` run their tests in Podman with the shared runner;
-  where no `/dev/dri` exists it builds `cpu-vulkan-for-tests` and passes Mesa's CPU Vulkan driver,
+  where no `/dev/dri/renderD128` render node exists it builds `cpu-vulkan-for-tests` and passes Mesa's CPU Vulkan driver,
   and with a card it keeps `--device /dev/dri` and the Radeon driver.
   The eleven guard inspections run at night in the `guard-inspections` check of `push-checks.yml`,
   for the cases whose code or test changed.

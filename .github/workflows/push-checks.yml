@@ -1500,6 +1500,8 @@ jobs:
     env:
 # A hosted runner gives the job's account no io controller, so a container started with a disk weight is refused.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
+# GitHub's hosted VM has no usable hardware renderer, so the guard scripts render on Mesa's CPU Vulkan adapter.
+      MONOCHROMATIC_GUARD_RENDER_MODE: cpu-vulkan-for-tests
     steps:
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

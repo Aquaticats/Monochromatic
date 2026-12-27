@@ -4586,6 +4586,10 @@ Before its cases a leg runs `//package/ide/app:image`,
 `:runtime` and `:notices`,
 then runs each script's selected cases in one Pants call,
 which builds the package copy once.
+The shared runner uses the hardware Vulkan driver only when `/dev/dri/renderD128` exists;
+the job sets `MONOCHROMATIC_GUARD_RENDER_MODE=cpu-vulkan-for-tests` on GitHub's hosted runner,
+whose virtual display has no usable hardware renderer,
+so the guard scripts build and render on Mesa's CPU Vulkan adapter.
 When a case does not hold,
 the leg names that case and the line the script said about it,
 and runs the script again with its later cases.
