@@ -87,6 +87,7 @@ jobs:
             $psi.FileName = 'explorer.exe'
             $psi.Arguments = $argsLine
             $psi.UseShellExecute = $false
+            Write-Output "EXPLORER ARGS=[$($psi.Arguments)]"
             $p = [System.Diagnostics.Process]::Start($psi)
             $p.WaitForExit()
           }
@@ -125,7 +126,7 @@ jobs:
                 }
                 Start-Explorer $form.Text
                 $selected = @()
-                for ($i = 0; $i -lt 40; $i++) {
+                for ($i = 0; $i -lt 120; $i++) {
                   $selected = @(Get-Selected $folder)
                   if ($selected.Count -gt 0) { break }
                   Start-Sleep -Milliseconds 250
