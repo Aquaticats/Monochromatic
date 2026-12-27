@@ -192,9 +192,7 @@ pub(crate) async fn a_branch_that_moved_awaiting<W: Write + ?Sized>(
                     None => false,
                     Some(kept) => !kept.paths.is_empty(),
                 };
-                if !carried_left
-                    && (intent.typed_ref.is_some() || intent.saved_behind_index_lock)
-                {
+                if !carried_left && (intent.typed_ref.is_some() || intent.saved_behind_index_lock) {
                     let mut without: MergeIntent = intent.clone();
                     without.carried = None;
                     if let Some(action) =

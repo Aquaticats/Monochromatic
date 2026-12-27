@@ -406,7 +406,11 @@ pub(crate) async fn the_saved_merge_made_again_awaiting<W: Write + ?Sized>(
     let target_ref: &str = intent.target_ref.as_deref().unwrap_or("HEAD");
     let line: String = the_parked_merge_landed(
         side_ref,
-        if typed.is_empty() { "the typed branch" } else { typed },
+        if typed.is_empty() {
+            "the typed branch"
+        } else {
+            typed
+        },
         target_ref,
         intent.new_oid.as_str(),
         remerged.as_str(),

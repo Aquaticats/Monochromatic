@@ -875,7 +875,8 @@ fn a_status_meeting_a_foreign_index_lock_does_not_wait_for_it() {
     write_merge_intent(repo.join(".git").as_path(), &intent).expect("the saved merge record");
     std::fs::remove_file(lock.as_path()).expect("the reference lock goes");
     let index_lock: PathBuf = repo.join(".git/index.lock");
-    std::fs::write(index_lock.as_path(), b"another program's index\n").expect("a foreign index lock");
+    std::fs::write(index_lock.as_path(), b"another program's index\n")
+        .expect("a foreign index lock");
     let started: std::time::Instant = std::time::Instant::now();
     let with_lock: Observed = observe(
         &mut wrapped_commit(&fixture, repo.as_path(), &["status", "--porcelain=v1"]),
@@ -883,7 +884,11 @@ fn a_status_meeting_a_foreign_index_lock_does_not_wait_for_it() {
     );
     let with_lock_time: std::time::Duration = started.elapsed();
     let with_lock_said: String = String::from_utf8_lossy(&with_lock.stderr).into_owned();
-    assert_eq!(with_lock.code, Some(0), "status with the lock: {with_lock_said}");
+    assert_eq!(
+        with_lock.code,
+        Some(0),
+        "status with the lock: {with_lock_said}"
+    );
     std::fs::remove_file(index_lock.as_path()).expect("the foreign index lock goes");
     let started_without: std::time::Instant = std::time::Instant::now();
     let without_lock: Observed = observe(
@@ -892,7 +897,11 @@ fn a_status_meeting_a_foreign_index_lock_does_not_wait_for_it() {
     );
     let without_lock_time: std::time::Duration = started_without.elapsed();
     let without_lock_said: String = String::from_utf8_lossy(&without_lock.stderr).into_owned();
-    assert_eq!(without_lock.code, Some(0), "status without the lock: {without_lock_said}");
+    assert_eq!(
+        without_lock.code,
+        Some(0),
+        "status without the lock: {without_lock_said}"
+    );
     assert!(
         with_lock_time < without_lock_time + std::time::Duration::from_secs(15),
         "a foreign index lock cost {with_lock_time:?} against {without_lock_time:?} without one: {with_lock_said}"
