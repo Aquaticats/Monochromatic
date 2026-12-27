@@ -116,9 +116,9 @@ const HOW_IT_IS_STARTED: &str = "chromapm init";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const COMMANDS_THAT_OFFER_THE_LIST = ['allow', 'forbid', 'doctor'];
+/// const COMMANDS_THAT_OFFER_THE_LIST = ['doctor'];
 /// ```
-const COMMANDS_THAT_OFFER_THE_LIST: &[&str] = &["allow", "forbid", "doctor"];
+const COMMANDS_THAT_OFFER_THE_LIST: &[&str] = &["doctor"];
 
 /// What:
 /// What `chromapm` hands the package.

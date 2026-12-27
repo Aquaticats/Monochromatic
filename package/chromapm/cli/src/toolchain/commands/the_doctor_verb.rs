@@ -35,6 +35,18 @@ use std::fs;
 use std::ffi::OsString;
 
 /// What:
+/// The standard library's part for reading and writing.
+/// Why:
+/// A start file that exists but cannot be read is a finding,
+/// while one that is not there is no failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `error.code === 'ENOENT'`.
+/// ```
+use std::io;
+
+/// What:
 /// The borrowed path type.
 /// Its sibling `PathBuf` owns its text.
 /// Why:
@@ -173,8 +185,17 @@ fn old_path_line_findings(
     let mut findings: Vec<String> = Vec::new();
     for shell in Shell::ALL {
         let file: SettingsFile = SettingsFile::of(shell, home, variable);
-        let Ok(text) = fs::read_to_string(&file.path) else {
-            continue;
+        let text: String = match fs::read_to_string(&file.path) {
+            Ok(text) => text,
+            Err(problem) if problem.kind() == io::ErrorKind::NotFound => continue,
+            Err(problem) => {
+                findings.push(format!(
+                    "{}: {} cannot be read: {problem}",
+                    shell.name(),
+                    file.shown(home)
+                ));
+                continue;
+            }
         };
         for (index, line) in text.lines().enumerate() {
             let trimmed: &str = line.trim_start();

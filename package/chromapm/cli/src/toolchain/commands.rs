@@ -36,10 +36,10 @@ pub use super::verb_grammar::build_command;
 mod the_allow_and_forbid_verbs;
 /// The `bin` verb.
 mod the_bin_verb;
-/// The `init` verb.
-mod the_init_verb;
 /// The `doctor` verb.
 mod the_doctor_verb;
+/// The `init` verb.
+mod the_init_verb;
 /// The `install` verb.
 mod the_install_verb;
 /// The `list` verb.
@@ -63,10 +63,10 @@ use self::the_allow_and_forbid_verbs::{
 };
 /// Imports the `bin` verb.
 use self::the_bin_verb::bin_verb;
-/// Imports the `init` verb.
-use self::the_init_verb::init_verb;
 /// Imports the `doctor` verb.
 use self::the_doctor_verb::doctor_verb;
+/// Imports the `init` verb.
+use self::the_init_verb::init_verb;
 /// Imports the `install` verb.
 use self::the_install_verb::install_verb;
 /// Imports the `list` verb.
@@ -123,13 +123,13 @@ pub fn dispatch(
     if let Some(home) = crate::privileges::dropped_sudo_caller_home() {
         env = env.with("HOME", &home);
     }
+    if name == "init" {
+        return Some(init_verb(matches, &env));
+    }
     let home: PathBuf = match home_dir(&env) {
         Ok(found) => found,
         Err(error) => return Some(report(&error)),
     };
-    if name == "init" {
-        return Some(init_verb(matches, &home, &env));
-    }
     let variable = variable_in(&env);
     offer_when_a_person_uses_a_command(name, &home, &variable);
     if name == "doctor" {

@@ -345,7 +345,10 @@ fn init_replaces_an_old_hook_line_and_no_shell_takes_it_out() {
     assert!(!replaced.contains("chromapm hook"), "{replaced}");
     assert!(replaced.contains(COMMENT), "{replaced}");
     assert!(replaced.contains("chromapm init bash"), "{replaced}");
-    assert!(replaced.contains("one\n") && replaced.contains("two\n"), "{replaced}");
+    assert!(
+        replaced.contains("one\n") && replaced.contains("two\n"),
+        "{replaced}"
+    );
     let removed = run_chromapm(&fixture, &["init", "--no-shell"]);
     assert!(
         removed.status.success(),
@@ -411,7 +414,10 @@ fn init_shell_prints_the_hook_and_a_list_needs_a_terminal() {
     let list: Output = run_chromapm(&fixture, &["init"]);
     assert_eq!(list.status.code(), Some(1));
     let words: String = String::from_utf8_lossy(&list.stderr).into_owned();
-    assert!(words.contains("this list needs a person at a terminal"), "{words}");
+    assert!(
+        words.contains("this list needs a person at a terminal"),
+        "{words}"
+    );
     assert!(words.contains("chromapm init --every-shell"), "{words}");
     let gone: Output = run_chromapm(&fixture, &["hook", "bash"]);
     assert!(!gone.status.success(), "the old hook verb is gone");

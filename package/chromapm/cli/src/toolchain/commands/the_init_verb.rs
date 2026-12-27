@@ -25,18 +25,6 @@
 use clap::ArgMatches;
 
 /// What:
-/// Whether standard output is a terminal.
-/// Why:
-/// A shell that runs the line receives the hook text on a pipe,
-/// while a person who types the command reads where its line belongs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: `process.stdout.isTTY`.
-/// ```
-use std::io::IsTerminal;
-
-/// What:
 /// Text of the system that can hold bytes that are no text.
 /// Why:
 /// The variable reader hands the package values of that type.
@@ -48,16 +36,16 @@ use std::io::IsTerminal;
 use std::ffi::OsString;
 
 /// What:
-/// The borrowed path type.
-/// Its sibling `PathBuf` owns its text.
+/// The owned path type.
+/// Its sibling `Path` is the borrowed view.
 /// Why:
-/// The home folder is lent to the package.
+/// The home folder is owned by this verb while it hands it to the package.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: a path is a string.
 /// ```
-use std::path::Path;
+use std::path::PathBuf;
 
 /// What:
 /// The environment of this run and its variable reader.
@@ -68,7 +56,10 @@ use std::path::Path;
 /// ```ts
 /// import type { EnvMap } from '../scope.ts';
 /// ```
-use super::super::scope::EnvMap;
+use super::super::scope::{
+    EnvMap,
+    home_dir,
+};
 
 /// What:
 /// What `chromapm` hands the package that writes start files.
@@ -142,31 +133,42 @@ use super::what_every_verb_prints::report;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function initVerb(matches: ParsedArgs, home: string, env: EnvMap): number {
+/// export function initVerb(matches: ParsedArgs, env: EnvMap): number {
 ///   const variable = variableIn(env);
-///   if (matches.getFlag('every-shell')) return reportResult(everyShell(home, variable));
-///   if (matches.getFlag('no-shell')) return reportResult(noShell(home, variable));
+///   if (matches.getFlag('every-shell')) return reportResult(everyShell(homeOf(env), variable));
+///   if (matches.getFlag('no-shell')) return reportResult(noShell(homeOf(env), variable));
 ///   const shell = matches.getOne('shell');
-///   if (shell === undefined) return reportResult(offerToEveryShell(home, variable));
-///   return showForOneShell(shell, home, &variable);
+///   if (shell === undefined) return reportResult(offerToEveryShell(homeOf(env), variable));
+///   return showForOneShell(shell, env, &variable);
 /// }
 /// ```
 pub(super) fn init_verb(
     matches: &ArgMatches,
-    home: &Path,
     env: &EnvMap,
 ) -> i32 {
     let variable = variable_in(env);
     if matches.get_flag("every-shell") {
-        return answer(every_shell(home, &variable));
+        let home: PathBuf = match home_dir(env) {
+            Ok(found) => found,
+            Err(error) => return report(&error),
+        };
+        return answer(every_shell(&home, &variable));
     }
     if matches.get_flag("no-shell") {
-        return answer(no_shell(home, &variable));
+        let home: PathBuf = match home_dir(env) {
+            Ok(found) => found,
+            Err(error) => return report(&error),
+        };
+        return answer(no_shell(&home, &variable));
     }
     let Some(shell_name) = matches.get_one::<String>("shell") else {
-        return answer(offer_to_every_shell(home, &variable));
+        let home: PathBuf = match home_dir(env) {
+            Ok(found) => found,
+            Err(error) => return report(&error),
+        };
+        return answer(offer_to_every_shell(&home, &variable));
     };
-    return show_for_one_shell(shell_name, home, &variable);
+    return show_for_one_shell(shell_name, env, &variable);
 }
 
 /// What:
@@ -194,15 +196,15 @@ fn answer(result: Result<i32, String>) -> i32 {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function showForOneShell(name: string, home: string, variable: (name: string) => string | undefined): number {
+/// function showForOneShell(name: string, env: EnvMap, variable: (name: string) => string | undefined): number {
 ///   const shell = Shell.fromName(name) ?? report(new ToolchainError('config', [`chromapm init: unknown shell ${name}`]));
 ///   if (!process.stdout.isTTY) return reportText(hookText(name) ?? errorText(name));
-///   return explainTheLine(shell, home, variable);
+///   return explainTheLine(shell, homeOf(env), variable);
 /// }
 /// ```
 fn show_for_one_shell(
     shell_name: &str,
-    home: &Path,
+    env: &EnvMap,
     variable: &impl Fn(&str) -> Option<OsString>,
 ) -> i32 {
     let Some(shell) = Shell::from_name(shell_name) else {
@@ -210,7 +212,7 @@ fn show_for_one_shell(
             "chromapm init: no hook is written for the shell {shell_name:?}; choose bash, fish, pwsh or zsh"
         )));
     };
-    if !std::io::stdout().is_terminal() {
+    if !crate::notices::standard_output_is_a_terminal() {
         let Some(text) = hook_text(shell.name()) else {
             return report(&ToolchainError::config(format!(
                 "chromapm init: no hook text is stored for the shell {shell_name:?}"
@@ -219,5 +221,9 @@ fn show_for_one_shell(
         let reached = crate::notices::report(text);
         return reached.the_status_when_the_report_is_the_only_product(0);
     }
-    return explain_the_line(shell, home, variable);
+    let home: PathBuf = match home_dir(env) {
+        Ok(found) => found,
+        Err(error) => return report(&error),
+    };
+    return explain_the_line(shell, &home, variable);
 }
