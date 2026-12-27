@@ -110,15 +110,11 @@ Being worked on:
   and no daily update has yet taken the plugin bundles GitHub built
   or renewed the five lists of measured times from the nightly run,
   which starts at 04:17 UTC.
-- **`main` is red for what other sessions landed in the night of 2026-12-27**
-  (run 52079189344),
-  and each session has its list:
-  - `package/chromapm/cli`:
-    formatting,
-    one file over the line limit,
-    and the verb `allow` in `package/wg/cli-quicker-exempt`;
-  - `package/duplicate-prose/cli`:
-    a test that reads the repository's real settings.
+- **`main` is red for the merge 75ca2752c2f in `package/chromapm/cli`** (run 52079189344):
+  formatting,
+  one file over the line limit,
+  and the verbs `allow` and `forbid` in `package/wg/cli-quicker-exempt`.
+  The session that made the merge mends all three.
 - **No test is known to turn `main` red now and then** since 2026-12-27.
 
 ## Main is red and does not say why
