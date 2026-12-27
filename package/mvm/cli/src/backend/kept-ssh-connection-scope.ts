@@ -95,12 +95,12 @@ const SCOPE_ANSWER_NO = 'no';
  Sentinel saying the environment names no absolute runtime folder where the
  answer could be remembered.
  */
-const NO_SCOPE_ANSWER_PATH: unique symbol = Symbol('no runtime folder can remember the scope answer',);
+const NO_SCOPE_ANSWER_PATH: unique symbol = Symbol('scope answer path absent: environment names no absolute runtime folder',);
 
 /**
  Sentinel saying no readable scope answer was remembered.
  */
-const NO_REMEMBERED_SCOPE_ANSWER: unique symbol = Symbol('no readable scope answer was remembered',);
+const NO_REMEMBERED_SCOPE_ANSWER: unique symbol = Symbol('remembered scope answer absent: no readable answer file stands',);
 
 /**
  Answers of the scope question, by the environment settings it reads, so one
@@ -133,17 +133,18 @@ function scopeAnswerPathOf({
   if ((runtime === '') || (!isAbsolute(runtime,)))
     return NO_SCOPE_ANSWER_PATH;
   /**
-   Digest of the settings this answer belongs to.
+   Whole digest of the settings this answer belongs to.
    */
-  const digest = createHash(
-    'sha256',
-  )
+  const digestText = createHash('sha256',)
     .update(key,)
-    .digest('hex',)
-    .slice(
-      0,
-      SCOPE_ANSWER_HASH_CHARACTERS,
-    );
+    .digest('hex',);
+  /**
+   First characters of that digest, naming the file.
+   */
+  const digest = digestText.slice(
+    0,
+    SCOPE_ANSWER_HASH_CHARACTERS,
+  );
   return join(
     runtime,
     SCOPE_ANSWER_FOLDER_NAME,
