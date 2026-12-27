@@ -222,13 +222,21 @@ const CALLS = join(
 );
 
 /**
+ Where the process that asked for each listing is written, one process number per line.
+ */
+const LISTING_ASKERS = join(
+  root,
+  'listing-askers.txt',
+);
+
+/**
  Milliseconds a run-commit waits for a suite that never looks for its archive machine, below the bound of the child
  command that runs the suite (`CHILD_BOUND_MS` in `fixture.the-stand-in-world-of-the-suite-claims.ts`).
  */
 const LISTINGS_BOUND_MS = 25_000;
 
 /**
- Milliseconds between two looks at the call log.
+ Milliseconds between two looks at who asked for a listing.
  */
 const LISTINGS_LOOK_MS = 100;
 
@@ -421,23 +429,32 @@ async function record({ callArgs, }: { readonly callArgs: readonly string[] },):
 }
 
 /**
- How many listings the call log holds.
+ How many listings the process behind this call has asked for. The suite's own process asks for the archive machine and
+ looks for it, while each guest's create step is a program of its own, so a guest's listings are not counted.
 
- @returns the count of `list` calls so far
+ @returns the count of `list` calls of this call's parent process so far
  */
-async function listingsAsked(): Promise<number> {
-  /**
-   Every call this stand-in was given, one per line.
-   */
-  const calls = await readFile(
-    CALLS,
-    'utf8',
-  );
-  return calls.split('\n',)
-    .filter(function isListing(call: string,): boolean {
-      return call.endsWith(' list',);
-    },)
-    .length;
+async function listingsAskedByTheSameProcess(): Promise<number> {
+  try {
+    /**
+     The process number behind every listing, one per line.
+     */
+    const askers = await readFile(
+      LISTING_ASKERS,
+      'utf8',
+    );
+    return askers.split('\n',)
+      .filter(function isTheSame(asker: string,): boolean {
+        return asker === String(process.ppid,);
+      },)
+      .length;
+  }
+  catch (error: unknown) {
+    if (Error.isError(error,) && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return 0;
+    throw error;
+  }
 }
 
 //endregion The machine store
@@ -506,12 +523,12 @@ if (verb === 'run-commit') {
    When this run-commit stops waiting for a suite that never looks.
    */
   const listingsDeadline = Date.now() + LISTINGS_BOUND_MS;
-  // oxlint-disable-next-line no-await-in-loop -- one look at the call log per pause, within the deadline
-  while (((await listingsAsked()) < recordAfterListings) && (Date.now() < listingsDeadline)) {
-    // oxlint-disable-next-line no-await-in-loop -- one pause between two looks at the call log
+  // oxlint-disable-next-line no-await-in-loop -- one look at the askers per pause, within the deadline
+  while (((await listingsAskedByTheSameProcess()) < recordAfterListings) && (Date.now() < listingsDeadline)) {
+    // oxlint-disable-next-line no-await-in-loop -- one pause between two looks at the askers
     await wait(LISTINGS_LOOK_MS,);
   }
-  if ((await listingsAsked()) < recordAfterListings)
+  if ((await listingsAskedByTheSameProcess()) < recordAfterListings)
     process.exit(1,);
   storeState.machines = await readStore();
   /**
@@ -551,6 +568,10 @@ if (verb === 'run-commit') {
 }
 
 if (verb === 'list') {
+  await appendFile(
+    LISTING_ASKERS,
+    `${String(process.ppid,)}\n`,
+  );
   /**
    Name of a machine a scenario makes appear after some listings.
    */
