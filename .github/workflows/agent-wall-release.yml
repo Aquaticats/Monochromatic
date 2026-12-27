@@ -18,23 +18,26 @@ concurrency:
 jobs:
   archive:
     runs-on: ubuntu-24.04
-    # The 2026-12-27 dry run took 2 min 55 s (to be replaced with this branch's run).
+    # Dry run 52122071904 took 2 min 20 s: image build 68 s, tests 66 s, upload 2 s. 20 minutes leaves the
+    # 13-minute test step and a slow image build room.
     timeout-minutes: 20
     permissions:
       contents: read
     outputs:
       version: ${{ steps.release.outputs.version }}
     # The runner has 4 vCPUs and 16 GB: the bounds leave room for the docker and runner processes.
-    # BUILD_MEMORY also bounds the Rust build and the four client fixtures in the test container.
+    # BUILD_MEMORY also bounds the Rust build and the four client fixtures in the test container, whose memory.peak
+    # in dry run 52122071904 was 824,541,184 bytes (0.77 GiB).
     env:
       BUILD_MEMORY: 12g
       BUILD_CPUS: '4'
       # CFS quota of the image build: BUILD_CPUS whole CPUs of the 100000 microsecond period (docker build has no --cpus).
       BUILD_CPU_QUOTA: '400000'
-      # The process limit is the IDE's bound for 4 CPUs (package/ide/app/bin/container-bounds.ts). There is no disk weight here: hosted
-      # runners do not delegate the cgroup io controller, and run 42447009237 of music-player-release.yml (2026-11-08) failed with
-      # `crun: opening file 'io.weight' for writing: No such file or directory`. CONTAINER_LIMIT_DISK_WEIGHT=off tells
-      # package/container-limit/core to leave the weight out of every container a task of this job starts.
+      # The process limit is the IDE's bound for 4 CPUs (package/ide/app/bin/container-bounds.ts). Hosted runners do not
+      # delegate the cgroup io controller to rootless Podman, and run 42447009237 of music-player-release.yml (2026-11-08)
+      # failed with `crun: opening file 'io.weight' for writing: No such file or directory`. CONTAINER_LIMIT_DISK_WEIGHT=off
+      # tells package/container-limit/core to leave the weight out of every container a task of this job starts. The root
+      # docker daemon accepts --blkio-weight (package/config/pnpr/src/disposable-registry.ts); docker has no --cgroup-conf.
       CONTAINER_EXTRA_OPTIONS: '--pids-limit=1024'
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
@@ -55,7 +58,7 @@ jobs:
         timeout-minutes: 13
         run: |
           docker run --init --name wall --network=none --cap-drop=ALL \
-            --memory="$BUILD_MEMORY" --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS \
+            --memory="$BUILD_MEMORY" --cpus="$BUILD_CPUS" $CONTAINER_EXTRA_OPTIONS --blkio-weight=10 \
             --security-opt=no-new-privileges agent-wall-release bash -ec '
               node tests/isolated.ts --release
               /build/release/aw --version > /build/version
@@ -85,7 +88,8 @@ jobs:
     if: inputs.publish && github.ref == 'refs/heads/main'
     needs: archive
     runs-on: ubuntu-24.04
-    # The 2026-12-27 dry run skipped this job; run 52112525079 on main took 17 s.
+    # Skipped in dry run 52122071904; main run 52112525079 took 17 s. 10 minutes leaves artifact download and
+    # attestation room.
     timeout-minutes: 10
     permissions:
       contents: write
