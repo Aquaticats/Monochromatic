@@ -15,6 +15,9 @@ import {
 } from 'node:path';
 
 import {
+  aptGetUpdateArgumentsForUbuntuPackageLists,
+} from './apt-get-update-arguments-for-ubuntu-package-lists.ts';
+import {
   runProgram,
   say,
 } from './github-actions-step-support.ts';
@@ -63,9 +66,34 @@ const SUITE_PACKAGES: readonly string[] = [
 ];
 
 /**
- Installs the Ubuntu packages the suite reads, through the tested installer the push checks use.
+ Runs one `apt-get` command as root with no interactive prompt.
 
- @throws {@link SetupFailedError} When the installer ends red
+ @param args - `apt-get` arguments after the program name
+
+ @returns What the command left
+
+ @example
+ ```ts
+ await aptGet(['install', '--yes', 'curl',],);
+ ```
+ */
+async function aptGet(args: readonly string[],): Promise<{ readonly status: number; }> {
+  return await runProgram({
+    file: 'sudo',
+    args: [
+      'env',
+      'DEBIAN_FRONTEND=noninteractive',
+      'apt-get',
+      ...args,
+    ],
+    cwd: process.cwd(),
+  },);
+}
+
+/**
+ Installs the Ubuntu runtime packages the program and the suite read.
+
+ @throws {@link SetupFailedError} When the package lists or the install end red
 
  @example
  ```ts
@@ -74,18 +102,28 @@ const SUITE_PACKAGES: readonly string[] = [
  */
 export async function installSuitePackages(): Promise<void> {
   /**
-   What the installer left.
+   What updating the package lists left.
    */
-  const installed = await runProgram({
-    file: process.execPath,
-    args: [join(import.meta.dirname, 'ci-push-checks-system-libraries-install.ts',),],
-    cwd: process.cwd(),
-    env: { LIBRARIES: SUITE_PACKAGES.join(' ',), },
-  },);
+  const updated = await aptGet(aptGetUpdateArgumentsForUbuntuPackageLists(),);
+  if (updated.status !== 0) {
+    throw new SetupFailedError(setupLineOf({
+      stage: 'the Ubuntu packages the suite needs',
+      reason: `apt-get update ended with status ${String(updated.status,)}. Its output above names the failing mirror or list.`,
+    },),);
+  }
+  /**
+   What installing the packages left.
+   */
+  const installed = await aptGet([
+    'install',
+    '--yes',
+    '--no-install-recommends',
+    ...SUITE_PACKAGES,
+  ],);
   if (installed.status !== 0) {
     throw new SetupFailedError(setupLineOf({
       stage: 'the Ubuntu packages the suite needs',
-      reason: `the system-libraries installer ended with status ${String(installed.status,)} for: ${SUITE_PACKAGES.join(', ',)}. Its output above names the failing download or package.`,
+      reason: `apt-get install ended with status ${String(installed.status,)} for: ${SUITE_PACKAGES.join(', ',)}. Its output above names the failing package or download.`,
     },),);
   }
 }
