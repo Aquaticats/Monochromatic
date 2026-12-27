@@ -117,7 +117,7 @@ const HOW_IT_IS_STARTED: &str = "async-prompt init";
 /// ```ts
 /// const COMMANDS_THAT_OFFER_THE_LIST: string[] = [];
 /// ```
-const COMMANDS_THAT_OFFER_THE_LIST: &[&str] = &[];
+pub(crate) const COMMANDS_THAT_OFFER_THE_LIST: &[&str] = &[];
 
 /// What:
 /// What `async-prompt` hands the package.
