@@ -4436,6 +4436,7 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
     let _old_root_half = fixture.root_half_without_the_request();
     let _restore = fixture.shared_restore(Some("proof-retry-every"));
     fixture.prepare_the_real_handler();
+    let _ignored = write_ignored_node_modules(&fixture);
     let release: PathBuf = PathBuf::from(PROOF_RETRY_EVERY_RELEASE);
     let _stale: std::io::Result<()> = std::fs::remove_file(release.as_path());
     let _stale_waiting: std::io::Result<()> =
@@ -4535,6 +4536,8 @@ fn a_write_on_every_attempt_ends_with_gits_own_checkout_and_the_reason() {
         fixture.binding("proof-retry-every").is_none(),
         "the fallback removes its binding"
     );
+    assert_ignored_node_modules_usable(&fixture, "proof-retry-every");
+    assert_last_line_says_what_the_worktree_has(said.as_str());
     let _release_gone: std::io::Result<()> = std::fs::remove_file(release.as_path());
     fixture.clear_the_slot("proof-retry-every");
     fixture.restore_the_proof_retry_file();
@@ -7283,6 +7286,123 @@ fn an_edit_of_a_tracked_file_between_the_snapshot_and_the_proof_refuses_nothing(
 }
 
 //endregion The live checkout changes between the snapshot and the proof
+
+/// The ignored package folders one control writes into the main checkout.
+/// Why:
+///  The controls of the fallback path need `node_modules` at the root and in a package,
+///  and the shared checkout must be left as it was for the next arm.
+pub(super) struct ControlNodeModules {
+    root: PathBuf,
+    exclude: PathBuf,
+    before: Option<Vec<u8>>,
+}
+
+impl Drop for ControlNodeModules {
+    fn drop(&mut self) {
+        let _restored: std::io::Result<()> = match self.before.as_ref() {
+            Some(bytes) => std::fs::write(self.exclude.as_path(), bytes.as_slice()),
+            None => std::fs::remove_file(self.exclude.as_path()),
+        };
+        let _root_gone: std::io::Result<()> =
+            std::fs::remove_dir_all(self.root.join("node_modules").as_path());
+        let _package_gone: std::io::Result<()> =
+            std::fs::remove_dir_all(self.root.join("packages").join("one").join("node_modules").as_path());
+        let _one_gone: std::io::Result<()> =
+            std::fs::remove_dir_all(self.root.join("packages").join("one").as_path());
+        let _packages_gone: std::io::Result<()> =
+            std::fs::remove_dir_all(self.root.join("packages").as_path());
+    }
+}
+
+/// Write ignored `node_modules` folders at the root and in one package,
+/// each with an executable program,
+/// and restore the checkout when dropped.
+pub(super) fn write_ignored_node_modules(fixture: &Fixture) -> ControlNodeModules {
+    let root: PathBuf = fixture.root.clone();
+    let exclude: PathBuf = root.join(".git").join("info").join("exclude");
+    if let Some(parent) = exclude.parent() {
+        std::fs::create_dir_all(parent).expect("the git exclude folder");
+    }
+    let before: Option<Vec<u8>> = std::fs::read(exclude.as_path()).ok();
+    let mut text: Vec<u8> = before.clone().unwrap_or_default();
+    if !String::from_utf8_lossy(text.as_slice()).contains("node_modules/") {
+        text.extend_from_slice(b"node_modules/\n");
+    }
+    std::fs::write(exclude.as_path(), text.as_slice()).expect("the git exclude rule");
+    for (folder, marker) in [
+        (root.join("node_modules").join("usable"), "root-usable\n"),
+        (
+            root.join("packages").join("one").join("node_modules").join("usable"),
+            "package-usable\n",
+        ),
+    ] {
+        std::fs::create_dir_all(folder.as_path()).expect("the ignored node_modules folder");
+        let program: PathBuf = folder.join("print.sh");
+        std::fs::write(
+            program.as_path(),
+            format!("#!/bin/sh\necho {}", marker.trim_end()).as_bytes(),
+        )
+        .expect("the program in node_modules");
+        std::fs::set_permissions(
+            program.as_path(),
+            std::fs::Permissions::from_mode(0o755),
+        )
+        .expect("the program's mode");
+    }
+    return ControlNodeModules { root, exclude, before };
+}
+
+/// Run the programs in both copied `node_modules` folders and require their answers.
+pub(super) fn assert_ignored_node_modules_usable(
+    fixture: &Fixture,
+    name: &str,
+) {
+    let slot: PathBuf = fixture.slot(name);
+    for (relative, wanted) in [
+        ("node_modules/usable/print.sh", "root-usable"),
+        ("packages/one/node_modules/usable/print.sh", "package-usable"),
+    ] {
+        let program: PathBuf = slot.join(relative);
+        assert!(
+            program.is_file(),
+            "the ignored file {relative} was copied into the worktree at {}",
+            slot.display()
+        );
+        let mut command: Command = Command::new(program.as_path());
+        command.current_dir(slot.as_path());
+        let output: Output = output_of_within_bound(&mut command, COMMAND_CEILING)
+            .expect("the copied program runs within the arm's ceiling");
+        assert!(
+            output.status.success(),
+            "the copied program {relative} runs: {}",
+            String::from_utf8_lossy(output.stderr.as_slice())
+        );
+        assert_eq!(
+            String::from_utf8_lossy(output.stdout.as_slice()).trim(),
+            wanted,
+            "the copied program {relative} answers from the new worktree"
+        );
+    }
+}
+
+/// The last line of the add names what the worktree has and what still comes.
+pub(super) fn assert_last_line_says_what_the_worktree_has(said: &str) {
+    let last: String = said
+        .lines()
+        .filter(|line| return !line.trim().is_empty())
+        .next_back()
+        .unwrap_or("")
+        .to_string();
+    assert!(
+        last.contains("ignored files")
+            && last.contains("node_modules at the root and in every package"),
+        "the last line says what the worktree has: {last}"
+    );
+    assert!(
+        last.contains("commit service") || last.contains("nothing more is needed"),
+        "the last line says what still comes: {last}"
+    );
+}
 
 /// Guest controls of the changes a person makes before a fill and of a whole clone recorded as cloned.
 #[path = "binary_zfs_add_claims_and_kept_guest_tests.rs"]

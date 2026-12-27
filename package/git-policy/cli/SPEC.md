@@ -6711,7 +6711,12 @@ and every step reads the state a kill at the step before it leaves:
   A root half that never answers its mount request and whose unmount is not proved gone leaves the attempted clone and its origin snapshot standing:
   the clone is set aside with its records for the commit service,
   the worktree is made by Git's own checkout at the same slot,
-  and one line says why the add took longer and what is left for the service;
+  its ignored files are copied from the main checkout through the same stage route an ordinary add uses,
+  its package-manager state is repaired as after a clone,
+  and the last line says what the worktree has,
+  including `node_modules` at the root and in every package,
+  and what still comes,
+  while one earlier line says why the add took longer and what is left for the service;
   a late mount goes by the ordinary sweep because its record names an ended add.
   The commit service removes an untouched set-aside clone together with its origin snapshot,
   and keeps both with a clone that holds anything of a person's.
@@ -6818,11 +6823,15 @@ and every step reads the state a kill at the step before it leaves:
   the capture,
   the settle marker,
   the two inventories and the binding last,
-  and prints a line naming Git's own checkout as the route that made the worktree,
+  copies the ignored files of the main checkout into the worktree through the same stage route an ordinary add uses,
+  repairs its package-manager state as after a clone,
+  and prints a last line naming Git's own checkout as the route that made the worktree,
   the spent bound and the last refusal,
+  what the worktree has,
+  including `node_modules` at the root and in every package,
+  and what still comes,
   with advice a person can follow at that same name:
-  nothing more is needed for this worktree,
-  and a later ZFS clone needs another worktree name such as `<slot>-2`.
+  a later ZFS clone needs another worktree name such as `<slot>-2`.
   Git writes the worktree's index at the end of its checkout,
   so a registration that holds the index names a slot whose checkout ended when files stand beside the slot's
   `.git` pointer,
