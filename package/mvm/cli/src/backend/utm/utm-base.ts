@@ -38,6 +38,7 @@ import { utmBaseNeedsRebuild, } from './utm-base-freshness.ts';
 import { runMacScript, } from './utm-base-host-script.ts';
 import {
   BASE_NOTE_NAME,
+  deleteBaseRows,
   settleBaseRecord,
   type UtmBaseRecord,
 } from './utm-base-record.ts';
@@ -127,7 +128,8 @@ export async function ensureUtmBase({ alias, }: { readonly alias: string; },): P
           return record;
       }
       if (settled.kind === 'ready') {
-        // A base older than a day or baked with another recipe is replaced: the old folder goes before the new disk is made.
+        // A base older than a day or baked with another recipe is replaced: its UTM row and folder go before the new disk is made.
+        await deleteBaseRows({ alias, },);
         await runMacScript({
           alias,
           script: `rm -rf -- ${posixQuote(folder,)}`,
