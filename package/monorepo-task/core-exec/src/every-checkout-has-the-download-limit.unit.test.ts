@@ -191,15 +191,14 @@ function linesOfJob({
   if (start === (-1))
     return [];
   /**
-   Where the job ends: its next sibling job or the end of the file.
+   How many lines after the job key lie before its next sibling job, or before the end of the file.
    */
-  let end = lines.length;
-  for (let index = start + 1; index < lines.length; index += 1) {
-    if (isJobKeyLine(lines[index] ?? '',)) {
-      end = index;
-      break;
-    }
-  }
+  const nextJobOffset = lines.slice(start + 1,)
+    .findIndex(isJobKeyLine,);
+  /**
+   Where the job ends.
+   */
+  const end = nextJobOffset === (-1) ? lines.length : start + 1 + nextJobOffset;
   return lines.slice(
     start,
     end,
@@ -227,10 +226,16 @@ function hasReasonBeside(jobLines: readonly string[],): boolean {
   },);
   if (index === (-1))
     return false;
-  return [jobLines[index - 1], jobLines[index - 2],]
-    .some(function isComment(line: string | undefined,): boolean {
-      return line?.trimStart()
-        .startsWith('#',) === true;
+  return jobLines.slice(
+    Math.max(
+      index - 2,
+      0,
+    ),
+    index,
+  )
+    .some(function isComment(line: string,): boolean {
+      return line.trimStart()
+        .startsWith('#',);
     },);
 }
 
@@ -290,7 +295,7 @@ function limitProblemsOf({
         0,
       ),
     )
-      .reverse()
+      .toReversed()
       .find(function notBlank(line: string,): boolean {
         return line.trim() !== '';
       },) ?? '';
