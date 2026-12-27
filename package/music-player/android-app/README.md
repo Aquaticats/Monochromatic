@@ -69,8 +69,7 @@ and a picture-only file is refused as having no audio track.
 Seeking in a WebM or Matroska file reads from the file start,
 because Symphonia 0.6.1's cue seek divides millisecond cue times wrongly
 and lands near zero;
-see [](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
-
+see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
 
 A file manager or another app can hand one song or several to the player
 ([D171](../design/decisions.md),
