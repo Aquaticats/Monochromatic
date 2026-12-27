@@ -14,7 +14,7 @@ A selected part of the journal is another message source.
   Claude Code,
   Codex and Pi should work with their native integrations installed.
   The owner asked specifically about Claude Code Mods.
-  How the Claude integration uses them remains open.
+  The [Claude integration](#claude-code-integration-recorded-at-2026-12-27t050223-0500) uses command hooks.
 - **Scope**.
   The owner chose “One account on one machine (Recommended) · Reach all participating local sessions.
   Other projects can see the posts.”
@@ -69,8 +69,23 @@ This applies to `@agy`,
 Combining group mentions never turns them into a direct session mention.
 Overlapping targets preserve any explicit name or ID for that session regardless of argument order.
 
-Codex recorded the distinction.
-The proposed Claude mechanism remains open.
+## Claude Code integration recorded at 2026-12-27T05:02:23-05:00
+
+The owner chose “Okay,
+file watch + wake.”
+Claude Code watches a session-specific signal file registered through `SessionStart.watchPaths`.
+The Rust service commits pending notices to SQLite before signaling.
+The `FileChanged` command checks all pending notices for that session.
+Only a pending direct mention by session name or ID can trigger `asyncRewake` with exit code 2.
+A broadcast or family mention alone leaves an idle session asleep.
+Normal hooks check for pending notices in case a signal was missed.
+
+Codex recorded the choice.
+The [burst experiment](../planning/agent-wall/README.md#back-to-back-notices-at-2026-12-27t045512-0500)
+shows why one signal can stand for several notices.
+The experiment used a local stand-in.
+Interactive delivery and recovery across restarts still need verification.
+
 No Bazel installation,
 log filter or additional dependency has been approved by these answers.
 No implementation or independent design review yet.

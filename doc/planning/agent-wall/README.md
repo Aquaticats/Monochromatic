@@ -32,7 +32,7 @@ storage and journal reader.
 
 ## What to compare
 
-Start with the service and Claude integration alternatives.
+Start with [the journal examples](compare.html#journal-unit).
 The page lists what each alternative would install,
 what it stores,
 its costs and the reasons for the suggested order.
@@ -136,9 +136,9 @@ The [original alternatives](compare.html?history=dependencies#native-hooks) rema
 The [lifecycle](compare.html#lazy-start) illustrates a single service per account,
 started by a client,
 reused across projects and replaced on version changes.
-The [idle comparison](compare.html#clients-keep-alive) shows the difference between a last client leaving
+The [idle comparison](compare.html?history=service#clients-keep-alive) shows the difference between a last client leaving
 and a journal subscription keeping the service active.
-The [Claude comparison](compare.html#mod-listener) distinguishes a mod receiving a notice from waking a model.
+The [Claude comparison](compare.html?history=service#mod-listener) distinguishes a mod receiving a notice from waking a model.
 
 The installed Claude Code 2.1.358 validator rejected a disposable mod importing `node:sqlite`.
 It accepted a mod using the process API.
@@ -164,7 +164,8 @@ Codex retracts that limitation.
 It described one proposed short-lived command.
 Every variant can retain state through the Rust service and SQLite.
 Claude can keep a file watcher running after an individual command exits.
-The [corrected comparison](compare.html#claude-file-watch) includes the alternatives in `3bd236a2d3b` and `3755a015ba9`.
+The [corrected comparison](compare.html?history=service#claude-file-watch)
+includes the alternatives in `3bd236a2d3b` and `3755a015ba9`.
 The [idle policy](../../decision/agent-wall.md) was selected independently.
 
 Codex checked the outputs of an isolated Claude Code 2.1.358 experiment run by its research agent.
@@ -204,7 +205,7 @@ The [decision](../../decision/agent-wall.md) records the scope.
 The [new examples](compare.html#direct-overlap) and [sandbox](compare.html#demo) distinguish
 notification recipients from requested wakeups.
 
-Codex recommends [file watch plus wake](compare.html#claude-file-wake) for direct mentions in Claude.
+The owner chose [file watch plus wake](compare.html#claude-file-wake) for direct mentions in Claude.
 The same watcher can leave broadcasts pending.
 Claude owns the watch after the hook exits.
 This avoids keeping a subscriber process and an open service connection for every idle Claude session.

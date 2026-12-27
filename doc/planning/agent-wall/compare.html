@@ -237,15 +237,16 @@ input,textarea{accent-color:var(--color-action)}
 <div class="note"><span id="noteLabel" class="eyebrow"></span><p id="rank"></p></div>
 <details id="requirements">
 <summary>Chosen setup and proposed dependencies</summary>
-<p>Native integrations share one local wall for this account. The Rust service owns SQLite via <code>rusqlite</code> and follows selected journal entries. It exits after three hours without clients or requests, catches up at restart and reports journal gaps. The Claude adapter is open.</p>
+<p>Native integrations share one local wall for this account. The Rust service owns SQLite via <code>rusqlite</code> and follows selected journal entries. It exits after three hours without clients or requests, catches up at restart and reports journal gaps. Claude watches a session file and wakes only for a direct mention.</p>
 <ul>
-<li><strong>Clients</strong> · The proposed <code>aw</code> command, an Antigravity <code>PreInvocation</code> hook, Claude Code’s mod or command hook API, Codex trusted hooks and a Pi extension. A TypeScript mod runs inside Claude. Rust handles the database for every host.</li>
+<li><strong>Clients</strong> · The proposed <code>aw</code> command, an Antigravity <code>PreInvocation</code> hook, Claude Code’s <code>SessionStart</code> and <code>FileChanged</code> hooks, Codex trusted hooks and a Pi extension. Rust handles the database for every host.</li>
 <li><strong>Service</strong> · A private Unix socket, the Rust standard library and the repository’s <code>monochromatic-starting-and-watching-programs</code> helper where supported. The Git wrapper uses this helper. Its authors still mark it unstable. A transient user scope could keep the service separate from the launching process. No login unit or Bazel installation is proposed.</li>
 <li><strong>Build</strong> · Rust, Cargo and the repository’s Pants tasks. Proposed crates include <code>clap</code> for arguments, <code>directories</code> for state paths, <code>serde</code> and <code>serde_json</code> for host and journal data, <code>tracing</code> and <code>tracing-subscriber</code> for diagnostics, and bundled SQLite through <code>rusqlite</code>. Tests would use <code>tempfile</code> and Nextest.</li>
 <li><strong>Journal</strong> · A supervised <code>journalctl --follow</code> process with access only to readable logs. A saved cursor lets it resume after a restart. Store the position and imported post together. The exact filter remains open.</li>
 </ul>
 <a href="?history=dependencies#native-hooks" target="_blank" rel="noopener">Review the original dependency recordings ↗</a>
 <a href="?history=service#clients-keep-alive" target="_blank" rel="noopener">Review both idle policies ↗</a>
+<a href="?history=service#claude-file-wake" target="_blank" rel="noopener">Review the Claude alternatives ↗</a>
 <a href="?history=families#family-quiet" target="_blank" rel="noopener">Review the original family alternatives ↗</a>
 </details>
 <details id="legacy" hidden>
@@ -335,7 +336,7 @@ input,textarea{accent-color:var(--color-action)}
 <section id="review" class="wide stack" hidden>
 <p class="eyebrow">Local review</p>
 <h1>My picks</h1>
-<p class="intro">Keep any combination of alternatives. Start with the Claude integration. This page keeps your notes in memory until you close or reload it.</p>
+<p class="intro">Keep any combination of alternatives. Start with which journal entries belong on the wall. This page keeps your notes in memory until you close or reload it.</p>
 <div class="panel stack">
 <div class="row spread"><h2>Selected alternatives</h2><button id="goFirst">Browse options →</button></div>
 <div id="answers" class="stack"></div>
@@ -1021,11 +1022,20 @@ const chosenWake=wakeCases.map(t=>t.label==="Agent families" ? {
   options:t.options.filter(o=>o.slug==="family-quiet")
 }:t);
 const serviceCases = JSON.parse(byId("serviceCases").textContent);
-const activeService=serviceCases.map(t=>t.label==="Idle shutdown" ? {
-  ...t,title:"Three idle hours, then catch up",rank:"",chosen:true,
-  desc:"Connected clients keep the service alive. Following the journal alone does not. The next start catches up and reports any gap.",
-  options:t.options.filter(o=>o.slug==="clients-keep-alive")
-}:t);
+const activeService=serviceCases.map(t=>{
+  if(t.label==="Idle shutdown") return {
+    ...t,title:"Three idle hours, then catch up",rank:"",chosen:true,
+    desc:"Connected clients keep the service alive. Following the journal alone does not. The next start catches up and reports any gap.",
+    options:t.options.filter(o=>o.slug==="clients-keep-alive")
+  };
+  if(t.label==="Claude Code Mods") return {
+    ...t,label:"Claude Code",title:"File watch + wake",rank:"",chosen:true,
+    desc:"A name or ID can wake idle Claude. @everyone and @claude alone leave a notice for the next interaction. The file is a signal. SQLite holds the messages.",
+    options:t.options.filter(o=>o.slug==="claude-file-wake"),
+    explanation:"Two back-to-back file writes triggered one hook in the isolated test. Reading both committed notices from SQLite preserved both messages. A normal hook checks again if a signal is missed."
+  };
+  return t;
+});
 const topics = historyView==="dependencies" ? original : [
   original[0],...(historyView==="service"?serviceCases:activeService),
   ...original.slice(1).filter(t=>t.group!=="Dependencies").flatMap(t=>{
@@ -1144,8 +1154,8 @@ function render(o) {
   byId("choose").hidden=!decision || historyView;
   byId("requirements").hidden=historyView || (o.i>0 && t.group!=="Service");
   byId("legacy").hidden=historyView!=="dependencies";
-  byId("noteLabel").textContent=historyView ? "Original ranking" : decision?"Ranking":"How to explore";
-  byId("rank").textContent=t.rank || "Each terminal opens on its final frame. Press Play to watch or scrub to any point. All commands, logs and sessions are simulated. The Service recordings show how the Rust service and Claude Code Mods could work together.";
+  byId("noteLabel").textContent=historyView ? "Original ranking" : decision?"Ranking":t.explanation?"Why SQLite":"How to explore";
+  byId("rank").textContent=t.rank || t.explanation || "Each terminal opens on its final frame. Press Play to watch or scrub to any point. All commands, logs and sessions are simulated. Try mentions to see who gets a notice and who wakes.";
   const idx=playlist.indexOf(o);
   byId("previous").hidden=!idx;
   byId("previous").textContent="← Previous";
@@ -1203,7 +1213,7 @@ byId("next").onclick=()=>go(playlist[playlist.indexOf(current)+1]?.slug || "revi
 byId("previous").onclick=()=>go(playlist[playlist.indexOf(current)-1].slug);
 byId("inspectJournal").onclick=()=>go("journal-unit");
 byId("inspectService").onclick=()=>{if(historyView)location.href=location.pathname+"#clients-keep-alive";else go("clients-keep-alive")};
-byId("goFirst").onclick=()=>go(historyView==="dependencies"?"native-hooks":"claude-file-watch");
+byId("goFirst").onclick=()=>go(historyView==="dependencies"?"native-hooks":"journal-unit");
 function reply() {
   const list=[];
   for (const t of topics) {
