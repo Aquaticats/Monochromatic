@@ -248,10 +248,7 @@ fn no_shell_takes_an_earlier_command_line_out() {
     let file = SettingsFile::of(Shell::Bash, &home, variables);
     fs::write(&file.path, "one\neval \"$(demo hook bash)\"\ntwo\n").expect("writes");
     assert_eq!(no_shell(&tool, &home, &variables), Ok(0));
-    assert_eq!(
-        fs::read_to_string(&file.path).expect("reads"),
-        "one\ntwo\n"
-    );
+    assert_eq!(fs::read_to_string(&file.path).expect("reads"), "one\ntwo\n");
 }
 
 /// What:
