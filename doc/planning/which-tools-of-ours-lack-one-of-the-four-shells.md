@@ -161,7 +161,7 @@ and the verdict.
   no shell-facing code.
 - `package/async-prompt/cli` (bins:
   async-prompt):
-  see F4.
+  every shell.
 - `package/async-time/core`:
   library,
   config or binless entry;
@@ -176,7 +176,7 @@ and the verdict.
   no shell-facing code.
 - `package/before-enter/cli` (bins:
   before-enter):
-  see F2.
+  every shell.
 - `package/browser-selector/desktop-app`:
   plain program;
   shell-neutral.
@@ -1185,7 +1185,7 @@ and the verdict.
   see F24.
 - `package/terminal-recording/recorder` (bins:
   terminal-recorder):
-  see F16 and F24.
+  see F24.
 - `package/terminal-recording/windows-desktop-video` (bins:
   windows-desktop-video):
   see F17 and F24.
@@ -1428,11 +1428,6 @@ its commit is the last one that names it here (`git log -S'### F1 ' -- <this pag
 
 Still open:
 
-- F16:
-  the recorder makes recordings in bash,
-  fish and zsh,
-  and PowerShell is being built.
-  Then F2 and F4 get a recording for each shell.
 - F17:
   the program that films Windows Terminal starts the Windows PowerShell 5.1 that Windows brings.
 - F18 and F23:
@@ -1461,47 +1456,6 @@ what a person in the missing shell meets,
 what was tried in a real shell where possible,
 and the smallest mend.
 
-### F2 `before-enter`, beyond the known PowerShell hook work
-
-- Files:
-  `package/before-enter/cli/src/reading_shell_text/shell_names.rs:33` to `66`,
-  `src/reading_shell_text/commands_in_a_line.rs:140` to `142`,
-  `README.md:5` to `6`,
-  `30`,
-  `150`,
-  `153`.
-- Meets:
-  `before-enter init pwsh` and `before-enter explain --shell=pwsh` are refused;
-  there is no PowerShell grammar,
-  variable-assignment rule or quoting rule,
-  so even with a PowerShell hook the typed line cannot be checked;
-  recordings use the bash hook only.
-- Tried:
-  the built `before-enter init pwsh` and `before-enter explain --shell=pwsh`
-  both exited 2 with possible values `bash, zsh, fish`.
-- Mend:
-  add PowerShell to `Shell`,
-  its word and quote reader,
-  its tree-sitter command grammar,
-  and `check` and `explain` tests;
-  record the hook in each of the four shells after F16.
-
-### F4 `async-prompt`, beyond the known self-install work
-
-- Files:
-  `package/async-prompt/cli/README.md:50`,
-  `src/printing_the_hook_for_a_shell/hook_text_for_each_shell.rs:107` to `113`.
-- Meets:
-  all four hook texts exist,
-  but the README says the recordings use the bash hook in `~/.bashrc`;
-  no fish,
-  zsh or pwsh demonstration exists.
-- Tried:
-  `async-prompt init pwsh` exited 0 and printed the PowerShell hook.
-- Mend:
-  record the other three shells after the recorder supports them in F16;
-  the missing self-install is already the known work.
-
 ### F14 `codex-plugin/bash-limit` handles Bash events and POSIX shell source only
 
 - Files:
@@ -1523,29 +1477,6 @@ and the smallest mend.
 - Mend:
   name the Bash boundary in the diagnostic and refuse other tool names clearly,
   and if Codex supports another shell add its membership write and quoting per shell.
-
-### F16 `terminal-recording/recorder` records in bash only
-
-- Files:
-  `package/terminal-recording/recorder/src/environment-process.ts:339` to `341`,
-  `README.md:516` to `525`,
-  scenario `sampleFiles` written to `.bashrc` in many packages.
-- Meets:
-  every recording starts `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`;
-  the startup file sets a bash `PS1`,
-  clears `HISTFILE` and sources `.bashrc`;
-  no scenario can choose fish,
-  zsh or pwsh,
-  so the known five READMEs record the bash hook only.
-- Tried:
-  source and README inspection;
-  the recording container was not started;
-  the bash-only startup is what the scenario `.bashrc` files target.
-- Mend:
-  add a scenario shell field and per-shell startup and prompt files,
-  and record tests for each shell;
-  split fish,
-  zsh and pwsh into separate tasks.
 
 ### F17 `terminal-recording/windows-desktop-video` uses Windows PowerShell 5.1
 
