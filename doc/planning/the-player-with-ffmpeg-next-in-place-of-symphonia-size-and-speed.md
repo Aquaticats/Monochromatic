@@ -105,9 +105,11 @@ FFmpeg looks into the sound itself to learn what it holds.
 Its options for that (`probesize`,
 `analyzeduration`) were left as they are.
 The time to open followed the bytes for WAV,
-MP3 and AAC (longer with FFmpeg,
-for WAV about thirty times and more)
-and was shorter with FFmpeg for Opus and in four of five pairs for FLAC.
+MP3 and AAC:
+longer with FFmpeg,
+for WAV thirty times and more.
+For Opus it was shorter with FFmpeg,
+and for FLAC in four of five pairs.
 
 ## What a switch would take
 
