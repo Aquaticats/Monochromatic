@@ -62,6 +62,7 @@
   "package/pnpm-shadow/cli": 14000,
   "package/podman/lean": 11000,
   "package/search-shadow/cli": 10000,
+  "package/show-in-file-manager/core-rust": 10000,
   "package/starting-and-watching-programs/core-rust": 10000,
   "package/terminal/app": 489000,
   "package/trash-and-put-back/core-rust": 12000,

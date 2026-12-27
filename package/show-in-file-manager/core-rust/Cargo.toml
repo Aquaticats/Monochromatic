@@ -35,25 +35,11 @@ zruntime = { workspace = true, default-features = false, features = ["runtime", 
 # `StreamExt::next` for the portal's Response signal.
 futures-util = { workspace = true, default-features = false }
 
-[target.'cfg(windows)'.dependencies]
-# Microsoft's Win32 bindings for the shell's selection call, COM apartments and Explorer automation.
-windows = { workspace = true, features = [
-  "Win32_Foundation",
-  "Win32_System_Com",
-  "Win32_System_Ole",
-  "Win32_System_Variant",
-  "Win32_UI_Shell",
-  "Win32_UI_Shell_Common",
-  "Win32_UI_WindowsAndMessaging",
-] }
-
-[target.'cfg(windows)'.dev-dependencies]
-# The shared hang limit and waits for Rust tests.
+[dev-dependencies]
+# The hang limit and the returns-while-held check every test waits under (package/waiting-in-tests/core-rust).
 monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-# The private bus that the tests play FileManager1 and the portal on.
-monochromatic-desktop-notification = { path = "../../desktop-notification/core-rust", version = "=0.1.0-alpha.1", features = ["recording-server"] }
 # Times the file address writer at two input sizes in turns.
 monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
 
@@ -65,7 +51,6 @@ monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-inp
 [workspace.dependencies]
 futures-util = { version = ">=0.3.34", default-features = false }
 tracing = ">=0.1.45"
-windows = ">=0.101.0"
 zbus = ">=6.8.0"
 zruntime = { version = ">=0.2.5", default-features = false }
 

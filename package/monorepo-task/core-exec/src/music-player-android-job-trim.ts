@@ -59,6 +59,7 @@ const OWN_ARTIFACT_PATTERNS = [
   'libmusicplayer_native*',
   'monochromatic_trash_and_put_back-*',
   'monochromatic-trash-and-put-back-*',
+  'monochromatic-show-in-file-manager-*',
   'libmonochromatic_trash_and_put_back-*',
   'paired_text-*',
   'paired-text-*',

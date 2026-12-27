@@ -36,7 +36,7 @@ use std::path::PathBuf;
 
 /// The Linux implementation.
 #[cfg(target_os = "linux")]
-mod linux;
+pub(crate) mod linux;
 /// The macOS implementation.
 #[cfg(target_os = "macos")]
 mod macos;
@@ -86,7 +86,7 @@ pub enum Shown {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ShowError = { kind: 'no-folder'; path: string } | { kind: 'could-not-start'; detail: string };
+/// type ShowError = { kind: 'no-folder'; path: string } | { kind: 'could-not-start'; detail: string } | { kind: 'no-answer'; detail: string };
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ShowError {
@@ -98,6 +98,13 @@ pub enum ShowError {
     /// No file manager could be started.
     CouldNotStart(
         /// What the system said.
+        String,
+    ),
+    /// The file manager did not answer within its bound,
+    /// so nothing else was opened either.
+    NoAnswer(
+        /// How long it waited,
+        /// worded as the rest of the sentence.
         String,
     ),
 }
@@ -113,6 +120,9 @@ impl fmt::Display for ShowError {
             Self::NoFolder(path) => write!(formatter, "{} has no folder to open", path.display()),
             Self::CouldNotStart(detail) => {
                 write!(formatter, "The file manager could not be started: {detail}")
+            }
+            Self::NoAnswer(detail) => {
+                write!(formatter, "The file manager did not answer {detail}")
             }
         };
     }
@@ -146,12 +156,29 @@ pub fn show_in_file_manager(
     activation_token: Option<&str>,
     answer: impl FnOnce(Answer) + Send + 'static,
 ) -> Result<(), ShowError> {
+    return in_background(path, activation_token, answer, |copied_path, token| {
+        return system::show(&copied_path, token.as_deref());
+    });
+}
+
+/// What:
+///     `in_background` copies `path` and the token,
+///     starts the worker thread that runs `work`,
+///     and hands `work`'s answer to `answer` on that thread.
+/// Why:
+///     the tests run the same worker with a private bus and a recording folder opener in place of the system's.
+pub(crate) fn in_background(
+    path: &Path,
+    activation_token: Option<&str>,
+    answer: impl FnOnce(Answer) + Send + 'static,
+    work: impl FnOnce(PathBuf, Option<String>) -> Answer + Send + 'static,
+) -> Result<(), ShowError> {
     let owned_path: PathBuf = path.to_path_buf();
     let token: Option<String> = activation_token.map(str::to_owned);
     let started = std::thread::Builder::new()
         .name("show-in-file-manager".to_owned())
         .spawn(move || {
-            answer(system::show(&owned_path, token.as_deref()));
+            answer(work(owned_path, token));
         });
     return match started {
         Ok(_thread) => Ok(()),

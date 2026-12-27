@@ -101,6 +101,10 @@ use wayland_client::{
 /// ```ts
 /// import { XdgActivationV1 } from 'wayland-protocols/xdg-activation';
 /// ```
+use wayland_protocols::xdg::activation::v1::client::xdg_activation_token_v1::{
+    Event as TokenEvent,
+    XdgActivationTokenV1,
+};
 use wayland_protocols::xdg::activation::v1::client::xdg_activation_v1::XdgActivationV1;
 
 /// The handler of events on the connection that only binds `xdg_activation_v1`.
@@ -117,7 +121,11 @@ use wayland_protocols::xdg::activation::v1::client::xdg_activation_v1::XdgActiva
 /// ```ts
 /// class QueueState {}
 /// ```
-struct QueueState;
+struct QueueState {
+    /// The token of a pending request,
+    /// once the compositor's done event arrived.
+    token: Option<String>,
+}
 
 /// Handle registry events by ignoring them.
 /// What:
@@ -192,6 +200,26 @@ impl Dispatch<XdgActivationV1, ()> for QueueState {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
+    }
+}
+
+/// Keeps the activation token from the compositor's done event.
+impl Dispatch<XdgActivationTokenV1, ()> for QueueState {
+    /// Stores the token of the one done event.
+    fn event(
+        state: &mut Self,
+        _: &XdgActivationTokenV1,
+        event: TokenEvent,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let TokenEvent::Done {
+            token,
+        } = event
+        {
+            state.token = Some(token);
+        }
     }
 }
 
@@ -341,4 +369,43 @@ pub(crate) fn activate_standing_window(
     // ```
     connection.flush()?;
     return Ok(());
+}
+
+/// Asks the compositor for an activation token naming `window` as the requesting surface.
+/// What:
+///     `activation_token` creates a token request,
+///     sets the window's surface,
+///     commits it,
+///     and waits for the compositor's done event.
+/// Why:
+///     passing the token on to the file manager lets its window come to the front on Wayland.
+///     A compositor without `xdg_activation_v1` or a window not on Wayland answers `None`.
+pub(crate) fn activation_token(window: &Window) -> Option<String> {
+    let (RawDisplayHandle::Wayland(display), RawWindowHandle::Wayland(handle)) = (
+        window.display_handle().ok()?.as_raw(),
+        window.window_handle().ok()?.as_raw(),
+    ) else {
+        return None;
+    };
+    let backend = unsafe { Backend::from_foreign_display(display.display.as_ptr().cast()) };
+    let connection = Connection::from_backend(backend);
+    let (globals, mut queue) = registry_queue_init::<QueueState>(&connection).ok()?;
+    let queue_handle = queue.handle();
+    let activation = globals
+        .bind::<XdgActivationV1, _, _>(&queue_handle, 1..=1, ())
+        .ok()?;
+    let id = unsafe { ObjectId::from_ptr(WlSurface::interface(), handle.surface.as_ptr().cast()) }
+        .ok()?;
+    let surface = WlSurface::from_id(&connection, id).ok()?;
+    let request = activation.get_activation_token(&queue_handle, ());
+    request.set_surface(&surface);
+    request.commit();
+    let mut state = QueueState {
+        token: None,
+    };
+    queue.roundtrip(&mut state).ok()?;
+    request.destroy();
+    activation.destroy();
+    let _ = connection.flush();
+    return state.token.filter(|token| return !token.trim().is_empty());
 }
