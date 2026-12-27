@@ -215,6 +215,91 @@ fn a_missing_score_answers_missing() {
 }
 
 /// What:
+///     Checks a pair under either cut-off is ruled out,
+///     also when every later score is stored.
+/// Why:
+///     Scores are stored by text,
+///     so another pair can have stored them,
+///     and a ruled out pair must neither be shown nor count as not compared yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a pair under a cut-off is ruled out even with every score stored', () => { ... });
+/// ```
+#[test]
+fn a_pair_under_a_cut_off_is_ruled_out_even_with_every_score_stored() {
+    let first: &str = "First place has a sentence with enough words.";
+    let second: &str = "Second place has another sentence with enough words.";
+    let first_hash: [u8; 32] = hash_of_text(first);
+    let second_hash: [u8; 32] = hash_of_text(second);
+    let under: f64 = 0.001;
+    // Each case names the higher score of the two models and whether the pair is ruled out.
+    let cases: [(f64, f64, bool); 3] = [
+        (
+            PLACE_RULE_FIRST_PASS_LITE_AT_LEAST - under,
+            PLACE_RULE_SECOND_PASS_AT_LEAST,
+            true,
+        ),
+        (
+            PLACE_RULE_FIRST_PASS_LITE_AT_LEAST,
+            PLACE_RULE_SECOND_PASS_AT_LEAST - under,
+            true,
+        ),
+        (
+            PLACE_RULE_FIRST_PASS_LITE_AT_LEAST,
+            PLACE_RULE_SECOND_PASS_AT_LEAST,
+            false,
+        ),
+    ];
+    for (lite, instructed, ruled_out) in cases {
+        let (_folder, database_path, mut store) = fixture_store();
+        let mut scores: Vec<StoredScore> = Vec::new();
+        for (query, document, lower) in [
+            (first_hash, second_hash, 0.0),
+            (second_hash, first_hash, 0.1),
+        ] {
+            scores.push(row(
+                RERANK_LITE_MODEL,
+                RERANK_INSTRUCTION_ONCE,
+                query,
+                document,
+                lite - lower,
+            ));
+            scores.push(row(
+                RERANK_INSTRUCTED_MODEL,
+                RERANK_INSTRUCTION_ONCE,
+                query,
+                document,
+                instructed - lower,
+            ));
+        }
+        for (text, other) in [(first, second_hash), (second, first_hash)] {
+            for statement in statements_of_place(text) {
+                scores.push(row(
+                    RERANK_LITE_MODEL,
+                    RERANK_INSTRUCTION_SAYS,
+                    hash_of_text(statement.text.as_str()),
+                    other,
+                    1.0,
+                ));
+            }
+        }
+        store
+            .record_rerank_batch(&[], scores.as_slice())
+            .expect("store every score");
+        let answer: PlacePairAnswer =
+            evaluate_stored_place_pair(database_path.as_path(), first, second, "score")
+                .expect("read the stored pair");
+        assert_eq!(
+            matches!(answer, PlacePairAnswer::RuledOut),
+            ruled_out,
+            "rerank-3-lite {lite}, rerank-2.5 {instructed}: {answer:?}"
+        );
+        assert_eq!(answer.people_score().is_none(), ruled_out);
+    }
+}
+
+/// What:
 ///     Checks a fully scored pair returns the rule result,
 ///     its logistic score and both best statements.
 /// Why:

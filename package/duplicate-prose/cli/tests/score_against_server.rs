@@ -2686,7 +2686,7 @@ fn each_step_cutoff_keeps_or_drops_a_pair_at_the_boundary() {
         "score",
     )
     .expect("the pair under the step 4 cut-off is read without error");
-    assert!(matches!(cd_answer, PlacePairAnswer::Missing));
+    assert!(matches!(cd_answer, PlacePairAnswer::RuledOut));
 }
 
 /// What:

@@ -39,6 +39,8 @@ use crate::embeddings::hash_of_text;
 /// import { placeRuleResult, peopleScoreFromResult, type PlaceRuleInput } from './placeRule.ts';
 /// ```
 use crate::place_rule::{
+    PLACE_RULE_FIRST_PASS_LITE_AT_LEAST,
+    PLACE_RULE_SECOND_PASS_AT_LEAST,
     PlaceRuleInput,
     people_score_from_result,
     place_rule_result,
@@ -173,16 +175,20 @@ pub struct PlacePairEvaluation {
 /// What:
 ///     The answer about one pair of places from its stored scores.
 /// Why:
-///     Callers must tell a pair whose scores are not all stored apart from equal texts and scored pairs.
+///     Callers must tell a pair whose scores are not all stored apart from a pair that is ruled out,
+///     from equal texts and from scored pairs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type PlacePairAnswer = { kind: 'missing' } | { kind: 'equal' } | { kind: 'scored'; evaluation: PlacePairEvaluation };
+/// type PlacePairAnswer = { kind: 'missing' } | { kind: 'ruledOut' } | { kind: 'equal' } | { kind: 'scored'; evaluation: PlacePairEvaluation };
 /// ```
 #[derive(Clone, Debug)]
 pub enum PlacePairAnswer {
     /// At least one required stored score is absent.
     Missing,
+    /// Both directions of a model stand under its cut-off,
+    /// so the pair is no repeat and nothing more is asked about it.
+    RuledOut,
     /// Both places have the same text and count as equal.
     EqualText,
     /// Every required score is stored and the rule produced this evaluation.
@@ -201,7 +207,7 @@ pub enum PlacePairAnswer {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function peopleScore(answer: PlacePairAnswer): number | undefined {
-///   if (answer.kind === 'missing') return undefined;
+///   if (answer.kind === 'missing' || answer.kind === 'ruledOut') return undefined;
 ///   if (answer.kind === 'equal') return 1;
 ///   return answer.evaluation.score;
 /// }
@@ -209,7 +215,7 @@ pub enum PlacePairAnswer {
 impl PlacePairAnswer {
     /// What:
     ///     Returns the number between 0 and 1 people see,
-    ///     or `None` when a score is missing.
+    ///     or `None` when a score is missing or the pair is ruled out.
     /// Why:
     ///     A caller can display or compare a score without matching the answer variant.
     ///
@@ -221,6 +227,11 @@ impl PlacePairAnswer {
         match self {
             PlacePairAnswer::Missing => {
                 // `None` says no score exists yet for this pair.
+                return None;
+            }
+            PlacePairAnswer::RuledOut => {
+                // The rule was never fitted on pairs under a cut-off,
+                // so such a pair has no score.
                 return None;
             }
             PlacePairAnswer::EqualText => {
@@ -359,10 +370,18 @@ pub(crate) fn evaluate_place_pair(
         // A missing `once` direction means the pair has not passed step 3 yet.
         return Ok(PlacePairAnswer::Missing);
     };
+    // Another pair with the same text can have stored the later scores of this one,
+    // so the cut-offs are checked here too.
+    if lite_a.max(lite_b) < PLACE_RULE_FIRST_PASS_LITE_AT_LEAST {
+        return Ok(PlacePairAnswer::RuledOut);
+    }
     let (Some(second_a), Some(second_b)) = (second_forward, second_backward) else {
         // A missing second-model direction means the pair has not passed step 4 yet.
         return Ok(PlacePairAnswer::Missing);
     };
+    if second_a.max(second_b) < PLACE_RULE_SECOND_PASS_AT_LEAST {
+        return Ok(PlacePairAnswer::RuledOut);
+    }
     let first_statements: Vec<Statement> = statements_of_place(first_text);
     let second_statements: Vec<Statement> = statements_of_place(second_text);
     let first_words: usize = first_text.split_whitespace().count();
