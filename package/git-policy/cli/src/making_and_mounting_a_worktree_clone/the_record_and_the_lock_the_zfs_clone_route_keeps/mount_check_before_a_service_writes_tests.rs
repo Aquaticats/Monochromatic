@@ -50,19 +50,20 @@ fn a_slot_at(
 /// An ordinary worktree path and a non-filled slot stay writable.
 #[test]
 fn an_ordinary_path_and_an_unfilled_record_stay_writable() {
-    let root: PathBuf = fixture("service-write-standing-ordinary");
-    let ordinary: PathBuf = root.join("src");
+    let ordinary_root: PathBuf = fixture("service-write-standing-ordinary");
+    let ordinary: PathBuf = ordinary_root.join("src");
     assert_eq!(
         standing_before_a_service_write(ordinary.as_path()),
         WorktreeWriteStanding::Writable
     );
-    remove(root.as_path());
-    let (root, _common, slot) = a_slot_at("service-write-standing-registered", Phase::Registered);
+    remove(ordinary_root.as_path());
+    let (registered_root, _common, slot) =
+        a_slot_at("service-write-standing-registered", Phase::Registered);
     assert_eq!(
         standing_before_a_service_write(slot.as_path()),
         WorktreeWriteStanding::Writable
     );
-    remove(root.as_path());
+    remove(registered_root.as_path());
 }
 
 /// A filled record whose clone is not mounted at its slot leaves the work pending with one line.
