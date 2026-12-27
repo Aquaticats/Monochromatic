@@ -251,6 +251,23 @@ await describe({
       },
     },),
     it({
+      name: 'keeps the helper window borderless, off-screen and closed after a picture, and runs without AppKit when no session is signed in',
+      fn: async () => {
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).not.toContain('styleMask: [.titled',);
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).toContain('PictureWindow',);
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).toContain('styleMask: [.borderless]',);
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).toContain('canBecomeKey',);
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).toContain('ignoresMouseEvents = true',);
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).toContain('isReleasedWhenClosed = false',);
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).toContain('screenFrame.width + 4096',);
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).toContain('orderOut(nil)',);
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).toContain('CGSessionCopyCurrentDictionary()',);
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).toContain('MVM_MACOS_HELPER_NO_SESSION',);
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).toContain('if sessionPresent {',);
+        expect(MACOS_GUEST_HELPER_SWIFT_SOURCE,).toContain('NOSESSION',);
+      },
+    },),
+    it({
       name: 'creates a macOS machine from the base without writing the base, then lists, runs, copies both ways and destroys it',
       fn: async () => {
         const world = await makeWorld();
@@ -509,6 +526,33 @@ await describe({
           expect(String(silent,),).toContain('did not answer a picture request within 300 ms',);
           expect(await pathStands(out,),).toBe(false,);
           await utmBackend.destroy({ by: 'name', word: 'mac-silent', },);
+        },);
+      },
+    },),
+    it({
+      name: 'refuses a macOS picture with one sentence when nobody is signed in at the Mac',
+      fn: async () => {
+        const world = await makeWorld();
+        await withWorld(world, async () => {
+          await utmBackend.create({
+            host: world.alias,
+            image: 'macos',
+            memoryGiB: 2,
+            name: 'mac-nosession',
+            vcpus: 2,
+          },);
+          await writeFile(join(world.state, 'mac-screenshot-mode',), 'nosession\n',);
+          const out = join(world.state, 'mac-nosession.png',);
+          let refused: unknown;
+          try {
+            await utmScreenshot({ file: out, name: 'mac-nosession', },);
+          }
+          catch (error: unknown) {
+            refused = error;
+          }
+          expect(String(refused,),).toBe('Error: no one is signed in at the Mac\'s screen, so a macOS machine cannot be pictured there until someone is signed in',);
+          expect(await pathStands(out,),).toBe(false,);
+          await utmBackend.destroy({ by: 'name', word: 'mac-nosession', },);
         },);
       },
     },),

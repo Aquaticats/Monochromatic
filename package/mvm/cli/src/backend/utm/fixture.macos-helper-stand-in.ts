@@ -115,6 +115,16 @@ async function answerScreenshotRequest(folder: string,): Promise<void> {
   const mode = await screenshotMode();
   if (mode === 'silent')
     return;
+  if (mode === 'nosession') {
+    await writeFile(
+      join(
+        folder,
+        'screenshot.failed',
+      ),
+      'NOSESSION\nno one is signed in at the Mac\'s screen, so a macOS machine cannot be pictured there until someone is signed in\n',
+    );
+    return;
+  }
   if (mode === 'failed') {
     await writeFile(
       join(

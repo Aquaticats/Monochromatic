@@ -572,8 +572,12 @@ UTM takes commands over SSH
   That is also the way to a picture of a macOS screen,
   which does not exist without a window.
 - **Picture of the screen:**
-  a macOS machine's helper captures its own `VZVirtualMachineView` window into a PNG without any host screen recording permission;
-  a Linux machine's bundle carries one display device and its guest reads `/dev/fb0` into a PNG over SSH,
+  a macOS machine's helper opens an off-screen borderless `VZVirtualMachineView` window only when a picture is asked for,
+  captures that view into a PNG without any host screen recording permission and closes the window afterwards;
+  with no console session signed in it runs without any AppKit window and refuses the picture in one sentence naming that nobody is signed in;
+  a Linux machine's bundle gets one display device only when the create asks for `--screen on` (UTM opens an on-screen window for such a machine,
+  and neither the bundle nor `utmctl start --hide` kept it closed),
+  and its guest reads `/dev/fb0` into a PNG over SSH,
   while a machine without a framebuffer is refused in one clear sentence naming its serial console (`mvm exec`) instead of writing an empty picture;
   a Windows for Arm machine's screen comes from QEMU's monitor socket.
 - **Linux:**

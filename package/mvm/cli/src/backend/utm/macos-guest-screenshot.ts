@@ -174,8 +174,14 @@ if [ -f ${posixQuote(done,)} ] && [ -s ${posixQuote(png,)} ]; then
   printf 'PICTURE\\n'
   base64 < ${posixQuote(png,)} | tr -d '\\n\\r'
 elif [ -f ${posixQuote(failed,)} ]; then
-  printf 'FAILED\\n'
-  head -c ${String(REPLY_EXCERPT_CHARS,)} ${posixQuote(failed,)} 2>/dev/null
+  first="$(head -n 1 ${posixQuote(failed,)} 2>/dev/null)"
+  if [ "$first" = "NOSESSION" ]; then
+    printf 'NOSESSION\\n'
+    tail -n +2 ${posixQuote(failed,)} 2>/dev/null | head -c ${String(REPLY_EXCERPT_CHARS,)}
+  else
+    printf 'FAILED\\n'
+    head -c ${String(REPLY_EXCERPT_CHARS,)} ${posixQuote(failed,)} 2>/dev/null
+  fi
 elif [ -f ${posixQuote(done,)} ]; then
   printf 'NOFILE\\n'
 else
@@ -221,6 +227,11 @@ rm -f -- ${posixQuote(request,)} ${posixQuote(done,)} ${posixQuote(failed,)} ${p
       .trim();
   if (kind === 'PICTURE')
     return rest;
+  if (kind === 'NOSESSION') {
+    throw new Error((rest === '')
+      ? 'no one is signed in at the Mac\'s screen, so a macOS machine cannot be pictured there until someone is signed in'
+      : rest,);
+  }
   if (kind === 'FAILED') {
     throw new Error(`the macOS helper of machine ${name} (UTM ${identifier}) on host ${alias} could not capture its screen: ${(rest === '') ? 'it wrote no reason' : rest}`,);
   }

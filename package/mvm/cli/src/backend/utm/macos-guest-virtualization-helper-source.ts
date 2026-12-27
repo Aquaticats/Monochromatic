@@ -12,14 +12,18 @@
 /**
  Swift source of the macOS guest helper: `reid` rewrites a copied bundle with a
  fresh UTM UUID, name, hardware address and macOS machine identifier, and `run`
- starts the bundle in a window, answers a screenshot request by capturing its
- own virtual machine view to a PNG without host screen recording permission,
- requests a stop on SIGTERM, and forces the stop after thirty seconds without a
- stop.
+ starts the bundle without any visible window, creates an off-screen borderless
+ picture window only when a screenshot is requested and closes it afterwards,
+ answers a screenshot request by capturing its own virtual machine view to a
+ PNG without host screen recording permission, runs without AppKit when no
+ console session is signed in (MVM_MACOS_HELPER_NO_SESSION=1 plays that for
+ tests), requests a stop on SIGTERM, and forces the stop after thirty seconds
+ without a stop.
 
  It is built and signed ad hoc with the virtualization entitlement on the Mac.
  */
 export const MACOS_GUEST_HELPER_SWIFT_SOURCE = `import AppKit
+import CoreGraphics
 import Foundation
 import Virtualization
 
@@ -38,6 +42,22 @@ func readConfig(_ bundle: URL) throws -> [String: Any] {
 func writeConfig(_ bundle: URL, _ plist: [String: Any]) throws {
     let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
     try data.write(to: bundle.appendingPathComponent("config.plist"))
+}
+
+func hasConsoleSession() -> Bool {
+    if ProcessInfo.processInfo.environment["MVM_MACOS_HELPER_NO_SESSION"] == "1" {
+        return false
+    }
+    guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+    if let onConsole = session["kCGSSessionOnConsoleKey"] as? Bool {
+        return onConsole
+    }
+    return true
+}
+
+final class PictureWindow: NSWindow {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
 }
 
 func pngData(from image: CGImage) -> Data? {
@@ -146,45 +166,82 @@ func runBundle(bundle: URL, deadlineEpoch: Double?) {
     do {
         let config = try configurationForBundle(bundle)
         let vm = VZVirtualMachine(configuration: config)
-        let app = NSApplication.shared
-        app.setActivationPolicy(.accessory)
-        let window = NSWindow(
-            contentRect: NSRect(x: 80, y: 80, width: 960, height: 600),
-            styleMask: [.titled, .closable, .miniaturizable],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = "mvm"
-        let view = VZVirtualMachineView(frame: NSRect(x: 0, y: 0, width: 960, height: 600))
-        view.virtualMachine = vm
-        window.contentView = view
-        window.orderFrontRegardless()
         let folder = bundle.deletingLastPathComponent()
+        let sessionPresent = hasConsoleSession()
+        if sessionPresent {
+            let app = NSApplication.shared
+            app.setActivationPolicy(.accessory)
+        }
+        var pictureWindow: NSWindow? = nil
+        var pictureView: VZVirtualMachineView? = nil
         let screenTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { timer in
             let request = folder.appendingPathComponent("screenshot.request")
             if !FileManager.default.fileExists(atPath: request.path) { return }
             try? FileManager.default.removeItem(at: request)
-            var data: Data? = captureCache(view)
-            if data == nil {
-                data = captureLayer(view)
-            }
-            if let data = data {
-                do {
-                    try data.write(to: folder.appendingPathComponent("screen.png"), options: [.atomic])
-                    let summary = String(data.count)
-                    try? summary.write(to: folder.appendingPathComponent("screenshot.done"), atomically: true, encoding: .utf8)
-                    print("SCREENSHOT_SAVED " + summary)
-                } catch {
-                    let message = "writing the picture failed: " + String(describing: error) + "\\n"
-                    try? message.write(to: folder.appendingPathComponent("screenshot.failed"), atomically: true, encoding: .utf8)
-                    print("SCREENSHOT_FAILED " + String(describing: error))
-                }
-            } else {
-                let message = "capturing the virtual machine view failed\\n"
+            if !sessionPresent {
+                let message = "NOSESSION\\nno one is signed in at the Mac's screen, so a macOS machine cannot be pictured there until someone is signed in\\n"
                 try? message.write(to: folder.appendingPathComponent("screenshot.failed"), atomically: true, encoding: .utf8)
-                print("SCREENSHOT_FAILED view")
+                print("SCREENSHOT_NOSESSION")
+                fflush(stdout)
+                return
             }
-            fflush(stdout)
+            if pictureView != nil { return }
+            let screenFrame = NSScreen.main?.frame ?? NSRect(x: 0, y: 0, width: 1920, height: 1200)
+            let window = PictureWindow(
+                contentRect: NSRect(x: -(screenFrame.width + 4096), y: -(screenFrame.height + 4096), width: 960, height: 600),
+                styleMask: [.borderless],
+                backing: .buffered,
+                defer: false
+            )
+            window.title = ""
+            window.isReleasedWhenClosed = false
+            window.hasShadow = false
+            window.ignoresMouseEvents = true
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            window.isExcludedFromWindowsMenu = true
+            window.collectionBehavior = [.ignoresCycle, .stationary]
+            window.isMovable = false
+            let view = VZVirtualMachineView(frame: NSRect(x: 0, y: 0, width: 960, height: 600))
+            view.virtualMachine = vm
+            view.automaticallyReconfiguresDisplay = false
+            window.contentView = view
+            window.orderFrontRegardless()
+            pictureWindow = window
+            pictureView = view
+            let captureTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { _ in
+                let view = pictureView
+                var data: Data? = nil
+                if let view = view {
+                    data = captureCache(view)
+                    if data == nil {
+                        data = captureLayer(view)
+                    }
+                }
+                if let data = data {
+                    do {
+                        try data.write(to: folder.appendingPathComponent("screen.png"), options: [.atomic])
+                        let summary = String(data.count)
+                        try? summary.write(to: folder.appendingPathComponent("screenshot.done"), atomically: true, encoding: .utf8)
+                        print("SCREENSHOT_SAVED " + summary)
+                    } catch {
+                        let message = "writing the picture failed: " + String(describing: error) + "\\n"
+                        try? message.write(to: folder.appendingPathComponent("screenshot.failed"), atomically: true, encoding: .utf8)
+                        print("SCREENSHOT_FAILED " + String(describing: error))
+                    }
+                } else {
+                    let message = "capturing the virtual machine view failed\\n"
+                    try? message.write(to: folder.appendingPathComponent("screenshot.failed"), atomically: true, encoding: .utf8)
+                    print("SCREENSHOT_FAILED view")
+                }
+                pictureWindow?.orderOut(nil)
+                pictureWindow?.contentView = nil
+                pictureWindow?.close()
+                pictureWindow = nil
+                pictureView = nil
+                fflush(stdout)
+            }
+            RunLoop.main.add(captureTimer, forMode: .common)
         }
         RunLoop.main.add(screenTimer, forMode: .common)
         var stopping = false

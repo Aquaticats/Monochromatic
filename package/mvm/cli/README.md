@@ -394,12 +394,17 @@ Every machine gets a keypair of its own under `~/.local/share/mvm/utm/keys/<uuid
 `destroy --all`,
 `leftovers` and `--delete-after` work for it.
 
+`create --screen on` gives a Linux machine's bundle one display device;
+without it the bundle has none,
+as Linux guests get no screen by default.
 `mvm --backend utm screenshot <name> <file>` gives a PNG of a Linux machine's screen:
-the machine's bundle carries one display device,
 its guest turns `/dev/fb0` into a PNG over SSH (32-bit BGRA,
 24-bit BGR or 16-bit RGB565 framebuffer),
 and mvm checks the PNG's signature and end chunk and writes it locally.
-A Linux machine whose guest has no framebuffer is refused with one sentence naming the serial console (`mvm exec <name> -- <command>`) instead of writing an empty picture.
+A Linux machine without a display device or guest framebuffer is refused with one sentence naming the serial console (`mvm exec <name> -- <command>`) instead of writing an empty picture.
+UTM opens an on-screen window for a Linux machine with a display when it starts it;
+no setting of the bundle or of `utmctl start` kept that window closed,
+so the display is only added when the create asks for `--screen on`.
 
 `mvm --backend utm --host <alias> run-commit -- <command>` runs one command line
 in a checkout of the worktree's pushed commit on a fresh Linux machine made for that run,
@@ -453,9 +458,13 @@ and `VZVirtualMachineConfiguration` offers a virtio socket device (`VZVirtioSock
 which no helper does in macOS,
 so with the network device removed nothing here runs a command or copies a file inside it yet.
 `mvm --backend utm screenshot <name> <file>` gives a PNG of a macOS machine's screen:
-its helper keeps the machine in a window of its own and captures that window's `VZVirtualMachineView` (`cacheDisplay`) when mvm leaves `screenshot.request` in the attempt folder,
-so no host Screen Recording permission or dialog is needed;
+its helper opens an off-screen borderless `VZVirtualMachineView` window only when mvm leaves `screenshot.request` in the attempt folder,
+captures that view (`cacheDisplay`) and closes the window afterwards,
+so no host Screen Recording permission or dialog is needed and no window of the helper appears inside the screen;
 mvm checks the PNG's signature and end chunk and removes the request files from the Mac afterwards.
+When no console session is signed in (`CGSessionCopyCurrentDictionary` has no console session),
+the helper runs without any AppKit window and the picture is refused with one sentence saying nobody is signed in there;
+`MVM_MACOS_HELPER_NO_SESSION=1` makes the helper play that state for tests.
 A helper that is not running,
 does not answer in time,
 reports a capture failure,
