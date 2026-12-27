@@ -5,20 +5,20 @@ use symphonia::core::meta::ContentAdvisory;
 /// Import the standard tag type that this module classifies.
 use symphonia::core::meta::StandardTag;
 
-/// Import the recording tag table.
-use crate::standard_tags_recording::standard_tag_in_recording;
-/// Import the file tag table.
-use crate::standard_tags_file::standard_tag_in_file;
-/// Import the people tag table.
-use crate::standard_tags_people::standard_tag_in_people;
-/// Import the release tag table.
-use crate::standard_tags_release::standard_tag_in_release;
-/// Import the levels tag table.
-use crate::standard_tags_levels::standard_tag_in_writtenlevels;
 /// Import the comments tag table.
 use crate::standard_tags_comments::standard_tag_in_comments;
+/// Import the file tag table.
+use crate::standard_tags_file::standard_tag_in_file;
+/// Import the levels tag table.
+use crate::standard_tags_levels::standard_tag_in_writtenlevels;
 /// Import the links tag table.
 use crate::standard_tags_links::standard_tag_in_links;
+/// Import the people tag table.
+use crate::standard_tags_people::standard_tag_in_people;
+/// Import the recording tag table.
+use crate::standard_tags_recording::standard_tag_in_recording;
+/// Import the release tag table.
+use crate::standard_tags_release::standard_tag_in_release;
 
 /// Which part of the D188 list a tag belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,9 +60,9 @@ pub(crate) enum Part {
     /// A movement total in a movement pair.
     MovementTotal,
     /// A part number in a part pair.
-    PartNumber,
+    PieceNumber,
     /// A part total in a part pair.
-    PartTotal,
+    PieceTotal,
     /// A volume number in a volume pair.
     VolumeNumber,
     /// A volume total in a volume pair.

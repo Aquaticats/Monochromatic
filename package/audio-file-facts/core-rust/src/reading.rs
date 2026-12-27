@@ -4,32 +4,6 @@
 //! pictures and chapters,
 //! never its sound.
 
-/// Import the codec parameters enum.
-use symphonia::core::codecs::CodecParameters;
-/// Import the limit type for metadata caps.
-use symphonia::core::common::Limit;
-/// Import the attachment type for image attachments.
-use symphonia::core::formats::Attachment;
-/// Import the format options type.
-use symphonia::core::formats::FormatOptions;
-/// Import the format reader trait.
-use symphonia::core::formats::FormatReader;
-/// Import the audio track type check.
-use symphonia::core::formats::TrackType;
-/// Import the format probe hint.
-use symphonia::core::formats::probe::Hint;
-/// Import the media source trait.
-use symphonia::core::io::MediaSource;
-/// Import the buffered media source stream.
-use symphonia::core::io::MediaSourceStream;
-/// Import the metadata options type carrying the memory caps.
-use symphonia::core::meta::MetadataOptions;
-/// Import the duration type for header lengths.
-use symphonia::core::units::Duration;
-/// Import the time base type for header lengths.
-use symphonia::core::units::TimeBase;
-/// Import the public facts type built by this module.
-use crate::public_types::AudioFileFacts;
 /// Import the chapter collector.
 use crate::chapter_facts::collect_chapters;
 /// Import the ordering finalizer.
@@ -40,6 +14,8 @@ use crate::picture_facts::{
     collect_pictures,
     media_type_name,
 };
+/// Import the public facts type built by this module.
+use crate::public_types::AudioFileFacts;
 /// Import the tag record type and collector.
 use crate::tags::{
     TagRecord,
@@ -55,6 +31,28 @@ use crate::words::{
     codec_display_name,
     format_display_name,
 };
+/// Import the codec parameters enum.
+use symphonia::core::codecs::CodecParameters;
+/// Import the limit type for metadata caps.
+use symphonia::core::common::Limit;
+/// Import the attachment type for image attachments.
+use symphonia::core::formats::Attachment;
+/// Import the format options type.
+use symphonia::core::formats::FormatOptions;
+/// Import the audio track type check.
+use symphonia::core::formats::TrackType;
+/// Import the format probe hint.
+use symphonia::core::formats::probe::Hint;
+/// Import the media source trait.
+use symphonia::core::io::MediaSource;
+/// Import the buffered media source stream.
+use symphonia::core::io::MediaSourceStream;
+/// Import the metadata options type carrying the memory caps.
+use symphonia::core::meta::MetadataOptions;
+/// Import the duration type for header lengths.
+use symphonia::core::units::Duration;
+/// Import the time base type for header lengths.
+use symphonia::core::units::TimeBase;
 
 /// Largest decoded tag the reader keeps:
 /// 256 KiB of text;
@@ -70,7 +68,10 @@ const VISUAL_BYTES_LIMIT: usize = 16 * 1024 * 1024;
 /// what is told about pictures,
 /// and the chapters.
 /// Never decodes sound.
-pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Option<AudioFileFacts> {
+pub fn read_facts(
+    source: Box<dyn MediaSource>,
+    extension: Option<&str>,
+) -> Option<AudioFileFacts> {
     let mut hint: Hint = Hint::new();
     if let Some(ext) = extension {
         hint.with_extension(ext);
@@ -111,9 +112,7 @@ pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Opti
         return codec_bit_depth_kind(params.codec);
     });
     let bits_per_sample = audio_params.and_then(|params| {
-        if bit_kind.is_none() {
-            return None;
-        }
+        bit_kind?;
         return params.bits_per_sample.or(params.bits_per_coded_sample);
     });
     let float_bits = bit_kind.unwrap_or(false);
@@ -132,9 +131,7 @@ pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Opti
         duration_secs = duration_of(track.time_base, track.duration);
         if duration_secs.is_none() {
             duration_secs = match (track.num_frames, sample_rate) {
-                (Some(frames), Some(rate)) if rate != 0 => {
-                    Some(frames as f64 / f64::from(rate))
-                }
+                (Some(frames), Some(rate)) if rate != 0 => Some(frames as f64 / f64::from(rate)),
                 _ => None,
             };
         }
@@ -191,7 +188,10 @@ pub fn read_facts(source: Box<dyn MediaSource>, extension: Option<&str>) -> Opti
 
 /// Adds image attachments as pictures,
 /// without keeping their data.
-fn collect_image_attachments(attachments: &[Attachment], pictures: &mut Vec<PictureFacts>) {
+fn collect_image_attachments(
+    attachments: &[Attachment],
+    pictures: &mut Vec<PictureFacts>,
+) {
     for attachment in attachments {
         let Attachment::File(file) = attachment else {
             continue;
@@ -238,7 +238,10 @@ fn format_from_name(name: &str) -> String {
 }
 
 /// Converts a container time base and duration into seconds when both are present.
-fn duration_of(time_base: Option<TimeBase>, duration: Option<Duration>) -> Option<f64> {
+fn duration_of(
+    time_base: Option<TimeBase>,
+    duration: Option<Duration>,
+) -> Option<f64> {
     let base = time_base?;
     let length = duration?;
     let time = base.calc_duration(length)?;

@@ -27,7 +27,10 @@ pub(crate) struct PictureFacts {
 }
 
 /// Records every picture's text facts and drops its data at once.
-pub(crate) fn collect_pictures(visuals: &[Visual], pictures: &mut Vec<PictureFacts>) {
+pub(crate) fn collect_pictures(
+    visuals: &[Visual],
+    pictures: &mut Vec<PictureFacts>,
+) {
     for visual in visuals {
         let kind = visual
             .usage

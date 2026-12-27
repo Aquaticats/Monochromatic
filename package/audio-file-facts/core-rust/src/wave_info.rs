@@ -3,6 +3,11 @@
 //! keeping only external metadata,
 //! so the package parses the captured header with Symphonia's own RIFF INFO parser.
 
+/// Import the tag record type and collector.
+use crate::tags::{
+    TagRecord,
+    collect_tags,
+};
 /// Import read and seek traits for the media source wrapper.
 use std::io::{
     Read,
@@ -14,22 +19,17 @@ use std::sync::{
     Arc,
     Mutex,
 };
+/// Import the media source trait.
+use symphonia::core::io::MediaSource;
+/// Import the well-known WAV metadata id.
+use symphonia::core::meta::well_known::METADATA_ID_WAVE;
 /// Import the metadata builder and info types.
 use symphonia::core::meta::{
     MetadataBuilder,
     MetadataInfo,
 };
-/// Import the well-known WAV metadata id.
-use symphonia::core::meta::well_known::METADATA_ID_WAVE;
-/// Import the media source trait.
-use symphonia::core::io::MediaSource;
 /// Import Symphonia's RIFF INFO chunk parser.
 use symphonia::default::meta::embedded::riff::parse_riff_info_chunk;
-/// Import the tag record type and collector.
-use crate::tags::{
-    TagRecord,
-    collect_tags,
-};
 
 /// Largest header prefix kept for recovering WAV tags;
 /// 1 MiB covers RIFF INFO headers under the 256 KiB tag cap.
@@ -66,7 +66,11 @@ impl RecordingSource {
     }
 
     /// Copies one read into the capture.
-    fn record(&self, position: u64, bytes: &[u8]) {
+    fn record(
+        &self,
+        position: u64,
+        bytes: &[u8],
+    ) {
         let start = match usize::try_from(position) {
             Ok(value) if value < CAPTURED_HEADER_BYTES => value,
             _ => return,
@@ -85,7 +89,10 @@ impl RecordingSource {
 /// Reading through the wrapped source.
 impl Read for RecordingSource {
     /// Reads bytes and records them before returning them.
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+    fn read(
+        &mut self,
+        buf: &mut [u8],
+    ) -> std::io::Result<usize> {
         let count = self.inner.read(buf)?;
         self.record(self.position, &buf[..count]);
         self.position += count as u64;
@@ -96,7 +103,10 @@ impl Read for RecordingSource {
 /// Seeking the wrapped source.
 impl Seek for RecordingSource {
     /// Moves the inner source and keeps the recorded position in step.
-    fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
+    fn seek(
+        &mut self,
+        position: SeekFrom,
+    ) -> std::io::Result<u64> {
         let moved = self.inner.seek(position)?;
         self.position = moved;
         return Ok(moved);
@@ -143,10 +153,7 @@ pub(crate) fn collect_captured_wave_info(
         if body_end > bytes.len() {
             return;
         }
-        if chunk_id == b"LIST"
-            && length >= 4
-            && &bytes[body_start..body_start + 4] == b"INFO"
-        {
+        if chunk_id == b"LIST" && length >= 4 && &bytes[body_start..body_start + 4] == b"INFO" {
             parse_wave_info_body(&bytes[body_start + 4..body_end], records);
             return;
         }
@@ -155,7 +162,10 @@ pub(crate) fn collect_captured_wave_info(
 }
 
 /// Parses one INFO list body into tag records.
-fn parse_wave_info_body(body: &[u8], records: &mut Vec<TagRecord>) {
+fn parse_wave_info_body(
+    body: &[u8],
+    records: &mut Vec<TagRecord>,
+) {
     let mut builder = MetadataBuilder::new(WAVE_INFO);
     let mut offset = 0;
     while offset + 8 <= body.len() {
