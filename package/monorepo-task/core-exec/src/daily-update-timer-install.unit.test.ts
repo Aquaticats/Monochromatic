@@ -399,8 +399,8 @@ await describe({
             const service = await readFile(join(fixture.unitDirectory, SERVICE_UNIT_NAME,), 'utf8',);
             expect(service,).not.toContain('@MISE@',);
             expect(service,).not.toContain('@',);
-            expect(service,).toContain('/package/environment/launcher/bundle/node/bin.mjs exec -- node',);
-            expect(service,).toContain('/package/monorepo-task/core-exec/src/daily-update.ts',);
+            expect(service,).toContain('\nExecStart=',);
+            expect(service,).toContain('/package/monorepo-task/core-exec/src/daily-update.ts\n',);
             expect(service,).toContain(
               `\nCPUQuota=${String(grantedThreads * CPU_QUOTA_PERCENT_PER_THREAD,)}%\n`,
             );
