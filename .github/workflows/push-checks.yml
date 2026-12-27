@@ -2457,6 +2457,8 @@ jobs:
           CHECKS_RUN: ${{ needs.plan.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+# In a bounded whole-tree run this job shares slot 7 with the Windows firewall tests job, so the two run one after the
+# other and the run still holds at most twelve GitHub machines.
   windows-crate-tests:
     concurrency:
       group: ${{ ((needs.plan.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'windows-crate-tests') }}
