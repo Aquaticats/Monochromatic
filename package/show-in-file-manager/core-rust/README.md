@@ -87,8 +87,7 @@ any other status or a missing `open` is `ShowError::CouldNotStart`.
 
 ## Windows
 
-Windows starts `explorer.exe` with one raw `/select,"<path>"` argument
-through `Command::raw_arg`,
+Windows starts `explorer.exe` with one raw `/select,"<path>"` argument through `Command::raw_arg`,
 so the double quotes sit around the path alone and every name stays one argument:
 spaces,
 commas,

@@ -2,10 +2,14 @@
 //! Explorer opens the folder with the file selected through one raw `/select,` argument,
 //! and opens the folder alone when the file is gone.
 
+/// Imports the raw argument method that passes text to Explorer unchanged.
 use std::os::windows::process::CommandExt;
+/// Imports the borrowed path type.
 use std::path::Path;
+/// Imports the command builder.
 use std::process::Command;
 
+/// Imports the outcome and failure types.
 use crate::{
     Answer,
     ShowError,
