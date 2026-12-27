@@ -90,18 +90,20 @@ and if the driver still refuses the exclusive rename,
 makes an empty file under the old name,
 which fails when the name is taken,
 and renames the trashed file over that empty file of its own.
-On macOS 15.8.5 a FAT volume answers `NotFound` when `NSFileManager` put the file in the trash under the decomposed
-name and the old path is the precomposed one (or the reverse),
-and the plain rename with those raw forms answers `NotFound` too.
-Rewriting both names through `NSString`'s `fileSystemRepresentation` gives the same decomposed bytes and the
-rename still answers `NotFound` in the package test
+On macOS 15.8.5 a FAT volume gives every name decomposed from `read_dir`,
+reading works with that name,
+and both `NSFileManager`'s trash call and `rename(2)` answer "no such file" for it;
+`mv` in a shell fails the same way
 ([why](../../../doc/troubleshooting/macos-fat-trash-put-back-rename-answers-not-found.md)).
-The test `system::tests::fat_there_and_back` therefore fails on that volume;
-the way back is a rename only and still open.
+The package makes the call with the path as it came,
+and only when the answer is "no such file" while `symlink_metadata` says the file is there,
+it makes the same call once more with the composed Unicode form
+(`NSString precomposedStringWithCanonicalMapping`).
+The same retry is used for the trash call and for the way back with both paths composed;
+no other volume reaches it because its first call succeeds,
+a file that is really gone also fails `symlink_metadata` and stays an error,
+and nothing is copied or checked about the volume kind.
 The old folder is made again when it is gone.
-On that FAT volume `read_dir` gives the decomposed name even for a file written with the composed name,
-and the player takes its paths from `read_dir`,
-so a person using the player did not meet this always-failing case.
 
 Should macOS move a file and not say where to,
 the move still counts:

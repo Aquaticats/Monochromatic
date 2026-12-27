@@ -1,143 +1,82 @@
-# macOS 15.8.5 cannot rename a trashed file back on a FAT volume when the names differ in Unicode form
+# macOS 15.8.5 FAT volumes answer "no such file" for a decomposed path from read_dir
 
 ## Symptom
 
 On a FAT volume made with `hdiutil create -fs MS-DOS`,
-`NSFileManager`'s `trashItemAtURL:resultingItemURL:error:` moves a file named `Track ü.flac` into `.Trashes/501`
-under the decomposed name `Track u\u0308.flac`.
+`read_dir` gives every song name decomposed:
+for `Track ü.flac` it returns `Track u\u{308}.flac` (bytes `54 72 61 63 6b 20 75 cc 88 ...`).
+Reading the song through that path works,
+but on macOS 15.8.5 (build 24H350,
+Namespace `nscloud-macos-sequoia-arm64-6x14`):
 
-The file is in the trash and `lstat` on that path succeeds,
-but putting it back with the raw path bytes fails:
+- `NSFileManager`'s `trashItemAtURL:resultingItemURL:error:` answers
+  `NSCocoaErrorDomain 4: The file “Track ü.flac” doesn’t exist.`;
+- `mv` in a shell on the same path fails with
+  `mv: rename /Volumes/T2206AA/music/Track u\u{308}.flac to /Volumes/T2206AA/music/moved-by-mv.flac: No such file or directory`;
+- `renamex_np(..., RENAME_EXCL)` and plain `rename(2)` answer `ENOENT` (`NotFound`).
 
-- `renamex_np(..., RENAME_EXCL)` answers `-1`,
-  `errno 2` (`ENOENT`,
-  Rust `ErrorKind::NotFound`);
-- the plain `rename(2)` with the same raw pair answers the same `-1`,
-  `errno 2`;
-- the file stays in `.Trashes/501` and the old folder exists.
-
-It was first seen on the Namespace `nscloud-macos-sequoia-arm64-6x14` machine in workflow run `52041179051` (2026-12-27),
-reproduced with diagnostics in runs `52047068982` and `52052803193`,
-and confirmed again in run `52053322806`.
+The same name written in composed form `Track ü.flac` (bytes `c3 bc`) moves to the trash and back.
 
 ## Root cause
 
 The FAT driver is the macOS FSKit FAT module (`msdos`,
 `fskit`).
 Its source was not read;
-this is observed behavior,
-not a source trace.
-
-The program on `nscloud-macos-sequoia-arm64-6x14` printed:
-
-```text
-ProductVersion: 15.8.5
-BuildVersion: 24H350
-landed path: .../.Trashes/501/Track u\u0308.flac [ ... 0075 0308 ... ]
-input name:  Track ü.flac [ ... 00FC ... ]
-PROBE rename_keeping_others err kind=NotFound raw=Some(2)
-  place="/Volumes/T2207FAT/.Trashes/501/Track u\u{308}.flac"
-  original="/Volumes/T2207FAT/music/Track ü.flac"
-PROBE claim create ok to="/Volumes/T2207FAT/music/Track ü.flac"
-PROBE claim rename err kind=NotFound raw=Some(2)
-  from="/Volumes/T2207FAT/.Trashes/501/Track u\u{308}.flac"
-  to="/Volumes/T2207FAT/music/Track ü.flac"
-```
-
-The probe was run in workflow run `52046637543` and the diagnostic test in run `52047068982`.
-Things that were ruled out in that workflow:
-
-- the folder being removed and made again right before the rename;
-- a plain ASCII name (`Plain.flac`);
-- a rename across folders on the FAT volume;
-- the `.Trashes` folder as the source;
-- the same call one second later;
-- copying the trashed file's bytes and removing it after.
-
-All those succeeded when source and destination names had the same Unicode form,
-and in a direct C probe whose `NSString fileSystemRepresentation` normalized both sides.
-Rust passes the source path from the trash as `u` plus `U+0308` and the old path as `U+00FC`,
-and the FAT driver answers `NotFound` for the rename with that raw pair.
-None of the other macOS tests adopted for the player failed this way:
-APFS,
-HFS+ and exFAT put back the same file.
-
-The FAT driver's `read_dir` returns the decomposed form `Track u\u{308}.flac` even for a file written under the
-composed name `Track ü.flac` (printed in run `52053322806`,
-bytes `54 72 61 63 6b 20 75 cc 88 ...`).
-The player takes its paths from `read_dir`,
-so a person playing songs from the player met the decomposed form everywhere and did not trigger this
-composed-to-decomposed mismatch;
-it showed in tests and callers that keep a composed path.
+this is observed behavior.
+It stores and lists names decomposed,
+but path operations that look up a name by the raw decomposed bytes answer "no such file";
+looking up or creating the same name in composed form works.
+`NSString fileSystemRepresentation` decomposes names,
+so it gives the same failing bytes;
+`NSString precomposedStringWithCanonicalMapping` composes them.
 
 ## Verification
 
-Version under test:
-macOS 15.8.5,
-Build 24H350,
-Namespace `nscloud-macos-sequoia-arm64-6x14`.
-The probe workflow was on branch `probe/fat-trash-normalized-2026-12-27` (removed after the probe).
-Its Objective-C program creates a 40m `MS-DOS` image with `hdiutil`,
-calls
-`trashItemAtURL:resultingItemURL:error:`,
-prints the UTF-16 code units of the input and landed names,
-then tries `renamex_np` with `RENAME_EXCL`,
-`create(O_EXCL)`,
-and plain `rename`.
+Probe run `52056370823` tested the path from `read_dir` in `music`:
+`move_to_trash` answered `Other("NSCocoaErrorDomain 4: The file “Track ü.flac” doesn’t exist.")`
+for the decomposed path in all four cases,
+plain `mv` failed with status `1` and the message shown in "Symptom",
+and the composed path moved to `.Trashes/501/Track u\u{308}.flac`.
+`read_to_string` on the decomposed path returned `first`.
 
-The failing catalog:
+Probe run `52057537470` tested fresh FAT volumes for all four cases
+(a:
+at once;
+b:
+another file took the name,
+put back was `NameTaken`,
+the other file was removed;
+c:
+the folder was removed and made again;
+d:
+both)
+in three scenarios:
+`Track ü.flac` in `music`,
+`Track ü.flac` in an accented folder `Albüm ü`,
+and `Track ü q\u{308}.flac` where one letter composes and another cannot.
+Every case returned `back=Ok(())`,
+`place_exists=false`,
+the composed track present with `text=Some("first")`,
+and the folder listing held exactly the one entry again.
+Cases b and d returned `Err(NameTaken)` while the other file held the name.
 
-- NFC input name,
-  landed NFD in trash,
-  destination NFC:
-  `renamex_np` `ENOENT` and plain `rename` `ENOENT` for the raw byte paths.
-- `create_new` of the old NFC name succeeds,
-  then renaming the NFD trash path onto it answers `ENOENT`.
-- `NSFileManager::fileSystemRepresentationWithPath` of the NSString leaves the two different forms unchanged.
+## What the package does
 
-The working catalog,
-same volume:
-
-- ASCII name to ASCII name;
-- source and destination both NFD;
-- `lstat`,
-  `open` and reading the trashed NFD path.
-
-The package test runs found that the normalized retry does not work from the trashed `.Trashes/501` source into
-the recreated `music` folder:
-`NSString fileSystemRepresentation` gave the same decomposed bytes `u cc 88` on both sides,
-yet `renamex_np(RENAME_EXCL)`,
-plain `rename` over a freshly claimed empty file,
-and Foundation's
-`moveItemAtURL:toURL:error:` all answered "no such file or directory" (runs `52053322806`,
-`52053691346`,
-`52054130628` and `52054716247`).
-
-The repository test is `system::tests::fat_there_and_back` in
-`package/trash-and-put-back/core-rust/src/mac_tests.rs`.
-It failed without a copy path in runs `52041179051` and `52043806267`,
-and fails with the normalized rename in runs `52052803193` and later probe runs.
-
-## Verified workaround
-
-`package/trash-and-put-back/core-rust/src/mac.rs` now tries the exclusive rename,
-then the same exclusive rename with both paths rewritten through `NSString fileSystemRepresentation`,
-then the claimed empty name and plain rename with the rewritten paths.
-The copy fallback was removed.
-On this volume all three still answer `NotFound`,
-so `fat_there_and_back` fails and the rename-only way back is unfinished.
-
-## What does not work
-
-- Asking `renamex_np` with `RENAME_EXCL` for the raw NFD to NFC pair:
-  `ENOENT`,
-  even with the destination absent.
-- Following with plain `rename` on the raw pair:
-  the same `ENOENT`.
-- Retrying after a second:
-  the same `ENOENT`.
-- Removing and recreating the old folder:
-  the same `ENOENT`.
+`package/trash-and-put-back/core-rust/src/mac.rs` calls Foundation and rename with the path as it came.
+Only when the answer is "no such file" while `symlink_metadata` succeeds,
+it tries once more with the composed paths
+(`NSString precomposedStringWithCanonicalMapping`):
+for `move_to_trash` with the composed song path,
+and for `put_back` with both the place in `.Trashes` and the old path composed.
+No other volume reaches the retry because its first call succeeds,
+a file that is really gone fails `symlink_metadata` and stays an error,
+and nothing is copied and no volume kind is checked.
+The FAT test `system::tests::fat_there_and_back` takes its path from `read_dir`
+and checks the whole way:
+to the trash,
+back,
+a taken name,
+and a folder made again.
 
 ## Upstream filing decision
 
