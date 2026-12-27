@@ -39,6 +39,7 @@ use git_policy_cli_container_tests::remote_prepare_gate_script_words::{
     CHECK_PROGRAM_WORDS,
     RENTED_GATE_CHECK_TASKS,
     RENTED_GATE_CHECKS_LOG,
+    check_path_assignment,
     check_source_name_of,
 };
 use git_policy_cli_container_tests::remote_prepare_gate_scripts::checks_script_of;
@@ -977,10 +978,11 @@ fn check_marks_fixture_script(
             .iter()
             .find(|(task, _)| return line.contains(&format!("'{task}'")))
             .expect("check line names a stand-in task");
-        // `machine_words` is the exact runuser, timeout and task prefix the line carries.
+        // `machine_words` is the exact runuser, path assignment, timeout and task prefix the line carries.
         let machine_words: String = format!(
-            "{} timeout 900 {}",
+            "{} env {} timeout 900 {}",
             ACCOUNT_WORDS.join(" "),
+            check_path_assignment(),
             CHECK_PROGRAM_WORDS
                 .iter()
                 .chain(std::iter::once(task))

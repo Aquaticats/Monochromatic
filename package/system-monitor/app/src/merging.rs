@@ -43,6 +43,28 @@ use crate::drawn_lines::{
 /// import { type KnownLines } from './known_lines.ts';
 /// ```
 use crate::known_lines::KnownLines;
+/// How the names of copies and merged graphs are made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { nextCopy, nextMerged, originalOf } from './names_of_graphs.ts';
+/// ```
+use crate::names_of_graphs::{
+    next_copy,
+    next_merged,
+    original_of,
+};
+/// What:
+///     `HashSet` holds each value once,
+///     like a `Set`.
+/// Why:
+///     The name of a new graph is one that nothing has yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `new Set<string>()`.
+/// ```
+use std::collections::HashSet;
 
 /// What:
 ///     Whether a merged graph starts with its lines on top of each other:
@@ -104,6 +126,8 @@ pub fn merge(
     let first: &Graph = &chosen[0];
     let merged: Graph = Graph {
         id: first.id,
+        // `&mut` lends the set of names, which the new name is added to.
+        name: next_merged(&mut arrangement.names()),
         lines: Vec::new(),
         is_total: false,
         is_stacked: starts_stacked(&chosen, known),
@@ -150,17 +174,21 @@ pub fn pieces_in(
 ///     A merged graph gives back the graphs it was made of as they were.
 ///     Single lines are never larger than a new graph,
 ///     because eight graphs of the size of the page would bury everything else.
-///     The answer is the names of all pieces.
+///     The lines of an original are called by their own names,
+///     and those of a copy are copies of them.
+///     The answer is the numbers of all pieces.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const takeApart = ({ arrangement, ids }: Args): number[] => ...;
+/// const takeApart = ({ arrangement, ids, known }: Args): number[] => ...;
 /// ```
 pub fn take_apart(
     arrangement: &mut Arrangement,
     ids: &[i32],
+    known: &KnownLines,
 ) -> Vec<i32> {
-    let mut names: Vec<i32> = Vec::new();
+    let mut numbers: Vec<i32> = Vec::new();
+    let mut used: HashSet<String> = arrangement.names();
     // `take` leaves an empty list behind, so the old graphs can be moved into the new one.
     for graph in std::mem::take(&mut arrangement.graphs) {
         let is_single: bool = graph.merged.is_empty() && graph.lines.len() < 2;
@@ -170,8 +198,14 @@ pub fn take_apart(
         }
         let mut pieces: Vec<Graph> = Vec::new();
         if graph.merged.is_empty() {
+            let is_an_original: bool = original_of(&graph.name, known) == graph.name;
             for key in &graph.lines {
+                let mut name: String = key.clone();
+                if !is_an_original {
+                    name = next_copy(key, &mut used);
+                }
                 pieces.push(Graph {
+                    name,
                     lines: vec![key.clone()],
                     is_total: false,
                     is_stacked: false,
@@ -185,7 +219,7 @@ pub fn take_apart(
         }
         for piece in pieces {
             let id: i32 = arrangement.new_id();
-            names.push(id);
+            numbers.push(id);
             arrangement.graphs.push(Graph {
                 id,
                 is_hidden: false,
@@ -193,7 +227,7 @@ pub fn take_apart(
             });
         }
     }
-    return names;
+    return numbers;
 }
 
 /// The controls of this file,

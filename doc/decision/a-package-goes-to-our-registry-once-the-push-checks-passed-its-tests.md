@@ -9,7 +9,13 @@ Built on 2026-12-25
 not reviewed by the owner):
 `.github/workflows/push-checks.yml` starts `.github/workflows/pnpr-publish.yml`,
 as [the registry package's README](../../package/config/pnpr/README.md) describes.
-The time from a push to the registry is not measured yet.
+The first run (run 51748270337) ended 89 minutes after the push:
+65 of them were the push checks,
+which tested nearly every package,
+and 12 a wait for a machine.
+It sent out 105 versions and held 4 for red tests of theirs or of what they need.
+On 2026-12-25 at 12:22 it held `mvm/cli` back and with it a package that depends on it,
+and named the reason and the commit (run 51820875334).
 
 ## The question
 

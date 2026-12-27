@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* oxlint-disable eslint/no-await-in-loop -- Each case changes one shared fixture or records into one results list in order, so the cases run one after another. */
 // Controls for the quiet-lifetime and logging regressions, run in a disposable package copy. Each case
+// A red case does not stop the script; each selected case gets one JSON verdict line and changed files are restored.
 // removes one guard, expects its named test to fail with the named text, then restores it and expects a pass:
 // - each re-labelled helix-lsp record shape: without its re-labelling the clean-lifetime test sees it at ERROR;
 // - re-labelling every transport ERROR record: the test of unknown records sees a real failure lowered;
@@ -14,7 +14,6 @@ import {
   cp,
   mkdir,
   mkdtemp,
-  readFile,
   realpath,
   stat,
   writeFile
@@ -26,7 +25,6 @@ import {
   sep
 } from 'node:path';
 import { containerBounds } from './container-bounds.ts';
-import { replaceGuardCaseAnchor } from './guard-case-anchor.ts';
 import {
   guardPodmanArguments,
   guardRenderModeLine,
@@ -34,6 +32,13 @@ import {
   hostHasGraphicsCard,
   resolveGuardCache
 } from './guard-inspection-container.ts';
+import {
+  cargoTestObservation,
+  runGuardCases,
+  type GuardCaseRunRecord,
+  type GuardTestObservation,
+  type GuardTestRunRequest
+} from './run-guard-cases.ts';
 import {
   cases,
   type Guard,
@@ -191,39 +196,60 @@ console.log(`LANGUAGE_LIFECYCLE_GUARD_ARTIFACT=${  artifact}`);
 /**
  The results value.
  */
+/**
+ The results value.
+ */
 const results: RunResult[] = [];
 
 /**
- Runs one test in the bounded container and compares the outcome with `expect`.
- Tests of the library's own modules run with `--lib`; the others are in the `language` integration test.
-
-
-
-
- @throws when the outcome is not the expected one
+ Records one run and writes the aggregate result list.
  
- @param name - label of the run, used for its log file
- 
- @param test - full test path
- 
- @param expect - 'pass', or the texts a failure must contain
+ @param record - run record to append
  */
-async function run({
-  name,
-  test,
-  expect
-}: {
-  readonly name: string;
-  readonly test: string;
-  readonly expect: 'pass' | readonly string[];
-}): Promise< void > {
+async function recordRun(record: GuardCaseRunRecord<Guard>): Promise< void > {
+  results.push({
+    name: record.runName,
+    test: record.test,
+    expect: record.expectedFailure,
+    status: record.observation
+      .status,
+    accepted: record.accepted
+  });
+  (await writeFile(
+    join(
+      artifact,
+      'results.json'
+    ),
+    JSON.stringify(
+      results,
+      null,
+      2
+    )
+  ));
+  console.log(
+    JSON.stringify(results.at(-1)),
+  );
+}
+
+/**
+ Runs one test in the bounded container and reports what came out.
+ 
+ @returns what the test run reported
+ */
+async function executeGuardTest({
+  item,
+  runName
+}: GuardTestRunRequest<Guard>): Promise<GuardTestObservation> {
   /**
    The target value.
    */
-  const target = test.startsWith('logging::') || test.startsWith('language::') ? ['--lib'] : [
-    '--test',
-    'language'
-  ];
+  const target = item.test
+    .startsWith('logging::')
+    || item.test
+      .startsWith('language::') ? ['--lib'] : [
+        '--test',
+        'language'
+      ];
   /**
    The command value.
    */
@@ -233,7 +259,7 @@ async function run({
     '--offline',
     '--no-default-features',
     ...target,
-    test,
+    item.test,
     '--',
     '--exact',
     '--nocapture',
@@ -266,143 +292,55 @@ async function run({
   (await writeFile(
     join(
       artifact,
-      `${name  }.log`
+      `${runName}.log`
     ),
     output
   ));
   if (result.error) throw result.error;
-  /**
-   The accepted value.
-   */
-  const accepted = expect === 'pass'
-    ? (result.status === 0) && output.includes(test)
-      && output.includes('test result: ok. 1 passed')
-    : (result.status !== 0) && output.includes(test)
-      && expect.every(function everyText(text) { return output.includes(text); });
-  results.push({
-    name,
-    test,
-    expect,
+  return cargoTestObservation({
     status: result.status,
-    accepted
+    output,
+    test: item.test
   });
-  (await writeFile(
-    join(
-      artifact,
-      'results.json'
-    ),
-    JSON.stringify(
-      results,
-      null,
-      2
-    )
-  ));
-  if (!accepted) throw new Error(`Unexpected result for ${  name
-     }; inspect ${
-     artifact}`);
-  console.log(
-    JSON.stringify(results.at(-1)),
-  );
-}
-
-/**
- Applies one text replacement to a file for the duration of `body`.
-
-
-
-
-
- @throws when the anchor is absent or ambiguous
- 
- @param path - file to edit
- 
- @param before - anchor to replace
- 
- @param after - replacement
- 
- @param body - work to run while the edit is in place
- */
-async function mutated({
-  path,
-  before,
-  after,
-  body
-}: {
-  readonly path: string;
-  readonly before: string;
-  readonly after: string;
-  readonly body: () => Promise<void>;
-}): Promise< void > {
-  /**
-   The original value.
-   */
-  const original = (await readFile(
-    path,
-    'utf8'
-  ));
-  {
-    /**
-     The  finally cleanup value.
-     */
-    await using _finallyCleanup = {
-      async [Symbol.asyncDispose](): Promise<void> {
-        (await writeFile(
-          path,
-          original
-        )); 
-      }
-    };
-
-    (await writeFile(
-      path,
-      replaceGuardCaseAnchor({
-        text: original,
-        before,
-        after
-      })
-    ));
-    await body();
-  
-  }
 }
 
 for (const name of only ?? []) if (!cases.some(function someItem(item) {
-  return item.name === name; 
+  return item.name === name;
 })) throw new Error(`Unknown case: ${  name}`);
 /**
  The selected value.
  */
 const selected = cases.filter(function filterItem(item) {
-  return (!only) || only.has(item.name); 
+  return (!only) || only.has(item.name);
 });
-// Unmodified sources: every test a selected case relies on passes.
-for (const test of new Set(selected.map(function mapItem(item) {
-  return item.test; 
-}))) (await run({
-  name: `baseline-${  test.split('::')
-    .at(-1)}`,
-  test,
-  expect: 'pass'
-}));
-for (const item of selected) {
-  (await mutated({
-    path: join(
-      source,
-      item.file
-    ),
-    before: item.before,
-    after: item.after,
-    body: async function bodyValue() {  (await run({
-      name: `${item.name  }-removed`,
-      test: item.test,
-      expect: item.failure
-    })); }
-  }));
-  (await run({
-    name: `${item.name  }-restored`,
-    test: item.test,
-    expect: 'pass'
-  }));
-}
-console.log(`Language lifecycle and logging guard controls passed: ${  artifact  } (${  results.length  } runs)`);
-/* oxlint-enable eslint/no-await-in-loop */
+/**
+ The result value.
+ */
+const result = await runGuardCases({
+  cases: selected,
+  source,
+  runTest: executeGuardTest,
+  onRun: recordRun,
+  baselineOrder: 'all-first',
+  failureMode: 'every',
+  runNameOf: function guardRunName({
+    item,
+    phase,
+    test
+  }: {
+    readonly item: Guard;
+    readonly phase: 'baseline' | 'removed' | 'restored';
+    readonly test: string;
+  }): string {
+    return phase === 'baseline'
+      ? `baseline-${  test.split('::')
+        .at(-1)}`
+      : phase === 'removed'
+        ? `${item.name}-removed`
+        : `${item.name}-restored`;
+  },
+  summary: function guardControlsSummary({ runs }: { readonly runs: number }): string {
+    return `Language lifecycle and logging guard controls passed: ${artifact} (${runs} runs)`;
+  }
+});
+process.exitCode = result.exitStatus;

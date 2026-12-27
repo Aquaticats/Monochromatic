@@ -378,7 +378,7 @@ impl Monitor {
     ) {
         self.span = settings.span;
         self.is_space_in_percent = settings.is_space_in_percent;
-        self.page.use_graphs(settings.graphs);
+        self.page.use_changes(settings.changes);
         self.show_again();
     }
 
@@ -387,7 +387,7 @@ impl Monitor {
         return Settings {
             span: self.span,
             is_space_in_percent: self.is_space_in_percent,
-            graphs: self.page.graphs_to_keep(),
+            changes: self.page.changes(),
         };
     }
 

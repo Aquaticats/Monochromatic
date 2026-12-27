@@ -2502,8 +2502,8 @@ and 0.005 USD per hour for each external address it holds
 ([Cloud NAT pricing](https://cloud.google.com/nat/pricing?hl=en#:~:text=Up%20to%2032%20VM%20instances))
 around the clock,
 so an idle pair with no address held costs 0 USD.
-The project's router quota was read as 10 with 1 in use on 2026-12-20 through
-`gcloud quotas info describe ROUTERS-per-project`;
+The [decision on the router and Cloud NAT](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#mvm-makes-the-router-and-cloud-nat-a-region-lacks-and-keeps-them)
+records the measured quota and the owner's choice;
 mvm reads that quota at run time and never types the number.
 `mvm --backend gcloud leftovers` names every kept `mvm-` Cloud Router and its
 public Cloud NAT as kept on purpose,
@@ -2589,8 +2589,14 @@ poll interval when they hold positive whole numbers,
 for a slow host or a test that supplies its own waits.
 `MVM_GCLOUD_LIST_TIMEOUT_MS`,
 `MVM_GCLOUD_ANSWER_WAIT_MS` and `MVM_GCLOUD_ANSWER_PAUSE_MS` override the one-minute listing deadline,
-the two-minute bounded wait for an answer and the two-second pause between two tries
+the two-minute bounded wait for an answer and the first pause between two tries,
+which doubles up to fifteen seconds,
 the same way.
+A Compute Engine delete or disk label write that got no answer is asked again with the same request id
+inside that two-minute bound;
+not found on a repeat is done,
+and a delete still unanswered at the bound is settled by one read of the listings,
+which reports a machine or disk gone when the listing no longer names it.
 A command on a fresh instance is tried again every two seconds while IAP answers
 `4047: 'Failed to lookup instance'` or `4003: 'failed to connect to backend'`,
 up to 120 seconds;
@@ -3650,18 +3656,13 @@ and the two backends compare the ask against that number:
 a size listed with 4 meets `--memory 4`.
 
 On OVHcloud the listed number counts thousands of mebibytes,
-not gibibytes.
-Two billed runs on 2026-11-28 asked for two vCPUs and 4 GiB and took the size `d2-4`.
-Inside the guest the firmware's memory device read `Size: 4000 MB`,
-the kernel's boot line read `Memory: 2901048K/4095460K available`,
-and the run's own total read `MemTotal:        3906276 kB`,
-which is 3815 MiB.
-So a size listed with 4 holds 4000 MiB,
+not gibibytes:
+a size listed with 4 holds 4000 MiB,
 which is 3.91 GiB,
 and neither 4 GiB nor 4 GB counted in thousands.
-OVHcloud's own guide to the OpenStack client prints the same `4000` in that size's RAM column.
-One size was measured that day,
-and the rule this section states is that measurement's.
+The billed runs and the guest's own memory lines behind that,
+OVHcloud's published `4000`,
+and the note that one size was measured are in [the OVHcloud backend decision][ovh-memory-measurement].
 
 The line a create prints says both numbers.
 The figure OVHcloud lists stays,
@@ -4104,6 +4105,7 @@ and its instance time was the one-minute minimum.
 [hetzner-server-types]: https://docs.hetzner.com/cloud/servers/overview#:~:text=Every%20dedicated%20resources%20instance%20has%20its%20own%20dedicated%20CPU%20resources
 [ovh-flex]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/resize-instance-manager#:~:text=Flex%20instances%20allow%20resizing%20to%20higher%20or%20lower%20models
 [ovh-getting-started]: https://docs.ovhcloud.com/en/guides/public-cloud/compute/getting-started#:~:text=single%2050%20GB%20disk%2C%20allows%20resizing%20to%20higher%20or%20lower%20models
+[ovh-memory-measurement]: ../../../doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md#what-a-sizes-memory-number-comes-to-inside-the-guest
 [ovh-pricing]: https://us.ovhcloud.com/resources/blog/public-cloud-the-end-of-all-inclusive-pricing/#:~:text=choose%20a%20flex%20instance%20that%20only%20includes%2050%20GB%20of%20local%20disk
 
 ## What the `mvm` command runs
@@ -4396,15 +4398,11 @@ each with its basis:
 
 - `MemoryMax` is three quarters of this machine's total memory,
   read from `MemTotal` in `/proc/meminfo` when the unit starts,
-  which is 46.3 GiB on a machine with 61.7 GiB (`MemoryMax=47364M`):
-  the owner chose "Three quarters,
-  six guests" on 2026-11-28,
-  replacing the project's choice of "half of total" for issue 6338 on 2026-11-21,
-  so every guest together may use three quarters of the machine and everything outside the unit gets the rest
+  which is 46.3 GiB on a machine with 61.7 GiB (`MemoryMax=47364M`),
+  so every guest together may use three quarters of the machine and everything outside the unit gets the rest,
+  by the owner's [choice of three quarters with six guests](../../../doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md#the-units-cap)
   (rule `LQM` in `AGENTS.md`,
-  cited beside the value in `package/mvm/cli/src/libvirt-session-policy/memory.ts`,
-  and recorded in `doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md`,
-  "The unit's cap").
+  cited beside the value in `package/mvm/cli/src/libvirt-session-policy/memory.ts`).
   Measured on 2026-11-21:
   the unit with `virtqemud` and `virtlogd` held 11.6 MiB (peak 14 MiB),
   one running guest's `virtiofsd` processes held 1.7 MiB and 15.4 MiB,
@@ -4412,13 +4410,8 @@ each with its basis:
   and a unit holding that guest and another session's 8 GiB guest charged 2.7 GB.
   A guest is charged what it touches,
   not the memory its domain asks for.
-  Read on 2026-11-28:
-  a guest that builds the wrapper's crate inside itself is charged several GiB,
-  where the measurement of 2026-11-21 put one guest's unit at 990 MB,
-  and eight guests that between them had touched 58.2 GiB swapped against a unit allowed half the machine
-  (`doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md`,
-  "The guests' unit at its own memory cap,
-  2026-11-28").
+  [The record of the freeze of 2026-11-28](../../../doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md#the-guests-unit-at-its-own-memory-cap-2026-11-28)
+  holds why the cap was raised and the readings then.
   A host whose `/proc/meminfo` cannot be read fails the start with an error naming the file.
 - `OOMPolicy=continue`:
   when the guests' memory exceeds the cap,
@@ -5883,10 +5876,10 @@ so the package is installed without what its hooks make,
 such as its system user.
 
 The Podman CachyOS dev-tools image therefore sets `DisableSandboxNetwork` in `/etc/pacman.conf`,
-before its build installs anything.
-In a real call on 2026-12-23 (pacman 7.1.0,
-`sudo pacman --sync --refresh --noconfirm dnsmasq`),
-the `dnsmasq` user existed afterwards with the line and was missing without it.
+before its build installs anything,
+so its hooks make the users they declare.
+The [troubleshooting record](../../../doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md#fix-for-an-image-whose-containers-install-packages)
+holds the verified call.
 It is the narrowest setting pacman(5) has for this:
 `DisableSandbox` also drops the filesystem and system call restrictions of the download process.
 
@@ -6220,15 +6213,11 @@ repository root).
 
 ### Fedora guests and SELinux
 
-Fedora labels `/usr/bin/qemu-ga` `virt_qemu_ga_exec_t`,
-and its own unit turns `qemu-guest-agent.service` into the `virt_qemu_ga_t` domain.
-That domain may not read the virtiofs share,
-write the guest's own files,
-execute a file it wrote,
-or open a TCP connection,
-so `mvm push`,
-`mvm exec` and `mvm pull` are refused there.
-The Fedora template therefore starts the agent through `/usr/bin/env`,
+Fedora's SELinux policy confines `qemu-guest-agent` to a domain that refuses `mvm push`,
+`mvm exec` and `mvm pull`;
+[the troubleshooting record](../../../doc/troubleshooting/mvm-fedora-guest-confined-by-selinux.md#root-cause)
+gives the policy rules and refused routes.
+The Fedora template starts the agent through `/usr/bin/env`,
 which the policy turns into `unconfined_service_t`,
 and the guest's SELinux stays enforcing.
 
@@ -6750,22 +6739,21 @@ the project's listing and the machine's own record,
 and it calls a machine gone only when two reads an interval apart both find no machine in the listing,
 and no machine in its record.
 One read is not proof:
-on 2026-12-01 a machine of this project that the provider had accepted a delete for was listed as `DELETING`,
-was listed as `ACTIVE` again 66.1 s later,
-and was gone 85.7 s after the delete;
-that machine's earlier delete was still `DELETING` 301.3 s after it was accepted.
+a machine the provider has accepted a delete for can be listed as `DELETING`,
+then as `ACTIVE` again,
+and only later leave the listing.
 `destroy` reads both every three seconds and says each status once,
 `destroy --all` sends every delete before it waits for all of them,
 and the wait gives up after fifteen minutes,
-1.8 times the longest of those measured waits,
 with one line that says the machine still stands,
 by what name,
 and the command that ends it,
 `mvm --backend ovh destroy <name>`,
 and with a status no caller can read as done.
-The readings,
-each with the provider's own status word and this host's clock,
-are in `doc/what-an-ovhcloud-destroy-waits-for.md`.
+The [record of a destroy answered done while the machine stood](../../../doc/troubleshooting/mvm-ovh-destroy-answered-done-while-the-machine-stood.md#why-it-happened)
+gives the measured times and the ratio behind the bound,
+and [the readings behind that bound](doc/what-an-ovhcloud-destroy-waits-for.md#the-readings-each-with-the-providers-own-word)
+hold each status.
 
 A read of the listing that OVHcloud does not answer is not the destroy's answer:
 the wait says it at `warn` with OVHcloud's own words,
@@ -6780,9 +6768,9 @@ a request that got no response,
 and an answer that is not the array of instances.
 A refusal such as a 401 or a 403 ends the destroy at once,
 with OVHcloud's own message,
-and no second read:
-a missing right never improves by waiting,
-and neither does a signature OVHcloud will not accept.
+and no second read;
+the [troubleshooting record](../../../doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md#what-the-command-does-now)
+says why a missing right is never worth waiting on.
 An error from the fifteen minutes therefore says which machine still stands,
 with the status the last answering read gave it,
 which machine no read of it answered for,
@@ -6889,14 +6877,9 @@ nothing it follows changes on its own,
 so a read OVHcloud does not answer is sent again,
 by the same statuses [Usage](#usage) lists for the destroy's wait,
 three reads at most and three seconds apart.
-That bound is the provider's own,
-not this package's:
-its client allows one request three attempts,
-the first one included,
-and never waits less than three seconds between two of them
-(`src/ovhcloud/_core/_retry.py` of `ovh/sdk-python`,
-`MAX_RETRY_ATTEMPTS` and `MIN_RETRY_DELAY`),
-so a command that resolves a machine asks the listing no more often than OVHcloud's own client would ask any request.
+That bound is the provider's own client's:
+[the troubleshooting record's section on the resolving read](../../../doc/troubleshooting/mvm-ovh-destroy-wait-fails-on-a-500-from-the-listing.md#the-single-read-a-command-resolves-its-machine-by-repeats-too-three-reads-at-most)
+names its source and constants.
 
 Only that read is ever sent again.
 It is a `GET` that changes nothing,
@@ -7202,27 +7185,15 @@ Every guest's domain carries a virtio memory balloon that reports the pages the 
 <memballoon model="virtio" freePageReporting="on"/>
 ```
 
-Without that element libvirt adds a plain virtio balloon,
-and QEMU then leaves its `free-page-reporting` property at its default,
-which is off.
-A guest's freed page stays charged to the host for the guest's whole life,
+Without that element a guest's freed page stays charged to the host for the guest's whole life,
 even though the guest calls the memory free.
-On the host measured for the decision (libvirt 12.9.0,
-QEMU 11.1.3,
-an Ubuntu 24.04 guest after one build):
-
-- 7.98 GiB charged at rest with reporting off,
-  5.52 GiB with it on,
-  2.46 GiB less;
-- after the guest dropped its own page cache,
-  3.24 GiB charged with reporting on against 7.98 GiB with it off.
-
-What it cannot return is a page the host has already swapped out,
-and a build's peak is unchanged because live pages have nothing to give back.
-The fault cost when a guest reuses a returned page is unmeasured.
-The project chose the device on 2026-11-25;
-`doc/decision/mvm-guests-report-free-pages.md` in the repository root records the readings and their limits,
-and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the measurement.
+With it,
+a guest measured after one build was charged 5.52 GiB instead of 7.98 GiB,
+and 3.24 GiB once it had dropped its own page cache.
+A page the host has already swapped out cannot be returned.
+The [decision that turned reporting on](../../../doc/decision/mvm-guests-report-free-pages.md#why)
+records the readings and their limits.
+`doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the measurement.
 
 ## Architecture
 

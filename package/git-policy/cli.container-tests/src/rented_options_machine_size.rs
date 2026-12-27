@@ -403,7 +403,7 @@ pub enum GateFlavorVerdict {
     /// What:
     ///  `Refused` carries the refusal sentence for another backend.
     /// Why:
-    ///  The sentence names the exact `launcher exec` command a person types instead.
+    ///  The sentence names the exact `mvm` command a person types instead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -434,7 +434,7 @@ pub enum GateFlavorVerdict {
 /// ```ts
 /// export function gateFlavorVerdict({ backend, flavor }) {
 ///   if (flavor === undefined || backend.kind === 'ovh') return { kind: 'allowed' };
-///   return { kind: 'refused', problem: `--flavor names a size in a provider's catalogue, and backend '${backend.kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for ${gateMachineVcpusOf({ backend })} vCPUs and ${gateMachineMemoryGibOf({ backend })} GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend ${backend.kind} sizes --vcpus ${gateMachineVcpusOf({ backend })} --memory ${gateMachineMemoryGibOf({ backend })}` };
+///   return { kind: 'refused', problem: `--flavor names a size in a provider's catalogue, and backend '${backend.kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for ${gateMachineVcpusOf({ backend })} vCPUs and ${gateMachineMemoryGibOf({ backend })} GiB of memory, the size its work needs; to see what a create would ask for, type: mvm --backend ${backend.kind} sizes --vcpus ${gateMachineVcpusOf({ backend })} --memory ${gateMachineMemoryGibOf({ backend })}` };
 /// }
 /// ```
 pub fn gate_flavor_verdict(
@@ -449,7 +449,7 @@ pub fn gate_flavor_verdict(
     let kind: &str = backend.as_str();
     return GateFlavorVerdict::Refused {
         problem: format!(
-            "--flavor names a size in a provider's catalogue, and backend '{kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for {vcpus} vCPUs and {memory_gib} GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend {kind} sizes --vcpus {vcpus} --memory {memory_gib}"
+            "--flavor names a size in a provider's catalogue, and backend '{kind}' has no catalogue of named sizes: drop --flavor, so this gate asks for {vcpus} vCPUs and {memory_gib} GiB of memory, the size its work needs; to see what a create would ask for, type: mvm --backend {kind} sizes --vcpus {vcpus} --memory {memory_gib}"
         ),
     };
 }

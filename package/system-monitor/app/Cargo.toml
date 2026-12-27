@@ -1,6 +1,6 @@
 [package]
 name = "monochromatic-system-monitor-app"
-version = "0.3.0-alpha.2"
+version = "0.3.0-alpha.4"
 authors = ["Aquaticat"]
 edition = "2024"
 license = "LGPL-3.0-or-later"
@@ -20,11 +20,13 @@ path = "src/main.rs"
 anyhow = { workspace = true }
 # Dashes that hide no peak.
 monochromatic-dash-layout = { path = "../../dash-layout/core-rust", version = "=0.1.0" }
+# The settings file is JSON with remarks, which stay beside what they are about when the window saves.
+monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1" }
 # Every number the window draws.
 monochromatic-system-monitor = { path = "../core-rust", version = "=0.1.0" }
 # The clock that keeps running while the computer sleeps, so a night's sleep shows as a gap.
 rustix = { workspace = true, features = ["time"] }
-# The settings file is TOML. `toml_edit` keeps what a person wrote into it when the window saves.
+# The note about the size of the window is TOML.
 serde = { workspace = true, features = ["derive"] }
 # The renderer of the IDE: FemtoVG over wgpu 30. No `renderer-software`, which is in Slint's default features, so the
 # rest of that set is listed. `unstable-wgpu-30`, `unstable-winit-030` and `unstable-fontique-012` are the hooks for the

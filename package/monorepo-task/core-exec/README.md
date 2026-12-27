@@ -615,6 +615,7 @@ The daily update of the toolchain locks and the dependency locks,
 and the report of what it breaks.
 `pants --no-pantsd run //:chromapm.update.daily` runs it once;
 the systemd user timer installed by `pants --no-pantsd run //:chromapm.timer.install` runs it every day.
+
 The order of its steps,
 the failure rules,
 the measured caps and the check bounds are in
@@ -1035,6 +1036,51 @@ so a plain `test:unit` skips it.
 pants --no-pantsd run //:chromapm.update.daily
 pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit
 ```
+
+#### Installing the timer without reloading the user manager
+
+`pants --no-pantsd run //:chromapm.timer.install` renders both unit files into the account's user unit folder,
+verifies them with `systemd-analyze --user verify`,
+and enables the timer with `systemctl --user enable --no-reload --now`.
+It never runs `systemctl --user daemon-reload`.
+A reload of this workstation's user manager once ended the graphical session,
+and a manager reads a unit file when it first loads that unit anyway
+(`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
+
+When the manager already holds a copy of either unit,
+the install clears the service's last run,
+stops only the timer,
+never the service,
+so a daily update pass that is running is not stopped or cut,
+and waits up to five seconds until the manager lists neither unit.
+When the manager lets go,
+the enable starts the files just written.
+When it keeps its copy,
+the timer is started again if it was active before,
+so a pass still runs each day under the copy the manager holds,
+and the command reports that copy and when the written files count:
+the next boot on an account that lingers,
+the next login after every session has ended on one that does not,
+or after a reload the person runs.
+An account that lingers reads no unit file at a login,
+so the report names the boot for it.
+That case exits 1,
+as do the other unit installs of this repository.
+When the timer was not active before,
+the install leaves it off and exits 1 with the same explanation.
+When the timer was active before and a later step fails,
+the timer is started again,
+so it is active afterwards.
+`--no-enable` writes and verifies the units and asks the manager nothing.
+
+The controls use a stand-in `systemctl` and ask no service manager.
+What a manager does with a unit it holds is measured in
+`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`.
+
+Status:
+unapproved and non-final,
+written on 2026-12-27,
+no review by another vendor has read it.
 
 ### task-daily-update-status
 
@@ -4564,6 +4610,85 @@ so the night runs `smoke` of that package,
 which ends after ten rounds,
 and leaves `fuzz` to a person.
 
+### The guard inspections check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-27,
+no review by another vendor has read it.
+
+`guard-inspections` runs the eleven guard inspections of the source navigator at night,
+each for the cases whose code or test changed.
+It runs in its own sharded job of `push-checks.yml` on GitHub's own machines,
+and in a manual run that names it,
+never for a push or a request.
+Its cases come from the case lists under `package/ide/app/bin`,
+listed in `src/ci-push-checks-guard-inspections-cases.ts`.
+
+#### What a night selects
+
+The plan reads the case lists of the commit under test,
+and selects a case when:
+
+- its `file` changed;
+- a changed file under `package/ide/app` holds a Rust function its `test` names,
+  taking the last `::` part of the test filter;
+- its own entry in its case list changed,
+  compared by name and whole entry with functions compared by source;
+- it was red at the last run;
+- the shared runner `package/ide/app/bin/guard-inspection-container.ts`
+  or one of the eleven scripts changed,
+  which runs the first case of every script and not all cases.
+
+A change to a shared input of the check's own programs or container helpers selects every case.
+A night with no change and no red case records a pass at its head and runs nothing.
+
+#### Its legs
+
+`GUARD_INSPECTIONS_CASES_PER_LEG` in `src/ci-push-checks-guard-inspections-cases.ts` says how many cases one leg takes.
+Most of a short leg is preparation:
+a GitHub machine builds for 27 minutes before its first case (run 52076219147),
+and a case then takes about 15 seconds.
+So the legs are long and few,
+and the four that run at once hold every case.
+
+Before its cases a leg runs `//package/ide/app:image`,
+`:fetch`,
+`:runtime` and `:notices`,
+then runs each script's selected cases in one Pants call,
+which builds the package copy once and goes on after a red case.
+The shared runner uses the hardware Vulkan driver only when `/dev/dri/renderD128` exists;
+the job sets `MONOCHROMATIC_GUARD_RENDER_MODE=cpu-vulkan-for-tests` on GitHub's hosted runner,
+whose virtual display has no usable hardware renderer,
+so the guard scripts build and render on Mesa's CPU Vulkan adapter.
+Each script ends with one line for each case,
+`{"guardCase":"theme-repaint","verdict":"red","reason":"its test stays green without the safeguard"}`,
+and the leg takes its verdicts from those lines alone:
+a case without one is red,
+and so is every case of a script that ended red without a red verdict.
+A red case is an `::error::` annotation and a line of the leg's summary.
+
+#### The record and a manual run
+
+Each leg's record step carries its red cases by token,
+`//package/ide/app:inspect.<script>#<case>`.
+The daily run reads and writes that state,
+and a record store that cannot be read fails the check without running it.
+The marker is `ci-push-checks-guard-inspections-v1`.
+
+The eleven guard tasks are no longer on the list of tasks no job runs,
+and the task-list check counts them as run by this job through
+`GUARD_INSPECTION_TASK_ADDRESSES`.
+
+A manual run that names the check runs the cases in its `cases` input,
+or every case when it names none:
+
+```sh
+# repository root
+gh workflow run push-checks.yml --ref <branch> --field checks=guard-inspections \
+  --field cases='theme-repaint inspect.language-guards#fence-file'
+```
+
 ### The closure rule check
 
 Status:
@@ -6355,6 +6480,10 @@ and the id in the step's name is what tells their records apart:
   and the state token the record step carries.
 - `ci-push-checks-music-player-desktop-tests-v1`:
   `music-player-desktop-tests`.
+- `ci-push-checks-guard-inspections-v1`:
+  `guard-inspections`,
+  the cases the plan selected,
+  and the state token the record step carries.
 
 ### A change of the root `BUILD`
 
@@ -6626,6 +6755,12 @@ because the ledger it tests reads every tracked file.
   separated by spaces,
   which starts those alone;
   a name the workflow does not have fails the plan.
+  Its `cases` input may name guard inspection cases,
+  separated by spaces,
+  for `guard-inspections`,
+  as a unique case name,
+  `script#case`,
+  or a full `//package/ide/app:inspect.<script>#<case>` token.
   Its `packages` input may name package folders,
   separated by spaces,
   for the named checks that look at packages one by one:

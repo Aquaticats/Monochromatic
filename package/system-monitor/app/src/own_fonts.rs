@@ -62,6 +62,15 @@ pub const FOR_TEXT: &[u8] = include_bytes!("../font/roboto-flex-variable.ttf");
 ///     so the drawing stands still while the numbers change.
 const FOR_SCALES: &[u8] = include_bytes!("../font/roboto-mono-variable.ttf");
 
+/// What:
+///     A font with a single sign:
+///     the check mark that Slint writes in front of what is switched on in a menu.
+///     [How it was made](../font/how-the-check-mark-font-was-made.md).
+/// Why:
+///     The font for text does not have this sign,
+///     and an empty box stood in its place.
+const FOR_CHECK_MARKS: &[u8] = include_bytes!("../font/check-mark.otf");
+
 /// Adds a font and tells the names it goes by.
 pub fn add(
     fonts: &mut Collection,
@@ -84,12 +93,14 @@ fn own_fonts() -> Collection {
     });
     let text: Vec<FamilyId> = add(&mut fonts, Blob::new(Arc::new(FOR_TEXT)));
     let scales: Vec<FamilyId> = add(&mut fonts, Blob::new(Arc::new(FOR_SCALES)));
+    let marks: Vec<FamilyId> = add(&mut fonts, Blob::new(Arc::new(FOR_CHECK_MARKS)));
     for kind in [
         GenericFamily::SansSerif,
         GenericFamily::SystemUi,
         GenericFamily::UiSansSerif,
     ] {
-        fonts.set_generic_families(kind, text.iter().copied());
+        // The second font is asked for what the first one does not have.
+        fonts.set_generic_families(kind, text.iter().chain(&marks).copied());
     }
     for kind in [GenericFamily::Monospace, GenericFamily::UiMonospace] {
         fonts.set_generic_families(kind, scales.iter().copied());

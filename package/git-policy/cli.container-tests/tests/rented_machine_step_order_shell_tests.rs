@@ -31,6 +31,14 @@ use git_policy_cli_container_tests::remote_prepare_gate_scripts::{
     gate_script_of,
 };
 
+/// Import the checks the gate runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RECORDED_CHECK_TASKS } from '../src/gate_verdict_constants';
+/// ```
+use git_policy_cli_container_tests::gate_verdict_constants::RECORDED_CHECK_TASKS;
+
 /// Import the commit a call fetches.
 ///
 /// In TS you'd write (pseudocode):
@@ -533,6 +541,19 @@ fn gate_world(prefix: &str) -> World {
         .with_file_name("events.log")
         .display()
         .to_string();
+    // `pants_args` and `pants_paths` are where each direct Pants call records its words and first search path entry.
+    let pants_args: String = world
+        .calls
+        .with_file_name("pants-args.log")
+        .display()
+        .to_string();
+    let pants_paths: String = world
+        .calls
+        .with_file_name("pants-paths.log")
+        .display()
+        .to_string();
+    fs::write(pants_args.as_str(), "").expect("pants-args log writes");
+    fs::write(pants_paths.as_str(), "").expect("pants-paths log writes");
     fs::write(world.calls.with_file_name("events.log"), "").expect("events file");
     let programs = world.programs.as_path();
     write_program(
@@ -588,14 +609,18 @@ printf 'installed\\n' >> '{events}'
         )
         .as_str(),
     );
-    // The launcher path program answers the search path it is given.
+    // The checks start Pants directly, which records that the checks began, its arguments and its first search path entry.
     write_program(
-        programs.join("node").as_path(),
-        "#!/bin/sh\nprintf '%s' \"$PATH\"\n",
+        programs.join("pants").as_path(),
+        format!(
+            "#!/bin/sh\nprintf 'checks-began\\n' >> '{events}'\nprintf '%s\\n' \"$*\" >> '{pants_args}'\nprintf '%s\\n' \"${{PATH%%:*}}\" >> '{pants_paths}'\n"
+        )
+        .as_str(),
     );
+    // A launcher must never be started; this stand-in records any call that still reaches it.
     write_program(
         programs.join("launcher").as_path(),
-        format!("#!/bin/sh\nprintf 'checks-began\\n' >> '{events}'\n").as_str(),
+        format!("#!/bin/sh\nprintf 'launcher-ran\\n' >> '{events}'\n").as_str(),
     );
     // The account's Cargo home, which the preparation leaves behind.
     fs::create_dir_all(world.root.join("home/ubuntu/.cargo")).expect("Cargo home");
@@ -666,7 +691,7 @@ fn the_gate_script_fetches_crates_beside_the_install_and_waits_before_the_checks
         "commit-checkout",
         "cargo-fetch",
         "pnpm-install",
-        "launcher-build",
+        "build-context-folder",
     ] {
         assert!(
             said.contains(&format!("RENTED-MACHINE: step {step} ended at ")),
@@ -692,4 +717,75 @@ fn the_checks_script_fetches_crates_beside_the_install_and_waits_before_the_chec
         crates_ended(&events) < at(&events, "checks-began"),
         "{events:#?}\n{said}"
     );
+}
+
+/// What:
+///  Every check calls Pants directly with the repository's package commands on its path,
+///  and no check reaches a launcher.
+/// Why:
+///  the environment launcher is gone,
+///  and a package command such as the Pants system binaries lives in the repository's `node_modules/.bin`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(events).not.toContain('launcher-ran');
+/// expect(eachPantsCall.path.startsWith(`${repository}/node_modules/.bin:`)).toBe(true);
+/// ```
+#[test]
+fn checks_run_pants_with_the_repository_package_commands_on_path_and_no_launcher() {
+    // `commit` is the commit both scripts check out.
+    let commit: RentedFetchedCommit = fetched();
+    // `scripts` are the gate and checks scripts with the same deadline and fetched commit.
+    let scripts: [(&str, String); 2] = [
+        (
+            "gate-checks-path-",
+            gate_script_of("/mnt/shared/gate-subject.tar.gz", 900, Some(&commit)),
+        ),
+        (
+            "checks-checks-path-",
+            checks_script_beside_a_gate_of("/mnt/shared/gate-subject.tar.gz", 900, Some(&commit)),
+        ),
+    ];
+    for (prefix, script) in scripts {
+        // `world` is the disposable stand-in machine this script runs in.
+        let world: World = gate_world(prefix);
+        let (_said, events) = run_stage_script(&world, script.as_str());
+        assert!(
+            !events.iter().any(|event| return event == "launcher-ran"),
+            "a check reached the launcher: {events:#?}"
+        );
+        // `args_text` and `paths_text` are the direct Pants calls' recorded words and first search path entries.
+        let args_text: String = fs::read_to_string(world.calls.with_file_name("pants-args.log"))
+            .expect("pants-args log reads");
+        let paths_text: String = fs::read_to_string(world.calls.with_file_name("pants-paths.log"))
+            .expect("pants-paths log reads");
+        // `args` are the argument lists each Pants call received.
+        let mut args: Vec<&str> = args_text.lines().collect();
+        args.sort_unstable();
+        // `expected_args` are the LISTS every check should have run, in sorted order.
+        let mut expected_args: Vec<String> = RECORDED_CHECK_TASKS
+            .iter()
+            .map(|task| return format!("--no-pantsd export-codegen {task}"))
+            .collect();
+        expected_args.sort_unstable();
+        assert_eq!(
+            args,
+            expected_args
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<&str>>(),
+            "{args_text}"
+        );
+        // `paths` are the first search path entries each Pants call received.
+        let paths: Vec<&str> = paths_text.lines().collect();
+        assert_eq!(paths.len(), RECORDED_CHECK_TASKS.len(), "{paths_text}");
+        // `expected_path` is the repository's package command folder at the front of each search path.
+        let expected_path: String = format!(
+            "{}/home/ubuntu/git-policy-cli-rented/repository/node_modules/.bin",
+            world.root.display()
+        );
+        for path in paths {
+            assert_eq!(path, expected_path.as_str(), "{paths_text}");
+        }
+    }
 }
