@@ -146,12 +146,12 @@ pub fn show_in_file_manager(
     activation_token: Option<&str>,
     answer: impl FnOnce(Answer) + Send + 'static,
 ) -> Result<(), ShowError> {
-    let path: PathBuf = path.to_path_buf();
+    let owned_path: PathBuf = path.to_path_buf();
     let token: Option<String> = activation_token.map(str::to_owned);
     let started = std::thread::Builder::new()
         .name("show-in-file-manager".to_owned())
         .spawn(move || {
-            answer(system::show(&path, token.as_deref()));
+            answer(system::show(&owned_path, token.as_deref()));
         });
     return match started {
         Ok(_thread) => Ok(()),

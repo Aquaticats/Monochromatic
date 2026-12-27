@@ -196,12 +196,12 @@ fn window_information(window: &IDispatch) -> Option<ExplorerWindow> {
         Ok(document) => document,
         Err(_) => return None,
     };
-    let folder: Folder = match unsafe { document.Folder() } {
-        Ok(folder) => folder,
+    let shell_folder: Folder = match unsafe { document.Folder() } {
+        Ok(found) => found,
         Err(_) => return None,
     };
-    let folder2: Folder2 = match folder.cast() {
-        Ok(folder) => folder,
+    let folder2: Folder2 = match shell_folder.cast() {
+        Ok(found) => found,
         Err(_) => return None,
     };
     let folder_item: FolderItem = match unsafe { folder2.Self_() } {
@@ -248,10 +248,7 @@ fn window_information(window: &IDispatch) -> Option<ExplorerWindow> {
 /// Why:
 ///     tests filter by window handle to see only the window one call opened.
 fn explorer_windows(shell: &IShellWindows) -> Vec<ExplorerWindow> {
-    let count: i32 = match unsafe { shell.Count() } {
-        Ok(count) => count,
-        Err(_) => 0,
-    };
+    let count: i32 = unsafe { shell.Count() }.unwrap_or_default();
     let mut windows: Vec<ExplorerWindow> = Vec::new();
     for index in 0..count {
         let variant: VARIANT = variant_i32(index);
@@ -298,10 +295,7 @@ fn close_windows_outside(
     shell: &IShellWindows,
     keep: &[isize],
 ) {
-    let count: i32 = match unsafe { shell.Count() } {
-        Ok(count) => count,
-        Err(_) => 0,
-    };
+    let count: i32 = unsafe { shell.Count() }.unwrap_or_default();
     let mut closing: Vec<IDispatch> = Vec::new();
     for index in 0..count {
         let variant: VARIANT = variant_i32(index);
